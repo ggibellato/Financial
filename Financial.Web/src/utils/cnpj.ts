@@ -1,6 +1,6 @@
-export const INVALID_CNPJ_MESSAGE = 'Enter a valid 14-digit CNPJ.'
+const INVALID_CNPJ_MESSAGE = 'Enter a valid 14-digit CNPJ.'
 
-export const ADMINISTRATOR_CNPJ_CLASSES: readonly string[] = ['Fund', 'RealEstate', 'ETF']
+const ADMINISTRATOR_CNPJ_CLASSES: readonly string[] = ['Fund', 'RealEstate', 'ETF']
 
 const CNPJ_LENGTH = 14
 const FIRST_CHECK_DIGIT_WEIGHTS = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
@@ -29,6 +29,10 @@ function checkDigit(digits: string, weights: number[]): number {
 export function formatCnpj(digits: string): string {
   if (!/^\d{14}$/.test(digits)) return digits
   return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`
+}
+
+export function cnpjError(digits: string): string {
+  return digits && !isValidCnpj(digits) ? INVALID_CNPJ_MESSAGE : ''
 }
 
 export function acceptsCnpj(country: string): boolean {

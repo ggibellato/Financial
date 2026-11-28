@@ -24,7 +24,7 @@ describe('useEntityForm', () => {
   })
 
   it('shows one revealed field message while the others wait for validation', () => {
-    const { result } = renderHook(() => useEntityForm({}))
+    const { result } = renderHook(() => useEntityForm({ name: '', cnpj: '', administratorCnpj: '' }))
 
     act(() => result.current.revealField('cnpj'))
 

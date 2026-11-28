@@ -11,7 +11,7 @@ import { isValidIsin } from '../utils/validators'
 import { MAX_SEGMENT_LENGTH, SEGMENT_CLASSES, segmentKey } from '../utils/assetSegments'
 import { PICK_SOURCE_LABELS, PICK_SOURCE_ORDER } from '../utils/pickSource'
 import { optionalChoiceOptions } from '../utils/selectOptions'
-import { acceptsAdministratorCnpj, acceptsCnpj, cnpjDigits, formatCnpj, INVALID_CNPJ_MESSAGE, isValidCnpj } from '../utils/cnpj'
+import { acceptsAdministratorCnpj, acceptsCnpj, cnpjDigits, cnpjError, formatCnpj } from '../utils/cnpj'
 import { TRACKING_MODE_LABELS, TRACKING_MODE_ORDER, initialTrackingMode, type TrackingMode } from '../utils/trackingMode'
 
 const COUNTRY_OPTIONS = ['Unknown', 'BR', 'US', 'UK'] as const
@@ -103,12 +103,18 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
     trimmedIsin.length > 0 && !isValidIsin(trimmedIsin)
       ? 'ISIN must be 2 letters, 9 alphanumeric characters, and a check digit (e.g. US0378331005).'
       : ''
-  const cnpjValidationMessage = cnpjValue && !isValidCnpj(cnpjValue) ? INVALID_CNPJ_MESSAGE : ''
-  const administratorCnpjValidationMessage =
-    administratorCnpjValue && !isValidCnpj(administratorCnpjValue) ? INVALID_CNPJ_MESSAGE : ''
+  const cnpjValidationMessage = cnpjError(cnpjValue)
+  const administratorCnpjValidationMessage = cnpjError(administratorCnpjValue)
+  const cnpjWillBeRemoved = !showsCnpj && cnpjDigits(cnpj).length > 0
+  const administratorCnpjWillBeRemoved = !showsAdministratorCnpj && cnpjDigits(administratorCnpj).length > 0
+  const removedByCountry = !showsCnpj && (cnpjWillBeRemoved || administratorCnpjWillBeRemoved)
+  const removedByClass = [
+    showsCnpj && administratorCnpjWillBeRemoved ? 'The administrator CNPJ will be removed when you save' : '',
+  ]
   const hasSegments = SEGMENT_CLASSES.includes(assetClass)
   const trimmedSegment = segment.trim()
   const segmentWillBeRemoved = !hasSegments && trimmedSegment.length > 0
+  const classWarnings = [segmentWillBeRemoved ? 'The segment will be removed when you save' : '', ...removedByClass].filter(Boolean)
   const segmentValidationMessage =
     hasSegments && trimmedSegment.length > MAX_SEGMENT_LENGTH ? `Segment must be ${MAX_SEGMENT_LENGTH} characters or fewer.` : ''
   const typedSegmentKey = segmentKey(segment)
@@ -248,7 +254,11 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
         <Input value={ticker} onChange={(e) => setTicker(e.target.value)} />
       </Field>
 
-      <Field label="Country">
+      <Field
+        label="Country"
+        validationState={removedByCountry ? 'warning' : 'none'}
+        validationMessage={removedByCountry ? 'The CNPJ fields will be removed when you save' : undefined}
+      >
         <Select value={country} onChange={(e) => setCountry(e.target.value)}>
           {COUNTRY_OPTIONS.map((c) => (
             <option key={c} value={c}>
@@ -264,8 +274,8 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
 
       <Field
         label="Class"
-        validationState={segmentWillBeRemoved ? 'warning' : 'none'}
-        validationMessage={segmentWillBeRemoved ? 'The segment will be removed when you save' : undefined}
+        validationState={classWarnings.length > 0 ? 'warning' : 'none'}
+        validationMessage={classWarnings.length > 0 ? classWarnings.join('. ') : undefined}
       >
         <Select value={assetClass} onChange={(e) => setAssetClass(e.target.value)}>
           {CLASS_OPTIONS.map((c) => (
@@ -341,7 +351,16 @@ interface CnpjFieldProps {
 
 function CnpjField({ label, hint, value, onChange, onBlur, validation }: CnpjFieldProps) {
   return (
-    <Field label={label} hint={hint} {...validation}>
+    <Field
+      label={{
+        children: (_: unknown, props: LabelProps) => (
+          <InfoLabel {...props} info={hint}>
+            {label}
+          </InfoLabel>
+        ),
+      }}
+      {...validation}
+    >
       <Input
         value={value}
         inputMode="numeric"

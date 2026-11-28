@@ -442,4 +442,20 @@ describe('AssetFormDialog', () => {
 
     expect(onCancel).toHaveBeenCalled()
   })
+
+  it('warns that the CNPJs will be removed when Country changes away from BR', () => {
+    renderEditing({ class: 'Fund', cnpj: '11222333000181' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'UK' } })
+
+    expect(screen.getByText('The CNPJ fields will be removed when you save')).toBeInTheDocument()
+  })
+
+  it('warns that the administrator CNPJ will be removed when Class changes to one without it', () => {
+    renderEditing({ class: 'Fund', administratorCnpj: '11444777000161' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), { target: { value: 'Equity' } })
+
+    expect(screen.getByText(/The administrator CNPJ will be removed when you save/)).toBeInTheDocument()
+  })
 })
