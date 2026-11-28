@@ -37,10 +37,10 @@ public static class TesouroTransparente
         var header = csv.ReadLine()?.Split(';')
             ?? throw new InvalidOperationException("The Tesouro Transparente price list is empty.");
 
-        var typeIndex = ColumnIndex(header, TypeColumn);
-        var maturityIndex = ColumnIndex(header, MaturityColumn);
-        var baseDateIndex = ColumnIndex(header, BaseDateColumn);
-        var priceIndex = ColumnIndex(header, SellPriceColumn);
+        var typeIndex = DelimitedText.RequireColumn(header, TypeColumn, MissingColumn);
+        var maturityIndex = DelimitedText.RequireColumn(header, MaturityColumn, MissingColumn);
+        var baseDateIndex = DelimitedText.RequireColumn(header, BaseDateColumn, MissingColumn);
+        var priceIndex = DelimitedText.RequireColumn(header, SellPriceColumn, MissingColumn);
         var lastIndex = new[] { typeIndex, maturityIndex, baseDateIndex, priceIndex }.Max();
 
         var latest = new Dictionary<(string Type, DateOnly Maturity), PriceRow>();
@@ -103,9 +103,9 @@ public static class TesouroTransparente
     private static bool TryParseRow(string[] cells, int typeIndex, int maturityIndex, int baseDateIndex, int priceIndex, out PriceRow row)
     {
         row = default!;
-        if (!DateOnly.TryParseExact(cells[maturityIndex], DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var maturity)
-            || !DateOnly.TryParseExact(cells[baseDateIndex], DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var baseDate)
-            || !decimal.TryParse(cells[priceIndex].Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
+        if (!DelimitedText.TryParseDate(cells[maturityIndex], DateFormat, out var maturity)
+            || !DelimitedText.TryParseDate(cells[baseDateIndex], DateFormat, out var baseDate)
+            || !DelimitedText.TryParseDecimal(cells[priceIndex].Replace(',', '.'), out var price))
         {
             return false;
         }
@@ -114,13 +114,8 @@ public static class TesouroTransparente
         return true;
     }
 
-    private static int ColumnIndex(string[] header, string column)
-    {
-        var index = Array.FindIndex(header, name => string.Equals(name.Trim(), column, StringComparison.OrdinalIgnoreCase));
-        return index >= 0
-            ? index
-            : throw new InvalidOperationException($"The Tesouro Transparente price list has no '{column}' column. The file layout may have changed.");
-    }
+    private static InvalidOperationException MissingColumn(string column) =>
+        new($"The Tesouro Transparente price list has no '{column}' column. The file layout may have changed.");
 
     private static IReadOnlyList<PriceRow> LoadRows()
     {

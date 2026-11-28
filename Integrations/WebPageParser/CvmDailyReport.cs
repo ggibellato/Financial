@@ -1,0 +1,159 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+
+namespace Financial.Integrations.WebPageParser;
+
+public sealed record CvmQuote(DateOnly CompetenceDate, decimal QuotaValue, string FundIdentifier);
+
+public sealed record CvmMonthQuotes(IReadOnlyDictionary<DateOnly, CvmQuote> Quotes, bool HasSubclassOnlyRows)
+{
+    public static readonly CvmMonthQuotes Empty = new(new Dictionary<DateOnly, CvmQuote>(), false);
+}
+
+public enum CvmQuoteOutcome
+{
+    Found,
+    NotFound,
+    FundHasSubclasses,
+}
+
+public sealed record CvmQuoteResult(CvmQuoteOutcome Outcome, CvmQuote? Quote = null);
+
+public static class CvmDailyReport
+{
+    public const string BaseAddress = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/";
+    public const int MaxLookbackDays = 5;
+    public static readonly DateOnly FirstAvailableMonth = new(2021, 1, 1);
+
+    public const string IdentifierColumn = "CNPJ_FUNDO_CLASSE";
+    public const string LegacyIdentifierColumn = "CNPJ_FUNDO";
+    public const string SubclassColumn = "ID_SUBCLASSE";
+    public const string CompetenceDateColumn = "DT_COMPTC";
+    public const string QuotaColumn = "VL_QUOTA";
+
+    private const char Separator = ';';
+    private const string CompetenceDateFormat = "yyyy-MM-dd";
+    private static readonly Encoding FileEncoding = Encoding.Latin1;
+
+    public static string MonthFileName(int year, int month) =>
+        string.Create(CultureInfo.InvariantCulture, $"inf_diario_fi_{year:D4}{month:D2}.zip");
+
+    public static CvmMonthQuotes ReadQuotes(string zipPath, string cnpjDigits)
+    {
+        var monthFile = Path.GetFileName(zipPath);
+        using var zip = ZipFile.OpenRead(zipPath);
+        var csvEntries = zip.Entries.Where(entry => entry.FullName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (csvEntries.Count != 1)
+        {
+            throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
+        }
+
+        using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding);
+        return ParseQuotes(reader, cnpjDigits, monthFile);
+    }
+
+    internal static CvmMonthQuotes ParseQuotes(TextReader csv, string cnpjDigits, string monthFile)
+    {
+        var header = csv.ReadLine()?.Split(Separator)
+            ?? throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
+        Func<string, Exception> missingColumn = _ => new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
+
+        var identifierIndex = DelimitedText.FindColumn(header, IdentifierColumn)
+            ?? DelimitedText.RequireColumn(header, LegacyIdentifierColumn, missingColumn);
+        var dateIndex = DelimitedText.RequireColumn(header, CompetenceDateColumn, missingColumn);
+        var quotaIndex = DelimitedText.RequireColumn(header, QuotaColumn, missingColumn);
+        var subclassIndex = DelimitedText.FindColumn(header, SubclassColumn);
+        var lastIndex = Math.Max(Math.Max(identifierIndex, dateIndex), Math.Max(quotaIndex, subclassIndex ?? 0));
+
+        var quotes = new Dictionary<DateOnly, CvmQuote>();
+        var hasSubclassOnlyRows = false;
+        while (csv.ReadLine() is { } line)
+        {
+            if (!HasDigits(CellAt(line, identifierIndex), cnpjDigits))
+            {
+                continue;
+            }
+
+            var cells = line.Split(Separator);
+            if (cells.Length <= lastIndex)
+            {
+                continue;
+            }
+
+            if (subclassIndex is { } subclass && !string.IsNullOrWhiteSpace(cells[subclass]))
+            {
+                hasSubclassOnlyRows = true;
+                continue;
+            }
+
+            if (DelimitedText.TryParseDate(cells[dateIndex], CompetenceDateFormat, out var date)
+                && DelimitedText.TryParseDecimal(cells[quotaIndex], out var quota)
+                && quota > 0)
+            {
+                quotes[date] = new CvmQuote(date, quota, cells[identifierIndex]);
+            }
+        }
+
+        return new CvmMonthQuotes(quotes, hasSubclassOnlyRows);
+    }
+
+    public static CvmQuoteResult LatestOnOrBefore(CvmMonthQuotes quotes, DateOnly date) =>
+        LatestBetween(quotes, DateOnly.MinValue, date);
+
+    public static CvmQuoteResult OnOrNearestBefore(CvmMonthQuotes quotes, DateOnly date) =>
+        LatestBetween(quotes, date.AddDays(-MaxLookbackDays), date);
+
+    private static CvmQuoteResult LatestBetween(CvmMonthQuotes quotes, DateOnly from, DateOnly to)
+    {
+        var latest = quotes.Quotes.Values
+            .Where(quote => quote.CompetenceDate >= from && quote.CompetenceDate <= to)
+            .MaxBy(quote => quote.CompetenceDate);
+
+        if (latest is not null)
+        {
+            return new CvmQuoteResult(CvmQuoteOutcome.Found, latest);
+        }
+
+        return new CvmQuoteResult(quotes.HasSubclassOnlyRows ? CvmQuoteOutcome.FundHasSubclasses : CvmQuoteOutcome.NotFound);
+    }
+
+    private static ReadOnlySpan<char> CellAt(string line, int index)
+    {
+        var rest = line.AsSpan();
+        for (var skipped = 0; skipped < index; skipped++)
+        {
+            var separator = rest.IndexOf(Separator);
+            if (separator < 0)
+            {
+                return [];
+            }
+
+            rest = rest[(separator + 1)..];
+        }
+
+        var end = rest.IndexOf(Separator);
+        return end < 0 ? rest : rest[..end];
+    }
+
+    private static bool HasDigits(ReadOnlySpan<char> cell, string digits)
+    {
+        var matched = 0;
+        foreach (var character in cell)
+        {
+            if (!char.IsAsciiDigit(character))
+            {
+                continue;
+            }
+
+            if (matched == digits.Length || character != digits[matched])
+            {
+                return false;
+            }
+
+            matched++;
+        }
+
+        return matched == digits.Length;
+    }
+}

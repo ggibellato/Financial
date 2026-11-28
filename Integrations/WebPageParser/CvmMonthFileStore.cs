@@ -1,0 +1,157 @@
+using System.Collections.Concurrent;
+using System.Net;
+using Microsoft.Extensions.Logging;
+
+namespace Financial.Integrations.WebPageParser;
+
+public sealed record CvmMonthFileStoreSettings(string CacheDirectory, TimeSpan RevalidateAfter, TimeSpan FailureRetryDelay);
+
+public sealed record CvmMonthFile(string FileName, string? LocalPath, DateTime Version)
+{
+    public bool IsPublished => LocalPath is not null;
+}
+
+public sealed class CvmMonthFileStore
+{
+    public const string HttpClientName = "CvmDailyReport";
+
+    private const string Operation = "DownloadCvmMonthFile";
+    private const string StagingSuffix = ".download";
+
+    private readonly HttpClient _client;
+    private readonly CvmMonthFileStoreSettings _settings;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<CvmMonthFileStore> _logger;
+    private readonly ConcurrentDictionary<string, Lazy<Task<CvmMonthFile>>> _downloads = new();
+    private readonly ConcurrentDictionary<string, RememberedFailure> _failures = new();
+    private readonly ConcurrentDictionary<string, DateTime> _versions = new();
+
+    public CvmMonthFileStore(
+        HttpClient client,
+        CvmMonthFileStoreSettings settings,
+        TimeProvider timeProvider,
+        ILogger<CvmMonthFileStore> logger)
+    {
+        _client = client ?? throw new ArgumentNullException(nameof(client));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    public Task<CvmMonthFile> GetAsync(int year, int month)
+    {
+        var fileName = CvmDailyReport.MonthFileName(year, month);
+        var path = Path.Combine(_settings.CacheDirectory, fileName);
+        var now = _timeProvider.GetUtcNow();
+        var isCached = File.Exists(path);
+
+        if (_failures.TryGetValue(fileName, out var failure) && now < failure.RetryAfter)
+        {
+            return isCached ? Task.FromResult(CachedFile(fileName, path))
+                : failure.IsNotPublished ? Task.FromResult(NotPublished(fileName))
+                : Task.FromException<CvmMonthFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
+        }
+
+        if (!isCached)
+        {
+            return SharedDownload(fileName, path);
+        }
+
+        if (now - File.GetLastWriteTimeUtc(path) >= _settings.RevalidateAfter)
+        {
+            _ = SharedDownload(fileName, path);
+        }
+
+        return Task.FromResult(CachedFile(fileName, path));
+    }
+
+    private Task<CvmMonthFile> SharedDownload(string fileName, string path) =>
+        _downloads.GetOrAdd(fileName, _ => new Lazy<Task<CvmMonthFile>>(() => DownloadOnceAsync(fileName, path))).Value;
+
+    private async Task<CvmMonthFile> DownloadOnceAsync(string fileName, string path)
+    {
+        await Task.Yield();
+        try
+        {
+            return await DownloadAsync(fileName, path).ConfigureAwait(false);
+        }
+        finally
+        {
+            _downloads.TryRemove(fileName, out _);
+        }
+    }
+
+    private async Task<CvmMonthFile> DownloadAsync(string fileName, string path)
+    {
+        var isCached = File.Exists(path);
+        var stagedPath = path + StagingSuffix;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, CvmDailyReport.BaseAddress + fileName);
+            if (isCached)
+            {
+                request.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(path);
+            }
+
+            using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.NotModified when isCached:
+                    TouchRevalidationClock(path);
+                    return CachedFile(fileName, path);
+                case HttpStatusCode.NotFound:
+                    Remember(fileName, isNotPublished: true);
+                    return isCached ? CachedFile(fileName, path) : NotPublished(fileName);
+            }
+
+            response.EnsureSuccessStatusCode();
+            Directory.CreateDirectory(_settings.CacheDirectory);
+            await using (var staged = File.Create(stagedPath))
+            {
+                await response.Content.CopyToAsync(staged).ConfigureAwait(false);
+            }
+
+            File.Move(stagedPath, path, overwrite: true);
+            TouchRevalidationClock(path);
+            _versions[fileName] = File.GetLastWriteTimeUtc(path);
+            return CachedFile(fileName, path);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        {
+            DiscardStagedFile(stagedPath);
+            Remember(fileName, isNotPublished: false);
+            _logger.LogWarning("{Operation} could not download {MonthFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
+            return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.Unavailable, fileName);
+        }
+    }
+
+    private CvmMonthFile CachedFile(string fileName, string path) =>
+        new(fileName, path, _versions.GetOrAdd(fileName, _ => File.GetLastWriteTimeUtc(path)));
+
+    private static CvmMonthFile NotPublished(string fileName) => new(fileName, null, DateTime.MinValue);
+
+    private void TouchRevalidationClock(string path) =>
+        File.SetLastWriteTimeUtc(path, _timeProvider.GetUtcNow().UtcDateTime);
+
+    private void Remember(string fileName, bool isNotPublished) =>
+        _failures[fileName] = new RememberedFailure(_timeProvider.GetUtcNow() + _settings.FailureRetryDelay, isNotPublished);
+
+    private static void DiscardStagedFile(string stagedPath)
+    {
+        try
+        {
+            if (File.Exists(stagedPath))
+            {
+                File.Delete(stagedPath);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private sealed record RememberedFailure(DateTimeOffset RetryAfter, bool IsNotPublished);
+}
