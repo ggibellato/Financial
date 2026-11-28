@@ -38,4 +38,6 @@ public class AssetPriceSnapshotDTO
     public ValuationMethod ValuationMethod { get; set; }
 
     public DateTimeOffset RetrievedAt { get; set; }
+
+    public decimal? NetFlowsSincePrevious { get; set; }
 }

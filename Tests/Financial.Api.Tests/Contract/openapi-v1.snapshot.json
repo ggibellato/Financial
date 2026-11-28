@@ -1823,6 +1823,9 @@
           "incomePolicy": {
             "$ref": "#/components/schemas/IncomePolicy"
           },
+          "isTrackedByBalance": {
+            "type": "boolean"
+          },
           "isin": {
             "type": "string"
           },
@@ -2058,6 +2061,13 @@
           },
           "isManual": {
             "type": "boolean"
+          },
+          "netFlowsSincePrevious": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "price": {
             "format": "double",

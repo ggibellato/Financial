@@ -100,6 +100,47 @@ public class NavigationServiceTests
     }
 
     [Fact]
+    public void GetAssetDetails_BalanceHolding_ReturnsTheFlagAndTheNetFlowsSinceEachPreviousEntry()
+    {
+        var broker = Broker.Create("Broker", "BRL");
+        var asset = BuildAssetWithQuantity("PREV", 0m);
+        asset.SetValuationMethod(ValuationMethod.ProviderValue);
+        asset.SetPrice(new DateOnly(2026, 9, 1), 11000m, isManual: true);
+        asset.SetPrice(new DateOnly(2026, 10, 1), 12000m, isManual: true);
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 9, 15), Transaction.TransactionType.Buy, 1m, 500m, 0m));
+        broker.AddPortfolio("Portfolio").AddAsset(asset);
+        _repository.Broker = broker;
+
+        var result = CreateService().GetAssetDetails("Broker", "Portfolio", "PREV")!;
+
+        using (new AssertionScope())
+        {
+            result.IsTrackedByBalance.Should().BeTrue();
+            result.PriceSnapshots.Single(p => p.Date == new DateOnly(2026, 10, 1)).NetFlowsSincePrevious.Should().Be(500m);
+            result.PriceSnapshots.Single(p => p.Date == new DateOnly(2026, 9, 1)).NetFlowsSincePrevious.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void GetAssetDetails_QuantityHolding_HasNoBalanceFigures()
+    {
+        var broker = Broker.Create("Broker", "BRL");
+        var asset = BuildAssetWithQuantity("ASSET1", 10m);
+        asset.SetPrice(new DateOnly(2026, 9, 1), 11m, isManual: true);
+        asset.SetPrice(new DateOnly(2026, 10, 1), 12m, isManual: true);
+        broker.AddPortfolio("Portfolio").AddAsset(asset);
+        _repository.Broker = broker;
+
+        var result = CreateService().GetAssetDetails("Broker", "Portfolio", "ASSET1")!;
+
+        using (new AssertionScope())
+        {
+            result.IsTrackedByBalance.Should().BeFalse();
+            result.PriceSnapshots.Should().OnlyContain(p => p.NetFlowsSincePrevious == null);
+        }
+    }
+
+    [Fact]
     public void GetAssetDetails_ReturnsValuationMethodAndIncomePolicyFromAsset()
     {
         var broker = Broker.Create("Broker", "BRL");

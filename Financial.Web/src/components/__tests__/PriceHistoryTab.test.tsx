@@ -80,7 +80,7 @@ const MANUAL_ENTRY: AssetPriceSnapshotDto = {
   source: 'Manual',
   sourceReference: null,
   valuationMethod: 'MarketPrice',
-  retrievedAt: '2024-03-15T00:00:00Z',
+  retrievedAt: '2024-03-15T00:00:00Z', netFlowsSincePrevious: null,
 }
 
 const AUTOMATIC_ENTRY: AssetPriceSnapshotDto = {
@@ -91,7 +91,7 @@ const AUTOMATIC_ENTRY: AssetPriceSnapshotDto = {
   source: 'Google',
   sourceReference: null,
   valuationMethod: 'MarketPrice',
-  retrievedAt: '2024-01-10T00:00:00Z',
+  retrievedAt: '2024-01-10T00:00:00Z', netFlowsSincePrevious: null,
 }
 
 const ASSET_DETAILS: AssetDetailsDto = {
@@ -108,6 +108,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   localTypeCode: 'ON',
   class: 'Equity',
   valuationMethod: 'Unspecified',
+  isTrackedByBalance: false,
   incomePolicy: 'Unknown',
   quantity: 100,
   averagePrice: 20,

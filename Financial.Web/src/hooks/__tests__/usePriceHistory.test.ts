@@ -46,8 +46,8 @@ const BROKER_NODE: SelectedNode = {
   brokerName: 'XPI',
 }
 
-const ENTRY_A: AssetPriceSnapshotDto = { date: '2026-08-15', price: 110.5, isManual: true, currency: 'BRL', source: 'Manual', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2026-08-15T00:00:00Z' }
-const ENTRY_B: AssetPriceSnapshotDto = { date: '2026-08-01', price: 100, isManual: false, currency: 'BRL', source: 'Google', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2026-08-01T00:00:00Z' }
+const ENTRY_A: AssetPriceSnapshotDto = { date: '2026-08-15', price: 110.5, isManual: true, currency: 'BRL', source: 'Manual', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2026-08-15T00:00:00Z' , netFlowsSincePrevious: null}
+const ENTRY_B: AssetPriceSnapshotDto = { date: '2026-08-01', price: 100, isManual: false, currency: 'BRL', source: 'Google', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2026-08-01T00:00:00Z' , netFlowsSincePrevious: null}
 
 const BUY_TRANSACTION: TransactionDto = {
   id: 'tx-1',
@@ -76,6 +76,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   localTypeCode: 'ON',
   class: 'Equity',
   valuationMethod: 'Unspecified',
+  isTrackedByBalance: false,
   incomePolicy: 'Unknown',
   quantity: 100,
   averagePrice: 20,
@@ -387,8 +388,8 @@ describe('usePriceHistory', () => {
 
   it('filteredEntries_excludes_entries_outside_the_selected_window', async () => {
     pinDate('2026-07-01T00:30:00+01:00')
-    const recent: AssetPriceSnapshotDto = { date: '2026-07-01', price: 100, isManual: true, currency: 'BRL', source: 'Manual', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: new Date().toISOString() }
-    const old: AssetPriceSnapshotDto = { date: '2020-01-01', price: 50, isManual: false, currency: 'BRL', source: 'Google', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2020-01-01T00:00:00Z' }
+    const recent: AssetPriceSnapshotDto = { date: '2026-07-01', price: 100, isManual: true, currency: 'BRL', source: 'Manual', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: new Date().toISOString() , netFlowsSincePrevious: null}
+    const old: AssetPriceSnapshotDto = { date: '2020-01-01', price: 50, isManual: false, currency: 'BRL', source: 'Google', sourceReference: null, valuationMethod: 'MarketPrice', retrievedAt: '2020-01-01T00:00:00Z' , netFlowsSincePrevious: null}
     getAssetDetailsMock.mockResolvedValue({ ...ASSET_DETAILS, priceSnapshots: [recent, old] })
     const { wrapper, setNode } = createSelectedNodeWrapper()
     const { result } = renderHook(() => usePriceHistory(), { wrapper })

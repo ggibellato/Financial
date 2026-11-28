@@ -90,8 +90,11 @@ public sealed class NavigationService : INavigationService
                 .OrderByDescending(c => c.Date)
                 .ToList();
 
+            var netFlowsByEntry = asset.IsTrackedByBalance
+                ? BalanceHistoryCalculator.NetFlowsSincePrevious(asset.PriceSnapshots, asset.BalanceFlows)
+                : new Dictionary<DateOnly, decimal>();
             var priceSnapshots = asset.PriceSnapshots
-                .Select(NavigationMapper.MapPriceEntry)
+                .Select(entry => NavigationMapper.MapPriceEntry(entry, netFlowsByEntry.TryGetValue(entry.Date, out var netFlows) ? netFlows : null))
                 .OrderByDescending(p => p.Date)
                 .ToList();
 
@@ -138,6 +141,7 @@ public sealed class NavigationService : INavigationService
                 Class = asset.Class,
                 ValuationMethod = asset.ValuationMethod,
                 IncomePolicy = asset.IncomePolicy,
+                IsTrackedByBalance = asset.IsTrackedByBalance,
                 Quantity = asset.Quantity,
                 AveragePrice = asset.AveragePrice,
                 AverageSellPrice = asset.AverageSellPrice,

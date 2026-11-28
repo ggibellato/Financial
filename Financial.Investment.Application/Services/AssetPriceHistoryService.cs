@@ -46,7 +46,9 @@ public sealed class AssetPriceHistoryService : IAssetPriceHistoryService
                 request.AssetName,
                 asset =>
                 {
-                    asset.SetPrice(request.Date, request.Price, asset.ValuationRules.ManualEntrySource, request.Currency ?? string.Empty, request.SourceReference, _timeProvider.GetUtcNow(), _timeProvider.GetLocalToday());
+                    var note = string.IsNullOrWhiteSpace(request.SourceReference) ? null : request.SourceReference.Trim();
+                    asset.ValuationRules.ValidateManualEntry(request.Price, note);
+                    asset.SetPrice(request.Date, request.Price, asset.ValuationRules.ManualEntrySource, request.Currency ?? string.Empty, note, _timeProvider.GetUtcNow(), _timeProvider.GetLocalToday());
                     return true;
                 }).ConfigureAwait(false);
 

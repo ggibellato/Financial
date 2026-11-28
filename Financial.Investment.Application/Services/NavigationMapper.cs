@@ -204,7 +204,7 @@ internal static class NavigationMapper
                 RetrievedAt = snapshot.RetrievedAt
             };
 
-    internal static AssetPriceSnapshotDTO MapPriceEntry(AssetPriceSnapshot entry)
+    internal static AssetPriceSnapshotDTO MapPriceEntry(AssetPriceSnapshot entry, decimal? netFlowsSincePrevious)
     {
         return new AssetPriceSnapshotDTO
         {
@@ -215,7 +215,8 @@ internal static class NavigationMapper
             Source = entry.Source,
             SourceReference = entry.SourceReference,
             ValuationMethod = entry.ValuationMethod,
-            RetrievedAt = entry.RetrievedAt
+            RetrievedAt = entry.RetrievedAt,
+            NetFlowsSincePrevious = netFlowsSincePrevious
         };
     }
 
