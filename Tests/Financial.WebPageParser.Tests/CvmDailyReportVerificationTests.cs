@@ -1,4 +1,5 @@
 using Financial.Integrations.WebPageParser;
+using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit.Abstractions;
 
@@ -28,7 +29,7 @@ public sealed class CvmDailyReportVerificationTests : IDisposable
     [Fact]
     public async Task PreviousMonth_KnownPublicFund_HasAPositiveQuota()
     {
-        var previousMonth = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime).AddMonths(-1);
+        var previousMonth = TimeProvider.System.GetUtcToday().AddMonths(-1);
         var store = new CvmMonthFileStore(
             new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
             new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30)),

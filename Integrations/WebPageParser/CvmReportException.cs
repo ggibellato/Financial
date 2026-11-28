@@ -8,11 +8,10 @@ public enum CvmReportFailure
 
 public sealed class CvmReportException : Exception
 {
-    public const string FormatNotRecognisedMessage = "CVM daily report format not recognised.";
-    public const string UnavailableMessage = "The CVM daily report could not be downloaded.";
-
     public CvmReportException(CvmReportFailure failure, string monthFile)
-        : base(failure == CvmReportFailure.FormatNotRecognised ? FormatNotRecognisedMessage : UnavailableMessage)
+        : base(failure == CvmReportFailure.FormatNotRecognised
+            ? "CVM daily report format not recognised."
+            : "The CVM daily report could not be downloaded.")
     {
         Failure = failure;
         MonthFile = monthFile;

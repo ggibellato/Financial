@@ -47,9 +47,17 @@ public sealed class CvmMonthFileStore
 
         if (_failures.TryGetValue(fileName, out var failure) && now < failure.RetryAfter)
         {
-            return isCached ? Task.FromResult(CachedFile(fileName, path))
-                : failure.IsNotPublished ? Task.FromResult(NotPublished(fileName))
-                : Task.FromException<CvmMonthFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
+            if (isCached)
+            {
+                return Task.FromResult(CachedFile(fileName, path));
+            }
+
+            if (failure.IsNotPublished)
+            {
+                return Task.FromResult(NotPublished(fileName));
+            }
+
+            return Task.FromException<CvmMonthFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
         }
 
         if (!isCached)
@@ -140,15 +148,9 @@ public sealed class CvmMonthFileStore
     {
         try
         {
-            if (File.Exists(stagedPath))
-            {
-                File.Delete(stagedPath);
-            }
+            File.Delete(stagedPath);
         }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
     }

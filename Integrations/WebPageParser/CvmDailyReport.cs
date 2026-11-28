@@ -6,10 +6,7 @@ namespace Financial.Integrations.WebPageParser;
 
 public sealed record CvmQuote(DateOnly CompetenceDate, decimal QuotaValue, string FundIdentifier);
 
-public sealed record CvmMonthQuotes(IReadOnlyDictionary<DateOnly, CvmQuote> Quotes, IReadOnlySet<DateOnly> SubclassRowDates)
-{
-    public static readonly CvmMonthQuotes Empty = new(new Dictionary<DateOnly, CvmQuote>(), new HashSet<DateOnly>());
-}
+public sealed record CvmMonthQuotes(IReadOnlyDictionary<DateOnly, CvmQuote> Quotes, IReadOnlySet<DateOnly> SubclassRowDates);
 
 public enum CvmQuoteOutcome
 {
@@ -26,11 +23,12 @@ public static class CvmDailyReport
     public const int MaxLookbackDays = 5;
     public static readonly DateOnly FirstAvailableMonth = new(2021, 1, 1);
 
-    public const string IdentifierColumn = "CNPJ_FUNDO_CLASSE";
-    public const string LegacyIdentifierColumn = "CNPJ_FUNDO";
-    public const string SubclassColumn = "ID_SUBCLASSE";
-    public const string CompetenceDateColumn = "DT_COMPTC";
-    public const string QuotaColumn = "VL_QUOTA";
+    private const string IdentifierColumn = "CNPJ_FUNDO_CLASSE";
+    private const string LegacyIdentifierColumn = "CNPJ_FUNDO";
+    private const string SubclassColumn = "ID_SUBCLASSE";
+    private const string CompetenceDateColumn = "DT_COMPTC";
+    private const string QuotaColumn = "VL_QUOTA";
+    private const int ReadBufferSize = 64 * 1024;
 
     private const char Separator = ';';
     private const int CnpjDigitCount = 14;
@@ -55,7 +53,7 @@ public static class CvmDailyReport
             throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
         }
 
-        using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding);
+        using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
         return ParseQuotes(reader, cnpjDigits, monthFile);
     }
 
@@ -70,7 +68,7 @@ public static class CvmDailyReport
         var dateIndex = DelimitedText.RequireColumn(header, CompetenceDateColumn, missingColumn);
         var quotaIndex = DelimitedText.RequireColumn(header, QuotaColumn, missingColumn);
         var subclassIndex = DelimitedText.FindColumn(header, SubclassColumn);
-        var lastIndex = Math.Max(Math.Max(identifierIndex, dateIndex), Math.Max(quotaIndex, subclassIndex ?? 0));
+        var lastIndex = new[] { identifierIndex, dateIndex, quotaIndex, subclassIndex ?? 0 }.Max();
 
         var quotes = new Dictionary<DateOnly, CvmQuote>();
         var subclassRowDates = new HashSet<DateOnly>();
