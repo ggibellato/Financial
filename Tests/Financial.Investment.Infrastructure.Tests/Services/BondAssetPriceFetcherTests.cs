@@ -1,4 +1,3 @@
-using Financial.TestUtilities;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.ValueObjects;

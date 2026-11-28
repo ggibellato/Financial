@@ -1,9 +1,9 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Domain.Entities;
 
-namespace Financial.TestUtilities;
+namespace Financial.Investment.Infrastructure.Tests.Services;
 
-public static class PriceRequests
+internal static class PriceRequests
 {
     public static AssetPriceRequestDTO For(GlobalAssetClass assetClass, ValuationMethod valuationMethod) =>
         new() { Exchange = "BVMF", Ticker = "TEST", AssetClass = assetClass, ValuationMethod = valuationMethod };
