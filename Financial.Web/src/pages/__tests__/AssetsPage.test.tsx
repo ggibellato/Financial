@@ -245,14 +245,15 @@ describe('AssetsPage', () => {
     )
   })
 
-  it('sends the stored CNPJs back unchanged when editing an asset', async () => {
-    const stored = { ...ASSETS[0], cnpj: '11222333000181', administratorCnpj: '11444777000161' }
+  it('sends both CNPJs, and null when cleared', async () => {
+    const stored = { ...ASSETS[0], country: 'BR' as const, class: 'Fund' as const, cnpj: '11222333000181', administratorCnpj: '11444777000161' }
     getAdminAssetsMock.mockResolvedValue([stored, ASSETS[1]])
     updateAssetMock.mockResolvedValue(stored)
     render(<AssetsPage />)
     await waitFor(() => expect(screen.getByText('BCIA11')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit BCIA11' }))
+    fireEvent.change(screen.getByRole('textbox', { name: /^Administrator CNPJ/ }), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
@@ -260,9 +261,26 @@ describe('AssetsPage', () => {
         'XPI',
         'Default',
         'BCIA11',
-        expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: '11444777000161' }),
+        expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: null }),
         'active',
       ),
+    )
+  })
+
+  it('sends a masked CNPJ as digits when creating an asset', async () => {
+    createAssetMock.mockResolvedValue({ ...ASSETS[0], name: 'NEWASSET', quantity: 0 })
+    render(<AssetsPage />)
+    await waitFor(() => expect(screen.getByText('BCIA11')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'New asset' }))
+    fireEvent.change(screen.getByLabelText(/^Portfolio/), { target: { value: 'Default' } })
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'NEWASSET' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'BR' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '11.222.333/0001-81' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }))
+
+    await waitFor(() =>
+      expect(createAssetMock).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: null })),
     )
   })
 

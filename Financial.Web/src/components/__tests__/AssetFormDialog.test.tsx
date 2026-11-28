@@ -328,4 +328,134 @@ describe('AssetFormDialog', () => {
     expect(await screen.findByText('The asset could not be saved.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Balance' })).toBeChecked()
   })
+
+  it('[AC P69-F06-brazilian-cnpj-identifiers-01] shows CNPJ under ISIN for every BR asset and for no other country', () => {
+    renderEditing({ class: 'Equity' })
+    expect(screen.getByRole('textbox', { name: /^CNPJ/ })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'UK' } })
+
+    expect(screen.queryByRole('textbox', { name: /^CNPJ/ })).not.toBeInTheDocument()
+  })
+
+  it('[AC P69-F06-brazilian-cnpj-identifiers-02] shows Administrator CNPJ only for BR funds, FIIs and ETFs', () => {
+    renderEditing({ class: 'RealEstate' })
+    const classPicker = screen.getByRole('combobox', { name: 'Class' })
+    expect(screen.getByRole('textbox', { name: /^Administrator CNPJ/ })).toBeInTheDocument()
+
+    for (const assetClass of ['Fund', 'ETF']) {
+      fireEvent.change(classPicker, { target: { value: assetClass } })
+      expect(screen.getByRole('textbox', { name: /^Administrator CNPJ/ })).toBeInTheDocument()
+    }
+    for (const assetClass of ['Equity', 'Pension']) {
+      fireEvent.change(classPicker, { target: { value: assetClass } })
+      expect(screen.queryByRole('textbox', { name: /^Administrator CNPJ/ })).not.toBeInTheDocument()
+    }
+    fireEvent.change(classPicker, { target: { value: 'Fund' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'US' } })
+    expect(screen.queryByRole('textbox', { name: /^Administrator CNPJ/ })).not.toBeInTheDocument()
+  })
+
+  it("shows a CNPJ field's message on blur and not the other's", () => {
+    renderEditing({ class: 'Fund' })
+    const cnpj = screen.getByRole('textbox', { name: /^CNPJ/ })
+    const administratorCnpj = screen.getByRole('textbox', { name: /^Administrator CNPJ/ })
+    fireEvent.change(cnpj, { target: { value: '11222333000182' } })
+    fireEvent.change(administratorCnpj, { target: { value: '11444777000162' } })
+
+    fireEvent.blur(cnpj)
+
+    expect(screen.getAllByText('Enter a valid 14-digit CNPJ.')).toHaveLength(1)
+    expect(cnpj).toHaveAttribute('aria-invalid', 'true')
+    expect(administratorCnpj).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('[AC P69-F06-brazilian-cnpj-identifiers-04] refuses an invalid CNPJ on Save and moves focus to it', async () => {
+    const onSubmit = renderEditing({ class: 'Equity' })
+    const cnpj = screen.getByRole('textbox', { name: /^CNPJ/ })
+    fireEvent.change(cnpj, { target: { value: '11.222.333/0001-82' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Enter a valid 14-digit CNPJ.')).toBeInTheDocument()
+    await waitFor(() => expect(cnpj).toHaveFocus())
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('submits the 14 digits of a masked CNPJ', async () => {
+    const onSubmit = renderEditing({ class: 'Equity' })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '11.222.333/0001-81' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '11222333000181' })))
+  })
+
+  it("[AC P69-F06-brazilian-cnpj-identifiers-06] opens stored CNPJs masked and submits '' when cleared", async () => {
+    const onSubmit = renderEditing({ class: 'Fund', cnpj: '11222333000181', administratorCnpj: '11444777000161' })
+    const cnpj = screen.getByRole('textbox', { name: /^CNPJ/ })
+    expect(cnpj).toHaveValue('11.222.333/0001-81')
+    expect(screen.getByRole('textbox', { name: /^Administrator CNPJ/ })).toHaveValue('11.444.777/0001-61')
+
+    fireEvent.change(cnpj, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '', administratorCnpj: '11444777000161' })),
+    )
+  })
+
+  it('[AC P69-F06-brazilian-cnpj-identifiers-05] saves a BR asset with both CNPJ fields empty', async () => {
+    const onSubmit = renderEditing({ class: 'Fund' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '', administratorCnpj: '' })))
+    expect(screen.queryByText('Enter a valid 14-digit CNPJ.')).not.toBeInTheDocument()
+  })
+
+  it("submits '' for a hidden field", async () => {
+    const onSubmit = renderEditing({ class: 'Fund', cnpj: '11222333000181', administratorCnpj: '11444777000161' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), { target: { value: 'Equity' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: '' })),
+    )
+  })
+
+  it('counts an unchanged stored CNPJ as no change', () => {
+    const onCancel = vi.fn()
+    render(
+      <AssetFormDialog
+        asset={{ ...EXISTING_ASSET, class: 'Fund', cnpj: '11222333000181' }}
+        activeBrokers={ACTIVE_BROKERS}
+        portfolios={PORTFOLIOS}
+        segments={SEGMENTS}
+        onCancel={onCancel}
+        onSubmit={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('warns that the CNPJs will be removed when Country changes away from BR', () => {
+    renderEditing({ class: 'Fund', cnpj: '11222333000181' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'UK' } })
+
+    expect(screen.getByText('The CNPJ fields will be removed when you save')).toBeInTheDocument()
+  })
+
+  it('warns that the administrator CNPJ will be removed when Class changes to one without it', () => {
+    renderEditing({ class: 'Fund', administratorCnpj: '11444777000161' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), { target: { value: 'Equity' } })
+
+    expect(screen.getByText(/The administrator CNPJ will be removed when you save/)).toBeInTheDocument()
+  })
 })

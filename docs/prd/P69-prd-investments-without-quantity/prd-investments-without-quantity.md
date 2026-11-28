@@ -507,14 +507,14 @@ graph TD
 - [ ] The tool prints the restart reminder after a successful write.
 
 ### F06. Brazilian CNPJ Identifiers
-- [ ] The CNPJ field appears in the asset form for every holding with country BR, and for no other country.
-- [ ] The Administrator CNPJ field appears for country BR with class Fund, Real estate or ETF, and nowhere else.
-- [ ] A valid CNPJ or Administrator CNPJ entered with or without the mask is stored as 14 digits and shown masked.
-- [ ] A value with wrong check digits, the wrong length or all identical digits shows "Enter a valid 14-digit CNPJ." in that field and is not saved.
-- [ ] A BR holding with both fields left empty saves without an error.
-- [ ] Clearing either field removes that value.
-- [ ] Changing a holding's country away from BR clears both values, and changing its class away from Fund/Real estate/ETF clears the Administrator CNPJ.
-- [ ] Both fields are in the asset admin DTOs and the OpenAPI snapshot, and the generated web types are regenerated.
+- [x] **P69-F06-brazilian-cnpj-identifiers-01** The CNPJ field appears in the asset form for every holding with country BR, and for no other country.
+- [x] **P69-F06-brazilian-cnpj-identifiers-02** The Administrator CNPJ field appears for country BR with class Fund, Real estate or ETF, and nowhere else.
+- [x] **P69-F06-brazilian-cnpj-identifiers-03** A valid CNPJ or Administrator CNPJ entered with or without the mask is stored as 14 digits and shown masked.
+- [x] **P69-F06-brazilian-cnpj-identifiers-04** A value with wrong check digits, the wrong length or all identical digits shows "Enter a valid 14-digit CNPJ." in that field and is not saved.
+- [x] **P69-F06-brazilian-cnpj-identifiers-05** A BR holding with both fields left empty saves without an error.
+- [x] **P69-F06-brazilian-cnpj-identifiers-06** Clearing either field removes that value.
+- [x] **P69-F06-brazilian-cnpj-identifiers-07** Changing a holding's country away from BR clears both values, and changing its class away from Fund/Real estate/ETF clears the Administrator CNPJ.
+- [x] **P69-F06-brazilian-cnpj-identifiers-08** Both fields are in the asset admin DTOs and the OpenAPI snapshot, and the generated web types are regenerated.
 
 ### F07. CVM Daily Quota Price Source
 - [ ] A BR Fund holding with a CNPJ, tracked by quantity, is priced from the CVM daily report's latest quota value on or before the valuation date.
