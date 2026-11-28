@@ -46,8 +46,10 @@ public sealed class AssetPriceService : IAssetPriceService
             Ticker = snapshot.Ticker,
             Name = snapshot.Name,
             Price = snapshot.Price,
-            AsOf = snapshot.AsOf,
+            AsOf = snapshot.EffectiveDate is null ? snapshot.AsOf : null,
+            AsOfDate = snapshot.EffectiveDate,
             Source = snapshot.Source,
+            SourceReference = snapshot.SourceReference,
             MarketStatus = MarketStatus.Current
         };
     }

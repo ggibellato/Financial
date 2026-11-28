@@ -14,8 +14,8 @@ public class AssetPriceDTO
     /// no time of day - see <see cref="AsOfDate"/>.</summary>
     public DateTimeOffset? AsOf { get; set; }
 
-    /// <summary>The date of the Price History entry this price came from. Set only when the value
-    /// was read from history rather than fetched. Kept as a date rather than folded into
+    /// <summary>The date the price is for: the Price History entry it was read from, or the date a
+    /// source puts on a value it fetched (a fund's competence date). Kept as a date rather than folded into
     /// <see cref="AsOf"/> at midnight, because a timestamp would be re-interpreted against the
     /// reader's time zone and could show the previous day.</summary>
     public DateOnly? AsOfDate { get; set; }
@@ -24,6 +24,8 @@ public class AssetPriceDTO
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public PriceSource Source { get; set; }
+
+    public string? SourceReference { get; set; }
 
     /// <summary>
     /// Freshness/availability of this price, never the trading venue's session state. `Unavailable`

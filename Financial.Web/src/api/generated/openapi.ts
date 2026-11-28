@@ -7983,6 +7983,7 @@ export interface components {
             /** Format: double */
             price?: number;
             source?: components["schemas"]["PriceSource"];
+            sourceReference?: null | string;
             ticker: string;
         };
         AssetPriceSnapshotDTO: {

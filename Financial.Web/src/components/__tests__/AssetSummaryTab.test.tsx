@@ -87,6 +87,7 @@ const PRICE: AssetPriceDto = {
   isManual: false,
   marketStatus: 'Current',
   source: 'Unknown',
+  sourceReference: null,
 }
 
 function setMock(overrides: Partial<AssetSummaryData>) {

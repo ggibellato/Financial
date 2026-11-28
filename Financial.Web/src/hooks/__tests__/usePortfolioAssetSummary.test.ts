@@ -133,6 +133,7 @@ const PRICE_DTO: AssetPriceDto = {
   isManual: false,
   marketStatus: 'Current',
   source: 'Unknown',
+  sourceReference: null,
 }
 
 describe('usePortfolioAssetSummary', () => {

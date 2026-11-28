@@ -89,6 +89,7 @@ const PRICE: AssetPriceDto = {
   isManual: false,
   marketStatus: 'Current',
   source: 'Unknown',
+  sourceReference: null,
 }
 
 const REFRESHED_ASSET_DETAILS: AssetDetailsDto = {

@@ -160,6 +160,37 @@ public class AssetPriceServiceTests
         }
     }
 
+    [Fact]
+    public void GetCurrentPrice_DatedSnapshot_ReportsAsOfDateNotAsOf()
+    {
+        var dated = new AssetValueSnapshot("FUND", "Fund", 3.48m, TestClock.Default, PriceSource.Unknown, new DateOnly(2026, 11, 26), "competence 26/11/2026");
+        var service = new AssetPriceService([new StubFetcher(_ => true, dated)]);
+
+        var result = service.GetCurrentPrice(new AssetPriceRequestDTO { Exchange = "", Ticker = "FUND" });
+
+        using (new AssertionScope())
+        {
+            result.AsOf.Should().BeNull();
+            result.AsOfDate.Should().Be(new DateOnly(2026, 11, 26));
+            result.SourceReference.Should().Be("competence 26/11/2026");
+        }
+    }
+
+    [Fact]
+    public void GetCurrentPrice_UndatedSnapshot_KeepsTheQuoteTime()
+    {
+        var service = new AssetPriceService([new StubFetcher(_ => true, new AssetValueSnapshot("BCIA11", "Fund", 10m, TestClock.Default))]);
+
+        var result = service.GetCurrentPrice(new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "BCIA11" });
+
+        using (new AssertionScope())
+        {
+            result.AsOf.Should().Be(TestClock.Default);
+            result.AsOfDate.Should().BeNull();
+            result.SourceReference.Should().BeNull();
+        }
+    }
+
     private sealed class StubFetcher : IAssetPriceFetcher
     {
         private readonly Func<AssetPriceRequestDTO, bool> _supports;

@@ -2040,6 +2040,12 @@
           "source": {
             "$ref": "#/components/schemas/PriceSource"
           },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "ticker": {
             "type": "string"
           }
