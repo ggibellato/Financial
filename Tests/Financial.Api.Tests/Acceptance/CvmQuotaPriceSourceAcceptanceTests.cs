@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using Financial.Investment.Application.DTOs;
@@ -25,14 +24,14 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
     private const string December = "inf_diario_fi_202612.zip";
 
     private readonly FakeTimeProvider _clock;
-    private readonly CvmServer _cvm;
+    private readonly FakeCvmServer _cvm;
 
     public CvmQuotaPriceSourceAcceptanceTests()
-        : this(TestClock.At(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)), new CvmServer())
+        : this(TestClock.At(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)), new FakeCvmServer())
     {
     }
 
-    private CvmQuotaPriceSourceAcceptanceTests(FakeTimeProvider clock, CvmServer cvm)
+    private CvmQuotaPriceSourceAcceptanceTests(FakeTimeProvider clock, FakeCvmServer cvm)
         : base(timeProvider: clock, cvmHandler: cvm.Handler)
     {
         _clock = clock;
@@ -84,7 +83,6 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
     public async Task CurrentPrice_CurrentMonthHasNoRow_UsesThePreviousMonth()
     {
         _clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
-        _cvm.Serve(December, null);
         await CreateFundAsync(Cnpj);
 
         var price = await GetCurrentPriceAsync();
@@ -204,28 +202,4 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
 
     private async Task<AssetDetailsDTO> GetDetailsAsync() =>
         (await Client.GetFromJsonAsync<AssetDetailsDTO>($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}"))!;
-
-    private sealed class CvmServer
-    {
-        private readonly ConcurrentDictionary<string, byte[]?> _files = new();
-        private readonly ConcurrentQueue<string> _requests = new();
-
-        public CvmServer()
-        {
-            Handler = new FakeHttpMessageHandler(request =>
-            {
-                var fileName = request.RequestUri!.Segments[^1];
-                _requests.Enqueue(fileName);
-                return _files.TryGetValue(fileName, out var zip) && zip is not null
-                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zip) }
-                    : new HttpResponseMessage(HttpStatusCode.NotFound);
-            });
-        }
-
-        public HttpMessageHandler Handler { get; }
-
-        public IReadOnlyList<string> Requests => _requests.ToArray();
-
-        public void Serve(string fileName, byte[]? zip) => _files[fileName] = zip;
-    }
 }

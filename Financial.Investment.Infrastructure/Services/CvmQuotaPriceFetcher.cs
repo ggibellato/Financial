@@ -36,11 +36,13 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
         var today = _timeProvider.GetLocalToday();
 
         var current = LatestInMonth(today, cnpj, today);
-        var answer = current.Result?.Outcome == CvmQuoteOutcome.Found
-            ? current
-            : Prefer(current, LatestInMonth(today.AddMonths(-1), cnpj, today));
+        var quote = current.Result?.Quote;
+        if (quote is null)
+        {
+            var previous = LatestInMonth(today.AddMonths(-1), cnpj, today);
+            quote = previous.Result?.Quote ?? throw NoQuote(current, previous, cnpj);
+        }
 
-        var quote = answer.Result?.Quote ?? throw NoQuote(answer, current, cnpj);
         return new AssetValueSnapshot(
             request.Ticker,
             request.Name ?? request.Ticker,
@@ -98,30 +100,24 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
         }
     }
 
-    private static MonthAnswer Prefer(MonthAnswer current, MonthAnswer previous)
-    {
-        if (previous.Result?.Outcome == CvmQuoteOutcome.Found)
-        {
-            return previous;
-        }
-
-        return current.Result?.Outcome == CvmQuoteOutcome.FundHasSubclasses ? current : previous;
-    }
-
-    private static InvalidOperationException NoQuote(MonthAnswer answer, MonthAnswer current, string cnpj)
+    private static InvalidOperationException NoQuote(MonthAnswer current, MonthAnswer previous, string cnpj)
     {
         var fund = CnpjRules.Format(cnpj);
-        if (answer.Failure is not null || current.Failure is not null)
+        if (current.HasOnlySubclasses || previous.HasOnlySubclasses)
         {
-            return new InvalidOperationException("The CVM daily report could not be read.", answer.Failure ?? current.Failure);
+            return new InvalidOperationException($"CVM publishes only subclass quotas for the fund {fund}.");
         }
 
-        return answer.Result?.Outcome == CvmQuoteOutcome.FundHasSubclasses
-            ? new InvalidOperationException($"CVM publishes only subclass quotas for the fund {fund}.")
+        var failure = current.Failure ?? previous.Failure;
+        return failure is not null
+            ? new InvalidOperationException("The CVM daily report could not be read.", failure)
             : new InvalidOperationException($"CVM has no quota for the fund {fund} in the current or previous month.");
     }
 
     private sealed record ParsedKey(string FileName, DateTime Version, string Cnpj);
 
-    private sealed record MonthAnswer(CvmQuoteResult? Result, CvmReportException? Failure);
+    private sealed record MonthAnswer(CvmQuoteResult? Result, CvmReportException? Failure)
+    {
+        public bool HasOnlySubclasses => Result?.Outcome == CvmQuoteOutcome.FundHasSubclasses;
+    }
 }

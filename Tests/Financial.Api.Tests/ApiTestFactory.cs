@@ -65,8 +65,6 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         _cvmHandler = cvmHandlerOverride ?? new FakeHttpMessageHandler(_ => throw new HttpRequestException("Tests never reach CVM."));
     }
 
-    public string CvmCacheDirectory => _cvmCacheDirectory;
-
     public void ReplaceCashFlowData(string json) => File.WriteAllText(_cashFlowDataFilePath, json);
 
     public string ReadCashFlowData() => File.ReadAllText(_cashFlowDataFilePath);
