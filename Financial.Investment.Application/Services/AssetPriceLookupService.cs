@@ -284,8 +284,6 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
     {
         var today = _timeProvider.GetLocalToday();
         var date = livePrice.AsOfDate ?? today;
-        var price = livePrice.Price;
-        var source = livePrice.Source;
 
         await _repository.ApplyAndSaveAsync(() =>
         {
@@ -295,7 +293,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             // point when one exists, so this is the second line of defence rather than the first.
             // Source is compared too: an entry recorded before this provenance fix shipped would
             // otherwise sit at Unknown indefinitely whenever today's price hasn't moved since.
-            var needsWrite = existing is null || (!existing.IsManual && (existing.Price != price || existing.Source != source));
+            var needsWrite = existing is null || (!existing.IsManual && (existing.Price != livePrice.Price || existing.Source != livePrice.Source));
             if (!needsWrite)
             {
                 return false;
@@ -303,7 +301,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
 
             // The named provider that actually answered (research.md #2) - not the generic
             // "automatic" the simple SetPrice(date, price, isManual) overload would stamp.
-            asset.SetPrice(date, price, source, currency: string.Empty, livePrice.SourceReference, _timeProvider.GetUtcNow(), today);
+            asset.SetPrice(date, livePrice.Price, livePrice.Source, currency: string.Empty, livePrice.SourceReference, _timeProvider.GetUtcNow(), today);
             return true;
         }).ConfigureAwait(false);
     }
