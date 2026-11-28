@@ -11,6 +11,7 @@ import { isValidIsin } from '../utils/validators'
 import { MAX_SEGMENT_LENGTH, SEGMENT_CLASSES, segmentKey } from '../utils/assetSegments'
 import { PICK_SOURCE_LABELS, PICK_SOURCE_ORDER } from '../utils/pickSource'
 import { optionalChoiceOptions } from '../utils/selectOptions'
+import { acceptsAdministratorCnpj, acceptsCnpj, cnpjDigits, formatCnpj, INVALID_CNPJ_MESSAGE, isValidCnpj } from '../utils/cnpj'
 import { TRACKING_MODE_LABELS, TRACKING_MODE_ORDER, initialTrackingMode, type TrackingMode } from '../utils/trackingMode'
 
 const COUNTRY_OPTIONS = ['Unknown', 'BR', 'US', 'UK'] as const
@@ -28,6 +29,9 @@ const CLASS_OPTIONS = [
   'PrivateCredit',
 ] as const
 const PICK_SOURCE_OPTIONS = optionalChoiceOptions(PICK_SOURCE_ORDER, PICK_SOURCE_LABELS, 'Not set')
+const CNPJ_HINT =
+  'The CNPJ that identifies this holding in the IR declaration: the company, fund, issuer or insurer. For a fund, also used to get its daily quota value from CVM.'
+const ADMINISTRATOR_CNPJ_HINT = "The fund administrator's CNPJ, cited in the IR declaration."
 const TRACKED_BY_HINT = 'For holdings whose broker shows only a balance, such as pension plans. You record deposits, withdrawals and the balance.'
 const TRACKED_BY_LOCKED_HINT = "Can't change how this holding is tracked because it has transactions or prices. Remove them first."
 
@@ -36,6 +40,8 @@ export interface AssetFormValues {
   portfolioName: string
   name: string
   isin: string
+  cnpj: string
+  administratorCnpj: string
   exchange: string
   ticker: string
   country: string
@@ -61,6 +67,8 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
   const [portfolioName, setPortfolioName] = useState(asset?.portfolioName ?? '')
   const [name, setName] = useState(asset?.name ?? '')
   const [isin, setIsin] = useState(asset?.isin ?? '')
+  const [cnpj, setCnpj] = useState(formatCnpj(asset?.cnpj ?? ''))
+  const [administratorCnpj, setAdministratorCnpj] = useState(formatCnpj(asset?.administratorCnpj ?? ''))
   const [exchange, setExchange] = useState(asset?.exchange ?? '')
   const [ticker, setTicker] = useState(asset?.ticker ?? '')
   const [country, setCountry] = useState<string>(asset?.country ?? 'Unknown')
@@ -71,7 +79,11 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
   const [pickSource, setPickSource] = useState<string>(asset?.pickSource ?? '')
   const isTrackingModeLocked = asset?.hasRecords === true
   const { isSaving, error, failure, submit } = useDialogSubmit('The asset could not be saved.')
-  const form = useEntityForm({ brokerName, portfolioName, name, isin, exchange, ticker, country, localTypeCode, assetClass, segment, trackingMode, pickSource })
+  const showsCnpj = acceptsCnpj(country)
+  const showsAdministratorCnpj = acceptsAdministratorCnpj(country, assetClass)
+  const cnpjValue = showsCnpj ? cnpjDigits(cnpj) : ''
+  const administratorCnpjValue = showsAdministratorCnpj ? cnpjDigits(administratorCnpj) : ''
+  const form = useEntityForm({ brokerName, portfolioName, name, isin, cnpj: cnpjValue, administratorCnpj: administratorCnpjValue, exchange, ticker, country, localTypeCode, assetClass, segment, trackingMode, pickSource })
 
   const brokerPortfolios = portfolios.filter((p) => p.brokerName === brokerName)
 
@@ -91,6 +103,9 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
     trimmedIsin.length > 0 && !isValidIsin(trimmedIsin)
       ? 'ISIN must be 2 letters, 9 alphanumeric characters, and a check digit (e.g. US0378331005).'
       : ''
+  const cnpjValidationMessage = cnpjValue && !isValidCnpj(cnpjValue) ? INVALID_CNPJ_MESSAGE : ''
+  const administratorCnpjValidationMessage =
+    administratorCnpjValue && !isValidCnpj(administratorCnpjValue) ? INVALID_CNPJ_MESSAGE : ''
   const hasSegments = SEGMENT_CLASSES.includes(assetClass)
   const trimmedSegment = segment.trim()
   const segmentWillBeRemoved = !hasSegments && trimmedSegment.length > 0
@@ -105,6 +120,8 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
     brokerValidationMessage.length === 0 &&
     portfolioValidationMessage.length === 0 &&
     isinValidationMessage.length === 0 &&
+    cnpjValidationMessage.length === 0 &&
+    administratorCnpjValidationMessage.length === 0 &&
     segmentValidationMessage.length === 0
 
   const handleSubmit = () => {
@@ -116,6 +133,8 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
         portfolioName,
         name: trimmedName,
         isin: trimmedIsin,
+        cnpj: cnpjValue,
+        administratorCnpj: administratorCnpjValue,
         exchange: exchange.trim(),
         ticker: ticker.trim(),
         country,
@@ -198,6 +217,28 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
       >
         <Input value={isin} onChange={(e) => setIsin(e.target.value)} />
       </Field>
+
+      {showsCnpj && (
+        <CnpjField
+          label="CNPJ"
+          hint={CNPJ_HINT}
+          value={cnpj}
+          onChange={setCnpj}
+          onBlur={() => form.revealField('cnpj')}
+          validation={form.fieldValidation(cnpjValidationMessage, 'cnpj')}
+        />
+      )}
+
+      {showsAdministratorCnpj && (
+        <CnpjField
+          label="Administrator CNPJ"
+          hint={ADMINISTRATOR_CNPJ_HINT}
+          value={administratorCnpj}
+          onChange={setAdministratorCnpj}
+          onBlur={() => form.revealField('administratorCnpj')}
+          validation={form.fieldValidation(administratorCnpjValidationMessage, 'administratorCnpj')}
+        />
+      )}
 
       <Field label="Exchange">
         <Input value={exchange} onChange={(e) => setExchange(e.target.value)} />
@@ -286,5 +327,29 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
         </Select>
       </Field>
     </EntityFormDialog>
+  )
+}
+
+interface CnpjFieldProps {
+  label: string
+  hint: string
+  value: string
+  onChange: (value: string) => void
+  onBlur: () => void
+  validation: { validationState: 'error' | 'none'; validationMessage: string }
+}
+
+function CnpjField({ label, hint, value, onChange, onBlur, validation }: CnpjFieldProps) {
+  return (
+    <Field label={label} hint={hint} {...validation}>
+      <Input
+        value={value}
+        inputMode="numeric"
+        autoComplete="off"
+        input={{ size: 18 }}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+      />
+    </Field>
   )
 }

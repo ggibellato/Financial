@@ -10,6 +10,7 @@ import { useSelectedNode } from '../context/SelectedNodeContext'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
+import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
 import { NO_PRICE_MEANING, STALE_PRICE_MEANING } from '../utils/priceStatus'
 import MissingValue from './MissingValue'
 import './AssetSummaryTab.css'
@@ -94,6 +95,10 @@ export default function AssetSummaryTab() {
         <Field label="Quantity">{formatN8(asset.quantity)}</Field>
         <Field label={inCurrency('Average price')}>{formatN2(asset.averagePrice)}</Field>
         <Field label="ISIN">{asset.isin || <MissingValue label="None" />}</Field>
+        {acceptsCnpj(asset.country) && <Field label="CNPJ">{orMissing(asset.cnpj, formatCnpj, 'None')}</Field>}
+        {acceptsAdministratorCnpj(asset.country, asset.class) && (
+          <Field label="Administrator CNPJ">{orMissing(asset.administratorCnpj, formatCnpj, 'None')}</Field>
+        )}
         <Field label="Country">{asset.country}</Field>
         <Field label="Tax jurisdiction">
           {asset.taxJurisdictions.length > 0 ? asset.taxJurisdictions.join(', ') : <MissingValue label="None" />}
