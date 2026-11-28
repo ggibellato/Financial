@@ -49,41 +49,37 @@ export function historyModeOf(isTrackedByBalance: boolean | undefined): HistoryM
   return isTrackedByBalance ? 'balance' : 'price'
 }
 
-export interface HistoryEntryInput {
-  date: string
-  value: string
-  note: string
-}
+export type HistoryFormField = 'formDate' | 'formPrice' | 'formNote'
 
-export type HistoryEntryField = 'date' | 'value' | 'note'
+export type HistoryEntryInput = Record<HistoryFormField, string>
 
 export function validateHistoryEntry(
   mode: HistoryMode,
-  { date, value, note }: HistoryEntryInput,
+  { formDate, formPrice, formNote }: HistoryEntryInput,
   today: string,
-): Partial<Record<HistoryEntryField, string>> {
-  const errors: Partial<Record<HistoryEntryField, string>> = {}
-  const amount = parseValidatedNumber(value)
+): Partial<Record<HistoryFormField, string>> {
+  const errors: Partial<Record<HistoryFormField, string>> = {}
+  const amount = parseValidatedNumber(formPrice)
 
-  if (!date.trim()) {
-    errors.date = 'Date is required.'
-  } else if (mode === 'balance' && date > today) {
-    errors.date = "Date can't be in the future."
+  if (!formDate.trim()) {
+    errors.formDate = 'Date is required.'
+  } else if (mode === 'balance' && formDate > today) {
+    errors.formDate = "Date can't be in the future."
   }
 
   if (mode === 'price') {
-    if (amount === null || amount <= 0) errors.value = 'Price must be a positive number.'
+    if (amount === null || amount <= 0) errors.formPrice = 'Price must be a positive number.'
     return errors
   }
 
   if (amount === null || amount < 0) {
-    errors.value = 'Enter a balance of 0 or more.'
-  } else if (!hasAtMostTwoDecimals(value)) {
-    errors.value = 'Enter a balance with up to 2 decimals.'
+    errors.formPrice = 'Enter a balance of 0 or more.'
+  } else if (!hasAtMostTwoDecimals(formPrice)) {
+    errors.formPrice = 'Enter a balance with up to 2 decimals.'
   }
 
-  if (note.trim().length > MAX_NOTE_LENGTH) {
-    errors.note = `Keep the note to ${MAX_NOTE_LENGTH} characters or fewer.`
+  if (formNote.trim().length > MAX_NOTE_LENGTH) {
+    errors.formNote = `Keep the note to ${MAX_NOTE_LENGTH} characters or fewer.`
   }
 
   return errors

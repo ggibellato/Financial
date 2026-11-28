@@ -626,7 +626,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500.5', '  XP app 15/08  ')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     await waitFor(() =>
       expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ price: 12500.5, sourceReference: 'XP app 15/08' })),
@@ -639,7 +639,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500', '')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     await waitFor(() => expect(result.current.isFormVisible).toBe(false))
     expect(sessionStorage.getItem('financial.createFormDefault.priceHistory.date')).toBe('2026-05-01')
@@ -650,7 +650,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500', '   ')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     await waitFor(() => expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ sourceReference: null })))
   })
@@ -675,16 +675,13 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     expect(result.current.isDirty).toBe(false)
   })
 
-  it('returns the first invalid field and saves nothing', async () => {
+  it('reports each invalid field and saves nothing', async () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-21', '-5', '')
 
-    let firstInvalid: string | null = null
-    act(() => {
-      firstInvalid = result.current.saveForm()
-    })
+    act(() => result.current.saveForm())
 
-    expect(firstInvalid).toBe('formDate')
+    expect(result.current.saveError).toBe("Date can't be in the future.")
     expect(result.current.saveErrorFields).toEqual({
       formDate: "Date can't be in the future.",
       formPrice: 'Enter a balance of 0 or more.',
@@ -697,7 +694,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-01', '13000', '')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
     expect(result.current.pendingReplaceDate).toBe('2026-08-01')
     expect(setAssetPriceMock).not.toHaveBeenCalled()
 
@@ -710,10 +707,10 @@ describe('usePriceHistory for a balance-tracked holding', () => {
   it('clears an earlier validation error when it asks to replace', async () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-01', '-1', '')
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
     act(() => result.current.setFormField('formPrice', '13000'))
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     expect(result.current.pendingReplaceDate).toBe('2026-08-01')
     expect(result.current.saveErrorFields).toEqual({})
@@ -723,7 +720,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
   it('keeps the input when the replace is cancelled', async () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-01', '13000', 'kept')
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     act(() => result.current.cancelReplace())
 
@@ -738,7 +735,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500', 'XP app 15/08')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     await waitFor(() => expect(result.current.saveError).toBe("Couldn't save the balance. Try again."))
     expect(result.current.isFormVisible).toBe(true)
@@ -752,7 +749,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500', 'note')
 
-    act(() => void result.current.saveForm())
+    act(() => result.current.saveForm())
 
     await waitFor(() => expect(result.current.saveError).toBe('Keep the note to 100 characters or fewer.'))
   })

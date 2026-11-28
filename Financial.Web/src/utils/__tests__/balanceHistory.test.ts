@@ -36,42 +36,42 @@ describe('HISTORY_COPY', () => {
 })
 
 describe('validateHistoryEntry', () => {
-  const valid = { date: '2026-11-01', value: '12000.50', note: 'XP app 01/11' }
+  const valid = { formDate: '2026-11-01', formPrice: '12000.50', formNote: 'XP app 01/11' }
 
   it('accepts a valid balance, including zero', () => {
     expect(validateHistoryEntry('balance', valid, TODAY)).toEqual({})
-    expect(validateHistoryEntry('balance', { ...valid, value: '0' }, TODAY)).toEqual({})
+    expect(validateHistoryEntry('balance', { ...valid, formPrice: '0' }, TODAY)).toEqual({})
   })
 
   it('requires a date in both modes', () => {
-    expect(validateHistoryEntry('balance', { ...valid, date: '' }, TODAY).date).toBe('Date is required.')
-    expect(validateHistoryEntry('price', { ...valid, date: '' }, TODAY).date).toBe('Date is required.')
+    expect(validateHistoryEntry('balance', { ...valid, formDate: '' }, TODAY).formDate).toBe('Date is required.')
+    expect(validateHistoryEntry('price', { ...valid, formDate: '' }, TODAY).formDate).toBe('Date is required.')
   })
 
   it('refuses a future date for a balance and accepts today', () => {
-    expect(validateHistoryEntry('balance', { ...valid, date: '2026-11-29' }, TODAY).date).toBe("Date can't be in the future.")
-    expect(validateHistoryEntry('balance', { ...valid, date: TODAY }, TODAY)).toEqual({})
+    expect(validateHistoryEntry('balance', { ...valid, formDate: '2026-11-29' }, TODAY).formDate).toBe("Date can't be in the future.")
+    expect(validateHistoryEntry('balance', { ...valid, formDate: TODAY }, TODAY)).toEqual({})
   })
 
   it('refuses a negative or missing balance', () => {
-    expect(validateHistoryEntry('balance', { ...valid, value: '-1' }, TODAY).value).toBe('Enter a balance of 0 or more.')
-    expect(validateHistoryEntry('balance', { ...valid, value: '' }, TODAY).value).toBe('Enter a balance of 0 or more.')
+    expect(validateHistoryEntry('balance', { ...valid, formPrice: '-1' }, TODAY).formPrice).toBe('Enter a balance of 0 or more.')
+    expect(validateHistoryEntry('balance', { ...valid, formPrice: '' }, TODAY).formPrice).toBe('Enter a balance of 0 or more.')
   })
 
   it('refuses a balance with more than 2 decimals', () => {
-    expect(validateHistoryEntry('balance', { ...valid, value: '1.005' }, TODAY).value).toBe('Enter a balance with up to 2 decimals.')
+    expect(validateHistoryEntry('balance', { ...valid, formPrice: '1.005' }, TODAY).formPrice).toBe('Enter a balance with up to 2 decimals.')
   })
 
   it('accepts a 100-character note and refuses 101', () => {
-    expect(validateHistoryEntry('balance', { ...valid, note: 'x'.repeat(100) }, TODAY)).toEqual({})
-    expect(validateHistoryEntry('balance', { ...valid, note: 'x'.repeat(101) }, TODAY).note).toBe(
+    expect(validateHistoryEntry('balance', { ...valid, formNote: 'x'.repeat(100) }, TODAY)).toEqual({})
+    expect(validateHistoryEntry('balance', { ...valid, formNote: 'x'.repeat(101) }, TODAY).formNote).toBe(
       'Keep the note to 100 characters or fewer.',
     )
   })
 
   it('keeps the price rules unchanged: a positive price, no future-date or decimals check', () => {
-    expect(validateHistoryEntry('price', { ...valid, value: '0' }, TODAY).value).toBe('Price must be a positive number.')
-    expect(validateHistoryEntry('price', { ...valid, date: '2026-12-01', value: '1.2345' }, TODAY)).toEqual({})
+    expect(validateHistoryEntry('price', { ...valid, formPrice: '0' }, TODAY).formPrice).toBe('Price must be a positive number.')
+    expect(validateHistoryEntry('price', { ...valid, formDate: '2026-12-01', formPrice: '1.2345' }, TODAY)).toEqual({})
   })
 })
 

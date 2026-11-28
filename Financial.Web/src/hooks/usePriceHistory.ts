@@ -18,19 +18,13 @@ import {
   historyModeOf,
   isReplacingAnotherEntry,
   validateHistoryEntry,
-  type HistoryEntryField,
+  type HistoryFormField,
   type HistoryMode,
 } from '../utils/balanceHistory'
 
-export type PriceHistoryFormField = 'formDate' | 'formPrice' | 'formNote'
+export type PriceHistoryFormField = HistoryFormField
 
 const EDITABLE_FIELDS = ['formDate', 'formPrice', 'formNote'] as const
-
-const FORM_FIELD_OF: Record<HistoryEntryField, PriceHistoryFormField> = {
-  date: 'formDate',
-  value: 'formPrice',
-  note: 'formNote',
-}
 
 const DATE_KEY = 'priceHistory.date'
 
@@ -41,7 +35,7 @@ interface PersistedPrefs {
 const prefsStore = createSelectionPrefsStore<PersistedPrefs>({ filter: DEFAULT_FILTER })
 
 interface AssetPriceHistoryResult {
-  priceHistory: AssetPriceSnapshotDto[]
+  entries: AssetPriceSnapshotDto[]
   transactions: TransactionDto[]
   isTrackedByBalance: boolean
   currency: string
@@ -49,7 +43,7 @@ interface AssetPriceHistoryResult {
 
 function historyOf(details: AssetDetailsDto): AssetPriceHistoryResult {
   return {
-    priceHistory: details.priceSnapshots,
+    entries: details.priceSnapshots,
     transactions: details.transactions,
     isTrackedByBalance: details.isTrackedByBalance,
     currency: details.currency,
@@ -125,15 +119,6 @@ const INITIAL_STATE: PriceHistoryState = {
   deleteError: null,
 }
 
-function historyFields(result: AssetPriceHistoryResult) {
-  return {
-    entries: result.priceHistory,
-    transactions: result.transactions,
-    isTrackedByBalance: result.isTrackedByBalance,
-    currency: result.currency,
-  }
-}
-
 function withOpenedValues(state: PriceHistoryState): PriceHistoryState {
   return { ...state, openedValues: snapshotFields(state, EDITABLE_FIELDS) }
 }
@@ -153,7 +138,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       }
     }
     case 'FETCH_SUCCESS':
-      return { ...state, ...historyFields(action.payload), isLoading: false }
+      return { ...state, ...action.payload, isLoading: false }
     case 'FETCH_ERROR':
       return { ...state, isLoading: false, error: action.payload }
     case 'RETRY':
@@ -201,7 +186,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       return {
         ...state,
         ...BLANK_FORM,
-        ...historyFields(action.payload),
+        ...action.payload,
         deleteError: null,
       }
     case 'DELETE_START':
@@ -210,7 +195,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       return {
         ...state,
         ...(state.deletingDate !== null && state.editingDate === state.deletingDate ? BLANK_FORM : {}),
-        ...historyFields(action.payload),
+        ...action.payload,
         deletingDate: null,
         deleteError: null,
       }
@@ -249,7 +234,7 @@ export interface PriceHistoryData {
   showEditForm: (entry: AssetPriceSnapshotDto) => void
   cancelForm: () => void
   setFormField: (field: PriceHistoryFormField, value: string) => void
-  saveForm: () => PriceHistoryFormField | null
+  saveForm: () => void
   confirmReplace: () => void
   cancelReplace: () => void
   deleteEntry: (date: string) => void
@@ -361,27 +346,22 @@ export function usePriceHistory(): PriceHistoryData {
       })
   }, [selectedNode, state, mode, copy, showSuccess, dispatchForCurrentSelection])
 
-  const saveForm = useCallback((): PriceHistoryFormField | null => {
-    if (!selectedNode?.portfolioName || !selectedNode.assetName) return null
+  const saveForm = useCallback(() => {
+    if (!selectedNode?.portfolioName || !selectedNode.assetName) return
 
-    const { formDate, formPrice, formNote, editingDate } = state
-    const errors = validateHistoryEntry(mode, { date: formDate, value: formPrice, note: formNote }, todayIsoDate())
-    const fields: Partial<Record<PriceHistoryFormField, string>> = Object.fromEntries(
-      Object.entries(errors).map(([field, message]) => [FORM_FIELD_OF[field as HistoryEntryField], message]),
-    )
-    const firstInvalid = EDITABLE_FIELDS.find((field) => fields[field]) ?? null
+    const errors = validateHistoryEntry(mode, state, todayIsoDate())
+    const firstInvalid = EDITABLE_FIELDS.find((field) => errors[field])
     if (firstInvalid) {
-      dispatch({ type: 'SAVE_ERROR', payload: { message: fields[firstInvalid] ?? null, fields } })
-      return firstInvalid
+      dispatch({ type: 'SAVE_ERROR', payload: { message: errors[firstInvalid] ?? null, fields: errors } })
+      return
     }
 
-    if (mode === 'balance' && isReplacingAnotherEntry(state.entries, formDate, editingDate)) {
-      dispatch({ type: 'REQUEST_REPLACE', payload: formDate })
-      return null
+    if (mode === 'balance' && isReplacingAnotherEntry(state.entries, state.formDate, state.editingDate)) {
+      dispatch({ type: 'REQUEST_REPLACE', payload: state.formDate })
+      return
     }
 
     persist()
-    return null
   }, [selectedNode, state, mode, persist])
 
   const confirmReplace = useCallback(() => {

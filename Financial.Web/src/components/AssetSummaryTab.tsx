@@ -8,7 +8,7 @@ import PriceBadge from './PriceBadge'
 import { useAssetSummary } from '../hooks/useAssetSummary'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
-import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass } from '../utils/formatters'
+import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass, inCurrency } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
 import { NO_PRICE_MEANING, STALE_PRICE_MEANING } from '../utils/priceStatus'
@@ -82,7 +82,7 @@ export default function AssetSummaryTab() {
     return null
   }
 
-  const inCurrency = (label: string) => (asset.currency ? `${label} (${asset.currency})` : label)
+  const withCurrency = (label: string) => inCurrency(label, asset.currency)
   const marketValue = asset.marketValue
   const totalCurrentPlusCredits = marketValue === null ? null : marketValue + asset.totalCredits
   const { resultPercent, resultWithCreditsPercent } = asset
@@ -93,7 +93,7 @@ export default function AssetSummaryTab() {
     <div className="asset-summary">
       <dl className="asset-summary__grid">
         <Field label="Quantity">{formatN8(asset.quantity)}</Field>
-        <Field label={inCurrency('Average price')}>{formatN2(asset.averagePrice)}</Field>
+        <Field label={withCurrency('Average price')}>{formatN2(asset.averagePrice)}</Field>
         <Field label="ISIN">{asset.isin || <MissingValue label="None" />}</Field>
         {acceptsCnpj(asset.country) && <Field label="CNPJ">{orMissing(asset.cnpj, formatCnpj, 'None')}</Field>}
         {acceptsAdministratorCnpj(asset.country, asset.class) && (
@@ -108,9 +108,9 @@ export default function AssetSummaryTab() {
       </dl>
 
       <dl className="asset-summary__grid asset-summary__group">
-        <Field label={inCurrency('Total bought')}>{formatN2(asset.totalBought)}</Field>
-        <Field label={inCurrency('Total sold')}>{formatN2(asset.totalSold)}</Field>
-        <Field label={inCurrency('Total credits')} full>
+        <Field label={withCurrency('Total bought')}>{formatN2(asset.totalBought)}</Field>
+        <Field label={withCurrency('Total sold')}>{formatN2(asset.totalSold)}</Field>
+        <Field label={withCurrency('Total credits')} full>
           {formatN2(asset.totalCredits)}
         </Field>
       </dl>
@@ -123,10 +123,10 @@ export default function AssetSummaryTab() {
             </h3>
           </div>
           <dl className="asset-summary__grid">
-            <Field label={inCurrency('Realised gain/loss')} valueClassName={signedClass(asset.realisedGainLoss)}>
+            <Field label={withCurrency('Realised gain/loss')} valueClassName={signedClass(asset.realisedGainLoss)}>
               {formatN2(asset.realisedGainLoss)}
             </Field>
-            <Field label={inCurrency('Realised (shares only)')} valueClassName={signedClass(asset.realisedGainLossSharesOnly)}>
+            <Field label={withCurrency('Realised (shares only)')} valueClassName={signedClass(asset.realisedGainLossSharesOnly)}>
               {formatN2(asset.realisedGainLossSharesOnly)}
             </Field>
             <Field label="XIRR with credits" valueClassName={signedClass(xirrWithCredits)}>
@@ -154,7 +154,7 @@ export default function AssetSummaryTab() {
             {isLoadingPrice ? 'Loading the current price.' : ''}
           </p>
           <dl className="asset-summary__grid">
-            <Field label={inCurrency('Current price')}>
+            <Field label={withCurrency('Current price')}>
               {isLoadingPrice ? <MissingValue label="Loading" /> : orMissing(price, (current) => formatN2(current.price))}
               {!isLoadingPrice && price?.isManual && (
                 <PriceBadge abbreviation="Manual" meaning={MANUAL_PRICE_MEANING} className="asset-summary__badge" />
@@ -172,11 +172,11 @@ export default function AssetSummaryTab() {
 
             {!isLoadingPrice && (
               <>
-                <Field label={inCurrency('Total current value')}>{orMissing(marketValue, formatN2)}</Field>
+                <Field label={withCurrency('Total current value')}>{orMissing(marketValue, formatN2)}</Field>
                 <Field label="Result %" valueClassName={signedClass(resultPercent)}>
                   {orMissing(resultPercent, formatPercentPoints)}
                 </Field>
-                <Field label={inCurrency('Total current + credits')}>{orMissing(totalCurrentPlusCredits, formatN2)}</Field>
+                <Field label={withCurrency('Total current + credits')}>{orMissing(totalCurrentPlusCredits, formatN2)}</Field>
                 <Field label="Result % with credits" valueClassName={signedClass(resultWithCreditsPercent)}>
                   {orMissing(resultWithCreditsPercent, formatPercentPoints)}
                 </Field>

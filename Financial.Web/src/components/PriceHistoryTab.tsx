@@ -40,9 +40,12 @@ import {
   formatShortDate,
   formatSignedN2,
   formatSignedPercentN2,
-  MISSING_VALUE_PLACEHOLDER,
+  inCurrency,
   SAVING_LABEL,
 } from '../utils/formatters'
+import { orMissing } from '../utils/orMissing'
+import { isFocusLost } from '../utils/focus'
+import { useFormErrorFocus } from '../hooks/useFormErrorFocus'
 import { changesSincePrevious, HISTORY_COPY, MAX_NOTE_LENGTH, type BalanceChange, type HistoryCopy, type HistoryMode } from '../utils/balanceHistory'
 import { buildChartData, type ChartPoint } from '../utils/priceHistoryChartData'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
@@ -74,16 +77,11 @@ const SOURCE_LABELS: Record<AssetPriceSnapshotDto['source'], string> = {
   TesouroTransparente: 'Tesouro Transparente',
 }
 
-const PRICE_SORT_ACCESSORS: Record<string, SortAccessor<AssetPriceSnapshotDto>> = {
-  date: (entry) => new Date(entry.date),
-  price: (entry) => entry.price,
-  source: (entry) => SOURCE_LABELS[entry.source],
-}
-
-function balanceSortAccessors(changes: Map<string, BalanceChange>): Record<string, SortAccessor<AssetPriceSnapshotDto>> {
+function sortAccessors(changes: Map<string, BalanceChange>): Record<string, SortAccessor<AssetPriceSnapshotDto>> {
   return {
     date: (entry) => new Date(entry.date),
     price: (entry) => entry.price,
+    source: (entry) => SOURCE_LABELS[entry.source],
     change: (entry) => changes.get(entry.date)?.change,
     changePercent: (entry) => changes.get(entry.date)?.changePercent,
     netFlows: (entry) => entry.netFlowsSincePrevious,
@@ -113,21 +111,13 @@ const COLUMNS: Record<HistoryMode, ColumnDefinition[]> = {
   ],
 }
 
-function inCurrency(label: string, currency: string): string {
-  return currency ? `${label} (${currency})` : label
-}
-
 function entryName(copy: HistoryCopy, entry: AssetPriceSnapshotDto): string {
   return `${copy.entryNoun} ${formatShortDate(entry.date)}`
 }
 
-function signedOrMissing(value: number | null | undefined, format: (value: number) => string): string {
-  return value == null ? MISSING_VALUE_PLACEHOLDER : format(value)
-}
-
 interface PriceRowProps {
   mode: HistoryMode
-  currency: string
+  valueLabel: string
   entry: AssetPriceSnapshotDto
   change: BalanceChange | undefined
   deleteState: RowDeleteState
@@ -135,24 +125,23 @@ interface PriceRowProps {
   onDelete: (entry: AssetPriceSnapshotDto) => void
 }
 
-function PriceRow({ mode, currency, entry, change, deleteState, onEdit, onDelete }: PriceRowProps) {
-  const copy = HISTORY_COPY[mode]
+function PriceRow({ mode, valueLabel, entry, change, deleteState, onEdit, onDelete }: PriceRowProps) {
   return (
     <TableRow>
       <DataTableCell label="Date">{formatShortDate(entry.date)}</DataTableCell>
-      <DataTableCell label={inCurrency(copy.valueLabel, currency)} className="data-table__col--numeric price-history-tab__price">
+      <DataTableCell label={valueLabel} className="data-table__col--numeric price-history-tab__numeric">
         {formatN2(entry.price)}
       </DataTableCell>
       {mode === 'balance' ? (
         <>
           <DataTableCell label="Change" className="data-table__col--numeric price-history-tab__numeric">
-            {signedOrMissing(change?.change, formatSignedN2)}
+            {orMissing(change?.change, formatSignedN2)}
           </DataTableCell>
           <DataTableCell label="Change %" className="data-table__col--numeric price-history-tab__numeric">
-            {signedOrMissing(change?.changePercent, formatSignedPercentN2)}
+            {orMissing(change?.changePercent, formatSignedPercentN2)}
           </DataTableCell>
           <DataTableCell label="Net deposits/withdrawals" className="data-table__col--numeric price-history-tab__numeric">
-            {signedOrMissing(entry.netFlowsSincePrevious, formatSignedN2)}
+            {orMissing(entry.netFlowsSincePrevious, formatSignedN2)}
           </DataTableCell>
           <DataTableCell label="Note" className="price-history-tab__note-cell">
             <TruncatedText text={entry.sourceReference} />
@@ -167,7 +156,7 @@ function PriceRow({ mode, currency, entry, change, deleteState, onEdit, onDelete
         </DataTableCell>
       )}
       <RowActionsCell
-        itemName={entryName(copy, entry)}
+        itemName={entryName(HISTORY_COPY[mode], entry)}
         {...deleteState}
         onEdit={entry.isManual ? () => onEdit(entry) : undefined}
         onDelete={entry.isManual ? () => onDelete(entry) : undefined}
@@ -178,7 +167,7 @@ function PriceRow({ mode, currency, entry, change, deleteState, onEdit, onDelete
 
 interface InlineFormProps {
   mode: HistoryMode
-  currency: string
+  valueLabel: string
   editingDate: string | null
   formDate: string
   formPrice: string
@@ -187,13 +176,13 @@ interface InlineFormProps {
   saveError: string | null
   saveErrorFields: Partial<Record<PriceHistoryFormField, string>>
   onFieldChange: (field: PriceHistoryFormField, value: string) => void
-  onSave: () => PriceHistoryFormField | null
+  onSave: () => void
   onCancel: () => void
 }
 
 function InlineForm({
   mode,
-  currency,
+  valueLabel,
   editingDate,
   formDate,
   formPrice,
@@ -209,26 +198,23 @@ function InlineForm({
   const fieldError = useFieldError(saveErrorFields)
   const copy = HISTORY_COPY[mode]
   const title = editingDate ? copy.editFormTitle : copy.newFormTitle
+  const formRef = useFormErrorFocus(saveErrorFields)
   const dateRef = useRef<HTMLInputElement | null>(null)
-  const valueRef = useRef<HTMLInputElement | null>(null)
-  const noteRef = useRef<HTMLInputElement | null>(null)
-  const fieldRefs: Record<PriceHistoryFormField, { current: HTMLElement | null }> = {
-    formDate: dateRef,
-    formPrice: valueRef,
-    formNote: noteRef,
-  }
-
-  const save = () => {
-    const firstInvalid = onSave()
-    if (firstInvalid) fieldRefs[firstInvalid].current?.focus()
-  }
 
   useEffect(() => {
     dateRef.current?.focus()
   }, [])
 
   return (
-    <div className={styles.panel}>
+    <form
+      ref={formRef}
+      className={styles.panel}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSave()
+      }}
+    >
       <Text as="h2" weight="semibold" size={400}>
         {title}
       </Text>
@@ -244,13 +230,12 @@ function InlineForm({
         </Field>
 
         <Field
-          label={inCurrency(copy.valueLabel, currency)}
+          label={valueLabel}
           required
           validationState={fieldError('formPrice') ? 'error' : 'none'}
           validationMessage={fieldError('formPrice')}
         >
           <Input
-            ref={valueRef}
             type="number"
             step="0.01"
             min="0"
@@ -267,7 +252,6 @@ function InlineForm({
             validationMessage={fieldError('formNote')}
           >
             <Input
-              ref={noteRef}
               maxLength={MAX_NOTE_LENGTH}
               value={formNote}
               onChange={(e) => onFieldChange('formNote', e.target.value)}
@@ -277,16 +261,16 @@ function InlineForm({
       </div>
 
       <div className={styles.actions}>
-        <Button appearance="primary" disabled={isSaving} onClick={save}>
+        <Button type="submit" appearance="primary" disabled={isSaving}>
           {isSaving ? SAVING_LABEL : editingDate ? 'Save' : copy.addSubmit}
         </Button>
-        <Button appearance="secondary" onClick={onCancel}>
+        <Button type="button" appearance="secondary" onClick={onCancel}>
           Cancel
         </Button>
       </div>
 
       <ActionErrorAlert message={generalErrorOf(saveError, saveErrorFields)} />
-    </div>
+    </form>
   )
 }
 
@@ -430,11 +414,9 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
 
   const copy = HISTORY_COPY[mode]
   const changes = useMemo(() => changesSincePrevious(entries), [entries])
-  const sortAccessors = useMemo(
-    () => (mode === 'balance' ? balanceSortAccessors(changes) : PRICE_SORT_ACCESSORS),
-    [mode, changes],
-  )
-  const { sortedRows, sortState, requestSort } = useSortableRows(entries, sortAccessors, DATE_DESC_SORT)
+  const accessors = useMemo(() => sortAccessors(changes), [changes])
+  const { sortedRows, sortState, requestSort } = useSortableRows(entries, accessors, DATE_DESC_SORT)
+  const valueLabel = inCurrency(copy.valueLabel, currency)
   const discardPrompt = useDiscardPrompt(isDirty)
 
   const deletion = usePendingDelete((row: AssetPriceSnapshotDto) => deleteEntry(row.date))
@@ -446,7 +428,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
   useEffect(() => {
     const formJustClosed = wasFormVisible.current && !isFormVisible
     wasFormVisible.current = isFormVisible
-    if (formJustClosed && (document.activeElement === null || document.activeElement === document.body)) {
+    if (formJustClosed && isFocusLost()) {
       newPriceRef.current?.focus()
     }
   }, [isFormVisible])
@@ -479,7 +461,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
       {isFormVisible && (
         <InlineForm
           mode={mode}
-          currency={currency}
+          valueLabel={valueLabel}
           editingDate={editingDate}
           formDate={formDate}
           formPrice={formPrice}
@@ -513,7 +495,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
                 {COLUMNS[mode].map((column) => (
                   <SortableColumnHeader
                     key={column.key}
-                    label={column.numeric && column.key === 'price' ? inCurrency(column.label, currency) : column.label}
+                    label={column.key === 'price' ? valueLabel : column.label}
                     columnKey={column.key}
                     numeric={column.numeric}
                     sortDirection={sortState?.columnKey === column.key ? sortState.direction : undefined}
@@ -528,7 +510,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
                 <PriceRow
                   key={entry.date}
                   mode={mode}
-                  currency={currency}
+                  valueLabel={valueLabel}
                   entry={entry}
                   change={changes.get(entry.date)}
                   deleteState={rowDeleteState(deletingDate, entry.date)}

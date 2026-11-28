@@ -61,7 +61,6 @@
   padding: 0 16px 16px;
 }
 
-.price-history-tab__price,
 .price-history-tab__numeric {
   text-align: right;
   white-space: nowrap;

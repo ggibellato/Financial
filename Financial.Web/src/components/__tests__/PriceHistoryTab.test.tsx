@@ -604,7 +604,13 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     if (note) fireEvent.change(screen.getByRole('textbox', { name: /^Note/ }), { target: { value: note } })
   }
 
-  const submit = () => fireEvent.click(within(screen.getByRole('heading', { name: /balance$/ }).parentElement as HTMLElement).getByRole('button', { name: /^(Add balance|Save)$/ }))
+  const submit = () => {
+    const button = within(screen.getByRole('heading', { name: /balance$/ }).parentElement as HTMLElement).getByRole('button', {
+      name: /^(Add balance|Save)$/,
+    })
+    button.focus()
+    fireEvent.click(button)
+  }
 
   beforeEach(() => {
     pinDate('2026-08-20T12:00:00+01:00')
