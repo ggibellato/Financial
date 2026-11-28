@@ -7,6 +7,7 @@ using Financial.Investment.Infrastructure.Interfaces;
 using Financial.Investment.Infrastructure.Services;
 using Financial.TestUtilities;
 using FluentAssertions;
+using FluentAssertions.Execution;
 
 namespace Financial.Investment.Infrastructure.Tests.Services;
 
@@ -46,8 +47,8 @@ public class AssetPriceServiceTests
     {
         var cryptoSnapshot = new AssetValueSnapshot("BTC", "Bitcoin", 50000m, TestClock.Default);
         var standardSnapshot = new AssetValueSnapshot("BCIA11", "Some ETF", 10.5m, TestClock.Default);
-        var standardFetcher = new StubFetcher(assetClass => assetClass != GlobalAssetClass.Cryptocurrency, standardSnapshot);
-        var cryptoFetcher = new StubFetcher(assetClass => assetClass == GlobalAssetClass.Cryptocurrency, cryptoSnapshot);
+        var standardFetcher = new StubFetcher(request => request.AssetClass != GlobalAssetClass.Cryptocurrency, standardSnapshot);
+        var cryptoFetcher = new StubFetcher(request => request.AssetClass == GlobalAssetClass.Cryptocurrency, cryptoSnapshot);
         var service = new AssetPriceService([standardFetcher, cryptoFetcher]);
         var request = new AssetPriceRequestDTO { Exchange = "", Ticker = "BTC", AssetClass = GlobalAssetClass.Cryptocurrency };
 
@@ -62,8 +63,8 @@ public class AssetPriceServiceTests
     {
         var cryptoSnapshot = new AssetValueSnapshot("BTC", "Bitcoin", 50000m, TestClock.Default);
         var standardSnapshot = new AssetValueSnapshot("BCIA11", "Some ETF", 10.5m, TestClock.Default);
-        var standardFetcher = new StubFetcher(assetClass => assetClass != GlobalAssetClass.Cryptocurrency, standardSnapshot);
-        var cryptoFetcher = new StubFetcher(assetClass => assetClass == GlobalAssetClass.Cryptocurrency, cryptoSnapshot);
+        var standardFetcher = new StubFetcher(request => request.AssetClass != GlobalAssetClass.Cryptocurrency, standardSnapshot);
+        var cryptoFetcher = new StubFetcher(request => request.AssetClass == GlobalAssetClass.Cryptocurrency, cryptoSnapshot);
         var service = new AssetPriceService([standardFetcher, cryptoFetcher]);
         var request = new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "BCIA11", AssetClass = GlobalAssetClass.Equity };
 
@@ -142,12 +143,29 @@ public class AssetPriceServiceTests
         act.Should().Throw<ArgumentException>().WithMessage("Exchange is required.*");
     }
 
+    [Fact]
+    public void GetCurrentPrice_SelectsTheFirstFetcherSupportingTheRequest()
+    {
+        var refusesCvm = new StubFetcher(request => request.CvmFundCnpj is null, new AssetValueSnapshot("FUND", "Standard", 1m, TestClock.Default));
+        var acceptsCvm = new StubFetcher(request => request.CvmFundCnpj is not null, new AssetValueSnapshot("FUND", "Cvm", 2m, TestClock.Default));
+        var service = new AssetPriceService([refusesCvm, acceptsCvm]);
+        var request = new AssetPriceRequestDTO { Exchange = "", Ticker = "FUND", AssetClass = GlobalAssetClass.Fund, CvmFundCnpj = "11222333000181" };
+
+        service.GetCurrentPrice(request).Price.Should().Be(2m);
+
+        using (new AssertionScope())
+        {
+            refusesCvm.SnapshotCallCount.Should().Be(0);
+            acceptsCvm.SnapshotCallCount.Should().Be(1);
+        }
+    }
+
     private sealed class StubFetcher : IAssetPriceFetcher
     {
-        private readonly Func<GlobalAssetClass, bool> _supports;
+        private readonly Func<AssetPriceRequestDTO, bool> _supports;
         private readonly AssetValueSnapshot _snapshot;
 
-        public StubFetcher(Func<GlobalAssetClass, bool> supports, AssetValueSnapshot snapshot)
+        public StubFetcher(Func<AssetPriceRequestDTO, bool> supports, AssetValueSnapshot snapshot)
         {
             _supports = supports;
             _snapshot = snapshot;
@@ -155,7 +173,7 @@ public class AssetPriceServiceTests
 
         public int SnapshotCallCount { get; private set; }
 
-        public bool Supports(GlobalAssetClass assetClass, ValuationMethod valuationMethod) => _supports(assetClass);
+        public bool Supports(AssetPriceRequestDTO request) => _supports(request);
 
         public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request)
         {

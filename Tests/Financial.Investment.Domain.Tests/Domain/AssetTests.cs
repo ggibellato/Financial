@@ -1407,4 +1407,29 @@ public class AssetTests
 
         asset.ValuationMethod.Should().Be(next);
     }
+
+    [Theory]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Fund, "11222333000181", ValuationMethod.Unspecified, true)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Fund, "11222333000181", ValuationMethod.ProviderValue, false)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Fund, null, ValuationMethod.Unspecified, false)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Equity, "11222333000181", ValuationMethod.Unspecified, false)]
+    public void IsPricedFromCvm_RequiresQuantityTrackingBrazilFundAndCnpj(CountryCode country, GlobalAssetClass assetClass, string? cnpj, ValuationMethod method, bool expected)
+    {
+        var asset = Asset.Create("FUND", "", "", "FUND", country, "", assetClass);
+        asset.SetValuationMethod(method);
+        asset.SetCnpj(cnpj);
+
+        asset.IsPricedFromCvm.Should().Be(expected);
+    }
+
+    [Fact]
+    public void IsPricedFromCvm_FundMovedAwayFromBrazil_IsFalse()
+    {
+        var asset = Asset.Create("FUND", "", "", "FUND", CountryCode.BR, "", GlobalAssetClass.Fund);
+        asset.SetCnpj("11222333000181");
+
+        asset.UpdateIdentity("FUND", "", "", "FUND", CountryCode.UK, "", GlobalAssetClass.Fund);
+
+        asset.IsPricedFromCvm.Should().BeFalse();
+    }
 }

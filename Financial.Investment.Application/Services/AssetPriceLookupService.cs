@@ -116,6 +116,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             Ticker = request.Ticker,
             AssetClass = asset.Class,
             ValuationMethod = asset.ValuationMethod,
+            CvmFundCnpj = asset.IsPricedFromCvm ? asset.Cnpj : null,
             BrokerName = request.BrokerName,
             Name = string.IsNullOrWhiteSpace(request.Name) ? asset.Name : request.Name,
             PortfolioName = request.PortfolioName,

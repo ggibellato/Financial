@@ -18,7 +18,7 @@ public sealed class CryptocurrencyAssetPriceFetcher : IAssetPriceFetcher
         _financeService = financeService ?? throw new ArgumentNullException(nameof(financeService));
     }
 
-    public bool Supports(GlobalAssetClass assetClass, ValuationMethod valuationMethod) => assetClass == GlobalAssetClass.Cryptocurrency;
+    public bool Supports(AssetPriceRequestDTO request) => request.AssetClass == GlobalAssetClass.Cryptocurrency;
 
     public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request)
     {

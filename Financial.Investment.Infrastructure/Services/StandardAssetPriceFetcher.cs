@@ -31,9 +31,9 @@ public sealed class StandardAssetPriceFetcher : IAssetPriceFetcher
         GlobalAssetClass.ETF
     ];
 
-    public bool Supports(GlobalAssetClass assetClass, ValuationMethod valuationMethod) =>
-        valuationMethod == ValuationMethod.MarketPrice
-        || (valuationMethod == ValuationMethod.Unspecified && ExchangeListedClasses.Contains(assetClass));
+    public bool Supports(AssetPriceRequestDTO request) =>
+        request.ValuationMethod == ValuationMethod.MarketPrice
+        || (request.ValuationMethod == ValuationMethod.Unspecified && ExchangeListedClasses.Contains(request.AssetClass));
 
     public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request)
     {
