@@ -633,6 +633,18 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     )
   })
 
+  it('leaves the remembered price date alone when a balance is saved', async () => {
+    sessionStorage.setItem('financial.createFormDefault.priceHistory.date', '2026-05-01')
+    setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500', '')
+
+    act(() => void result.current.saveForm())
+
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    expect(sessionStorage.getItem('financial.createFormDefault.priceHistory.date')).toBe('2026-05-01')
+  })
+
   it('sends a blank note as none', async () => {
     setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
     const result = await renderBalanceHook()

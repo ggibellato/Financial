@@ -348,8 +348,8 @@ export function usePriceHistory(): PriceHistoryData {
         sourceReference: mode === 'balance' && note ? note : null,
       })
       .then((result) => {
-        setStoredDefault(DATE_KEY, formDate)
         if (mode === 'balance') showSuccess('Balance saved')
+        else setStoredDefault(DATE_KEY, formDate)
         settle({ type: 'SAVE_SUCCESS', payload: historyOf(result) })
       })
       .catch((err: unknown) => {

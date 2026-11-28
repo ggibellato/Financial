@@ -31,7 +31,7 @@ import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
-import type { PriceHistoryFormField } from '../hooks/usePriceHistory'
+import type { PriceHistoryData, PriceHistoryFormField } from '../hooks/usePriceHistory'
 import { usePriceHistory } from '../hooks/usePriceHistory'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
 import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
@@ -393,7 +393,7 @@ function deleteMessage(mode: HistoryMode, entry: AssetPriceSnapshotDto, isLastEn
   return `Delete the balance of ${formatShortDate(entry.date)}?${warning} This cannot be undone.`
 }
 
-export default function PriceHistoryTab() {
+function PriceHistoryView({ history }: { history: PriceHistoryData }) {
   const {
     mode,
     currency,
@@ -426,7 +426,7 @@ export default function PriceHistoryTab() {
     confirmReplace,
     cancelReplace,
     deleteEntry,
-  } = usePriceHistory()
+  } = history
 
   const copy = HISTORY_COPY[mode]
   const changes = useMemo(() => changesSincePrevious(entries), [entries])
@@ -583,10 +583,15 @@ export default function PriceHistoryTab() {
         <SplitPanel
           left={leftPanel}
           right={rightPanel}
-          defaultWidth={DEFAULT_LEFT_WIDTH[mode]}
+          defaultWidth={Math.min(DEFAULT_LEFT_WIDTH[mode], window.innerWidth / 2)}
           minWidth={MIN_LEFT_WIDTH}
         />
       </div>
     </div>
   )
+}
+
+export default function PriceHistoryTab() {
+  const history = usePriceHistory()
+  return <PriceHistoryView key={history.mode} history={history} />
 }

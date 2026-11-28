@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -653,6 +653,20 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     expect(oldestCells[2]).toHaveTextContent('—')
     expect(oldestCells[3]).toHaveTextContent('—')
     expect(oldestCells[4]).toHaveTextContent('—')
+  })
+
+  it('opens a balance holding newest first even after a price holding was sorted by Source', async () => {
+    getAssetDetailsMock.mockResolvedValueOnce(detailsWith(MANUAL_ENTRY, AUTOMATIC_ENTRY))
+    const { setNode } = renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
+    fireEvent.click(await screen.findByRole('button', { name: 'Source' }))
+
+    getAssetDetailsMock.mockResolvedValue(balanceDetails(OLDEST, LATEST))
+    await act(async () => setNode({ ...BALANCE_NODE, assetName: 'Other' }))
+
+    const table = await screen.findByRole('table', { name: 'Balance history' })
+    const [first, second] = dataRows(table)
+    expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('01/08/2026')
+    expect(within(second).getAllByRole('cell')[0]).toHaveTextContent('01/07/2026')
   })
 
   it('shows the note truncated and reachable by keyboard', async () => {
