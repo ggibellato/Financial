@@ -46,15 +46,22 @@ public static class CvmDailyReport
         }
 
         var monthFile = Path.GetFileName(zipPath);
-        using var zip = ZipFile.OpenRead(zipPath);
-        var csvEntries = zip.Entries.Where(entry => entry.FullName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (csvEntries.Count != 1)
+        try
+        {
+            using var zip = ZipFile.OpenRead(zipPath);
+            var csvEntries = zip.Entries.Where(entry => entry.FullName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (csvEntries.Count != 1)
+            {
+                throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
+            }
+
+            using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
+            return ParseQuotes(reader, cnpjDigits, monthFile);
+        }
+        catch (InvalidDataException)
         {
             throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
         }
-
-        using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
-        return ParseQuotes(reader, cnpjDigits, monthFile);
     }
 
     internal static CvmMonthQuotes ParseQuotes(TextReader csv, string cnpjDigits, string monthFile)
