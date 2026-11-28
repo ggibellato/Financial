@@ -32,6 +32,8 @@ public class Asset
 
     public bool IsTrackedByBalance => ValuationRules.ForBalanceHoldings;
 
+    public bool IsPricedFromCvm => !IsTrackedByBalance && Country == CountryCode.BR && Class == GlobalAssetClass.Fund && Cnpj is not null;
+
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";
 
     public bool HasRecords => Transactions.Count > 0 || _credits.Count > 0 || _corporateActions.Count > 0 || _priceSnapshots.Count > 0;

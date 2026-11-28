@@ -9,6 +9,7 @@ public class AssetPriceRequestDTO
     public GlobalAssetClass AssetClass { get; set; } = GlobalAssetClass.Unknown;
     public ValuationMethod ValuationMethod { get; set; } = ValuationMethod.Unspecified;
     public string? BrokerName { get; set; }
+    public string? CvmFundCnpj { get; set; }
     public string? Name { get; set; }
 
     /// <summary>

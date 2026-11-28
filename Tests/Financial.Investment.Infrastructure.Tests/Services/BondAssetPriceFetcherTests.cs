@@ -1,3 +1,4 @@
+using Financial.TestUtilities;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.ValueObjects;
@@ -21,7 +22,7 @@ public class BondAssetPriceFetcherTests
     [Fact]
     public void Supports_Bond_ReturnsTrue()
     {
-        var result = _sut.Supports(GlobalAssetClass.Bond, ValuationMethod.Unspecified);
+        var result = _sut.Supports(PriceRequests.For(GlobalAssetClass.Bond, ValuationMethod.Unspecified));
 
         result.Should().BeTrue();
     }
@@ -29,7 +30,7 @@ public class BondAssetPriceFetcherTests
     [Fact]
     public void Supports_Equity_ReturnsFalse()
     {
-        var result = _sut.Supports(GlobalAssetClass.Equity, ValuationMethod.Unspecified);
+        var result = _sut.Supports(PriceRequests.For(GlobalAssetClass.Equity, ValuationMethod.Unspecified));
 
         result.Should().BeFalse();
     }
@@ -37,7 +38,7 @@ public class BondAssetPriceFetcherTests
     [Fact]
     public void Supports_Cryptocurrency_ReturnsFalse()
     {
-        var result = _sut.Supports(GlobalAssetClass.Cryptocurrency, ValuationMethod.Unspecified);
+        var result = _sut.Supports(PriceRequests.For(GlobalAssetClass.Cryptocurrency, ValuationMethod.Unspecified));
 
         result.Should().BeFalse();
     }
@@ -45,7 +46,7 @@ public class BondAssetPriceFetcherTests
     [Fact]
     public void Supports_ExplicitBondQuote_ReturnsTrueRegardlessOfAssetClass()
     {
-        var result = _sut.Supports(GlobalAssetClass.Unknown, ValuationMethod.BondQuote);
+        var result = _sut.Supports(PriceRequests.For(GlobalAssetClass.Unknown, ValuationMethod.BondQuote));
 
         result.Should().BeTrue("an unresolved-class holding explicitly marked BondQuote must still route here");
     }
@@ -53,7 +54,7 @@ public class BondAssetPriceFetcherTests
     [Fact]
     public void Supports_ExplicitMarketPrice_ReturnsFalse()
     {
-        var result = _sut.Supports(GlobalAssetClass.Bond, ValuationMethod.MarketPrice);
+        var result = _sut.Supports(PriceRequests.For(GlobalAssetClass.Bond, ValuationMethod.MarketPrice));
 
         result.Should().BeFalse("MarketPrice is routed to the standard fetcher, not this one");
     }

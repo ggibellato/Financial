@@ -462,6 +462,29 @@ public class AssetPriceLookupServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(GlobalAssetClass.Fund, "11222333000181")]
+    [InlineData(GlobalAssetClass.Equity, null)]
+    public async Task GetCurrentPriceAsync_SendsTheFundCnpjOnlyForACvmPricedHolding(GlobalAssetClass assetClass, string? expected)
+    {
+        AssetPriceRequestDTO? sent = null;
+        var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Capturing(request => sent = request, 10m));
+        try
+        {
+            var asset = repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.Unspecified);
+            asset.UpdateIdentity(NewAssetName, string.Empty, "BVMF", NewAssetName, CountryCode.BR, string.Empty, assetClass);
+            asset.SetCnpj("11222333000181");
+
+            await service.GetCurrentPriceAsync(BuildRequest(NewAssetName));
+
+            sent!.CvmFundCnpj.Should().Be(expected);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     [Fact]
     public async Task GetCurrentPriceAsync_ProviderValueMethod_NoRecordedValueYet_ReturnsUnavailableInsteadOfThrowing()
     {
@@ -704,6 +727,13 @@ public class AssetPriceLookupServiceTests
 
         public static StubAssetPriceService Failure() =>
             new(_ => throw new InvalidOperationException("No asset price fetcher is registered."));
+
+        public static StubAssetPriceService Capturing(Action<AssetPriceRequestDTO> capture, decimal price) =>
+            new(request =>
+            {
+                capture(request);
+                return new AssetPriceDTO { Exchange = request.Exchange, Ticker = request.Ticker, Price = price, MarketStatus = MarketStatus.Current };
+            });
 
         public static StubAssetPriceService NotUsed() =>
             new(_ => throw new NotImplementedException("Not expected to be called in this test."));
