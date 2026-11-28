@@ -216,7 +216,7 @@ Guepardo is a regulated investment fund. XP shows only its current value, but th
 - Delete asks "Delete the balance of DD/MM/YYYY?".
 
 **Error Handling:**
-- Storage fails while saving or deleting → "Couldn't save the balance. Try again." The form keeps the input and the in-memory history is unchanged.
+- Storage fails while saving → "Couldn't save the balance. Try again." The form keeps the input and the in-memory history is unchanged. Storage fails while deleting → "The balance could not be deleted. Try again." under the grid, and the history is unchanged.
 - Deleting the only entry of a holding with deposits → allowed, with the warning "This holding will have no current value until you add a balance."
 
 ### F04. Balance Holding Valuation and Performance
