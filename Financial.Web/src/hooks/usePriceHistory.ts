@@ -1,18 +1,30 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import { apiClient } from '../api/financialApiClient'
-import type { AssetPriceSnapshotDto, TransactionDto } from '../api/types'
+import { isBadRequest } from '../api/apiError'
+import type { AssetDetailsDto, AssetPriceSnapshotDto, TransactionDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { isAssetSelection } from '../utils/assetSelection'
 import { buildSelectionKey } from './useCredits'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate, isOnOrAfterPeriodStart } from '../utils/periodFilter'
-import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
+import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, todayIsoDate, toInputDate } from '../utils/formatters'
 import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
-import { openInlineForm, reduceInlineForm, type InlineFormAction } from './inlineFormSlice'
+import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useSelectionGuard } from './useAsyncResource'
+import { useSuccessToast } from './useSuccessToast'
+import {
+  HISTORY_COPY,
+  historyModeOf,
+  isReplacingAnotherEntry,
+  validateHistoryEntry,
+  type HistoryFormField,
+  type HistoryMode,
+} from '../utils/balanceHistory'
 
-export type PriceHistoryFormField = 'formDate' | 'formPrice'
+export type PriceHistoryFormField = HistoryFormField
+
+const EDITABLE_FIELDS = ['formDate', 'formPrice', 'formNote'] as const
 
 const DATE_KEY = 'priceHistory.date'
 
@@ -23,13 +35,26 @@ interface PersistedPrefs {
 const prefsStore = createSelectionPrefsStore<PersistedPrefs>({ filter: DEFAULT_FILTER })
 
 interface AssetPriceHistoryResult {
-  priceHistory: AssetPriceSnapshotDto[]
+  entries: AssetPriceSnapshotDto[]
   transactions: TransactionDto[]
+  isTrackedByBalance: boolean
+  currency: string
+}
+
+function historyOf(details: AssetDetailsDto): AssetPriceHistoryResult {
+  return {
+    entries: details.priceSnapshots,
+    transactions: details.transactions,
+    isTrackedByBalance: details.isTrackedByBalance,
+    currency: details.currency,
+  }
 }
 
 interface PriceHistoryState {
   entries: AssetPriceSnapshotDto[]
   transactions: TransactionDto[]
+  isTrackedByBalance: boolean
+  currency: string
   isLoading: boolean
   error: string | null
   retryCount: number
@@ -39,6 +64,9 @@ interface PriceHistoryState {
   editingDate: string | null
   formDate: string
   formPrice: string
+  formNote: string
+  openedValues: Pick<PriceHistoryState, (typeof EDITABLE_FIELDS)[number]> | null
+  pendingReplaceDate: string | null
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<PriceHistoryFormField, string>>
@@ -55,6 +83,8 @@ type PriceHistoryAction =
   | { type: 'SET_FILTER'; payload: { filter: PeriodFilterOption; key: string } }
   | { type: 'SHOW_NEW_FORM'; payload: { date: string } }
   | { type: 'SHOW_EDIT_FORM'; payload: AssetPriceSnapshotDto }
+  | { type: 'REQUEST_REPLACE'; payload: string }
+  | { type: 'CANCEL_REPLACE' }
   | InlineFormAction<PriceHistoryFormField>
   | { type: 'SAVE_SUCCESS'; payload: AssetPriceHistoryResult }
   | { type: 'DELETE_START'; payload: string }
@@ -66,6 +96,9 @@ const BLANK_FORM = {
   editingDate: null,
   formDate: '',
   formPrice: '',
+  formNote: '',
+  openedValues: null,
+  pendingReplaceDate: null,
   isSaving: false,
   saveError: null,
   saveErrorFields: {},
@@ -74,6 +107,8 @@ const BLANK_FORM = {
 const INITIAL_STATE: PriceHistoryState = {
   entries: [],
   transactions: [],
+  isTrackedByBalance: false,
+  currency: '',
   isLoading: false,
   error: null,
   retryCount: 0,
@@ -82,6 +117,10 @@ const INITIAL_STATE: PriceHistoryState = {
   ...BLANK_FORM,
   deletingDate: null,
   deleteError: null,
+}
+
+function withOpenedValues(state: PriceHistoryState): PriceHistoryState {
+  return { ...state, openedValues: snapshotFields(state, EDITABLE_FIELDS) }
 }
 
 function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHistoryState {
@@ -99,7 +138,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       }
     }
     case 'FETCH_SUCCESS':
-      return { ...state, isLoading: false, entries: action.payload.priceHistory, transactions: action.payload.transactions }
+      return { ...state, ...action.payload, isLoading: false }
     case 'FETCH_ERROR':
       return { ...state, isLoading: false, error: action.payload }
     case 'RETRY':
@@ -113,15 +152,31 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
         }),
       }
     case 'SHOW_NEW_FORM':
-      return openInlineForm(state, { editingDate: null, formDate: action.payload.date, formPrice: '' })
+      return withOpenedValues(
+        openInlineForm(state, {
+          editingDate: null,
+          formDate: action.payload.date,
+          formPrice: '',
+          formNote: '',
+          pendingReplaceDate: null,
+        }),
+      )
     case 'SHOW_EDIT_FORM': {
       const entry = action.payload
-      return openInlineForm(state, {
-        editingDate: entry.date,
-        formDate: toInputDate(entry.date),
-        formPrice: String(entry.price),
-      })
+      return withOpenedValues(
+        openInlineForm(state, {
+          editingDate: entry.date,
+          formDate: toInputDate(entry.date),
+          formPrice: String(entry.price),
+          formNote: entry.sourceReference ?? '',
+          pendingReplaceDate: null,
+        }),
+      )
     }
+    case 'REQUEST_REPLACE':
+      return { ...state, pendingReplaceDate: action.payload, saveError: null, saveErrorFields: {} }
+    case 'CANCEL_REPLACE':
+      return { ...state, pendingReplaceDate: null }
     case 'CANCEL_FORM':
     case 'SET_FORM_FIELD':
     case 'SAVE_START':
@@ -131,8 +186,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       return {
         ...state,
         ...BLANK_FORM,
-        entries: action.payload.priceHistory,
-        transactions: action.payload.transactions,
+        ...action.payload,
         deleteError: null,
       }
     case 'DELETE_START':
@@ -141,8 +195,7 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
       return {
         ...state,
         ...(state.deletingDate !== null && state.editingDate === state.deletingDate ? BLANK_FORM : {}),
-        entries: action.payload.priceHistory,
-        transactions: action.payload.transactions,
+        ...action.payload,
         deletingDate: null,
         deleteError: null,
       }
@@ -154,7 +207,10 @@ function reducer(state: PriceHistoryState, action: PriceHistoryAction): PriceHis
 }
 
 export interface PriceHistoryData {
+  mode: HistoryMode
+  currency: string
   entries: AssetPriceSnapshotDto[]
+  hasTransactions: boolean
   filteredEntries: AssetPriceSnapshotDto[]
   filteredTransactions: TransactionDto[]
   isLoading: boolean
@@ -166,6 +222,9 @@ export interface PriceHistoryData {
   editingDate: string | null
   formDate: string
   formPrice: string
+  formNote: string
+  isDirty: boolean
+  pendingReplaceDate: string | null
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<PriceHistoryFormField, string>>
@@ -176,6 +235,8 @@ export interface PriceHistoryData {
   cancelForm: () => void
   setFormField: (field: PriceHistoryFormField, value: string) => void
   saveForm: () => void
+  confirmReplace: () => void
+  cancelReplace: () => void
   deleteEntry: (date: string) => void
 }
 
@@ -186,6 +247,9 @@ export function usePriceHistory(): PriceHistoryData {
   const { selectedNode, scope } = useSelectedNode()
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
+  const { showSuccess } = useSuccessToast()
+  const mode = historyModeOf(state.isTrackedByBalance)
+  const copy = HISTORY_COPY[mode]
 
   useEffect(() => {
     const settle = beginSelection()
@@ -199,16 +263,11 @@ export function usePriceHistory(): PriceHistoryData {
 
     void apiClient
       .getAssetDetails(selectedNode.brokerName, selectedNode.portfolioName, selectedNode.assetName, scope)
-      .then((result) =>
-        settle({
-          type: 'FETCH_SUCCESS',
-          payload: { priceHistory: result.priceSnapshots, transactions: result.transactions },
-        }),
-      )
+      .then((result) => settle({ type: 'FETCH_SUCCESS', payload: historyOf(result) }))
       .catch((err: unknown) => {
         settle({
           type: 'FETCH_ERROR',
-          payload: getErrorMessage(err, 'Unable to load price history.'),
+          payload: getErrorMessage(err, HISTORY_COPY[historyModeOf(selectedNode.isTrackedByBalance)].loadFallback),
         })
       })
   }, [selectedNode, scope, state.retryCount, beginSelection])
@@ -236,8 +295,12 @@ export function usePriceHistory(): PriceHistoryData {
   )
 
   const showNewForm = useCallback(
-    () => dispatch({ type: 'SHOW_NEW_FORM', payload: { date: getStoredDefault(DATE_KEY) ?? todayIsoDate() } }),
-    [],
+    () =>
+      dispatch({
+        type: 'SHOW_NEW_FORM',
+        payload: { date: mode === 'balance' ? todayIsoDate() : (getStoredDefault(DATE_KEY) ?? todayIsoDate()) },
+      }),
+    [mode],
   )
 
   const showEditForm = useCallback(
@@ -251,26 +314,11 @@ export function usePriceHistory(): PriceHistoryData {
     dispatch({ type: 'SET_FORM_FIELD', payload: { field, value } })
   }, [])
 
-  const saveForm = useCallback(() => {
+  const persist = useCallback(() => {
     if (!selectedNode?.portfolioName || !selectedNode.assetName) return
 
-    const { formDate, formPrice } = state
-    const errors: Partial<Record<PriceHistoryFormField, string>> = {}
-
-    if (!formDate.trim()) {
-      errors.formDate = 'Date is required.'
-    }
-
-    const price = parseValidatedNumber(formPrice)
-    if (price === null || price <= 0) {
-      errors.formPrice = 'Price must be a positive number.'
-    }
-
-    if (Object.keys(errors).length > 0) {
-      dispatch({ type: 'SAVE_ERROR', payload: { message: Object.values(errors)[0] ?? null, fields: errors } })
-      return
-    }
-
+    const { formDate, formPrice, formNote } = state
+    const note = formNote.trim()
     dispatch({ type: 'SAVE_START' })
     const settle = dispatchForCurrentSelection()
 
@@ -280,24 +328,48 @@ export function usePriceHistory(): PriceHistoryData {
         portfolioName: selectedNode.portfolioName,
         assetName: selectedNode.assetName,
         date: formDate,
-        price: price as number,
+        price: Number(formPrice),
         currency: null,
-        sourceReference: null,
+        sourceReference: mode === 'balance' && note ? note : null,
       })
       .then((result) => {
-        setStoredDefault(DATE_KEY, formDate)
-        settle({
-          type: 'SAVE_SUCCESS',
-          payload: { priceHistory: result.priceSnapshots, transactions: result.transactions },
-        })
+        if (mode === 'balance') showSuccess('Balance saved')
+        else setStoredDefault(DATE_KEY, formDate)
+        settle({ type: 'SAVE_SUCCESS', payload: historyOf(result) })
       })
       .catch((err: unknown) => {
-        settle({
-          type: 'SAVE_ERROR',
-          payload: { message: getErrorMessage(err, 'Failed to save price.'), fields: {} },
-        })
+        const message =
+          mode === 'balance'
+            ? isBadRequest(err) ? err.message : copy.saveFallback
+            : getErrorMessage(err, copy.saveFallback)
+        settle({ type: 'SAVE_ERROR', payload: { message, fields: {} } })
       })
-  }, [selectedNode, state, dispatchForCurrentSelection])
+  }, [selectedNode, state, mode, copy, showSuccess, dispatchForCurrentSelection])
+
+  const saveForm = useCallback(() => {
+    if (!selectedNode?.portfolioName || !selectedNode.assetName) return
+
+    const errors = validateHistoryEntry(mode, state, todayIsoDate())
+    const firstInvalid = EDITABLE_FIELDS.find((field) => errors[field])
+    if (firstInvalid) {
+      dispatch({ type: 'SAVE_ERROR', payload: { message: errors[firstInvalid] ?? null, fields: errors } })
+      return
+    }
+
+    if (mode === 'balance' && isReplacingAnotherEntry(state.entries, state.formDate, state.editingDate)) {
+      dispatch({ type: 'REQUEST_REPLACE', payload: state.formDate })
+      return
+    }
+
+    persist()
+  }, [selectedNode, state, mode, persist])
+
+  const confirmReplace = useCallback(() => {
+    dispatch({ type: 'CANCEL_REPLACE' })
+    persist()
+  }, [persist])
+
+  const cancelReplace = useCallback(() => dispatch({ type: 'CANCEL_REPLACE' }), [])
 
   const deleteEntry = useCallback(
     (date: string) => {
@@ -312,24 +384,22 @@ export function usePriceHistory(): PriceHistoryData {
           assetName: selectedNode.assetName,
           date,
         })
-        .then((result) =>
-          settle({
-            type: 'DELETE_SUCCESS',
-            payload: { priceHistory: result.priceSnapshots, transactions: result.transactions },
-          }),
-        )
+        .then((result) => settle({ type: 'DELETE_SUCCESS', payload: historyOf(result) }))
         .catch((err: unknown) => {
           settle({
             type: 'DELETE_ERROR',
-            payload: getDeleteErrorMessage(err, deleteFailedMessage('price')),
+            payload: getDeleteErrorMessage(err, deleteFailedMessage(copy.entryNoun)),
           })
         })
     },
-    [selectedNode, state.deletingDate, dispatchForCurrentSelection],
+    [selectedNode, state.deletingDate, copy, dispatchForCurrentSelection],
   )
 
   return {
+    mode,
+    currency: state.currency,
     entries,
+    hasTransactions: state.transactions.length > 0,
     filteredEntries,
     filteredTransactions,
     isLoading: state.isLoading,
@@ -341,6 +411,9 @@ export function usePriceHistory(): PriceHistoryData {
     editingDate: state.editingDate,
     formDate: state.formDate,
     formPrice: state.formPrice,
+    formNote: state.formNote,
+    isDirty: state.isFormVisible && hasChangedFields(state, state.openedValues, EDITABLE_FIELDS),
+    pendingReplaceDate: state.pendingReplaceDate,
     isSaving: state.isSaving,
     saveError: state.saveError,
     saveErrorFields: state.saveErrorFields,
@@ -351,6 +424,8 @@ export function usePriceHistory(): PriceHistoryData {
     cancelForm,
     setFormField,
     saveForm,
+    confirmReplace,
+    cancelReplace,
     deleteEntry,
   }
 }

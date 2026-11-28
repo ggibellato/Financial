@@ -6,6 +6,7 @@ import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrap
 import { usePriceHistory } from '../usePriceHistory'
 import { pinDate } from '../../test-utils/pinDate'
 import { deferred, never } from '../../test-utils/deferred'
+import { ApiError } from '../../api/apiError'
 
 const { getAssetDetailsMock, setAssetPriceMock, deleteAssetPriceMock } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
@@ -566,5 +567,208 @@ describe('usePriceHistory', () => {
       expect(result.current.deletingDate).toBeNull()
       expect(result.current.isFormVisible).toBe(true)
     })
+  })
+})
+
+describe('usePriceHistory for a balance-tracked holding', () => {
+  const BALANCE_NODE: SelectedNode = { ...ASSET_NODE, isTrackedByBalance: true }
+  const BALANCE_ENTRY: AssetPriceSnapshotDto = {
+    ...ENTRY_A,
+    date: '2026-08-01',
+    price: 12000,
+    source: 'ProviderValuation',
+    sourceReference: 'XP app 01/08',
+    valuationMethod: 'ProviderValue',
+  }
+  const BALANCE_DETAILS: AssetDetailsDto = {
+    ...ASSET_DETAILS,
+    valuationMethod: 'ProviderValue',
+    isTrackedByBalance: true,
+    priceSnapshots: [BALANCE_ENTRY],
+  }
+
+  beforeEach(() => {
+    pinDate('2026-08-20T12:00:00+01:00')
+    getAssetDetailsMock.mockReset()
+    setAssetPriceMock.mockReset()
+    sessionStorage.clear()
+  })
+
+  async function renderBalanceHook() {
+    getAssetDetailsMock.mockResolvedValue(BALANCE_DETAILS)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const hook = renderHook(() => usePriceHistory(), { wrapper })
+    setNode(BALANCE_NODE)
+    await waitFor(() => expect(hook.result.current.mode).toBe('balance'))
+    return hook.result
+  }
+
+  function fillNewBalance(result: Awaited<ReturnType<typeof renderBalanceHook>>, date: string, value: string, note: string) {
+    act(() => result.current.showNewForm())
+    act(() => {
+      result.current.setFormField('formDate', date)
+      result.current.setFormField('formPrice', value)
+      result.current.setFormField('formNote', note)
+    })
+  }
+
+  it('defaults a new balance to today, not the remembered date', async () => {
+    sessionStorage.setItem('financial.createFormDefault.priceHistory.date', '2026-05-01')
+    const result = await renderBalanceHook()
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-08-20')
+  })
+
+  it('sends the trimmed note as the source reference', async () => {
+    setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500.5', '  XP app 15/08  ')
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() =>
+      expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ price: 12500.5, sourceReference: 'XP app 15/08' })),
+    )
+  })
+
+  it('leaves the remembered price date alone when a balance is saved', async () => {
+    sessionStorage.setItem('financial.createFormDefault.priceHistory.date', '2026-05-01')
+    setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500', '')
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    expect(sessionStorage.getItem('financial.createFormDefault.priceHistory.date')).toBe('2026-05-01')
+  })
+
+  it('sends a blank note as none', async () => {
+    setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500', '   ')
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ sourceReference: null })))
+  })
+
+  it('opens an entry for editing with its note', async () => {
+    const result = await renderBalanceHook()
+
+    act(() => result.current.showEditForm(BALANCE_ENTRY))
+
+    expect(result.current.formNote).toBe('XP app 01/08')
+    expect(result.current.isDirty).toBe(false)
+  })
+
+  it('is dirty once a field differs from when the form opened', async () => {
+    const result = await renderBalanceHook()
+    act(() => result.current.showEditForm(BALANCE_ENTRY))
+
+    act(() => result.current.setFormField('formNote', 'changed'))
+    expect(result.current.isDirty).toBe(true)
+
+    act(() => result.current.setFormField('formNote', 'XP app 01/08'))
+    expect(result.current.isDirty).toBe(false)
+  })
+
+  it('reports each invalid field and saves nothing', async () => {
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-21', '-5', '')
+
+    act(() => result.current.saveForm())
+
+    expect(result.current.saveError).toBe("Date can't be in the future.")
+    expect(result.current.saveErrorFields).toEqual({
+      formDate: "Date can't be in the future.",
+      formPrice: 'Enter a balance of 0 or more.',
+    })
+    expect(setAssetPriceMock).not.toHaveBeenCalled()
+  })
+
+  it('asks before replacing the entry on the same date, and saves only once confirmed', async () => {
+    setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-01', '13000', '')
+
+    act(() => result.current.saveForm())
+    expect(result.current.pendingReplaceDate).toBe('2026-08-01')
+    expect(setAssetPriceMock).not.toHaveBeenCalled()
+
+    act(() => result.current.confirmReplace())
+
+    expect(result.current.pendingReplaceDate).toBeNull()
+    await waitFor(() => expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-08-01', price: 13000 })))
+  })
+
+  it('clears an earlier validation error when it asks to replace', async () => {
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-01', '-1', '')
+    act(() => result.current.saveForm())
+    act(() => result.current.setFormField('formPrice', '13000'))
+
+    act(() => result.current.saveForm())
+
+    expect(result.current.pendingReplaceDate).toBe('2026-08-01')
+    expect(result.current.saveErrorFields).toEqual({})
+    expect(result.current.saveError).toBeNull()
+  })
+
+  it('keeps the input when the replace is cancelled', async () => {
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-01', '13000', 'kept')
+    act(() => result.current.saveForm())
+
+    act(() => result.current.cancelReplace())
+
+    expect(result.current.pendingReplaceDate).toBeNull()
+    expect(result.current.isFormVisible).toBe(true)
+    expect(result.current.formNote).toBe('kept')
+    expect(setAssetPriceMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P69-F03-balance-entries-09] keeps the input and shows Couldn\'t save the balance on a 503', async () => {
+    setAssetPriceMock.mockRejectedValue(new ApiError('Storage is unavailable', 503))
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500', 'XP app 15/08')
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.saveError).toBe("Couldn't save the balance. Try again."))
+    expect(result.current.isFormVisible).toBe(true)
+    expect(result.current.formPrice).toBe('12500')
+    expect(result.current.formNote).toBe('XP app 15/08')
+    expect(result.current.entries).toEqual([BALANCE_ENTRY])
+  })
+
+  it('shows the server detail of a 400', async () => {
+    setAssetPriceMock.mockRejectedValue(new ApiError('Keep the note to 100 characters or fewer.', 400))
+    const result = await renderBalanceHook()
+    fillNewBalance(result, '2026-08-15', '12500', 'note')
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.saveError).toBe('Keep the note to 100 characters or fewer.'))
+  })
+
+  it('falls back to the balance wording when loading fails', async () => {
+    getAssetDetailsMock.mockRejectedValue('offline')
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePriceHistory(), { wrapper })
+    setNode(BALANCE_NODE)
+
+    await waitFor(() => expect(result.current.error).toBe('Unable to load balance history.'))
+  })
+
+  it('names the entry a balance when a delete fails', async () => {
+    deleteAssetPriceMock.mockRejectedValue('offline')
+    const result = await renderBalanceHook()
+
+    act(() => result.current.deleteEntry('2026-08-01'))
+
+    await waitFor(() => expect(result.current.deleteError).toBe('The balance could not be deleted. Try again.'))
   })
 })

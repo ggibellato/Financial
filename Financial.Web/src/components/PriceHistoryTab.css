@@ -47,18 +47,27 @@
 }
 
 .price-history-tab__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin: 8px 16px;
 }
 
 .price-history-tab__table-wrapper {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
   padding: 0 16px 16px;
 }
 
-.price-history-tab__price {
+.price-history-tab__numeric {
   text-align: right;
+  white-space: nowrap;
+}
+
+.price-history-tab__table td.price-history-tab__note-cell {
+  max-width: 180px;
 }
 
 .price-history-tab__source--manual {

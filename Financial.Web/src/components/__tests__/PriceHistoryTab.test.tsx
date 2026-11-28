@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -9,6 +9,9 @@ import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import PriceHistoryTab from '../PriceHistoryTab'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
+import { WithAppToaster } from '../../test/withAppToaster'
+import { ApiError } from '../../api/apiError'
+import { formatSignedN2, formatSignedPercentN2 } from '../../utils/formatters'
 
 const { getAssetDetailsMock, setAssetPriceMock, deleteAssetPriceMock } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
@@ -213,7 +216,7 @@ describe('PriceHistoryTab', () => {
   it('renders_table_columns_date_price_source', async () => {
     await renderLoaded(MANUAL_ENTRY)
     expect(screen.getByText('Date')).toBeInTheDocument()
-    expect(screen.getByText('Price')).toBeInTheDocument()
+    expect(screen.getByText('Price (BRL)')).toBeInTheDocument()
     expect(screen.getByText('Source')).toBeInTheDocument()
   })
 
@@ -492,16 +495,16 @@ describe('PriceHistoryTab', () => {
   it('clicking_price_header_sorts_rows_ascending_then_descending', async () => {
     const table = await renderLoaded(MANUAL_ENTRY, AUTOMATIC_ENTRY)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Price' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Price (BRL)' }))
     let rows = dataRows(table)
     expect(within(rows[0]).getByText('120.50')).toBeInTheDocument()
     expect(within(rows[1]).getByText('350.00')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Price' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Price (BRL)' }))
     rows = dataRows(table)
     expect(within(rows[0]).getByText('350.00')).toBeInTheDocument()
     expect(within(rows[1]).getByText('120.50')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Price' }).closest('th')).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.getByRole('button', { name: 'Price (BRL)' }).closest('th')).toHaveAttribute('aria-sort', 'descending')
   })
 
   it('defaults_to_sorting_by_date_descending_with_the_header_showing_the_active_sort', async () => {
@@ -548,5 +551,281 @@ describe('PriceHistoryTab', () => {
     await renderLoaded(MANUAL_ENTRY)
 
     expect(screen.getByTestId('chart-tooltip').textContent).toBe('Manual2024-01-0220.50')
+  })
+})
+
+describe('PriceHistoryTab for a balance-tracked holding', () => {
+  const BALANCE_NODE: SelectedNode = { ...ASSET_NODE, isTrackedByBalance: true }
+  const BUY: AssetDetailsDto['transactions'][number] = {
+    id: 'tx-1',
+    date: '2026-06-01T00:00:00',
+    type: 'Buy',
+    quantity: 1,
+    unitPrice: 11000,
+    fees: 0,
+    withheld: 0,
+    netCash: -11000,
+    currency: 'BRL',
+    fxRateSnapshot: null,
+  }
+  const LATEST: AssetPriceSnapshotDto = {
+    ...MANUAL_ENTRY,
+    date: '2026-08-01',
+    price: 12000,
+    source: 'ProviderValuation',
+    sourceReference: 'XP app 01/08 with a long note that does not fit',
+    valuationMethod: 'ProviderValue',
+    netFlowsSincePrevious: 0,
+  }
+  const OLDEST: AssetPriceSnapshotDto = { ...LATEST, date: '2026-07-01', price: 11550, sourceReference: null, netFlowsSincePrevious: null }
+
+  function balanceDetails(...priceSnapshots: AssetPriceSnapshotDto[]): AssetDetailsDto {
+    return { ...ASSET_DETAILS, valuationMethod: 'ProviderValue', isTrackedByBalance: true, transactions: [BUY], priceSnapshots }
+  }
+
+  async function renderBalance(...entries: AssetPriceSnapshotDto[]) {
+    getAssetDetailsMock.mockResolvedValue(balanceDetails(...entries))
+    renderWithSelectedNode(
+      <WithAppToaster>
+        <PriceHistoryTab />
+      </WithAppToaster>,
+      BALANCE_NODE,
+    )
+    await screen.findAllByRole('button', { name: 'Add balance' })
+  }
+
+  const balanceInput = () => screen.getByRole('spinbutton', { name: /^Balance/ })
+  const toolbarAdd = () => screen.getAllByRole('button', { name: 'Add balance' })[0]
+
+  function openNewBalance(date: string, value: string, note = '') {
+    fireEvent.click(toolbarAdd())
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: date } })
+    fireEvent.change(balanceInput(), { target: { value } })
+    if (note) fireEvent.change(screen.getByRole('textbox', { name: /^Note/ }), { target: { value: note } })
+  }
+
+  const submit = () => {
+    const button = within(screen.getByRole('heading', { name: /balance$/ }).parentElement as HTMLElement).getByRole('button', {
+      name: /^(Add balance|Save)$/,
+    })
+    button.focus()
+    fireEvent.click(button)
+  }
+
+  beforeEach(() => {
+    pinDate('2026-08-20T12:00:00+01:00')
+    sessionStorage.clear()
+    getAssetDetailsMock.mockReset()
+    setAssetPriceMock.mockReset()
+    deleteAssetPriceMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  it('[AC P69-F03-balance-entries-01] shows Add balance and the balance form with a Note field', async () => {
+    await renderBalance(LATEST)
+
+    fireEvent.click(toolbarAdd())
+
+    expect(screen.getByRole('heading', { name: 'New balance' })).toBeInTheDocument()
+    expect(balanceInput()).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Note/ })).toHaveAttribute('maxlength', '100')
+    expect(screen.getByText('For example, XP app 01/11.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-08-20')
+    expect(screen.getByTestId('chart-legend')).toBeInTheDocument()
+    expect(screen.getByText('Balance history', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('[AC P69-F03-balance-entries-04] shows the change columns right-aligned, newest first', async () => {
+    await renderBalance(OLDEST, LATEST)
+    const table = screen.getByRole('table', { name: 'Balance history' })
+
+    const headers = within(table).getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers.slice(0, 6)).toEqual(['Date', 'Balance (BRL)', 'Change', 'Change %', 'Net deposits/withdrawals', 'Note'])
+    expect(within(table).queryByText('Source')).not.toBeInTheDocument()
+
+    const [newest, oldest] = dataRows(table)
+    const newestCells = within(newest).getAllByRole('cell')
+    expect(newestCells[0]).toHaveTextContent('01/08/2026')
+    expect(newestCells[2]).toHaveTextContent(formatSignedN2(450))
+    expect(newestCells[3]).toHaveTextContent(formatSignedPercentN2((450 / 11550) * 100))
+    expect(newestCells[4]).toHaveTextContent(formatSignedN2(0))
+    newestCells.slice(1, 5).forEach((cell) => expect(cell).toHaveClass('data-table__col--numeric'))
+
+    const oldestCells = within(oldest).getAllByRole('cell')
+    expect(oldestCells[2]).toHaveTextContent('—')
+    expect(oldestCells[3]).toHaveTextContent('—')
+    expect(oldestCells[4]).toHaveTextContent('—')
+  })
+
+  it('opens a balance holding newest first even after a price holding was sorted by Source', async () => {
+    getAssetDetailsMock.mockResolvedValueOnce(detailsWith(MANUAL_ENTRY, AUTOMATIC_ENTRY))
+    const { setNode } = renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
+    fireEvent.click(await screen.findByRole('button', { name: 'Source' }))
+
+    getAssetDetailsMock.mockResolvedValue(balanceDetails(OLDEST, LATEST))
+    await act(async () => setNode({ ...BALANCE_NODE, assetName: 'Other' }))
+
+    const table = await screen.findByRole('table', { name: 'Balance history' })
+    const [first, second] = dataRows(table)
+    expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('01/08/2026')
+    expect(within(second).getAllByRole('cell')[0]).toHaveTextContent('01/07/2026')
+  })
+
+  it('shows the note truncated and reachable by keyboard', async () => {
+    await renderBalance(LATEST)
+
+    const note = screen.getByText(LATEST.sourceReference as string)
+    expect(note).toHaveClass('truncated-text')
+    expect(note).toHaveAttribute('tabindex', '0')
+  })
+
+  it('moves focus to the Date field when the form opens and back to Add balance when it closes', async () => {
+    await renderBalance(LATEST)
+
+    fireEvent.click(toolbarAdd())
+    expect(screen.getByLabelText(/^Date/)).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(toolbarAdd()).toHaveFocus())
+  })
+
+  it('asks Discard changes? before Edit or Add balance replaces a dirty form', async () => {
+    await renderBalance(LATEST, OLDEST)
+    openNewBalance('2026-08-10', '100')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit balance 01/07/2026' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    expect(screen.getByRole('heading', { name: 'New balance' })).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard', hidden: true }))
+
+    expect(await screen.findByRole('heading', { name: 'Edit balance' })).toBeInTheDocument()
+    expect(balanceInput()).toHaveValue(11550)
+  })
+
+  it('offers Edit and Delete on a balance entry', async () => {
+    await renderBalance(LATEST)
+
+    expect(screen.getByRole('button', { name: 'Edit balance 01/08/2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete balance 01/08/2026' })).toBeInTheDocument()
+  })
+
+  it('[AC P69-F03-balance-entries-05] shows the empty state with Add balance', async () => {
+    await renderBalance()
+
+    expect(screen.getByText("No balance recorded yet. Add the balance XP shows to see this holding's value.")).toBeInTheDocument()
+    const buttons = screen.getAllByRole('button', { name: 'Add balance' })
+    expect(buttons).toHaveLength(2)
+
+    fireEvent.click(buttons[1])
+
+    expect(screen.getByRole('heading', { name: 'New balance' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('[AC P69-F03-balance-entries-03] asks before replacing a balance on an existing date', async () => {
+    await renderBalance(LATEST)
+    setAssetPriceMock.mockResolvedValue(balanceDetails({ ...LATEST, price: 13000 }))
+    openNewBalance('2026-08-01', '13000', 'second reading')
+
+    submit()
+    let dialog = await screen.findByRole('dialog', { name: 'Replace balance', hidden: true })
+    expect(dialog).toHaveAccessibleDescription('A balance for 01/08/2026 already exists. Replace it?')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Replace balance' })).not.toBeInTheDocument())
+    expect(balanceInput()).toHaveValue(13000)
+    expect(setAssetPriceMock).not.toHaveBeenCalled()
+
+    submit()
+    dialog = await screen.findByRole('dialog', { name: 'Replace balance', hidden: true })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Replace', hidden: true }))
+
+    await waitFor(() =>
+      expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-08-01', price: 13000, sourceReference: 'second reading' })),
+    )
+  })
+
+  it('shows Balance saved after saving', async () => {
+    await renderBalance(LATEST)
+    setAssetPriceMock.mockResolvedValue(balanceDetails(LATEST, OLDEST))
+    openNewBalance('2026-07-01', '11550')
+
+    submit()
+
+    expect(await screen.findByText('Balance saved')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument()
+  })
+
+  it('asks Discard changes? when cancelling a dirty form, and closes a clean one at once', async () => {
+    await renderBalance(LATEST)
+
+    fireEvent.click(toolbarAdd())
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    openNewBalance('2026-08-10', '100')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(balanceInput()).toHaveValue(100)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).getByRole('button', { name: 'Discard', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument())
+  })
+
+  it('[AC P69-F03-balance-entries-08] rejects a negative balance and a future date and focuses the first invalid field', async () => {
+    await renderBalance(LATEST)
+    openNewBalance('2026-08-21', '-1')
+
+    submit()
+
+    expect(await screen.findByText("Date can't be in the future.")).toBeInTheDocument()
+    expect(screen.getByText('Enter a balance of 0 or more.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Date/)).toHaveFocus()
+    expect(setAssetPriceMock).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-08-10' } })
+    submit()
+
+    await waitFor(() => expect(balanceInput()).toHaveFocus())
+  })
+
+  it('[AC P69-F03-balance-entries-09] keeps the input on a 503', async () => {
+    await renderBalance(LATEST)
+    setAssetPriceMock.mockRejectedValue(new ApiError('Storage is unavailable', 503))
+    openNewBalance('2026-08-10', '12100', 'XP app 10/08')
+
+    submit()
+
+    expect(await screen.findByText("Couldn't save the balance. Try again.")).toBeInTheDocument()
+    expect(balanceInput()).toHaveValue(12100)
+    expect(screen.getByRole('textbox', { name: /^Note/ })).toHaveValue('XP app 10/08')
+  })
+
+  it('warns when deleting the only balance of a holding with transactions', async () => {
+    await renderBalance(LATEST)
+
+    const dialog = await requestDeleteOf('balance 01/08/2026', 'balance')
+
+    expect(dialog).toHaveAccessibleDescription(
+      'Delete the balance of 01/08/2026? This holding will have no current value until you add a balance. This cannot be undone.',
+    )
+  })
+
+  it('does not warn when other balances remain', async () => {
+    await renderBalance(LATEST, OLDEST)
+
+    const dialog = await requestDeleteOf('balance 01/08/2026', 'balance')
+
+    expect(dialog).toHaveAccessibleDescription('Delete the balance of 01/08/2026? This cannot be undone.')
   })
 })

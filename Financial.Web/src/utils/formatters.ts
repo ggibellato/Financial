@@ -58,6 +58,10 @@ export function formatPercent1(value: number): string {
 
 export const MISSING_VALUE_PLACEHOLDER = '—'
 
+export function inCurrency(label: string, currency: string | null | undefined): string {
+  return currency ? `${label} (${currency})` : label
+}
+
 export function formatShortDate(isoString: string | null | undefined): string {
   if (!isoString) return ''
   const d = new Date(isoString)
