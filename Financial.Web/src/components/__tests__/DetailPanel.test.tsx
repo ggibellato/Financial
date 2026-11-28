@@ -222,6 +222,16 @@ describe('DetailPanel', () => {
     expect(screen.queryByText('Balance') !== null).toBe(shown)
   })
 
+  it.each([
+    [true, 'Balance history', 'Price history'],
+    [false, 'Price history', 'Balance history'],
+  ])('[AC P69-F03-balance-entries-01] titles the history tab by the tracking mode (balance: %s)', (isTrackedByBalance, shown, hidden) => {
+    renderPanel({ ...activeAssetNode, isTrackedByBalance })
+    act(() => screen.getByTestId('setter').click())
+    expect(screen.getByRole('tab', { name: shown })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: hidden })).not.toBeInTheDocument()
+  })
+
   it('shows empty state when selectedNode is null', () => {
     renderPanel(null)
     expect(screen.getByText('Select an item to view details')).toBeInTheDocument()

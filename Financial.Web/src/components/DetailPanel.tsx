@@ -10,6 +10,7 @@ import { POSITION_TYPE_STATUS_CLASS } from '../utils/positionType'
 import AssetSummaryTab from './AssetSummaryTab'
 import MoveAssetDialog from './MoveAssetDialog'
 import LoadingState from './LoadingState'
+import { HISTORY_COPY, historyModeOf } from '../utils/balanceHistory'
 import './DetailPanel.css'
 
 const AggregatedSummaryTab = lazy(() => import('./AggregatedSummaryTab'))
@@ -31,7 +32,6 @@ const BASE_TABS: { id: TabId; label: string }[] = [
 ]
 
 const HOLDINGS_TAB: { id: TabId; label: string } = { id: 'holdings', label: 'Holdings' }
-const PRICE_HISTORY_TAB: { id: TabId; label: string } = { id: 'priceHistory', label: 'Price history' }
 const REALISED_GAINS_TAB: { id: TabId; label: string } = { id: 'realisedGains', label: 'Realised gains' }
 const CORPORATE_ACTIONS_TAB: { id: TabId; label: string } = { id: 'corporateActions', label: 'Corporate actions' }
 
@@ -46,7 +46,12 @@ export default function DetailPanel() {
   const [activeTab, setActiveTab] = useState<TabId>('summary')
   const hasBrokerHoldings = selectedNode?.nodeType === 'Broker' && scope === 'active'
   const tabs = selectedNode?.nodeType === 'Asset'
-    ? [...BASE_TABS, PRICE_HISTORY_TAB, REALISED_GAINS_TAB, CORPORATE_ACTIONS_TAB]
+    ? [
+        ...BASE_TABS,
+        { id: 'priceHistory' as const, label: HISTORY_COPY[historyModeOf(selectedNode.isTrackedByBalance)].tabTitle },
+        REALISED_GAINS_TAB,
+        CORPORATE_ACTIONS_TAB,
+      ]
     : selectedNode?.nodeType === 'Portfolio' || hasBrokerHoldings
       ? [BASE_TABS[0], HOLDINGS_TAB, ...BASE_TABS.slice(1)]
       : BASE_TABS
