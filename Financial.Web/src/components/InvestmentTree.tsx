@@ -8,7 +8,7 @@ import { useSelectedNode } from '../context/SelectedNodeContext'
 import { getErrorMessage } from '../utils/formatters'
 import { findAssetInTree, readPendingCorporateActionId, readPendingSelection } from '../utils/holdingNavigation'
 import { POSITION_TYPE_STATUS_CLASS } from '../utils/positionType'
-import { getMetaNumber, getMetaString } from '../utils/treeNodeMetadata'
+import { getMetaBoolean, getMetaNumber, getMetaString } from '../utils/treeNodeMetadata'
 import ErrorState from './ErrorState'
 import MoveAssetDialog from './MoveAssetDialog'
 import LoadingState from './LoadingState'
@@ -57,6 +57,7 @@ function buildAssetSelection(node: TreeNodeDto, brokerName: string, portfolioNam
     exchange: getMetaString(node.metadata, 'Exchange'),
     positionType: getMetaPositionType(node.metadata),
     assetClass: ASSET_CLASS_OPTIONS.find((o) => o.value === assetClass)?.name,
+    isTrackedByBalance: getMetaBoolean(node.metadata, 'TrackedByBalance'),
   }
 }
 

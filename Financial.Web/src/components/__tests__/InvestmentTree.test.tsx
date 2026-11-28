@@ -102,6 +102,7 @@ function SelectedNodeDisplay() {
         {selectedNode.nodeType}:{selectedNode.brokerName}:{selectedNode.portfolioName ?? ''}:{selectedNode.assetName ?? ''}
       </div>
       <div data-testid="selected-asset-class">{selectedNode.assetClass ?? 'absent'}</div>
+      <div data-testid="selected-tracked-by-balance">{String(selectedNode.isTrackedByBalance)}</div>
       <div data-testid="selected-asset-count">{selectedNode.assetCount ?? 'absent'}</div>
       <div data-testid="selected-pending-corporate-action-id">{selectedNode.pendingCorporateActionId ?? 'absent'}</div>
       <div data-testid="selected-currency">{selectedNode.currency ?? 'absent'}</div>
@@ -575,6 +576,24 @@ describe('InvestmentTree', () => {
     fireEvent.click(screen.getByText('Mix (1 assets)'))
     fireEvent.click(screen.getByText('HGLG11'))
     expect(screen.getByTestId('selected-asset-class').textContent).toBe(className)
+  })
+
+  it.each([
+    [true, 'true'],
+    [undefined, 'false'],
+  ])('selecting an asset with TrackedByBalance %s carries %s into the selection', async (trackedByBalance, expected) => {
+    const asset = makeAsset('PREV', true, 8)
+    if (trackedByBalance !== undefined) asset.metadata = { ...asset.metadata, TrackedByBalance: trackedByBalance }
+    renderTree({
+      nodeType: 'Investments',
+      displayName: 'Investments',
+      metadata: {},
+      children: [makeBroker('XPI', 'BRL', [makePortfolio('Previdencia', [asset])])],
+    })
+    await screen.findByText('XPI (BRL)')
+    fireEvent.click(screen.getByText('Previdencia (1 assets)'))
+    fireEvent.click(screen.getByText('PREV'))
+    expect(screen.getByTestId('selected-tracked-by-balance').textContent).toBe(expected)
   })
 
   it('asset class filter hides non-matching assets when Cryptocurrency selected', async () => {

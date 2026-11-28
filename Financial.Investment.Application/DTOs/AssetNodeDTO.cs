@@ -31,5 +31,7 @@ public class AssetNodeDTO
     public int TransactionCount { get; set; }
 
     public int CreditCount { get; set; }
+
+    internal bool IsTrackedByBalance { get; init; }
 }
 

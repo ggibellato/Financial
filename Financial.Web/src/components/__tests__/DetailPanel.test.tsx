@@ -212,6 +212,15 @@ describe('DetailPanel', () => {
     getTransactionsByPortfolioMock.mockResolvedValue([])
   })
 
+  it.each([
+    [true, true],
+    [undefined, false],
+  ])('[AC P69-F01-balance-tracked-holding-option-07] shows the Balance badge only for a balance-tracked asset (%s)', (isTrackedByBalance, shown) => {
+    renderPanel({ ...activeAssetNode, isTrackedByBalance })
+    act(() => screen.getByTestId('setter').click())
+    expect(screen.queryByText('Balance') !== null).toBe(shown)
+  })
+
   it('shows empty state when selectedNode is null', () => {
     renderPanel(null)
     expect(screen.getByText('Select an item to view details')).toBeInTheDocument()

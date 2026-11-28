@@ -62,7 +62,8 @@ internal static class NavigationMapper
                 [NavigationMetadataKeys.Exchange] = asset.Exchange,
                 [NavigationMetadataKeys.GlobalAssetClass] = asset.Class,
                 [NavigationMetadataKeys.Quantity] = asset.Quantity,
-                [NavigationMetadataKeys.PositionType] = asset.PositionType.ToString()
+                [NavigationMetadataKeys.PositionType] = asset.PositionType.ToString(),
+                [NavigationMetadataKeys.TrackedByBalance] = asset.IsTrackedByBalance
             }
         };
     }
@@ -267,7 +268,8 @@ internal static class NavigationMapper
             AveragePrice = asset.AveragePrice,
             PositionType = PositionTypeFor(asset, scope),
             TransactionCount = asset.Transactions.Count,
-            CreditCount = asset.Credits.Count
+            CreditCount = asset.Credits.Count,
+            IsTrackedByBalance = asset.IsTrackedByBalance
         };
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getMetaString } from '../treeNodeMetadata'
+import { getMetaBoolean, getMetaString } from '../treeNodeMetadata'
 
 describe('getMetaString', () => {
   it.each([
@@ -8,5 +8,16 @@ describe('getMetaString', () => {
     [{}, ''],
   ])('reads %o as %j', (metadata, expected) => {
     expect(getMetaString(metadata, 'Name')).toBe(expected)
+  })
+})
+
+describe('getMetaBoolean', () => {
+  it.each([
+    [{ Flag: true }, true],
+    [{ Flag: false }, false],
+    [{ Flag: 'true' }, false],
+    [{}, false],
+  ])('reads %o as %j', (metadata, expected) => {
+    expect(getMetaBoolean(metadata, 'Flag')).toBe(expected)
   })
 })
