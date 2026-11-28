@@ -6,9 +6,9 @@ namespace Financial.Integrations.WebPageParser;
 
 public sealed record CvmQuote(DateOnly CompetenceDate, decimal QuotaValue, string FundIdentifier);
 
-public sealed record CvmMonthQuotes(IReadOnlyDictionary<DateOnly, CvmQuote> Quotes, bool HasSubclassOnlyRows)
+public sealed record CvmMonthQuotes(IReadOnlyDictionary<DateOnly, CvmQuote> Quotes, IReadOnlySet<DateOnly> SubclassRowDates)
 {
-    public static readonly CvmMonthQuotes Empty = new(new Dictionary<DateOnly, CvmQuote>(), false);
+    public static readonly CvmMonthQuotes Empty = new(new Dictionary<DateOnly, CvmQuote>(), new HashSet<DateOnly>());
 }
 
 public enum CvmQuoteOutcome
@@ -33,6 +33,7 @@ public static class CvmDailyReport
     public const string QuotaColumn = "VL_QUOTA";
 
     private const char Separator = ';';
+    private const int CnpjDigitCount = 14;
     private const string CompetenceDateFormat = "yyyy-MM-dd";
     private static readonly Encoding FileEncoding = Encoding.Latin1;
 
@@ -41,6 +42,11 @@ public static class CvmDailyReport
 
     public static CvmMonthQuotes ReadQuotes(string zipPath, string cnpjDigits)
     {
+        if (cnpjDigits.Length != CnpjDigitCount || !cnpjDigits.All(char.IsAsciiDigit))
+        {
+            throw new ArgumentException($"A CNPJ is {CnpjDigitCount} digits with no punctuation.", nameof(cnpjDigits));
+        }
+
         var monthFile = Path.GetFileName(zipPath);
         using var zip = ZipFile.OpenRead(zipPath);
         var csvEntries = zip.Entries.Where(entry => entry.FullName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -67,7 +73,7 @@ public static class CvmDailyReport
         var lastIndex = Math.Max(Math.Max(identifierIndex, dateIndex), Math.Max(quotaIndex, subclassIndex ?? 0));
 
         var quotes = new Dictionary<DateOnly, CvmQuote>();
-        var hasSubclassOnlyRows = false;
+        var subclassRowDates = new HashSet<DateOnly>();
         while (csv.ReadLine() is { } line)
         {
             if (!HasDigits(CellAt(line, identifierIndex), cnpjDigits))
@@ -81,21 +87,22 @@ public static class CvmDailyReport
                 continue;
             }
 
-            if (subclassIndex is { } subclass && !string.IsNullOrWhiteSpace(cells[subclass]))
+            if (!DelimitedText.TryParseDate(cells[dateIndex], CompetenceDateFormat, out var date))
             {
-                hasSubclassOnlyRows = true;
                 continue;
             }
 
-            if (DelimitedText.TryParseDate(cells[dateIndex], CompetenceDateFormat, out var date)
-                && DelimitedText.TryParseDecimal(cells[quotaIndex], out var quota)
-                && quota > 0)
+            if (subclassIndex is { } subclass && !string.IsNullOrWhiteSpace(cells[subclass]))
+            {
+                subclassRowDates.Add(date);
+            }
+            else if (DelimitedText.TryParseDecimal(cells[quotaIndex], out var quota) && quota > 0)
             {
                 quotes[date] = new CvmQuote(date, quota, cells[identifierIndex]);
             }
         }
 
-        return new CvmMonthQuotes(quotes, hasSubclassOnlyRows);
+        return new CvmMonthQuotes(quotes, subclassRowDates);
     }
 
     public static CvmQuoteResult LatestOnOrBefore(CvmMonthQuotes quotes, DateOnly date) =>
@@ -115,7 +122,8 @@ public static class CvmDailyReport
             return new CvmQuoteResult(CvmQuoteOutcome.Found, latest);
         }
 
-        return new CvmQuoteResult(quotes.HasSubclassOnlyRows ? CvmQuoteOutcome.FundHasSubclasses : CvmQuoteOutcome.NotFound);
+        var hasSubclassRows = quotes.SubclassRowDates.Any(date => date >= from && date <= to);
+        return new CvmQuoteResult(hasSubclassRows ? CvmQuoteOutcome.FundHasSubclasses : CvmQuoteOutcome.NotFound);
     }
 
     private static ReadOnlySpan<char> CellAt(string line, int index)

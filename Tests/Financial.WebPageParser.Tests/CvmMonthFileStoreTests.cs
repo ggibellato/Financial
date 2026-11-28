@@ -79,6 +79,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         await Eventually.HoldsAsync(() => _requests.Count == 1);
         _requests[0].Headers.IfModifiedSince.Should().Be(new DateTimeOffset(lastWrite, TimeSpan.Zero));
         answer.SetResult(new HttpResponseMessage(HttpStatusCode.NotModified));
+        await Eventually.HoldsAsync(() => File.GetLastWriteTimeUtc(CachedPath) == _clock.GetUtcNow().UtcDateTime);
     }
 
     [Fact]

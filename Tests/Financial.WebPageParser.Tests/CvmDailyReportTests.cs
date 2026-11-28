@@ -36,7 +36,7 @@ public sealed class CvmDailyReportTests : IDisposable
     {
         var quotes = ReadSample("inf_diario_fi_recent_sample.csv", SampleFund);
 
-        quotes.HasSubclassOnlyRows.Should().BeFalse();
+        quotes.SubclassRowDates.Should().BeEmpty();
         quotes.Quotes.Should().HaveCount(12);
         quotes.Quotes[new DateOnly(2026, 11, 3)].Should().Be(new CvmQuote(new DateOnly(2026, 11, 3), 45.3607553m, MaskedSampleFund));
         quotes.Quotes[new DateOnly(2026, 11, 18)].QuotaValue.Should().Be(45.5511423m);
@@ -48,7 +48,7 @@ public sealed class CvmDailyReportTests : IDisposable
         var quotes = ReadSample("inf_diario_fi_recent_sample.csv", "00888897000131");
 
         quotes.Quotes.Should().BeEmpty();
-        quotes.HasSubclassOnlyRows.Should().BeTrue();
+        quotes.SubclassRowDates.Should().Contain(new DateOnly(2026, 11, 3));
         CvmDailyReport.LatestOnOrBefore(quotes, new DateOnly(2026, 11, 30)).Outcome.Should().Be(CvmQuoteOutcome.FundHasSubclasses);
     }
 
@@ -92,6 +92,37 @@ public sealed class CvmDailyReportTests : IDisposable
 
         quotes.Quotes.Keys.Should().Equal(new DateOnly(2026, 11, 2));
         CvmDailyReport.LatestOnOrBefore(quotes, new DateOnly(2026, 11, 3)).Quote!.QuotaValue.Should().Be(12.5m);
+    }
+
+    [Fact]
+    public void LatestOnOrBefore_SubclassRowsOnlyAfterTheDate_IsNotFound()
+    {
+        var quotes = Read(CvmDailyReportZip.Build(
+            CvmDailyReportZip.Row(MaskedFund, "2026-11-20", "50", subclass: "ABC123")));
+
+        CvmDailyReport.LatestOnOrBefore(quotes, new DateOnly(2026, 11, 19)).Outcome.Should().Be(CvmQuoteOutcome.NotFound);
+        CvmDailyReport.LatestOnOrBefore(quotes, new DateOnly(2026, 11, 20)).Outcome.Should().Be(CvmQuoteOutcome.FundHasSubclasses);
+    }
+
+    [Fact]
+    public void OnOrNearestBefore_ClassQuotesBeforeTheWindowAndSubclassRowsAfterIt_IsNotFound()
+    {
+        var quotes = Read(CvmDailyReportZip.Build(
+            CvmDailyReportZip.Row(MaskedFund, "2026-11-02", "12.5"),
+            CvmDailyReportZip.Row(MaskedFund, "2026-11-20", "50", subclass: "ABC123")));
+
+        CvmDailyReport.OnOrNearestBefore(quotes, new DateOnly(2026, 11, 13)).Outcome.Should().Be(CvmQuoteOutcome.NotFound);
+    }
+
+    [Theory]
+    [InlineData("11.222.333/0001-81")]
+    [InlineData("")]
+    [InlineData("1122233300018")]
+    public void ReadQuotes_CnpjNotFourteenDigits_Throws(string cnpj)
+    {
+        var act = () => Read(CvmDailyReportZip.Build(), cnpj);
+
+        act.Should().Throw<ArgumentException>();
     }
 
     public static TheoryData<string, byte[]> UnrecognisedLayouts => new()
@@ -181,5 +212,5 @@ public sealed class CvmDailyReportTests : IDisposable
     }
 
     private static CvmMonthQuotes QuotesOn(params int[] days) =>
-        new(days.ToDictionary(day => new DateOnly(2026, 11, day), day => new CvmQuote(new DateOnly(2026, 11, day), 10m + day, MaskedFund)), false);
+        new(days.ToDictionary(day => new DateOnly(2026, 11, day), day => new CvmQuote(new DateOnly(2026, 11, day), 10m + day, MaskedFund)), new HashSet<DateOnly>());
 }
