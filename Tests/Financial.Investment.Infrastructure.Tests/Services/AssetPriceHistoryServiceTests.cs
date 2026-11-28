@@ -7,6 +7,7 @@ using Financial.Investment.Infrastructure.Repositories;
 using Financial.TestUtilities;
 using FluentAssertions;
 using System.IO;
+using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Financial.Investment.Infrastructure.Tests.Services;
@@ -229,6 +230,60 @@ public class AssetPriceHistoryServiceTests
             });
 
             result.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Theory]
+    [InlineData("  XP app 01/11  ", "XP app 01/11")]
+    [InlineData("   ", null)]
+    public async Task SetPriceAsync_TrimsTheNoteAndStoresABlankOneAsNone(string note, string? stored)
+    {
+        var (service, repository, _, tempFile) = CreateServiceWithRepository();
+        try
+        {
+            repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.ProviderValue);
+
+            var result = await service.SetPriceAsync(new SetAssetPriceDTO
+            {
+                BrokerName = BrokerName,
+                PortfolioName = PortfolioName,
+                AssetName = NewAssetName,
+                Date = new DateOnly(2026, 8, 15),
+                Price = 12000m,
+                SourceReference = note
+            });
+
+            result!.PriceSnapshots.Single().SourceReference.Should().Be(stored);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public async Task SetPriceAsync_BalanceWithThreeDecimals_IsRefusedAndNothingIsSaved()
+    {
+        var (service, repository, _, tempFile) = CreateServiceWithRepository();
+        try
+        {
+            repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.ProviderValue);
+
+            var act = () => service.SetPriceAsync(new SetAssetPriceDTO
+            {
+                BrokerName = BrokerName,
+                PortfolioName = PortfolioName,
+                AssetName = NewAssetName,
+                Date = new DateOnly(2026, 8, 15),
+                Price = 12000.555m
+            });
+
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage("Enter a balance with up to 2 decimals.");
+            (repository.GetAsset(BrokerName, PortfolioName, NewAssetName)?.PriceSnapshots).Should().BeNullOrEmpty();
         }
         finally
         {

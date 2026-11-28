@@ -50,6 +50,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   localTypeCode: 'ON',
   class: 'Equity',
   valuationMethod: 'Unspecified',
+  isTrackedByBalance: false,
   incomePolicy: 'Unknown',
   quantity: 100,
   averagePrice: 20,

@@ -64,6 +64,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   localTypeCode: '',
   class: 'Equity',
   valuationMethod: 'Unspecified',
+  isTrackedByBalance: false,
   incomePolicy: 'Unknown',
   quantity: 5,
   averagePrice: 100,

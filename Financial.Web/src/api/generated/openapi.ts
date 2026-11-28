@@ -7913,6 +7913,7 @@ export interface components {
             currency?: string;
             exchange?: string;
             incomePolicy?: components["schemas"]["IncomePolicy"];
+            isTrackedByBalance?: boolean;
             isin?: string;
             localTypeCode?: string;
             marketStatus?: components["schemas"]["MarketStatus"];
@@ -7989,6 +7990,8 @@ export interface components {
             /** Format: date */
             date: string;
             isManual: boolean;
+            /** Format: double */
+            netFlowsSincePrevious: null | number;
             /** Format: double */
             price: number;
             /** Format: date-time */

@@ -7,6 +7,9 @@ namespace Financial.Investment.Domain.Rules;
 public abstract class ValuationRules
 {
     public const int BalanceStaleAfterDays = 35;
+    public const int MaxNoteLength = 100;
+    public const string BalanceDecimalsMessage = "Enter a balance with up to 2 decimals.";
+    public const string NoteTooLongMessage = "Keep the note to 100 characters or fewer.";
 
     public static readonly ValuationRules PerUnit = new PerUnitRules();
     public static readonly ValuationRules PositionTotal = new PositionTotalRules();
@@ -30,6 +33,8 @@ public abstract class ValuationRules
 
     public abstract decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price);
 
+    public abstract void ValidateManualEntry(decimal price, string? note);
+
     private sealed class PerUnitRules : ValuationRules
     {
         public override bool ForBalanceHoldings => false;
@@ -49,6 +54,10 @@ public abstract class ValuationRules
             MarketStatusCalculator.For(asOfDate, valuationDate);
 
         public override decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price) => shares * price.Price;
+
+        public override void ValidateManualEntry(decimal price, string? note)
+        {
+        }
 
         private static decimal QuantityInPriceBasis(Asset asset, DateOnly date, DateOnly priceDate) =>
             asset.QuantityHeldOn(date) * SplitFactorBetween(asset, date, priceDate) / SplitFactorBetween(asset, priceDate, date);
@@ -82,5 +91,18 @@ public abstract class ValuationRules
 
         public override decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price) =>
             price.Price * (shares / quantityHeld);
+
+        public override void ValidateManualEntry(decimal price, string? note)
+        {
+            if (decimal.Round(price, 2) != price)
+            {
+                throw new ArgumentException(BalanceDecimalsMessage);
+            }
+
+            if (note?.Length > MaxNoteLength)
+            {
+                throw new ArgumentException(NoteTooLongMessage);
+            }
+        }
     }
 }

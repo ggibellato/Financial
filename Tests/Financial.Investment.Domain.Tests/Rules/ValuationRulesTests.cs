@@ -117,6 +117,41 @@ public class ValuationRulesTests
         }
     }
 
+    [Theory]
+    [InlineData(12000.555, "Enter a balance with up to 2 decimals.")]
+    [InlineData(12000.55, null)]
+    [InlineData(0, null)]
+    public void PositionTotal_ValidateManualEntry_AllowsUpToTwoDecimals(decimal balance, string? message)
+    {
+        var act = () => ValuationRules.PositionTotal.ValidateManualEntry(balance, null);
+
+        if (message is null)
+        {
+            act.Should().NotThrow();
+        }
+        else
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+        }
+    }
+
+    [Fact]
+    public void PositionTotal_ValidateManualEntry_AllowsANoteOfOneHundredCharactersOnly()
+    {
+        using (new AssertionScope())
+        {
+            FluentActions.Invoking(() => ValuationRules.PositionTotal.ValidateManualEntry(1m, new string('a', 100))).Should().NotThrow();
+            FluentActions.Invoking(() => ValuationRules.PositionTotal.ValidateManualEntry(1m, new string('a', 101)))
+                .Should().Throw<ArgumentException>().WithMessage("Keep the note to 100 characters or fewer.");
+        }
+    }
+
+    [Fact]
+    public void PerUnit_ValidateManualEntry_LeavesPricesAsTheyAre()
+    {
+        FluentActions.Invoking(() => ValuationRules.PerUnit.ValidateManualEntry(12.34567m, new string('a', 300))).Should().NotThrow();
+    }
+
     private static AssetPriceSnapshot Snapshot(decimal price) =>
         AssetPriceSnapshot.Create(TestClock.Today, price, ValuationMethod.MarketPrice, PriceSource.Unknown, string.Empty, null, TestClock.Default, TestClock.Today);
 }
