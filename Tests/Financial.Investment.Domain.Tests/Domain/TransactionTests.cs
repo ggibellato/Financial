@@ -254,4 +254,16 @@ public class TransactionTests
 
         act.Should().Throw<ArgumentException>();
     }
+
+    [Theory]
+    [InlineData(Transaction.TransactionType.Buy, 2, 50, 100)]
+    [InlineData(Transaction.TransactionType.Sell, 2, 50, -100)]
+    [InlineData(Transaction.TransactionType.TransferIn, 2, 50, 0)]
+    [InlineData(Transaction.TransactionType.CapitalCall, 0, 0, 0)]
+    public void BalanceFlow_FollowsTheCashEffectOnTheGrossAmountWithoutFees(Transaction.TransactionType type, int quantity, int unitPrice, int expected)
+    {
+        var transaction = Transaction.Create(new DateTime(2026, 1, 1), type, quantity, unitPrice, 7m);
+
+        transaction.BalanceFlow.Should().Be(expected);
+    }
 }

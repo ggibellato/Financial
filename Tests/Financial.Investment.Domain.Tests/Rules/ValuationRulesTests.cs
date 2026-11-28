@@ -59,15 +59,50 @@ public class ValuationRulesTests
     }
 
     [Fact]
-    public void ValueAt_PerUnitMultipliesAndPositionTotalTakesTheRecordedFigure()
+    public void ValueOn_PerUnitMultipliesTheQuantityHeldAndPositionTotalTakesTheRecordedFigure()
     {
+        var asset = Asset.Create("HOLDING", "ISIN", "", "HOLDING");
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 4m, 20m, 0m));
         var price = Snapshot(25m);
 
         using (new AssertionScope())
         {
-            ValuationRules.PerUnit.ValueAt(4m, price).Should().Be(100m);
-            ValuationRules.PositionTotal.ValueAt(4m, price).Should().Be(25m);
+            ValuationRules.PerUnit.ValueOn(asset, price, TestClock.Today).Should().Be(100m);
+            ValuationRules.PositionTotal.ValueOn(asset, price, price.Date).Should().Be(25m);
         }
+    }
+
+    [Fact]
+    public void PositionTotal_ValueOn_AddsTheNetFlowsSinceTheEntry()
+    {
+        var asset = Asset.Create("PREV", "", "", "PREV");
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 8, 20), Transaction.TransactionType.Buy, 1m, 1000m, 0m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 8, 25), Transaction.TransactionType.Sell, 1m, 300m, 0m));
+        var entry = AssetPriceSnapshot.Create(new DateOnly(2026, 8, 1), 12000m, ValuationMethod.MarketPrice, PriceSource.ProviderValuation, string.Empty, null, TestClock.Default, new DateOnly(2026, 8, 1));
+
+        using (new AssertionScope())
+        {
+            ValuationRules.PositionTotal.ValueOn(asset, entry, new DateOnly(2026, 9, 1)).Should().Be(12700m);
+            ValuationRules.PositionTotal.ValueOn(asset, entry, new DateOnly(2026, 8, 22)).Should().Be(13000m);
+        }
+    }
+
+    [Theory]
+    [InlineData(35, MarketStatus.Current)]
+    [InlineData(36, MarketStatus.Stale)]
+    public void PositionTotal_StatusOn_StaleAfterThirtyFiveDays(int daysOld, MarketStatus expected)
+    {
+        var today = new DateOnly(2026, 9, 10);
+
+        ValuationRules.PositionTotal.StatusOn(today.AddDays(-daysOld), today).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(2026, 8, 28, 2026, 8, 31, MarketStatus.Current)]
+    [InlineData(2026, 8, 28, 2026, 9, 1, MarketStatus.Stale)]
+    public void PerUnit_StatusOn_UsesTheWeekdayRule(int priceYear, int priceMonth, int priceDay, int year, int month, int day, MarketStatus expected)
+    {
+        ValuationRules.PerUnit.StatusOn(new DateOnly(priceYear, priceMonth, priceDay), new DateOnly(year, month, day)).Should().Be(expected);
     }
 
     [Fact]

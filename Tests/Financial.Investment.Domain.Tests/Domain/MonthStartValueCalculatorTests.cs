@@ -83,6 +83,20 @@ public class MonthStartValueCalculatorTests
     }
 
     [Theory]
+    [InlineData(2026, 10, 28, 13000)]
+    [InlineData(2026, 11, 3, 11500)]
+    public void Calculate_BalanceHolding_MovesTheEntryToTheFirstWithTheFlowsBetween(int year, int month, int day, int expected)
+    {
+        var asset = Asset.Create("PREV", "", "", "PREV");
+        asset.SetValuationMethod(ValuationMethod.ProviderValue);
+        asset.SetPrice(new DateOnly(year, month, day), 12000m, isManual: true);
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 10, 30), Transaction.TransactionType.Buy, 1m, 1000m, 0m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 11, 2), Transaction.TransactionType.Buy, 1m, 500m, 0m));
+
+        MonthStartValueCalculator.Calculate(asset, FirstOfNovember, "BRL").Value.Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData(ValuationMethod.ProviderValue)]
     [InlineData(ValuationMethod.Manual)]
     public void Calculate_RecordedTotalValue_IsUsedWithoutMultiplyingByQuantity(ValuationMethod method)

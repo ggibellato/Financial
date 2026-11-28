@@ -54,7 +54,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             if (!asset.ValuationRules.FetchesAutomatically)
             {
                 var recorded = asset.GetMostRecentPrice();
-                return CompleteSuccessfully(span, recorded is null ? UnavailablePriceFor(describedRequest) : BuildPriceFrom(recorded, describedRequest));
+                return CompleteSuccessfully(span, recorded is null ? UnavailablePriceFor(describedRequest) : BuildPriceFrom(asset, recorded, describedRequest));
             }
 
             // A manual price for today is authoritative: the rest of the app refuses to edit or
@@ -64,7 +64,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             var manualPriceForToday = FindManualPriceForToday(asset);
             if (manualPriceForToday is not null)
             {
-                return CompleteSuccessfully(span, BuildPriceFrom(manualPriceForToday, describedRequest));
+                return CompleteSuccessfully(span, BuildPriceFrom(asset, manualPriceForToday, describedRequest));
             }
 
             var (price, wasFetchedLive) = FetchWithPriceHistoryFallback(asset, describedRequest);
@@ -160,7 +160,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                 "GetCurrentPrice",
                 ex.GetType().Name);
 
-            return (BuildPriceFrom(fallback, request), false);
+            return (BuildPriceFrom(asset, fallback, request), false);
         }
     }
 
@@ -232,7 +232,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
     /// AsOf stays null. Previously neither was set, and the caller had nothing to show under
     /// "As of" for a price it had read from history.
     /// </summary>
-    private AssetPriceDTO BuildPriceFrom(AssetPriceSnapshot snapshot, AssetPriceRequestDTO request) =>
+    private AssetPriceDTO BuildPriceFrom(Asset asset, AssetPriceSnapshot snapshot, AssetPriceRequestDTO request) =>
         new()
         {
             Exchange = request.Exchange,
@@ -243,7 +243,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             AsOfDate = snapshot.Date,
             IsManual = snapshot.IsManual,
             Source = snapshot.Source,
-            MarketStatus = MarketStatusCalculator.For(snapshot.Date, _timeProvider.GetLocalToday())
+            MarketStatus = asset.ValuationRules.StatusOn(snapshot.Date, _timeProvider.GetLocalToday())
         };
 
     /// <summary>

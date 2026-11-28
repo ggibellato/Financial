@@ -34,6 +34,13 @@ public class Transaction
 
     private decimal GrossAmount => UnitPrice * Quantity;
 
+    public decimal BalanceFlow => TransactionTypeEffects.For(Type).Cash switch
+    {
+        CashEffect.Out => GrossAmount,
+        CashEffect.In => -GrossAmount,
+        _ => 0m
+    };
+
     private Transaction() { }
 
     /// <summary>

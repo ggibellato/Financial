@@ -30,6 +30,11 @@ public class Asset
 
     public ValuationRules ValuationRules => ValuationRules.For(ValuationMethod);
 
+    public IEnumerable<DatedBalanceFlow> BalanceFlows =>
+        Transactions
+            .Where(transaction => transaction.BalanceFlow != 0m)
+            .Select(transaction => new DatedBalanceFlow(DateOnly.FromDateTime(transaction.Date), transaction.BalanceFlow));
+
     public bool IsTrackedByBalance => ValuationRules.ForBalanceHoldings;
 
     public bool IsPricedFromCvm => !IsTrackedByBalance && Class == GlobalAssetClass.Fund && Cnpj is not null;
