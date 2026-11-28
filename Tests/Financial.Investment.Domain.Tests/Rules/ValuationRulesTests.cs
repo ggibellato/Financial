@@ -118,21 +118,18 @@ public class ValuationRulesTests
     }
 
     [Theory]
-    [InlineData(12000.555, "Enter a balance with up to 2 decimals.")]
-    [InlineData(12000.55, null)]
-    [InlineData(0, null)]
-    public void PositionTotal_ValidateManualEntry_AllowsUpToTwoDecimals(decimal balance, string? message)
+    [InlineData(12000.55)]
+    [InlineData(0)]
+    public void PositionTotal_ValidateManualEntry_AcceptsUpToTwoDecimals(decimal balance)
     {
-        var act = () => ValuationRules.PositionTotal.ValidateManualEntry(balance, null);
+        FluentActions.Invoking(() => ValuationRules.PositionTotal.ValidateManualEntry(balance, null)).Should().NotThrow();
+    }
 
-        if (message is null)
-        {
-            act.Should().NotThrow();
-        }
-        else
-        {
-            act.Should().Throw<ArgumentException>().WithMessage(message);
-        }
+    [Fact]
+    public void PositionTotal_ValidateManualEntry_RefusesThreeDecimals()
+    {
+        FluentActions.Invoking(() => ValuationRules.PositionTotal.ValidateManualEntry(12000.555m, null))
+            .Should().Throw<ArgumentException>().WithMessage("Enter a balance with up to 2 decimals.");
     }
 
     [Fact]

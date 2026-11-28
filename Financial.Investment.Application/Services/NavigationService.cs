@@ -92,9 +92,9 @@ public sealed class NavigationService : INavigationService
 
             var netFlowsByEntry = asset.IsTrackedByBalance
                 ? BalanceHistoryCalculator.NetFlowsSincePrevious(asset.PriceSnapshots, asset.BalanceFlows)
-                : null;
+                : new Dictionary<DateOnly, decimal>();
             var priceSnapshots = asset.PriceSnapshots
-                .Select(entry => NavigationMapper.MapPriceEntry(entry, netFlowsByEntry is not null && netFlowsByEntry.TryGetValue(entry.Date, out var netFlows) ? netFlows : null))
+                .Select(entry => NavigationMapper.MapPriceEntry(entry, netFlowsByEntry.TryGetValue(entry.Date, out var netFlows) ? netFlows : null))
                 .OrderByDescending(p => p.Date)
                 .ToList();
 

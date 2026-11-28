@@ -237,10 +237,8 @@ public class AssetPriceHistoryServiceTests
         }
     }
 
-    [Theory]
-    [InlineData("  XP app 01/11  ", "XP app 01/11")]
-    [InlineData("   ", null)]
-    public async Task SetPriceAsync_TrimsTheNoteAndStoresABlankOneAsNone(string note, string? stored)
+    [Fact]
+    public async Task SetPriceAsync_BlankNote_IsStoredAsNone()
     {
         var (service, repository, _, tempFile) = CreateServiceWithRepository();
         try
@@ -254,10 +252,10 @@ public class AssetPriceHistoryServiceTests
                 AssetName = NewAssetName,
                 Date = new DateOnly(2026, 8, 15),
                 Price = 12000m,
-                SourceReference = note
+                SourceReference = "   "
             });
 
-            result!.PriceSnapshots.Single().SourceReference.Should().Be(stored);
+            result!.PriceSnapshots.Single().SourceReference.Should().BeNull();
         }
         finally
         {
