@@ -81,6 +81,24 @@ public class NavigationServiceTests
         assetNode.Metadata["PositionType"].Should().Be("Long");
     }
 
+    [Theory]
+    [Trait("AC", "P69-F01-balance-tracked-holding-option-07")]
+    [InlineData(ValuationMethod.ProviderValue, true)]
+    [InlineData(ValuationMethod.Manual, true)]
+    [InlineData(ValuationMethod.Unspecified, false)]
+    public void GetNavigationTree_AssetNode_MetadataSaysWhetherItIsTrackedByBalance(ValuationMethod method, bool expected)
+    {
+        var broker = Broker.Create("Broker", "BRL");
+        var asset = BuildAssetWithQuantity("ASSET1", 0m);
+        asset.SetValuationMethod(method);
+        broker.AddPortfolio("Portfolio").AddAsset(asset);
+        _repository.Broker = broker;
+
+        var tree = CreateService().GetNavigationTree();
+
+        GetFirstAssetNode(tree).Metadata["TrackedByBalance"].Should().Be(expected);
+    }
+
     [Fact]
     public void GetAssetDetails_ReturnsValuationMethodAndIncomePolicyFromAsset()
     {

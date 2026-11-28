@@ -14,4 +14,5 @@ internal static class NavigationMetadataKeys
     public const string GlobalAssetClass = "GlobalAssetClass";
     public const string Quantity = "Quantity";
     public const string PositionType = "PositionType";
+    public const string TrackedByBalance = "TrackedByBalance";
 }

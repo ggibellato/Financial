@@ -1,5 +1,5 @@
 import { useCallback, useState, lazy, Suspense } from 'react'
-import { Button, Tab } from '@fluentui/react-components'
+import { Badge, Button, Tab } from '@fluentui/react-components'
 import type { SelectTabData, SelectTabEvent } from '@fluentui/react-components'
 import { ArrowMoveRegular, CopyRegular, DeleteRegular } from '@fluentui/react-icons'
 import PageTabList from './PageTabList'
@@ -137,6 +137,11 @@ export default function DetailPanel() {
             >
               <span aria-hidden="true">●</span> {selectedNode.positionType}
             </span>
+          )}
+          {isAsset && selectedNode.isTrackedByBalance && (
+            <Badge appearance="outline" color="informative">
+              Balance
+            </Badge>
           )}
         </div>
         {breadcrumb && <p className="detail-panel__breadcrumb">{breadcrumb}</p>}
