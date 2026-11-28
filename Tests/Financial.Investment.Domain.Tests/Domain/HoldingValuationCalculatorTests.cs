@@ -190,6 +190,21 @@ public class HoldingValuationCalculatorTests
         }
     }
 
+    [Fact]
+    public void Calculate_TransactionDatedAfterTheValuationDate_StillCountsInTheValue()
+    {
+        var asset = Holding(10m, 5m, price: (ValuationDate, 8m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 9, 11), Transaction.TransactionType.Buy, 2m, 5m, 0m));
+
+        var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
+
+        using (new AssertionScope())
+        {
+            result.MarketValue.Should().Be(96m);
+            result.CostOfUnitsHeld.Should().Be(60m);
+        }
+    }
+
     [Theory]
     [Trait("AC", "P69-F03-balance-entries-06")]
     [InlineData(35, MarketStatus.Current)]
