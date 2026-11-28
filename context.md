@@ -65,6 +65,8 @@ Assets are classified using a two-level system: `CountryCode` (BR, US, UK) combi
 
 Every holding is tracked either by **Quantity and price** (units times a price) or by **Balance** (the broker shows only the position's total, as for a pension plan). The mode is derived from the asset's valuation method (`ProviderValue` and `Manual` are Balance) and is the only authority for how a saved price is read. It is chosen in the asset form and locked once the holding has any transaction, credit, corporate action or saved price, so its history is never reinterpreted.
 
+A Balance holding records its value as dated **balance entries** (the asset's "Balance history" tab: date, balance, optional note), which are its saved prices with source "Provider valuation". Its value on any date is the latest entry on or before that date plus the money moved in or out since. No price is ever fetched for it, and its value is **Stale** once the latest entry is more than 35 days old (35 days is still Current), shown as "Balance as of DD/MM/YYYY (N days ago)".
+
 Note: ISA is a UK tax wrapper (account type), not an asset class. ISA accounts at FreeTrade or Trading 212 hold assets of the classes above.
 
 The solution must be extensible so that new asset classes can be added in the future without significant architectural changes.

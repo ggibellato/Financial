@@ -11,7 +11,7 @@ import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass, inCurrency } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
-import { NO_PRICE_MEANING, STALE_PRICE_MEANING } from '../utils/priceStatus'
+import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
 import MissingValue from './MissingValue'
 import './AssetSummaryTab.css'
 
@@ -163,7 +163,7 @@ export default function AssetSummaryTab() {
             <Field label="As of">
               {isLoadingPrice ? <MissingValue label="Loading" /> : formatAsOf(price)}
               {!isLoadingPrice && asset.marketStatus === 'Stale' && (
-                <PriceBadge abbreviation="Stale" meaning={STALE_PRICE_MEANING} className="asset-summary__badge" />
+                <PriceBadge abbreviation="Stale" meaning={staleMeaning(asset)} className="asset-summary__badge" />
               )}
               {!isLoadingPrice && asset.marketStatus === 'Unavailable' && (
                 <PriceBadge abbreviation="Unavailable" meaning={NO_PRICE_MEANING} className="asset-summary__badge" />

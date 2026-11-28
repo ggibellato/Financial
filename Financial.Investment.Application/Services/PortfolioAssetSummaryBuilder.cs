@@ -70,7 +70,7 @@ internal static class PortfolioAssetSummaryBuilder
             creditsAnalysis.LastMonthCredits, creditsAnalysis.LastCreditMonth,
             creditsAnalysis.LastMonthCreditsPercent, creditsAnalysis.CreditFrequencyPerYear,
             creditsAnalysis.EstimatedAnnualCredits, creditsAnalysis.EstimatedAnnualPercent,
-            creditsAnalysis.CurrentMonthCredits, holdingYield);
+            creditsAnalysis.CurrentMonthCredits, holdingYield, asset.IsTrackedByBalance);
     }
 
     private static PortfolioAssetSummaryItemDTO ToDTO(AssetComputedData c, decimal? weight, decimal? investedWeight) =>
@@ -100,6 +100,7 @@ internal static class PortfolioAssetSummaryBuilder
             ResultWithCreditsPercent = c.Result.ResultWithCreditsPercent,
             PriceAsOfDate = c.Valuation.PriceAsOfDate,
             MarketStatus = c.Valuation.MarketStatus,
+            IsTrackedByBalance = c.IsTrackedByBalance,
             PriceOnlyReturn = c.Valuation.PriceOnlyReturn,
             TotalReturn = c.Valuation.TotalReturn,
             TotalReturnNetOfTax = c.Valuation.TotalReturnNetOfTax,
@@ -130,5 +131,5 @@ internal static class PortfolioAssetSummaryBuilder
         decimal TotalCredits, HoldingValuation Valuation, PositionResult Result,
         decimal LastMonthCredits, string? LastCreditMonth, decimal? LastMonthCreditsPercent,
         int? CreditFrequencyPerYear, decimal? EstimatedAnnualCredits, decimal? EstimatedAnnualPercent,
-        decimal CurrentMonthCredits, HoldingYield Yield);
+        decimal CurrentMonthCredits, HoldingYield Yield, bool IsTrackedByBalance);
 }

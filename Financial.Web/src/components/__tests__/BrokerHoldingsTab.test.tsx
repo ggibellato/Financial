@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pinDate } from '../../test-utils/pinDate'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BrokerHoldingsDto, HoldingRowDto, HoldingsGroupDto, HoldingsTotalsDto, PortfolioAssetSummaryItemDto, SelectedNode } from '../../api/types'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
@@ -40,6 +41,7 @@ const ASSET: PortfolioAssetSummaryItemDto = {
   resultWithCreditsPercent: 40,
   priceAsOfDate: '2026-11-24',
   marketStatus: 'Current',
+  isTrackedByBalance: false,
   priceOnlyReturn: null,
   totalReturn: null,
   totalReturnNetOfTax: null,
@@ -239,6 +241,19 @@ describe('BrokerHoldingsTab', () => {
     const subtotalCells = within(screen.getByText('Subtotal FII').closest('tr')!).getAllByRole('cell')
     const priceCell = subtotalCells.find(cell => cell.textContent?.startsWith('Current price:'))!
     expect(priceCell).toHaveClass('data-table__cell--no-total')
+  })
+
+  it('explains a stale balance holding with its balance date and age', async () => {
+    pinDate('2026-11-30T12:00:00Z')
+    try {
+      await renderLoaded({
+        ...HOLDINGS,
+        groups: [{ ...HOLDINGS.groups[1], holdings: [row({ assetName: 'PREV', marketStatus: 'Stale', isTrackedByBalance: true, priceAsOfDate: '2026-10-25' })] }],
+      })
+      expect(within(assetRow('PREV')).getByText('Balance as of 25/10/2026 (36 days ago)')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows_the_pick_source_of_each_holding', async () => {

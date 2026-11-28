@@ -100,6 +100,7 @@ const ITEM_1: PortfolioAssetSummaryItemDto = {
   resultWithCreditsPercent: null,
   priceAsOfDate: null,
   marketStatus: 'Current',
+  isTrackedByBalance: false,
   priceOnlyReturn: null,
   totalReturn: null,
   totalReturnNetOfTax: null,
@@ -544,6 +545,19 @@ describe('PortfolioHoldingsTab', () => {
     setPortfolioMock({ items: [item], rowPrices: [rowPrice] })
     renderComponent()
     expect(screen.getByText('(S)')).toBeInTheDocument()
+  })
+
+  it('explains a stale balance holding with its balance date and age', () => {
+    pinDate('2026-11-30T12:00:00Z')
+    try {
+      const item: PortfolioAssetSummaryItemDto = { ...ITEM_1, marketStatus: 'Stale', isTrackedByBalance: true, priceAsOfDate: '2026-10-25' }
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({ items: [item], rowPrices: [{ isLoading: false, currentPrice: 10.5, fetchFailed: false, isManual: false }] })
+      renderComponent()
+      expect(screen.getByText('Balance as of 25/10/2026 (36 days ago)')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does_not_render_stale_badge_when_row_price_is_not_stale', () => {

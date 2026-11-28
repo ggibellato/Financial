@@ -35,6 +35,8 @@ public sealed class PortfolioAssetSummaryItemDTO
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public MarketStatus MarketStatus { get; init; }
 
+    public bool IsTrackedByBalance { get; init; }
+
     public decimal? PriceOnlyReturn { get; init; }
     public decimal? TotalReturn { get; init; }
     public decimal? TotalReturnNetOfTax { get; init; }
