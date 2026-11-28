@@ -30,12 +30,10 @@ public class Asset
 
     public ValuationRules ValuationRules => ValuationRules.For(ValuationMethod);
 
-    public IReadOnlyList<DatedBalanceFlow> BalanceFlows =>
+    public IEnumerable<DatedBalanceFlow> BalanceFlows =>
         Transactions
             .Where(transaction => transaction.BalanceFlow != 0m)
-            .Select(transaction => new DatedBalanceFlow(DateOnly.FromDateTime(transaction.Date), transaction.BalanceFlow))
-            .OrderBy(flow => flow.Date)
-            .ToList();
+            .Select(transaction => new DatedBalanceFlow(DateOnly.FromDateTime(transaction.Date), transaction.BalanceFlow));
 
     public bool IsTrackedByBalance => ValuationRules.ForBalanceHoldings;
 

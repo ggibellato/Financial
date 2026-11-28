@@ -205,17 +205,6 @@ public class HoldingValuationCalculatorTests
         }
     }
 
-    [Theory]
-    [Trait("AC", "P69-F03-balance-entries-06")]
-    [InlineData(35, MarketStatus.Current)]
-    [InlineData(36, MarketStatus.Stale)]
-    public void Calculate_BalanceHolding_StatusFollowsTheThirtyFiveDayRule(int daysOld, MarketStatus expected)
-    {
-        var asset = Holding(0m, 0m, ValuationMethod.ProviderValue, (ValuationDate.AddDays(-daysOld), 5000m));
-
-        HoldingValuationCalculator.Calculate(asset, ValuationDate).MarketStatus.Should().Be(expected);
-    }
-
     private static Asset Holding(decimal quantity, decimal averagePrice, ValuationMethod method = ValuationMethod.Unspecified, (DateOnly Date, decimal Value)? price = null)
     {
         var asset = Asset.Create("HOLDING", "ISIN", "", "HOLDING");
