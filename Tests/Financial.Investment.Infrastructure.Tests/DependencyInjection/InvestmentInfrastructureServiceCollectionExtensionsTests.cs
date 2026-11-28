@@ -1,4 +1,6 @@
 using Financial.Investment.Application.Configuration;
+using Financial.Investment.Application.DTOs;
+using Financial.Investment.Domain.Entities;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Infrastructure.DependencyInjection;
 using Financial.Investment.Infrastructure.Interfaces;
@@ -94,8 +96,54 @@ public class InvestmentInfrastructureServiceCollectionExtensionsTests
             ["Investment:DataJsonFile"] = TestDataPaths.DataJsonFile
         });
 
-        provider.GetServices<IAssetPriceFetcher>().Select(fetcher => fetcher.GetType()).Should().BeEquivalentTo(
-            [typeof(StandardAssetPriceFetcher), typeof(CryptocurrencyAssetPriceFetcher), typeof(BondAssetPriceFetcher)]);
+        provider.GetServices<IAssetPriceFetcher>().Select(fetcher => fetcher.GetType()).Should().Equal(
+            typeof(CvmQuotaPriceFetcher), typeof(StandardAssetPriceFetcher), typeof(CryptocurrencyAssetPriceFetcher), typeof(BondAssetPriceFetcher));
+    }
+
+    public static TheoryData<string, AssetPriceRequestDTO, Type> PriceRequestsAndTheirSource => new()
+    {
+        { "BR fund with a CNPJ", new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "F", AssetClass = GlobalAssetClass.Fund, CvmFundCnpj = "11222333000181" }, typeof(CvmQuotaPriceFetcher) },
+        { "BR fund without a CNPJ", new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "F", AssetClass = GlobalAssetClass.Fund }, typeof(StandardAssetPriceFetcher) },
+        { "share", new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "S", AssetClass = GlobalAssetClass.Equity }, typeof(StandardAssetPriceFetcher) },
+        { "cryptocurrency", new AssetPriceRequestDTO { Exchange = "", Ticker = "BTC", AssetClass = GlobalAssetClass.Cryptocurrency }, typeof(CryptocurrencyAssetPriceFetcher) },
+        { "bond", new AssetPriceRequestDTO { Exchange = "", Ticker = "B", AssetClass = GlobalAssetClass.Bond }, typeof(BondAssetPriceFetcher) },
+    };
+
+    [Theory]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-15")]
+    [MemberData(nameof(PriceRequestsAndTheirSource))]
+    public void AddFinancialInfrastructure_EachRequestIsSupportedByExactlyOneFetcher(string request, AssetPriceRequestDTO priceRequest, Type expected)
+    {
+        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Investment:DataJsonFile"] = TestDataPaths.DataJsonFile
+        });
+
+        provider.GetServices<IAssetPriceFetcher>().Where(fetcher => fetcher.Supports(priceRequest))
+            .Should().ContainSingle(request).Which.Should().BeOfType(expected);
+    }
+
+    [Fact]
+    public void AddFinancialInfrastructure_InvalidCvmDuration_ThrowsOnPriceFetcherResolution()
+    {
+        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Investment:DataJsonFile"] = TestDataPaths.DataJsonFile,
+            ["Investment:PriceQuotes:Cvm:RevalidateAfter"] = "later"
+        });
+
+        Action act = () => provider.GetServices<IAssetPriceFetcher>().ToList();
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Investment:PriceQuotes:Cvm:RevalidateAfter*");
+    }
+
+    [Fact]
+    public void AddFinancialInfrastructure_RelativeCvmCacheDirectory_ResolvesAgainstTheAppFolder()
+    {
+        var options = new Financial.Investment.Infrastructure.Configuration.PriceQuoteOptions();
+        options.Load(key => key == "Investment:PriceQuotes:Cvm:CacheDirectory" ? "cache/cvm" : null);
+
+        options.CvmStoreSettings().CacheDirectory.Should().Be(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "cache/cvm")));
     }
 
     [Fact]

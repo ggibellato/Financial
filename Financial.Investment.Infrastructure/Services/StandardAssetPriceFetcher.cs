@@ -32,8 +32,9 @@ public sealed class StandardAssetPriceFetcher : IAssetPriceFetcher
     ];
 
     public bool Supports(AssetPriceRequestDTO request) =>
-        request.ValuationMethod == ValuationMethod.MarketPrice
-        || (request.ValuationMethod == ValuationMethod.Unspecified && ExchangeListedClasses.Contains(request.AssetClass));
+        request.CvmFundCnpj is null
+        && (request.ValuationMethod == ValuationMethod.MarketPrice
+            || (request.ValuationMethod == ValuationMethod.Unspecified && ExchangeListedClasses.Contains(request.AssetClass)));
 
     public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request)
     {

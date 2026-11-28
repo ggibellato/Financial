@@ -27,6 +27,16 @@ public static class CnpjRules
         return digits;
     }
 
+    public static string Format(string digits)
+    {
+        if (digits.Length != Length || !digits.All(char.IsAsciiDigit))
+        {
+            throw new ArgumentException(InvalidMessage);
+        }
+
+        return $"{digits[..2]}.{digits[2..5]}.{digits[5..8]}/{digits[8..12]}-{digits[12..]}";
+    }
+
     private static bool IsMaskCharacter(char c) => c is '.' or '/' or '-' || char.IsWhiteSpace(c);
 
     private static bool IsValid(string digits) =>

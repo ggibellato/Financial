@@ -6474,7 +6474,8 @@
           "StatusInvest",
           "DicionarioDoInvestidor",
           "Redentia",
-          "TesouroTransparente"
+          "TesouroTransparente",
+          "Cvm"
         ]
       },
       "ProblemDetails": {

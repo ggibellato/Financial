@@ -1,4 +1,5 @@
 using Financial.CashFlow.Application.Interfaces;
+using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.Interfaces;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
@@ -25,6 +26,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
     private readonly IAssetPriceService? _assetPriceServiceOverride;
     private readonly IDividendService? _dividendServiceOverride;
     private readonly string? _webRootPath;
+    private readonly string _cvmCacheDirectory;
+    private readonly HttpMessageHandler _cvmHandler;
     private bool _disposed;
 
     public ApiTestFactory(
@@ -34,7 +37,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         bool useRealExchangeRates = false,
         IReadOnlyDictionary<string, string>? webRootFiles = null,
         IAssetPriceService? assetPriceServiceOverride = null,
-        IDividendService? dividendServiceOverride = null)
+        IDividendService? dividendServiceOverride = null,
+        HttpMessageHandler? cvmHandlerOverride = null)
     {
         if (webRootFiles is not null)
         {
@@ -57,7 +61,11 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         _calendarProviderOverride = calendarProviderOverride;
         _assetPriceServiceOverride = assetPriceServiceOverride;
         _dividendServiceOverride = dividendServiceOverride;
+        _cvmCacheDirectory = Path.Combine(Path.GetTempPath(), $"financial-api-cvm-{Guid.NewGuid():N}");
+        _cvmHandler = cvmHandlerOverride ?? new FakeHttpMessageHandler(_ => throw new HttpRequestException("Tests never reach CVM."));
     }
+
+    public string CvmCacheDirectory => _cvmCacheDirectory;
 
     public void ReplaceCashFlowData(string json) => File.WriteAllText(_cashFlowDataFilePath, json);
 
@@ -80,7 +88,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
                 ["CashFlow:DataJsonFile"] = _cashFlowDataFilePath,
                 ["CashFlow:GoogleCalendar:CredentialsPath"] = _calendarCredentialsPath,
                 ["FxRates:Repository:Provider"] = "LocalJson",
-                ["FxRates:DataJsonFile"] = _fxRatesDataFilePath
+                ["FxRates:DataJsonFile"] = _fxRatesDataFilePath,
+                ["Investment:PriceQuotes:Cvm:CacheDirectory"] = _cvmCacheDirectory
             };
             config.AddInMemoryCollection(settings);
         });
@@ -98,6 +107,7 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton(_timeProvider);
+            services.AddHttpClient(CvmMonthFileStore.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _cvmHandler);
         });
 
         if (_calendarProviderOverride is not null)
@@ -140,6 +150,7 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
             TryDeleteTempFile(_fxRatesDataFilePath);
             TryDeleteTempFile(_calendarCredentialsPath);
             TryDeleteWebRoot();
+            TryDeleteDirectory(_cvmCacheDirectory);
         }
     }
 
@@ -221,18 +232,26 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
 
     private void TryDeleteWebRoot()
     {
-        if (_webRootPath is null)
+        if (_webRootPath is not null)
+        {
+            TryDeleteDirectory(_webRootPath);
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        if (!Directory.Exists(path))
         {
             return;
         }
 
         try
         {
-            Directory.Delete(_webRootPath, true);
+            Directory.Delete(path, true);
         }
         catch (IOException ex)
         {
-            Console.Error.WriteLine($"Failed to delete temp web root '{_webRootPath}': {ex.Message}");
+            Console.Error.WriteLine($"Failed to delete temp folder '{path}': {ex.Message}");
         }
     }
 

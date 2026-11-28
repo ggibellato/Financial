@@ -39,4 +39,21 @@ public class CnpjRulesTests
 
         act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
     }
+
+    [Fact]
+    public void Format_FourteenDigits_ReturnsTheMask()
+    {
+        CnpjRules.Format("11222333000181").Should().Be("11.222.333/0001-81");
+    }
+
+    [Theory]
+    [InlineData("1122233300018")]
+    [InlineData("11.222.333/0001-81")]
+    [InlineData("")]
+    public void Format_InvalidInput_Throws(string input)
+    {
+        var act = () => CnpjRules.Format(input);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
+    }
 }

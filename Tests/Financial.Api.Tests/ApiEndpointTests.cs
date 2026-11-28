@@ -27,9 +27,10 @@ public abstract class ApiEndpointTests : IAsyncLifetime
         IExchangeRateProvider? exchangeRateProvider = null,
         TimeProvider? timeProvider = null,
         ICalendarProvider? calendarProvider = null,
-        bool useRealExchangeRates = false)
+        bool useRealExchangeRates = false,
+        HttpMessageHandler? cvmHandler = null)
     {
-        _factory = new ApiTestFactory(exchangeRateProvider, timeProvider, calendarProvider, useRealExchangeRates);
+        _factory = new ApiTestFactory(exchangeRateProvider, timeProvider, calendarProvider, useRealExchangeRates, cvmHandlerOverride: cvmHandler);
     }
 
     /// <summary>The API client for this test's own host, created on first use so a test that builds

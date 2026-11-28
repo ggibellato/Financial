@@ -1,3 +1,4 @@
+using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.Configuration;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Infrastructure.Configuration;
@@ -35,6 +36,14 @@ public static class InvestmentInfrastructureServiceCollectionExtensions
         services.AddSingleton<StatusInvestFinanceService>();
         services.AddSingleton<TesouroTransparenteFinanceService>();
         services.AddSingleton<RedentiaFinanceService>();
+        services.AddHttpClient(CvmMonthFileStore.HttpClientName, (sp, client) =>
+            client.Timeout = sp.GetRequiredService<IOptions<PriceQuoteOptions>>().Value.CvmDownloadTimeout);
+        services.AddSingleton(sp => new CvmMonthFileStore(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(CvmMonthFileStore.HttpClientName),
+            sp.GetRequiredService<IOptions<PriceQuoteOptions>>().Value.CvmStoreSettings(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<CvmMonthFileStore>>()));
+        services.AddSingleton<IAssetPriceFetcher, CvmQuotaPriceFetcher>();
         services.AddSingleton<IAssetPriceFetcher, StandardAssetPriceFetcher>();
         services.AddSingleton<IAssetPriceFetcher, CryptocurrencyAssetPriceFetcher>();
         services.AddSingleton<IAssetPriceFetcher>(sp =>
