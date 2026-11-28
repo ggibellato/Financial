@@ -131,6 +131,11 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
         {
             var livePrice = _assetPriceService.GetCurrentPrice(request);
             livePrice.IsManual = false;
+            if (livePrice.AsOfDate is { } effectiveDate)
+            {
+                livePrice.MarketStatus = asset.ValuationRules.StatusOn(effectiveDate, _timeProvider.GetLocalToday());
+            }
+
             return (livePrice, true);
         }
         catch (Exception ex)
@@ -175,7 +180,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
     {
         try
         {
-            await RecordAutomaticPriceIfNeededAsync(asset, price.Price, price.Source);
+            await RecordAutomaticPriceIfNeededAsync(asset, price);
             return null;
         }
         catch (Exception ex)
@@ -275,13 +280,16 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
     /// claiming otherwise.
     /// </para>
     /// </summary>
-    private async Task RecordAutomaticPriceIfNeededAsync(Asset asset, decimal price, PriceSource source)
+    private async Task RecordAutomaticPriceIfNeededAsync(Asset asset, AssetPriceDTO livePrice)
     {
         var today = _timeProvider.GetLocalToday();
+        var date = livePrice.AsOfDate ?? today;
+        var price = livePrice.Price;
+        var source = livePrice.Source;
 
         await _repository.ApplyAndSaveAsync(() =>
         {
-            var existing = asset.GetPriceForDate(today);
+            var existing = asset.GetPriceForDate(date);
 
             // A manual entry is never overwritten. GetCurrentPriceAsync returns before reaching this
             // point when one exists, so this is the second line of defence rather than the first.
@@ -295,7 +303,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
 
             // The named provider that actually answered (research.md #2) - not the generic
             // "automatic" the simple SetPrice(date, price, isManual) overload would stamp.
-            asset.SetPrice(today, price, source, currency: string.Empty, sourceReference: null, _timeProvider.GetUtcNow(), today);
+            asset.SetPrice(date, price, source, currency: string.Empty, livePrice.SourceReference, _timeProvider.GetUtcNow(), today);
             return true;
         }).ConfigureAwait(false);
     }

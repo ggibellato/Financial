@@ -508,6 +508,72 @@ public class AssetPriceLookupServiceTests
     }
 
     [Fact]
+    public async Task GetCurrentPriceAsync_DatedLivePrice_RecordsOnItsDateWithItsReference()
+    {
+        var quoteDate = TestClock.Today.AddDays(-3);
+        var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Dated(3.48m, quoteDate, "competence"));
+        try
+        {
+            var asset = repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.Unspecified);
+
+            await service.GetCurrentPriceAsync(BuildRequest(NewAssetName));
+
+            using (new AssertionScope())
+            {
+                asset.GetPriceForDate(quoteDate)!.SourceReference.Should().Be("competence");
+                asset.GetPriceForDate(quoteDate)!.Price.Should().Be(3.48m);
+                asset.GetPriceForDate(TestClock.Today).Should().BeNull();
+            }
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public async Task GetCurrentPriceAsync_DatedLivePrice_ManualEntryOnThatDate_IsKept()
+    {
+        var quoteDate = TestClock.Today.AddDays(-3);
+        var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Dated(3.48m, quoteDate, "competence"));
+        try
+        {
+            var asset = repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.Unspecified);
+            asset.SetPrice(quoteDate, 3.30m, isManual: true);
+
+            await service.GetCurrentPriceAsync(BuildRequest(NewAssetName));
+
+            using (new AssertionScope())
+            {
+                asset.GetPriceForDate(quoteDate)!.Price.Should().Be(3.30m);
+                repository.SaveCount.Should().Be(0);
+            }
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Theory]
+    [InlineData(2026, 10, 2, MarketStatus.Current)]
+    [InlineData(2026, 10, 1, MarketStatus.Stale)]
+    public async Task GetCurrentPriceAsync_DatedLivePrice_StatusFollowsTheWeekdayRule(int year, int month, int day, MarketStatus expected)
+    {
+        var (service, _, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Dated(3.48m, new DateOnly(year, month, day), null));
+        try
+        {
+            var result = await service.GetCurrentPriceAsync(BuildRequest());
+
+            result.MarketStatus.Should().Be(expected);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
     public async Task GetCurrentPriceAsync_ProviderValueMethod_NoRecordedValueYet_ReturnsUnavailableInsteadOfThrowing()
     {
         var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.NotUsed());
@@ -755,6 +821,17 @@ public class AssetPriceLookupServiceTests
             {
                 capture(request);
                 return new AssetPriceDTO { Exchange = request.Exchange, Ticker = request.Ticker, Price = price, MarketStatus = MarketStatus.Current };
+            });
+
+        public static StubAssetPriceService Dated(decimal price, DateOnly asOfDate, string? sourceReference) =>
+            new(request => new AssetPriceDTO
+            {
+                Exchange = request.Exchange,
+                Ticker = request.Ticker,
+                Price = price,
+                AsOfDate = asOfDate,
+                SourceReference = sourceReference,
+                MarketStatus = MarketStatus.Current
             });
 
         public static StubAssetPriceService NotUsed() =>
