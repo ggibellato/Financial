@@ -15,26 +15,27 @@ public sealed record HoldingValuation(
 
 public static class HoldingValuationCalculator
 {
-    public static HoldingValuation Calculate(
-        decimal quantity, decimal averagePrice, AssetPriceSnapshot? price, ValuationRules rules, DateOnly valuationDate)
+    public static HoldingValuation Calculate(Asset asset, DateOnly valuationDate)
     {
-        var costOfUnitsHeld = OpenPositionCostCalculator.CostOfUnitsHeld(quantity, averagePrice);
+        var costOfUnitsHeld = OpenPositionCostCalculator.CostOfUnitsHeld(asset.Quantity, asset.AveragePrice);
+        var rules = asset.ValuationRules;
+        var price = asset.GetPriceAsOf(valuationDate);
 
         if (price is null)
         {
-            return quantity == 0m && !rules.ForBalanceHoldings
+            return asset.Quantity == 0m && !rules.ForBalanceHoldings
                 ? new HoldingValuation(0m, costOfUnitsHeld, -costOfUnitsHeld, null, MarketStatus.Current, null, null)
                 : new HoldingValuation(null, costOfUnitsHeld, null, null, MarketStatus.Unavailable, null, null);
         }
 
-        var marketValue = rules.ValueAt(quantity, price);
+        var marketValue = rules.ValueOn(asset, price, valuationDate);
 
         return new HoldingValuation(
             marketValue,
             costOfUnitsHeld,
             marketValue - costOfUnitsHeld,
             price.Date,
-            MarketStatusCalculator.For(price.Date, valuationDate),
+            rules.StatusOn(price.Date, valuationDate),
             null,
             null);
     }

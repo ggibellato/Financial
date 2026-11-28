@@ -30,6 +30,13 @@ public class Asset
 
     public ValuationRules ValuationRules => ValuationRules.For(ValuationMethod);
 
+    public IReadOnlyList<DatedBalanceFlow> BalanceFlows =>
+        Transactions
+            .Where(transaction => transaction.BalanceFlow != 0m)
+            .Select(transaction => new DatedBalanceFlow(DateOnly.FromDateTime(transaction.Date), transaction.BalanceFlow))
+            .OrderBy(flow => flow.Date)
+            .ToList();
+
     public bool IsTrackedByBalance => ValuationRules.ForBalanceHoldings;
 
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";

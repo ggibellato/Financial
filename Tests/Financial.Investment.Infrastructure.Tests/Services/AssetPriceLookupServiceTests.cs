@@ -462,6 +462,28 @@ public class AssetPriceLookupServiceTests
         }
     }
 
+    [Theory]
+    [Trait("AC", "P69-F03-balance-entries-06")]
+    [InlineData(35, MarketStatus.Current)]
+    [InlineData(36, MarketStatus.Stale)]
+    public async Task GetCurrentPriceAsync_BalanceHolding_StatusFollowsTheThirtyFiveDayRule(int daysOld, MarketStatus expected)
+    {
+        var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.NotUsed());
+        try
+        {
+            var asset = repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.ProviderValue);
+            asset.SetPrice(TestClock.Today.AddDays(-daysOld), 5000m, isManual: false);
+
+            var result = await service.GetCurrentPriceAsync(BuildRequest(NewAssetName));
+
+            result.MarketStatus.Should().Be(expected);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     [Fact]
     public async Task GetCurrentPriceAsync_ProviderValueMethod_NoRecordedValueYet_ReturnsUnavailableInsteadOfThrowing()
     {

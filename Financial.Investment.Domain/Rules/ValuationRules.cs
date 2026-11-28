@@ -1,9 +1,13 @@
+using System;
+using System.Linq;
 using Financial.Investment.Domain.Entities;
 
 namespace Financial.Investment.Domain.Rules;
 
 public abstract class ValuationRules
 {
+    public const int BalanceStaleAfterDays = 35;
+
     public static readonly ValuationRules PerUnit = new PerUnitRules();
     public static readonly ValuationRules PositionTotal = new PositionTotalRules();
 
@@ -18,7 +22,9 @@ public abstract class ValuationRules
 
     public abstract PriceSource ManualEntrySource { get; }
 
-    public abstract decimal ValueAt(decimal quantity, AssetPriceSnapshot price);
+    public abstract decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date);
+
+    public abstract MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate);
 
     public abstract decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price);
 
@@ -32,9 +38,23 @@ public abstract class ValuationRules
 
         public override PriceSource ManualEntrySource => PriceSource.Manual;
 
-        public override decimal ValueAt(decimal quantity, AssetPriceSnapshot price) => quantity * price.Price;
+        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date) =>
+            QuantityInPriceBasis(asset, date, price.Date) * price.Price;
+
+        public override MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate) =>
+            MarketStatusCalculator.For(asOfDate, valuationDate);
 
         public override decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price) => shares * price.Price;
+
+        private static decimal QuantityInPriceBasis(Asset asset, DateOnly date, DateOnly priceDate) =>
+            asset.QuantityHeldOn(date) * SplitFactorBetween(asset, date, priceDate) / SplitFactorBetween(asset, priceDate, date);
+
+        private static decimal SplitFactorBetween(Asset asset, DateOnly after, DateOnly upTo) =>
+            asset.CorporateActions
+                .Where(action => action.Type == CorporateAction.CorporateActionType.Split
+                    && DateOnly.FromDateTime(action.EffectiveDate) > after
+                    && DateOnly.FromDateTime(action.EffectiveDate) <= upTo)
+                .Aggregate(1m, (factor, split) => factor * CorporateActionReplay.RequireRatioFactor(split));
     }
 
     private sealed class PositionTotalRules : ValuationRules
@@ -47,7 +67,11 @@ public abstract class ValuationRules
 
         public override PriceSource ManualEntrySource => PriceSource.ProviderValuation;
 
-        public override decimal ValueAt(decimal quantity, AssetPriceSnapshot price) => price.Price;
+        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date) =>
+            price.Price + BalanceFlowCalculator.NetBetween(asset.BalanceFlows, price.Date, date);
+
+        public override MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate) =>
+            valuationDate.DayNumber - asOfDate.DayNumber > BalanceStaleAfterDays ? MarketStatus.Stale : MarketStatus.Current;
 
         public override decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price) =>
             price.Price * (shares / quantityHeld);
