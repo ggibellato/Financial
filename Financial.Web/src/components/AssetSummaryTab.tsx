@@ -11,7 +11,15 @@ import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass, inCurrency } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
-import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
+import {
+  CVM_PRICE_MEANING,
+  NO_PRICE_MEANING,
+  isLiveCvmPrice,
+  isSavedPriceFallback,
+  lastSavedMeaning,
+  priceFetchIssueMessage,
+  staleMeaning,
+} from '../utils/priceStatus'
 import MissingValue from './MissingValue'
 import './AssetSummaryTab.css'
 
@@ -88,6 +96,9 @@ export default function AssetSummaryTab() {
   const { resultPercent, resultWithCreditsPercent } = asset
   const xirr = asset.priceOnlyReturn
   const xirrWithCredits = asset.totalReturn
+  const shownPrice = isLoadingPrice ? null : price
+  const pricedValue = shownPrice?.marketStatus === 'Unavailable' ? null : shownPrice
+  const fetchIssueMessage = shownPrice && !priceError ? priceFetchIssueMessage(shownPrice, asset.cnpj) : null
 
   return (
     <div className="asset-summary">
@@ -151,13 +162,23 @@ export default function AssetSummaryTab() {
             </Button>
           </div>
           <p className={hidden.visuallyHidden} role="status">
-            {isLoadingPrice ? 'Loading the current price.' : ''}
+            {isLoadingPrice ? 'Loading the current price.' : (fetchIssueMessage ?? '')}
           </p>
           <dl className="asset-summary__grid">
             <Field label={withCurrency('Current price')}>
-              {isLoadingPrice ? <MissingValue label="Loading" /> : orMissing(price, (current) => formatN2(current.price))}
-              {!isLoadingPrice && price?.isManual && (
+              {isLoadingPrice ? <MissingValue label="Loading" /> : orMissing(pricedValue, (current) => formatN2(current.price))}
+              {shownPrice?.isManual && (
                 <PriceBadge abbreviation="Manual" meaning={MANUAL_PRICE_MEANING} className="asset-summary__badge" />
+              )}
+              {shownPrice && isLiveCvmPrice(shownPrice) && (
+                <PriceBadge abbreviation="CVM" meaning={CVM_PRICE_MEANING} className="asset-summary__badge" />
+              )}
+              {shownPrice?.asOfDate && isSavedPriceFallback(shownPrice) && (
+                <PriceBadge
+                  abbreviation="Last saved"
+                  meaning={lastSavedMeaning(shownPrice.asOfDate)}
+                  className="asset-summary__badge"
+                />
               )}
             </Field>
             <Field label="As of">
@@ -192,6 +213,11 @@ export default function AssetSummaryTab() {
             {priceError && (
               <Field label="Status" valueClassName="asset-summary__value--error" full>
                 <span role="alert">{priceError} Select Refresh price to try again.</span>
+              </Field>
+            )}
+            {fetchIssueMessage && (
+              <Field label="Status" full>
+                {fetchIssueMessage}
               </Field>
             )}
           </dl>

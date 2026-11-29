@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, STALE_PRICE_MEANING, staleMeaning } from '../priceStatus'
+import type { AssetPriceDto } from '../../api/types'
+import {
+  daysBetween,
+  isLiveCvmPrice,
+  isSavedPriceFallback,
+  lastSavedMeaning,
+  priceFetchIssueMessage,
+  STALE_PRICE_MEANING,
+  staleMeaning,
+} from '../priceStatus'
 
 describe('daysBetween', () => {
   it('counts whole days between two dates, ignoring any time part', () => {
@@ -25,5 +34,67 @@ describe('staleMeaning', () => {
 
   it('keeps the price meaning when a balance holding has no date', () => {
     expect(staleMeaning({ isTrackedByBalance: true, priceAsOfDate: null }, '2026-11-30')).toBe(STALE_PRICE_MEANING)
+  })
+})
+
+describe('priceFetchIssueMessage', () => {
+  const CNPJ = '11222333000181'
+  const cvm = (fetchIssue: AssetPriceDto['fetchIssue'], marketStatus: AssetPriceDto['marketStatus'] = 'Stale') => ({
+    fetchIssue,
+    fetchIssueSource: 'Cvm' as const,
+    marketStatus,
+  })
+
+  it('says CVM could not be reached, with or without a saved value', () => {
+    expect(priceFetchIssueMessage(cvm('SourceUnreachable'), CNPJ)).toBe(
+      "Couldn't fetch the CVM quota value. Showing the last saved value.",
+    )
+    expect(priceFetchIssueMessage(cvm('SourceUnreachable', 'Unavailable'), CNPJ)).toBe(
+      "Couldn't fetch the CVM quota value. No saved value yet.",
+    )
+  })
+
+  it('names the masked CNPJ when CVM has no quota or only subclass quotas', () => {
+    expect(priceFetchIssueMessage(cvm('NotFound'), CNPJ)).toBe(
+      'CVM has no quota value for CNPJ 11.222.333/0001-81. Check the CNPJ on the asset.',
+    )
+    expect(priceFetchIssueMessage(cvm('FundHasSubclasses'), CNPJ)).toBe(
+      'CVM has no class-level quota value for CNPJ 11.222.333/0001-81 because the fund has subclasses.',
+    )
+  })
+
+  it('names the fund generically when the CNPJ is missing', () => {
+    expect(priceFetchIssueMessage(cvm('NotFound'), null)).toBe('CVM has no quota value for this fund. Check the CNPJ on the asset.')
+  })
+
+  it('reports a price that was not saved for any source', () => {
+    expect(
+      priceFetchIssueMessage({ fetchIssue: 'NotSaved', fetchIssueSource: 'Google', marketStatus: 'Current' }, null),
+    ).toBe("This price couldn't be saved to the price history. It is shown for now.")
+  })
+
+  it('says nothing without an issue or for another source', () => {
+    expect(priceFetchIssueMessage({ fetchIssue: null, fetchIssueSource: null, marketStatus: 'Current' }, CNPJ)).toBeNull()
+    expect(
+      priceFetchIssueMessage({ fetchIssue: 'NotFound', fetchIssueSource: 'Google', marketStatus: 'Stale' }, CNPJ),
+    ).toBeNull()
+  })
+})
+
+describe('fallback and live CVM checks', () => {
+  it('treats a fetch issue as a fallback, but not NotSaved', () => {
+    expect(isSavedPriceFallback({ fetchIssue: 'NotFound' })).toBe(true)
+    expect(isSavedPriceFallback({ fetchIssue: 'NotSaved' })).toBe(false)
+    expect(isSavedPriceFallback({ fetchIssue: null })).toBe(false)
+  })
+
+  it('reads a CVM price without an issue as live', () => {
+    expect(isLiveCvmPrice({ source: 'Cvm', fetchIssue: null })).toBe(true)
+    expect(isLiveCvmPrice({ source: 'Cvm', fetchIssue: 'NotSaved' })).toBe(false)
+    expect(isLiveCvmPrice({ source: 'Manual', fetchIssue: null })).toBe(false)
+  })
+
+  it('dates the last saved meaning', () => {
+    expect(lastSavedMeaning('2026-11-24')).toBe('Last saved price, 24/11/2026.')
   })
 })

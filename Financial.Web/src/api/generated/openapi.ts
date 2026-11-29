@@ -7977,6 +7977,8 @@ export interface components {
             /** Format: date */
             asOfDate?: null | string;
             exchange: string;
+            fetchIssue?: null | components["schemas"]["PriceLookupIssue"];
+            fetchIssueSource?: null | components["schemas"]["PriceSource"];
             isManual?: boolean;
             marketStatus?: components["schemas"]["MarketStatus"];
             name?: string;
@@ -9289,6 +9291,8 @@ export interface components {
         PotsUpdateDTO: {
             pots: components["schemas"]["PotUpdateDTO"][];
         };
+        /** @enum {unknown} */
+        PriceLookupIssue: "SourceUnreachable" | "NotFound" | "FundHasSubclasses" | "NotSaved" | null;
         /** @enum {unknown} */
         PriceSource: "Unknown" | "Manual" | "ProviderValuation" | "Google" | "Yahoo" | "StatusInvest" | "DicionarioDoInvestidor" | "Redentia" | "TesouroTransparente" | "Cvm";
         ProblemDetails: {

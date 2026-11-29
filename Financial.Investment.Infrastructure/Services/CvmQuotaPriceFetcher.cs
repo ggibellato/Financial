@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
+using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using Financial.Investment.Domain.ValueObjects;
@@ -40,7 +42,7 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
         if (quote is null)
         {
             var previous = LatestInMonth(today.AddMonths(-1), cnpj, today);
-            quote = previous.Result?.Quote ?? throw NoQuote(current, previous, cnpj);
+            quote = previous.Result?.Quote ?? throw NoQuote(current, previous);
         }
 
         return new AssetValueSnapshot(
@@ -100,18 +102,17 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
         }
     }
 
-    private static InvalidOperationException NoQuote(MonthAnswer current, MonthAnswer previous, string cnpj)
+    private static PriceSourceUnavailableException NoQuote(MonthAnswer current, MonthAnswer previous)
     {
-        var fund = CnpjRules.Format(cnpj);
         if (current.HasOnlySubclasses || previous.HasOnlySubclasses)
         {
-            return new InvalidOperationException($"CVM publishes only subclass quotas for the fund {fund}.");
+            return new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.FundHasSubclasses);
         }
 
         var failure = current.Failure ?? previous.Failure;
         return failure is not null
-            ? new InvalidOperationException("The CVM daily report could not be read.", failure)
-            : new InvalidOperationException($"CVM has no quota for the fund {fund} in the current or previous month.");
+            ? new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.SourceUnreachable, failure)
+            : new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.NotFound);
     }
 
     private sealed record ParsedKey(string FileName, DateTime Version, string Cnpj);

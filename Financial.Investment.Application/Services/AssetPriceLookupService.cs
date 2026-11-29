@@ -1,4 +1,6 @@
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
+using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Application.Validation;
 using Financial.Investment.Domain.Entities;
@@ -87,6 +89,8 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             // seeing a live value, but the operation is reported as failed rather than claiming
             // a record was made.
             span.MarkFailed(persistenceError);
+            price.FetchIssue = PriceLookupIssue.NotSaved;
+            price.FetchIssueSource = price.Source;
             return price;
         }
         catch (Exception ex)
@@ -153,7 +157,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                     "{Operation} found no price to report after {ErrorType}",
                     "GetCurrentPrice",
                     ex.GetType().Name);
-                return (UnavailablePriceFor(request), false);
+                return (WithFetchIssue(UnavailablePriceFor(request), ex), false);
             }
 
             // Only this branch swallows the failure, so only this branch logs. Without it a
@@ -165,8 +169,19 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                 "GetCurrentPrice",
                 ex.GetType().Name);
 
-            return (BuildPriceFrom(asset, fallback, request), false);
+            return (WithFetchIssue(BuildPriceFrom(asset, fallback, request), ex), false);
         }
+    }
+
+    private static AssetPriceDTO WithFetchIssue(AssetPriceDTO price, Exception fetchFailure)
+    {
+        if (fetchFailure is PriceSourceUnavailableException unavailable)
+        {
+            price.FetchIssue = unavailable.Issue;
+            price.FetchIssueSource = unavailable.PriceSource;
+        }
+
+        return price;
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
+using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Application.Services;
 using Financial.Investment.Domain.Entities;
@@ -106,6 +107,51 @@ public class AssetPriceLookupServiceTests
             result.Price.Should().Be(88m);
             result.Source.Should().Be(PriceSource.StatusInvest);
             result.MarketStatus.Should().Be(MarketStatus.Stale);
+            result.FetchIssue.Should().BeNull();
+            result.FetchIssueSource.Should().BeNull();
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public async Task GetCurrentPriceAsync_SourceUnavailable_FallsBackWithTheIssue()
+    {
+        var (service, repository, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Unavailable(PriceLookupIssue.NotFound));
+        try
+        {
+            var oldDate = TestClock.Today.AddDays(-3);
+            var asset = repository.GetAsset(BrokerName, PortfolioName, AssetName)!;
+            asset.SetPrice(oldDate, 3.47m, PriceSource.Cvm, currency: "BRL", sourceReference: null, TestClock.Default, oldDate);
+
+            var result = await service.GetCurrentPriceAsync(BuildRequest());
+
+            using var _ = new AssertionScope();
+            result.Price.Should().Be(3.47m);
+            result.AsOfDate.Should().Be(oldDate);
+            result.FetchIssue.Should().Be(PriceLookupIssue.NotFound);
+            result.FetchIssueSource.Should().Be(PriceSource.Cvm);
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public async Task GetCurrentPriceAsync_SourceUnavailable_NoSavedPrice_IsUnavailableWithTheIssue()
+    {
+        var (service, _, tempFile) = CreateServiceWithAssetPriceService(StubAssetPriceService.Unavailable(PriceLookupIssue.SourceUnreachable));
+        try
+        {
+            var result = await service.GetCurrentPriceAsync(BuildRequest());
+
+            using var _ = new AssertionScope();
+            result.MarketStatus.Should().Be(MarketStatus.Unavailable);
+            result.FetchIssue.Should().Be(PriceLookupIssue.SourceUnreachable);
+            result.FetchIssueSource.Should().Be(PriceSource.Cvm);
         }
         finally
         {
@@ -653,6 +699,8 @@ public class AssetPriceLookupServiceTests
 
             using var _ = new AssertionScope();
             result.Price.Should().Be(123.45m);
+            result.FetchIssue.Should().Be(PriceLookupIssue.NotSaved);
+            result.FetchIssueSource.Should().Be(result.Source);
             tracer.ShouldHaveFailedSpan<IOException>("Investment.AssetPriceLookupService.GetCurrentPrice");
             var entry = logger.Entries.Should().ContainSingle(recorded => recorded.Level == LogLevel.Error).Subject;
             entry.Message.Should().Contain(nameof(IOException));
@@ -815,6 +863,9 @@ public class AssetPriceLookupServiceTests
 
         public static StubAssetPriceService Failure() =>
             new(_ => throw new InvalidOperationException("No asset price fetcher is registered."));
+
+        public static StubAssetPriceService Unavailable(PriceLookupIssue issue) =>
+            new(_ => throw new PriceSourceUnavailableException(PriceSource.Cvm, issue));
 
         public static StubAssetPriceService Capturing(Action<AssetPriceRequestDTO> capture, decimal price) =>
             new(request =>
