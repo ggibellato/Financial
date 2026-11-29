@@ -7,7 +7,12 @@ public enum QuantityEffect { Increase, Decrease, None }
 
 public enum CashEffect { In, Out, None }
 
-public sealed record TransactionTypeEffect(QuantityEffect Quantity, CashEffect Cash);
+public sealed record TransactionTypeEffect(QuantityEffect Quantity, CashEffect Cash, bool CarriesAmount = false)
+{
+    public bool RealisesGain => (Quantity == QuantityEffect.Decrease && Cash != CashEffect.None) || (CarriesAmount && Cash == CashEffect.In);
+
+    public bool ReducesPosition => Quantity == QuantityEffect.Decrease || (CarriesAmount && Cash == CashEffect.In);
+}
 
 /// <summary>
 /// Declares each <see cref="Transaction.TransactionType"/>'s quantity/cash effect as data, so a
@@ -27,6 +32,8 @@ public static class TransactionTypeEffects
         Transaction.TransactionType.TransferOut => new(QuantityEffect.Decrease, CashEffect.None),
         Transaction.TransactionType.CapitalCall => new(QuantityEffect.None, CashEffect.Out),
         Transaction.TransactionType.ReturnOfCapital => new(QuantityEffect.None, CashEffect.In),
+        Transaction.TransactionType.Deposit => new(QuantityEffect.None, CashEffect.Out, CarriesAmount: true),
+        Transaction.TransactionType.Withdrawal => new(QuantityEffect.None, CashEffect.In, CarriesAmount: true),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown transaction type.")
     };
 }

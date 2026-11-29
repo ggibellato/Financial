@@ -8413,7 +8413,7 @@ export interface components {
         /** @enum {unknown} */
         CorporateActionType: "Split" | "Merger" | "SpinOff";
         /** @enum {unknown} */
-        CostBasisMethod: "AverageCost" | "FIFO" | "SpecificId";
+        CostBasisMethod: "AverageCost" | "FIFO" | "SpecificId" | "ProportionalCost";
         CountryAllocationEntryDTO: {
             country: components["schemas"]["CountryCode"];
             /** Format: double */

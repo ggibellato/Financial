@@ -4,5 +4,6 @@ public enum CostBasisMethod
 {
     AverageCost = 0,
     FIFO,
-    SpecificId
+    SpecificId,
+    ProportionalCost
 }

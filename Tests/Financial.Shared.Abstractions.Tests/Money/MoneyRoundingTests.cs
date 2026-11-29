@@ -1,8 +1,8 @@
 using System.Globalization;
-using Financial.CashFlow.Domain.Rules;
+using Financial.Shared.Abstractions.Money;
 using FluentAssertions;
 
-namespace Financial.CashFlow.Domain.Tests.Rules;
+namespace Financial.Shared.Abstractions.Tests.Money;
 
 [Trait("Category", "Unit")]
 public class MoneyRoundingTests

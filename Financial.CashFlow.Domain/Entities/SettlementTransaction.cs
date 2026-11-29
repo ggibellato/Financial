@@ -1,3 +1,4 @@
+using Financial.Shared.Abstractions.Money;
 using System;
 using System.Linq;
 using Financial.CashFlow.Domain.Entities.Transactions;

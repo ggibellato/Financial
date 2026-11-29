@@ -1,6 +1,6 @@
 using System;
 
-namespace Financial.CashFlow.Domain.Rules;
+namespace Financial.Shared.Abstractions.Money;
 
 public static class MoneyRounding
 {

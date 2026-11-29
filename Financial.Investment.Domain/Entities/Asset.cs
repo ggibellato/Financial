@@ -41,6 +41,10 @@ public class Asset
 
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";
 
+    public const string TrackedByBalanceMessage = "This holding is tracked by balance. Record a deposit or withdrawal instead.";
+
+    public const string TrackedByQuantityMessage = "Deposits and withdrawals are only for holdings tracked by balance.";
+
     public bool HasRecords => Transactions.Count > 0 || _credits.Count > 0 || _corporateActions.Count > 0 || _priceSnapshots.Count > 0;
 
     public const int MaxSegmentLength = 40;
@@ -66,7 +70,9 @@ public class Asset
     public decimal RealisedGainLossSharesOnly =>
         RealisedGains.Where(r => r.Status == RealisedGainStatus.Active).Sum(r => r.GainLoss);
 
-    public PositionType PositionType => Quantity switch
+    public decimal? RemainingInvested => IsTrackedByBalance ? Transactions.InvestedAmount : null;
+
+    public PositionType PositionType => (RemainingInvested ?? Quantity) switch
     {
         > 0 => PositionType.Long,
         < 0 => PositionType.Short,
@@ -264,7 +270,9 @@ public class Asset
         IReadOnlyList<SpecificLotAllocation>? allocation = null,
         Investments? investments = null)
     {
+        EnsureAccepts(transaction);
         EnsureNoUncoveredSale([.. Transactions, transaction], transaction.Id, _corporateActions);
+        var ledger = EnsureEveryWithdrawalHasADeposit([.. Transactions, transaction], transaction.Id);
 
         if (transaction.Date <= LatestActiveRealisedGainDate())
         {
@@ -281,17 +289,16 @@ public class Asset
             return;
         }
 
-        var effect = TransactionTypeEffects.For(transaction.Type);
-        var realisesGain = effect.Quantity == QuantityEffect.Decrease && effect.Cash != CashEffect.None;
+        var realisesGain = TransactionTypeEffects.For(transaction.Type).RealisesGain;
         if (realisesGain)
         {
             var precedingCorporateActions = _corporateActions.Where(ca => ca.EffectiveDate <= transaction.Date);
-            var realisedGain = RealisedGainCalculator.Calculate(
-                transaction, Transactions, method, transaction.Currency.ToString(), createdAt, allocation, precedingCorporateActions);
+            var realisedGain = RealisedGainRegenerator.CalculateRealisedGain(
+                transaction, ledger, Transactions, method, createdAt, allocation, precedingCorporateActions);
             _realisedGains.Add(realisedGain);
             if (investments is not null)
             {
-                AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, investments, createdAt));
+                AppendTaxClassification(ClassifyRealisedGain(realisedGain, investments, createdAt));
             }
         }
 
@@ -316,6 +323,11 @@ public class Asset
     }
 
     internal void AppendTaxClassification(TaxClassification classification) => _taxClassifications.Add(classification);
+
+    internal TaxClassification ClassifyRealisedGain(RealisedGain record, Investments investments, DateTimeOffset createdAt) =>
+        IsTrackedByBalance
+            ? TaxClassificationCalculator.CalculateUnclassifiedRealisedGain(record, createdAt)
+            : TaxClassificationCalculator.CalculateForRealisedGain(record, investments, createdAt);
 
     public TaxClassification? FindTaxClassificationBySource(SourceType sourceType, Guid sourceId) =>
         _taxClassifications.FirstOrDefault(c => c.SourceType == sourceType && c.SourceId == sourceId && c.Status == TaxClassificationStatus.Active);
@@ -345,8 +357,10 @@ public class Asset
             return false;
         }
 
-        var candidate = Transactions.Select(t => t.Id == updatedTransaction.Id ? updatedTransaction : t);
+        EnsureAccepts(updatedTransaction);
+        var candidate = Transactions.Select(t => t.Id == updatedTransaction.Id ? updatedTransaction : t).ToList();
         EnsureNoUncoveredSale(candidate, updatedTransaction.Id, _corporateActions);
+        EnsureEveryWithdrawalHasADeposit(candidate, updatedTransaction.Id);
 
         if (!UpdateTransaction(updatedTransaction))
         {
@@ -378,8 +392,9 @@ public class Asset
             return false;
         }
 
-        var candidate = Transactions.Where(t => t.Id != transactionId);
+        var candidate = Transactions.Where(t => t.Id != transactionId).ToList();
         EnsureNoUncoveredSale(candidate, subjectTransactionId: null, _corporateActions);
+        EnsureEveryWithdrawalHasADeposit(candidate, subjectTransactionId: null);
 
         if (!RemoveTransaction(transactionId))
         {
@@ -400,6 +415,41 @@ public class Asset
         }
 
         return true;
+    }
+
+    private void EnsureAccepts(Transaction transaction)
+    {
+        if (TransactionTypeEffects.For(transaction.Type).CarriesAmount != IsTrackedByBalance)
+        {
+            throw new InvestmentRuleViolationException(IsTrackedByBalance ? TrackedByBalanceMessage : TrackedByQuantityMessage);
+        }
+    }
+
+    private void EnsureTrackedByQuantity()
+    {
+        if (IsTrackedByBalance)
+        {
+            throw new InvestmentRuleViolationException(TrackedByBalanceMessage);
+        }
+    }
+
+    private ProportionalCostLedger? EnsureEveryWithdrawalHasADeposit(IReadOnlyList<Transaction> candidate, Guid? subjectTransactionId)
+    {
+        if (!IsTrackedByBalance)
+        {
+            return null;
+        }
+
+        var ledger = ProportionalCostCalculator.Replay(candidate);
+        if (ledger.FirstWithdrawalWithoutDeposit is not { } orphan)
+        {
+            return ledger;
+        }
+
+        var date = orphan.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        throw new InvestmentRuleViolationException(orphan.Id == subjectTransactionId
+            ? $"There's no deposit on or before {date} to withdraw from."
+            : $"The withdrawal on {date} would have no deposit before it. Adjust that withdrawal first.");
     }
 
     private static void EnsureNoUncoveredSale(IEnumerable<Transaction> candidate, Guid? subjectTransactionId, IEnumerable<CorporateAction> corporateActions)
@@ -429,6 +479,8 @@ public class Asset
         {
             throw new ArgumentNullException(nameof(corporateAction));
         }
+
+        EnsureTrackedByQuantity();
 
         EnsureNonZeroPositionAt(corporateAction, _corporateActions);
 
@@ -598,6 +650,7 @@ public class Asset
 
     public void AddCredit(Credit credit, DateTimeOffset createdAt, Investments? investments = null)
     {
+        EnsureTrackedByQuantity();
         AddCreditWithoutClassification(credit);
 
         if (investments is not null)
@@ -608,6 +661,7 @@ public class Asset
 
     public bool UpdateCredit(Credit updatedCredit, DateTimeOffset createdAt, Investments? investments = null)
     {
+        EnsureTrackedByQuantity();
         if (updatedCredit == null)
         {
             throw new ArgumentNullException(nameof(updatedCredit));

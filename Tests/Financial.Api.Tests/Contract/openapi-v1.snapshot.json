@@ -3367,7 +3367,8 @@
         "enum": [
           "AverageCost",
           "FIFO",
-          "SpecificId"
+          "SpecificId",
+          "ProportionalCost"
         ]
       },
       "CountryAllocationEntryDTO": {

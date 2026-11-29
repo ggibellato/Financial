@@ -21,5 +21,5 @@ public static class TransactionReplayOrder
     }
 
     internal static bool IsDecrease(Transaction transaction) =>
-        TransactionTypeEffects.For(transaction.Type).Quantity == QuantityEffect.Decrease;
+        TransactionTypeEffects.For(transaction.Type).ReducesPosition;
 }

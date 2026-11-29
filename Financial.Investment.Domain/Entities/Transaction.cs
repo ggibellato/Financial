@@ -1,12 +1,25 @@
 using System;
 using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Currencies;
+using Financial.Shared.Abstractions.Money;
 
 namespace Financial.Investment.Domain.Entities;
 
 public class Transaction
 {
-    public enum TransactionType { Buy, Sell, Fee, Redemption, TransferIn, TransferOut, CapitalCall, ReturnOfCapital }
+    public enum TransactionType { Buy, Sell, Fee, Redemption, TransferIn, TransferOut, CapitalCall, ReturnOfCapital, Deposit, Withdrawal }
+
+    public const decimal MaxAmount = 1_000_000_000m;
+    public const string AmountRequiredMessage = "Enter an amount greater than 0.";
+    public const string AmountDecimalsMessage = "Amounts can have up to 2 decimals.";
+    public const string AmountTooLargeMessage = "Enter an amount of 1,000,000,000 or less.";
+    public const string FutureDateMessage = "Date must not be in the future.";
+    public const string WithheldNotBelowAmountMessage = "IR withheld must be less than the amount.";
+    public const string BalanceBeforeBelowAmountMessage = "Balance before withdrawal must be at least the amount withdrawn.";
+    public const string DepositWithheldMessage = "A deposit has no IR withheld.";
+    public const string WithdrawalFeesMessage = "A withdrawal has no fees.";
+    public const string AmountOnShareTypeMessage = "Only deposits and withdrawals have an amount.";
+    public const string BalanceBeforeOnOtherTypeMessage = "Only a withdrawal has a balance before it.";
 
     public Guid Id { get; private set; }
     public DateTime Date { get; private set; }
@@ -17,6 +30,8 @@ public class Transaction
     public decimal Withheld { get; private set; }
     public Currency Currency { get; private set; }
     public FxRateSnapshot? FxRateSnapshot { get; private set; }
+    public decimal? Amount { get; private set; }
+    public decimal? BalanceBefore { get; private set; }
 
     /// <summary>
     /// The cash this transaction actually moves, keyed on its declared <see cref="CashEffect"/>
@@ -32,7 +47,7 @@ public class Transaction
         _ => -Fees
     };
 
-    private decimal GrossAmount => UnitPrice * Quantity;
+    private decimal GrossAmount => Amount ?? UnitPrice * Quantity;
 
     public decimal BalanceFlow => TransactionTypeEffects.For(Type).Cash switch
     {
@@ -54,7 +69,7 @@ public class Transaction
     /// property setters, so stored history is loaded as written rather than silently repaired.
     /// </para>
     /// </summary>
-    private Transaction(Guid id, DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld, Currency currency, FxRateSnapshot? fxRateSnapshot)
+    private Transaction(Guid id, DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld, Currency currency, FxRateSnapshot? fxRateSnapshot, decimal? amount = null, decimal? balanceBefore = null)
     {
         var effect = TransactionTypeEffects.For(type);
         ValidateQuantity(quantity, effect.Quantity);
@@ -69,13 +84,62 @@ public class Transaction
         Withheld = withheld < 0 ? 0 : withheld;
         Currency = currency;
         FxRateSnapshot = fxRateSnapshot;
+        ValidateAmount(type, effect.CarriesAmount, amount, balanceBefore, Fees, Withheld);
+        Amount = amount;
+        BalanceBefore = balanceBefore;
     }
 
-    public static Transaction Create(DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld = 0m, Currency currency = default, FxRateSnapshot? fxRateSnapshot = null) =>
-        new(Guid.NewGuid(), date, type, quantity, unitPrice, fees, withheld, currency, fxRateSnapshot);
+    public static Transaction Create(DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld = 0m, Currency currency = default, FxRateSnapshot? fxRateSnapshot = null, decimal? amount = null, decimal? balanceBefore = null) =>
+        new(Guid.NewGuid(), date, type, quantity, unitPrice, fees, withheld, currency, fxRateSnapshot, amount, balanceBefore);
 
-    public static Transaction CreateWithId(Guid id, DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld = 0m, Currency currency = default, FxRateSnapshot? fxRateSnapshot = null) =>
-        new(id, date, type, quantity, unitPrice, fees, withheld, currency, fxRateSnapshot);
+    public static Transaction CreateWithId(Guid id, DateTime date, TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld = 0m, Currency currency = default, FxRateSnapshot? fxRateSnapshot = null, decimal? amount = null, decimal? balanceBefore = null) =>
+        new(id, date, type, quantity, unitPrice, fees, withheld, currency, fxRateSnapshot, amount, balanceBefore);
+
+    public static Transaction CreateBalanceFlow(
+        Guid id, DateTime date, TransactionType type, decimal amount, decimal fees, decimal withheld, decimal? balanceBefore, Currency currency, FxRateSnapshot? fxRateSnapshot, DateOnly today)
+    {
+        if (DateOnly.FromDateTime(date) > today)
+        {
+            throw new ArgumentException(FutureDateMessage);
+        }
+
+        return new(id, date, type, 0m, 0m, fees, withheld, currency, fxRateSnapshot, amount, balanceBefore);
+    }
+
+    private static void ValidateAmount(TransactionType type, bool carriesAmount, decimal? amount, decimal? balanceBefore, decimal fees, decimal withheld)
+    {
+        if (!carriesAmount)
+        {
+            Require(amount is null, AmountOnShareTypeMessage);
+            Require(balanceBefore is null, BalanceBeforeOnOtherTypeMessage);
+            return;
+        }
+
+        Require(amount > 0, AmountRequiredMessage);
+        Require(amount <= MaxAmount, AmountTooLargeMessage);
+        Require(HasCents(amount!.Value) && HasCents(fees) && HasCents(withheld) && (balanceBefore is null || HasCents(balanceBefore.Value)), AmountDecimalsMessage);
+
+        if (type == TransactionType.Deposit)
+        {
+            Require(withheld == 0, DepositWithheldMessage);
+            Require(balanceBefore is null, BalanceBeforeOnOtherTypeMessage);
+            return;
+        }
+
+        Require(fees == 0, WithdrawalFeesMessage);
+        Require(withheld < amount, WithheldNotBelowAmountMessage);
+        Require(balanceBefore >= amount, BalanceBeforeBelowAmountMessage);
+    }
+
+    private static bool HasCents(decimal value) => MoneyRounding.ToCents(value) == value;
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new ArgumentException(message);
+        }
+    }
 
     private static void ValidateQuantity(decimal quantity, QuantityEffect effect)
     {

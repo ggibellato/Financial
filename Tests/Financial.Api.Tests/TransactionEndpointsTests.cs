@@ -356,7 +356,7 @@ public class TransactionEndpointsTests : ApiEndpointTests
         var items = await response.Content.ReadFromJsonAsync<List<TransactionTypeEffectDTO>>();
         items.Should().NotBeNull();
         items!.Select(i => i.Type).Should().BeEquivalentTo(
-            ["Buy", "Sell", "Fee", "Redemption", "TransferIn", "TransferOut", "CapitalCall", "ReturnOfCapital"]);
+            ["Buy", "Sell", "Fee", "Redemption", "TransferIn", "TransferOut", "CapitalCall", "ReturnOfCapital", "Deposit", "Withdrawal"]);
         items.Should().Contain(i => i.Type == "TransferIn" && i.QuantityEffect == "Increase" && i.CashEffect == "None");
         items.Should().Contain(i => i.Type == "Fee" && i.QuantityEffect == "None" && i.CashEffect == "Out");
     }
