@@ -581,8 +581,11 @@ describe('TransactionsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
 
-    expect(await screen.findByText('Quantity must be a positive number.')).toBeInTheDocument()
-    expect(screen.getByText('Unit price must be a positive number.')).toBeInTheDocument()
+    const summary = await screen.findByRole('group', { name: 'Fix 2 fields before saving' })
+    expect(within(summary).getAllByRole('button').map((link) => link.textContent)).toEqual([
+      'Quantity must be a positive number.',
+      'Unit price must be a positive number.',
+    ])
     expect(addTransactionMock).not.toHaveBeenCalled()
   })
 
@@ -593,7 +596,7 @@ describe('TransactionsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
 
-    expect(await screen.findByText('Date is required.')).toBeInTheDocument()
+    expect((await screen.findAllByText('Date is required.')).length).toBeGreaterThan(0)
     expect(addTransactionMock).not.toHaveBeenCalled()
   })
 
@@ -975,14 +978,20 @@ describe('TransactionsTab buy by amount', () => {
 
   const amountInput = () => screen.getByRole('spinbutton', { name: /^Amount/ })
   const feesInput = () => screen.getByRole('spinbutton', { name: /^Fees/ })
-  const quotaLine = () => screen.getByRole('status')
+  const quotaDateInput = () => screen.getByLabelText(/^Quota date/)
+  const quotaStatus = () => screen.getByRole('status')
+  const quotaArea = () => quotaStatus().parentElement as HTMLElement
+
+  async function waitForQuote(text = 'Quota value R$2.50 on 31/05/2024 (CVM)') {
+    await waitFor(() => expect(quotaStatus()).toHaveTextContent(text))
+  }
 
   it('[AC P69-F08-fund-purchases-by-amount-01] defaults a new Buy to Enter by: Amount on a CVM-priced fund', async () => {
     await openBuyOnCvmFund()
 
     expect(screen.getByRole('radio', { name: 'Amount' })).toBeChecked()
     expect(amountInput()).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Quota date/)).toHaveValue('2024-06-01')
+    expect(quotaDateInput()).toHaveValue('2024-06-01')
     expect(screen.queryByRole('spinbutton', { name: /^Quantity/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('spinbutton', { name: /^Withheld/ })).not.toBeInTheDocument()
   })
@@ -1000,7 +1009,8 @@ describe('TransactionsTab buy by amount', () => {
     addTransactionMock.mockResolvedValue(cvmFund())
     await openBuyOnCvmFund()
     fireEvent.change(amountInput(), { target: { value: '1000' } })
-    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.50 on 31/05/2024 (CVM) → 400.00000000 quotas'))
+    await waitForQuote()
+    expect(quotaArea()).toHaveTextContent('→ 400.00000000 quotas')
 
     fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
 
@@ -1017,7 +1027,8 @@ describe('TransactionsTab buy by amount', () => {
     await openBuyOnCvmFund()
     fireEvent.change(amountInput(), { target: { value: '1000' } })
     fireEvent.change(feesInput(), { target: { value: '10' } })
-    await waitFor(() => expect(quotaLine()).toHaveTextContent('→ 396.00000000 quotas'))
+    await waitForQuote()
+    expect(quotaArea()).toHaveTextContent('→ 396.00000000 quotas')
 
     fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
 
@@ -1026,20 +1037,22 @@ describe('TransactionsTab buy by amount', () => {
 
   it('[AC P69-F08-fund-purchases-by-amount-04] shows and updates the quota line, looking up again only when the quota date changes', async () => {
     await openBuyOnCvmFund()
-    expect(await screen.findByText(/Enter an amount to see the quotas/)).toBeInTheDocument()
+    expect(await screen.findByText('Enter an amount to see the quotas.')).toBeInTheDocument()
 
     fireEvent.change(amountInput(), { target: { value: '500' } })
-    expect(quotaLine()).toHaveTextContent('→ 200.00000000 quotas')
+    expect(quotaArea()).toHaveTextContent('→ 200.00000000 quotas')
     fireEvent.change(feesInput(), { target: { value: '5' } })
-    expect(quotaLine()).toHaveTextContent('→ 198.00000000 quotas')
+    expect(quotaArea()).toHaveTextContent('→ 198.00000000 quotas')
     expect(getPriceOnDateMock).toHaveBeenCalledTimes(1)
 
     getPriceOnDateMock.mockResolvedValue({ date: '2024-05-28', price: 2, issue: null })
-    fireEvent.change(screen.getByLabelText(/^Quota date/), { target: { value: '2024-05-28' } })
+    fireEvent.change(quotaDateInput(), { target: { value: '2024-05-28' } })
 
-    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.00 on 28/05/2024 (CVM) → 247.50000000 quotas'))
+    await waitForQuote('Quota value R$2.00 on 28/05/2024 (CVM)')
+    expect(quotaArea()).toHaveTextContent('→ 247.50000000 quotas')
     expect(getPriceOnDateMock).toHaveBeenCalledTimes(2)
-    expect(within(quotaLine()).getByText('247.50000000').tagName).toBe('STRONG')
+    expect(within(quotaArea()).getByText('247.50000000').tagName).toBe('STRONG')
+    expect(within(quotaStatus()).queryByText('247.50000000')).not.toBeInTheDocument()
   })
 
   it('[AC P69-F08-fund-purchases-by-amount-05] disables Save when CVM has no quota for the date', async () => {
@@ -1055,7 +1068,7 @@ describe('TransactionsTab buy by amount', () => {
     addTransactionMock.mockResolvedValue(cvmFund())
     await openBuyOnCvmFund()
     fireEvent.change(amountInput(), { target: { value: '1000' } })
-    await waitFor(() => expect(quotaLine()).toHaveTextContent('→ 400.00000000 quotas'))
+    await waitForQuote()
 
     fireEvent.click(screen.getByRole('radio', { name: 'Quantity and price' }))
 
@@ -1071,19 +1084,60 @@ describe('TransactionsTab buy by amount', () => {
     getPriceOnDateMock.mockRejectedValueOnce(new Error('Network down'))
     await openBuyOnCvmFund()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText("Couldn't get the quota value from CVM. Try again or enter quantity and price.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
-    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.50 on 31/05/2024 (CVM)'))
+    await waitForQuote()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
-  it('shows the future quota date message as soon as it is entered and looks nothing up', async () => {
+  it('asks for a valid amount and fees when the quote is found but the fees are not', async () => {
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.change(feesInput(), { target: { value: '1.123' } })
+    await waitForQuote()
+
+    expect(quotaArea()).toHaveTextContent('Enter a valid amount and fees to see the quotas.')
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    expect(await screen.findByText('Enter an amount with up to 2 decimals.')).toBeInTheDocument()
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
+  it('flags a future quota date at once, looks nothing up and refuses to save it', async () => {
     await openBuyOnCvmFund()
     await waitFor(() => expect(getPriceOnDateMock).toHaveBeenCalledTimes(1))
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
 
-    fireEvent.change(screen.getByLabelText(/^Quota date/), { target: { value: '2024-06-02' } })
+    fireEvent.change(quotaDateInput(), { target: { value: '2024-06-02' } })
 
     expect(screen.getByText('Quota date must not be in the future.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+    expect(addTransactionMock).not.toHaveBeenCalled()
+    expect(getPriceOnDateMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('names a blank quota date and moves focus to it on save', async () => {
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.change(quotaDateInput(), { target: { value: '' } })
+
+    expect(screen.getByText('Quota date is required.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    expect(quotaDateInput()).toHaveFocus()
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
+  it('lists every invalid field in a summary when several are wrong on save', async () => {
+    await openBuyOnCvmFund()
+    await waitForQuote()
+    fireEvent.change(feesInput(), { target: { value: '-1' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    const summary = await screen.findByRole('group', { name: 'Fix 2 fields before saving' })
+    expect(within(summary).getByRole('button', { name: 'Enter an amount greater than 0.' })).toBeInTheDocument()
+    expect(within(summary).getByRole('button', { name: "Fees can't be negative." })).toBeInTheDocument()
   })
 })

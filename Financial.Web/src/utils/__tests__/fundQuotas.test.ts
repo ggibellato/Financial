@@ -1,18 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pinDate } from '../../test-utils/pinDate'
 import {
+  amountEntryFor,
   formatQuotaValue,
-  quotaLine,
+  quotaCountPrompt,
+  quotaLookupText,
   quotasForAmount,
-  quotasForInput,
   roundQuotas,
   validateBuyByAmount,
-  type QuotaLookup,
 } from '../fundQuotas'
-
-function lookup(overrides: Partial<QuotaLookup>): Pick<QuotaLookup, 'status' | 'quote' | 'issue'> {
-  return { status: 'idle', quote: null, issue: null, ...overrides }
-}
 
 describe('fundQuotas', () => {
   beforeEach(() => {
@@ -46,38 +42,34 @@ describe('fundQuotas', () => {
     [{ formAmount: '1000', formQuotaDate: '2026-11-28', formFees: '' }, { formQuotaDate: 'Quota date must not be in the future.' }],
     [{ formAmount: '1000', formQuotaDate: '2026-11-26', formFees: '-1' }, { formFees: "Fees can't be negative." }],
     [{ formAmount: '1000', formQuotaDate: '2026-11-26', formFees: '1000' }, { formFees: 'Fees must be less than the amount.' }],
+    [{ formAmount: '1000', formQuotaDate: '2026-11-26', formFees: '1.123' }, { formFees: 'Enter an amount with up to 2 decimals.' }],
     [{ formAmount: '1000', formQuotaDate: '2026-11-27', formFees: '999.99' }, {}],
   ])('validates %o', (input, expected) => {
     expect(validateBuyByAmount(input)).toEqual(expected)
   })
 
-  it('gives quotas only for a valid amount and fees with a quote', () => {
-    const quote = { date: '2026-11-26', price: 2.5 }
-    expect(quotasForInput({ formAmount: '1000', formFees: '10' }, quote)).toBe(396)
-    expect(quotasForInput({ formAmount: '', formFees: '' }, quote)).toBeNull()
-    expect(quotasForInput({ formAmount: '1000', formFees: '' }, null)).toBeNull()
+  it('gives the quotas and price only for a valid amount and fees with a found quote', () => {
+    const found = { status: 'found', quote: { date: '2026-11-26', price: 2.5 } } as const
+    expect(amountEntryFor({ formAmount: '1000', formFees: '10' }, found)).toEqual({ quotas: 396, price: 2.5 })
+    expect(amountEntryFor({ formAmount: '', formFees: '' }, found)).toBeNull()
+    expect(amountEntryFor({ formAmount: '1000', formFees: '' }, { status: 'loading' })).toBeNull()
   })
 
-  it('describes each lookup state', () => {
-    expect(quotaLine(lookup({}), null, '2026-11-26', 'BRL', null)).toEqual({ kind: 'none' })
-    expect(quotaLine(lookup({ status: 'loading' }), null, '2026-11-26', 'BRL', null)).toEqual({ kind: 'text', text: 'Getting the quota value from CVM…' })
-    expect(quotaLine(lookup({ status: 'error' }), null, '2026-11-26', 'BRL', null)).toEqual({
-      kind: 'text',
-      text: "Couldn't get the quota value from CVM. Try again or enter quantity and price.",
-    })
-    expect(quotaLine(lookup({ status: 'unavailable', issue: 'NotFound' }), null, '2026-11-26', 'BRL', '11222333000181')).toEqual({
-      kind: 'text',
-      text: 'CVM has no quota value for 26/11/2026. Pick another quota date or enter quantity and price.',
-    })
-    expect(quotaLine(lookup({ status: 'unavailable', issue: 'FundHasSubclasses' }), null, '2026-11-26', 'BRL', '11222333000181')).toEqual({
-      kind: 'text',
-      text: 'CVM has no class-level quota value for CNPJ 11.222.333/0001-81 because the fund has subclasses. Enter quantity and price.',
-    })
-    expect(quotaLine(lookup({ status: 'found', quote: { date: '2026-11-25', price: 2.5 } }), 400, '2026-11-26', '', null)).toEqual({
-      kind: 'found',
-      quotaValue: '2.50',
-      date: '25/11/2026',
-      quotas: '400.00000000',
-    })
+  it('describes each lookup state that is not a found quote', () => {
+    expect(quotaLookupText({ status: 'idle' }, '2026-11-26', null)).toBeNull()
+    expect(quotaLookupText({ status: 'loading' }, '2026-11-26', null)).toBe('Getting the quota value from CVM…')
+    expect(quotaLookupText({ status: 'error' }, '2026-11-26', null)).toBe("Couldn't get the quota value from CVM. Try again or enter quantity and price.")
+    expect(quotaLookupText({ status: 'unavailable', issue: 'NotFound' }, '2026-11-26', '11222333000181')).toBe(
+      'CVM has no quota value for 26/11/2026. Pick another quota date or enter quantity and price.',
+    )
+    expect(quotaLookupText({ status: 'unavailable', issue: 'FundHasSubclasses' }, '2026-11-26', '11222333000181')).toBe(
+      'CVM has no class-level quota value for CNPJ 11.222.333/0001-81 because the fund has subclasses. Enter quantity and price.',
+    )
+  })
+
+  it('asks for an amount, or for a valid amount and fees, until the quotas can be worked out', () => {
+    expect(quotaCountPrompt({ formAmount: '', formFees: '' }, null)).toBe('Enter an amount to see the quotas.')
+    expect(quotaCountPrompt({ formAmount: '100', formFees: '100' }, null)).toBe('Enter a valid amount and fees to see the quotas.')
+    expect(quotaCountPrompt({ formAmount: '100', formFees: '' }, { quotas: 40, price: 2.5 })).toBeNull()
   })
 })

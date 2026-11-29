@@ -14,7 +14,7 @@ import { DEFAULT_FILTER, getPeriodFilterStartDate } from '../utils/periodFilter'
 import { deleteFailedMessage, formatMonthInputValue, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
 import { isAllocationExact } from '../utils/lotAllocation'
 import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
-import { QUOTA_DECIMALS, quotasForInput, validateBuyByAmount, type QuotaLookup } from '../utils/fundQuotas'
+import { QUOTA_DECIMALS, amountEntryFor, validateBuyByAmount, type AmountEntry, type QuotaLookup } from '../utils/fundQuotas'
 import { openInlineForm, reduceInlineForm, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useAsyncResource, useSelectionGuard } from './useAsyncResource'
@@ -125,8 +125,7 @@ interface TransactionsState {
   formLotAllocations: Record<string, string>
   entryMode: EntryMode
   formAmount: string
-  formQuotaDate: string
-  isQuotaDateEdited: boolean
+  formQuotaDate: string | null
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<TransactionFormField, string>>
@@ -147,7 +146,7 @@ type TransactionsAction =
   | { type: 'SHOW_EDIT_FORM'; payload: TransactionDto }
   | InlineFormAction<TransactionFormField>
   | { type: 'SET_LOT_ALLOCATION'; payload: { sourceTransactionId: string; value: string } }
-  | { type: 'SET_ENTRY_MODE'; payload: { mode: EntryMode; quantity: string | null; unitPrice: string | null } }
+  | { type: 'SET_ENTRY_MODE'; payload: { mode: EntryMode; prefill: { formQuantity: string; formUnitPrice: string } | null } }
   | { type: 'SAVE_SUCCESS'; payload: AssetDetailsDto }
   | { type: 'DELETE_START'; payload: string }
   | { type: 'DELETE_SUCCESS'; payload: AssetDetailsDto }
@@ -165,8 +164,7 @@ const BLANK_FORM = {
   formLotAllocations: {},
   entryMode: 'Amount',
   formAmount: '',
-  formQuotaDate: '',
-  isQuotaDateEdited: false,
+  formQuotaDate: null,
   isSaving: false,
   saveError: null,
   saveErrorFields: {},
@@ -235,8 +233,7 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
         formLotAllocations: {},
         entryMode: 'Amount',
         formAmount: '',
-        formQuotaDate: action.payload.date,
-        isQuotaDateEdited: false,
+        formQuotaDate: null,
       })
     case 'SHOW_EDIT_FORM': {
       const t = action.payload
@@ -249,32 +246,14 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
         formFees: String(t.fees),
         formWithheld: String(t.withheld),
         formLotAllocations: {},
-        entryMode: 'QuantityAndPrice',
-        formAmount: '',
-        formQuotaDate: '',
-        isQuotaDateEdited: false,
       })
     }
     case 'SET_FORM_FIELD': {
       const next = reduceInlineForm(state, action, BLANK_FORM)
-      switch (action.payload.field) {
-        case 'formDate':
-          return state.isQuotaDateEdited ? next : { ...next, formQuotaDate: action.payload.value }
-        case 'formQuotaDate':
-          return { ...next, isQuotaDateEdited: true }
-        case 'formType':
-          return { ...next, entryMode: 'Amount' }
-        default:
-          return next
-      }
+      return action.payload.field === 'formType' ? { ...next, entryMode: 'Amount' } : next
     }
     case 'SET_ENTRY_MODE': {
-      const { mode, quantity, unitPrice } = action.payload
-      return {
-        ...state,
-        entryMode: mode,
-        ...(quantity !== null && unitPrice !== null ? { formQuantity: quantity, formUnitPrice: unitPrice } : {}),
-      }
+      return { ...state, entryMode: action.payload.mode, ...action.payload.prefill }
     }
     case 'CANCEL_FORM':
     case 'SAVE_START':
@@ -331,7 +310,7 @@ export interface TransactionsData {
   formAmount: string
   formQuotaDate: string
   quotaLookup: QuotaLookup
-  amountQuotas: number | null
+  amountEntry: AmountEntry | null
   setEntryMode: (mode: EntryMode) => void
   isSaving: boolean
   saveError: string | null
@@ -489,29 +468,25 @@ export function useTransactions(): TransactionsData {
   const isEntryByAmountOffered =
     state.isFormVisible && state.editingId === null && state.formType === 'Buy' && state.asset?.isPricedFromCvm === true
   const isAmountMode = isEntryByAmountOffered && state.entryMode === 'Amount'
+  const quotaDate = state.formQuotaDate ?? state.formDate
   const quotaLookup = useQuotaOnDate({
     enabled: isAmountMode,
     brokerName: selectedNode?.brokerName ?? '',
     portfolioName: selectedNode?.portfolioName ?? '',
     assetName: selectedNode?.assetName ?? '',
-    quotaDate: state.formQuotaDate,
+    quotaDate,
   })
-  const quote = quotaLookup.status === 'found' ? quotaLookup.quote : null
-  const amountQuotas = isAmountMode ? quotasForInput(state, quote) : null
+  const amountEntry = isAmountMode ? amountEntryFor(state, quotaLookup) : null
 
   const setEntryMode = useCallback(
     (mode: EntryMode) => {
-      const prefill = mode === 'QuantityAndPrice' && amountQuotas !== null && quote !== null
-      dispatch({
-        type: 'SET_ENTRY_MODE',
-        payload: {
-          mode,
-          quantity: prefill ? amountQuotas.toFixed(QUOTA_DECIMALS) : null,
-          unitPrice: prefill ? String(quote.price) : null,
-        },
-      })
+      const prefill =
+        mode === 'QuantityAndPrice' && amountEntry
+          ? { formQuantity: amountEntry.quotas.toFixed(QUOTA_DECIMALS), formUnitPrice: String(amountEntry.price) }
+          : null
+      dispatch({ type: 'SET_ENTRY_MODE', payload: { mode, prefill } })
     },
-    [amountQuotas, quote],
+    [amountEntry],
   )
 
   const saveForm = useCallback(() => {
@@ -529,11 +504,11 @@ export function useTransactions(): TransactionsData {
     let quantity = 0
     let unitPrice = 0
     if (isAmountMode) {
-      Object.assign(errors, validateBuyByAmount(state))
+      Object.assign(errors, validateBuyByAmount({ formAmount: state.formAmount, formFees, formQuotaDate: quotaDate }))
       if (Object.keys(errors).length === 0) {
-        if (quote === null || amountQuotas === null) return
-        quantity = amountQuotas
-        unitPrice = quote.price
+        if (!amountEntry) return
+        quantity = amountEntry.quotas
+        unitPrice = amountEntry.price
       }
     } else if (hasQuantityEffect) {
       const parsedQuantity = parseValidatedNumber(formQuantity)
@@ -611,7 +586,7 @@ export function useTransactions(): TransactionsData {
           payload: { message: getErrorMessage(err, 'Failed to save transaction.'), fields: {} },
         })
       })
-  }, [selectedNode, scope, state, typeEffects, requiresLotAllocation, isAmountMode, quote, amountQuotas, dispatchForCurrentSelection])
+  }, [selectedNode, scope, state, typeEffects, requiresLotAllocation, isAmountMode, quotaDate, amountEntry, dispatchForCurrentSelection])
 
   const deleteTransaction = useCallback(
     (id: string) => {
@@ -661,9 +636,9 @@ export function useTransactions(): TransactionsData {
     isEntryByAmountOffered,
     entryMode: state.entryMode,
     formAmount: state.formAmount,
-    formQuotaDate: state.formQuotaDate,
+    formQuotaDate: quotaDate,
     quotaLookup,
-    amountQuotas,
+    amountEntry,
     setEntryMode,
     isSaving: state.isSaving,
     saveError: state.saveError,

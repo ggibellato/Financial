@@ -73,22 +73,37 @@ describe('useQuotaOnDate', () => {
       older.resolve(found('2026-11-20', 2.4))
     })
 
-    expect(result.current.quote).toEqual({ date: '2026-11-25', price: 2.5 })
+    expect(result.current).toMatchObject({ status: 'found', quote: { date: '2026-11-25', price: 2.5 } })
+  })
+
+  it('shows loading again while retrying after CVM was unreachable', async () => {
+    const retried = deferred<AssetPriceOnDateDto>()
+    getPriceOnDateMock.mockResolvedValueOnce({ date: null, price: null, issue: 'SourceUnreachable' }).mockReturnValueOnce(retried.promise)
+    const { result, rerender } = renderLookup(input('', false))
+    rerender({ value: input('2026-11-25') })
+    await passDebounce()
+    expect(result.current.status).toBe('error')
+
+    act(() => result.current.retry())
+
+    expect(result.current.status).toBe('loading')
+    await act(async () => retried.resolve(found('2026-11-25', 2.5)))
+    expect(result.current.status).toBe('found')
   })
 
   it.each([
-    ['NotFound', 'unavailable'],
-    ['BeforeAvailableHistory', 'unavailable'],
-    ['FundHasSubclasses', 'unavailable'],
-    ['SourceUnreachable', 'error'],
-  ] as const)('maps %s to %s', async (issue, status) => {
+    ['NotFound', { status: 'unavailable', issue: 'NotFound' }],
+    ['BeforeAvailableHistory', { status: 'unavailable', issue: 'BeforeAvailableHistory' }],
+    ['FundHasSubclasses', { status: 'unavailable', issue: 'FundHasSubclasses' }],
+    ['SourceUnreachable', { status: 'error' }],
+  ] as const)('maps %s to %o', async (issue, expected) => {
     getPriceOnDateMock.mockResolvedValue({ date: null, price: null, issue })
     const { result, rerender } = renderLookup(input('', false))
     rerender({ value: input('2026-11-25') })
 
     await passDebounce()
 
-    expect(result.current).toMatchObject({ status, issue })
+    expect(result.current).toMatchObject(expected)
   })
 
   it('reports a failed request as an error and looks up again on retry', async () => {
