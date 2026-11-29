@@ -2024,6 +2024,26 @@
           "exchange": {
             "type": "string"
           },
+          "fetchIssue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceLookupIssue"
+              }
+            ]
+          },
+          "fetchIssueSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceSource"
+              }
+            ]
+          },
           "isManual": {
             "type": "boolean"
           },
@@ -6466,6 +6486,15 @@
           "pots"
         ],
         "type": "object"
+      },
+      "PriceLookupIssue": {
+        "enum": [
+          "SourceUnreachable",
+          "NotFound",
+          "FundHasSubclasses",
+          "NotSaved",
+          null
+        ]
       },
       "PriceSource": {
         "enum": [

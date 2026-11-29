@@ -1,3 +1,5 @@
+import type { AssetPriceDto } from '../api/types'
+import { formatCnpj } from './cnpj'
 import { formatShortDateUtc, todayIsoDate } from './formatters'
 
 export const STALE_PRICE_MEANING = 'This price is older than the most recent weekday.'
@@ -17,4 +19,36 @@ interface StalePriceHolding {
 export function staleMeaning({ isTrackedByBalance, priceAsOfDate }: StalePriceHolding, today = todayIsoDate()): string {
   if (!isTrackedByBalance || !priceAsOfDate) return STALE_PRICE_MEANING
   return `Balance as of ${formatShortDateUtc(priceAsOfDate)} (${daysBetween(priceAsOfDate, today)} days ago)`
+}
+
+export const CVM_PRICE_MEANING = 'Daily quota value published by CVM.'
+
+type FetchStatus = Pick<AssetPriceDto, 'fetchIssue' | 'fetchIssueSource' | 'marketStatus'>
+
+export function lastSavedMeaning(asOfDate: string): string {
+  return `Last saved price, ${formatShortDateUtc(asOfDate)}.`
+}
+
+export function isLiveCvmPrice({ source, fetchIssue }: Pick<AssetPriceDto, 'source' | 'fetchIssue'>): boolean {
+  return source === 'Cvm' && !fetchIssue
+}
+
+export function isSavedPriceFallback({ fetchIssue }: Pick<AssetPriceDto, 'fetchIssue'>): boolean {
+  return !!fetchIssue && fetchIssue !== 'NotSaved'
+}
+
+export function priceFetchIssueMessage(price: FetchStatus, cnpj: string | null): string | null {
+  if (price.fetchIssue === 'NotSaved') return "This price couldn't be saved to the price history. It is shown for now."
+  if (price.fetchIssueSource !== 'Cvm') return null
+  const fund = cnpj ? `CNPJ ${formatCnpj(cnpj)}` : 'this fund'
+  switch (price.fetchIssue) {
+    case 'SourceUnreachable':
+      return `Couldn't fetch the CVM quota value. ${price.marketStatus === 'Unavailable' ? 'No saved value yet.' : 'Showing the last saved value.'}`
+    case 'NotFound':
+      return `CVM has no quota value for ${fund}. Check the CNPJ on the asset.`
+    case 'FundHasSubclasses':
+      return `CVM has no class-level quota value for ${fund} because the fund has subclasses.`
+    default:
+      return null
+  }
 }

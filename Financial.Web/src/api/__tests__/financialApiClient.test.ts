@@ -327,6 +327,8 @@ describe('financialApiClient', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({
@@ -353,6 +355,8 @@ describe('financialApiClient', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({
@@ -380,6 +384,8 @@ describe('financialApiClient', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({
@@ -407,6 +413,8 @@ describe('financialApiClient', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({
@@ -442,6 +450,8 @@ describe('financialApiClient', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({

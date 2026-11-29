@@ -1,6 +1,8 @@
 using System.Net;
 using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
+using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Infrastructure.Services;
 using FluentAssertions;
@@ -102,34 +104,34 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
     }
 
     [Fact]
-    public void GetSnapshot_NoQuoteInEitherMonth_Throws()
+    public void GetSnapshot_CnpjAbsent_ThrowsNotFound()
     {
         _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row("99.999.999/0001-91", "2026-11-26", "5")));
 
         var act = () => _sut.GetSnapshot(Request());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*11.222.333/0001-81*");
+        ShouldBeUnavailable(act, PriceLookupIssue.NotFound);
     }
 
     [Fact]
-    public void GetSnapshot_OnlySubclassRows_Throws()
+    public void GetSnapshot_SubclassesOnly_ThrowsFundHasSubclasses()
     {
         _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-26", "5", subclass: "ABC")));
 
         var act = () => _sut.GetSnapshot(Request());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*subclass*");
+        ShouldBeUnavailable(act, PriceLookupIssue.FundHasSubclasses);
     }
 
     [Fact]
-    public void GetSnapshot_BothMonthsUnavailable_Throws()
+    public void GetSnapshot_Unavailable_ThrowsSourceUnreachable()
     {
         var down = new FakeHttpMessageHandler(_ => throw new HttpRequestException("down"));
         var sut = CreateSut(down);
 
         var act = () => sut.GetSnapshot(Request());
 
-        act.Should().Throw<InvalidOperationException>().WithInnerException<CvmReportException>();
+        ShouldBeUnavailable(act, PriceLookupIssue.SourceUnreachable).InnerException.Should().BeOfType<CvmReportException>();
     }
 
     [Fact]
@@ -154,11 +156,19 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
 
         var act = () => _sut.GetSnapshot(Request());
 
-        act.Should().Throw<InvalidOperationException>();
-        act.Should().Throw<InvalidOperationException>();
+        ShouldBeUnavailable(act, PriceLookupIssue.SourceUnreachable);
+        ShouldBeUnavailable(act, PriceLookupIssue.SourceUnreachable);
         var entry = _logger.Entries.Should().ContainSingle().Subject;
         entry.Level.Should().Be(LogLevel.Error);
         entry.Message.Should().Be("ReadCvmMonthFile could not read inf_diario_fi_202611.zip: CVM daily report format not recognised.");
+    }
+
+    private static PriceSourceUnavailableException ShouldBeUnavailable(Func<object> act, PriceLookupIssue issue)
+    {
+        var thrown = act.Should().Throw<PriceSourceUnavailableException>().Which;
+        thrown.PriceSource.Should().Be(PriceSource.Cvm);
+        thrown.Issue.Should().Be(issue);
+        return thrown;
     }
 
     private CvmQuotaPriceFetcher CreateSut(HttpMessageHandler handler) =>

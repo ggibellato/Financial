@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
 using Financial.Investment.Domain.Entities;
+using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Time;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -110,14 +112,7 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
     public async Task CurrentPrice_ManualPriceForToday_MakesNoCvmRequest()
     {
         await CreateFundAsync(Cnpj);
-        (await Client.PutAsJsonAsync(PricesRoute, new SetAssetPriceDTO
-        {
-            BrokerName = Broker,
-            PortfolioName = Portfolio,
-            AssetName = FundName,
-            Date = _clock.GetLocalToday(),
-            Price = 1.5m
-        })).StatusCode.Should().Be(HttpStatusCode.OK);
+        await SavePriceAsync(_clock.GetLocalToday(), 1.5m, FundName);
 
         var price = await GetCurrentPriceAsync();
 
@@ -126,6 +121,49 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
             price.Price.Should().Be(1.5m);
             price.IsManual.Should().BeTrue();
             _cvm.Requests.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-10")]
+    public async Task CurrentPrice_CvmDown_FallsBackToTheSavedPriceAndWaitsBeforeRetrying()
+    {
+        _cvm.IsDown = true;
+        await CreateFundAsync(Cnpj);
+        await SavePriceAsync(new DateOnly(2026, 11, 20), 1.1m, FundName);
+
+        var first = await GetCurrentPriceAsync();
+        _clock.Advance(TimeSpan.FromMinutes(14));
+        await GetCurrentPriceAsync();
+
+        using (new AssertionScope())
+        {
+            first.Price.Should().Be(1.1m);
+            first.AsOfDate.Should().Be(new DateOnly(2026, 11, 20));
+            first.FetchIssue.Should().Be(PriceLookupIssue.SourceUnreachable);
+            first.FetchIssueSource.Should().Be(PriceSource.Cvm);
+            _cvm.Requests.Should().Equal(November, "inf_diario_fi_202610.zip");
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-07")]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-12")]
+    [InlineData("99.999.999/0001-91", "", PriceLookupIssue.NotFound)]
+    [InlineData(MaskedCnpj, "SUB1", PriceLookupIssue.FundHasSubclasses)]
+    public async Task CurrentPrice_NoClassLevelQuota_ReportsTheIssue(string rowCnpj, string subclass, PriceLookupIssue expected)
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(rowCnpj, "2026-11-26", "5", subclass: subclass)));
+        await CreateFundAsync(Cnpj);
+
+        var price = await GetCurrentPriceAsync();
+
+        using (new AssertionScope())
+        {
+            price.MarketStatus.Should().Be(MarketStatus.Unavailable);
+            price.FetchIssue.Should().Be(expected);
+            price.FetchIssueSource.Should().Be(PriceSource.Cvm);
+            (await GetDetailsAsync()).PriceSnapshots.Should().BeEmpty();
         }
     }
 

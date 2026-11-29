@@ -89,6 +89,8 @@ const PRICE: AssetPriceDto = {
   marketStatus: 'Current',
   source: 'Unknown',
   sourceReference: null,
+  fetchIssue: null,
+  fetchIssueSource: null,
 }
 
 function setMock(overrides: Partial<AssetSummaryData>) {
@@ -231,6 +233,83 @@ describe('AssetSummaryTab', () => {
     })
     renderAssetSummaryTab()
     expect(screen.getByText('Current price').nextElementSibling?.textContent).toBe('25.00 (Manual) This price was entered manually, not fetched live.')
+  })
+
+  describe('CVM fetch status', () => {
+    const CVM_FUND = { ...ASSET, class: 'Fund' as const, cnpj: '11222333000181' }
+    const CVM_PRICE: AssetPriceDto = { ...PRICE, price: 3.48, asOf: null, asOfDate: '2026-11-26', source: 'Cvm' }
+
+    function fieldText(label: string) {
+      return screen.getByText(label).nextElementSibling?.textContent
+    }
+
+    function expectIssueStatus(message: string) {
+      expect(screen.getByRole('status')).toHaveTextContent(message)
+      expect(fieldText('Status')).toBe(message)
+    }
+
+    it('shows the CVM badge for a live CVM quote', () => {
+      setMock({ asset: CVM_FUND, price: CVM_PRICE, showCurrentSection: true })
+      renderAssetSummaryTab()
+      expect(fieldText('Current price')).toBe('3.48 (CVM) Daily quota value published by CVM.')
+      expect(screen.queryByText('Status')).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    })
+
+    it("[AC P69-F07-cvm-daily-quota-price-source-10] shows Last saved and the status when CVM can't be reached", () => {
+      setMock({
+        asset: CVM_FUND,
+        price: { ...CVM_PRICE, asOfDate: '2026-11-24', marketStatus: 'Stale', fetchIssue: 'SourceUnreachable', fetchIssueSource: 'Cvm' },
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expect(fieldText('Current price')).toBe('3.48 (Last saved) Last saved price, 24/11/2026.')
+      expectIssueStatus("Couldn't fetch the CVM quota value. Showing the last saved value.")
+    })
+
+    it("shows no price when CVM can't be reached and nothing was saved", () => {
+      setMock({
+        asset: CVM_FUND,
+        price: { ...CVM_PRICE, price: 0, asOfDate: null, marketStatus: 'Unavailable', fetchIssue: 'SourceUnreachable', fetchIssueSource: 'Cvm' },
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expect(fieldText('Current price')).toBe('—')
+      expectIssueStatus("Couldn't fetch the CVM quota value. No saved value yet.")
+    })
+
+    it('[AC P69-F07-cvm-daily-quota-price-source-12] names the masked CNPJ when CVM has no quota', () => {
+      setMock({
+        asset: CVM_FUND,
+        price: { ...CVM_PRICE, fetchIssue: 'NotFound', fetchIssueSource: 'Cvm' },
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expectIssueStatus('CVM has no quota value for CNPJ 11.222.333/0001-81. Check the CNPJ on the asset.')
+    })
+
+    it('shows the not-saved status for any source', () => {
+      setMock({
+        asset: ASSET,
+        price: { ...PRICE, source: 'Google', fetchIssue: 'NotSaved', fetchIssueSource: 'Google' },
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expectIssueStatus("This price couldn't be saved to the price history. It is shown for now.")
+      expect(fieldText('Current price')).toBe('25.00')
+    })
+
+    it('keeps the error alert over the issue status', () => {
+      setMock({
+        asset: CVM_FUND,
+        price: { ...CVM_PRICE, fetchIssue: 'NotFound', fetchIssueSource: 'Cvm' },
+        priceError: 'Price unavailable',
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expect(screen.getByRole('alert')).toHaveTextContent('Price unavailable')
+      expect(screen.queryByText(/CVM has no quota value/)).not.toBeInTheDocument()
+    })
   })
 
   it('renders_stale_badge_when_asset_market_status_is_stale', () => {

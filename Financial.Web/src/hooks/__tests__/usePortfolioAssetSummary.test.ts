@@ -136,6 +136,8 @@ const PRICE_DTO: AssetPriceDto = {
   marketStatus: 'Current',
   source: 'Unknown',
   sourceReference: null,
+  fetchIssue: null,
+  fetchIssueSource: null,
 }
 
 describe('usePortfolioAssetSummary', () => {

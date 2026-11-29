@@ -14,6 +14,11 @@ public sealed class FakeCvmServer
         {
             var fileName = request.RequestUri!.Segments[^1];
             _requests.Enqueue(fileName);
+            if (IsDown)
+            {
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            }
+
             return _files.TryGetValue(fileName, out var zip)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zip) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound);
@@ -23,6 +28,8 @@ public sealed class FakeCvmServer
     public HttpMessageHandler Handler { get; }
 
     public IReadOnlyList<string> Requests => _requests.ToArray();
+
+    public bool IsDown { get; set; }
 
     public void Serve(string fileName, byte[] zip) => _files[fileName] = zip;
 }

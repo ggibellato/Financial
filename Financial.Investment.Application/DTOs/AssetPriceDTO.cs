@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Financial.Investment.Application.Enums;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 
@@ -33,4 +34,10 @@ public class AssetPriceDTO
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public MarketStatus MarketStatus { get; set; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public PriceLookupIssue? FetchIssue { get; set; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public PriceSource? FetchIssueSource { get; set; }
 }

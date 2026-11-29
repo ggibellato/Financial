@@ -59,6 +59,8 @@ const makePrice = (ticker: string, price = 10.5): AssetPriceDto => ({
   marketStatus: 'Current',
   source: 'Unknown',
   sourceReference: null,
+  fetchIssue: null,
+  fetchIssueSource: null,
 })
 
 describe('CurrentValuesPage', () => {
@@ -410,6 +412,8 @@ describe('CurrentValuesPage', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto)
 
     render(<CurrentValuesPage />)
@@ -613,6 +617,8 @@ describe('CurrentValuesPage', () => {
       marketStatus: 'Current',
       source: 'Unknown',
       sourceReference: null,
+      fetchIssue: null,
+      fetchIssueSource: null,
     } satisfies AssetPriceDto)
 
     render(<CurrentValuesPage />)

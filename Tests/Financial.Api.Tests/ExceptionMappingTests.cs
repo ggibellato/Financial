@@ -31,7 +31,8 @@ public class ExceptionMappingTests(ThrowingApiHost host) : IClassFixture<Throwin
     private static readonly Type[] HandledInTheServiceLayer =
     [
         typeof(CalendarNotFoundException),
-        typeof(CalendarTokenRevokedException)
+        typeof(CalendarTokenRevokedException),
+        typeof(PriceSourceUnavailableException)
     ];
 
     private static readonly string[] ScannedAssemblies =
