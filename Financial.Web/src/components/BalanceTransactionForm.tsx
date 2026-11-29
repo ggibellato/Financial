@@ -11,7 +11,9 @@ import { generalErrorOf } from '../utils/fieldErrors'
 import {
   BALANCE_TRANSACTION_COPY,
   BALANCE_TRANSACTION_TYPES,
+  balanceBeforeHint,
   isBalanceTransactionType,
+  withdrawalPreviewLine,
   type BalanceTransactionField,
 } from '../utils/balanceTransactions'
 
@@ -26,6 +28,8 @@ type FormProps = Pick<
   | 'formFees'
   | 'formWithheld'
   | 'formBalanceBefore'
+  | 'isBalanceBeforeTyped'
+  | 'preview'
   | 'isSaving'
   | 'saveError'
   | 'fieldErrors'
@@ -72,6 +76,8 @@ export default function BalanceTransactionForm({
   formFees,
   formWithheld,
   formBalanceBefore,
+  isBalanceBeforeTyped,
+  preview,
   isSaving,
   saveError,
   fieldErrors,
@@ -174,7 +180,7 @@ export default function BalanceTransactionForm({
               field="formBalanceBefore"
               label={withCurrency('Balance before withdrawal')}
               required
-              hint={copy.balanceBeforeHint}
+              hint={balanceBeforeHint(isBalanceBeforeTyped, preview)}
               value={formBalanceBefore}
               error={fieldErrors.formBalanceBefore}
               onChange={setFormField}
@@ -183,6 +189,12 @@ export default function BalanceTransactionForm({
           </>
         )}
       </div>
+
+      {formType === 'Withdrawal' && (
+        <Text as="p" aria-live="polite">
+          {withdrawalPreviewLine(preview, currency)}
+        </Text>
+      )}
 
       <FormSaveActions saveLabel={editingId ? 'Save' : copy.addSubmit[formType]} isSaving={isSaving} onCancel={onCancel} />
 

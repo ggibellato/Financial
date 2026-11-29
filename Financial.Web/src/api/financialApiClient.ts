@@ -116,6 +116,8 @@ import type {
   TransactionDeleteDto,
   TransactionSummaryItemDto,
   TransactionTypeEffectDto,
+  WithdrawalPreviewDto,
+  WithdrawalPreviewRequestDto,
   TransactionUpdateDto,
   BalanceAdjustmentDto,
   BalanceAdjustmentCreateDto,
@@ -155,6 +157,7 @@ export interface FinancialApiClient {
   getTransactionsByBroker: (brokerName: string, scope?: InvestmentScope) => Promise<TransactionSummaryItemDto[]>
   getTransactionsByPortfolio: (brokerName: string, portfolioName: string, scope?: InvestmentScope) => Promise<TransactionSummaryItemDto[]>
   getTransactionTypeEffects: () => Promise<TransactionTypeEffectDto[]>
+  previewWithdrawal: (request: WithdrawalPreviewRequestDto) => Promise<WithdrawalPreviewDto>
   moveAsset: (request: MoveAssetRequestDto) => Promise<AssetDetailsDto>
   archiveAsset: (request: ArchiveAssetRequestDto) => Promise<AssetDetailsDto>
   getAdminPortfolios: () => Promise<PortfolioDto[]>
@@ -455,6 +458,8 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         `/transactions/portfolio/${encodeURIComponent(brokerName)}/${encodeURIComponent(portfolioName)}${buildScopeQuery(scope)}`,
       ),
     getTransactionTypeEffects: () => request<TransactionTypeEffectDto[]>('/transactions/type-effects'),
+    previewWithdrawal: (requestBody) =>
+      request<WithdrawalPreviewDto>('/transactions/withdrawal-preview', { method: 'POST', body: JSON.stringify(requestBody) }),
     moveAsset: (requestBody) =>
       request<AssetDetailsDto>('/assets/move', {
         method: 'POST',

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pinDate } from '../../test-utils/pinDate'
-import { validateBalanceTransaction, type BalanceTransactionInput } from '../balanceTransactions'
+import {
+  balanceBeforeHint,
+  validateBalanceTransaction,
+  withdrawalPreviewLine,
+  type BalanceTransactionInput,
+  type WithdrawalPreviewState,
+} from '../balanceTransactions'
 
 const DEPOSIT: BalanceTransactionInput = {
   formType: 'Deposit',
@@ -65,5 +71,37 @@ describe('validateBalanceTransaction', () => {
 
   it('accepts a balance before equal to the amount', () => {
     expect(validateBalanceTransaction({ ...WITHDRAWAL, formBalanceBefore: '3000' })).toEqual({})
+  })
+})
+
+const FIGURES = { balanceOnDate: 12000, balanceEntryDate: '2026-11-01', costRemoved: 2500, realisedGain: -50, realisedGainNet: -75 }
+
+function previewState(overrides: Partial<WithdrawalPreviewState>): WithdrawalPreviewState {
+  return { preview: null, isLoading: false, error: null, ...overrides }
+}
+
+describe('balanceBeforeHint', () => {
+  it.each([
+    ['a typed value', true, previewState({ isLoading: true, error: 'x' }), 'The balance XP showed just before this withdrawal.'],
+    ['a lookup in progress', false, previewState({ isLoading: true, preview: FIGURES }), 'Getting your balance on this date…'],
+    ['a failed lookup', false, previewState({ error: 'x' }), "Couldn't get your balance for this date. Enter the balance just before the withdrawal."],
+    ['no lookup yet', false, previewState({}), 'The balance XP showed just before this withdrawal.'],
+    ['no entry before the date', false, previewState({ preview: { ...FIGURES, balanceOnDate: null, balanceEntryDate: null } }), 'No balance recorded before this date. Enter the balance just before the withdrawal.'],
+  ])('describes %s', (_, isTyped, state, expected) => {
+    expect(balanceBeforeHint(isTyped, state)).toBe(expected)
+  })
+})
+
+describe('withdrawalPreviewLine', () => {
+  it('signs a loss without a plus and adds Updating… while a newer preview loads', () => {
+    expect(withdrawalPreviewLine(previewState({ preview: FIGURES, isLoading: true }), '')).toBe(
+      'Cost removed 2,500.00 · Realised gain -50.00 (net -75.00) Updating…',
+    )
+  })
+
+  it('asks for the amount and balance until the figures are available', () => {
+    expect(withdrawalPreviewLine(previewState({ preview: { ...FIGURES, costRemoved: null } }), 'BRL')).toBe(
+      'Enter the amount and the balance before to see the realised gain.',
+    )
   })
 })
