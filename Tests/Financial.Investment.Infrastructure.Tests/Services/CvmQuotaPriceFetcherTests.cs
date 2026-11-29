@@ -269,7 +269,7 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
         new(
             new CvmMonthFileStore(
                 new HttpClient(handler),
-                new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30)),
+                new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
                 _clock,
                 NullLogger<CvmMonthFileStore>.Instance),
             _clock,

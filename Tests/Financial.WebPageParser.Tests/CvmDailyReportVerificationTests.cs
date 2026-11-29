@@ -32,7 +32,7 @@ public sealed class CvmDailyReportVerificationTests : IDisposable
         var previousMonth = TimeProvider.System.GetUtcToday().AddMonths(-1);
         var store = new CvmMonthFileStore(
             new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
-            new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30)),
+            new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
             TimeProvider.System,
             NullLogger<CvmMonthFileStore>.Instance);
 

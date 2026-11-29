@@ -13,6 +13,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     private const string MonthFile = "inf_diario_fi_202611.zip";
     private static readonly TimeSpan RevalidateAfter = TimeSpan.FromHours(12);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(30);
+    private const int KeepMonths = 3;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "cvm-store-tests-" + Guid.NewGuid().ToString("N"));
     private readonly FakeTimeProvider _clock = TestClock.At(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
@@ -221,6 +222,53 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         File.Exists(CachedPath + ".download").Should().BeFalse();
     }
 
+    [Fact]
+    public async Task GetAsync_Download_RemovesCachedMonthsBeforeTheLastThree()
+    {
+        string[] cached = ["inf_diario_fi_202608.zip", "inf_diario_fi_202609.zip", "inf_diario_fi_202610.zip", "notes.txt"];
+        foreach (var name in cached)
+        {
+            WriteCached(name);
+        }
+
+        await CreateStore().GetAsync(2026, 11);
+
+        Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo(
+            "inf_diario_fi_202609.zip", "inf_diario_fi_202610.zip", "inf_diario_fi_202611.zip", "notes.txt");
+    }
+
+    [Fact]
+    public async Task GetAsync_DownloadOfAnOlderMonth_KeepsItAndTheRecentMonths()
+    {
+        WriteCached("inf_diario_fi_202610.zip");
+        WriteCached(MonthFile);
+
+        var file = await CreateStore().GetAsync(2021, 1);
+
+        using (new FluentAssertions.Execution.AssertionScope())
+        {
+            File.Exists(file.LocalPath).Should().BeTrue();
+            Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo(
+                "inf_diario_fi_202101.zip", "inf_diario_fi_202610.zip", MonthFile);
+        }
+    }
+
+    [Theory]
+    [InlineData("inf_diario_fi_202611.zip", 2026, 11)]
+    [InlineData("inf_diario_fi_2026.zip", null, null)]
+    [InlineData("inf_diario_fi_202613.zip", null, null)]
+    [InlineData("notes.zip", null, null)]
+    public void MonthOf_ReadsTheMonthFromTheFileName(string fileName, int? year, int? month)
+    {
+        CvmDailyReport.MonthOf(fileName).Should().Be(year is null ? null : new DateOnly(year.Value, month!.Value, 1));
+    }
+
+    private void WriteCached(string fileName)
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, fileName), "old");
+    }
+
     private CvmMonthFileStore CreateStore()
     {
         var handler = new FakeHttpMessageHandler((request, _) =>
@@ -234,7 +282,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         });
         return new CvmMonthFileStore(
             new HttpClient(handler),
-            new CvmMonthFileStoreSettings(_folder, RevalidateAfter, RetryDelay),
+            new CvmMonthFileStoreSettings(_folder, RevalidateAfter, RetryDelay, KeepMonths),
             _clock,
             _logger);
     }
