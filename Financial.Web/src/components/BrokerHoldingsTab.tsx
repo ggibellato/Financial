@@ -18,7 +18,7 @@ import { pickSourceLabel } from '../utils/pickSource'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import { formatDayMonthUtc, formatN2, formatN8, formatPercentN2, formatShortDate, formatSignedPercentN2, signClass } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
-import { NO_PRICE_MEANING, STALE_PRICE_MEANING } from '../utils/priceStatus'
+import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
 import './BrokerHoldingsTab.css'
 
 interface GroupedRow {
@@ -147,7 +147,7 @@ const COLUMN_GROUPS: ColumnGroup[] = [
         render: h => (
           <>
             {amount(currentPrice(h))}
-            {h.asset.marketStatus === 'Stale' && <PriceBadge abbreviation="S" meaning={STALE_PRICE_MEANING} className="broker-holdings__price-badge" />}
+            {h.asset.marketStatus === 'Stale' && <PriceBadge abbreviation="S" meaning={staleMeaning(h.asset)} className="broker-holdings__price-badge" />}
             {h.asset.marketStatus === 'Unavailable' && <PriceBadge abbreviation="U" meaning={NO_PRICE_MEANING} className="broker-holdings__price-badge" />}
           </>
         ),

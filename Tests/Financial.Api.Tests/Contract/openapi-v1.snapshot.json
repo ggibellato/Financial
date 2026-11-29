@@ -5744,6 +5744,9 @@
               "number"
             ]
           },
+          "isTrackedByBalance": {
+            "type": "boolean"
+          },
           "lastCreditMonth": {
             "type": [
               "null",

@@ -58,6 +58,20 @@ public class PortfolioAssetSummaryServiceTests
         item.MarketStatus.Should().Be(Financial.Investment.Domain.Rules.MarketStatus.Current);
     }
 
+    [Theory]
+    [InlineData(ValuationMethod.ProviderValue, true)]
+    [InlineData(ValuationMethod.MarketPrice, false)]
+    public void GetPortfolioAssetsSummary_MapsTheBalanceTrackingFlag(ValuationMethod method, bool expected)
+    {
+        var asset = MakeAsset("PREV", "PREV", "BVMF");
+        asset.SetValuationMethod(method);
+        _repository.AssetsByBrokerPortfolio = [asset];
+
+        var result = CreateService().GetPortfolioAssetsSummary("XPI", "Default");
+
+        result.Single().IsTrackedByBalance.Should().Be(expected);
+    }
+
     [Fact]
     public void GetPortfolioAssetsSummary_SortsAlphabetically()
     {

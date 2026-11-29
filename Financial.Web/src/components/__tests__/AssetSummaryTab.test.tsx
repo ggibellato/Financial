@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pinDate } from '../../test-utils/pinDate'
 import type { AssetSummaryData } from '../../hooks/useAssetSummary'
 import type { AssetDetailsDto, AssetPriceDto, InvestmentScope } from '../../api/types'
 import { SelectedNodeProvider } from '../../context/SelectedNodeContext'
@@ -240,6 +241,21 @@ describe('AssetSummaryTab', () => {
     })
     renderAssetSummaryTab()
     expect(screen.getByText('As of').nextElementSibling?.textContent).toBe('26/06/2026 10:00 (Stale) This price is older than the most recent weekday.')
+  })
+
+  it('explains a stale balance holding with its balance date and age', () => {
+    pinDate('2026-11-30T12:00:00Z')
+    try {
+      setMock({
+        asset: { ...ASSET, marketStatus: 'Stale', isTrackedByBalance: true, priceAsOfDate: '2026-10-25' },
+        price: PRICE,
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+      expect(screen.getByText('Balance as of 25/10/2026 (36 days ago)')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders_unavailable_badge_when_asset_market_status_is_unavailable', () => {

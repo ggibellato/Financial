@@ -9072,6 +9072,7 @@ export interface components {
             firstInvestmentDate: null | string;
             /** Format: double */
             investedWeight: null | number;
+            isTrackedByBalance: boolean;
             lastCreditMonth: null | string;
             /** Format: double */
             lastCreditPercentOfMarketValue: null | number;

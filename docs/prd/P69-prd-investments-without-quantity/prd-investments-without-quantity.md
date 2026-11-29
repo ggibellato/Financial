@@ -471,15 +471,15 @@ graph TD
 - [ ] Withdrawals appear in the existing realised-gain views as unclassified.
 
 ### F03. Balance Entries
-- [ ] **P69-F03-balance-entries-01** On a balance-tracked holding, the Price history tab is titled "Balance history" and its action is "Add balance".
-- [ ] **P69-F03-balance-entries-02** A balance entry with date, value and note is saved as a snapshot with source "Provider valuation" and the note as source reference.
-- [ ] **P69-F03-balance-entries-03** Saving on a date that already has an entry asks for confirmation before replacing it.
-- [ ] **P69-F03-balance-entries-04** The grid shows the change since the previous entry and the net deposits/withdrawals since the previous entry, newest first, with right-aligned numbers.
-- [ ] **P69-F03-balance-entries-05** The empty state message and "Add balance" button appear when no entries exist.
-- [ ] **P69-F03-balance-entries-06** With a latest entry 35 days before the valuation date the holding is Current, and with one 36 days before it is Stale, with the badge text "Balance as of DD/MM/YYYY (36 days ago)".
-- [ ] **P69-F03-balance-entries-07** No automatic price fetch is made for a balance-tracked holding.
-- [ ] **P69-F03-balance-entries-08** A negative value and a future date are rejected with their inline messages.
-- [ ] **P69-F03-balance-entries-09** A storage failure keeps the form input and leaves the history unchanged.
+- [x] **P69-F03-balance-entries-01** On a balance-tracked holding, the Price history tab is titled "Balance history" and its action is "Add balance".
+- [x] **P69-F03-balance-entries-02** A balance entry with date, value and note is saved as a snapshot with source "Provider valuation" and the note as source reference.
+- [x] **P69-F03-balance-entries-03** Saving on a date that already has an entry asks for confirmation before replacing it.
+- [x] **P69-F03-balance-entries-04** The grid shows the change since the previous entry and the net deposits/withdrawals since the previous entry, newest first, with right-aligned numbers.
+- [x] **P69-F03-balance-entries-05** The empty state message and "Add balance" button appear when no entries exist.
+- [x] **P69-F03-balance-entries-06** With a latest entry 35 days before the valuation date the holding is Current, and with one 36 days before it is Stale, with the badge text "Balance as of DD/MM/YYYY (36 days ago)".
+- [x] **P69-F03-balance-entries-07** No automatic price fetch is made for a balance-tracked holding.
+- [x] **P69-F03-balance-entries-08** A negative value and a future date are rejected with their inline messages.
+- [x] **P69-F03-balance-entries-09** A storage failure keeps the form input and leaves the history unchanged.
 
 ### F04. Balance Holding Valuation and Performance
 - [ ] With a balance entry of R$12,000 on 01/11 and a R$1,000 deposit on 05/11, the current value on 10/11 is R$13,000, and the note "plus R$1,000 net deposits since" is shown.
@@ -552,7 +552,7 @@ graph TD
 
 ### Cross-Feature Integration
 - [ ] A holding set to "Tracked by: Balance" (F01) accepts Deposits and Withdrawals (F02) and rejects Buys, and a holding set to "Quantity and price" shows the Buy/Sell form.
-- [ ] A holding set to Balance (F01) shows the Balance history tab and the 35-day staleness rule (F03).
+- [x] A holding set to Balance (F01) shows the Balance history tab and the 35-day staleness rule (F03).
 - [ ] The withdrawal form's "Balance before withdrawal" (F02) is pre-filled from the balance on its date (F03).
 - [ ] Deposits, fees, withdrawals, IR withheld, remaining invested and realised gain recorded in F02 appear unchanged on the Summary tab and in the totals (F04).
 - [ ] F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.

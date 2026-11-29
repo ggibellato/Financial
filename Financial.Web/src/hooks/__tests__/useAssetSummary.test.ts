@@ -190,6 +190,7 @@ describe('useAssetSummary', () => {
       resultWithCreditsPercent: null,
       priceAsOfDate: null,
       marketStatus: 'Current',
+      isTrackedByBalance: false,
       priceOnlyReturn: null,
       totalReturn: null,
       totalReturnNetOfTax: null,

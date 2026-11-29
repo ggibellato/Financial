@@ -15,7 +15,7 @@ import type { PortfolioAssetSummaryItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatMonthYear, formatN2, formatN8, formatPercentN2, formatShortDate, signClass } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
-import { NO_PRICE_MEANING, STALE_PRICE_MEANING } from '../utils/priceStatus'
+import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import './PortfolioHoldingsTab.css'
 
@@ -127,7 +127,7 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
       <DataTableCell label={isHistoric ? 'Sold price' : 'Current price'}>
         {renderGatedCell(cellLoading, cellUnavailable, priceValue, formatN2, { announcesLoading: true })}
         {showsPriceStatus && item.marketStatus === 'Stale' && (
-          <PriceBadge abbreviation="S" meaning={STALE_PRICE_MEANING} className="portfolio-holdings__stale-badge" />
+          <PriceBadge abbreviation="S" meaning={staleMeaning(item)} className="portfolio-holdings__stale-badge" />
         )}
         {showsPriceStatus && item.marketStatus === 'Unavailable' && (
           <PriceBadge abbreviation="U" meaning={NO_PRICE_MEANING} className="portfolio-holdings__stale-badge" />

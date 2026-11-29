@@ -50,6 +50,26 @@ public class BalanceEntriesAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P69-F03-balance-entries-06")]
+    public async Task BalanceAsset_Entry36DaysOld_IsStaleInDetailsAndHoldings()
+    {
+        await CreateBalanceHoldingAsync();
+        var entryDate = TestClock.Today.AddDays(-(ValuationRules.BalanceStaleAfterDays + 1));
+        await SaveBalanceAsync(entryDate, 12000m, null);
+
+        var holding = (await Client.GetFromJsonAsync<List<PortfolioAssetSummaryItemDTO>>(
+            $"/api/v1/financial/summary/portfolio/{Broker}/{Portfolio}/assets"))!.Single(item => item.AssetName == HoldingName);
+
+        using (new AssertionScope())
+        {
+            holding.IsTrackedByBalance.Should().BeTrue();
+            holding.MarketStatus.Should().Be(MarketStatus.Stale);
+            holding.PriceAsOfDate.Should().Be(entryDate);
+            (await GetDetailsAsync()).MarketStatus.Should().Be(MarketStatus.Stale);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P69-F03-balance-entries-07")]
     public async Task CurrentPrice_BalanceHolding_ReturnsTheLatestEntryWithoutFetching()
     {
