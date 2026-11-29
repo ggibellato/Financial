@@ -1,4 +1,5 @@
-import { hasAtMostTwoDecimals, parseValidatedNumber } from './formatters'
+import type { WithdrawalPreviewDto } from '../api/types'
+import { formatShortDateUtc, hasAtMostTwoDecimals, parseValidatedNumber } from './formatters'
 import { amountError, paymentDateError } from './validators'
 
 export type BalanceTransactionType = 'Deposit' | 'Withdrawal'
@@ -14,6 +15,13 @@ export function isBalanceTransactionType(type: string): type is BalanceTransacti
 
 export const MAX_AMOUNT = 1_000_000_000
 
+export interface WithdrawalPreviewState {
+  preview: WithdrawalPreviewDto | null
+  isBalanceLoading: boolean
+  isUpdating: boolean
+  error: string | null
+}
+
 export const BALANCE_TRANSACTION_COPY = {
   newFormTitle: 'New transaction',
   editFormTitle: { Deposit: 'Edit deposit', Withdrawal: 'Edit withdrawal' },
@@ -25,11 +33,43 @@ export const BALANCE_TRANSACTION_COPY = {
     Withdrawal: 'The gross amount taken out. If XP shows only the net amount received, enter it here with IR withheld 0.',
   },
   balanceBeforeHint: 'The balance XP showed just before this withdrawal.',
+  balanceLoadingHint: 'Getting your balance on this date…',
+  balanceFailedHint: "Couldn't get your balance for this date. Enter the balance just before the withdrawal.",
+  noBalanceHint: 'No balance recorded before this date. Enter the balance just before the withdrawal.',
+  previewIncomplete: 'Enter the amount and the balance before to see the realised gain.',
+  previewFailed: "Couldn't work out the realised gain. You can still save.",
+  previewUpdating: 'Updating…',
   emptyText: "No deposits or withdrawals yet. Add the money you've put into this holding.",
   loadFallback: 'Unable to load transactions.',
   saveFallback: "Couldn't save the transaction. Your entry is still in the form.",
   deleteFailedNoun: 'transaction',
 } as const
+
+export function balanceBeforeHint(isTyped: boolean, { preview, isBalanceLoading, error }: WithdrawalPreviewState): string {
+  const copy = BALANCE_TRANSACTION_COPY
+  if (isTyped) return copy.balanceBeforeHint
+  if (isBalanceLoading) return copy.balanceLoadingHint
+  if (!preview) return error ? copy.balanceFailedHint : copy.balanceBeforeHint
+  return preview.balanceEntryDate
+    ? `From your balance on ${formatShortDateUtc(preview.balanceEntryDate)}. Change it if XP shows a different balance just before this withdrawal.`
+    : copy.noBalanceHint
+}
+
+export interface WithdrawalPreviewFigures {
+  costRemoved: number
+  realisedGain: number
+  realisedGainNet: number
+}
+
+export function withdrawalPreviewFigures({ preview, error }: WithdrawalPreviewState): WithdrawalPreviewFigures | null {
+  if (error || !preview) return null
+  const { costRemoved, realisedGain, realisedGainNet } = preview
+  return costRemoved === null || realisedGain === null || realisedGainNet === null ? null : { costRemoved, realisedGain, realisedGainNet }
+}
+
+export function withdrawalPreviewPrompt({ error }: WithdrawalPreviewState): string {
+  return error ? BALANCE_TRANSACTION_COPY.previewFailed : BALANCE_TRANSACTION_COPY.previewIncomplete
+}
 
 export function deleteMessage(type: BalanceTransactionType): string {
   const noun = BALANCE_TRANSACTION_COPY.noun[type]

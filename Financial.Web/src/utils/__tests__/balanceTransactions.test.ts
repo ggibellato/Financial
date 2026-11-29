@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pinDate } from '../../test-utils/pinDate'
-import { validateBalanceTransaction, type BalanceTransactionInput } from '../balanceTransactions'
+import {
+  balanceBeforeHint,
+  validateBalanceTransaction,
+  withdrawalPreviewFigures,
+  withdrawalPreviewPrompt,
+  type BalanceTransactionInput,
+  type WithdrawalPreviewState,
+} from '../balanceTransactions'
 
 const DEPOSIT: BalanceTransactionInput = {
   formType: 'Deposit',
@@ -65,5 +72,43 @@ describe('validateBalanceTransaction', () => {
 
   it('accepts a balance before equal to the amount', () => {
     expect(validateBalanceTransaction({ ...WITHDRAWAL, formBalanceBefore: '3000' })).toEqual({})
+  })
+})
+
+const FIGURES = { balanceOnDate: 12000, balanceEntryDate: '2026-11-01', costRemoved: 2500, realisedGain: -50, realisedGainNet: -75 }
+
+function previewState(overrides: Partial<WithdrawalPreviewState>): WithdrawalPreviewState {
+  return { preview: null, isBalanceLoading: false, isUpdating: false, error: null, ...overrides }
+}
+
+describe('balanceBeforeHint', () => {
+  it.each([
+    ['a typed value', true, previewState({ isBalanceLoading: true, error: 'x' }), 'The balance XP showed just before this withdrawal.'],
+    ['a lookup for a new date in progress', false, previewState({ isBalanceLoading: true }), 'Getting your balance on this date…'],
+    ['a refresh of the figures only', false, previewState({ isUpdating: true, preview: FIGURES }), 'From your balance on 01/11/2026. Change it if XP shows a different balance just before this withdrawal.'],
+    ['a failed refresh of the figures with the balance known', false, previewState({ error: 'x', preview: FIGURES }), 'From your balance on 01/11/2026. Change it if XP shows a different balance just before this withdrawal.'],
+    ['a failed lookup', false, previewState({ error: 'x' }), "Couldn't get your balance for this date. Enter the balance just before the withdrawal."],
+    ['no lookup yet', false, previewState({}), 'The balance XP showed just before this withdrawal.'],
+    ['no entry before the date', false, previewState({ preview: { ...FIGURES, balanceOnDate: null, balanceEntryDate: null } }), 'No balance recorded before this date. Enter the balance just before the withdrawal.'],
+  ])('describes %s', (_, isTyped, state, expected) => {
+    expect(balanceBeforeHint(isTyped, state)).toBe(expected)
+  })
+})
+
+describe('withdrawal preview line', () => {
+  it('gives the figures once the server returns them', () => {
+    expect(withdrawalPreviewFigures(previewState({ preview: FIGURES }))).toEqual({ costRemoved: 2500, realisedGain: -50, realisedGainNet: -75 })
+  })
+
+  it('asks for the amount and balance until the figures are available', () => {
+    const state = previewState({ preview: { ...FIGURES, costRemoved: null } })
+    expect(withdrawalPreviewFigures(state)).toBeNull()
+    expect(withdrawalPreviewPrompt(state)).toBe('Enter the amount and the balance before to see the realised gain.')
+  })
+
+  it('says the preview failed instead of showing older figures', () => {
+    const state = previewState({ preview: FIGURES, error: 'x' })
+    expect(withdrawalPreviewFigures(state)).toBeNull()
+    expect(withdrawalPreviewPrompt(state)).toBe("Couldn't work out the realised gain. You can still save.")
   })
 })

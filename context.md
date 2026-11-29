@@ -67,6 +67,8 @@ Every holding is tracked either by **Quantity and price** (units times a price) 
 
 A Balance holding records its value as dated **balance entries** (the asset's "Balance history" tab: date, balance, optional note), which are its saved prices with source "Provider valuation". Its value on any date is the latest entry on or before that date plus the money moved in or out since. No price is ever fetched for it, and its value is **Stale** once the latest entry is more than 35 days old (35 days is still Current), shown as "Balance as of DD/MM/YYYY (N days ago)".
 
+Money moves in and out of a Balance holding only as **Deposits** (date, amount, fees) and **Withdrawals** (date, gross amount, IR withheld, and the balance just before it); Buys, Sells, credits and corporate actions are refused, and a Quantity holding refuses Deposits and Withdrawals. A withdrawal realises a gain under **proportional cost**: the cost removed is the money invested before it × amount ÷ balance before, rounded to cents, and the realised gain is the amount minus that cost (net of IR is that minus the IR withheld). Every withdrawal needs a deposit on or before it, a full withdrawal closes the position, and a backdated or edited deposit or withdrawal recalculates every later withdrawal. The withdrawal form pre-fills the balance before from the balance on its date, naming the entry it starts from, and shows the cost removed and the gain before saving.
+
 Note: ISA is a UK tax wrapper (account type), not an asset class. ISA accounts at FreeTrade or Trading 212 hold assets of the classes above.
 
 The solution must be extensible so that new asset classes can be added in the future without significant architectural changes.

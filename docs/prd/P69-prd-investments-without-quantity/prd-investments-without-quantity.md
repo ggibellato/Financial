@@ -451,24 +451,24 @@ graph TD
 - [x] **P69-F01-balance-tracked-holding-option-08** The "Tracked by" group is keyboard operable, has a visible focus indicator and an accessible group name.
 
 ### F02. Deposits and Withdrawals
-- [ ] **P69-F02-deposits-and-withdrawals-01** On a balance-tracked holding, the transaction form offers only Deposit and Withdrawal, with no quantity or unit price field.
-- [ ] **P69-F02-deposits-and-withdrawals-02** The Deposit form shows the helper text explaining that reinvested payouts aren't recorded.
-- [ ] **P69-F02-deposits-and-withdrawals-03** A Deposit of R$1,000 with R$5 fees raises the invested amount by R$1,005.
-- [ ] **P69-F02-deposits-and-withdrawals-04** With invested R$10,000 and balance before R$12,000, a R$3,000 withdrawal records cost removed R$2,500, realised gain R$500 gross, and invested afterwards R$7,500.
-- [ ] **P69-F02-deposits-and-withdrawals-05** The same withdrawal with R$75 IR withheld shows realised gain R$500 gross and R$425 net.
-- [ ] **P69-F02-deposits-and-withdrawals-06** A withdrawal equal to the balance before sets invested to 0 and the position to closed, and a later Deposit reopens it.
-- [ ] **P69-F02-deposits-and-withdrawals-07** Saving a withdrawal writes no balance entry, and the balance shown the day after it equals balance before − amount when no other flow or entry follows.
-- [ ] **P69-F02-deposits-and-withdrawals-08** "Balance before withdrawal" is pre-filled from F03's balance on the date, and the helper text names the date of the entry it starts from.
-- [ ] **P69-F02-deposits-and-withdrawals-09** With no balance entry on or before the date, the field is empty and required.
-- [ ] **P69-F02-deposits-and-withdrawals-10** The live preview shows cost removed, realised gain and net gain before saving.
-- [ ] **P69-F02-deposits-and-withdrawals-11** A backdated withdrawal recalculates the realised gains of all later withdrawals, in date order.
-- [ ] **P69-F02-deposits-and-withdrawals-12** Same-date deposits are applied before same-date withdrawals.
-- [ ] **P69-F02-deposits-and-withdrawals-13** A change that leaves a withdrawal with no deposit on or before its date is rejected with the message naming that withdrawal's date, and nothing is saved.
-- [ ] **P69-F02-deposits-and-withdrawals-14** A Buy, Sell or credit sent to a balance-tracked holding is rejected with "This holding is tracked by balance…", and nothing is saved.
-- [ ] **P69-F02-deposits-and-withdrawals-15** Amount ≤ 0, a future date, IR withheld ≥ amount, and balance before < amount each show their inline message, and focus moves to the first invalid field on submit.
-- [ ] **P69-F02-deposits-and-withdrawals-16** A storage failure keeps the form open with the input intact and leaves the holding unchanged.
-- [ ] **P69-F02-deposits-and-withdrawals-17** Closing a dirty form asks "Discard changes?".
-- [ ] **P69-F02-deposits-and-withdrawals-18** Withdrawals appear in the existing realised-gain views as unclassified.
+- [x] **P69-F02-deposits-and-withdrawals-01** On a balance-tracked holding, the transaction form offers only Deposit and Withdrawal, with no quantity or unit price field.
+- [x] **P69-F02-deposits-and-withdrawals-02** The Deposit form shows the helper text explaining that reinvested payouts aren't recorded.
+- [x] **P69-F02-deposits-and-withdrawals-03** A Deposit of R$1,000 with R$5 fees raises the invested amount by R$1,005.
+- [x] **P69-F02-deposits-and-withdrawals-04** With invested R$10,000 and balance before R$12,000, a R$3,000 withdrawal records cost removed R$2,500, realised gain R$500 gross, and invested afterwards R$7,500.
+- [x] **P69-F02-deposits-and-withdrawals-05** The same withdrawal with R$75 IR withheld shows realised gain R$500 gross and R$425 net.
+- [x] **P69-F02-deposits-and-withdrawals-06** A withdrawal equal to the balance before sets invested to 0 and the position to closed, and a later Deposit reopens it.
+- [x] **P69-F02-deposits-and-withdrawals-07** Saving a withdrawal writes no balance entry, and the balance shown the day after it equals balance before − amount when no other flow or entry follows.
+- [x] **P69-F02-deposits-and-withdrawals-08** "Balance before withdrawal" is pre-filled from F03's balance on the date, and the helper text names the date of the entry it starts from.
+- [x] **P69-F02-deposits-and-withdrawals-09** With no balance entry on or before the date, the field is empty and required.
+- [x] **P69-F02-deposits-and-withdrawals-10** The live preview shows cost removed, realised gain and net gain before saving.
+- [x] **P69-F02-deposits-and-withdrawals-11** A backdated withdrawal recalculates the realised gains of all later withdrawals, in date order.
+- [x] **P69-F02-deposits-and-withdrawals-12** Same-date deposits are applied before same-date withdrawals.
+- [x] **P69-F02-deposits-and-withdrawals-13** A change that leaves a withdrawal with no deposit on or before its date is rejected with the message naming that withdrawal's date, and nothing is saved.
+- [x] **P69-F02-deposits-and-withdrawals-14** A Buy, Sell or credit sent to a balance-tracked holding is rejected with "This holding is tracked by balance…", and nothing is saved.
+- [x] **P69-F02-deposits-and-withdrawals-15** Amount ≤ 0, a future date, IR withheld ≥ amount, and balance before < amount each show their inline message, and focus moves to the first invalid field on submit.
+- [x] **P69-F02-deposits-and-withdrawals-16** A storage failure keeps the form open with the input intact and leaves the holding unchanged.
+- [x] **P69-F02-deposits-and-withdrawals-17** Closing a dirty form asks "Discard changes?".
+- [x] **P69-F02-deposits-and-withdrawals-18** Withdrawals appear in the existing realised-gain views as unclassified.
 
 ### F03. Balance Entries
 - [x] **P69-F03-balance-entries-01** On a balance-tracked holding, the Price history tab is titled "Balance history" and its action is "Add balance".
@@ -551,9 +551,9 @@ graph TD
 - [ ] A Sell, credit or corporate action added after the dialog opened makes Apply fail with the message, and nothing is changed.
 
 ### Cross-Feature Integration
-- [ ] **P69-CF-cross-feature-01** A holding set to "Tracked by: Balance" (F01) accepts Deposits and Withdrawals (F02) and rejects Buys, and a holding set to "Quantity and price" shows the Buy/Sell form.
+- [x] **P69-CF-cross-feature-01** A holding set to "Tracked by: Balance" (F01) accepts Deposits and Withdrawals (F02) and rejects Buys, and a holding set to "Quantity and price" shows the Buy/Sell form.
 - [x] A holding set to Balance (F01) shows the Balance history tab and the 35-day staleness rule (F03).
-- [ ] **P69-CF-cross-feature-03** The withdrawal form's "Balance before withdrawal" (F02) is pre-filled from the balance on its date (F03).
+- [x] **P69-CF-cross-feature-03** The withdrawal form's "Balance before withdrawal" (F02) is pre-filled from the balance on its date (F03).
 - [ ] Deposits, fees, withdrawals, IR withheld, remaining invested and realised gain recorded in F02 appear unchanged on the Summary tab and in the totals (F04).
 - [ ] F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.
 - [ ] A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.

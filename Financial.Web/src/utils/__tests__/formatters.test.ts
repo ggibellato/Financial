@@ -4,6 +4,7 @@ import {
   currentYearMonth,
   deleteFailedMessage,
   formatAmount,
+  formatSignedAmount,
   formatPercentN2,
   formatDateTime,
   formatDayMonthYearUtc,
@@ -60,6 +61,15 @@ describe('formatAmount', () => {
   it('shows the currency when the record has one, and a plain two-decimal number otherwise', () => {
     expect(formatAmount(420.5, 'GBP')).toBe('£420.50')
     expect(formatAmount(420.5, undefined)).toBe('420.50')
+  })
+})
+
+describe('formatSignedAmount', () => {
+  it('marks gains with a plus and leaves zero unsigned, with or without a currency', () => {
+    expect(formatSignedAmount(420.5, 'GBP')).toBe('+£420.50')
+    expect(formatSignedAmount(-420.5, 'GBP')).toBe('-£420.50')
+    expect(formatSignedAmount(0, 'GBP')).toBe('£0.00')
+    expect(formatSignedAmount(420.5, undefined)).toBe('+420.50')
   })
 })
 

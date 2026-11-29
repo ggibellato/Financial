@@ -173,6 +173,12 @@ export function formatAmount(value: number, currency: string | null | undefined)
   return currency ? formatCurrency(value, currency) : formatN2(value)
 }
 
+export function formatSignedAmount(value: number, currency: string | null | undefined): string {
+  return currency
+    ? new Intl.NumberFormat(undefined, { style: 'currency', currency, signDisplay: 'exceptZero' }).format(value)
+    : formatSignedN2(value)
+}
+
 export function toPence(value: number): number {
   return Math.round(value * 100)
 }

@@ -4,7 +4,7 @@ import { isBadRequest, isConflict } from '../api/apiError'
 import type { AssetDetailsDto, RealisedGainDto, TransactionDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { isAssetSelection } from '../utils/assetSelection'
-import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, todayIsoDate, toInputDate } from '../utils/formatters'
+import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
 import {
   BALANCE_TRANSACTION_COPY,
   BALANCE_TRANSACTION_FIELDS,
@@ -12,10 +12,12 @@ import {
   validateBalanceTransaction,
   type BalanceTransactionField,
   type BalanceTransactionType,
+  type WithdrawalPreviewState,
 } from '../utils/balanceTransactions'
 import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { useSelectionGuard } from './useAsyncResource'
 import { useSuccessToast } from './useSuccessToast'
+import { useWithdrawalPreview } from './useWithdrawalPreview'
 
 const EDITABLE_FIELDS = ['formType', ...BALANCE_TRANSACTION_FIELDS] as const
 
@@ -52,6 +54,7 @@ interface State extends BalanceTransactionsData {
   formFees: string
   formWithheld: string
   formBalanceBefore: string
+  isBalanceBeforeTyped: boolean
   openedValues: Pick<State, (typeof EDITABLE_FIELDS)[number]> | null
   touched: readonly BalanceTransactionField[]
   isSaving: boolean
@@ -87,6 +90,7 @@ const BLANK_FORM = {
   formFees: '',
   formWithheld: '',
   formBalanceBefore: '',
+  isBalanceBeforeTyped: false,
   openedValues: null,
   touched: [],
   isSaving: false,
@@ -141,6 +145,7 @@ function reducer(state: State, action: Action): State {
           formFees: moneyText(transaction.fees),
           formWithheld: moneyText(transaction.withheld),
           formBalanceBefore: moneyText(transaction.balanceBefore),
+          isBalanceBeforeTyped: transaction.type === 'Withdrawal',
         }),
       )
     }
@@ -148,8 +153,11 @@ function reducer(state: State, action: Action): State {
       return { ...state, formType: action.payload }
     case 'TOUCH_FIELD':
       return state.touched.includes(action.payload) ? state : { ...state, touched: [...state.touched, action.payload] }
+    case 'SET_FORM_FIELD': {
+      const next = reduceInlineForm(state, action, BLANK_FORM)
+      return action.payload.field === 'formBalanceBefore' ? { ...next, isBalanceBeforeTyped: true } : next
+    }
     case 'CANCEL_FORM':
-    case 'SET_FORM_FIELD':
     case 'SAVE_START':
     case 'SAVE_ERROR':
       return reduceInlineForm(state, action, BLANK_FORM)
@@ -197,6 +205,8 @@ export interface BalanceTransactionsHook {
   formFees: string
   formWithheld: string
   formBalanceBefore: string
+  isBalanceBeforeTyped: boolean
+  preview: WithdrawalPreviewState
   isDirty: boolean
   isSaving: boolean
   saveError: string | null
@@ -234,11 +244,33 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
       .catch((err: unknown) => settle({ type: 'FETCH_ERROR', payload: getErrorMessage(err, BALANCE_TRANSACTION_COPY.loadFallback) }))
   }, [selectedNode, scope, state.retryCount, beginSelection])
 
-  const { formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore } = state
+  const { formType, formDate, formAmount, formFees, formWithheld, isBalanceBeforeTyped } = state
+  const typedBalanceBefore = state.formBalanceBefore
+  const previewRequest = useMemo(() => {
+    if (!state.isFormVisible || formType !== 'Withdrawal' || !formDate || !isAssetSelection(selectedNode)) return null
+    const typedBalance = parseValidatedNumber(typedBalanceBefore)
+    if (isBalanceBeforeTyped && typedBalance === null) return null
+    return {
+      brokerName: selectedNode.brokerName,
+      portfolioName: selectedNode.portfolioName,
+      assetName: selectedNode.assetName,
+      scope,
+      id: state.editingId,
+      date: formDate,
+      amount: parseValidatedNumber(formAmount),
+      withheld: parseValidatedNumber(formWithheld),
+      balanceBefore: isBalanceBeforeTyped ? typedBalance : null,
+    }
+  }, [state.isFormVisible, state.editingId, selectedNode, scope, formType, formDate, formAmount, formWithheld, typedBalanceBefore, isBalanceBeforeTyped])
+  const withdrawalPreview = useWithdrawalPreview(previewRequest)
+  const balanceOnDate = withdrawalPreview.preview?.balanceOnDate
+  const formBalanceBefore = isBalanceBeforeTyped ? typedBalanceBefore : balanceOnDate == null ? '' : String(balanceOnDate)
+
   const errors = useMemo(
     () => validateBalanceTransaction({ formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore }),
     [formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore],
   )
+
   const submitted = Object.keys(state.saveErrorFields).length > 0
   const fieldErrors = useMemo(() => visibleErrors(errors, state.touched, submitted), [errors, state.touched, submitted])
 
@@ -275,7 +307,7 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
       fees: isWithdrawal ? 0 : optionalNumber(state.formFees),
       withheld: isWithdrawal ? optionalNumber(state.formWithheld) : 0,
       amount: Number(state.formAmount),
-      balanceBefore: isWithdrawal ? Number(state.formBalanceBefore) : null,
+      balanceBefore: isWithdrawal ? Number(formBalanceBefore) : null,
     }
     const savedType = state.formType
 
@@ -294,7 +326,7 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
         const message = isBadRequest(err) || isConflict(err) ? err.message : BALANCE_TRANSACTION_COPY.saveFallback
         settle({ type: 'SAVE_ERROR', payload: { message, fields: {} } })
       })
-  }, [selectedNode, scope, state, errors, showSuccess, dispatchForCurrentSelection])
+  }, [selectedNode, scope, state, errors, formBalanceBefore, showSuccess, dispatchForCurrentSelection])
 
   const deleteTransaction = useCallback(
     (id: string) => {
@@ -336,7 +368,9 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
     formAmount: state.formAmount,
     formFees: state.formFees,
     formWithheld: state.formWithheld,
-    formBalanceBefore: state.formBalanceBefore,
+    formBalanceBefore,
+    isBalanceBeforeTyped,
+    preview: withdrawalPreview,
     isDirty: state.isFormVisible && hasChangedFields(state, state.openedValues, EDITABLE_FIELDS),
     isSaving: state.isSaving,
     saveError: state.saveError,
