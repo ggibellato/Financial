@@ -227,6 +227,39 @@ public class InvestmentSerializerAdapterTests
     }
 
     [Fact]
+    public void Serialize_Withdrawal_RoundTripsAmountAndBalanceBefore()
+    {
+        var investments = Investments.Create();
+        var broker = Broker.Create("XPI", "BRL");
+        var asset = TestBalanceFlows.BalanceHolding();
+        asset.AddTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 11, 1), 1000m, fees: 5m));
+        asset.AddTransaction(TestBalanceFlows.Withdrawal(new DateTime(2026, 11, 5), 300m, balanceBefore: 1200m, withheld: 7.5m));
+        broker.AddPortfolio("Previdência").AddAsset(asset);
+        investments.AddActiveBroker(broker);
+
+        var loaded = Serializer.Deserialize(Serializer.Serialize(investments)).ActiveBrokers.Single().Portfolios.Single().Assets.Single();
+
+        loaded.Transactions.Select(t => (t.Type, t.Amount, t.BalanceBefore, t.Fees, t.Withheld)).Should().Equal(
+            (Transaction.TransactionType.Deposit, 1000m, (decimal?)null, 5m, 0m),
+            (Transaction.TransactionType.Withdrawal, 300m, 1200m, 0m, 7.5m));
+    }
+
+    [Fact]
+    public void Deserialize_TransactionWithoutAmount_LoadsNull()
+    {
+        const string json = """
+            { "ActiveBrokers": [ { "Name": "XPI", "Currency": "BRL", "Portfolios": [ { "Name": "Ações", "Assets": [ { "Name": "BCIA11",
+              "Transactions": [ { "Id": "6f1c2a7e-0000-0000-0000-000000000001", "Date": "2026-11-05T00:00:00", "Type": "Buy", "Quantity": 2, "UnitPrice": 10, "Fees": 0, "Withheld": 0 } ] } ] } ] } ] }
+            """;
+
+        var transaction = Serializer.Deserialize(json).ActiveBrokers.Single().Portfolios.Single().Assets.Single().Transactions.Single();
+
+        transaction.Amount.Should().BeNull();
+        transaction.BalanceBefore.Should().BeNull();
+        transaction.NetCash.Should().Be(-20m);
+    }
+
+    [Fact]
     public void Deserialize_AssetWithoutCnpjs_LoadsThemAsNotSet()
     {
         const string json = """

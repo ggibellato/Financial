@@ -1,5 +1,5 @@
+using Financial.Shared.Abstractions.Money;
 using System;
-using Financial.CashFlow.Domain.Rules;
 
 namespace Financial.CashFlow.Domain.ValueObjects;
 

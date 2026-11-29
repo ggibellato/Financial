@@ -57,6 +57,9 @@ public static class RealisedGainRegenerator
         var newOnly = new List<RealisedGain>();
         var preceding = new List<Transaction>();
         var precedingCorporateActions = new List<CorporateAction>();
+        var ledger = asset.Transactions.Any(t => TransactionTypeEffects.For(t.Type).CarriesAmount)
+            ? ProportionalCostCalculator.Replay(asset.Transactions)
+            : null;
 
         foreach (var step in CorporateActionReplay.Merge(asset.Transactions, asset.CorporateActions))
         {
@@ -67,16 +70,13 @@ public static class RealisedGainRegenerator
                     break;
 
                 case TransactionReplayStep(var transaction):
-                    var effect = TransactionTypeEffects.For(transaction.Type);
-                    var realisesGain = effect.Quantity == QuantityEffect.Decrease && effect.Cash != CashEffect.None;
-
-                    if (realisesGain && transaction.Date >= anchor)
+                    if (TransactionTypeEffects.For(transaction.Type).RealisesGain && transaction.Date >= anchor)
                     {
                         var existing = existingByTransactionId.GetValueOrDefault(transaction.Id);
                         var allocation = transaction.Id == seedTransactionId ? seedAllocation : ReconstructAllocation(existing);
 
-                        var newRecord = RealisedGainCalculator.Calculate(
-                            transaction, preceding, method, transaction.Currency.ToString(), createdAt, allocation, precedingCorporateActions);
+                        var newRecord = CalculateRealisedGain(
+                            transaction, ledger, preceding, method, createdAt, allocation, precedingCorporateActions);
 
                         if (existing is not null)
                         {
@@ -113,7 +113,7 @@ public static class RealisedGainRegenerator
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
             if (investments is not null)
             {
-                var newClassification = TaxClassificationCalculator.CalculateForRealisedGain(newRecord, investments, createdAt);
+                var newClassification = plan.Asset.ClassifyRealisedGain(newRecord, investments, createdAt);
                 plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, existing.Id, newClassification.Id);
                 plan.Asset.AppendTaxClassification(newClassification);
             }
@@ -124,12 +124,24 @@ public static class RealisedGainRegenerator
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
             if (investments is not null)
             {
-                plan.Asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(newRecord, investments, createdAt));
+                plan.Asset.AppendTaxClassification(plan.Asset.ClassifyRealisedGain(newRecord, investments, createdAt));
             }
         }
 
         plan.Asset.RefreshRealisedCapitalGain();
     }
+
+    internal static RealisedGain CalculateRealisedGain(
+        Transaction transaction,
+        ProportionalCostLedger? ledger,
+        IEnumerable<Transaction> preceding,
+        CostBasisMethod method,
+        DateTimeOffset createdAt,
+        IReadOnlyList<SpecificLotAllocation>? allocation,
+        IEnumerable<CorporateAction> precedingCorporateActions) =>
+        TransactionTypeEffects.For(transaction.Type).CarriesAmount
+            ? ProportionalCostCalculator.RealisedGainFor(transaction, ledger!.Withdrawals[transaction.Id], createdAt)
+            : RealisedGainCalculator.Calculate(transaction, preceding, method, transaction.Currency.ToString(), createdAt, allocation, precedingCorporateActions);
 
     private static IReadOnlyList<SpecificLotAllocation>? ReconstructAllocation(RealisedGain? record)
     {

@@ -134,4 +134,15 @@ public class TransactionReplayOrderTests
 
         sorted.Should().Equal([noEffect, sell]);
     }
+
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-12")]
+    public void Sort_SameDateWithdrawalEnteredFirst_ComesAfterDeposit()
+    {
+        var date = new DateTime(2026, 11, 5);
+        var withdrawal = TestBalanceFlows.Withdrawal(date, 100m, balanceBefore: 500m);
+        var deposit = TestBalanceFlows.Deposit(date, 500m);
+
+        TransactionReplayOrder.Sort([withdrawal, deposit]).Should().Equal([deposit, withdrawal]);
+    }
 }

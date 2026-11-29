@@ -62,6 +62,25 @@ public class TaxClassificationCalculatorTests
     }
 
     [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-18")]
+    public void CalculateUnclassifiedRealisedGain_IgnoresAMatchingRule()
+    {
+        var record = CreateRealisedGain(date: new DateTime(2026, 6, 1));
+        var investments = Investments.Create();
+        investments.CreateTaxRule(Jurisdiction.BR, EventCategory.CapitalGain, "BR capital gains", "desc", new DateOnly(2026, 1, 1), null);
+
+        var classification = TaxClassificationCalculator.CalculateUnclassifiedRealisedGain(record, TestClock.Default);
+
+        using (new AssertionScope())
+        {
+            classification.EventCategory.Should().Be(EventCategory.CapitalGain);
+            classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
+            classification.TaxRuleId.Should().BeNull();
+            classification.GainLoss.Should().Be(record.GainLoss);
+        }
+    }
+
+    [Fact]
     public void CalculateForRealisedGain_ApplicableRule_IsFinalAndReferencesTheRule()
     {
         var record = CreateRealisedGain(date: new DateTime(2026, 6, 1));

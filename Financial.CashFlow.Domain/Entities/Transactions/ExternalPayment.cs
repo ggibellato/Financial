@@ -1,3 +1,4 @@
+using Financial.Shared.Abstractions.Money;
 using System;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;

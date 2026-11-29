@@ -21,6 +21,7 @@ public class Transactions : ICollection<Transaction>
 
     public decimal Quantity { get; private set; }
     public decimal AveragePrice { get; private set; }
+    public decimal InvestedAmount { get; private set; }
 
     /// <summary>Pure capital gain/loss from closed (sold) quantity. Does NOT include Credits.</summary>
     public decimal RealisedCapitalGain { get; private set; }
@@ -103,6 +104,7 @@ public class Transactions : ICollection<Transaction>
         _items.Clear();
         Quantity = 0;
         AveragePrice = 0;
+        InvestedAmount = 0;
         RealisedCapitalGain = 0;
         _totalSoldQuantity = 0;
         _totalSoldValue = 0;
@@ -134,6 +136,13 @@ public class Transactions : ICollection<Transaction>
     private void Apply(Transaction transaction)
     {
         var effect = TransactionTypeEffects.For(transaction.Type);
+        if (effect.CarriesAmount)
+        {
+            InvestedAmount = effect.Cash == CashEffect.Out
+                ? ProportionalCostCalculator.AfterDeposit(InvestedAmount, transaction)
+                : InvestedAmount - ProportionalCostCalculator.CostOf(InvestedAmount, transaction);
+            return;
+        }
 
         switch (effect.Quantity)
         {

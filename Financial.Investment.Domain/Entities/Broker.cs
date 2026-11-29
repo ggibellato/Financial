@@ -34,8 +34,18 @@ public class Broker
         Currency = currency;
     }
 
+    public const string ProportionalCostNotSelectableMessage = "Proportional cost applies only to holdings tracked by balance.";
+
     // Does not regenerate existing RealisedGains — that is the recalculation policy's job, not this method's.
-    public void SetCostBasisMethod(CostBasisMethod costBasisMethod) => CostBasisMethod = costBasisMethod;
+    public void SetCostBasisMethod(CostBasisMethod costBasisMethod)
+    {
+        if (costBasisMethod == CostBasisMethod.ProportionalCost)
+        {
+            throw new ArgumentException(ProportionalCostNotSelectableMessage, nameof(costBasisMethod));
+        }
+
+        CostBasisMethod = costBasisMethod;
+    }
 
     public Portfolio AddPortfolio(string name)
     {

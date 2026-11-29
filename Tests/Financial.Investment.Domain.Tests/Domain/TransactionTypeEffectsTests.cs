@@ -16,6 +16,8 @@ public class TransactionTypeEffectsTests
     [InlineData(Transaction.TransactionType.TransferOut, QuantityEffect.Decrease, CashEffect.None)]
     [InlineData(Transaction.TransactionType.CapitalCall, QuantityEffect.None, CashEffect.Out)]
     [InlineData(Transaction.TransactionType.ReturnOfCapital, QuantityEffect.None, CashEffect.In)]
+    [InlineData(Transaction.TransactionType.Deposit, QuantityEffect.None, CashEffect.Out)]
+    [InlineData(Transaction.TransactionType.Withdrawal, QuantityEffect.None, CashEffect.In)]
     public void For_DeclaresTheExpectedEffects(Transaction.TransactionType type, QuantityEffect expectedQuantity, CashEffect expectedCash)
     {
         var effect = TransactionTypeEffects.For(type);
@@ -30,5 +32,32 @@ public class TransactionTypeEffectsTests
         var act = () => TransactionTypeEffects.For((Transaction.TransactionType)999);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Theory]
+    [InlineData(Transaction.TransactionType.Deposit, true)]
+    [InlineData(Transaction.TransactionType.Withdrawal, true)]
+    [InlineData(Transaction.TransactionType.Buy, false)]
+    [InlineData(Transaction.TransactionType.CapitalCall, false)]
+    [InlineData(Transaction.TransactionType.ReturnOfCapital, false)]
+    public void CarriesAmount_OnlyDepositAndWithdrawal(Transaction.TransactionType type, bool expected)
+    {
+        TransactionTypeEffects.For(type).CarriesAmount.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(Transaction.TransactionType.Sell, true, true)]
+    [InlineData(Transaction.TransactionType.Redemption, true, true)]
+    [InlineData(Transaction.TransactionType.Withdrawal, true, true)]
+    [InlineData(Transaction.TransactionType.TransferOut, false, true)]
+    [InlineData(Transaction.TransactionType.Deposit, false, false)]
+    [InlineData(Transaction.TransactionType.ReturnOfCapital, false, false)]
+    [InlineData(Transaction.TransactionType.Buy, false, false)]
+    public void RealisesGainAndReducesPosition_PerType(Transaction.TransactionType type, bool realisesGain, bool reducesPosition)
+    {
+        var effect = TransactionTypeEffects.For(type);
+
+        effect.RealisesGain.Should().Be(realisesGain);
+        effect.ReducesPosition.Should().Be(reducesPosition);
     }
 }

@@ -16,6 +16,10 @@ public static class TaxClassificationCalculator
             record.Id, jurisdiction, record.TaxYear, record.Proceeds, record.CostBasis, record.GainLoss, status, rule?.Id, createdAt);
     }
 
+    public static TaxClassification CalculateUnclassifiedRealisedGain(RealisedGain record, DateTimeOffset createdAt) =>
+        TaxClassification.CreateForRealisedGain(
+            record.Id, ForCurrency(record.Currency), record.TaxYear, record.Proceeds, record.CostBasis, record.GainLoss, CalculationStatus.Incomplete, null, createdAt);
+
     public static TaxClassification CalculateForCredit(Credit credit, Investments investments, DateTimeOffset createdAt)
     {
         var jurisdiction = ForCurrency(credit.Currency);
