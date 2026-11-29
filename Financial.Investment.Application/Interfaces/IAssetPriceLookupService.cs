@@ -13,4 +13,6 @@ public interface IAssetPriceLookupService
     /// instead of throwing. Rethrows the original exception when no such entry exists.
     /// </summary>
     Task<AssetPriceDTO> GetCurrentPriceAsync(AssetPriceRequestDTO request);
+
+    AssetPriceOnDateDTO GetPriceOnDate(string brokerName, string portfolioName, string assetName, DateOnly date);
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Domain.Entities;
@@ -77,6 +78,40 @@ public sealed class AssetPricesController : ApiControllerBase
         });
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Returns a holding's price on a date from a source that publishes dated prices (the CVM daily
+    /// quota): the value on the date, or the nearest earlier one within five calendar days. Nothing
+    /// is recorded. When no value is available, <c>issue</c> says why and the response is still 200.
+    /// </summary>
+    /// <param name="brokerName">The holding's broker. Required.</param>
+    /// <param name="portfolioName">The holding's portfolio. Required.</param>
+    /// <param name="assetName">The holding's name. Required.</param>
+    /// <param name="date">The date wanted, as yyyy-MM-dd; not after today. Required.</param>
+    /// <returns>200 OK with the price or the issue; 400 Bad Request if a name is blank, or the date is
+    /// missing, not yyyy-MM-dd or in the future; 404 Not Found if the holding doesn't exist;
+    /// 422 Unprocessable Entity if no dated price source covers the holding.</returns>
+    [HttpGet("on-date")]
+    [ProducesResponseType(typeof(AssetPriceOnDateDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public ActionResult<AssetPriceOnDateDTO> GetPriceOnDate(
+        [FromQuery] string? brokerName,
+        [FromQuery] string? portfolioName,
+        [FromQuery] string? assetName,
+        [FromQuery] string? date)
+    {
+        if (string.IsNullOrWhiteSpace(brokerName)
+            || string.IsNullOrWhiteSpace(portfolioName)
+            || string.IsNullOrWhiteSpace(assetName)
+            || !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+        {
+            return BadRequest();
+        }
+
+        return Ok(_priceLookupService.GetPriceOnDate(brokerName.Trim(), portfolioName.Trim(), assetName.Trim(), parsedDate));
     }
 
     /// <summary>Records a manual price for an asset on a given date, replacing any existing entry for that date.</summary>

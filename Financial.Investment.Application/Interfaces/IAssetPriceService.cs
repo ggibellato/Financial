@@ -5,4 +5,6 @@ namespace Financial.Investment.Application.Interfaces;
 public interface IAssetPriceService
 {
     AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request);
+
+    AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date);
 }

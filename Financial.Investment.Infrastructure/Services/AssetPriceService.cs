@@ -53,4 +53,14 @@ public sealed class AssetPriceService : IAssetPriceService
             MarketStatus = MarketStatus.Current
         };
     }
+
+    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var fetcher = _fetchers.OfType<IHistoricalAssetPriceFetcher>().FirstOrDefault(f => f.Supports(request))
+            ?? throw new UnsupportedAssetClassException("No price source provides a price on a date for this holding.");
+
+        return fetcher.GetPriceOnDate(request, date);
+    }
 }

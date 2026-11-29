@@ -517,21 +517,21 @@ graph TD
 - [x] **P69-F06-brazilian-cnpj-identifiers-08** Both fields are in the asset admin DTOs and the OpenAPI snapshot, and the generated web types are regenerated.
 
 ### F07. CVM Daily Quota Price Source
-- [ ] **P69-F07-cvm-daily-quota-price-source-01** A BR Fund holding with a CNPJ, tracked by quantity, is priced from the CVM daily report's latest quota value on or before the valuation date.
-- [ ] **P69-F07-cvm-daily-quota-price-source-02** The saved snapshot has source "CVM", the competence date as its date, and the source reference with the masked CNPJ and competence date.
-- [ ] **P69-F07-cvm-daily-quota-price-source-03** In the first business days of a month, when the current month's file has no row for the CNPJ, the previous month's latest value is used.
-- [ ] **P69-F07-cvm-daily-quota-price-source-04** The quota on a date returns the exact competence date's value, or the nearest earlier one within 5 calendar days, and otherwise "not available".
-- [ ] **P69-F07-cvm-daily-quota-price-source-05** A date before January 2021 returns "not available".
-- [ ] **P69-F07-cvm-daily-quota-price-source-06** A masked `CNPJ_FUNDO_CLASSE` in the CSV matches the 14-digit CNPJ stored on the asset.
-- [ ] **P69-F07-cvm-daily-quota-price-source-07** A CNPJ with several subclasses uses the row with an empty subclass, and otherwise returns "not available" with "Fund has subclasses".
-- [ ] **P69-F07-cvm-daily-quota-price-source-08** A cached month file is reused across restarts and revalidated with `If-Modified-Since` only after 12 hours, and concurrent requests for the same month trigger one download.
-- [ ] **P69-F07-cvm-daily-quota-price-source-09** A manual price for today takes priority, and no CVM fetch is made.
-- [ ] **P69-F07-cvm-daily-quota-price-source-10** A timeout or non-success response falls back to the last saved price, shows the "Couldn't fetch the CVM quota value" status, and that month file is retried no sooner than 15 minutes later.
-- [ ] **P69-F07-cvm-daily-quota-price-source-11** An unrecognised CSV layout saves no snapshot and logs "CVM daily report format not recognised."
-- [ ] **P69-F07-cvm-daily-quota-price-source-12** A CNPJ absent from the last two monthly files shows the "CVM has no quota value for CNPJ…" status.
-- [ ] **P69-F07-cvm-daily-quota-price-source-13** Holdings without a CNPJ, or tracked by Balance, never call CVM.
-- [ ] **P69-F07-cvm-daily-quota-price-source-14** A parsing test pins the CSV separator, encoding and column names against a sample taken from a real CVM file.
-- [ ] **P69-F07-cvm-daily-quota-price-source-15** The CVM client sits in `Integrations/WebPageParser` behind a first-party interface, is selected through `IAssetPriceFetcher.Supports`, and the architecture tests pass.
+- [x] **P69-F07-cvm-daily-quota-price-source-01** A BR Fund holding with a CNPJ, tracked by quantity, is priced from the CVM daily report's latest quota value on or before the valuation date.
+- [x] **P69-F07-cvm-daily-quota-price-source-02** The saved snapshot has source "CVM", the competence date as its date, and the source reference with the masked CNPJ and competence date.
+- [x] **P69-F07-cvm-daily-quota-price-source-03** In the first business days of a month, when the current month's file has no row for the CNPJ, the previous month's latest value is used.
+- [x] **P69-F07-cvm-daily-quota-price-source-04** The quota on a date returns the exact competence date's value, or the nearest earlier one within 5 calendar days, and otherwise "not available".
+- [x] **P69-F07-cvm-daily-quota-price-source-05** A date before January 2021 returns "not available".
+- [x] **P69-F07-cvm-daily-quota-price-source-06** A masked `CNPJ_FUNDO_CLASSE` in the CSV matches the 14-digit CNPJ stored on the asset.
+- [x] **P69-F07-cvm-daily-quota-price-source-07** A CNPJ with several subclasses uses the row with an empty subclass, and otherwise returns "not available" with "Fund has subclasses".
+- [x] **P69-F07-cvm-daily-quota-price-source-08** A cached month file is reused across restarts and revalidated with `If-Modified-Since` only after 12 hours, and concurrent requests for the same month trigger one download.
+- [x] **P69-F07-cvm-daily-quota-price-source-09** A manual price for today takes priority, and no CVM fetch is made.
+- [x] **P69-F07-cvm-daily-quota-price-source-10** A timeout or non-success response falls back to the last saved price, shows the "Couldn't fetch the CVM quota value" status, and that month file is retried no sooner than 15 minutes later.
+- [x] **P69-F07-cvm-daily-quota-price-source-11** An unrecognised CSV layout saves no snapshot and logs "CVM daily report format not recognised."
+- [x] **P69-F07-cvm-daily-quota-price-source-12** A CNPJ absent from the last two monthly files shows the "CVM has no quota value for CNPJ…" status.
+- [x] **P69-F07-cvm-daily-quota-price-source-13** Holdings without a CNPJ, or tracked by Balance, never call CVM.
+- [x] **P69-F07-cvm-daily-quota-price-source-14** A parsing test pins the CSV separator, encoding and column names against a sample taken from a real CVM file.
+- [x] **P69-F07-cvm-daily-quota-price-source-15** The CVM client sits in `Integrations/WebPageParser` behind a first-party interface, is selected through `IAssetPriceFetcher.Supports`, and the architecture tests pass.
 
 ### F08. Fund Purchases by Amount
 - [ ] On a holding with a CNPJ, the Buy form defaults to "Enter by: Amount"; on other holdings the Buy form is unchanged.
@@ -558,6 +558,6 @@ graph TD
 - [ ] F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.
 - [ ] A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.
 - [ ] Holdings converted by the F05 tool show their deposits as F02 Deposits and their converted values as F03 balance entries after the app restarts, and are tracked by Balance (F01).
-- [ ] **P69-CF-cross-feature-08** A CNPJ saved on a fund (F06) is used by the CVM source (F07) to price it, and clearing it stops CVM pricing.
+- [x] **P69-CF-cross-feature-08** A CNPJ saved on a fund (F06) is used by the CVM source (F07) to price it, and clearing it stops CVM pricing.
 - [ ] The CNPJ (F06) and the quota value on a date (F07) drive the derived quantity of a Buy by amount (F08).
 - [ ] After Guepardo's purchases are recalculated (F08) with quota values from F07, its current value equals the total quotas × the latest CVM quota value.

@@ -191,6 +191,56 @@ public class AssetPriceServiceTests
         }
     }
 
+    [Fact]
+    public void GetPriceOnDate_SkipsFetchersWithoutDatedPrices_AndReturnsTheHistoricalAnswer()
+    {
+        var standard = new StubFetcher(_ => true, new AssetValueSnapshot("FUND", "Standard", 1m, TestClock.Default));
+        var historical = new HistoricalStubFetcher();
+        var service = new AssetPriceService([standard, historical]);
+        var request = new AssetPriceRequestDTO { Exchange = "", Ticker = "FUND", CvmFundCnpj = "11222333000181" };
+
+        var result = service.GetPriceOnDate(request, new DateOnly(2026, 11, 20));
+
+        using (new AssertionScope())
+        {
+            result.Price.Should().Be(3.5m);
+            historical.RequestedDates.Should().Equal(new DateOnly(2026, 11, 20));
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_NoHistoricalFetcherSupportsTheRequest_ThrowsUnsupported()
+    {
+        var service = new AssetPriceService([new StubFetcher(_ => true, new AssetValueSnapshot("FUND", "Standard", 1m, TestClock.Default)), new HistoricalStubFetcher()]);
+
+        Action act = () => service.GetPriceOnDate(new AssetPriceRequestDTO { Exchange = "", Ticker = "FUND" }, new DateOnly(2026, 11, 20));
+
+        act.Should().Throw<UnsupportedAssetClassException>().WithMessage("No price source provides a price on a date for this holding.");
+    }
+
+    [Fact]
+    public void GetPriceOnDate_NoFetcherSupportsTheRequest_ThrowsUnsupported()
+    {
+        Action act = () => _serviceWithoutFetchers.GetPriceOnDate(new AssetPriceRequestDTO { Exchange = "", Ticker = "FUND" }, new DateOnly(2026, 11, 20));
+
+        act.Should().Throw<UnsupportedAssetClassException>();
+    }
+
+    private sealed class HistoricalStubFetcher : IHistoricalAssetPriceFetcher
+    {
+        public List<DateOnly> RequestedDates { get; } = [];
+
+        public bool Supports(AssetPriceRequestDTO request) => request.CvmFundCnpj is not null;
+
+        public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request) => throw new NotSupportedException();
+
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+        {
+            RequestedDates.Add(date);
+            return new AssetPriceOnDateDTO { Date = date, Price = 3.5m };
+        }
+    }
+
     private sealed class StubFetcher : IAssetPriceFetcher
     {
         private readonly Func<AssetPriceRequestDTO, bool> _supports;

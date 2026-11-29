@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Financial.Investment.Infrastructure.Services;
 
-public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
+public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
 {
     private const string Operation = "ReadCvmMonthFile";
 
@@ -34,14 +34,16 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
 
     public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request)
     {
-        var cnpj = request.CvmFundCnpj ?? throw new ArgumentException("The request has no CVM fund CNPJ.", nameof(request));
+        var cnpj = CnpjOf(request);
         var today = _timeProvider.GetLocalToday();
 
-        var current = LatestInMonth(today, cnpj, today);
+        Func<CvmMonthQuotes, CvmQuoteResult> latest = quotes => CvmDailyReport.LatestOnOrBefore(quotes, today);
+
+        var current = AnswerIn(MonthFile(today), cnpj, latest);
         var quote = current.Result?.Quote;
         if (quote is null)
         {
-            var previous = LatestInMonth(today.AddMonths(-1), cnpj, today);
+            var previous = AnswerIn(MonthFile(today.AddMonths(-1)), cnpj, latest);
             quote = previous.Result?.Quote ?? throw NoQuote(current, previous);
         }
 
@@ -55,17 +57,56 @@ public sealed class CvmQuotaPriceFetcher : IAssetPriceFetcher
             string.Create(CultureInfo.InvariantCulture, $"CNPJ {CnpjRules.Format(cnpj)} · competence {quote.CompetenceDate:dd/MM/yyyy}"));
     }
 
-    private MonthAnswer LatestInMonth(DateOnly month, string cnpj, DateOnly today)
+    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+    {
+        var cnpj = CnpjOf(request);
+        if (date < CvmDailyReport.FirstAvailableMonth)
+        {
+            return NoPriceOn(PriceLookupIssue.BeforeAvailableHistory);
+        }
+
+        var windowStart = date.AddDays(-CvmDailyReport.MaxLookbackDays);
+        DateOnly[] months = windowStart.Month != date.Month && windowStart >= CvmDailyReport.FirstAvailableMonth
+            ? [date, windowStart]
+            : [date];
+        var hasSubclassRows = false;
+        foreach (var month in months)
+        {
+            var answer = AnswerIn(MonthFile(month), cnpj, quotes => CvmDailyReport.OnOrNearestBefore(quotes, date));
+            if (answer.Failure is not null)
+            {
+                return NoPriceOn(PriceLookupIssue.SourceUnreachable);
+            }
+
+            if (answer.Result?.Quote is { } quote)
+            {
+                return new AssetPriceOnDateDTO { Date = quote.CompetenceDate, Price = quote.QuotaValue };
+            }
+
+            hasSubclassRows |= answer.HasOnlySubclasses;
+        }
+
+        return NoPriceOn(hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : PriceLookupIssue.NotFound);
+    }
+
+    private static string CnpjOf(AssetPriceRequestDTO request) =>
+        request.CvmFundCnpj ?? throw new ArgumentException("The request has no CVM fund CNPJ.", nameof(request));
+
+    private static AssetPriceOnDateDTO NoPriceOn(PriceLookupIssue issue) => new() { Issue = issue };
+
+    private Task<CvmMonthFile> MonthFile(DateOnly month) => _store.GetAsync(month.Year, month.Month);
+
+    private MonthAnswer AnswerIn(Task<CvmMonthFile> pendingFile, string cnpj, Func<CvmMonthQuotes, CvmQuoteResult> select)
     {
         try
         {
-            var file = _store.GetAsync(month.Year, month.Month).GetAwaiter().GetResult();
+            var file = pendingFile.GetAwaiter().GetResult();
             if (!file.IsPublished)
             {
                 return new MonthAnswer(new CvmQuoteResult(CvmQuoteOutcome.NotFound), null);
             }
 
-            return new MonthAnswer(CvmDailyReport.LatestOnOrBefore(QuotesIn(file, cnpj), today), null);
+            return new MonthAnswer(select(QuotesIn(file, cnpj)), null);
         }
         catch (CvmReportException ex)
         {

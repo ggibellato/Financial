@@ -6169,6 +6169,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prices/on-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns a holding's price on a date from a source that publishes dated prices (the CVM daily
+         *     quota): the value on the date, or the nearest earlier one within five calendar days. Nothing
+         *     is recorded. When no value is available, `issue` says why and the response is still 200.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The holding's broker. Required. */
+                    brokerName?: string;
+                    /** @description The holding's portfolio. Required. */
+                    portfolioName?: string;
+                    /** @description The holding's name. Required. */
+                    assetName?: string;
+                    /** @description The date wanted, as yyyy-MM-dd; not after today. Required. */
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetPriceOnDateDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reporting-currency": {
         parameters: {
             query?: never;
@@ -7988,6 +8064,13 @@ export interface components {
             sourceReference?: null | string;
             ticker: string;
         };
+        AssetPriceOnDateDTO: {
+            /** Format: date */
+            date: null | string;
+            issue: null | components["schemas"]["PriceLookupIssue"];
+            /** Format: double */
+            price: null | number;
+        };
         AssetPriceSnapshotDTO: {
             currency: string;
             /** Format: date */
@@ -9292,7 +9375,7 @@ export interface components {
             pots: components["schemas"]["PotUpdateDTO"][];
         };
         /** @enum {unknown} */
-        PriceLookupIssue: "SourceUnreachable" | "NotFound" | "FundHasSubclasses" | "NotSaved" | null;
+        PriceLookupIssue: "SourceUnreachable" | "NotFound" | "FundHasSubclasses" | "NotSaved" | "BeforeAvailableHistory" | null;
         /** @enum {unknown} */
         PriceSource: "Unknown" | "Manual" | "ProviderValuation" | "Google" | "Yahoo" | "StatusInvest" | "DicionarioDoInvestidor" | "Redentia" | "TesouroTransparente" | "Cvm";
         ProblemDetails: {
