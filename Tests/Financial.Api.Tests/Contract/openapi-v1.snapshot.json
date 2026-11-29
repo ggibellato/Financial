@@ -8237,6 +8237,103 @@
           "name"
         ],
         "type": "object"
+      },
+      "WithdrawalPreviewDTO": {
+        "properties": {
+          "balanceEntryDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "balanceOnDate": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "costRemoved": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "realisedGain": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "realisedGainNet": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WithdrawalPreviewRequestDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "assetName": {
+            "type": "string"
+          },
+          "balanceBefore": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "date": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withheld": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName"
+        ],
+        "type": "object"
       }
     }
   },
@@ -17525,6 +17622,86 @@
           }
         },
         "summary": "Lists every transaction type\u0027s declared quantity/cash effect, so a client can decide\n            which fields a given type needs without duplicating the rule itself.",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/transactions/withdrawal-preview": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WithdrawalPreviewRequestDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WithdrawalPreviewRequestDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WithdrawalPreviewRequestDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalPreviewDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:\n            the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed\n            and the realised gain gross and net of IR withheld.",
         "tags": [
           "Transactions"
         ]

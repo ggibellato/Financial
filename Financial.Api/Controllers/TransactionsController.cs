@@ -108,6 +108,26 @@ public sealed class TransactionsController : ApiControllerBase
         return Ok(result);
     }
 
+    /// <summary>Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:
+    /// the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed
+    /// and the realised gain gross and net of IR withheld.</summary>
+    /// <param name="request">The holding, the withdrawal being edited if any, and the current form values.</param>
+    /// <returns>200 OK with the preview, 400 Bad Request if the holding is missing or unknown, or 409 Conflict if the
+    /// holding is tracked by quantity.</returns>
+    [HttpPost("withdrawal-preview")]
+    [ProducesResponseType(typeof(WithdrawalPreviewDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public ActionResult<WithdrawalPreviewDTO> PreviewWithdrawal([FromBody] WithdrawalPreviewRequestDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        return OkOrBadRequest(_transactionQueryService.PreviewWithdrawal(request));
+    }
+
     /// <summary>Lists every transaction type's declared quantity/cash effect, so a client can decide
     /// which fields a given type needs without duplicating the rule itself.</summary>
     /// <returns>200 OK with the type-effect table.</returns>

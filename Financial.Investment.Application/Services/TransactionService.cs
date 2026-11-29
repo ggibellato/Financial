@@ -4,6 +4,7 @@ using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Application.Validation;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
+using Financial.Investment.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Time;
@@ -216,6 +217,38 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             throw;
         }
     }
+
+    public WithdrawalPreviewDTO? PreviewWithdrawal(WithdrawalPreviewRequestDTO request)
+    {
+        using var span = StartSpan("PreviewWithdrawal");
+        try
+        {
+            var scope = InvestmentScopeParser.ParseOptional(request.Scope);
+            var asset = AssetContextValidator.IsInvalid(request.BrokerName, request.PortfolioName, request.AssetName)
+                ? null
+                : _repository.GetAsset(request.BrokerName, request.PortfolioName, request.AssetName, scope);
+            var result = asset is null ? null : MapPreview(asset.PreviewWithdrawal(
+                request.Date, request.Id, request.Amount, request.Withheld, request.BalanceBefore, _timeProvider.GetLocalToday()));
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "PreviewWithdrawal");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    private static WithdrawalPreviewDTO MapPreview(WithdrawalPreview preview) => new()
+    {
+        BalanceOnDate = preview.BalanceOnDate,
+        BalanceEntryDate = preview.BalanceEntryDate,
+        CostRemoved = preview.CostRemoved,
+        RealisedGain = preview.RealisedGain,
+        RealisedGainNet = preview.RealisedGainNet
+    };
 
     private Transaction BuildTransaction(
         Guid id, DateTime date, Transaction.TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld,
