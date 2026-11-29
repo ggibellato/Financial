@@ -2076,6 +2076,35 @@
         ],
         "type": "object"
       },
+      "AssetPriceOnDateDTO": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceLookupIssue"
+              }
+            ]
+          },
+          "price": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "AssetPriceSnapshotDTO": {
         "properties": {
           "currency": {
@@ -6493,6 +6522,7 @@
           "NotFound",
           "FundHasSubclasses",
           "NotSaved",
+          "BeforeAvailableHistory",
           null
         ]
       },
@@ -15923,6 +15953,90 @@
           }
         },
         "summary": "Returns the current market price for an asset. When \u0060portfolioName\u0060 and\n\u0060assetName\u0060 are both supplied, a successful fetch is recorded into the\nasset\u0027s Price History as an automatic entry, and a failed fetch falls back to today\u0027s\nPrice History entry (manual or automatic) instead of failing.",
+        "tags": [
+          "AssetPrices"
+        ]
+      }
+    },
+    "/prices/on-date": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The holding\u0027s broker. Required.",
+            "in": "query",
+            "name": "brokerName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The holding\u0027s portfolio. Required.",
+            "in": "query",
+            "name": "portfolioName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The holding\u0027s name. Required.",
+            "in": "query",
+            "name": "assetName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The date wanted, as yyyy-MM-dd; not after today. Required.",
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetPriceOnDateDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Returns a holding\u0027s price on a date from a source that publishes dated prices (the CVM daily\nquota): the value on the date, or the nearest earlier one within five calendar days. Nothing\nis recorded. When no value is available, \u0060issue\u0060 says why and the response is still 200.",
         "tags": [
           "AssetPrices"
         ]

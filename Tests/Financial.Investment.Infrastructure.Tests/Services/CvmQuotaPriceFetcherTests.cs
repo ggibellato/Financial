@@ -163,6 +163,100 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
         entry.Message.Should().Be("ReadCvmMonthFile could not read inf_diario_fi_202611.zip: CVM daily report format not recognised.");
     }
 
+    [Fact]
+    public void GetPriceOnDate_BeforeJanuary2021_IsBeforeAvailableHistoryWithoutARequest()
+    {
+        var price = _sut.GetPriceOnDate(Request(), new DateOnly(2020, 12, 31));
+
+        using (new AssertionScope())
+        {
+            price.Issue.Should().Be(PriceLookupIssue.BeforeAvailableHistory);
+            price.Price.Should().BeNull();
+            _cvm.Requests.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_WindowCrossesAMonth_ReadsBothMonths()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-26", "9")));
+        _cvm.Serve(October, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-10-30", "1.2")));
+
+        var price = _sut.GetPriceOnDate(Request(), new DateOnly(2026, 11, 2));
+
+        using (new AssertionScope())
+        {
+            price.Date.Should().Be(new DateOnly(2026, 10, 30));
+            price.Price.Should().Be(1.2m);
+            price.Issue.Should().BeNull();
+            _cvm.Requests.Should().Equal(November, October);
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_WindowInsideTheMonth_ReadsOnlyThatMonth()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-20", "1.5")));
+
+        var price = _sut.GetPriceOnDate(Request(), new DateOnly(2026, 11, 22));
+
+        using (new AssertionScope())
+        {
+            price.Date.Should().Be(new DateOnly(2026, 11, 20));
+            _cvm.Requests.Should().Equal(November);
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_JanuaryTwentyTwentyOne_NeverReadsTheYearBefore()
+    {
+        _cvm.Serve("inf_diario_fi_202101.zip", CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2021-01-04", "1.1")));
+
+        var price = _sut.GetPriceOnDate(Request(), new DateOnly(2021, 1, 3));
+
+        using (new AssertionScope())
+        {
+            price.Issue.Should().Be(PriceLookupIssue.NotFound);
+            _cvm.Requests.Should().Equal("inf_diario_fi_202101.zip");
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_OnlySubclassRowsInTheWindow_IsFundHasSubclasses()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-20", "5", subclass: "ABC")));
+
+        _sut.GetPriceOnDate(Request(), new DateOnly(2026, 11, 20)).Issue.Should().Be(PriceLookupIssue.FundHasSubclasses);
+    }
+
+    [Fact]
+    public void GetPriceOnDate_PreviousMonthUnreachableAndNeeded_IsSourceUnreachable()
+    {
+        var november = CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-26", "9"));
+        var sut = CreateSut(OctoberDown(november));
+
+        sut.GetPriceOnDate(Request(), new DateOnly(2026, 11, 2)).Issue.Should().Be(PriceLookupIssue.SourceUnreachable);
+    }
+
+    [Fact]
+    public void GetPriceOnDate_DatesMonthHasTheQuote_NeverReadsThePreviousMonth()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-02", "1.4")));
+
+        var price = _sut.GetPriceOnDate(Request(), new DateOnly(2026, 11, 2));
+
+        using (new AssertionScope())
+        {
+            price.Price.Should().Be(1.4m);
+            _cvm.Requests.Should().Equal(November);
+        }
+    }
+
+    private static FakeHttpMessageHandler OctoberDown(byte[] november) =>
+        new(request => request.RequestUri!.Segments[^1] == October
+            ? throw new HttpRequestException("down")
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(november) });
+
     private static PriceSourceUnavailableException ShouldBeUnavailable(Func<object> act, PriceLookupIssue issue)
     {
         var thrown = act.Should().Throw<PriceSourceUnavailableException>().Which;

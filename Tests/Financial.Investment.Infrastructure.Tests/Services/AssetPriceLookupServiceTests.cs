@@ -781,6 +781,69 @@ public class AssetPriceLookupServiceTests
         }
     }
 
+    [Fact]
+    public void GetPriceOnDate_KnownHolding_AsksForTheDateWithTheHoldingsOwnDetails()
+    {
+        AssetPriceRequestDTO? asked = null;
+        var date = TestClock.Today.AddDays(-2);
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.OnDate((request, requested) =>
+        {
+            asked = request;
+            return new AssetPriceOnDateDTO { Date = requested, Price = 1.5m };
+        }));
+        try
+        {
+            var result = service.GetPriceOnDate(BrokerName, PortfolioName, AssetName, date);
+
+            using var _ = new AssertionScope();
+            result.Price.Should().Be(1.5m);
+            result.Date.Should().Be(date);
+            asked!.Ticker.Should().Be(AssetName);
+            asked.AssetName.Should().Be(AssetName);
+            tracer.ShouldHaveSucceededSpan("Investment.AssetPriceLookupService.GetPriceOnDate");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_FutureDate_Throws()
+    {
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.NotUsed());
+        try
+        {
+            var act = () => service.GetPriceOnDate(BrokerName, PortfolioName, AssetName, TestClock.Today.AddDays(1));
+
+            using var _ = new AssertionScope();
+            act.Should().Throw<ArgumentException>().WithMessage("Date can't be in the future.*");
+            tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceLookupService.GetPriceOnDate");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void GetPriceOnDate_UnknownAsset_Throws()
+    {
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.NotUsed());
+        try
+        {
+            var act = () => service.GetPriceOnDate(BrokerName, PortfolioName, "NOSUCHASSET", TestClock.Today);
+
+            using var _ = new AssertionScope();
+            act.Should().Throw<KeyNotFoundException>();
+            tracer.ShouldHaveFailedSpan<KeyNotFoundException>("Investment.AssetPriceLookupService.GetPriceOnDate");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     private static Asset? ReloadAssetFromDisk(string tempFile)
     {
         var storage = new LocalJsonStorage(tempFile);
@@ -849,6 +912,7 @@ public class AssetPriceLookupServiceTests
     private sealed class StubAssetPriceService : IAssetPriceService
     {
         private readonly Func<AssetPriceRequestDTO, AssetPriceDTO> _handler;
+        private Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> _onDate = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
 
         private StubAssetPriceService(Func<AssetPriceRequestDTO, AssetPriceDTO> handler)
         {
@@ -885,10 +949,15 @@ public class AssetPriceLookupServiceTests
                 MarketStatus = MarketStatus.Current
             });
 
+        public static StubAssetPriceService OnDate(Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> onDate) =>
+            new(_ => throw new NotImplementedException("Not expected to be called in this test.")) { _onDate = onDate };
+
         public static StubAssetPriceService NotUsed() =>
             new(_ => throw new NotImplementedException("Not expected to be called in this test."));
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request) => _handler(request);
+
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => _onDate(request, date);
     }
 
     private sealed class CapturingAssetPriceService : IAssetPriceService
@@ -901,6 +970,8 @@ public class AssetPriceLookupServiceTests
         }
 
         public AssetPriceRequestDTO? LastRequest { get; private set; }
+
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request)
         {

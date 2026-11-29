@@ -55,6 +55,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     }
 
     [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-08")]
     public async Task GetAsync_NewStoreInstance_ReusesTheCachedFile()
     {
         await CreateStore().GetAsync(2026, 11);
@@ -67,6 +68,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     }
 
     [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-08")]
     public async Task GetAsync_CachedOlderThanRevalidateAfter_ReturnsTheCachedFileAndSendsIfModifiedSince()
     {
         var lastWrite = Cache("old", age: RevalidateAfter);
@@ -112,6 +114,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     }
 
     [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-08")]
     public async Task GetAsync_ConcurrentCallsForOneMonth_DownloadOnce()
     {
         var answer = new TaskCompletionSource<HttpResponseMessage>();

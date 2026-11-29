@@ -32,6 +32,7 @@ public sealed class CvmDailyReportTests : IDisposable
     }
 
     [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-14")]
     public void ParseQuotes_RecentSample_PinsSeparatorEncodingAndColumns()
     {
         var quotes = ReadSample("inf_diario_fi_recent_sample.csv", SampleFund);
@@ -63,6 +64,7 @@ public sealed class CvmDailyReportTests : IDisposable
     }
 
     [Fact]
+    [Trait("AC", "P69-F07-cvm-daily-quota-price-source-06")]
     public void ParseQuotes_MaskedIdentifier_MatchesTheFourteenDigits()
     {
         var quotes = Read(CvmDailyReportZip.Build(

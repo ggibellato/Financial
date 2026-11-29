@@ -100,11 +100,41 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
         }
     }
 
-    private AssetPriceDTO CompleteSuccessfully(ITelemetrySpan span, AssetPriceDTO price)
+    public AssetPriceOnDateDTO GetPriceOnDate(string brokerName, string portfolioName, string assetName, DateOnly date)
+    {
+        using var span = StartSpan("GetPriceOnDate");
+        try
+        {
+            if (date > _timeProvider.GetLocalToday())
+            {
+                throw new ArgumentException("Date can't be in the future.", nameof(date));
+            }
+
+            var asset = _repository.GetAsset(brokerName, portfolioName, assetName)
+                ?? throw new KeyNotFoundException("Asset not found.");
+            var request = DescribeWith(asset, new AssetPriceRequestDTO
+            {
+                Exchange = asset.Exchange,
+                Ticker = asset.Ticker,
+                BrokerName = brokerName,
+                PortfolioName = portfolioName,
+                AssetName = assetName
+            });
+
+            return CompleteSuccessfully(span, _assetPriceService.GetPriceOnDate(request, date), "GetPriceOnDate");
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    private T CompleteSuccessfully<T>(ITelemetrySpan span, T result, string operation = "GetCurrentPrice")
     {
         span.MarkSuccess();
-        _logger.LogInformation("{Operation} completed", "GetCurrentPrice");
-        return price;
+        _logger.LogInformation("{Operation} completed", operation);
+        return result;
     }
 
     /// <summary>

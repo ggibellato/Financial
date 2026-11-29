@@ -5,5 +5,6 @@ public enum PriceLookupIssue
     SourceUnreachable,
     NotFound,
     FundHasSubclasses,
-    NotSaved
+    NotSaved,
+    BeforeAvailableHistory
 }

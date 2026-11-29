@@ -366,6 +366,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class UnsupportedClassAssetPriceServiceStub : IAssetPriceService
     {
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request) =>
             throw new UnsupportedAssetClassException($"No price source supports the asset class '{request.AssetClass}'.");
     }
@@ -378,6 +380,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
     private sealed class AssetPriceServiceStub : IAssetPriceService
     {
         public AssetPriceRequestDTO? LastRequest { get; private set; }
+
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request)
         {
@@ -395,6 +399,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class FailingAssetPriceServiceStub : IAssetPriceService
     {
+        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request) =>
             throw new ArgumentException("Simulated fetch failure.", nameof(request));
     }
