@@ -1,3 +1,4 @@
+using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Application.Services;
@@ -5,6 +6,7 @@ using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Financial.Investment.Domain.Entities;
+using Financial.Investment.Domain.Exceptions;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -194,6 +196,62 @@ public class TransactionServiceQueryTests
         buy.QuantityEffect.Should().Be("Increase");
         buy.CashEffect.Should().Be("Out");
     }
+
+    [Fact]
+    public void PreviewWithdrawal_BalanceHolding_MapsThePreviewAndSucceedsTheSpan()
+    {
+        var asset = TestBalanceFlows.BalanceHolding();
+        asset.RecordTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 9, 1), 10000m));
+        asset.SetPrice(new DateOnly(2026, 9, 15), 12000m, PriceSource.ProviderValuation, "BRL", null, TestClock.Default, TestClock.Today);
+        _repository.Asset = asset;
+
+        var result = CreateService().PreviewWithdrawal(PreviewRequest("XPI"));
+
+        result.Should().BeEquivalentTo(new WithdrawalPreviewDTO
+        {
+            BalanceOnDate = 12000m,
+            BalanceEntryDate = new DateOnly(2026, 9, 15),
+            CostRemoved = 2500m,
+            RealisedGain = 500m,
+            RealisedGainNet = 425m
+        });
+        _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.PreviewWithdrawal");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("XPI")]
+    public void PreviewWithdrawal_MissingContextOrUnknownHolding_ReturnsNull(string brokerName)
+    {
+        _repository.Asset = null;
+
+        var result = CreateService().PreviewWithdrawal(PreviewRequest(brokerName));
+
+        result.Should().BeNull();
+        _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.PreviewWithdrawal");
+    }
+
+    [Fact]
+    public void PreviewWithdrawal_QuantityHolding_FailsTheSpanAndRethrows()
+    {
+        _repository.Asset = MakeAsset("AAAA");
+
+        Action act = () => CreateService().PreviewWithdrawal(PreviewRequest("XPI"));
+
+        act.Should().Throw<InvestmentRuleViolationException>();
+        _tracer.ShouldHaveFailedSpan<InvestmentRuleViolationException>("Investment.TransactionService.PreviewWithdrawal");
+    }
+
+    private static WithdrawalPreviewRequestDTO PreviewRequest(string brokerName) => new()
+    {
+        BrokerName = brokerName,
+        PortfolioName = "Default",
+        AssetName = "Grão ARCA",
+        Date = new DateTime(2026, 9, 20),
+        Amount = 3000m,
+        Withheld = 75m,
+        BalanceBefore = 12000m
+    };
 
     private TransactionService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), _exchangeRateProvider, _reportingCurrencyProvider, TestClock.At(), _tracer, NullLogger<TransactionService>.Instance);
 

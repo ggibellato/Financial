@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Investment.Domain.Rules;
+using Financial.Investment.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 
 namespace Financial.Investment.Domain.Entities;
@@ -30,9 +31,11 @@ public class Asset
 
     public ValuationRules ValuationRules => ValuationRules.For(ValuationMethod);
 
-    public IEnumerable<DatedBalanceFlow> BalanceFlows =>
+    public IEnumerable<DatedBalanceFlow> BalanceFlows => BalanceFlowsExcept(null);
+
+    public IEnumerable<DatedBalanceFlow> BalanceFlowsExcept(Guid? transactionId) =>
         Transactions
-            .Where(transaction => transaction.BalanceFlow != 0m)
+            .Where(transaction => transaction.BalanceFlow != 0m && transaction.Id != transactionId)
             .Select(transaction => new DatedBalanceFlow(DateOnly.FromDateTime(transaction.Date), transaction.BalanceFlow));
 
     public bool IsTrackedByBalance => ValuationRules.ForBalanceHoldings;
@@ -415,6 +418,54 @@ public class Asset
         }
 
         return true;
+    }
+
+    public WithdrawalPreview PreviewWithdrawal(DateTime date, Guid? withdrawalId, decimal? amount, decimal? withheld, decimal? balanceBefore, DateOnly today)
+    {
+        if (!IsTrackedByBalance)
+        {
+            throw new InvestmentRuleViolationException(TrackedByQuantityMessage);
+        }
+
+        var day = DateOnly.FromDateTime(date);
+        var entry = GetPriceAsOf(day);
+        decimal? balanceOnDate = entry is null ? null : ValuationRules.ValueOn(this, entry, day, withdrawalId);
+        var preview = new WithdrawalPreview(balanceOnDate, entry?.Date, null, null, null);
+        if (PreviewCandidate(date, withdrawalId, amount, withheld, balanceBefore ?? balanceOnDate, today) is not { } candidate)
+        {
+            return preview;
+        }
+
+        var transactions = Transactions.Any(t => t.Id == candidate.Id)
+            ? Transactions.Select(t => t.Id == candidate.Id ? candidate : t).ToList()
+            : [.. Transactions, candidate];
+        var ledger = ProportionalCostCalculator.Replay(transactions);
+        if (ledger.FirstWithdrawalWithoutDeposit is not null)
+        {
+            return preview;
+        }
+
+        var cost = ledger.Withdrawals[candidate.Id].CostRemoved;
+        return preview with { CostRemoved = cost, RealisedGain = candidate.Amount!.Value - cost, RealisedGainNet = candidate.NetCash - cost };
+    }
+
+    private static Transaction? PreviewCandidate(DateTime date, Guid? withdrawalId, decimal? amount, decimal? withheld, decimal? balanceBefore, DateOnly today)
+    {
+        if (amount is null || balanceBefore is null || withheld < 0m)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Transaction.CreateBalanceFlow(
+                withdrawalId ?? Guid.NewGuid(), date, Transaction.TransactionType.Withdrawal, amount.Value, 0m, withheld ?? 0m,
+                balanceBefore, default, null, today);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private void EnsureAccepts(Transaction transaction)

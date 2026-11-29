@@ -307,6 +307,99 @@ public class DepositsAndWithdrawalsAcceptanceTests : ApiEndpointTests
         holdings!.Groups.SelectMany(g => g.Holdings).Should().Contain(h => h.Asset.AssetName == HoldingName);
     }
 
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-08")]
+    [Trait("AC", "P69-CF-cross-feature-03")]
+    public async Task Preview_PrefillsTheBalanceOnTheDate_AndNamesTheEntryDate()
+    {
+        await CreateHoldingAsync(HoldingName, ValuationMethod.ProviderValue);
+        await AddAsync("Deposit", new DateTime(2026, 10, 1), 10000m);
+        await SaveBalanceAsync(new DateOnly(2026, 11, 1), 12000m);
+        await AddAsync("Deposit", November3, 1000m);
+
+        var preview = await PreviewAsync(November5, amount: null, balanceBefore: null);
+
+        using (new AssertionScope())
+        {
+            preview.BalanceOnDate.Should().Be(13000m);
+            preview.BalanceEntryDate.Should().Be(new DateOnly(2026, 11, 1));
+            preview.CostRemoved.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-09")]
+    public async Task Preview_NoEntryBeforeTheDate_ReturnsNoBalance()
+    {
+        await CreateHoldingAsync(HoldingName, ValuationMethod.ProviderValue);
+        await AddAsync("Deposit", November1, 10000m);
+        await SaveBalanceAsync(new DateOnly(2026, 11, 8), 12000m);
+
+        var preview = await PreviewAsync(November5, amount: 3000m, balanceBefore: null);
+
+        using (new AssertionScope())
+        {
+            preview.BalanceOnDate.Should().BeNull();
+            preview.BalanceEntryDate.Should().BeNull();
+            preview.RealisedGain.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-10")]
+    public async Task Preview_ReturnsCostRemovedAndGrossAndNetGain_AndSavesNothing()
+    {
+        await CreateHoldingAsync(HoldingName, ValuationMethod.ProviderValue);
+        await AddAsync("Deposit", November1, 10000m);
+
+        var preview = await PreviewAsync(November5, amount: 3000m, balanceBefore: 12000m, withheld: 75m);
+
+        using (new AssertionScope())
+        {
+            preview.CostRemoved.Should().Be(2500m);
+            preview.RealisedGain.Should().Be(500m);
+            preview.RealisedGainNet.Should().Be(425m);
+            (await GetDetailsAsync(HoldingName)).Transactions.Should().ContainSingle();
+        }
+    }
+
+    [Fact]
+    public async Task Preview_QuantityHolding_Returns409()
+    {
+        await CreateHoldingAsync(QuantityHoldingName, ValuationMethod.MarketPrice);
+
+        var response = await PostPreviewAsync(QuantityHoldingName, November5, 3000m, 12000m);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Preview_UnknownHolding_Returns400()
+    {
+        var response = await PostPreviewAsync("NOPE69", November5, 3000m, 12000m);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private async Task<WithdrawalPreviewDTO> PreviewAsync(DateTime date, decimal? amount, decimal? balanceBefore, decimal? withheld = null)
+    {
+        var response = await PostPreviewAsync(HoldingName, date, amount, balanceBefore, withheld);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<WithdrawalPreviewDTO>())!;
+    }
+
+    private Task<HttpResponseMessage> PostPreviewAsync(string assetName, DateTime date, decimal? amount, decimal? balanceBefore, decimal? withheld = null) =>
+        Client.PostAsJsonAsync($"{TransactionsRoute}/withdrawal-preview", new WithdrawalPreviewRequestDTO
+        {
+            BrokerName = Broker,
+            PortfolioName = Portfolio,
+            AssetName = assetName,
+            Date = date,
+            Amount = amount,
+            Withheld = withheld,
+            BalanceBefore = balanceBefore
+        });
+
     private static TransactionDTO WithdrawalOf(AssetDetailsDTO details) =>
         details.Transactions.Single(t => t.Type == nameof(Transaction.TransactionType.Withdrawal));
 

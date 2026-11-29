@@ -7465,6 +7465,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/withdrawal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:
+         *                 the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed
+         *                 and the realised gain gross and net of IR withheld.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["WithdrawalPreviewRequestDTO"];
+                    "application/json": null | components["schemas"]["WithdrawalPreviewRequestDTO"];
+                    "text/json": null | components["schemas"]["WithdrawalPreviewRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WithdrawalPreviewDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/upcoming-income": {
         parameters: {
             query?: never;
@@ -9888,6 +9952,34 @@ export interface components {
         WatchlistItemDTO: {
             group: string;
             name: string;
+        };
+        WithdrawalPreviewDTO: {
+            /** Format: date */
+            balanceEntryDate: null | string;
+            /** Format: double */
+            balanceOnDate: null | number;
+            /** Format: double */
+            costRemoved: null | number;
+            /** Format: double */
+            realisedGain: null | number;
+            /** Format: double */
+            realisedGainNet: null | number;
+        };
+        WithdrawalPreviewRequestDTO: {
+            /** Format: double */
+            amount?: null | number;
+            assetName: string;
+            /** Format: double */
+            balanceBefore?: null | number;
+            brokerName: string;
+            /** Format: date-time */
+            date?: string;
+            /** Format: uuid */
+            id?: null | string;
+            portfolioName: string;
+            scope?: null | string;
+            /** Format: double */
+            withheld?: null | number;
         };
     };
     responses: never;

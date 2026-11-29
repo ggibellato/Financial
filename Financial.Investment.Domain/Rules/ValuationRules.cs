@@ -25,7 +25,7 @@ public abstract class ValuationRules
 
     public abstract PriceSource ManualEntrySource { get; }
 
-    public abstract decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date);
+    public abstract decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date, Guid? excludingTransactionId = null);
 
     public abstract decimal ValueNow(Asset asset, AssetPriceSnapshot price);
 
@@ -47,7 +47,7 @@ public abstract class ValuationRules
 
         public override PriceSource ManualEntrySource => PriceSource.Manual;
 
-        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date) =>
+        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date, Guid? excludingTransactionId = null) =>
             QuantityInPriceBasis(asset, date, price.Date) * price.Price;
 
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) => asset.Quantity * price.Price;
@@ -79,8 +79,8 @@ public abstract class ValuationRules
 
         public override PriceSource ManualEntrySource => PriceSource.ProviderValuation;
 
-        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date) =>
-            price.Price + BalanceFlowCalculator.NetBetween(asset.BalanceFlows, price.Date, date);
+        public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date, Guid? excludingTransactionId = null) =>
+            price.Price + BalanceFlowCalculator.NetBetween(asset.BalanceFlowsExcept(excludingTransactionId), price.Date, date);
 
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) =>
             ValueOn(asset, price, DateOnly.MaxValue);
