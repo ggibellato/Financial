@@ -121,6 +121,22 @@ public class NavigationServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(GlobalAssetClass.Fund, true)]
+    [InlineData(GlobalAssetClass.Equity, false)]
+    public void GetAssetDetails_BrazilianHoldingWithCnpj_SaysWhetherItIsPricedFromCvm(GlobalAssetClass assetClass, bool expected)
+    {
+        var broker = Broker.Create("Broker", "BRL");
+        var asset = Asset.Create("GUEPARDO", "", "", "GUEPARDO", CountryCode.BR, "", assetClass);
+        asset.SetCnpj("11222333000181");
+        broker.AddPortfolio("Portfolio").AddAsset(asset);
+        _repository.Broker = broker;
+
+        var result = CreateService().GetAssetDetails("Broker", "Portfolio", "GUEPARDO")!;
+
+        result.IsPricedFromCvm.Should().Be(expected);
+    }
+
     [Fact]
     public void GetAssetDetails_QuantityHolding_HasNoBalanceFigures()
     {

@@ -347,6 +347,18 @@ describe('financialApiClient', () => {
     expect(init?.method).toBeUndefined()
   })
 
+  it('asks for the quota on a date with the holding and the date encoded in the query', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ date: '2026-11-25', price: 2.5, issue: null }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    const result = await client.getPriceOnDate('XPI', 'Fundos BR', 'Guepardo & Co', '2026-11-26')
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/prices/on-date?brokerName=XPI&portfolioName=Fundos%20BR&assetName=Guepardo%20%26%20Co&date=2026-11-26`)
+    expect(init?.method).toBeUndefined()
+    expect(result).toEqual({ date: '2026-11-25', price: 2.5, issue: null })
+  })
+
   it('calls current price endpoint with assetClass and name for bond', async () => {
     const responseBody = {
       exchange: '',

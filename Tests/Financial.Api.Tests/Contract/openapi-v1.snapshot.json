@@ -1823,6 +1823,9 @@
           "incomePolicy": {
             "$ref": "#/components/schemas/IncomePolicy"
           },
+          "isPricedFromCvm": {
+            "type": "boolean"
+          },
           "isTrackedByBalance": {
             "type": "boolean"
           },

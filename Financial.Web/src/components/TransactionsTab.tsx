@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, Field, Input, Select, Table, TableBody, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
+import { Button, Field, Input, Radio, RadioGroup, Select, Table, TableBody, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
 import { AddRegular } from '@fluentui/react-icons'
 import EmptyState from './EmptyState'
 import type { TransactionDto } from '../api/types'
@@ -30,7 +30,7 @@ import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/use
 import { useFieldError } from '../hooks/useFieldError'
 import { useOpenLots } from '../hooks/useOpenLots'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
-import type { ChartDisplayMode, TransactionFormField, TransactionMonthBucket } from '../hooks/useTransactions'
+import type { ChartDisplayMode, EntryMode, TransactionFormField, TransactionMonthBucket } from '../hooks/useTransactions'
 import { useTransactions } from '../hooks/useTransactions'
 import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
 import type { PeriodFilterOption } from '../utils/periodFilter'
@@ -40,6 +40,7 @@ import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import RowActionsCell from './grid/RowActionsCell'
 import { rowDeleteState, type RowDeleteState } from './grid/rowDeleteState'
 import { generalErrorOf } from '../utils/fieldErrors'
+import { quotaDateError, quotaLine, type QuotaLookup } from '../utils/fundQuotas'
 import './TransactionsTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
 import ChartValueLabel from './ChartValueLabel'
@@ -66,6 +67,52 @@ const TRANSACTION_TYPE_OPTIONS = [
   { value: 'CapitalCall', label: 'Capital call' },
   { value: 'ReturnOfCapital', label: 'Return of capital' },
 ]
+
+const ENTRY_MODE_OPTIONS: { value: EntryMode; label: string }[] = [
+  { value: 'Amount', label: 'Amount' },
+  { value: 'QuantityAndPrice', label: 'Quantity and price' },
+]
+
+function isEntryMode(value: string): value is EntryMode {
+  return ENTRY_MODE_OPTIONS.some((option) => option.value === value)
+}
+
+interface QuotaLineProps {
+  lookup: QuotaLookup
+  quotas: number | null
+  quotaDate: string
+  currency: string | null | undefined
+  cnpj: string | null | undefined
+}
+
+function QuotaStatusLine({ lookup, quotas, quotaDate, currency, cnpj }: QuotaLineProps) {
+  const styles = useFormPanelStyles()
+  const line = quotaLine(lookup, quotas, quotaDate, currency, cnpj)
+  return (
+    <div className={styles.actions}>
+      <Text role="status" aria-live="polite">
+        {line.kind === 'text' && line.text}
+        {line.kind === 'found' && (
+          <>
+            Quota value <strong>{line.quotaValue}</strong> on <strong>{line.date}</strong> (CVM)
+            {line.quotas === null ? (
+              '. Enter an amount to see the quotas.'
+            ) : (
+              <>
+                {' '}→ <strong>{line.quotas}</strong> quotas
+              </>
+            )}
+          </>
+        )}
+      </Text>
+      {lookup.status === 'error' && (
+        <Button appearance="primary" onClick={lookup.retry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  )
+}
 
 const SORT_ACCESSORS: Record<string, SortAccessor<TransactionDto>> = {
   date: (t) => new Date(t.date),
@@ -149,6 +196,15 @@ interface InlineFormProps {
   typeEffectsError: string | null
   onRetryTypeEffects: () => void
   requiresLotAllocation: boolean
+  isEntryByAmountOffered: boolean
+  entryMode: EntryMode
+  formAmount: string
+  formQuotaDate: string
+  quotaLookup: QuotaLookup
+  amountQuotas: number | null
+  currency: string | null | undefined
+  cnpj: string | null | undefined
+  onEntryModeChange: (mode: EntryMode) => void
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<TransactionFormField, string>>
@@ -172,6 +228,15 @@ function InlineForm({
   typeEffectsError,
   onRetryTypeEffects,
   requiresLotAllocation,
+  isEntryByAmountOffered,
+  entryMode,
+  formAmount,
+  formQuotaDate,
+  quotaLookup,
+  amountQuotas,
+  currency,
+  cnpj,
+  onEntryModeChange,
   isSaving,
   saveError,
   saveErrorFields,
@@ -191,6 +256,8 @@ function InlineForm({
   const allocationSatisfied =
     !requiresLotAllocation ||
     (isAllocationExact(allocatedTotal, saleQuantity) && !hasOverAllocatedLot(openLots, formLotAllocations))
+  const isAmountMode = isEntryByAmountOffered && entryMode === 'Amount'
+  const quotaDateMessage = fieldError('formQuotaDate') ?? (formQuotaDate ? quotaDateError(formQuotaDate) : undefined)
 
   if (typeEffectsError) {
     return (
@@ -234,7 +301,54 @@ function InlineForm({
           </Select>
         </Field>
 
-        {formTypeHasQuantityEffect && (
+        {isEntryByAmountOffered && (
+          <Field label="Enter by">
+            <RadioGroup
+              layout="horizontal"
+              className={styles.radioRow}
+              value={entryMode}
+              onChange={(_event, data) => {
+                if (isEntryMode(data.value)) onEntryModeChange(data.value)
+              }}
+            >
+              {ENTRY_MODE_OPTIONS.map((option) => (
+                <Radio key={option.value} value={option.value} label={option.label} />
+              ))}
+            </RadioGroup>
+          </Field>
+        )}
+
+        {isAmountMode && (
+          <>
+            <Field
+              label={currency ? `Amount (${currency})` : 'Amount'}
+              required
+              hint="The total paid, including fees."
+              validationState={fieldError('formAmount') ? 'error' : 'none'}
+              validationMessage={fieldError('formAmount')}
+            >
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formAmount}
+                onChange={(e) => onFieldChange('formAmount', e.target.value)}
+              />
+            </Field>
+
+            <Field
+              label="Quota date"
+              required
+              hint="The fund's conversion date (data de cotização). It can be a few business days after the order date."
+              validationState={quotaDateMessage ? 'error' : 'none'}
+              validationMessage={quotaDateMessage}
+            >
+              <Input type="date" value={formQuotaDate} onChange={(e) => onFieldChange('formQuotaDate', e.target.value)} />
+            </Field>
+          </>
+        )}
+
+        {formTypeHasQuantityEffect && !isAmountMode && (
           <>
             <Field
               label="Quantity"
@@ -244,7 +358,7 @@ function InlineForm({
             >
               <Input
                 type="number"
-                step="0.0001"
+                step="any"
                 min="0"
                 value={formQuantity}
                 onChange={(e) => onFieldChange('formQuantity', e.target.value)}
@@ -259,7 +373,7 @@ function InlineForm({
             >
               <Input
                 type="number"
-                step="0.0001"
+                step="any"
                 min="0"
                 value={formUnitPrice}
                 onChange={(e) => onFieldChange('formUnitPrice', e.target.value)}
@@ -268,7 +382,11 @@ function InlineForm({
           </>
         )}
 
-        <Field label="Fees">
+        <Field
+          label="Fees"
+          validationState={fieldError('formFees') ? 'error' : 'none'}
+          validationMessage={fieldError('formFees')}
+        >
           <Input
             type="number"
             step="0.0001"
@@ -278,16 +396,22 @@ function InlineForm({
           />
         </Field>
 
-        <Field label="Withheld">
-          <Input
-            type="number"
-            step="0.0001"
-            min="0"
-            value={formWithheld}
-            onChange={(e) => onFieldChange('formWithheld', e.target.value)}
-          />
-        </Field>
+        {!isAmountMode && (
+          <Field label="Withheld">
+            <Input
+              type="number"
+              step="0.0001"
+              min="0"
+              value={formWithheld}
+              onChange={(e) => onFieldChange('formWithheld', e.target.value)}
+            />
+          </Field>
+        )}
       </div>
+
+      {isAmountMode && (
+        <QuotaStatusLine lookup={quotaLookup} quotas={amountQuotas} quotaDate={formQuotaDate} currency={currency} cnpj={cnpj} />
+      )}
 
       {requiresLotAllocation && (
         <LotAllocationPicker
@@ -303,7 +427,11 @@ function InlineForm({
       )}
 
       <div className={styles.actions}>
-        <Button appearance="primary" disabled={isSaving || !typeEffectsLoaded || !allocationSatisfied} onClick={onSave}>
+        <Button
+          appearance="primary"
+          disabled={isSaving || !typeEffectsLoaded || !allocationSatisfied || (isAmountMode && quotaLookup.status !== 'found')}
+          onClick={onSave}
+        >
           {isSaving ? SAVING_LABEL : editingId ? 'Save' : 'Add transaction'}
         </Button>
         <Button appearance="secondary" onClick={onCancel}>
@@ -396,6 +524,7 @@ function TransactionsChart({
 
 export default function TransactionsTab() {
   const {
+    asset,
     isLoading,
     error,
     retry,
@@ -419,6 +548,13 @@ export default function TransactionsTab() {
     typeEffectsError,
     retryTypeEffects,
     requiresLotAllocation,
+    isEntryByAmountOffered,
+    entryMode,
+    formAmount,
+    formQuotaDate,
+    quotaLookup,
+    amountQuotas,
+    setEntryMode,
     isSaving,
     saveError,
     saveErrorFields,
@@ -495,6 +631,15 @@ export default function TransactionsTab() {
           typeEffectsError={typeEffectsError}
           onRetryTypeEffects={retryTypeEffects}
           requiresLotAllocation={requiresLotAllocation}
+          isEntryByAmountOffered={isEntryByAmountOffered}
+          entryMode={entryMode}
+          formAmount={formAmount}
+          formQuotaDate={formQuotaDate}
+          quotaLookup={quotaLookup}
+          amountQuotas={amountQuotas}
+          currency={asset?.currency}
+          cnpj={asset?.cnpj}
+          onEntryModeChange={setEntryMode}
           isSaving={isSaving}
           saveError={saveError}
           saveErrorFields={saveErrorFields}

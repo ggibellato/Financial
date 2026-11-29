@@ -51,6 +51,7 @@ const {
   addTransactionMock,
   updateTransactionMock,
   deleteTransactionMock,
+  getPriceOnDateMock,
 } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
   getTransactionsByBrokerMock: vi.fn<FinancialApiClient['getTransactionsByBroker']>(),
@@ -60,6 +61,7 @@ const {
   addTransactionMock: vi.fn<FinancialApiClient['addTransaction']>(),
   updateTransactionMock: vi.fn<FinancialApiClient['updateTransaction']>(),
   deleteTransactionMock: vi.fn<FinancialApiClient['deleteTransaction']>(),
+  getPriceOnDateMock: vi.fn<FinancialApiClient['getPriceOnDate']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
@@ -72,6 +74,7 @@ vi.mock('../../api/financialApiClient', () => ({
     addTransaction: addTransactionMock,
     updateTransaction: updateTransactionMock,
     deleteTransaction: deleteTransactionMock,
+    getPriceOnDate: getPriceOnDateMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -173,6 +176,7 @@ function assetWith(
     class: 'Equity',
     valuationMethod: 'Unspecified',
     isTrackedByBalance: false,
+    isPricedFromCvm: false,
     incomePolicy: 'Unknown',
     quantity: 100,
     averagePrice: 20,
@@ -939,5 +943,147 @@ describe('TransactionsTab', () => {
     await renderAssetTab([{ ...TRANSACTION_BUY, currency: 'GBP', fxRateSnapshot: null }])
 
     expect(screen.queryByRole('button', { name: 'FX conversion details' })).not.toBeInTheDocument()
+  })
+})
+
+describe('TransactionsTab buy by amount', () => {
+  const FOUND_QUOTE = { date: '2024-05-31', price: 2.5, issue: null }
+
+  beforeEach(() => {
+    pinDate('2024-06-01T12:00:00+01:00')
+    sessionStorage.clear()
+    getTransactionTypeEffectsMock.mockReset().mockResolvedValue(TYPE_EFFECTS)
+    getPriceOnDateMock.mockReset().mockResolvedValue(FOUND_QUOTE)
+    addTransactionMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  function cvmFund(): AssetDetailsDto {
+    return { ...assetWith([TRANSACTION_BUY]), class: 'Fund', cnpj: '11222333000181', isPricedFromCvm: true }
+  }
+
+  async function openBuyOnCvmFund() {
+    getAssetDetailsMock.mockReset().mockResolvedValue(cvmFund())
+    renderWithSelectedNode(<TransactionsTab />, ASSET_NODE)
+    await screen.findByRole('button', { name: 'New transaction' })
+    await openNewForm()
+  }
+
+  const amountInput = () => screen.getByRole('spinbutton', { name: /^Amount/ })
+  const feesInput = () => screen.getByRole('spinbutton', { name: /^Fees/ })
+  const quotaLine = () => screen.getByRole('status')
+
+  it('[AC P69-F08-fund-purchases-by-amount-01] defaults a new Buy to Enter by: Amount on a CVM-priced fund', async () => {
+    await openBuyOnCvmFund()
+
+    expect(screen.getByRole('radio', { name: 'Amount' })).toBeChecked()
+    expect(amountInput()).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Quota date/)).toHaveValue('2024-06-01')
+    expect(screen.queryByRole('spinbutton', { name: /^Quantity/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: /^Withheld/ })).not.toBeInTheDocument()
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-01] keeps the Buy form unchanged on a holding not priced from CVM', async () => {
+    await renderAssetTab()
+    await openNewForm()
+
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: /^Quantity/ })).toBeInTheDocument()
+    expect(getPriceOnDateMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-02] [AC P69-CF-cross-feature-09] saves an amount as an ordinary Buy of quotas from the quota on the quota date', async () => {
+    addTransactionMock.mockResolvedValue(cvmFund())
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.50 on 31/05/2024 (CVM) → 400.00000000 quotas'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    await waitFor(() =>
+      expect(addTransactionMock).toHaveBeenCalledWith(
+        expect.objectContaining({ date: '2024-06-01', type: 'Buy', quantity: 400, unitPrice: 2.5, fees: 0, withheld: 0 }),
+      ),
+    )
+    expect(getPriceOnDateMock).toHaveBeenCalledWith('XPI', 'Acoes', 'KLBN4', '2024-06-01')
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-03] deducts fees before dividing', async () => {
+    addTransactionMock.mockResolvedValue(cvmFund())
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.change(feesInput(), { target: { value: '10' } })
+    await waitFor(() => expect(quotaLine()).toHaveTextContent('→ 396.00000000 quotas'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    await waitFor(() => expect(addTransactionMock).toHaveBeenCalledWith(expect.objectContaining({ quantity: 396, fees: 10 })))
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-04] shows and updates the quota line, looking up again only when the quota date changes', async () => {
+    await openBuyOnCvmFund()
+    expect(await screen.findByText(/Enter an amount to see the quotas/)).toBeInTheDocument()
+
+    fireEvent.change(amountInput(), { target: { value: '500' } })
+    expect(quotaLine()).toHaveTextContent('→ 200.00000000 quotas')
+    fireEvent.change(feesInput(), { target: { value: '5' } })
+    expect(quotaLine()).toHaveTextContent('→ 198.00000000 quotas')
+    expect(getPriceOnDateMock).toHaveBeenCalledTimes(1)
+
+    getPriceOnDateMock.mockResolvedValue({ date: '2024-05-28', price: 2, issue: null })
+    fireEvent.change(screen.getByLabelText(/^Quota date/), { target: { value: '2024-05-28' } })
+
+    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.00 on 28/05/2024 (CVM) → 247.50000000 quotas'))
+    expect(getPriceOnDateMock).toHaveBeenCalledTimes(2)
+    expect(within(quotaLine()).getByText('247.50000000').tagName).toBe('STRONG')
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-05] disables Save when CVM has no quota for the date', async () => {
+    getPriceOnDateMock.mockResolvedValue({ date: null, price: null, issue: 'NotFound' })
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+
+    expect(await screen.findByText('CVM has no quota value for 01/06/2024. Pick another quota date or enter quantity and price.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeDisabled()
+  })
+
+  it('[AC P69-F08-fund-purchases-by-amount-06] lets quantity and price override the derived figures', async () => {
+    addTransactionMock.mockResolvedValue(cvmFund())
+    await openBuyOnCvmFund()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    await waitFor(() => expect(quotaLine()).toHaveTextContent('→ 400.00000000 quotas'))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Quantity and price' }))
+
+    expect(screen.getByRole('spinbutton', { name: /^Quantity/ })).toHaveValue(400)
+    expect(screen.getByRole('spinbutton', { name: /^Unit price/ })).toHaveValue(2.5)
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Quantity/ }), { target: { value: '401' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    await waitFor(() => expect(addTransactionMock).toHaveBeenCalledWith(expect.objectContaining({ quantity: 401, unitPrice: 2.5 })))
+  })
+
+  it('shows the lookup failure with a Try again button that looks up again', async () => {
+    getPriceOnDateMock.mockRejectedValueOnce(new Error('Network down'))
+    await openBuyOnCvmFund()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(quotaLine()).toHaveTextContent('Quota value R$2.50 on 31/05/2024 (CVM)'))
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('shows the future quota date message as soon as it is entered and looks nothing up', async () => {
+    await openBuyOnCvmFund()
+    await waitFor(() => expect(getPriceOnDateMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByLabelText(/^Quota date/), { target: { value: '2024-06-02' } })
+
+    expect(screen.getByText('Quota date must not be in the future.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeDisabled()
   })
 })

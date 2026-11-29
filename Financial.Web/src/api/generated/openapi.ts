@@ -8053,6 +8053,7 @@ export interface components {
             currency?: string;
             exchange?: string;
             incomePolicy?: components["schemas"]["IncomePolicy"];
+            isPricedFromCvm?: boolean;
             isTrackedByBalance?: boolean;
             isin?: string;
             localTypeCode?: string;
