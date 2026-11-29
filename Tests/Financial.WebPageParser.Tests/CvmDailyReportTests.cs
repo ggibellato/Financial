@@ -132,6 +132,7 @@ public sealed class CvmDailyReportTests : IDisposable
         { "two csv entries", CvmDailyReportZip.BuildEntries(("a.csv", Encoding.Latin1.GetBytes(CvmDailyReportZip.Header)), ("b.csv", Encoding.Latin1.GetBytes(CvmDailyReportZip.Header))) },
         { "no csv entry", CvmDailyReportZip.BuildEntries(("readme.txt", Encoding.Latin1.GetBytes("x"))) },
         { "empty csv", CvmDailyReportZip.BuildEntries(("inf_diario_fi.csv", [])) },
+        { "not a zip", Encoding.Latin1.GetBytes("<html>Service unavailable</html>") },
     };
 
     [Theory]

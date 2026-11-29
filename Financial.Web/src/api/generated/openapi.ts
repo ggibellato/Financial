@@ -9290,7 +9290,7 @@ export interface components {
             pots: components["schemas"]["PotUpdateDTO"][];
         };
         /** @enum {unknown} */
-        PriceSource: "Unknown" | "Manual" | "ProviderValuation" | "Google" | "Yahoo" | "StatusInvest" | "DicionarioDoInvestidor" | "Redentia" | "TesouroTransparente";
+        PriceSource: "Unknown" | "Manual" | "ProviderValuation" | "Google" | "Yahoo" | "StatusInvest" | "DicionarioDoInvestidor" | "Redentia" | "TesouroTransparente" | "Cvm";
         ProblemDetails: {
             detail: null | string;
             instance: null | string;

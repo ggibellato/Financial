@@ -75,6 +75,7 @@ const SOURCE_LABELS: Record<AssetPriceSnapshotDto['source'], string> = {
   DicionarioDoInvestidor: 'Dicionario do Investidor',
   Redentia: 'Redentia',
   TesouroTransparente: 'Tesouro Transparente',
+  Cvm: 'CVM',
 }
 
 function sortAccessors(changes: Map<string, BalanceChange>): Record<string, SortAccessor<AssetPriceSnapshotDto>> {

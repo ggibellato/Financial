@@ -232,6 +232,17 @@ describe('PriceHistoryTab', () => {
     expect(sourceCell).toHaveClass('price-history-tab__source--automatic')
   })
 
+  it('labels a CVM price CVM and shows its reference on hover', async () => {
+    const cvmEntry: AssetPriceSnapshotDto = {
+      ...AUTOMATIC_ENTRY,
+      source: 'Cvm',
+      sourceReference: 'CNPJ 11.222.333/0001-81 · competence 26/11/2026',
+    }
+    const table = await renderLoaded(cvmEntry)
+
+    expect(within(dataRows(table)[0]).getByText('CVM')).toHaveAttribute('title', 'CNPJ 11.222.333/0001-81 · competence 26/11/2026')
+  })
+
   it('edit_and_delete_buttons_shown_for_manual_entry', async () => {
     await renderLoaded(MANUAL_ENTRY)
     expect(screen.getByRole('button', { name: 'Edit price 15/03/2024' })).toBeInTheDocument()

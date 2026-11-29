@@ -17,6 +17,17 @@ public class StandardAssetPriceFetcherTests
         _sut = new StandardAssetPriceFetcher(new StubFinanceService());
     }
 
+    [Theory]
+    [InlineData(ValuationMethod.Unspecified)]
+    [InlineData(ValuationMethod.MarketPrice)]
+    public void Supports_RequestCarryingACvmFundCnpj_ReturnsFalse(ValuationMethod method)
+    {
+        var request = PriceRequests.For(GlobalAssetClass.Fund, method);
+        request.CvmFundCnpj = "11222333000181";
+
+        _sut.Supports(request).Should().BeFalse();
+    }
+
     [Fact]
     public void Supports_Cryptocurrency_ReturnsFalse()
     {

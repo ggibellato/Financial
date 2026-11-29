@@ -10,5 +10,6 @@ public enum PriceSource
     StatusInvest,
     DicionarioDoInvestidor,
     Redentia,
-    TesouroTransparente
+    TesouroTransparente,
+    Cvm
 }
