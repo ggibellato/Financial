@@ -13,7 +13,7 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: { previewWithdrawal: previewWithdrawalMock } as Partial<FinancialApiClient>,
 }))
 
-function request(amount: number | null): WithdrawalPreviewRequestDto {
+function request(amount: number | null, overrides: Partial<WithdrawalPreviewRequestDto> = {}): WithdrawalPreviewRequestDto {
   return {
     brokerName: 'XPI',
     portfolioName: 'Previdência',
@@ -24,6 +24,7 @@ function request(amount: number | null): WithdrawalPreviewRequestDto {
     amount,
     withheld: null,
     balanceBefore: null,
+    ...overrides,
   }
 }
 
@@ -87,7 +88,34 @@ describe('useWithdrawalPreview', () => {
     })
 
     expect(result.current.preview).toEqual(preview(2000))
-    expect(result.current.isLoading).toBe(false)
+    expect(result.current.isUpdating).toBe(false)
+  })
+
+  it('marks the figures as updating while the amount changes, and the balance as loading only when the date changes', async () => {
+    previewWithdrawalMock.mockResolvedValue(preview(2500))
+    const { result, rerender } = renderPreview(null)
+    rerender({ value: request(3000) })
+    await passDebounce()
+
+    rerender({ value: request(4000) })
+    expect(result.current).toMatchObject({ preview: preview(2500), isUpdating: true, isBalanceLoading: false })
+
+    rerender({ value: request(4000, { date: '2026-11-06' }) })
+    expect(result.current).toMatchObject({ preview: null, isUpdating: true, isBalanceLoading: true })
+
+    await passDebounce()
+    expect(result.current).toMatchObject({ preview: preview(2500), isUpdating: false, isBalanceLoading: false })
+  })
+
+  it("does not show another withdrawal's figures", async () => {
+    previewWithdrawalMock.mockResolvedValue(preview(2500))
+    const { result, rerender } = renderPreview(null)
+    rerender({ value: request(3000, { id: 'withdrawal-a' }) })
+    await passDebounce()
+
+    rerender({ value: request(3000, { id: 'withdrawal-b' }) })
+
+    expect(result.current.preview).toBeNull()
   })
 
   it('reports a failed request', async () => {

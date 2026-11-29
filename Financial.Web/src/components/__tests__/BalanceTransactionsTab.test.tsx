@@ -323,95 +323,125 @@ describe('BalanceTransactionsTab', () => {
     expect(await screen.findByText('The withdrawal on 05/11/2026 would have no deposit before it.')).toBeInTheDocument()
   })
 
-  it('[AC P69-F02-deposits-and-withdrawals-08] pre-fills the balance before from the date until the user types, and names the entry date', async () => {
-    await renderTab([DEPOSIT])
-    previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
-    openNewForm()
-    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-05' } })
-
-    chooseWithdrawal()
-
-    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
-    expect(screen.getByText(/^From your balance on 01\/11\/2026\. Change it if XP shows a different balance/)).toBeInTheDocument()
-    expect(previewWithdrawalMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ assetName: 'Grão ARCA', id: null, date: '2026-11-05', amount: null, balanceBefore: null }),
-    )
-
-    fireEvent.change(balanceBeforeInput(), { target: { value: '12500' } })
-    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 9000 })
-    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-06' } })
-
-    await waitFor(() => expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ date: '2026-11-06', balanceBefore: 12500 })))
-    expect(balanceBeforeInput()).toHaveValue(12500)
-    expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
-  })
-
-  it('[AC P69-F02-deposits-and-withdrawals-09] leaves the balance before empty and required when there is no entry before the date', async () => {
-    await renderTab([DEPOSIT])
-    openNewForm()
-    chooseWithdrawal()
-
-    expect(await screen.findByText('No balance recorded before this date. Enter the balance just before the withdrawal.')).toBeInTheDocument()
-    expect(balanceBeforeInput()).toHaveValue(null)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add withdrawal' }))
-
-    expect(screen.getAllByText('Enter the balance just before the withdrawal.').length).toBeGreaterThan(0)
-    expect(addTransactionMock).not.toHaveBeenCalled()
-  })
-
-  it('[AC P69-F02-deposits-and-withdrawals-10] shows the cost removed and the realised gain gross and net before saving', async () => {
-    await renderTab([DEPOSIT])
-    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 12000, costRemoved: 2500, realisedGain: 500, realisedGainNet: 425 })
-    openNewForm()
-    chooseWithdrawal()
-    expect(screen.getByText('Enter the amount and the balance before to see the realised gain.')).toBeInTheDocument()
-
-    fireEvent.change(amountInput(), { target: { value: '3000' } })
-    fireEvent.change(withheldInput(), { target: { value: '75' } })
-
-    expect(await screen.findByText(/^Cost removed R\$\s?2,500\.00 · Realised gain \+R\$\s?500\.00 \(net \+R\$\s?425\.00\)$/)).toBeInTheDocument()
-    expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 3000, withheld: 75, balanceBefore: null }))
-  })
-
-  it('says the preview failed and still allows saving', async () => {
-    await renderTab([DEPOSIT])
-    previewWithdrawalMock.mockRejectedValue(new ApiError('Service unavailable', 503))
-    openNewForm()
-    chooseWithdrawal()
-
-    expect(await screen.findByText("Couldn't work out the realised gain. You can still save.")).toBeInTheDocument()
-    expect(screen.getByText("Couldn't get your balance for this date. Enter the balance just before the withdrawal.")).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add withdrawal' })).toBeEnabled()
-  })
-
-  it('does not count the pre-fill as an unsaved change', async () => {
-    await renderTab([DEPOSIT])
-    previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
-    openNewForm()
-    chooseWithdrawal()
-    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Deposit' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument()
-  })
-
-  it('keeps the stored balance before when editing a withdrawal and sends it with the withdrawal id', async () => {
-    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
-    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 9999 })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00', hidden: true }))
-
-    await waitFor(() =>
-      expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'withdrawal-1', balanceBefore: 12000 })),
-    )
-    expect(balanceBeforeInput()).toHaveValue(12000)
-    expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
-  })
-
+  it('[AC P69-F02-deposits-and-withdrawals-08] pre-fills the balance before from the date until the user types, and names the entry date', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
+    openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-05' } })
+
+    chooseWithdrawal()
+
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+    expect(screen.getByText(/^From your balance on 01\/11\/2026\. Change it if XP shows a different balance/)).toBeInTheDocument()
+    expect(previewWithdrawalMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ assetName: 'Grão ARCA', id: null, date: '2026-11-05', amount: null, balanceBefore: null }),
+    )
+
+    fireEvent.change(balanceBeforeInput(), { target: { value: '12500' } })
+    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 9000 })
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-06' } })
+
+    await waitFor(() => expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ date: '2026-11-06', balanceBefore: 12500 })))
+    expect(balanceBeforeInput()).toHaveValue(12500)
+    expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-09] leaves the balance before empty and required when there is no entry before the date', async () => {
+    await renderTab([DEPOSIT])
+    openNewForm()
+    chooseWithdrawal()
+
+    expect(await screen.findByText('No balance recorded before this date. Enter the balance just before the withdrawal.')).toBeInTheDocument()
+    expect(balanceBeforeInput()).toHaveValue(null)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add withdrawal' }))
+
+    expect(screen.getAllByText('Enter the balance just before the withdrawal.').length).toBeGreaterThan(0)
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-10] shows the cost removed and the realised gain gross and net before saving', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 12000, costRemoved: 2500, realisedGain: 500, realisedGainNet: 425 })
+    openNewForm()
+    chooseWithdrawal()
+    expect(screen.getByText('Enter the amount and the balance before to see the realised gain.')).toBeInTheDocument()
+
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+    fireEvent.change(withheldInput(), { target: { value: '75' } })
+
+    const line = await screen.findByText(/^Cost removed/)
+    expect(line).toHaveTextContent(/^Cost removed R\$\s?2,500\.00 · Realised gain \+R\$\s?500\.00 \(net \+R\$\s?425\.00\)$/)
+    expect(within(line).getByText(/2,500\.00/).tagName).toBe('STRONG')
+    expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 3000, withheld: 75, balanceBefore: null }))
+  })
+
+  it('says the preview failed and still allows saving', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockRejectedValue(new ApiError('Service unavailable', 503))
+    openNewForm()
+    chooseWithdrawal()
+
+    expect(await screen.findByText("Couldn't work out the realised gain. You can still save.")).toBeInTheDocument()
+    expect(screen.getByText("Couldn't get your balance for this date. Enter the balance just before the withdrawal.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add withdrawal' })).toBeEnabled()
+  })
+
+  it('asks for the balance again when the typed balance is cleared, without previewing against the recorded one', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 12000, costRemoved: 2500, realisedGain: 500, realisedGainNet: 425 })
+    openNewForm()
+    chooseWithdrawal()
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+    await screen.findByText(/^Cost removed/)
+
+    fireEvent.change(balanceBeforeInput(), { target: { value: '' } })
+
+    expect(await screen.findByText('Enter the amount and the balance before to see the realised gain.')).toBeInTheDocument()
+    expect(balanceBeforeInput()).toHaveValue(null)
+  })
+
+  it('clears the pre-filled balance when the lookup for a new date fails', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
+    openNewForm()
+    chooseWithdrawal()
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+
+    previewWithdrawalMock.mockRejectedValue(new ApiError('Service unavailable', 503))
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-06' } })
+
+    expect(await screen.findByText("Couldn't get your balance for this date. Enter the balance just before the withdrawal.")).toBeInTheDocument()
+    expect(balanceBeforeInput()).toHaveValue(null)
+  })
+
+  it('does not count the pre-fill as an unsaved change', async () => {
+    await renderTab([DEPOSIT])
+    previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
+    openNewForm()
+    chooseWithdrawal()
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Deposit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument()
+  })
+
+  it('keeps the stored balance before when editing a withdrawal and sends it with the withdrawal id', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+    previewWithdrawalMock.mockResolvedValue({ ...PREFILL_FROM_ENTRY, balanceOnDate: 9999 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00', hidden: true }))
+
+    await waitFor(() =>
+      expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'withdrawal-1', balanceBefore: 12000 })),
+    )
+    expect(balanceBeforeInput()).toHaveValue(12000)
+    expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
+  })
+
   it('shows the empty state with no deposits or withdrawals', async () => {
     await renderTab()
 

@@ -1,5 +1,5 @@
 import type { WithdrawalPreviewDto } from '../api/types'
-import { formatAmount, formatShortDateUtc, hasAtMostTwoDecimals, parseValidatedNumber } from './formatters'
+import { formatShortDateUtc, hasAtMostTwoDecimals, parseValidatedNumber } from './formatters'
 import { amountError, paymentDateError } from './validators'
 
 export type BalanceTransactionType = 'Deposit' | 'Withdrawal'
@@ -17,7 +17,8 @@ export const MAX_AMOUNT = 1_000_000_000
 
 export interface WithdrawalPreviewState {
   preview: WithdrawalPreviewDto | null
-  isLoading: boolean
+  isBalanceLoading: boolean
+  isUpdating: boolean
   error: string | null
 }
 
@@ -44,30 +45,30 @@ export const BALANCE_TRANSACTION_COPY = {
   deleteFailedNoun: 'transaction',
 } as const
 
-export function balanceBeforeHint(isTyped: boolean, { preview, isLoading, error }: WithdrawalPreviewState): string {
+export function balanceBeforeHint(isTyped: boolean, { preview, isBalanceLoading, error }: WithdrawalPreviewState): string {
   const copy = BALANCE_TRANSACTION_COPY
   if (isTyped) return copy.balanceBeforeHint
-  if (isLoading) return copy.balanceLoadingHint
-  if (error) return copy.balanceFailedHint
-  if (!preview) return copy.balanceBeforeHint
+  if (isBalanceLoading) return copy.balanceLoadingHint
+  if (!preview) return error ? copy.balanceFailedHint : copy.balanceBeforeHint
   return preview.balanceEntryDate
     ? `From your balance on ${formatShortDateUtc(preview.balanceEntryDate)}. Change it if XP shows a different balance just before this withdrawal.`
     : copy.noBalanceHint
 }
 
-function signedAmount(value: number, currency: string): string {
-  return `${value > 0 ? '+' : ''}${formatAmount(value, currency)}`
+export interface WithdrawalPreviewFigures {
+  costRemoved: number
+  realisedGain: number
+  realisedGainNet: number
 }
 
-export function withdrawalPreviewLine({ preview, isLoading, error }: WithdrawalPreviewState, currency: string): string {
-  const copy = BALANCE_TRANSACTION_COPY
-  if (error) return copy.previewFailed
-  const { costRemoved = null, realisedGain = null, realisedGainNet = null } = preview ?? {}
-  const line =
-    costRemoved === null || realisedGain === null || realisedGainNet === null
-      ? copy.previewIncomplete
-      : `Cost removed ${formatAmount(costRemoved, currency)} · Realised gain ${signedAmount(realisedGain, currency)} (net ${signedAmount(realisedGainNet, currency)})`
-  return isLoading ? `${line} ${copy.previewUpdating}` : line
+export function withdrawalPreviewFigures({ preview, error }: WithdrawalPreviewState): WithdrawalPreviewFigures | null {
+  if (error || !preview) return null
+  const { costRemoved, realisedGain, realisedGainNet } = preview
+  return costRemoved === null || realisedGain === null || realisedGainNet === null ? null : { costRemoved, realisedGain, realisedGainNet }
+}
+
+export function withdrawalPreviewPrompt({ error }: WithdrawalPreviewState): string {
+  return error ? BALANCE_TRANSACTION_COPY.previewFailed : BALANCE_TRANSACTION_COPY.previewIncomplete
 }
 
 export function deleteMessage(type: BalanceTransactionType): string {

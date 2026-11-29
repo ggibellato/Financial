@@ -74,7 +74,6 @@ type Action =
   | { type: 'SHOW_EDIT_FORM'; payload: TransactionDto }
   | { type: 'SET_TYPE'; payload: BalanceTransactionType }
   | { type: 'TOUCH_FIELD'; payload: BalanceTransactionField }
-  | { type: 'PREFILL_BALANCE_BEFORE'; payload: string }
   | InlineFormAction<BalanceTransactionField>
   | { type: 'SAVE_SUCCESS'; payload: BalanceTransactionsData }
   | { type: 'DELETE_START'; payload: string }
@@ -154,13 +153,6 @@ function reducer(state: State, action: Action): State {
       return { ...state, formType: action.payload }
     case 'TOUCH_FIELD':
       return state.touched.includes(action.payload) ? state : { ...state, touched: [...state.touched, action.payload] }
-    case 'PREFILL_BALANCE_BEFORE':
-      if (state.isBalanceBeforeTyped || state.formType !== 'Withdrawal' || !state.openedValues) return state
-      return {
-        ...state,
-        formBalanceBefore: action.payload,
-        openedValues: { ...state.openedValues, formBalanceBefore: action.payload },
-      }
     case 'SET_FORM_FIELD': {
       const next = reduceInlineForm(state, action, BLANK_FORM)
       return action.payload.field === 'formBalanceBefore' ? { ...next, isBalanceBeforeTyped: true } : next
@@ -252,14 +244,12 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
       .catch((err: unknown) => settle({ type: 'FETCH_ERROR', payload: getErrorMessage(err, BALANCE_TRANSACTION_COPY.loadFallback) }))
   }, [selectedNode, scope, state.retryCount, beginSelection])
 
-  const { formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore } = state
-  const errors = useMemo(
-    () => validateBalanceTransaction({ formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore }),
-    [formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore],
-  )
-  const isBalanceBeforeTyped = state.isBalanceBeforeTyped
+  const { formType, formDate, formAmount, formFees, formWithheld, isBalanceBeforeTyped } = state
+  const typedBalanceBefore = state.formBalanceBefore
   const previewRequest = useMemo(() => {
     if (!state.isFormVisible || formType !== 'Withdrawal' || !formDate || !isAssetSelection(selectedNode)) return null
+    const typedBalance = parseValidatedNumber(typedBalanceBefore)
+    if (isBalanceBeforeTyped && typedBalance === null) return null
     return {
       brokerName: selectedNode.brokerName,
       portfolioName: selectedNode.portfolioName,
@@ -269,16 +259,17 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
       date: formDate,
       amount: parseValidatedNumber(formAmount),
       withheld: parseValidatedNumber(formWithheld),
-      balanceBefore: isBalanceBeforeTyped ? parseValidatedNumber(formBalanceBefore) : null,
+      balanceBefore: isBalanceBeforeTyped ? typedBalance : null,
     }
-  }, [state.isFormVisible, state.editingId, selectedNode, scope, formType, formDate, formAmount, formWithheld, formBalanceBefore, isBalanceBeforeTyped])
-  const preview = useWithdrawalPreview(previewRequest)
-  const prefill = preview.preview
+  }, [state.isFormVisible, state.editingId, selectedNode, scope, formType, formDate, formAmount, formWithheld, typedBalanceBefore, isBalanceBeforeTyped])
+  const withdrawalPreview = useWithdrawalPreview(previewRequest)
+  const balanceOnDate = withdrawalPreview.preview?.balanceOnDate
+  const formBalanceBefore = isBalanceBeforeTyped ? typedBalanceBefore : balanceOnDate == null ? '' : String(balanceOnDate)
 
-  useEffect(() => {
-    if (!prefill) return
-    dispatch({ type: 'PREFILL_BALANCE_BEFORE', payload: prefill.balanceOnDate === null ? '' : String(prefill.balanceOnDate) })
-  }, [prefill])
+  const errors = useMemo(
+    () => validateBalanceTransaction({ formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore }),
+    [formType, formDate, formAmount, formFees, formWithheld, formBalanceBefore],
+  )
 
   const submitted = Object.keys(state.saveErrorFields).length > 0
   const fieldErrors = useMemo(() => visibleErrors(errors, state.touched, submitted), [errors, state.touched, submitted])
@@ -316,7 +307,7 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
       fees: isWithdrawal ? 0 : optionalNumber(state.formFees),
       withheld: isWithdrawal ? optionalNumber(state.formWithheld) : 0,
       amount: Number(state.formAmount),
-      balanceBefore: isWithdrawal ? Number(state.formBalanceBefore) : null,
+      balanceBefore: isWithdrawal ? Number(formBalanceBefore) : null,
     }
     const savedType = state.formType
 
@@ -335,7 +326,7 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
         const message = isBadRequest(err) || isConflict(err) ? err.message : BALANCE_TRANSACTION_COPY.saveFallback
         settle({ type: 'SAVE_ERROR', payload: { message, fields: {} } })
       })
-  }, [selectedNode, scope, state, errors, showSuccess, dispatchForCurrentSelection])
+  }, [selectedNode, scope, state, errors, formBalanceBefore, showSuccess, dispatchForCurrentSelection])
 
   const deleteTransaction = useCallback(
     (id: string) => {
@@ -377,9 +368,9 @@ export function useBalanceTransactions(): BalanceTransactionsHook {
     formAmount: state.formAmount,
     formFees: state.formFees,
     formWithheld: state.formWithheld,
-    formBalanceBefore: state.formBalanceBefore,
+    formBalanceBefore,
     isBalanceBeforeTyped,
-    preview,
+    preview: withdrawalPreview,
     isDirty: state.isFormVisible && hasChangedFields(state, state.openedValues, EDITABLE_FIELDS),
     isSaving: state.isSaving,
     saveError: state.saveError,

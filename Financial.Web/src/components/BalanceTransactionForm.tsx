@@ -6,14 +6,15 @@ import { useFormPanelStyles } from './formPanelStyles'
 import FieldErrorSummary from './FieldErrorSummary'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
 import type { BalanceTransactionsHook } from '../hooks/useBalanceTransactions'
-import { inCurrency } from '../utils/formatters'
+import { formatAmount, formatSignedAmount, inCurrency } from '../utils/formatters'
 import { generalErrorOf } from '../utils/fieldErrors'
 import {
   BALANCE_TRANSACTION_COPY,
   BALANCE_TRANSACTION_TYPES,
   balanceBeforeHint,
   isBalanceTransactionType,
-  withdrawalPreviewLine,
+  withdrawalPreviewFigures,
+  withdrawalPreviewPrompt,
   type BalanceTransactionField,
 } from '../utils/balanceTransactions'
 
@@ -95,6 +96,7 @@ export default function BalanceTransactionForm({
   const copy = BALANCE_TRANSACTION_COPY
   const title = editingType ? copy.editFormTitle[editingType] : copy.newFormTitle
   const withCurrency = (label: string) => inCurrency(label, currency)
+  const figures = withdrawalPreviewFigures(preview)
 
   useEffect(() => {
     firstFieldRef.current?.focus()
@@ -191,9 +193,20 @@ export default function BalanceTransactionForm({
       </div>
 
       {formType === 'Withdrawal' && (
-        <Text as="p" aria-live="polite">
-          {withdrawalPreviewLine(preview, currency)}
-        </Text>
+        <div>
+          <Text aria-live="polite">
+            {figures ? (
+              <>
+                Cost removed <strong>{formatAmount(figures.costRemoved, currency)}</strong> · Realised gain{' '}
+                <strong>{formatSignedAmount(figures.realisedGain, currency)}</strong> (net{' '}
+                <strong>{formatSignedAmount(figures.realisedGainNet, currency)}</strong>)
+              </>
+            ) : (
+              withdrawalPreviewPrompt(preview)
+            )}
+          </Text>
+          {preview.isUpdating && <Text> {copy.previewUpdating}</Text>}
+        </div>
       )}
 
       <FormSaveActions saveLabel={editingId ? 'Save' : copy.addSubmit[formType]} isSaving={isSaving} onCancel={onCancel} />
