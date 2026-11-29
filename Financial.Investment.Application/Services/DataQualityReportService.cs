@@ -101,7 +101,7 @@ public sealed class DataQualityReportService : IDataQualityReportService
                 .ToList();
 
             var historicHoldingsStillOpen = historicHoldings
-                .Where(h => h.Asset.Quantity != 0)
+                .Where(h => h.Asset.PositionType != PositionType.Flat)
                 .Select(h => new HistoricHoldingStillOpenFinding(
                     h.BrokerName, h.PortfolioName, h.Asset.Name, h.Asset.Quantity, OpenPositionCostCalculator.CostOfUnitsHeld(h.Asset)))
                 .OrderBy(f => f.BrokerName).ThenBy(f => f.PortfolioName).ThenBy(f => f.AssetName)

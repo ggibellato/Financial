@@ -7782,8 +7782,22 @@
       },
       "TransactionCreateDTO": {
         "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "assetName": {
             "type": "string"
+          },
+          "balanceBefore": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "brokerName": {
             "type": "string"
@@ -7840,6 +7854,20 @@
       },
       "TransactionDTO": {
         "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "balanceBefore": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "currency": {
             "type": "string"
           },
@@ -7872,6 +7900,13 @@
           "quantity": {
             "format": "double",
             "type": "number"
+          },
+          "realisedGain": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "type": {
             "type": "string"
@@ -7963,8 +7998,22 @@
       },
       "TransactionUpdateDTO": {
         "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "assetName": {
             "type": "string"
+          },
+          "balanceBefore": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "brokerName": {
             "type": "string"

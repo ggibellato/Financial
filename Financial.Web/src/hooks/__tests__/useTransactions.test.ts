@@ -83,6 +83,9 @@ const TRANSACTION_A: TransactionDto = {
   netCash: -420.5,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const TRANSACTION_B: TransactionDto = {
@@ -96,6 +99,9 @@ const TRANSACTION_B: TransactionDto = {
   netCash: 251.0,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const ASSET_DETAILS: AssetDetailsDto = {
@@ -308,6 +314,8 @@ describe('useTransactions', () => {
       unitPrice: 10,
       fees: 0.5,
       withheld: 0,
+      amount: null,
+      balanceBefore: null,
       specificLotAllocations: null,
     }))
     await waitFor(() => expect(result.current.isFormVisible).toBe(false))

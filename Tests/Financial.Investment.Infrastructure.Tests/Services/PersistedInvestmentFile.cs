@@ -2,6 +2,7 @@ using System.IO;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Infrastructure.Persistence;
 using Financial.Investment.Infrastructure.Repositories;
+using Financial.Shared.Abstractions.Persistence;
 using Financial.Shared.Infrastructure.Persistence;
 using Financial.TestUtilities;
 
@@ -18,9 +19,9 @@ internal sealed class PersistedInvestmentFile : IDisposable
         File.Copy(TestDataPaths.DataJsonFile, _path, true);
     }
 
-    public InvestmentJsonRepository OpenRepository()
+    public InvestmentJsonRepository OpenRepository(bool failWrites = false)
     {
-        var storage = new LocalJsonStorage(_path);
+        IJsonStorage storage = failWrites ? new RecordingJsonStorage(new LocalJsonStorage(_path)) { FailWrites = true } : new LocalJsonStorage(_path);
         return new InvestmentJsonRepository(InvestmentLoader.LoadSync(storage, _serializer, TestClock.At()), storage, _serializer);
     }
 

@@ -100,6 +100,9 @@ const TRANSACTION_BUY: TransactionDto = {
   netCash: -420.5,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const TRANSACTION_SELL: TransactionDto = {
@@ -113,6 +116,9 @@ const TRANSACTION_SELL: TransactionDto = {
   netCash: 251.0,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const TRANSACTION_NEW: TransactionDto = {
@@ -126,6 +132,9 @@ const TRANSACTION_NEW: TransactionDto = {
   netCash: 44.9,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const TYPE_EFFECTS: TransactionTypeEffectDto[] = [
@@ -527,6 +536,8 @@ describe('TransactionsTab', () => {
       unitPrice: 4.5,
       fees: 0.1,
       withheld: 0,
+      amount: null,
+      balanceBefore: null,
       specificLotAllocations: null,
     })
     expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
@@ -554,6 +565,8 @@ describe('TransactionsTab', () => {
       unitPrice: 4.2,
       fees: 0.5,
       withheld: 0,
+      amount: null,
+      balanceBefore: null,
     })
     expect(addTransactionMock).not.toHaveBeenCalled()
   })

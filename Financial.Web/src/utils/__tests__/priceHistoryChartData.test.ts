@@ -16,6 +16,9 @@ const BUY_TRANSACTION: TransactionDto = {
   netCash: -901,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const SELL_TRANSACTION: TransactionDto = {
@@ -29,6 +32,9 @@ const SELL_TRANSACTION: TransactionDto = {
   netCash: 649,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 describe('buildChartData', () => {

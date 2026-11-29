@@ -1,6 +1,7 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Services;
 using Financial.Investment.Domain.Entities;
+using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -39,6 +40,37 @@ public class NavigationMapperTests
 
         dto.Currency.Should().Be("GBP");
         dto.FxRateSnapshot.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-05")]
+    public void MapTransaction_Withdrawal_MapsTheGrossGainFromItsActiveRecord()
+    {
+        var withdrawal = TestBalanceFlows.Withdrawal(new DateTime(2026, 11, 5), 3000m, balanceBefore: 12000m, withheld: 75m);
+        var record = ProportionalCostCalculator.RealisedGainFor(withdrawal, new WithdrawalCost(10000m, 2500m), TestClock.Default);
+
+        var dto = NavigationMapper.MapTransaction(withdrawal, record);
+
+        using (new AssertionScope())
+        {
+            dto.Amount.Should().Be(3000m);
+            dto.BalanceBefore.Should().Be(12000m);
+            dto.RealisedGain.Should().Be(500m);
+            dto.NetCash.Should().Be(2925m);
+        }
+    }
+
+    [Fact]
+    public void MapTransaction_Buy_LeavesTheBalanceFieldsNull()
+    {
+        var dto = NavigationMapper.MapTransaction(Transaction.Create(new DateTime(2026, 7, 1), Transaction.TransactionType.Buy, 10m, 9.99m, 0m));
+
+        using (new AssertionScope())
+        {
+            dto.Amount.Should().BeNull();
+            dto.BalanceBefore.Should().BeNull();
+            dto.RealisedGain.Should().BeNull();
+        }
     }
 
     [Fact]

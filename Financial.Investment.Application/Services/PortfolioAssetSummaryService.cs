@@ -119,7 +119,7 @@ public sealed class PortfolioAssetSummaryService : IPortfolioAssetSummaryService
     {
         var currencies = broker.Portfolios
             .SelectMany(p => p.Assets)
-            .Where(a => a.Quantity > 0m)
+            .Where(a => a.PositionType == PositionType.Long)
             .SelectMany(a => a.Transactions)
             .Select(t => t.Currency.ToString())
             .Distinct()
@@ -131,7 +131,7 @@ public sealed class PortfolioAssetSummaryService : IPortfolioAssetSummaryService
     private HoldingsGroupSource BuildGroupSource(Broker broker, Portfolio portfolio, DateTime today, DateOnly lastMonthStart, DateOnly thisMonthStart)
     {
         var built = PortfolioAssetSummaryBuilder.BuildWithSources(
-            portfolio.Assets.Where(a => a.Quantity > 0m), today, InvestmentScope.Active, _holdingValuationService);
+            portfolio.Assets.Where(a => a.PositionType == PositionType.Long), today, InvestmentScope.Active, _holdingValuationService);
         return new(
             portfolio.Name,
             portfolio.ArcaBucket,

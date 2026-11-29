@@ -81,7 +81,7 @@ internal static class NavigationMapper
         };
     }
 
-    internal static TransactionDTO MapTransaction(Transaction transaction)
+    internal static TransactionDTO MapTransaction(Transaction transaction, RealisedGain? activeRecord = null)
     {
         return new TransactionDTO
         {
@@ -94,7 +94,12 @@ internal static class NavigationMapper
             Withheld = transaction.Withheld,
             NetCash = transaction.NetCash,
             Currency = transaction.Currency.ToString(),
-            FxRateSnapshot = MapFxRateSnapshot(transaction.FxRateSnapshot)
+            FxRateSnapshot = MapFxRateSnapshot(transaction.FxRateSnapshot),
+            Amount = transaction.Amount,
+            BalanceBefore = transaction.BalanceBefore,
+            RealisedGain = transaction.Type == Transaction.TransactionType.Withdrawal && activeRecord is not null
+                ? activeRecord.GainLoss + transaction.Withheld
+                : null
         };
     }
 

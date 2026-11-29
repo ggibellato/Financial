@@ -578,6 +578,9 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     netCash: -11000,
     currency: 'BRL',
     fxRateSnapshot: null,
+    amount: null,
+    balanceBefore: null,
+    realisedGain: null,
   }
   const LATEST: AssetPriceSnapshotDto = {
     ...MANUAL_ENTRY,
