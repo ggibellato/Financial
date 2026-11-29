@@ -52,4 +52,27 @@ public class PriceQuoteOptionsTests
 
         act.Should().Throw<InvalidOperationException>().WithMessage($"*{PriceQuoteOptions.CacheDurationKey}*");
     }
+
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData("6", 6)]
+    [InlineData("2", 2)]
+    public void Load_KeepMonths_UsesTheConfiguredCountOrThree(string? value, int expected)
+    {
+        var options = LoadFrom(new Dictionary<string, string?> { [PriceQuoteOptions.CvmKeepMonthsKey] = value });
+
+        options.CvmStoreSettings().KeepMonths.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("-3")]
+    [InlineData("three")]
+    [InlineData("2.5")]
+    public void Load_InvalidKeepMonths_ThrowsNamingTheKey(string value)
+    {
+        Action act = () => LoadFrom(new Dictionary<string, string?> { [PriceQuoteOptions.CvmKeepMonthsKey] = value });
+
+        act.Should().Throw<InvalidOperationException>().WithMessage($"*{PriceQuoteOptions.CvmKeepMonthsKey}*");
+    }
 }

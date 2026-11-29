@@ -22,7 +22,11 @@ public static class CvmDailyReport
     public const string BaseAddress = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/";
     public const int MaxLookbackDays = 5;
     public static readonly DateOnly FirstAvailableMonth = new(2021, 1, 1);
+    public const string MonthFilePattern = MonthFilePrefix + "*" + MonthFileExtension;
 
+    private const string MonthFilePrefix = "inf_diario_fi_";
+    private const string MonthFileExtension = ".zip";
+    private const string MonthFormat = "yyyyMM";
     private const string IdentifierColumn = "CNPJ_FUNDO_CLASSE";
     private const string LegacyIdentifierColumn = "CNPJ_FUNDO";
     private const string SubclassColumn = "ID_SUBCLASSE";
@@ -36,7 +40,14 @@ public static class CvmDailyReport
     private static readonly Encoding FileEncoding = Encoding.Latin1;
 
     public static string MonthFileName(int year, int month) =>
-        string.Create(CultureInfo.InvariantCulture, $"inf_diario_fi_{year:D4}{month:D2}.zip");
+        MonthFilePrefix + new DateOnly(year, month, 1).ToString(MonthFormat, CultureInfo.InvariantCulture) + MonthFileExtension;
+
+    public static DateOnly? MonthOf(string fileName) =>
+        fileName.StartsWith(MonthFilePrefix, StringComparison.Ordinal)
+        && fileName.EndsWith(MonthFileExtension, StringComparison.Ordinal)
+        && DateOnly.TryParseExact(fileName[MonthFilePrefix.Length..^MonthFileExtension.Length], MonthFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var month)
+            ? month
+            : null;
 
     public static CvmMonthQuotes ReadQuotes(string zipPath, string cnpjDigits)
     {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Financial.Integrations.WebPageParser;
 
-public sealed record CvmMonthFileStoreSettings(string CacheDirectory, TimeSpan RevalidateAfter, TimeSpan FailureRetryDelay);
+public sealed record CvmMonthFileStoreSettings(string CacheDirectory, TimeSpan RevalidateAfter, TimeSpan FailureRetryDelay, int KeepMonths);
 
 public sealed record CvmMonthFile(string FileName, string? LocalPath, DateTime Version)
 {
@@ -122,14 +122,37 @@ public sealed class CvmMonthFileStore
             File.Move(stagedPath, path, overwrite: true);
             TouchRevalidationClock(path);
             _versions[fileName] = File.GetLastWriteTimeUtc(path);
+            RemoveMonthsBeforeTheKeptWindow(except: fileName);
             return CachedFile(fileName, path);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
-            DiscardStagedFile(stagedPath);
+            DeleteQuietly(stagedPath);
             Remember(fileName, isNotPublished: false);
             _logger.LogWarning("{Operation} could not download {MonthFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
             return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.Unavailable, fileName);
+        }
+    }
+
+    private void RemoveMonthsBeforeTheKeptWindow(string except)
+    {
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var keepFrom = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - _settings.KeepMonths);
+        try
+        {
+            foreach (var path in Directory.GetFiles(_settings.CacheDirectory, CvmDailyReport.MonthFilePattern))
+            {
+                var fileName = Path.GetFileName(path);
+                if (fileName != except && CvmDailyReport.MonthOf(fileName) is { } month && month < keepFrom)
+                {
+                    DeleteQuietly(path);
+                    _versions.TryRemove(fileName, out _);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("{Operation} could not tidy the cache after {ErrorType}", Operation, ex.GetType().Name);
         }
     }
 
@@ -144,11 +167,11 @@ public sealed class CvmMonthFileStore
     private void Remember(string fileName, bool isNotPublished) =>
         _failures[fileName] = new RememberedFailure(_timeProvider.GetUtcNow() + _settings.FailureRetryDelay, isNotPublished);
 
-    private static void DiscardStagedFile(string stagedPath)
+    private static void DeleteQuietly(string path)
     {
         try
         {
-            File.Delete(stagedPath);
+            File.Delete(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
