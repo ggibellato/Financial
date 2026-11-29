@@ -21,4 +21,10 @@ public class TransactionDTO
     public string Currency { get; set; } = string.Empty;
 
     public FxRateSnapshotDTO? FxRateSnapshot { get; set; }
+
+    public decimal? Amount { get; set; }
+
+    public decimal? BalanceBefore { get; set; }
+
+    public decimal? RealisedGain { get; set; }
 }

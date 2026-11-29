@@ -6,6 +6,7 @@ using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
+using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging;
 
 namespace Financial.Investment.Application.Services;
@@ -68,7 +69,9 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 TransactionTypeParser.TryParse,
                 (asset, transactionType) =>
                 {
-                    var transaction = Transaction.Create(request.Date, transactionType, request.Quantity, request.UnitPrice, request.Fees, request.Withheld, currency, fxRateSnapshot);
+                    var transaction = BuildTransaction(
+                        Guid.NewGuid(), request.Date, transactionType, request.Quantity, request.UnitPrice, request.Fees, request.Withheld,
+                        request.Amount, request.BalanceBefore, currency, fxRateSnapshot);
                     var method = ResolveCostBasisMethod(scope, request.BrokerName);
                     var allocation = request.SpecificLotAllocations?
                         .Select(entry => new SpecificLotAllocation(entry.SourceTransactionId, entry.Quantity))
@@ -114,9 +117,9 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 (asset, transactionType) =>
                 {
                     var existing = asset.Transactions.FirstOrDefault(t => t.Id == request.Id);
-                    var updatedTransaction = Transaction.CreateWithId(
+                    var updatedTransaction = BuildTransaction(
                         request.Id, request.Date, transactionType, request.Quantity, request.UnitPrice, request.Fees, request.Withheld,
-                        existing?.Currency ?? default, existing?.FxRateSnapshot);
+                        request.Amount, request.BalanceBefore, existing?.Currency ?? default, existing?.FxRateSnapshot);
                     var method = ResolveCostBasisMethod(scope, request.BrokerName);
                     return asset.ReviseTransaction(updatedTransaction, _timeProvider.GetUtcNow(), method, _repository.GetInvestments());
                 }).ConfigureAwait(false);
@@ -213,6 +216,13 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             throw;
         }
     }
+
+    private Transaction BuildTransaction(
+        Guid id, DateTime date, Transaction.TransactionType type, decimal quantity, decimal unitPrice, decimal fees, decimal withheld,
+        decimal? amount, decimal? balanceBefore, Currency currency, FxRateSnapshot? fxRateSnapshot) =>
+        TransactionTypeEffects.For(type).CarriesAmount && quantity == 0 && unitPrice == 0
+            ? Transaction.CreateBalanceFlow(id, date, type, amount ?? 0m, fees, withheld, balanceBefore, currency, fxRateSnapshot, _timeProvider.GetLocalToday())
+            : Transaction.CreateWithId(id, date, type, quantity, unitPrice, fees, withheld, currency, fxRateSnapshot, amount, balanceBefore);
 
     public IReadOnlyList<TransactionTypeEffectDTO> GetTransactionTypeEffects() =>
         Enum.GetValues<Transaction.TransactionType>()

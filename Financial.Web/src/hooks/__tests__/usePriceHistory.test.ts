@@ -61,6 +61,9 @@ const BUY_TRANSACTION: TransactionDto = {
   netCash: -1051,
   currency: 'GBP',
   fxRateSnapshot: null,
+  amount: null,
+  balanceBefore: null,
+  realisedGain: null,
 }
 
 const ASSET_DETAILS: AssetDetailsDto = {

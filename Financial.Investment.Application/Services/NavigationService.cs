@@ -80,8 +80,11 @@ public sealed class NavigationService : INavigationService
                 return null;
             }
 
+            var activeGains = asset.IsTrackedByBalance
+                ? asset.RealisedGains.Where(r => r.Status == RealisedGainStatus.Active).ToDictionary(r => r.TransactionId)
+                : null;
             var transactions = asset.Transactions
-                .Select(NavigationMapper.MapTransaction)
+                .Select(t => NavigationMapper.MapTransaction(t, activeGains?.GetValueOrDefault(t.Id)))
                 .OrderByDescending(t => t.Date)
                 .ToList();
 

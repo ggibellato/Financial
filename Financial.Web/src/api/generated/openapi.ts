@@ -9751,7 +9751,11 @@ export interface components {
             tithePaid: number;
         };
         TransactionCreateDTO: {
+            /** Format: double */
+            amount?: null | number;
             assetName: string;
+            /** Format: double */
+            balanceBefore?: null | number;
             brokerName: string;
             /** Format: date-time */
             date?: string;
@@ -9769,6 +9773,10 @@ export interface components {
             withheld?: number;
         };
         TransactionDTO: {
+            /** Format: double */
+            amount?: null | number;
+            /** Format: double */
+            balanceBefore?: null | number;
             currency?: string;
             /** Format: date-time */
             date?: string;
@@ -9781,6 +9789,8 @@ export interface components {
             netCash?: number;
             /** Format: double */
             quantity?: number;
+            /** Format: double */
+            realisedGain?: null | number;
             type: string;
             /** Format: double */
             unitPrice?: number;
@@ -9809,7 +9819,11 @@ export interface components {
             type: string;
         };
         TransactionUpdateDTO: {
+            /** Format: double */
+            amount?: null | number;
             assetName: string;
+            /** Format: double */
+            balanceBefore?: null | number;
             brokerName: string;
             /** Format: date-time */
             date?: string;

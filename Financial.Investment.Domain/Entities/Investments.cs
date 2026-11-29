@@ -200,10 +200,11 @@ public class Investments
         var asset = source.FindAsset(assetName)
             ?? throw new KeyNotFoundException($"Asset \"{assetName}\" was not found in portfolio \"{sourcePortfolioName}\".");
 
-        if (asset.Quantity != 0)
+        if (asset.PositionType != PositionType.Flat)
         {
-            throw new InvestmentRuleViolationException(
-                $"\"{assetName}\" still holds a position of {asset.Quantity}. Only a fully closed asset can be archived into Historic Investments.");
+            throw new InvestmentRuleViolationException(asset.IsTrackedByBalance
+                ? $"\"{assetName}\" still has money invested. Only a fully closed asset can be archived into Historic Investments."
+                : $"\"{assetName}\" still holds a position of {asset.Quantity}. Only a fully closed asset can be archived into Historic Investments.");
         }
 
         var destination = ResolveHistoricDestination(activeBroker, destinationName, assetName);

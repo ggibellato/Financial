@@ -507,6 +507,8 @@ export function useTransactions(): TransactionsData {
       unitPrice,
       fees,
       withheld,
+      amount: null,
+      balanceBefore: null,
     }
 
     const call = editingId

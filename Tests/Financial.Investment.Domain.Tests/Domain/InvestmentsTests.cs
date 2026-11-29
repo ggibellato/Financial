@@ -126,6 +126,38 @@ public class InvestmentsTests
     }
 
     [Fact]
+    public void ArchiveAsset_BalanceHoldingWithMoneyInvested_Throws()
+    {
+        var investments = Investments.Create();
+        var broker = Broker.Create("XPI", "BRL");
+        var asset = TestBalanceFlows.BalanceHolding();
+        asset.AddTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 11, 1), 1000m));
+        broker.AddPortfolio("Previdência").AddAsset(asset);
+        investments.AddActiveBroker(broker);
+
+        var act = () => investments.ArchiveAsset("XPI", "Previdência", asset.Name, "Closed");
+
+        act.Should().Throw<InvestmentRuleViolationException>()
+            .WithMessage("\"Grão ARCA\" still has money invested. Only a fully closed asset can be archived into Historic Investments.");
+    }
+
+    [Fact]
+    public void ArchiveAsset_FullyWithdrawnBalanceHolding_IsArchived()
+    {
+        var investments = Investments.Create();
+        var broker = Broker.Create("XPI", "BRL");
+        var asset = TestBalanceFlows.BalanceHolding();
+        asset.AddTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 11, 1), 1000m));
+        asset.AddTransaction(TestBalanceFlows.Withdrawal(new DateTime(2026, 11, 5), 1100m, balanceBefore: 1100m));
+        broker.AddPortfolio("Previdência").AddAsset(asset);
+        investments.AddActiveBroker(broker);
+
+        investments.ArchiveAsset("XPI", "Previdência", asset.Name, "Closed");
+
+        investments.FindActiveBroker("XPI")!.FindPortfolio("Previdência")!.Assets.Should().BeEmpty();
+    }
+
+    [Fact]
     public void ArchiveAsset_MovesAClosedAssetIntoAnExistingHistoricPortfolio()
     {
         var investments = CreateInvestmentsWithClosedAsset(withHistoricCounterpart: true);

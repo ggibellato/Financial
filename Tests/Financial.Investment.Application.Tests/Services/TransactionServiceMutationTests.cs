@@ -518,6 +518,96 @@ public class TransactionServiceMutationTests
         classification.Status.Should().Be(TaxClassificationStatus.Active);
     }
 
+    [Fact]
+    public async Task AddTransaction_Deposit_UsesLocalTodayForTheFutureRule()
+    {
+        var asset = TestBalanceFlows.BalanceHolding("AAAA");
+        _repository.Asset = asset;
+
+        var act = async () => await CreateService().AddTransactionAsync(BalanceFlowRequest("Deposit", TestClock.LocalToday.AddDays(1), 100m));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(Transaction.FutureDateMessage);
+        _tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.TransactionService.AddTransaction");
+        asset.Transactions.Should().BeEmpty();
+        _repository.WriteCallCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AddTransaction_DepositToday_StoresTheAmountWithNoUnits()
+    {
+        var asset = TestBalanceFlows.BalanceHolding("AAAA");
+        _repository.Asset = asset;
+
+        await CreateService().AddTransactionAsync(BalanceFlowRequest("Deposit", TestClock.LocalToday, 1000m, fees: 5m));
+
+        var deposit = asset.Transactions.Should().ContainSingle().Subject;
+        deposit.Amount.Should().Be(1000m);
+        deposit.Fees.Should().Be(5m);
+        asset.RemainingInvested.Should().Be(1005m);
+    }
+
+    [Fact]
+    public async Task UpdateTransaction_Withdrawal_StoresTheNewAmountAndBalanceBefore()
+    {
+        var asset = TestBalanceFlows.BalanceHolding("AAAA");
+        asset.AddTransaction(TestBalanceFlows.Deposit(new DateTime(2024, 1, 1), 1000m));
+        var withdrawal = TestBalanceFlows.Withdrawal(new DateTime(2024, 2, 1), 100m, balanceBefore: 1200m);
+        asset.AddTransaction(withdrawal);
+        _repository.Asset = asset;
+
+        await CreateService().UpdateTransactionAsync(new TransactionUpdateDTO
+        {
+            BrokerName = "XPI",
+            PortfolioName = "Default",
+            AssetName = "AAAA",
+            Id = withdrawal.Id,
+            Date = new DateTime(2024, 2, 1),
+            Type = "Withdrawal",
+            Amount = 600m,
+            BalanceBefore = 1200m
+        });
+
+        var updated = asset.Transactions.Single(t => t.Id == withdrawal.Id);
+        updated.Amount.Should().Be(600m);
+        updated.BalanceBefore.Should().Be(1200m);
+        asset.RemainingInvested.Should().Be(500m);
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F02-deposits-and-withdrawals-14")]
+    public async Task AddTransaction_BuyOnBalanceHolding_FailsSpanAndSavesNothing()
+    {
+        var asset = TestBalanceFlows.BalanceHolding("AAAA");
+        _repository.Asset = asset;
+
+        var act = async () => await CreateService().AddTransactionAsync(new TransactionCreateDTO
+        {
+            BrokerName = "XPI",
+            PortfolioName = "Default",
+            AssetName = "AAAA",
+            Date = new DateTime(2024, 1, 1),
+            Type = "Buy",
+            Quantity = 1m,
+            UnitPrice = 10m
+        });
+
+        await act.Should().ThrowAsync<InvestmentRuleViolationException>().WithMessage(Asset.TrackedByBalanceMessage);
+        _tracer.ShouldHaveFailedSpan<InvestmentRuleViolationException>("Investment.TransactionService.AddTransaction");
+        asset.Transactions.Should().BeEmpty();
+        _repository.WriteCallCount.Should().Be(0);
+    }
+
+    private static TransactionCreateDTO BalanceFlowRequest(string type, DateTime date, decimal amount, decimal fees = 0m) => new()
+    {
+        BrokerName = "XPI",
+        PortfolioName = "Default",
+        AssetName = "AAAA",
+        Date = date,
+        Type = type,
+        Fees = fees,
+        Amount = amount
+    };
+
     private TransactionService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), _exchangeRateProvider, _reportingCurrencyProvider, TestClock.At(), _tracer, NullLogger<TransactionService>.Instance);
 
     private static Asset MakeAsset(string name = "AAAA") =>

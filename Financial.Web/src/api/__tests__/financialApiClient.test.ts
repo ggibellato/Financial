@@ -290,6 +290,8 @@ describe('financialApiClient', () => {
       unitPrice: 10,
       fees: 0,
       withheld: 0,
+      amount: null,
+      balanceBefore: null,
       specificLotAllocations: null,
     })
 
@@ -310,6 +312,8 @@ describe('financialApiClient', () => {
         unitPrice: 10,
         fees: 0,
         withheld: 0,
+        amount: null,
+        balanceBefore: null,
         specificLotAllocations: null,
       }),
     )
@@ -1296,6 +1300,8 @@ describe('financialApiClient', () => {
       date: '2026-07-01T00:00:00Z',
       fees: 0,
       withheld: 0,
+      amount: null,
+      balanceBefore: null,
       quantity: 10,
       unitPrice: 10,
     }
