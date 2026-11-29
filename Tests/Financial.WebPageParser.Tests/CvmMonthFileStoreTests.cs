@@ -103,14 +103,18 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     [Fact]
     public async Task GetAsync_Modified_ReplacesTheFileAndChangesItsVersion()
     {
-        Cache("old", age: RevalidateAfter);
+        var lastWrite = Cache("old", age: RevalidateAfter);
+        var answer = new TaskCompletionSource<HttpResponseMessage>();
+        _respond = _ => answer.Task;
         var store = CreateStore();
 
         var before = await store.GetAsync(2026, 11);
-        await Eventually.HoldsAsync(() => File.ReadAllText(CachedPath) == "new");
-        var after = await store.GetAsync(2026, 11);
+        answer.SetResult(Ok("new"));
+        await Eventually.HoldsAsync(async () => (await store.GetAsync(2026, 11)).Version != before.Version);
 
-        after.Version.Should().NotBe(before.Version);
+        before.Version.Should().Be(lastWrite);
+        File.ReadAllText(CachedPath).Should().Be("new");
+        _requests.Should().ContainSingle();
     }
 
     [Fact]
