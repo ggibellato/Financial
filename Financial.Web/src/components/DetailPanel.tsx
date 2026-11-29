@@ -19,6 +19,7 @@ const PortfolioHoldingsTab = lazy(() => import('./PortfolioHoldingsTab'))
 const BrokerHoldingsTab = lazy(() => import('./BrokerHoldingsTab'))
 const CreditsTab = lazy(() => import('./CreditsTab'))
 const TransactionsTab = lazy(() => import('./TransactionsTab'))
+const BalanceTransactionsTab = lazy(() => import('./BalanceTransactionsTab'))
 const PriceHistoryTab = lazy(() => import('./PriceHistoryTab'))
 const RealisedGainsTab = lazy(() => import('./RealisedGainsTab'))
 const CorporateActionsTab = lazy(() => import('./CorporateActionsTab'))
@@ -45,12 +46,13 @@ export default function DetailPanel() {
   const { deleteError, deletePortfolio } = usePortfolioDeletion()
   const [activeTab, setActiveTab] = useState<TabId>('summary')
   const hasBrokerHoldings = selectedNode?.nodeType === 'Broker' && scope === 'active'
+  const isBalanceAsset = selectedNode?.nodeType === 'Asset' && !!selectedNode.isTrackedByBalance
   const tabs = selectedNode?.nodeType === 'Asset'
     ? [
-        ...BASE_TABS,
+        ...(isBalanceAsset ? BASE_TABS.filter((tab) => tab.id !== 'credits') : BASE_TABS),
         { id: 'priceHistory' as const, label: HISTORY_COPY[historyModeOf(selectedNode.isTrackedByBalance)].tabTitle },
         REALISED_GAINS_TAB,
-        CORPORATE_ACTIONS_TAB,
+        ...(isBalanceAsset ? [] : [CORPORATE_ACTIONS_TAB]),
       ]
     : selectedNode?.nodeType === 'Portfolio' || hasBrokerHoldings
       ? [BASE_TABS[0], HOLDINGS_TAB, ...BASE_TABS.slice(1)]
@@ -195,7 +197,7 @@ export default function DetailPanel() {
           {shownTab === 'summary' && !isAsset && !isPortfolio && <AggregatedSummaryTab />}
           {shownTab === 'holdings' && isPortfolio && <PortfolioHoldingsTab />}
           {shownTab === 'holdings' && hasBrokerHoldings && <BrokerHoldingsTab />}
-          {shownTab === 'transactions' && <TransactionsTab />}
+          {shownTab === 'transactions' && (isBalanceAsset ? <BalanceTransactionsTab /> : <TransactionsTab />)}
           {shownTab === 'credits' && <CreditsTab />}
           {shownTab === 'priceHistory' && isAsset && <PriceHistoryTab />}
           {shownTab === 'realisedGains' && isAsset && <RealisedGainsTab />}

@@ -11,6 +11,7 @@ import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/use
 import { ALL_TAX_YEARS, useRealisedGains, type RealisedGainChain } from '../hooks/useRealisedGains'
 import { COST_BASIS_METHOD_LABELS } from '../utils/costBasisMethod'
 import { formatDateTime, formatN2, formatN8, formatShortDate, signClass } from '../utils/formatters'
+import MissingValue from './MissingValue'
 import './RealisedGainsTab.css'
 
 const SORT_ACCESSORS: Record<string, SortAccessor<RealisedGainChain>> = {
@@ -66,7 +67,7 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
               appearance="subtle"
               size="small"
               icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-              aria-label={`${isExpanded ? 'Hide' : 'Show'} audit trail for the ${dateLabel} sale`}
+              aria-label={`${isExpanded ? 'Hide' : 'Show'} audit trail for the ${dateLabel} ${active.method === 'ProportionalCost' ? 'withdrawal' : 'sale'}`}
               aria-expanded={isExpanded}
               aria-controls={historyPanelId}
               onClick={() => onToggleExpand(active.id)}
@@ -74,7 +75,9 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
           )}
         </TableCell>
         <DataTableCell label="Date">{dateLabel}</DataTableCell>
-        <DataTableCell label="Quantity" className="data-table__col--numeric">{formatN8(active.quantitySold)}</DataTableCell>
+        <DataTableCell label="Quantity" className="data-table__col--numeric">
+          {active.method === 'ProportionalCost' ? <MissingValue label="Not applicable, tracked by balance" /> : formatN8(active.quantitySold)}
+        </DataTableCell>
         <DataTableCell label="Method">{COST_BASIS_METHOD_LABELS[active.method]}</DataTableCell>
         <DataTableCell label="Proceeds" className="data-table__col--numeric">{formatN2(active.proceeds)}</DataTableCell>
         <DataTableCell label="Cost basis" className="data-table__col--numeric">{formatN2(active.costBasis)}</DataTableCell>
@@ -144,7 +147,7 @@ export default function RealisedGainsTab() {
   if (chains.length === 0) {
     return (
       <div className="realised-gains-tab">
-        <EmptyState>No realised gains yet — nothing has been sold from this holding.</EmptyState>
+        <EmptyState>No realised gains yet — nothing has been sold or withdrawn from this holding.</EmptyState>
       </div>
     )
   }
@@ -164,7 +167,7 @@ export default function RealisedGainsTab() {
         <EmptyState>No realised gains in {selectedTaxYear}.</EmptyState>
       ) : (
         <div className="realised-gains-tab__table-wrapper">
-          <Table className="realised-gains-tab__table data-table" aria-label="Realised gains">
+          <Table className="realised-gains-tab__table data-table data-table--fit-content" aria-label="Realised gains">
             <TableHeader>
               <TableRow>
                 <TableHeaderCell className="realised-gains-tab__col--expand" />

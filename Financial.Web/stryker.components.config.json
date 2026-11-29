@@ -11,6 +11,8 @@
     "src/components/AccountTransactionsGrid.tsx",
     "src/components/AggregatedSummaryTab.tsx",
     "src/components/AssetSummaryTab.tsx",
+    "src/components/BalanceTransactionForm.tsx",
+    "src/components/BalanceTransactionsTab.tsx",
     "src/components/CardStatementsTab.tsx",
     "src/components/CorporateActionForm.tsx",
     "src/components/CorporateActionsTab.tsx",

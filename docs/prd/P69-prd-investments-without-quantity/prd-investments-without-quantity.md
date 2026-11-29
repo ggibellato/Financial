@@ -172,20 +172,20 @@ Guepardo is a regulated investment fund. XP shows only its current value, but th
 - Withdrawals produce realised-gain records, so balance-tracked holdings appear in the existing realised-gain views and totals alongside share sales. Tax classification (P51) records them as unclassified; no tax rule is applied.
 
 **Experience:**
-- On a balance-tracked holding, the Transactions tab's "Add transaction" opens a form with a "Type" choice of **Deposit** or **Withdrawal** only. Quantity and unit price fields are not shown.
+- On a balance-tracked holding, the Transactions tab's "New transaction" opens an inline form panel above the grid (as every other investment entry form does) with a "Type" choice of **Deposit** or **Withdrawal** only. Quantity and unit price fields are not shown.
 - Deposit form: Date, Amount, Fees, with the helper text under Amount "Only new money you add. Reinvested payouts that stay in the balance aren't recorded." Withdrawal form: Date, Amount, IR withheld, Balance before withdrawal.
 - "Balance before withdrawal" is pre-filled with F03's balance on the chosen date, excluding this withdrawal, and recalculated when the date changes until the user types in the field. Helper text: "From your balance on DD/MM/YYYY. Change it if XP shows a different balance just before this withdrawal."
 - When no balance entry exists on or before the date, the field is empty and required, with the helper text "No balance recorded before this date. Enter the balance just before the withdrawal."
 - Before saving, the withdrawal form shows a live preview: "Cost removed R$X · Realised gain R$Y (net R$Z)".
-- The Transactions grid for a balance-tracked holding shows the columns Date, Type, Amount, Fees / IR withheld, Balance before, Realised gain. Amounts are right-aligned. Realised gain is shown with a "+" or "−" sign, not colour alone.
+- The Transactions grid for a balance-tracked holding shows the columns Date, Type, Amount, Fees / IR withheld, Balance before, Realised gain, Net of IR. Amounts are right-aligned. Realised gain is shown with a "+" or "−" sign, not colour alone.
 - Validation messages appear inline under each field on blur and on submit, and focus moves to the first invalid field: "Enter an amount greater than 0.", "Date can't be in the future.", "IR withheld must be less than the amount.", "Balance before withdrawal must be at least the amount withdrawn."
-- Save shows the existing saving state on the button. On success the dialog closes, the grid and summary refresh, and a success toast reads "Deposit saved" or "Withdrawal saved". Closing a dirty form asks "Discard changes?".
+- Save shows the existing saving state on the button. On success the form closes, the grid and summary refresh, and a success toast reads "Deposit saved" or "Withdrawal saved". Closing a dirty form asks "Discard changes?".
 - Delete asks "Delete this withdrawal? Realised gains of later withdrawals will be recalculated." with "Delete" and "Cancel".
 
 **Error Handling:**
 - An edit or delete leaves a withdrawal with no deposit on or before its date (for example, deleting the only earlier deposit) → the change is rejected with "The withdrawal on DD/MM/YYYY would have no deposit before it. Adjust that withdrawal first." Nothing is saved. A withdrawal whose invested-before is 0 after earlier full withdrawals but with a later reopening deposit is valid; its whole amount is realised gain.
 - A Buy, Sell or credit is sent to a balance-tracked holding (for example by a stale browser tab or the API) → rejected with "This holding is tracked by balance. Record a deposit or withdrawal instead." and nothing is saved.
-- Storage fails while saving → "Couldn't save the transaction. Your entry is still in the form." The dialog stays open with the input intact and the in-memory holding is rolled back by the existing `ApplyAndSaveAsync`.
+- Storage fails while saving → "Couldn't save the transaction. Your entry is still in the form." The form stays open with the input intact and the in-memory holding is rolled back by the existing `ApplyAndSaveAsync`.
 
 ### F03. Balance Entries
 
@@ -466,7 +466,7 @@ graph TD
 - [ ] **P69-F02-deposits-and-withdrawals-13** A change that leaves a withdrawal with no deposit on or before its date is rejected with the message naming that withdrawal's date, and nothing is saved.
 - [ ] **P69-F02-deposits-and-withdrawals-14** A Buy, Sell or credit sent to a balance-tracked holding is rejected with "This holding is tracked by balance…", and nothing is saved.
 - [ ] **P69-F02-deposits-and-withdrawals-15** Amount ≤ 0, a future date, IR withheld ≥ amount, and balance before < amount each show their inline message, and focus moves to the first invalid field on submit.
-- [ ] **P69-F02-deposits-and-withdrawals-16** A storage failure keeps the dialog open with the input intact and leaves the holding unchanged.
+- [ ] **P69-F02-deposits-and-withdrawals-16** A storage failure keeps the form open with the input intact and leaves the holding unchanged.
 - [ ] **P69-F02-deposits-and-withdrawals-17** Closing a dirty form asks "Discard changes?".
 - [ ] **P69-F02-deposits-and-withdrawals-18** Withdrawals appear in the existing realised-gain views as unclassified.
 
