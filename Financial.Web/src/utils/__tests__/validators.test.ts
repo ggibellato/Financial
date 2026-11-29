@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pinDate } from '../../test-utils/pinDate'
-import { futureDateError, paymentDateError } from '../validators'
+import { amountError, futureDateError, paymentDateError } from '../validators'
 
 describe('futureDateError', () => {
   it('flags only a date after today', () => {
@@ -22,5 +22,20 @@ describe('paymentDateError', () => {
     expect(paymentDateError('2026-09-18')).toBe('Date must not be in the future.')
     expect(paymentDateError('2026-09-17')).toBeUndefined()
     expect(paymentDateError('2025-01-01')).toBeUndefined()
+  })
+})
+
+describe('amountError', () => {
+  it.each([
+    ['', 'Enter an amount greater than 0.'],
+    ['0', 'Enter an amount greater than 0.'],
+    ['1.234', 'Enter an amount with up to 2 decimals.'],
+    ['100.01', 'Enter an amount of 100 or less.'],
+  ])('rejects %j with a maximum of 100', (value, message) => {
+    expect(amountError(value, { max: 100 })).toBe(message)
+  })
+
+  it.each(['0.01', '100'])('accepts %s with a maximum of 100', (value) => {
+    expect(amountError(value, { max: 100 })).toBeUndefined()
   })
 })

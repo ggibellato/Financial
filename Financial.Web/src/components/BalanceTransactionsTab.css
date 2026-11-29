@@ -1,0 +1,33 @@
+.balance-transactions-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.balance-transactions-tab__toolbar {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  flex-shrink: 0;
+}
+
+.balance-transactions-tab__empty {
+  margin: 8px 16px;
+}
+
+.balance-transactions-tab__table-wrapper {
+  overflow-x: auto;
+  padding: 0 16px 16px;
+}
+
+.balance-transactions-tab__numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.balance-transactions-tab__delete-error {
+  margin: 8px 16px;
+  flex-shrink: 0;
+}

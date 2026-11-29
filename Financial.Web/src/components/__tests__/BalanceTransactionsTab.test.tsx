@@ -1,0 +1,328 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FinancialApiClient } from '../../api/financialApiClient'
+import type { AssetDetailsDto, RealisedGainDto, SelectedNode, TransactionDto } from '../../api/types'
+import { ApiError } from '../../api/apiError'
+import { requestDelete } from '../../test-utils/confirmDelete'
+import { pinDate } from '../../test-utils/pinDate'
+import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
+import { WithAppToaster } from '../../test/withAppToaster'
+import BalanceTransactionsTab from '../BalanceTransactionsTab'
+
+const { getAssetDetailsMock, addTransactionMock, updateTransactionMock, deleteTransactionMock } = vi.hoisted(() => ({
+  getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
+  addTransactionMock: vi.fn<FinancialApiClient['addTransaction']>(),
+  updateTransactionMock: vi.fn<FinancialApiClient['updateTransaction']>(),
+  deleteTransactionMock: vi.fn<FinancialApiClient['deleteTransaction']>(),
+}))
+
+vi.mock('../../api/financialApiClient', () => ({
+  apiClient: {
+    getAssetDetails: getAssetDetailsMock,
+    addTransaction: addTransactionMock,
+    updateTransaction: updateTransactionMock,
+    deleteTransaction: deleteTransactionMock,
+  } as Partial<FinancialApiClient>,
+}))
+
+const BALANCE_NODE: SelectedNode = {
+  nodeType: 'Asset',
+  brokerName: 'XPI',
+  portfolioName: 'Previdência',
+  assetName: 'Grão ARCA',
+  ticker: 'GRAO',
+  exchange: '',
+  positionType: 'Long',
+  isTrackedByBalance: true,
+}
+
+function transaction(overrides: Partial<TransactionDto>): TransactionDto {
+  return {
+    id: 'deposit-1',
+    date: '2026-11-01T00:00:00',
+    type: 'Deposit',
+    quantity: 0,
+    unitPrice: 0,
+    fees: 5,
+    withheld: 0,
+    netCash: -10005,
+    currency: 'BRL',
+    fxRateSnapshot: null,
+    amount: 10000,
+    balanceBefore: null,
+    realisedGain: null,
+    ...overrides,
+  }
+}
+
+const DEPOSIT = transaction({})
+const WITHDRAWAL = transaction({
+  id: 'withdrawal-1',
+  date: '2026-11-05T00:00:00',
+  type: 'Withdrawal',
+  fees: 0,
+  withheld: 75,
+  netCash: 2925,
+  amount: 3000,
+  balanceBefore: 12000,
+  realisedGain: 500,
+})
+
+const WITHDRAWAL_RECORD = {
+  id: 'record-1',
+  transactionId: 'withdrawal-1',
+  date: '2026-11-05T00:00:00',
+  method: 'ProportionalCost',
+  lotsConsumed: [{ sourceTransactionId: null, quantity: 1, unitCost: 2500 }],
+  quantitySold: 0,
+  proceeds: 2925,
+  costBasis: 2500,
+  gainLoss: 425,
+  currency: 'BRL',
+  taxYear: '2026',
+  status: 'Active',
+  supersededByRecordId: null,
+  createdAt: '2026-11-05T10:00:00Z',
+} as RealisedGainDto
+
+function details(transactions: TransactionDto[], realisedGains: RealisedGainDto[] = []): AssetDetailsDto {
+  return { currency: 'BRL', transactions, realisedGains } as AssetDetailsDto
+}
+
+async function renderTab(transactions: TransactionDto[] = [], realisedGains: RealisedGainDto[] = []) {
+  getAssetDetailsMock.mockResolvedValue(details(transactions, realisedGains))
+  renderWithSelectedNode(
+    <WithAppToaster>
+      <BalanceTransactionsTab />
+    </WithAppToaster>,
+    BALANCE_NODE,
+  )
+  await screen.findByRole('button', { name: 'New transaction' })
+}
+
+const amountInput = () => screen.getByRole('spinbutton', { name: /^Amount/ })
+const balanceBeforeInput = () => screen.getByRole('spinbutton', { name: /^Balance before withdrawal/ })
+const withheldInput = () => screen.getByRole('spinbutton', { name: /^IR withheld/ })
+
+function openNewForm() {
+  fireEvent.click(screen.getByRole('button', { name: 'New transaction' }))
+}
+
+function chooseWithdrawal() {
+  fireEvent.click(screen.getByRole('radio', { name: 'Withdrawal' }))
+}
+
+describe('BalanceTransactionsTab', () => {
+  beforeEach(() => {
+    pinDate('2026-11-10T12:00:00Z')
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-01] offers only Deposit and Withdrawal with no quantity or unit price', async () => {
+    await renderTab()
+
+    openNewForm()
+
+    const types = within(screen.getByRole('radiogroup')).getAllByRole('radio').map((radio) => radio.getAttribute('value'))
+    expect(types).toEqual(['Deposit', 'Withdrawal'])
+    expect(screen.getByRole('radio', { name: 'Deposit' })).toBeChecked()
+    expect(screen.queryByLabelText(/Quantity/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Unit price/)).not.toBeInTheDocument()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-02] shows the reinvested-payouts hint under Amount for a deposit', async () => {
+    await renderTab()
+
+    openNewForm()
+
+    expect(screen.getByText("Only new money you add. Reinvested payouts that stay in the balance aren't recorded.")).toBeInTheDocument()
+  })
+
+  it('shows IR withheld and Balance before for a withdrawal, keeping the date and amount', async () => {
+    await renderTab()
+    openNewForm()
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+
+    chooseWithdrawal()
+
+    expect(amountInput()).toHaveValue(3000)
+    expect(withheldInput()).toBeInTheDocument()
+    expect(balanceBeforeInput()).toBeRequired()
+    expect(screen.queryByRole('spinbutton', { name: /^Fees/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add withdrawal' })).toBeInTheDocument()
+  })
+
+  it('sends amount and balanceBefore when saving a withdrawal, then shows Withdrawal saved and closes the form', async () => {
+    await renderTab([DEPOSIT])
+    addTransactionMock.mockResolvedValue(details([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD]))
+    openNewForm()
+    chooseWithdrawal()
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-05' } })
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+    fireEvent.change(withheldInput(), { target: { value: '75' } })
+    fireEvent.change(balanceBeforeInput(), { target: { value: '12000' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add withdrawal' }))
+
+    await waitFor(() =>
+      expect(addTransactionMock).toHaveBeenCalledWith({
+        brokerName: 'XPI',
+        portfolioName: 'Previdência',
+        assetName: 'Grão ARCA',
+        scope: 'active',
+        date: '2026-11-05',
+        type: 'Withdrawal',
+        quantity: 0,
+        unitPrice: 0,
+        fees: 0,
+        withheld: 75,
+        amount: 3000,
+        balanceBefore: 12000,
+        specificLotAllocations: null,
+      }),
+    )
+    expect(await screen.findByText('Withdrawal saved')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
+  })
+
+  it('shows the gross and net gain on a withdrawal row and dashes on a deposit row', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+
+    const [withdrawalRow, depositRow] = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(within(withdrawalRow).getByText('+500.00')).toBeInTheDocument()
+    expect(within(withdrawalRow).getByText('+425.00')).toBeInTheDocument()
+    expect(within(withdrawalRow).getByText('12,000.00')).toBeInTheDocument()
+    expect(within(depositRow).getAllByRole('img', { name: 'Not applicable for a deposit' })).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00', hidden: true })).toBeInTheDocument()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-16] keeps the input and shows the save failure text on a 503', async () => {
+    await renderTab()
+    addTransactionMock.mockRejectedValue(new ApiError('Service unavailable', 503))
+    openNewForm()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add deposit' }))
+
+    expect(await screen.findByText("Couldn't save the transaction. Your entry is still in the form.")).toBeInTheDocument()
+    expect(amountInput()).toHaveValue(1000)
+  })
+
+  it('shows the server message when the change is refused', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+    updateTransactionMock.mockRejectedValue(
+      new ApiError('The withdrawal on 05/11/2026 would have no deposit before it. Adjust that withdrawal first.', 409),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Edit deposit 01/11/2026 10,000.00', hidden: true }))
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-08' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/would have no deposit before it/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit deposit' })).toBeInTheDocument()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-15] shows each inline message and the error summary on submit, and marks the fields invalid', async () => {
+    await renderTab()
+    openNewForm()
+    chooseWithdrawal()
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-11' } })
+    fireEvent.change(amountInput(), { target: { value: '0' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add withdrawal' }))
+
+    for (const message of ['Date must not be in the future.', 'Enter an amount greater than 0.', 'Enter the balance just before the withdrawal.']) {
+      expect(screen.getByRole('button', { name: message })).toBeInTheDocument()
+      expect(screen.getAllByText(message)).toHaveLength(2)
+    }
+    expect(amountInput()).toHaveAttribute('aria-invalid', 'true')
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-15] validates a field when it loses focus and not before', async () => {
+    await renderTab()
+    openNewForm()
+    chooseWithdrawal()
+    fireEvent.change(amountInput(), { target: { value: '500' } })
+    fireEvent.change(balanceBeforeInput(), { target: { value: '400' } })
+
+    expect(screen.queryByText('Balance before withdrawal must be at least the amount withdrawn.')).not.toBeInTheDocument()
+    fireEvent.blur(balanceBeforeInput())
+
+    expect(screen.getByText('Balance before withdrawal must be at least the amount withdrawn.')).toBeInTheDocument()
+    expect(screen.queryByText('Enter the balance just before the withdrawal.')).not.toBeInTheDocument()
+  })
+
+  it('[AC P69-F02-deposits-and-withdrawals-17] asks before discarding a dirty form and closes a clean one at once', async () => {
+    await renderTab()
+    openNewForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
+
+    openNewForm()
+    fireEvent.change(amountInput(), { target: { value: '100' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+  })
+
+  it('asks before deleting a withdrawal with the recalculation warning, then deletes it', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+    deleteTransactionMock.mockResolvedValue(details([DEPOSIT]))
+
+    const dialog = await requestDelete('withdrawal 05/11/2026 3,000.00', 'withdrawal')
+
+    expect(within(dialog).getByText('Delete this withdrawal? Realised gains of later withdrawals will be recalculated.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
+    await waitFor(() =>
+      expect(deleteTransactionMock).toHaveBeenCalledWith({
+        brokerName: 'XPI',
+        portfolioName: 'Previdência',
+        assetName: 'Grão ARCA',
+        scope: 'active',
+        id: 'withdrawal-1',
+      }),
+    )
+  })
+
+  it('asks before discarding unsaved edits when the row being edited is deleted', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00', hidden: true }))
+    fireEvent.change(amountInput(), { target: { value: '2500' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete withdrawal 05/11/2026 3,000.00', hidden: true }))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Delete withdrawal', hidden: true })).not.toBeInTheDocument()
+  })
+
+  it('shows the delete refusal under the grid', async () => {
+    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
+    deleteTransactionMock.mockRejectedValue(new ApiError('The withdrawal on 05/11/2026 would have no deposit before it.', 409))
+
+    const dialog = await requestDelete('deposit 01/11/2026 10,000.00', 'deposit')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
+
+    expect(await screen.findByText('The withdrawal on 05/11/2026 would have no deposit before it.')).toBeInTheDocument()
+  })
+
+  it('shows the empty state with no deposits or withdrawals', async () => {
+    await renderTab()
+
+    expect(screen.getByText("No deposits or withdrawals yet. Add the money you've put into this holding.")).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when loading fails', async () => {
+    getAssetDetailsMock.mockRejectedValueOnce(new Error('down')).mockResolvedValue(details([DEPOSIT]))
+    renderWithSelectedNode(<BalanceTransactionsTab />, BALANCE_NODE)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+  })
+})

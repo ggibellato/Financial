@@ -49,6 +49,10 @@ vi.mock('../CorporateActionsTab', () => ({
   ),
 }))
 
+vi.mock('../BalanceTransactionsTab', () => ({
+  default: () => <div data-testid="balance-transactions-tab-stub" />,
+}))
+
 vi.mock('../MoveAssetDialog', () => ({
   default: ({
     onCancel,
@@ -230,6 +234,34 @@ describe('DetailPanel', () => {
     act(() => screen.getByTestId('setter').click())
     expect(screen.getByRole('tab', { name: shown })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: hidden })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [true, ['Summary', 'Transactions', 'Balance history', 'Realised gains']],
+    [false, ['Summary', 'Transactions', 'Credits', 'Price history', 'Realised gains', 'Corporate actions']],
+  ])('offers no Credits or Corporate actions tab for a balance holding (balance: %s)', (isTrackedByBalance, expected) => {
+    renderPanel({ ...activeAssetNode, isTrackedByBalance })
+    act(() => screen.getByTestId('setter').click())
+
+    expect(screen.getAllByRole('tab')).toHaveLength(expected.length)
+    expected.forEach((name) => expect(screen.getByRole('tab', { name })).toBeInTheDocument())
+  })
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('[AC P69-CF-cross-feature-01] renders the deposit form tab for a balance holding and the Buy/Sell tab otherwise (balance: %s)', async (isTrackedByBalance, balanceTab) => {
+    renderPanel({ ...activeAssetNode, isTrackedByBalance })
+    act(() => screen.getByTestId('setter').click())
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Transactions' }))
+
+    if (balanceTab) {
+      expect(await screen.findByTestId('balance-transactions-tab-stub')).toBeInTheDocument()
+    } else {
+      await waitFor(() => expect(getTransactionTypeEffectsMock).toHaveBeenCalled())
+      expect(screen.queryByTestId('balance-transactions-tab-stub')).not.toBeInTheDocument()
+    }
   })
 
   it('shows empty state when selectedNode is null', () => {
@@ -567,7 +599,7 @@ describe('DetailPanel', () => {
     renderPanel(activeAssetNode)
     act(() => screen.getByTestId('setter').click())
     fireEvent.click(screen.getByRole('tab', { name: 'Realised gains' }))
-    await waitFor(() => expect(screen.getByText(/nothing has been sold from this holding/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/nothing has been sold or withdrawn from this holding/)).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('tab', { name: 'Transactions' }))
     getAssetDetailsMock.mockResolvedValue(assetDetails([SALE_REALISED_GAIN]))

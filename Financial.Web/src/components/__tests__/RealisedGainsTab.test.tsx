@@ -80,7 +80,7 @@ describe('RealisedGainsTab', () => {
   it('shows the initial empty message when nothing has ever been sold', () => {
     setMock({ chains: [], filteredChains: [] })
     render(<RealisedGainsTab />)
-    expect(screen.getByText(/nothing has been sold from this holding/)).toBeInTheDocument()
+    expect(screen.getByText('No realised gains yet — nothing has been sold or withdrawn from this holding.')).toBeInTheDocument()
   })
 
   it('[AC P50-F04-react-disposals-and-cost-basis-01] lists active realised gains with their fields', () => {
@@ -95,6 +95,16 @@ describe('RealisedGainsTab', () => {
     expect(screen.getByText('500.00')).toBeInTheDocument()
     expect(screen.getByText('100.00')).toBeInTheDocument()
     expect(within(document.querySelector('tbody')!).getByText('2025/26')).toBeInTheDocument()
+  })
+
+  it('shows a dash for quantity and Proportional cost for a withdrawal', () => {
+    const chain = { active: realisedGain({ method: 'ProportionalCost', quantitySold: 0, lotsConsumed: [{ sourceTransactionId: null, quantity: 1, unitCost: 500 }] }), history: [realisedGain({ id: 'g0', method: 'ProportionalCost', status: 'Superseded' })] }
+    setMock({ chains: [chain], filteredChains: [chain], taxYearOptions: ['2025/26'] })
+    render(<RealisedGainsTab />)
+
+    expect(screen.getByRole('img', { name: 'Not applicable, tracked by balance' })).toBeInTheDocument()
+    expect(screen.getByText('Proportional cost')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show audit trail for the 03/11/2025 withdrawal' })).toBeInTheDocument()
   })
 
   it('shows the tax-year filter and calls setTaxYear on selection', () => {
