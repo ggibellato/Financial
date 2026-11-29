@@ -691,7 +691,7 @@ export default function TransactionsTab() {
         <EmptyState className="transactions-tab__empty">No transactions yet — nothing has been bought or sold in this holding.</EmptyState>
       ) : (
         <div ref={regionRef} className="transactions-tab__table-wrapper" onFocus={recordRowFocus}>
-          <Table className="transactions-tab__table data-table" aria-label="Transactions">
+          <Table className="transactions-tab__table data-table data-table--fit-content" aria-label="Transactions">
             <TableHeader>
               <TableRow>
                 <SortableColumnHeader
