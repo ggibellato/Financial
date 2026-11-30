@@ -146,6 +146,7 @@ public sealed class NavigationService : INavigationService
                 IncomePolicy = asset.IncomePolicy,
                 IsTrackedByBalance = asset.IsTrackedByBalance,
                 IsPricedFromCvm = asset.IsPricedFromCvm,
+                CanRecalculateQuotas = asset.CanRecalculateQuotasFromCvm,
                 Quantity = asset.Quantity,
                 AveragePrice = asset.AveragePrice,
                 AverageSellPrice = asset.AverageSellPrice,

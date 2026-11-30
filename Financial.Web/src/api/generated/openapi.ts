@@ -8123,6 +8123,7 @@ export interface components {
             /** Format: double */
             averageSellPrice?: null | number;
             brokerName: string;
+            canRecalculateQuotas?: boolean;
             class?: components["schemas"]["GlobalAssetClass"];
             cnpj?: null | string;
             corporateActions?: components["schemas"]["CorporateActionDTO"][];

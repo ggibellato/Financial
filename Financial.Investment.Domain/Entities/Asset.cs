@@ -42,6 +42,21 @@ public class Asset
 
     public bool IsPricedFromCvm => !IsTrackedByBalance && Class == GlobalAssetClass.Fund && Cnpj is not null;
 
+    public const int QuotaQuantityDecimals = 8;
+
+    public const string NotPricedFromCvmMessage = "This holding isn't priced from CVM, so its quotas can't be recalculated.";
+
+    public const string HasSalesOrIncomeMessage = "This holding now has sales or income, so its quotas can't be recalculated.";
+
+    public const string PurchasesChangedMessage = "The purchases of this holding changed after the preview opened. Close it and open it again.";
+
+    public bool CanRecalculateQuotasFromCvm => IsPricedFromCvm && Transactions.Count > 0 && HasNoSalesOrIncome;
+
+    private bool HasNoSalesOrIncome =>
+        Transactions.All(transaction => transaction.Type == Transaction.TransactionType.Buy)
+        && _credits.Count == 0
+        && _corporateActions.Count == 0;
+
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";
 
     public const string TrackedByBalanceMessage = "This holding is tracked by balance. Record a deposit or withdrawal instead.";
@@ -265,6 +280,43 @@ public class Asset
     public bool UpdateTransaction(Transaction updatedTransaction) => Transactions.Update(updatedTransaction);
 
     public bool RemoveTransaction(Guid transactionId) => Transactions.RemoveById(transactionId);
+
+    public void RecalculateBuyQuotas(IReadOnlyDictionary<Guid, decimal> quotaValueByBuyId)
+    {
+        ArgumentNullException.ThrowIfNull(quotaValueByBuyId);
+        if (!IsPricedFromCvm)
+        {
+            throw new InvestmentRuleViolationException(NotPricedFromCvmMessage);
+        }
+
+        if (!HasNoSalesOrIncome)
+        {
+            throw new InvestmentRuleViolationException(HasSalesOrIncomeMessage);
+        }
+
+        var buys = Transactions.ToList();
+        if (buys.Count == 0 || buys.Count != quotaValueByBuyId.Count || !buys.All(buy => quotaValueByBuyId.ContainsKey(buy.Id)))
+        {
+            throw new InvestmentRuleViolationException(PurchasesChangedMessage);
+        }
+
+        if (quotaValueByBuyId.Values.Any(quotaValue => quotaValue <= 0m))
+        {
+            throw new ArgumentException("Quota value must be greater than zero.", nameof(quotaValueByBuyId));
+        }
+
+        var recalculated = buys.Select(buy => RecalculatedBuy(buy, quotaValueByBuyId[buy.Id])).ToList();
+        foreach (var buy in recalculated)
+        {
+            UpdateTransaction(buy);
+        }
+    }
+
+    private static Transaction RecalculatedBuy(Transaction buy, decimal quotaValue)
+    {
+        var quotas = Math.Round(buy.Quantity * buy.UnitPrice / quotaValue, QuotaQuantityDecimals, MidpointRounding.AwayFromZero);
+        return Transaction.CreateWithId(buy.Id, buy.Date, buy.Type, quotas, quotaValue, buy.Fees, buy.Withheld, buy.Currency, buy.FxRateSnapshot);
+    }
 
     public void RecordTransaction(
         Transaction transaction,

@@ -1432,4 +1432,181 @@ public class AssetTests
 
         asset.IsPricedFromCvm.Should().BeFalse();
     }
+
+    public enum QuotaRecalculationBlocker { None, Sell, Fee, TransferIn, Credit, Split, NoTransactions, NoCnpj, TrackedByBalance }
+
+    [Theory]
+    [InlineData(QuotaRecalculationBlocker.None, true)]
+    [InlineData(QuotaRecalculationBlocker.Sell, false)]
+    [InlineData(QuotaRecalculationBlocker.Fee, false)]
+    [InlineData(QuotaRecalculationBlocker.TransferIn, false)]
+    [InlineData(QuotaRecalculationBlocker.Credit, false)]
+    [InlineData(QuotaRecalculationBlocker.Split, false)]
+    [InlineData(QuotaRecalculationBlocker.NoTransactions, false)]
+    [InlineData(QuotaRecalculationBlocker.NoCnpj, false)]
+    [InlineData(QuotaRecalculationBlocker.TrackedByBalance, false)]
+    public void CanRecalculateQuotasFromCvm_RequiresCvmPricingOnlyBuysNoCreditsNoCorporateActions(QuotaRecalculationBlocker blocker, bool expected)
+    {
+        var asset = CvmFund();
+        if (blocker == QuotaRecalculationBlocker.TrackedByBalance)
+        {
+            asset.SetValuationMethod(ValuationMethod.ProviderValue);
+        }
+
+        if (blocker == QuotaRecalculationBlocker.NoCnpj)
+        {
+            asset.SetCnpj(null);
+        }
+
+        if (blocker != QuotaRecalculationBlocker.NoTransactions)
+        {
+            asset.AddTransaction(Buy(100m, 2m, 5m));
+        }
+
+        AddBlocker(asset, blocker);
+
+        asset.CanRecalculateQuotasFromCvm.Should().Be(expected);
+    }
+
+    [Fact]
+    public void RecalculateBuyQuotas_KeepsDateInvestedAndFees()
+    {
+        var asset = CvmFund();
+        var buy = Buy(100m, 2m, 5m);
+        asset.AddTransaction(buy);
+
+        asset.RecalculateBuyQuotas(new Dictionary<Guid, decimal> { [buy.Id] = 2.5m });
+
+        var recalculated = asset.Transactions.Single();
+        using (new AssertionScope())
+        {
+            recalculated.Id.Should().Be(buy.Id);
+            recalculated.Date.Should().Be(new DateTime(2024, 3, 4));
+            recalculated.Type.Should().Be(Transaction.TransactionType.Buy);
+            recalculated.Quantity.Should().Be(80m);
+            recalculated.UnitPrice.Should().Be(2.5m);
+            recalculated.Fees.Should().Be(5m);
+        }
+    }
+
+    [Fact]
+    public void RecalculateBuyQuotas_RoundsAwayFromZeroToEightDecimals()
+    {
+        var asset = CvmFund();
+        var buy = Buy(1m, 1m, 0m);
+        asset.AddTransaction(buy);
+
+        asset.RecalculateBuyQuotas(new Dictionary<Guid, decimal> { [buy.Id] = 3m });
+
+        asset.Transactions.Single().Quantity.Should().Be(0.33333333m);
+    }
+
+    [Theory]
+    [InlineData(QuotaRecalculationBlocker.Sell)]
+    [InlineData(QuotaRecalculationBlocker.Credit)]
+    [InlineData(QuotaRecalculationBlocker.Split)]
+    public void RecalculateBuyQuotas_WithASaleOrIncome_Throws(QuotaRecalculationBlocker blocker)
+    {
+        var asset = CvmFund();
+        var buy = Buy(100m, 2m, 5m);
+        asset.AddTransaction(buy);
+        AddBlocker(asset, blocker);
+        var quotaValueByBuyId = asset.Transactions.ToDictionary(transaction => transaction.Id, _ => 2.5m);
+
+        ShouldRejectRecalculation(asset, quotaValueByBuyId, Asset.HasSalesOrIncomeMessage, buy);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecalculateBuyQuotas_BuySetDiffers_Throws(bool addsAnUnknownBuy)
+    {
+        var asset = CvmFund();
+        var buy = Buy(100m, 2m, 5m);
+        asset.AddTransaction(buy);
+        var quotaValueByBuyId = addsAnUnknownBuy
+            ? new Dictionary<Guid, decimal> { [buy.Id] = 2.5m, [Guid.NewGuid()] = 2.5m }
+            : new Dictionary<Guid, decimal> { [Guid.NewGuid()] = 2.5m };
+
+        ShouldRejectRecalculation(asset, quotaValueByBuyId, Asset.PurchasesChangedMessage, buy);
+    }
+
+    [Fact]
+    public void RecalculateBuyQuotas_NoBuys_Throws()
+    {
+        var asset = CvmFund();
+
+        var act = () => asset.RecalculateBuyQuotas(new Dictionary<Guid, decimal>());
+
+        act.Should().Throw<InvestmentRuleViolationException>().WithMessage(Asset.PurchasesChangedMessage);
+    }
+
+    [Fact]
+    public void RecalculateBuyQuotas_NotCvmPriced_Throws()
+    {
+        var asset = CvmFund();
+        var buy = Buy(100m, 2m, 5m);
+        asset.AddTransaction(buy);
+        asset.SetCnpj(null);
+
+        ShouldRejectRecalculation(
+            asset, new Dictionary<Guid, decimal> { [buy.Id] = 2.5m }, Asset.NotPricedFromCvmMessage, buy);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void RecalculateBuyQuotas_NonPositiveQuota_Throws(int quotaValue)
+    {
+        var asset = CvmFund();
+        var first = Buy(100m, 2m, 5m);
+        var second = Buy(10m, 2m, 0m);
+        asset.AddTransactions([first, second]);
+
+        var act = () => asset.RecalculateBuyQuotas(new Dictionary<Guid, decimal> { [first.Id] = 2.5m, [second.Id] = quotaValue });
+
+        act.Should().Throw<ArgumentException>().WithMessage("Quota value must be greater than zero.*");
+        asset.Transactions.Select(transaction => transaction.Quantity).Should().Equal(100m, 10m);
+    }
+
+    private static Asset CvmFund()
+    {
+        var asset = Asset.Create("FUND", "", "", "FUND", CountryCode.BR, "", GlobalAssetClass.Fund);
+        asset.SetCnpj("11222333000181");
+        return asset;
+    }
+
+    private static Transaction Buy(decimal quantity, decimal unitPrice, decimal fees) =>
+        Transaction.Create(new DateTime(2024, 3, 4), Transaction.TransactionType.Buy, quantity, unitPrice, fees);
+
+    private static void AddBlocker(Asset asset, QuotaRecalculationBlocker blocker)
+    {
+        switch (blocker)
+        {
+            case QuotaRecalculationBlocker.Sell:
+                asset.AddTransaction(Transaction.Create(new DateTime(2024, 4, 1), Transaction.TransactionType.Sell, 10m, 2m, 0m));
+                break;
+            case QuotaRecalculationBlocker.Fee:
+                asset.AddTransaction(Transaction.Create(new DateTime(2024, 4, 1), Transaction.TransactionType.Fee, 0m, 0m, 3m));
+                break;
+            case QuotaRecalculationBlocker.TransferIn:
+                asset.AddTransaction(Transaction.Create(new DateTime(2024, 4, 1), Transaction.TransactionType.TransferIn, 10m, 2m, 0m));
+                break;
+            case QuotaRecalculationBlocker.Credit:
+                asset.AddCredit(Credit.CreateWithId(Guid.NewGuid(), new DateTime(2024, 4, 1), Credit.CreditType.Dividend, 10m));
+                break;
+            case QuotaRecalculationBlocker.Split:
+                asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2024, 4, 1), 2m));
+                break;
+        }
+    }
+
+    private static void ShouldRejectRecalculation(
+        Asset asset, IReadOnlyDictionary<Guid, decimal> quotaValueByBuyId, string message, Transaction unchangedBuy)
+    {
+        var act = () => asset.RecalculateBuyQuotas(quotaValueByBuyId);
+
+        act.Should().Throw<InvestmentRuleViolationException>().WithMessage(message);
+        asset.Transactions.Single(transaction => transaction.Id == unchangedBuy.Id).Should().BeSameAs(unchangedBuy);
+    }
 }

@@ -82,6 +82,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   valuationMethod: 'Unspecified',
   isTrackedByBalance: false,
   isPricedFromCvm: false,
+  canRecalculateQuotas: false,
   incomePolicy: 'Unknown',
   quantity: 100,
   averagePrice: 20,
@@ -589,6 +590,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     valuationMethod: 'ProviderValue',
     isTrackedByBalance: true,
     isPricedFromCvm: false,
+    canRecalculateQuotas: false,
     priceSnapshots: [BALANCE_ENTRY],
   }
 

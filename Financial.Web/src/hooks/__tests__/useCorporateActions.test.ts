@@ -126,6 +126,7 @@ const ASSET_DETAILS: AssetDetailsDto = {
   valuationMethod: 'Unspecified',
   isTrackedByBalance: false,
   isPricedFromCvm: false,
+  canRecalculateQuotas: false,
   incomePolicy: 'Unknown',
   quantity: 200,
   averagePrice: 10,
