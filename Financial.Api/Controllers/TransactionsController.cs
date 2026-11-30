@@ -14,11 +14,16 @@ public sealed class TransactionsController : ApiControllerBase
 {
     private readonly ITransactionService _transactionService;
     private readonly ITransactionQueryService _transactionQueryService;
+    private readonly IFundQuotaRecalculationService _fundQuotaRecalculationService;
 
-    public TransactionsController(ITransactionService transactionService, ITransactionQueryService transactionQueryService)
+    public TransactionsController(
+        ITransactionService transactionService,
+        ITransactionQueryService transactionQueryService,
+        IFundQuotaRecalculationService fundQuotaRecalculationService)
     {
         _transactionService = transactionService ?? throw new ArgumentNullException(nameof(transactionService));
         _transactionQueryService = transactionQueryService ?? throw new ArgumentNullException(nameof(transactionQueryService));
+        _fundQuotaRecalculationService = fundQuotaRecalculationService ?? throw new ArgumentNullException(nameof(fundQuotaRecalculationService));
     }
 
     /// <summary>Records a new investment transaction.</summary>
@@ -126,6 +131,29 @@ public sealed class TransactionsController : ApiControllerBase
         }
 
         return OkOrBadRequest(_transactionQueryService.PreviewWithdrawal(request));
+    }
+
+    /// <summary>Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping
+    /// the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM
+    /// quotas (deleting those with none). Every change is saved in one write.</summary>
+    /// <param name="request">The holding, one quota date per purchase, and whether to replace hand-entered prices.</param>
+    /// <returns>200 OK with the updated asset details; 400 Bad Request if the rows are invalid or a purchase has no CVM
+    /// quota; 404 Not Found if the holding is unknown; 409 Conflict if the holding isn't priced from CVM, has sales or
+    /// income, or its purchases changed; 503 Service Unavailable if CVM could not be reached.</returns>
+    [HttpPost("recalculate-quotas")]
+    [ProducesResponseType(typeof(AssetDetailsDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<AssetDetailsDTO>> RecalculateQuotas([FromBody] FundQuotaRecalculationDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        return Ok(await _fundQuotaRecalculationService.RecalculateAsync(request));
     }
 
     /// <summary>Lists every transaction type's declared quantity/cash effect, so a client can decide

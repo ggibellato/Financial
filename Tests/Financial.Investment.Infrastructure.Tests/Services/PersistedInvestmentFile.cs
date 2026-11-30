@@ -19,11 +19,13 @@ internal sealed class PersistedInvestmentFile : IDisposable
         File.Copy(TestDataPaths.DataJsonFile, _path, true);
     }
 
-    public InvestmentJsonRepository OpenRepository(bool failWrites = false)
-    {
-        IJsonStorage storage = failWrites ? new RecordingJsonStorage(new LocalJsonStorage(_path)) { FailWrites = true } : new LocalJsonStorage(_path);
-        return new InvestmentJsonRepository(InvestmentLoader.LoadSync(storage, _serializer, TestClock.At()), storage, _serializer);
-    }
+    public InvestmentJsonRepository OpenRepository(bool failWrites = false) =>
+        OpenRepository(failWrites ? RecordingStorage(failWrites: true) : new LocalJsonStorage(_path));
+
+    public RecordingJsonStorage RecordingStorage(bool failWrites = false) => new(new LocalJsonStorage(_path)) { FailWrites = failWrites };
+
+    public InvestmentJsonRepository OpenRepository(IJsonStorage storage) =>
+        new(InvestmentLoader.LoadSync(storage, _serializer, TestClock.At()), storage, _serializer);
 
     public Asset ReloadAsset(string broker, string portfolio, string asset) =>
         FindAsset(OpenRepository().GetInvestments().ActiveBrokers, broker, portfolio, asset);

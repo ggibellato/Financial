@@ -48,7 +48,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                 return CompleteSuccessfully(span, _assetPriceService.GetCurrentPrice(request));
             }
 
-            var describedRequest = DescribeWith(asset, request);
+            var describedRequest = AssetPriceRequests.DescribeWith(asset, request);
 
             // A ProviderValue/Manual holding's worth only ever changes when the investor records
             // one - never from a fetch, at any date, not just "today" (FR-007). Its most recently
@@ -161,14 +161,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
     {
         var asset = _repository.GetAsset(brokerName, portfolioName, assetName)
             ?? throw new KeyNotFoundException("Asset not found.");
-        return DescribeWith(asset, new AssetPriceRequestDTO
-        {
-            Exchange = asset.Exchange,
-            Ticker = asset.Ticker,
-            BrokerName = brokerName,
-            PortfolioName = portfolioName,
-            AssetName = assetName
-        });
+        return AssetPriceRequests.For(asset, brokerName, portfolioName, assetName);
     }
 
     private T CompleteSuccessfully<T>(ITelemetrySpan span, T result, string operation = "GetCurrentPrice")
@@ -177,26 +170,6 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
         _logger.LogInformation("{Operation} completed", operation);
         return result;
     }
-
-    /// <summary>
-    /// Once the asset is resolved, its own class and name are authoritative. The caller's values
-    /// are a copy that drifts: the portfolio grid sends the stored class while the asset page
-    /// sends a label from a front-end table, so the same asset could be priced two different ways
-    /// depending on which screen asked.
-    /// </summary>
-    private static AssetPriceRequestDTO DescribeWith(Asset asset, AssetPriceRequestDTO request) =>
-        new()
-        {
-            Exchange = request.Exchange,
-            Ticker = request.Ticker,
-            AssetClass = asset.Class,
-            ValuationMethod = asset.ValuationMethod,
-            CvmFundCnpj = asset.IsPricedFromCvm ? asset.Cnpj : null,
-            BrokerName = request.BrokerName,
-            Name = string.IsNullOrWhiteSpace(request.Name) ? asset.Name : request.Name,
-            PortfolioName = request.PortfolioName,
-            AssetName = request.AssetName
-        };
 
     private (AssetPriceDTO Price, bool WasFetchedLive) FetchWithPriceHistoryFallback(
         Asset asset,
