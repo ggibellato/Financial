@@ -26,6 +26,7 @@ public class AssetDetailsDTO
 
     public bool IsTrackedByBalance { get; set; }
     public bool IsPricedFromCvm { get; set; }
+    public bool CanRecalculateQuotas { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public IncomePolicy IncomePolicy { get; set; } = IncomePolicy.Unknown;

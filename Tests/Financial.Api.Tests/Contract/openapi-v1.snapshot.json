@@ -1783,6 +1783,9 @@
           "brokerName": {
             "type": "string"
           },
+          "canRecalculateQuotas": {
+            "type": "boolean"
+          },
           "class": {
             "$ref": "#/components/schemas/GlobalAssetClass"
           },
