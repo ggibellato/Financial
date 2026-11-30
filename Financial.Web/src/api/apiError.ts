@@ -5,6 +5,7 @@ interface ApiErrorDetails {
 
 const OVERDRAFT_CONFIRMATION_CODE = 'overdraftConfirmationRequired'
 const DUPLICATE_NAME_CODE = 'duplicateName'
+const PRICE_SOURCE_UNAVAILABLE_CODE = 'priceSourceUnavailable'
 
 export class ApiError extends Error {
   status: number
@@ -44,6 +45,12 @@ export function isConflict(err: unknown): err is ApiError {
 
 export function isDuplicateName(err: unknown): boolean {
   return isConflict(err) && err.code === DUPLICATE_NAME_CODE
+}
+
+const SERVICE_UNAVAILABLE_STATUS = 503
+
+export function isPriceSourceUnavailable(err: unknown): boolean {
+  return err instanceof ApiError && err.status === SERVICE_UNAVAILABLE_STATUS && err.code === PRICE_SOURCE_UNAVAILABLE_CODE
 }
 
 export function overdraftBalance(err: ApiError): number | null {

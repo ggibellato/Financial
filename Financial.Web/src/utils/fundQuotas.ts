@@ -1,9 +1,12 @@
-import type { PriceLookupIssue } from '../api/types'
+import { isBadRequest, isConflict, isPriceSourceUnavailable } from '../api/apiError'
+import type { AssetPricePointDto, PriceLookupIssue } from '../api/types'
 import { formatCnpj } from './cnpj'
 import { formatShortDateUtc } from './formatters'
 import { MAX_AMOUNT, amountError, futureDateError, optionalMoneyError } from './validators'
 
 export const QUOTA_DECIMALS = 8
+export const CVM_MAX_LOOKBACK_DAYS = 5
+const NEXT_MONTH_REACH_DAYS = 7
 
 export interface QuotaQuote {
   date: string
@@ -16,6 +19,12 @@ export type QuotaLookupState =
   | { status: 'unavailable'; issue: PriceLookupIssue }
 
 export type QuotaLookup = QuotaLookupState & { retry: () => void }
+
+export const QUOTA_LOOKUP_LOADING = 'Getting the quota value from CVM…'
+
+export function fundHasSubclassesText(cnpj: string): string {
+  return `CVM has no class-level quota value for CNPJ ${formatCnpj(cnpj)} because the fund has subclasses.`
+}
 
 export const QUOTA_LOOKUP_FAILED = "Couldn't get the quota value from CVM. Try again or enter quantity and price."
 
@@ -78,16 +87,53 @@ export function amountEntryFor(input: AmountAndFees, lookup: QuotaLookupState): 
 export function quotaLookupText(lookup: QuotaLookupState, quotaDate: string, cnpj: string | null | undefined): string | null {
   switch (lookup.status) {
     case 'loading':
-      return 'Getting the quota value from CVM…'
+      return QUOTA_LOOKUP_LOADING
     case 'error':
       return QUOTA_LOOKUP_FAILED
     case 'unavailable':
       return lookup.issue === 'FundHasSubclasses' && cnpj
-        ? `CVM has no class-level quota value for CNPJ ${formatCnpj(cnpj)} because the fund has subclasses. Enter quantity and price.`
+        ? `${fundHasSubclassesText(cnpj)} Enter quantity and price.`
         : `CVM has no quota value for ${formatShortDateUtc(quotaDate)}. Pick another quota date or enter quantity and price.`
     default:
       return null
   }
+}
+
+function shiftIsoDate(date: string, days: number): string {
+  const shifted = new Date(`${date}T00:00:00Z`)
+  shifted.setUTCDate(shifted.getUTCDate() + days)
+  return shifted.toISOString().slice(0, 10)
+}
+
+function monthOf(date: string): string {
+  return date.slice(0, 7)
+}
+
+export function monthsForQuote(date: string): string[] {
+  return [...new Set([monthOf(shiftIsoDate(date, -CVM_MAX_LOOKBACK_DAYS)), monthOf(date)])]
+}
+
+export function monthsNeeded(quotaDates: string[], otherDates: string[], today: string): string[] {
+  const currentMonth = monthOf(today)
+  const months = [...quotaDates, ...otherDates, today].flatMap(monthsForQuote)
+  const reachedMonths = quotaDates.map((date) => monthOf(shiftIsoDate(date, NEXT_MONTH_REACH_DAYS)))
+  return [...new Set([...months, ...reachedMonths])].filter((month) => month <= currentMonth).sort()
+}
+
+export function quoteOnOrNearestBefore(prices: AssetPricePointDto[], date: string): AssetPricePointDto | null {
+  const earliest = shiftIsoDate(date, -CVM_MAX_LOOKBACK_DAYS)
+  return prices.reduce<AssetPricePointDto | null>(
+    (best, point) => (point.date <= date && point.date >= earliest && (!best || point.date > best.date) ? point : best),
+    null,
+  )
+}
+
+export const QUOTA_VALUES_UNAVAILABLE = "Couldn't get quota values from CVM. Try again later."
+
+export function recalculationErrorMessage(err: unknown): string {
+  if (isPriceSourceUnavailable(err)) return QUOTA_VALUES_UNAVAILABLE
+  if ((isConflict(err) || isBadRequest(err)) && err.message) return err.message
+  return "Couldn't save the recalculated quotas. Nothing was changed."
 }
 
 export function quotaCountPrompt(input: AmountAndFees, entry: AmountEntry | null): string | null {

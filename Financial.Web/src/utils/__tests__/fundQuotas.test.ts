@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/apiError'
 import { pinDate } from '../../test-utils/pinDate'
 import {
   amountEntryFor,
   formatQuotaValue,
+  monthsNeeded,
   quotaCountPrompt,
   quotaLookupText,
   quotasForAmount,
+  quoteOnOrNearestBefore,
+  recalculationErrorMessage,
   roundQuotas,
   validateBuyByAmount,
 } from '../fundQuotas'
@@ -71,5 +75,57 @@ describe('fundQuotas', () => {
     expect(quotaCountPrompt({ formAmount: '', formFees: '' }, null)).toBe('Enter an amount to see the quotas.')
     expect(quotaCountPrompt({ formAmount: '100', formFees: '100' }, null)).toBe('Enter a valid amount and fees to see the quotas.')
     expect(quotaCountPrompt({ formAmount: '100', formFees: '' }, { quotas: 40, price: 2.5 })).toBeNull()
+  })
+
+  describe('quoteOnOrNearestBefore', () => {
+    const prices = [
+      { date: '2026-11-20', price: 2.4 },
+      { date: '2026-11-26', price: 2.5 },
+    ]
+
+    it.each([
+      ['2026-11-26', { date: '2026-11-26', price: 2.5 }],
+      ['2026-11-29', { date: '2026-11-26', price: 2.5 }],
+      ['2026-12-01', { date: '2026-11-26', price: 2.5 }],
+      ['2026-11-25', { date: '2026-11-20', price: 2.4 }],
+      ['2026-11-19', null],
+    ])('answers %s with the quote on that date or up to 5 days earlier', (date, expected) => {
+      expect(quoteOnOrNearestBefore(prices, date)).toEqual(expected)
+    })
+
+    it('finds nothing when the nearest earlier quote is 6 days back', () => {
+      expect(quoteOnOrNearestBefore(prices, '2026-12-02')).toBeNull()
+    })
+  })
+
+  describe('monthsNeeded', () => {
+    it('adds the previous month when the 5-day window crosses into it, and the next when a week later does', () => {
+      expect(monthsNeeded(['2026-09-03', '2026-09-27'], [], '2026-11-27')).toEqual(['2026-08', '2026-09', '2026-10', '2026-11'])
+    })
+
+    it('includes the hand-entered price dates and today, de-duplicated and sorted', () => {
+      expect(monthsNeeded(['2026-11-10'], ['2026-06-15', '2026-11-12'], '2026-11-27')).toEqual(['2026-06', '2026-11'])
+    })
+
+    it('never asks for a month after the current one', () => {
+      expect(monthsNeeded(['2026-11-26'], [], '2026-11-27')).toEqual(['2026-11'])
+    })
+
+    it('checks today against the previous month early in a month', () => {
+      expect(monthsNeeded([], [], '2026-12-03')).toEqual(['2026-11', '2026-12'])
+    })
+  })
+
+  describe('recalculationErrorMessage', () => {
+    it.each([
+      [new ApiError('CVM is down.', 503, { code: 'priceSourceUnavailable' }), "Couldn't get quota values from CVM. Try again later."],
+      [new ApiError("This holding now has sales or income, so its quotas can't be recalculated.", 409), "This holding now has sales or income, so its quotas can't be recalculated."],
+      [new ApiError('1 purchase has no CVM quota. Fix its date or enter it manually.', 400), '1 purchase has no CVM quota. Fix its date or enter it manually.'],
+      [new ApiError('Storage failed.', 503), "Couldn't save the recalculated quotas. Nothing was changed."],
+      [new ApiError('Failed to fetch', 0), "Couldn't save the recalculated quotas. Nothing was changed."],
+      [new Error('boom'), "Couldn't save the recalculated quotas. Nothing was changed."],
+    ])('maps %o', (err, expected) => {
+      expect(recalculationErrorMessage(err)).toBe(expected)
+    })
   })
 })

@@ -22,6 +22,7 @@ interface EntityFormDialogProps {
   isSaving: boolean
   canSave?: boolean
   isDirty?: boolean
+  surfaceClassName?: string
   onSave: () => void
   onCancel: () => void
   children: ReactNode
@@ -34,6 +35,7 @@ export default function EntityFormDialog({
   isSaving,
   canSave = true,
   isDirty = false,
+  surfaceClassName,
   onSave,
   onCancel,
   children,
@@ -69,7 +71,7 @@ export default function EntityFormDialog({
   return (
     <>
       <Dialog open onOpenChange={(_, data) => { if (!data.open) requestClose() }}>
-        <DialogSurface aria-describedby={undefined}>
+        <DialogSurface aria-describedby={undefined} className={surfaceClassName}>
           <form noValidate onSubmit={submit}>
             <DialogBody>
               <DialogTitle>{title}</DialogTitle>
