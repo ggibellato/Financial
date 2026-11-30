@@ -7,12 +7,21 @@ export function isValidIsin(value: string): boolean {
   return ISIN_PATTERN.test(value)
 }
 
-export function futureDateError(date: string): string | undefined {
-  return date > todayIsoDate() ? 'Date must not be in the future.' : undefined
+export const MAX_AMOUNT = 1_000_000_000
+
+export function futureDateError(date: string, label = 'Date'): string | undefined {
+  return date > todayIsoDate() ? `${label} must not be in the future.` : undefined
 }
 
 export function paymentDateError(date: string): string | undefined {
   return date ? futureDateError(date) : 'Enter a date.'
+}
+
+export function optionalMoneyError(value: string, negativeMessage: string): string | undefined {
+  if (!value.trim()) return undefined
+  if (parseValidatedNumber(value, { min: 0 }) === null) return negativeMessage
+  if (!hasAtMostTwoDecimals(value)) return 'Enter an amount with up to 2 decimals.'
+  return undefined
 }
 
 export function amountError(value: string, { max }: { max: number }): string | undefined {

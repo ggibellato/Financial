@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .transactions-tab__controls {
@@ -56,7 +56,7 @@
 
 .transactions-tab__table-wrapper {
   flex: 1;
-  min-height: 0;
+  min-height: 12rem;
   overflow-y: auto;
   padding: 0 16px 16px;
 }

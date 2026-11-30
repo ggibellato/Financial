@@ -25,6 +25,7 @@ public class AssetDetailsDTO
     public ValuationMethod ValuationMethod { get; set; } = ValuationMethod.Unspecified;
 
     public bool IsTrackedByBalance { get; set; }
+    public bool IsPricedFromCvm { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public IncomePolicy IncomePolicy { get; set; } = IncomePolicy.Unknown;

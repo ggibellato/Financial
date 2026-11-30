@@ -1,6 +1,6 @@
 import type { WithdrawalPreviewDto } from '../api/types'
 import { formatShortDateUtc, hasAtMostTwoDecimals, parseValidatedNumber } from './formatters'
-import { amountError, paymentDateError } from './validators'
+import { MAX_AMOUNT, amountError, optionalMoneyError, paymentDateError } from './validators'
 
 export type BalanceTransactionType = 'Deposit' | 'Withdrawal'
 
@@ -13,7 +13,6 @@ export function isBalanceTransactionType(type: string): type is BalanceTransacti
   return type === 'Deposit' || type === 'Withdrawal'
 }
 
-export const MAX_AMOUNT = 1_000_000_000
 
 export interface WithdrawalPreviewState {
   preview: WithdrawalPreviewDto | null
@@ -87,13 +86,6 @@ export const BALANCE_TRANSACTION_FIELDS: readonly BalanceTransactionField[] = [
 ]
 
 export type BalanceTransactionInput = Record<BalanceTransactionField, string> & { formType: BalanceTransactionType }
-
-function optionalMoneyError(value: string, negativeMessage: string): string | undefined {
-  if (!value.trim()) return undefined
-  if (parseValidatedNumber(value, { min: 0 }) === null) return negativeMessage
-  if (!hasAtMostTwoDecimals(value)) return 'Enter an amount with up to 2 decimals.'
-  return undefined
-}
 
 export function validateBalanceTransaction(input: BalanceTransactionInput): Partial<Record<BalanceTransactionField, string>> {
   const errors: Partial<Record<BalanceTransactionField, string>> = {}

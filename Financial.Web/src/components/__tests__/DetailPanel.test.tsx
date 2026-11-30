@@ -147,6 +147,7 @@ function assetDetails(realisedGains: RealisedGainDto[]): AssetDetailsDto {
     class: 'Equity',
     valuationMethod: 'Unspecified',
     isTrackedByBalance: false,
+    isPricedFromCvm: false,
     incomePolicy: 'Unknown',
     quantity: 100,
     averagePrice: 20,

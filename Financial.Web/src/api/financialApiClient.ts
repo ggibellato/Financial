@@ -24,6 +24,7 @@ import type {
   AssetDetailsDto,
   ArchiveAssetRequestDto,
   AssetPriceDto,
+  AssetPriceOnDateDto,
   BrokerCreateDto,
   BrokerDto,
   BrokerNodeDto,
@@ -199,6 +200,7 @@ export interface FinancialApiClient {
     portfolioName?: string,
     assetName?: string,
   ) => Promise<AssetPriceDto>
+  getPriceOnDate: (brokerName: string, portfolioName: string, assetName: string, date: string) => Promise<AssetPriceOnDateDto>
   getWatchlist: () => Promise<WatchlistItemDto[]>
   getAssetPriceFetchScope: () => Promise<PortfolioReferenceDto[]>
   getPortfolioAssetsSummary: (brokerName: string, portfolioName: string, scope?: InvestmentScope) => Promise<PortfolioAssetSummaryItemDto[]>
@@ -584,6 +586,10 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         `/prices/current?exchange=${encodeURIComponent(exchange)}&ticker=${encodeURIComponent(ticker)}${classQuery}${brokerQuery}${nameQuery}${portfolioQuery}${assetNameQuery}`,
       )
     },
+    getPriceOnDate: (brokerName, portfolioName, assetName, date) =>
+      request<AssetPriceOnDateDto>(
+        `/prices/on-date?brokerName=${encodeURIComponent(brokerName)}&portfolioName=${encodeURIComponent(portfolioName)}&assetName=${encodeURIComponent(assetName)}&date=${encodeURIComponent(date)}`,
+      ),
     getWatchlist: () => request<WatchlistItemDto[]>('/watchlist'),
     getAssetPriceFetchScope: () => request<PortfolioReferenceDto[]>('/asset-price-fetch'),
     getPortfolioAssetsSummary: (brokerName, portfolioName, scope = 'active') =>
