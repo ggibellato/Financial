@@ -54,13 +54,17 @@ public sealed class AssetPriceService : IAssetPriceService
         };
     }
 
-    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) =>
+        HistoricalFetcherFor(request).GetPriceOnDate(request, date);
+
+    public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) =>
+        HistoricalFetcherFor(request).GetPriceSeries(request, monthStarts);
+
+    private IHistoricalAssetPriceFetcher HistoricalFetcherFor(AssetPriceRequestDTO request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var fetcher = _fetchers.OfType<IHistoricalAssetPriceFetcher>().FirstOrDefault(f => f.Supports(request))
+        return _fetchers.OfType<IHistoricalAssetPriceFetcher>().FirstOrDefault(f => f.Supports(request))
             ?? throw new UnsupportedAssetClassException("No price source provides a price on a date for this holding.");
-
-        return fetcher.GetPriceOnDate(request, date);
     }
 }

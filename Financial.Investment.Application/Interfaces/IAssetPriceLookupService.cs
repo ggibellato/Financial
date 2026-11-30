@@ -15,4 +15,6 @@ public interface IAssetPriceLookupService
     Task<AssetPriceDTO> GetCurrentPriceAsync(AssetPriceRequestDTO request);
 
     AssetPriceOnDateDTO GetPriceOnDate(string brokerName, string portfolioName, string assetName, DateOnly date);
+
+    AssetPriceSeriesDTO GetPriceSeries(string brokerName, string portfolioName, string assetName, IReadOnlyCollection<DateOnly> monthStarts);
 }

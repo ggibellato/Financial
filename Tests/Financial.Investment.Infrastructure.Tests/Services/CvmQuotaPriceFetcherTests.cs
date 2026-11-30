@@ -252,6 +252,92 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
         }
     }
 
+    [Fact]
+    public void GetPriceSeries_ReturnsEveryClassQuoteOfTheMonthsInDateOrder()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(
+            CvmDailyReportZip.Row(MaskedCnpj, "2026-11-26", "1.3"),
+            CvmDailyReportZip.Row(MaskedCnpj, "2026-11-20", "1.25"),
+            CvmDailyReportZip.Row(MaskedCnpj, "2026-11-19", "9", subclass: "ABC")));
+        _cvm.Serve(October, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-10-30", "1.2")));
+
+        var series = _sut.GetPriceSeries(Request(), [new DateOnly(2026, 11, 1), new DateOnly(2026, 10, 15), new DateOnly(2026, 11, 3)]);
+
+        using (new AssertionScope())
+        {
+            series.Prices.Select(point => (point.Date, point.Price)).Should().Equal(
+                (new DateOnly(2026, 10, 30), 1.2m),
+                (new DateOnly(2026, 11, 20), 1.25m),
+                (new DateOnly(2026, 11, 26), 1.3m));
+            series.Issue.Should().BeNull();
+            _cvm.Requests.Should().BeEquivalentTo(November, October);
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_MonthsBeforeJanuary2021_AddNothingWithoutARequest()
+    {
+        var series = _sut.GetPriceSeries(Request(), [new DateOnly(2020, 12, 1)]);
+
+        using (new AssertionScope())
+        {
+            series.Prices.Should().BeEmpty();
+            series.Issue.Should().BeNull();
+            _cvm.Requests.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_MonthNotYetPublished_AddsNothing()
+    {
+        var series = _sut.GetPriceSeries(Request(), [new DateOnly(2026, 11, 1)]);
+
+        using (new AssertionScope())
+        {
+            series.Prices.Should().BeEmpty();
+            series.Issue.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_OnlySubclassRows_IsFundHasSubclasses()
+    {
+        _cvm.Serve(November, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-20", "5", subclass: "ABC")));
+
+        var series = _sut.GetPriceSeries(Request(), [new DateOnly(2026, 11, 1)]);
+
+        using (new AssertionScope())
+        {
+            series.Prices.Should().BeEmpty();
+            series.Issue.Should().Be(PriceLookupIssue.FundHasSubclasses);
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_AMonthUnreachable_IsSourceUnreachable()
+    {
+        var november = CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-11-26", "9"));
+        var sut = CreateSut(OctoberDown(november));
+
+        ShouldBeUnavailable(() => sut.GetPriceSeries(Request(), [new DateOnly(2026, 11, 1), new DateOnly(2026, 10, 1)]), PriceLookupIssue.SourceUnreachable);
+    }
+
+    [Fact]
+    public void GetPriceSeries_MoreThan24MonthsFromJanuary2021_IsRejectedWithoutARequest()
+    {
+        var months = Enumerable.Range(0, 25).Select(offset => new DateOnly(2024, 11, 1).AddMonths(offset)).ToList();
+        var withOlderMonths = months.Skip(1).Concat([new DateOnly(2019, 1, 1), new DateOnly(2020, 6, 1)]).ToList();
+
+        var act = () => _sut.GetPriceSeries(Request(), months);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Ask for at most 24 months.*");
+            _cvm.Requests.Should().BeEmpty();
+            _sut.Invoking(sut => sut.GetPriceSeries(Request(), withOlderMonths)).Should().NotThrow();
+        }
+    }
+
     private static FakeHttpMessageHandler OctoberDown(byte[] november) =>
         new(request => request.RequestUri!.Segments[^1] == October
             ? throw new HttpRequestException("down")

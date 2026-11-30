@@ -6245,6 +6245,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prices/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns every dated price a source publishes for a holding in the months asked for (the CVM
+         *     daily quotas of the fund's class), in date order, so a client can resolve several dates from
+         *     one request. Nothing is recorded. Months before the source's history and months not yet
+         *     published add nothing; when the source can't be reached or the fund has only subclass quotas,
+         *     `issue` says why and the response is still 200.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The holding's broker. Required. */
+                    brokerName?: string;
+                    /** @description The holding's portfolio. Required. */
+                    portfolioName?: string;
+                    /** @description The holding's name. Required. */
+                    assetName?: string;
+                    /**
+                     * @description The months wanted, each as yyyy-MM, repeated; 1 to 24 from January 2021 on, none after
+                     *     the current month. Required.
+                     */
+                    months?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetPriceSeriesDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reporting-currency": {
         parameters: {
             query?: never;
@@ -8135,6 +8216,16 @@ export interface components {
             issue: null | components["schemas"]["PriceLookupIssue"];
             /** Format: double */
             price: null | number;
+        };
+        AssetPricePointDTO: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            price: number;
+        };
+        AssetPriceSeriesDTO: {
+            issue: null | components["schemas"]["PriceLookupIssue"];
+            prices: components["schemas"]["AssetPricePointDTO"][];
         };
         AssetPriceSnapshotDTO: {
             currency: string;

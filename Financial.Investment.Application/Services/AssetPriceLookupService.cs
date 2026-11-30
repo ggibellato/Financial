@@ -110,17 +110,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                 throw new ArgumentException("Date can't be in the future.", nameof(date));
             }
 
-            var asset = _repository.GetAsset(brokerName, portfolioName, assetName)
-                ?? throw new KeyNotFoundException("Asset not found.");
-            var request = DescribeWith(asset, new AssetPriceRequestDTO
-            {
-                Exchange = asset.Exchange,
-                Ticker = asset.Ticker,
-                BrokerName = brokerName,
-                PortfolioName = portfolioName,
-                AssetName = assetName
-            });
-
+            var request = DatedLookupRequest(brokerName, portfolioName, assetName);
             return CompleteSuccessfully(span, _assetPriceService.GetPriceOnDate(request, date), "GetPriceOnDate");
         }
         catch (Exception ex)
@@ -128,6 +118,56 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             span.MarkFailed(ex);
             throw;
         }
+    }
+
+    public AssetPriceSeriesDTO GetPriceSeries(string brokerName, string portfolioName, string assetName, IReadOnlyCollection<DateOnly> monthStarts)
+    {
+        using var span = StartSpan("GetPriceSeries");
+        try
+        {
+            var today = _timeProvider.GetLocalToday();
+            var currentMonth = new DateOnly(today.Year, today.Month, 1);
+            var months = monthStarts.Select(month => new DateOnly(month.Year, month.Month, 1)).Distinct().ToList();
+            if (months.Count == 0)
+            {
+                throw new ArgumentException("Ask for at least one month.", nameof(monthStarts));
+            }
+
+            if (months.Any(month => month > currentMonth))
+            {
+                throw new ArgumentException("Months can't be in the future.", nameof(monthStarts));
+            }
+
+            var request = DatedLookupRequest(brokerName, portfolioName, assetName);
+            try
+            {
+                return CompleteSuccessfully(span, _assetPriceService.GetPriceSeries(request, months), "GetPriceSeries");
+            }
+            catch (PriceSourceUnavailableException ex)
+            {
+                _logger.LogWarning("{Operation} could not reach the price source: {ExceptionType}", "GetPriceSeries", ex.GetType().Name);
+                return CompleteSuccessfully(span, new AssetPriceSeriesDTO { Issue = ex.Issue }, "GetPriceSeries");
+            }
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    private AssetPriceRequestDTO DatedLookupRequest(string brokerName, string portfolioName, string assetName)
+    {
+        var asset = _repository.GetAsset(brokerName, portfolioName, assetName)
+            ?? throw new KeyNotFoundException("Asset not found.");
+        return DescribeWith(asset, new AssetPriceRequestDTO
+        {
+            Exchange = asset.Exchange,
+            Ticker = asset.Ticker,
+            BrokerName = brokerName,
+            PortfolioName = portfolioName,
+            AssetName = assetName
+        });
     }
 
     private T CompleteSuccessfully<T>(ITelemetrySpan span, T result, string operation = "GetCurrentPrice")

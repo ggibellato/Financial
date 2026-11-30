@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Financial.Investment.Application.DTOs;
@@ -24,6 +25,7 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
     private const string MaskedCnpj = "11.222.333/0001-81";
     private const string November = "inf_diario_fi_202611.zip";
     private const string December = "inf_diario_fi_202612.zip";
+    private const string October = "inf_diario_fi_202610.zip";
 
     private readonly FakeTimeProvider _clock;
     private readonly FakeCvmServer _cvm;
@@ -303,6 +305,85 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    public async Task PriceSeries_ReturnsTheFundsQuotasOfTheMonthsAskedForInDateOrder()
+    {
+        _cvm.Serve(October, CvmDailyReportZip.Build(CvmDailyReportZip.Row(MaskedCnpj, "2026-10-30", "1.200000000000")));
+        await CreateFundAsync(Cnpj);
+
+        var series = (await Client.GetFromJsonAsync<AssetPriceSeriesDTO>(SeriesRoute(FundName, "2026-11", "2026-10", "2020-06")))!;
+
+        using (new AssertionScope())
+        {
+            series.Prices.Select(point => (point.Date, point.Price)).Should().Equal(
+                (new DateOnly(2026, 10, 30), 1.2m),
+                (new DateOnly(2026, 11, 25), 1.25m),
+                (new DateOnly(2026, 11, 26), 1.262345678912m),
+                (new DateOnly(2026, 11, 30), 9m));
+            series.Issue.Should().BeNull();
+            _cvm.Requests.Should().BeEquivalentTo(November, October);
+        }
+    }
+
+    [Fact]
+    public async Task PriceSeries_CvmDown_ReportsSourceUnreachable()
+    {
+        _cvm.IsDown = true;
+        await CreateFundAsync(Cnpj);
+
+        var series = (await Client.GetFromJsonAsync<AssetPriceSeriesDTO>(SeriesRoute(FundName, "2026-11")))!;
+
+        using (new AssertionScope())
+        {
+            series.Issue.Should().Be(PriceLookupIssue.SourceUnreachable);
+            series.Prices.Should().BeEmpty();
+        }
+    }
+
+    [Theory]
+    [InlineData(FundName, "2026-12", HttpStatusCode.BadRequest)]
+    [InlineData(FundName, "2026/11", HttpStatusCode.BadRequest)]
+    [InlineData(FundName, "", HttpStatusCode.BadRequest)]
+    [InlineData(" ", "2026-11", HttpStatusCode.BadRequest)]
+    [InlineData("NOSUCHFUND", "2026-11", HttpStatusCode.NotFound)]
+    public async Task PriceSeries_InvalidRequest_IsRejected(string assetName, string month, HttpStatusCode expected)
+    {
+        await CreateFundAsync(Cnpj);
+
+        var response = await Client.GetAsync(month == "" ? SeriesRoute(assetName) : SeriesRoute(assetName, month));
+
+        response.StatusCode.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task PriceSeries_MoreThan24Months_IsRejectedWithoutACvmRequest()
+    {
+        await CreateFundAsync(Cnpj);
+        var months = Enumerable.Range(0, 25).Select(offset => new DateOnly(2024, 11, 1).AddMonths(offset).ToString("yyyy-MM", CultureInfo.InvariantCulture)).ToArray();
+
+        var response = await Client.GetAsync(SeriesRoute(FundName, months));
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            _cvm.Requests.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task PriceSeries_FundWithoutCnpj_IsUnprocessable()
+    {
+        await CreateFundAsync(null);
+
+        var response = await Client.GetAsync(SeriesRoute(FundName, "2026-11"));
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            _cvm.Requests.Should().BeEmpty();
+        }
+    }
+
     private async Task CreateFundAsync(string? cnpj, ValuationMethod method = ValuationMethod.Unspecified)
     {
         var response = await Client.PostAsJsonAsync(AssetsRoute, new AssetAdminCreateDTO
@@ -326,6 +407,10 @@ public class CvmQuotaPriceSourceAcceptanceTests : ApiEndpointTests
 
     private static string OnDateRoute(string assetName, string date) =>
         $"{PricesRoute}/on-date?brokerName={Broker}&portfolioName={Portfolio}&assetName={Uri.EscapeDataString(assetName)}&date={Uri.EscapeDataString(date)}";
+
+    private static string SeriesRoute(string assetName, params string[] months) =>
+        $"{PricesRoute}/series?brokerName={Broker}&portfolioName={Portfolio}&assetName={Uri.EscapeDataString(assetName)}"
+        + string.Concat(months.Select(month => $"&months={Uri.EscapeDataString(month)}"));
 
     private async Task<AssetPriceOnDateDTO> GetPriceOnDateAsync(string date) =>
         (await Client.GetFromJsonAsync<AssetPriceOnDateDTO>(OnDateRoute(FundName, date)))!;

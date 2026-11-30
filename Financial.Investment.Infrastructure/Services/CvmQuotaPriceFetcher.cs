@@ -16,6 +16,8 @@ namespace Financial.Investment.Infrastructure.Services;
 public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
 {
     private const string Operation = "ReadCvmMonthFile";
+    private const int MaxMonthFilesInFlight = 4;
+    private const int MaxMonthsPerSeries = 24;
 
     private readonly CvmMonthFileStore _store;
     private readonly TimeProvider _timeProvider;
@@ -87,6 +89,70 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
         }
 
         return NoPriceOn(hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : PriceLookupIssue.NotFound);
+    }
+
+    public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts)
+    {
+        var cnpj = CnpjOf(request);
+        var months = monthStarts
+            .Select(month => new DateOnly(month.Year, month.Month, 1))
+            .Where(month => month >= CvmDailyReport.FirstAvailableMonth)
+            .Distinct()
+            .ToList();
+        if (months.Count > MaxMonthsPerSeries)
+        {
+            throw new ArgumentException($"Ask for at most {MaxMonthsPerSeries} months.", nameof(monthStarts));
+        }
+
+        var prices = new List<AssetPricePointDTO>();
+        var hasSubclassRows = false;
+        foreach (var pendingFile in MonthFilesInBatches(months))
+        {
+            var quotes = PublishedQuotes(pendingFile, cnpj);
+            if (quotes is null)
+            {
+                continue;
+            }
+
+            prices.AddRange(quotes.Quotes.Values.Select(quote => new AssetPricePointDTO { Date = quote.CompetenceDate, Price = quote.QuotaValue }));
+            hasSubclassRows |= quotes.SubclassRowDates.Count > 0;
+        }
+
+        return new AssetPriceSeriesDTO
+        {
+            Prices = prices.OrderBy(point => point.Date).ToList(),
+            Issue = prices.Count == 0 && hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : null
+        };
+    }
+
+    private List<Task<CvmMonthFile>> MonthFilesInBatches(IEnumerable<DateOnly> months)
+    {
+        var gate = new SemaphoreSlim(MaxMonthFilesInFlight);
+        return months.Select(async month =>
+        {
+            await gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                return await _store.GetAsync(month.Year, month.Month).ConfigureAwait(false);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }).ToList();
+    }
+
+    private CvmMonthQuotes? PublishedQuotes(Task<CvmMonthFile> pendingFile, string cnpj)
+    {
+        try
+        {
+            var file = pendingFile.GetAwaiter().GetResult();
+            return file.IsPublished ? QuotesIn(file, cnpj) : null;
+        }
+        catch (CvmReportException ex)
+        {
+            throw new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.SourceUnreachable, ex);
+        }
     }
 
     private static string CnpjOf(AssetPriceRequestDTO request) =>
