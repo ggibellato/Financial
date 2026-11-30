@@ -16,6 +16,8 @@ namespace Financial.Investment.Infrastructure.Services;
 public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
 {
     private const string Operation = "ReadCvmMonthFile";
+    private const int MaxMonthFilesInFlight = 4;
+    private const int MaxMonthsPerSeries = 24;
 
     private readonly CvmMonthFileStore _store;
     private readonly TimeProvider _timeProvider;
@@ -87,6 +89,72 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
         }
 
         return NoPriceOn(hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : PriceLookupIssue.NotFound);
+    }
+
+    public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts)
+    {
+        var cnpj = CnpjOf(request);
+        var months = monthStarts
+            .Select(month => new DateOnly(month.Year, month.Month, 1))
+            .Where(month => month >= CvmDailyReport.FirstAvailableMonth)
+            .Distinct()
+            .ToList();
+        if (months.Count > MaxMonthsPerSeries)
+        {
+            throw new ArgumentException($"Ask for at most {MaxMonthsPerSeries} months.", nameof(monthStarts));
+        }
+
+        var prices = new List<AssetPricePointDTO>();
+        var hasSubclassRows = false;
+        foreach (var quotes in ReadMonthsFourAtATime(months, cnpj).OfType<CvmMonthQuotes>())
+        {
+            prices.AddRange(quotes.Quotes.Values.Select(quote => new AssetPricePointDTO { Date = quote.CompetenceDate, Price = quote.QuotaValue }));
+            hasSubclassRows |= quotes.SubclassRowDates.Count > 0;
+        }
+
+        return new AssetPriceSeriesDTO
+        {
+            Prices = prices.OrderBy(point => point.Date).ToList(),
+            Issue = prices.Count == 0 && hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : null
+        };
+    }
+
+    private CvmMonthQuotes?[] ReadMonthsFourAtATime(IEnumerable<DateOnly> months, string cnpj)
+    {
+        using var gate = new SemaphoreSlim(MaxMonthFilesInFlight);
+        var hasFailed = false;
+        var reads = months.Select(async month =>
+        {
+            await gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (Volatile.Read(ref hasFailed))
+                {
+                    return null;
+                }
+
+                var file = await MonthFile(month).ConfigureAwait(false);
+                return file.IsPublished ? QuotesIn(file, cnpj) : (CvmMonthQuotes?)null;
+            }
+            catch (CvmReportException)
+            {
+                Volatile.Write(ref hasFailed, true);
+                throw;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }).ToList();
+
+        try
+        {
+            return Task.WhenAll(reads).GetAwaiter().GetResult();
+        }
+        catch (CvmReportException ex)
+        {
+            throw new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.SourceUnreachable, ex);
+        }
     }
 
     private static string CnpjOf(AssetPriceRequestDTO request) =>

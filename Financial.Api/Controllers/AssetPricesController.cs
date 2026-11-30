@@ -114,6 +114,54 @@ public sealed class AssetPricesController : ApiControllerBase
         return Ok(_priceLookupService.GetPriceOnDate(brokerName.Trim(), portfolioName.Trim(), assetName.Trim(), parsedDate));
     }
 
+    /// <summary>
+    /// Returns every dated price a source publishes for a holding in the months asked for (the CVM
+    /// daily quotas of the fund's class), in date order, so a client can resolve several dates from
+    /// one request. Nothing is recorded. Months before the source's history and months not yet
+    /// published add nothing; when the source can't be reached or the fund has only subclass quotas,
+    /// <c>issue</c> says why and the response is still 200.
+    /// </summary>
+    /// <param name="brokerName">The holding's broker. Required.</param>
+    /// <param name="portfolioName">The holding's portfolio. Required.</param>
+    /// <param name="assetName">The holding's name. Required.</param>
+    /// <param name="months">The months wanted, each as yyyy-MM, repeated; 1 to 24 from January 2021 on, none after
+    /// the current month. Required.</param>
+    /// <returns>200 OK with the prices or the issue; 400 Bad Request if a name is blank, no month is given, a month
+    /// is not yyyy-MM or is after the current month, or more than 24 months are asked for; 404 Not Found if the
+    /// holding doesn't exist; 422 Unprocessable Entity if no dated price source covers the holding.</returns>
+    [HttpGet("series")]
+    [ProducesResponseType(typeof(AssetPriceSeriesDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public ActionResult<AssetPriceSeriesDTO> GetPriceSeries(
+        [FromQuery] string? brokerName,
+        [FromQuery] string? portfolioName,
+        [FromQuery] string? assetName,
+        [FromQuery] string[]? months)
+    {
+        if (string.IsNullOrWhiteSpace(brokerName)
+            || string.IsNullOrWhiteSpace(portfolioName)
+            || string.IsNullOrWhiteSpace(assetName)
+            || months is not { Length: > 0 })
+        {
+            return BadRequest();
+        }
+
+        var monthStarts = new List<DateOnly>(months.Length);
+        foreach (var month in months)
+        {
+            if (!DateOnly.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var monthStart))
+            {
+                return BadRequest();
+            }
+
+            monthStarts.Add(monthStart);
+        }
+
+        return Ok(_priceLookupService.GetPriceSeries(brokerName.Trim(), portfolioName.Trim(), assetName.Trim(), monthStarts));
+    }
+
     /// <summary>Records a manual price for an asset on a given date, replacing any existing entry for that date.</summary>
     /// <param name="request">The asset, date, and price to record.</param>
     /// <returns>200 OK with the updated asset details, or 400 Bad Request if the request is invalid.</returns>

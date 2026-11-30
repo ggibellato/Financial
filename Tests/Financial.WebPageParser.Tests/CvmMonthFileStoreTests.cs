@@ -257,6 +257,30 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task GetAsync_OlderMonthsReadWithinADay_SurviveOtherDownloads()
+    {
+        var store = CreateStore();
+        await store.GetAsync(2021, 1);
+        _clock.Advance(TimeSpan.FromHours(23));
+
+        await store.GetAsync(2021, 2);
+
+        Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo("inf_diario_fi_202101.zip", "inf_diario_fi_202102.zip");
+    }
+
+    [Fact]
+    public async Task GetAsync_OlderMonthUnusedForADay_IsRemovedByTheNextDownload()
+    {
+        var store = CreateStore();
+        await store.GetAsync(2021, 1);
+        _clock.Advance(TimeSpan.FromDays(1));
+
+        await store.GetAsync(2021, 2);
+
+        Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo("inf_diario_fi_202102.zip");
+    }
+
     [Theory]
     [InlineData("inf_diario_fi_202611.zip", 2026, 11)]
     [InlineData("inf_diario_fi_2026.zip", null, null)]

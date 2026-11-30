@@ -17,6 +17,7 @@ public sealed class CvmMonthFileStore
 
     private const string Operation = "DownloadCvmMonthFile";
     private const string StagingSuffix = ".download";
+    private static readonly TimeSpan KeepOlderMonthsAfterUse = TimeSpan.FromDays(1);
 
     private readonly HttpClient _client;
     private readonly CvmMonthFileStoreSettings _settings;
@@ -25,6 +26,7 @@ public sealed class CvmMonthFileStore
     private readonly ConcurrentDictionary<string, Lazy<Task<CvmMonthFile>>> _downloads = new();
     private readonly ConcurrentDictionary<string, RememberedFailure> _failures = new();
     private readonly ConcurrentDictionary<string, DateTime> _versions = new();
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _lastUsed = new();
 
     public CvmMonthFileStore(
         HttpClient client,
@@ -44,6 +46,7 @@ public sealed class CvmMonthFileStore
         var path = Path.Combine(_settings.CacheDirectory, fileName);
         var now = _timeProvider.GetUtcNow();
         var isCached = File.Exists(path);
+        _lastUsed[fileName] = now;
 
         if (_failures.TryGetValue(fileName, out var failure) && now < failure.RetryAfter)
         {
@@ -136,17 +139,21 @@ public sealed class CvmMonthFileStore
 
     private void RemoveMonthsBeforeTheKeptWindow(string except)
     {
-        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var now = _timeProvider.GetUtcNow();
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         var keepFrom = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - _settings.KeepMonths);
         try
         {
             foreach (var path in Directory.GetFiles(_settings.CacheDirectory, CvmDailyReport.MonthFilePattern))
             {
                 var fileName = Path.GetFileName(path);
-                if (fileName != except && CvmDailyReport.MonthOf(fileName) is { } month && month < keepFrom)
+                if (fileName != except
+                    && CvmDailyReport.MonthOf(fileName) is { } month && month < keepFrom
+                    && !WasUsedRecently(fileName, now))
                 {
                     DeleteQuietly(path);
                     _versions.TryRemove(fileName, out _);
+                    _lastUsed.TryRemove(fileName, out _);
                 }
             }
         }
@@ -155,6 +162,9 @@ public sealed class CvmMonthFileStore
             _logger.LogWarning("{Operation} could not tidy the cache after {ErrorType}", Operation, ex.GetType().Name);
         }
     }
+
+    private bool WasUsedRecently(string fileName, DateTimeOffset now) =>
+        _lastUsed.TryGetValue(fileName, out var usedAt) && now - usedAt < KeepOlderMonthsAfterUse;
 
     private CvmMonthFile CachedFile(string fileName, string path) =>
         new(fileName, path, _versions.GetOrAdd(fileName, _ => File.GetLastWriteTimeUtc(path)));

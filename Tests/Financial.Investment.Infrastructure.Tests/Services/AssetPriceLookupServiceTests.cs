@@ -844,6 +844,100 @@ public class AssetPriceLookupServiceTests
         }
     }
 
+    [Fact]
+    public void GetPriceSeries_KnownHolding_AsksForEachMonthOnceWithTheHoldingsOwnDetails()
+    {
+        AssetPriceRequestDTO? asked = null;
+        IReadOnlyCollection<DateOnly>? askedMonths = null;
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.Series((request, months) =>
+        {
+            asked = request;
+            askedMonths = months;
+            return new AssetPriceSeriesDTO { Prices = [new AssetPricePointDTO { Date = new DateOnly(2026, 9, 30), Price = 1.5m }] };
+        }));
+        try
+        {
+            var result = service.GetPriceSeries(BrokerName, PortfolioName, AssetName, [new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 15), new DateOnly(2026, 10, 1)]);
+
+            using var _ = new AssertionScope();
+            result.Prices.Should().ContainSingle().Which.Price.Should().Be(1.5m);
+            askedMonths.Should().Equal(new DateOnly(2026, 9, 1), new DateOnly(2026, 10, 1));
+            asked!.AssetName.Should().Be(AssetName);
+            tracer.ShouldHaveSucceededSpan("Investment.AssetPriceLookupService.GetPriceSeries");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_AMonthAfterTheCurrentOne_Throws() =>
+        GetPriceSeries_ShouldReject([CurrentMonth(), CurrentMonth().AddMonths(1)], "Months can't be in the future.*");
+
+    [Fact]
+    public void GetPriceSeries_NoMonth_Throws() =>
+        GetPriceSeries_ShouldReject([], "Ask for at least one month.*");
+
+    private static DateOnly CurrentMonth() => new(TestClock.Today.Year, TestClock.Today.Month, 1);
+
+    private static void GetPriceSeries_ShouldReject(IReadOnlyCollection<DateOnly> months, string message)
+    {
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.NotUsed());
+        try
+        {
+            var act = () => service.GetPriceSeries(BrokerName, PortfolioName, AssetName, months);
+
+            using var _ = new AssertionScope();
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+            tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceLookupService.GetPriceSeries");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_UnknownAsset_Throws()
+    {
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.NotUsed());
+        try
+        {
+            var act = () => service.GetPriceSeries(BrokerName, PortfolioName, "NOSUCHASSET", [new DateOnly(2026, 10, 1)]);
+
+            using var _ = new AssertionScope();
+            act.Should().Throw<KeyNotFoundException>();
+            tracer.ShouldHaveFailedSpan<KeyNotFoundException>("Investment.AssetPriceLookupService.GetPriceSeries");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void GetPriceSeries_SourceUnreachable_ReturnsTheIssueAndLogsTheExceptionType()
+    {
+        var (service, tracer, logger, tempFile) = CreateRecordingService(StubAssetPriceService.Series((_, _) =>
+            throw new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.SourceUnreachable)));
+        try
+        {
+            var result = service.GetPriceSeries(BrokerName, PortfolioName, AssetName, [new DateOnly(2026, 10, 1)]);
+
+            using var _ = new AssertionScope();
+            result.Issue.Should().Be(PriceLookupIssue.SourceUnreachable);
+            result.Prices.Should().BeEmpty();
+            logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning
+                && entry.Message == "GetPriceSeries could not reach the price source: PriceSourceUnavailableException");
+            tracer.ShouldHaveSucceededSpan("Investment.AssetPriceLookupService.GetPriceSeries");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     private static Asset? ReloadAssetFromDisk(string tempFile)
     {
         var storage = new LocalJsonStorage(tempFile);
@@ -913,6 +1007,7 @@ public class AssetPriceLookupServiceTests
     {
         private readonly Func<AssetPriceRequestDTO, AssetPriceDTO> _handler;
         private Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> _onDate = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
+        private Func<AssetPriceRequestDTO, IReadOnlyCollection<DateOnly>, AssetPriceSeriesDTO> _series = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
 
         private StubAssetPriceService(Func<AssetPriceRequestDTO, AssetPriceDTO> handler)
         {
@@ -952,12 +1047,17 @@ public class AssetPriceLookupServiceTests
         public static StubAssetPriceService OnDate(Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> onDate) =>
             new(_ => throw new NotImplementedException("Not expected to be called in this test.")) { _onDate = onDate };
 
+        public static StubAssetPriceService Series(Func<AssetPriceRequestDTO, IReadOnlyCollection<DateOnly>, AssetPriceSeriesDTO> series) =>
+            new(_ => throw new NotImplementedException("Not expected to be called in this test.")) { _series = series };
+
         public static StubAssetPriceService NotUsed() =>
             new(_ => throw new NotImplementedException("Not expected to be called in this test."));
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request) => _handler(request);
 
         public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => _onDate(request, date);
+
+        public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => _series(request, monthStarts);
     }
 
     private sealed class CapturingAssetPriceService : IAssetPriceService
@@ -972,6 +1072,8 @@ public class AssetPriceLookupServiceTests
         public AssetPriceRequestDTO? LastRequest { get; private set; }
 
         public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+
+        public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request)
         {
