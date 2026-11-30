@@ -366,7 +366,7 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class UnsupportedClassAssetPriceServiceStub : IAssetPriceService
     {
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
 
@@ -383,7 +383,7 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
     {
         public AssetPriceRequestDTO? LastRequest { get; private set; }
 
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
 
@@ -403,7 +403,7 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class FailingAssetPriceServiceStub : IAssetPriceService
     {
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
 

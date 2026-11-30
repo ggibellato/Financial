@@ -171,7 +171,7 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
         using (new AssertionScope())
         {
             price.Issue.Should().Be(PriceLookupIssue.BeforeAvailableHistory);
-            price.Price.Should().BeNull();
+            price.Quote.Should().BeNull();
             _cvm.Requests.Should().BeEmpty();
         }
     }
@@ -186,8 +186,8 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
 
         using (new AssertionScope())
         {
-            price.Date.Should().Be(new DateOnly(2026, 10, 30));
-            price.Price.Should().Be(1.2m);
+            price.Quote!.Date.Should().Be(new DateOnly(2026, 10, 30));
+            price.Quote!.Price.Should().Be(1.2m);
             price.Issue.Should().BeNull();
             _cvm.Requests.Should().Equal(November, October);
         }
@@ -202,7 +202,8 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
 
         using (new AssertionScope())
         {
-            price.Date.Should().Be(new DateOnly(2026, 11, 20));
+            price.Quote!.Date.Should().Be(new DateOnly(2026, 11, 20));
+            price.Quote!.SourceReference.Should().Be("CNPJ 11.222.333/0001-81 · competence 20/11/2026");
             _cvm.Requests.Should().Equal(November);
         }
     }
@@ -247,7 +248,7 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
 
         using (new AssertionScope())
         {
-            price.Price.Should().Be(1.4m);
+            price.Quote!.Price.Should().Be(1.4m);
             _cvm.Requests.Should().Equal(November);
         }
     }
