@@ -789,7 +789,7 @@ public class AssetPriceLookupServiceTests
         var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.OnDate((request, requested) =>
         {
             asked = request;
-            return new AssetPriceOnDateDTO { Date = requested, Price = 1.5m };
+            return AssetQuoteOnDate.Found(requested, 1.5m, "reference");
         }));
         try
         {
@@ -1006,7 +1006,7 @@ public class AssetPriceLookupServiceTests
     private sealed class StubAssetPriceService : IAssetPriceService
     {
         private readonly Func<AssetPriceRequestDTO, AssetPriceDTO> _handler;
-        private Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> _onDate = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
+        private Func<AssetPriceRequestDTO, DateOnly, AssetQuoteOnDate> _onDate = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
         private Func<AssetPriceRequestDTO, IReadOnlyCollection<DateOnly>, AssetPriceSeriesDTO> _series = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
 
         private StubAssetPriceService(Func<AssetPriceRequestDTO, AssetPriceDTO> handler)
@@ -1044,7 +1044,7 @@ public class AssetPriceLookupServiceTests
                 MarketStatus = MarketStatus.Current
             });
 
-        public static StubAssetPriceService OnDate(Func<AssetPriceRequestDTO, DateOnly, AssetPriceOnDateDTO> onDate) =>
+        public static StubAssetPriceService OnDate(Func<AssetPriceRequestDTO, DateOnly, AssetQuoteOnDate> onDate) =>
             new(_ => throw new NotImplementedException("Not expected to be called in this test.")) { _onDate = onDate };
 
         public static StubAssetPriceService Series(Func<AssetPriceRequestDTO, IReadOnlyCollection<DateOnly>, AssetPriceSeriesDTO> series) =>
@@ -1055,7 +1055,7 @@ public class AssetPriceLookupServiceTests
 
         public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request) => _handler(request);
 
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => _onDate(request, date);
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => _onDate(request, date);
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => _series(request, monthStarts);
     }
@@ -1071,7 +1071,7 @@ public class AssetPriceLookupServiceTests
 
         public AssetPriceRequestDTO? LastRequest { get; private set; }
 
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
 

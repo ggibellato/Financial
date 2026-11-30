@@ -6,7 +6,7 @@ public interface IAssetPriceService
 {
     AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request);
 
-    AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date);
+    AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date);
 
     AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts);
 }

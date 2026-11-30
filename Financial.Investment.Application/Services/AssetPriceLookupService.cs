@@ -111,7 +111,8 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             }
 
             var request = DatedLookupRequest(brokerName, portfolioName, assetName);
-            return CompleteSuccessfully(span, _assetPriceService.GetPriceOnDate(request, date), "GetPriceOnDate");
+            var quote = _assetPriceService.GetPriceOnDate(request, date);
+            return CompleteSuccessfully(span, new AssetPriceOnDateDTO { Date = quote.Quote?.Date, Price = quote.Quote?.Price, Issue = quote.Issue }, "GetPriceOnDate");
         }
         catch (Exception ex)
         {

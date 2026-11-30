@@ -203,7 +203,7 @@ public class AssetPriceServiceTests
 
         using (new AssertionScope())
         {
-            result.Price.Should().Be(3.5m);
+            result.Quote!.Price.Should().Be(3.5m);
             historical.RequestedDates.Should().Equal(new DateOnly(2026, 11, 20));
         }
     }
@@ -269,10 +269,10 @@ public class AssetPriceServiceTests
 
         public AssetValueSnapshot GetSnapshot(AssetPriceRequestDTO request) => throw new NotSupportedException();
 
-        public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+        public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
         {
             RequestedDates.Add(date);
-            return new AssetPriceOnDateDTO { Date = date, Price = 3.5m };
+            return AssetQuoteOnDate.Found(date, 3.5m, "reference");
         }
     }
 

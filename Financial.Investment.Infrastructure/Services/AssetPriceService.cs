@@ -54,7 +54,7 @@ public sealed class AssetPriceService : IAssetPriceService
         };
     }
 
-    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) =>
+    public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) =>
         HistoricalFetcherFor(request).GetPriceOnDate(request, date);
 
     public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) =>

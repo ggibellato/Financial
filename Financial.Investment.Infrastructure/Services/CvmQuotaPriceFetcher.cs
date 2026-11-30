@@ -56,15 +56,15 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
             _timeProvider.GetUtcNow(),
             PriceSource.Cvm,
             quote.CompetenceDate,
-            string.Create(CultureInfo.InvariantCulture, $"CNPJ {CnpjRules.Format(cnpj)} · competence {quote.CompetenceDate:dd/MM/yyyy}"));
+            SourceReference(cnpj, quote.CompetenceDate));
     }
 
-    public AssetPriceOnDateDTO GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
+    public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date)
     {
         var cnpj = CnpjOf(request);
         if (date < CvmDailyReport.FirstAvailableMonth)
         {
-            return NoPriceOn(PriceLookupIssue.BeforeAvailableHistory);
+            return AssetQuoteOnDate.Missing(PriceLookupIssue.BeforeAvailableHistory);
         }
 
         var windowStart = date.AddDays(-CvmDailyReport.MaxLookbackDays);
@@ -77,18 +77,18 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
             var answer = AnswerIn(MonthFile(month), cnpj, quotes => CvmDailyReport.OnOrNearestBefore(quotes, date));
             if (answer.Failure is not null)
             {
-                return NoPriceOn(PriceLookupIssue.SourceUnreachable);
+                return AssetQuoteOnDate.Missing(PriceLookupIssue.SourceUnreachable);
             }
 
             if (answer.Result?.Quote is { } quote)
             {
-                return new AssetPriceOnDateDTO { Date = quote.CompetenceDate, Price = quote.QuotaValue };
+                return AssetQuoteOnDate.Found(quote.CompetenceDate, quote.QuotaValue, SourceReference(cnpj, quote.CompetenceDate));
             }
 
             hasSubclassRows |= answer.HasOnlySubclasses;
         }
 
-        return NoPriceOn(hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : PriceLookupIssue.NotFound);
+        return AssetQuoteOnDate.Missing(hasSubclassRows ? PriceLookupIssue.FundHasSubclasses : PriceLookupIssue.NotFound);
     }
 
     public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts)
@@ -160,7 +160,8 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
     private static string CnpjOf(AssetPriceRequestDTO request) =>
         request.CvmFundCnpj ?? throw new ArgumentException("The request has no CVM fund CNPJ.", nameof(request));
 
-    private static AssetPriceOnDateDTO NoPriceOn(PriceLookupIssue issue) => new() { Issue = issue };
+    private static string SourceReference(string cnpj, DateOnly competence) =>
+        string.Create(CultureInfo.InvariantCulture, $"CNPJ {CnpjRules.Format(cnpj)} · competence {competence:dd/MM/yyyy}");
 
     private Task<CvmMonthFile> MonthFile(DateOnly month) => _store.GetAsync(month.Year, month.Month);
 
