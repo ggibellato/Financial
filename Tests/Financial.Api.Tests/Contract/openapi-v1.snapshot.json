@@ -4289,6 +4289,47 @@
         ],
         "type": "object"
       },
+      "FundQuotaPurchaseDTO": {
+        "properties": {
+          "quotaDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "transactionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FundQuotaRecalculationDTO": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "purchases": {
+            "items": {
+              "$ref": "#/components/schemas/FundQuotaPurchaseDTO"
+            },
+            "type": "array"
+          },
+          "replaceManualPrices": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName"
+        ],
+        "type": "object"
+      },
       "FundingLineDTO": {
         "properties": {
           "amount": {
@@ -17726,6 +17767,99 @@
           }
         },
         "summary": "Lists transactions for a specific portfolio.",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/transactions/recalculate-quotas": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FundQuotaRecalculationDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FundQuotaRecalculationDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FundQuotaRecalculationDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping\n            the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM\n            quotas (deleting those with none). Every change is saved in one write.",
         "tags": [
           "Transactions"
         ]

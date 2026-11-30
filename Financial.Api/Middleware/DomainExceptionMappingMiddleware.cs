@@ -20,6 +20,7 @@ internal sealed class DomainExceptionMappingMiddleware
     private const string TransientRetryAfterSeconds = "30";
     private const string OverdraftProblemCode = "overdraftConfirmationRequired";
     private const string DuplicateNameProblemCode = "duplicateName";
+    private const string PriceSourceUnavailableProblemCode = "priceSourceUnavailable";
     private const string ProblemCodeKey = "code";
     private const string ProblemPotNameKey = "potName";
     private const string ProblemBalanceKey = "balance";
@@ -74,6 +75,10 @@ internal sealed class DomainExceptionMappingMiddleware
         {
             await HandleAsync(context, ex, StatusCodes.Status400BadRequest);
         }
+        catch (PriceSourceUnavailableException ex)
+        {
+            await HandleAsync(context, ex, StatusCodes.Status503ServiceUnavailable);
+        }
         catch (TransientStorageException ex)
         {
             context.Response.Headers.RetryAfter = TransientRetryAfterSeconds;
@@ -107,6 +112,7 @@ internal sealed class DomainExceptionMappingMiddleware
                 [ProblemBalanceKey] = overdraft.Balance
             },
             DuplicateNameException or InvestmentDuplicateNameException => new() { [ProblemCodeKey] = DuplicateNameProblemCode },
+            PriceSourceUnavailableException => new() { [ProblemCodeKey] = PriceSourceUnavailableProblemCode },
             _ => []
         };
 

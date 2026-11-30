@@ -7507,6 +7507,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/recalculate-quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping
+         *                 the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM
+         *                 quotas (deleting those with none). Every change is saved in one write.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["FundQuotaRecalculationDTO"];
+                    "application/json": null | components["schemas"]["FundQuotaRecalculationDTO"];
+                    "text/json": null | components["schemas"]["FundQuotaRecalculationDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetDetailsDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/type-effects": {
         parameters: {
             query?: never;
@@ -8840,6 +8920,19 @@ export interface components {
             /** Format: date */
             date: string;
             description: string;
+        };
+        FundQuotaPurchaseDTO: {
+            /** Format: date */
+            quotaDate: string;
+            /** Format: uuid */
+            transactionId: string;
+        };
+        FundQuotaRecalculationDTO: {
+            assetName: string;
+            brokerName: string;
+            portfolioName: string;
+            purchases?: components["schemas"]["FundQuotaPurchaseDTO"][];
+            replaceManualPrices?: boolean;
         };
         FundingLineDTO: {
             /** Format: double */
