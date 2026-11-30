@@ -29,6 +29,7 @@
     "src/components/PotDepositForm.tsx",
     "src/components/PotWithdrawalForm.tsx",
     "src/components/PriceHistoryTab.tsx",
+    "src/components/QuotaRecalculationDialog.tsx",
     "src/components/Sidebar.tsx",
     "src/components/TickerCombobox.tsx",
     "src/components/TransactionsTab.tsx",

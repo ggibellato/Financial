@@ -150,6 +150,7 @@ type TransactionsAction =
   | { type: 'SAVE_SUCCESS'; payload: AssetDetailsDto }
   | { type: 'DELETE_START'; payload: string }
   | { type: 'DELETE_SUCCESS'; payload: AssetDetailsDto }
+  | { type: 'ASSET_REPLACED'; payload: AssetDetailsDto }
   | { type: 'DELETE_ERROR'; payload: string }
 
 const BLANK_FORM = {
@@ -265,6 +266,7 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
         formLotAllocations: { ...state.formLotAllocations, [action.payload.sourceTransactionId]: action.payload.value },
       }
     case 'SAVE_SUCCESS':
+    case 'ASSET_REPLACED':
       return { ...state, ...BLANK_FORM, asset: action.payload, deleteError: null }
     case 'DELETE_START':
       return { ...state, deletingId: action.payload, deleteError: null }
@@ -329,6 +331,7 @@ export interface TransactionsData {
   showNewForm: () => void
   showEditForm: (transaction: TransactionDto) => void
   cancelForm: () => void
+  replaceAsset: (details: AssetDetailsDto) => void
   setFormField: (field: TransactionFormField, value: string) => void
   setLotAllocation: (sourceTransactionId: string, value: string) => void
   saveForm: () => void
@@ -443,6 +446,8 @@ export function useTransactions(): TransactionsData {
   }, [])
 
   const cancelForm = useCallback(() => dispatch({ type: 'CANCEL_FORM' }), [])
+
+  const replaceAsset = useCallback((details: AssetDetailsDto) => dispatch({ type: 'ASSET_REPLACED', payload: details }), [])
 
   const setFormField = useCallback((field: TransactionFormField, value: string) => {
     dispatch({ type: 'SET_FORM_FIELD', payload: { field, value } })
@@ -654,6 +659,7 @@ export function useTransactions(): TransactionsData {
     showNewForm,
     showEditForm,
     cancelForm,
+    replaceAsset,
     setFormField,
     setLotAllocation,
     saveForm,

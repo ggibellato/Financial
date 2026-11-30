@@ -359,6 +359,39 @@ describe('financialApiClient', () => {
     expect(result).toEqual({ date: '2026-11-25', price: 2.5, issue: null })
   })
 
+  it('asks for a quota series with one months value per month', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ prices: [{ date: '2026-11-26', price: 2.5 }], issue: null }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    const result = await client.getPriceSeries('XPI', 'Fundos BR', 'Guepardo & Co', ['2026-10', '2026-11'])
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(
+      `${API_BASE_URL}/prices/series?brokerName=XPI&portfolioName=Fundos%20BR&assetName=Guepardo%20%26%20Co&months=2026-10&months=2026-11`,
+    )
+    expect(init?.method).toBeUndefined()
+    expect(result).toEqual({ prices: [{ date: '2026-11-26', price: 2.5 }], issue: null })
+  })
+
+  it("posts the quota dates to recalculate a fund's quotas", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ name: 'GUEP' }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+    const request = {
+      brokerName: 'XPI',
+      portfolioName: 'Fundos BR',
+      assetName: 'GUEP',
+      purchases: [{ transactionId: 'buy-1', quotaDate: '2026-11-03' }],
+      replaceManualPrices: true,
+    }
+
+    await client.recalculateQuotas(request)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/transactions/recalculate-quotas`)
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual(request)
+  })
+
   it('calls current price endpoint with assetClass and name for bond', async () => {
     const responseBody = {
       exchange: '',

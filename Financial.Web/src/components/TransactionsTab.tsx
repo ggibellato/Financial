@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -14,7 +14,7 @@ import {
 import { Button, Field, Input, Radio, RadioGroup, Select, Table, TableBody, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
 import { AddRegular } from '@fluentui/react-icons'
 import EmptyState from './EmptyState'
-import type { TransactionDto } from '../api/types'
+import type { AssetDetailsDto, TransactionDto } from '../api/types'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
 import ErrorState from './ErrorState'
@@ -23,6 +23,7 @@ import FilterTabList from './FilterTabList'
 import FxProvenanceTooltip from './FxProvenanceTooltip'
 import LoadingState from './LoadingState'
 import LotAllocationPicker from './LotAllocationPicker'
+import QuotaRecalculationDialog from './QuotaRecalculationDialog'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
@@ -32,6 +33,7 @@ import { useFieldError } from '../hooks/useFieldError'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
 import { useOpenLots } from '../hooks/useOpenLots'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
+import { useSuccessToast } from '../hooks/useSuccessToast'
 import type { ChartDisplayMode, EntryMode, TransactionFormField, TransactionMonthBucket } from '../hooks/useTransactions'
 import { useTransactions } from '../hooks/useTransactions'
 import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
@@ -601,11 +603,21 @@ export default function TransactionsTab() {
     showNewForm,
     showEditForm,
     cancelForm,
+    replaceAsset,
     setFormField,
     setLotAllocation,
     saveForm,
     deleteTransaction,
   } = useTransactions()
+  const [isRecalculating, setIsRecalculating] = useState(false)
+  const recalculateBlockedId = useId()
+  const { showSuccess } = useSuccessToast()
+
+  const finishRecalculation = (details: AssetDetailsDto, purchaseCount: number) => {
+    replaceAsset(details)
+    setIsRecalculating(false)
+    showSuccess(`Quotas recalculated for ${purchaseCount === 1 ? '1 purchase' : `${purchaseCount} purchases`}`)
+  }
 
   const { sortedRows, sortState, requestSort } = useSortableRows(transactions, SORT_ACCESSORS, DATE_DESC_SORT)
 
@@ -651,7 +663,25 @@ export default function TransactionsTab() {
         <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={showNewForm}>
           New transaction
         </Button>
+        {asset?.canRecalculateQuotas && (
+          <>
+            <Button
+              appearance="primary"
+              aria-haspopup="dialog"
+              disabledFocusable={isFormVisible}
+              aria-describedby={isFormVisible ? recalculateBlockedId : undefined}
+              onClick={() => setIsRecalculating(true)}
+            >
+              Recalculate quotas from CVM
+            </Button>
+            {isFormVisible && <Text id={recalculateBlockedId}>Save or cancel the open transaction first.</Text>}
+          </>
+        )}
       </div>
+
+      {isRecalculating && asset && (
+        <QuotaRecalculationDialog asset={asset} onCancel={() => setIsRecalculating(false)} onRecalculated={finishRecalculation} />
+      )}
 
       {isFormVisible && (
         <InlineForm

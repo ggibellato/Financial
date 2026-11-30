@@ -25,6 +25,8 @@ import type {
   ArchiveAssetRequestDto,
   AssetPriceDto,
   AssetPriceOnDateDto,
+  AssetPriceSeriesDto,
+  FundQuotaRecalculationDto,
   BrokerCreateDto,
   BrokerDto,
   BrokerNodeDto,
@@ -201,6 +203,8 @@ export interface FinancialApiClient {
     assetName?: string,
   ) => Promise<AssetPriceDto>
   getPriceOnDate: (brokerName: string, portfolioName: string, assetName: string, date: string) => Promise<AssetPriceOnDateDto>
+  getPriceSeries: (brokerName: string, portfolioName: string, assetName: string, months: string[]) => Promise<AssetPriceSeriesDto>
+  recalculateQuotas: (request: FundQuotaRecalculationDto) => Promise<AssetDetailsDto>
   getWatchlist: () => Promise<WatchlistItemDto[]>
   getAssetPriceFetchScope: () => Promise<PortfolioReferenceDto[]>
   getPortfolioAssetsSummary: (brokerName: string, portfolioName: string, scope?: InvestmentScope) => Promise<PortfolioAssetSummaryItemDto[]>
@@ -590,6 +594,15 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       request<AssetPriceOnDateDto>(
         `/prices/on-date?brokerName=${encodeURIComponent(brokerName)}&portfolioName=${encodeURIComponent(portfolioName)}&assetName=${encodeURIComponent(assetName)}&date=${encodeURIComponent(date)}`,
       ),
+    getPriceSeries: (brokerName, portfolioName, assetName, months) =>
+      request<AssetPriceSeriesDto>(
+        `/prices/series?brokerName=${encodeURIComponent(brokerName)}&portfolioName=${encodeURIComponent(portfolioName)}&assetName=${encodeURIComponent(assetName)}${months.map((month) => `&months=${encodeURIComponent(month)}`).join('')}`,
+      ),
+    recalculateQuotas: (requestBody) =>
+      request<AssetDetailsDto>('/transactions/recalculate-quotas', {
+        method: 'POST',
+        body: JSON.stringify(requestBody),
+      }),
     getWatchlist: () => request<WatchlistItemDto[]>('/watchlist'),
     getAssetPriceFetchScope: () => request<PortfolioReferenceDto[]>('/asset-price-fetch'),
     getPortfolioAssetsSummary: (brokerName, portfolioName, scope = 'active') =>

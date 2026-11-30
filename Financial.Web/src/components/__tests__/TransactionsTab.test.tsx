@@ -16,6 +16,8 @@ import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import TransactionsTab from '../TransactionsTab'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { deferred, never } from '../../test-utils/deferred'
+import { OPENING_SERIES, RECALCULATION_TODAY, recalculableFund } from '../../test-utils/cvmFund'
+import { WithAppToaster } from '../../test/withAppToaster'
 
 vi.mock('recharts', () => ({
   BarChart: ({ children, accessibilityLayer }: { children: ReactNode; accessibilityLayer?: boolean }) => (
@@ -52,6 +54,8 @@ const {
   updateTransactionMock,
   deleteTransactionMock,
   getPriceOnDateMock,
+  getPriceSeriesMock,
+  recalculateQuotasMock,
 } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
   getTransactionsByBrokerMock: vi.fn<FinancialApiClient['getTransactionsByBroker']>(),
@@ -62,6 +66,8 @@ const {
   updateTransactionMock: vi.fn<FinancialApiClient['updateTransaction']>(),
   deleteTransactionMock: vi.fn<FinancialApiClient['deleteTransaction']>(),
   getPriceOnDateMock: vi.fn<FinancialApiClient['getPriceOnDate']>(),
+  getPriceSeriesMock: vi.fn<FinancialApiClient['getPriceSeries']>(),
+  recalculateQuotasMock: vi.fn<FinancialApiClient['recalculateQuotas']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
@@ -75,6 +81,8 @@ vi.mock('../../api/financialApiClient', () => ({
     updateTransaction: updateTransactionMock,
     deleteTransaction: deleteTransactionMock,
     getPriceOnDate: getPriceOnDateMock,
+    getPriceSeries: getPriceSeriesMock,
+    recalculateQuotas: recalculateQuotasMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -1140,5 +1148,72 @@ describe('TransactionsTab buy by amount', () => {
     const summary = await screen.findByRole('group', { name: 'Fix 2 fields before saving' })
     expect(within(summary).getByRole('button', { name: 'Enter an amount greater than 0.' })).toBeInTheDocument()
     expect(within(summary).getByRole('button', { name: "Fees can't be negative." })).toBeInTheDocument()
+  })
+})
+
+describe('TransactionsTab recalculate quotas', () => {
+  const ACTION = 'Recalculate quotas from CVM'
+
+  beforeEach(() => {
+    pinDate(RECALCULATION_TODAY)
+    sessionStorage.clear()
+    getTransactionTypeEffectsMock.mockReset().mockResolvedValue(TYPE_EFFECTS)
+    getPriceSeriesMock.mockReset().mockResolvedValue(OPENING_SERIES)
+    recalculateQuotasMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  async function renderFundTab(asset: AssetDetailsDto) {
+    getAssetDetailsMock.mockReset().mockResolvedValue(asset)
+    renderWithSelectedNode(
+      <WithAppToaster>
+        <TransactionsTab />
+      </WithAppToaster>,
+      ASSET_NODE,
+    )
+    await screen.findByRole('button', { name: 'New transaction' })
+  }
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('[AC P69-F08-fund-purchases-by-amount-07] shows the recalculation action only when the holding can be recalculated (%s)', async (canRecalculateQuotas, shown) => {
+    await renderFundTab(recalculableFund({ canRecalculateQuotas }))
+
+    expect(screen.queryByRole('button', { name: ACTION }) !== null).toBe(shown)
+  })
+
+  it('blocks the recalculation while a transaction form is open, saying why', async () => {
+    await renderFundTab(recalculableFund())
+
+    fireEvent.click(screen.getByRole('button', { name: 'New transaction' }))
+    await screen.findByRole('heading', { name: 'New transaction' })
+
+    const action = screen.getByRole('button', { name: ACTION })
+    expect(action).toHaveAttribute('aria-disabled', 'true')
+    expect(action).toHaveAccessibleDescription('Save or cancel the open transaction first.')
+    fireEvent.click(action)
+    expect(screen.queryByRole('dialog', { name: ACTION })).not.toBeInTheDocument()
+  })
+
+  it('applies the recalculation to the grid, closes the dialog and confirms with a toast', async () => {
+    const recalculated = recalculableFund({
+      transactions: recalculableFund().transactions.map((t) => ({ ...t, quantity: t.quantity === 100 ? 80 : t.quantity, unitPrice: t.quantity === 100 ? 2.5 : t.unitPrice })),
+    })
+    recalculateQuotasMock.mockResolvedValue(recalculated)
+    await renderFundTab(recalculableFund())
+
+    fireEvent.click(screen.getByRole('button', { name: ACTION }))
+    const dialog = await screen.findByRole('dialog', { name: ACTION })
+    await within(dialog).findByRole('table', { name: 'Purchases to recalculate' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Recalculate quotas' }))
+
+    expect(await screen.findByText('Quotas recalculated for 2 purchases')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: ACTION })).not.toBeInTheDocument())
+    expect(within(screen.getByRole('table', { name: 'Transactions' })).getByText('80.00000000')).toBeInTheDocument()
   })
 })

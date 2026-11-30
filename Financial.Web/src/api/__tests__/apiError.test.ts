@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, isBadRequest, isDuplicateName } from '../apiError'
+import { ApiError, isBadRequest, isDuplicateName, isPriceSourceUnavailable } from '../apiError'
 
 describe('isDuplicateName', () => {
   it('matches a 409 carrying the duplicate-name code, whatever its message says', () => {
@@ -20,6 +20,18 @@ describe('isDuplicateName', () => {
 
   it('does not match an error that is not an API error', () => {
     expect(isDuplicateName(new Error('An account named "Barclays" already exists.'))).toBe(false)
+  })
+})
+
+describe('isPriceSourceUnavailable', () => {
+  it('matches a 503 carrying the price-source code', () => {
+    expect(isPriceSourceUnavailable(new ApiError('CVM is down.', 503, { code: 'priceSourceUnavailable' }))).toBe(true)
+  })
+
+  it('does not match a 503 without the code, the code with another status, or a plain error', () => {
+    expect(isPriceSourceUnavailable(new ApiError('Storage failed.', 503))).toBe(false)
+    expect(isPriceSourceUnavailable(new ApiError('CVM is down.', 500, { code: 'priceSourceUnavailable' }))).toBe(false)
+    expect(isPriceSourceUnavailable(new Error('CVM is down.'))).toBe(false)
   })
 })
 

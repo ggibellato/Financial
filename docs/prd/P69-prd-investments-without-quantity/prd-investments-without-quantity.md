@@ -534,21 +534,21 @@ graph TD
 - [x] **P69-F07-cvm-daily-quota-price-source-15** The CVM client sits in `Integrations/WebPageParser` behind a first-party interface, is selected through `IAssetPriceFetcher.Supports`, and the architecture tests pass.
 
 ### F08. Fund Purchases by Amount
-- [ ] **P69-F08-fund-purchases-by-amount-01** On a holding with a CNPJ, the Buy form defaults to "Enter by: Amount"; on other holdings the Buy form is unchanged.
-- [ ] **P69-F08-fund-purchases-by-amount-02** An amount of R$1,000 with a quota value of R$2.50 on the quota date saves a Buy with quantity 400 and unit price 2.50.
-- [ ] **P69-F08-fund-purchases-by-amount-03** Fees are deducted before dividing: R$1,000 with R$10 fees at R$2.50 gives 396 quotas.
-- [ ] **P69-F08-fund-purchases-by-amount-04** The derived quota value, its date and the quota count are shown before saving, and update when Amount, Quota date or Fees change.
-- [ ] **P69-F08-fund-purchases-by-amount-05** When CVM has no quota for the quota date, the message is shown and Save is disabled in Amount mode.
-- [ ] **P69-F08-fund-purchases-by-amount-06** Switching to "Quantity and price" lets the investor override the derived quantity and unit price.
-- [ ] **P69-F08-fund-purchases-by-amount-07** "Recalculate quotas from CVM" is available only on a holding with a CNPJ, at least 1 Buy, and no Sells, credits or corporate actions.
-- [ ] **P69-F08-fund-purchases-by-amount-08** The recalculation preview keeps each Buy's date, invested amount and fees, and shows the current and new quantity and the quota value used.
-- [ ] **P69-F08-fund-purchases-by-amount-09** A Buy of 100 × R$2.00 with R$5 fees, recalculated at a quota of R$2.50, gets quantity 80 and keeps fees R$5.
-- [ ] **P69-F08-fund-purchases-by-amount-10** Each row's quota date defaults to its Buy date and can be edited on its own, and editing it recomputes the row without another server request.
-- [ ] **P69-F08-fund-purchases-by-amount-11** The preview shows the current value at the latest CVM quota value for comparison with XP.
-- [ ] **P69-F08-fund-purchases-by-amount-12** With the replace option on, applying replaces each manual price dated before today with a CVM snapshot of that date's quota, deletes the ones without a CVM quota, and month-start values still show a price; with it off, they are kept.
-- [ ] **P69-F08-fund-purchases-by-amount-13** Apply is disabled while any Buy has no CVM quota for its date, with the count shown.
-- [ ] **P69-F08-fund-purchases-by-amount-14** Applying changes all Buys (and deletions) in one save, and a storage failure changes nothing.
-- [ ] **P69-F08-fund-purchases-by-amount-15** A Sell, credit or corporate action added after the dialog opened makes Apply fail with the message, and nothing is changed.
+- [x] **P69-F08-fund-purchases-by-amount-01** On a holding with a CNPJ, the Buy form defaults to "Enter by: Amount"; on other holdings the Buy form is unchanged.
+- [x] **P69-F08-fund-purchases-by-amount-02** An amount of R$1,000 with a quota value of R$2.50 on the quota date saves a Buy with quantity 400 and unit price 2.50.
+- [x] **P69-F08-fund-purchases-by-amount-03** Fees are deducted before dividing: R$1,000 with R$10 fees at R$2.50 gives 396 quotas.
+- [x] **P69-F08-fund-purchases-by-amount-04** The derived quota value, its date and the quota count are shown before saving, and update when Amount, Quota date or Fees change.
+- [x] **P69-F08-fund-purchases-by-amount-05** When CVM has no quota for the quota date, the message is shown and Save is disabled in Amount mode.
+- [x] **P69-F08-fund-purchases-by-amount-06** Switching to "Quantity and price" lets the investor override the derived quantity and unit price.
+- [x] **P69-F08-fund-purchases-by-amount-07** "Recalculate quotas from CVM" is available only on a holding with a CNPJ, at least 1 Buy, and no Sells, credits or corporate actions.
+- [x] **P69-F08-fund-purchases-by-amount-08** The recalculation preview keeps each Buy's date, invested amount and fees, and shows the current and new quantity and the quota value used.
+- [x] **P69-F08-fund-purchases-by-amount-09** A Buy of 100 × R$2.00 with R$5 fees, recalculated at a quota of R$2.50, gets quantity 80 and keeps fees R$5.
+- [x] **P69-F08-fund-purchases-by-amount-10** Each row's quota date defaults to its Buy date and can be edited on its own, and editing it recomputes the row without another server request.
+- [x] **P69-F08-fund-purchases-by-amount-11** The preview shows the current value at the latest CVM quota value for comparison with XP.
+- [x] **P69-F08-fund-purchases-by-amount-12** With the replace option on, applying replaces each manual price dated before today with a CVM snapshot of that date's quota, deletes the ones without a CVM quota, and month-start values still show a price; with it off, they are kept.
+- [x] **P69-F08-fund-purchases-by-amount-13** Apply is disabled while any Buy has no CVM quota for its date, with the count shown.
+- [x] **P69-F08-fund-purchases-by-amount-14** Applying changes all Buys (and deletions) in one save, and a storage failure changes nothing.
+- [x] **P69-F08-fund-purchases-by-amount-15** A Sell, credit or corporate action added after the dialog opened makes Apply fail with the message, and nothing is changed.
 
 ### Cross-Feature Integration
 - [x] **P69-CF-cross-feature-01** A holding set to "Tracked by: Balance" (F01) accepts Deposits and Withdrawals (F02) and rejects Buys, and a holding set to "Quantity and price" shows the Buy/Sell form.
@@ -559,5 +559,5 @@ graph TD
 - [ ] A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.
 - [ ] Holdings converted by the F05 tool show their deposits as F02 Deposits and their converted values as F03 balance entries after the app restarts, and are tracked by Balance (F01).
 - [x] **P69-CF-cross-feature-08** A CNPJ saved on a fund (F06) is used by the CVM source (F07) to price it, and clearing it stops CVM pricing.
-- [ ] **P69-CF-cross-feature-09** The CNPJ (F06) and the quota value on a date (F07) drive the derived quantity of a Buy by amount (F08).
-- [ ] **P69-CF-cross-feature-10** After Guepardo's purchases are recalculated (F08) with quota values from F07, its current value equals the total quotas × the latest CVM quota value.
+- [x] **P69-CF-cross-feature-09** The CNPJ (F06) and the quota value on a date (F07) drive the derived quantity of a Buy by amount (F08).
+- [x] **P69-CF-cross-feature-10** After Guepardo's purchases are recalculated (F08) with quota values from F07, its current value equals the total quotas × the latest CVM quota value.
