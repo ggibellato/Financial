@@ -106,14 +106,8 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
 
         var prices = new List<AssetPricePointDTO>();
         var hasSubclassRows = false;
-        foreach (var pendingFile in MonthFilesInBatches(months))
+        foreach (var quotes in ReadMonthsFourAtATime(months, cnpj).OfType<CvmMonthQuotes>())
         {
-            var quotes = PublishedQuotes(pendingFile, cnpj);
-            if (quotes is null)
-            {
-                continue;
-            }
-
             prices.AddRange(quotes.Quotes.Values.Select(quote => new AssetPricePointDTO { Date = quote.CompetenceDate, Price = quote.QuotaValue }));
             hasSubclassRows |= quotes.SubclassRowDates.Count > 0;
         }
@@ -125,29 +119,37 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
         };
     }
 
-    private List<Task<CvmMonthFile>> MonthFilesInBatches(IEnumerable<DateOnly> months)
+    private CvmMonthQuotes?[] ReadMonthsFourAtATime(IEnumerable<DateOnly> months, string cnpj)
     {
-        var gate = new SemaphoreSlim(MaxMonthFilesInFlight);
-        return months.Select(async month =>
+        using var gate = new SemaphoreSlim(MaxMonthFilesInFlight);
+        var hasFailed = false;
+        var reads = months.Select(async month =>
         {
             await gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                return await _store.GetAsync(month.Year, month.Month).ConfigureAwait(false);
+                if (Volatile.Read(ref hasFailed))
+                {
+                    return null;
+                }
+
+                var file = await MonthFile(month).ConfigureAwait(false);
+                return file.IsPublished ? QuotesIn(file, cnpj) : (CvmMonthQuotes?)null;
+            }
+            catch (CvmReportException)
+            {
+                Volatile.Write(ref hasFailed, true);
+                throw;
             }
             finally
             {
                 gate.Release();
             }
         }).ToList();
-    }
 
-    private CvmMonthQuotes? PublishedQuotes(Task<CvmMonthFile> pendingFile, string cnpj)
-    {
         try
         {
-            var file = pendingFile.GetAwaiter().GetResult();
-            return file.IsPublished ? QuotesIn(file, cnpj) : null;
+            return Task.WhenAll(reads).GetAwaiter().GetResult();
         }
         catch (CvmReportException ex)
         {

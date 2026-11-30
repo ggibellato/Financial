@@ -871,12 +871,18 @@ public class AssetPriceLookupServiceTests
         }
     }
 
-    [Theory]
-    [InlineData(2026, 11, "Months can't be in the future.*")]
-    [InlineData(0, 0, "Ask for at least one month.*")]
-    public void GetPriceSeries_NoMonthOrAMonthAfterTheCurrentOne_Throws(int year, int month, string message)
+    [Fact]
+    public void GetPriceSeries_AMonthAfterTheCurrentOne_Throws() =>
+        GetPriceSeries_ShouldReject([CurrentMonth(), CurrentMonth().AddMonths(1)], "Months can't be in the future.*");
+
+    [Fact]
+    public void GetPriceSeries_NoMonth_Throws() =>
+        GetPriceSeries_ShouldReject([], "Ask for at least one month.*");
+
+    private static DateOnly CurrentMonth() => new(TestClock.Today.Year, TestClock.Today.Month, 1);
+
+    private static void GetPriceSeries_ShouldReject(IReadOnlyCollection<DateOnly> months, string message)
     {
-        IReadOnlyCollection<DateOnly> months = year == 0 ? [] : [new DateOnly(2026, 10, 1), new DateOnly(year, month, 1)];
         var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.NotUsed());
         try
         {
