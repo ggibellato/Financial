@@ -17,13 +17,13 @@ public static class HoldingValuationCalculator
 {
     public static HoldingValuation Calculate(Asset asset, DateOnly valuationDate)
     {
-        var costOfUnitsHeld = OpenPositionCostCalculator.CostOfUnitsHeld(asset.Quantity, asset.AveragePrice);
+        var costOfUnitsHeld = OpenPositionCostCalculator.CostOfUnitsHeld(asset);
         var rules = asset.ValuationRules;
         var price = asset.GetPriceAsOf(valuationDate);
 
         if (price is null)
         {
-            return asset.Quantity == 0m && !rules.ForBalanceHoldings
+            return rules.IsClosed(asset)
                 ? new HoldingValuation(0m, costOfUnitsHeld, -costOfUnitsHeld, null, MarketStatus.Current, null, null)
                 : new HoldingValuation(null, costOfUnitsHeld, null, null, MarketStatus.Unavailable, null, null);
         }

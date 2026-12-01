@@ -1,6 +1,7 @@
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using FluentAssertions;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Domain.Tests;
 
@@ -41,6 +42,15 @@ public class OpenPositionCostCalculatorTests
         asset.AddTransaction(Transaction.Create(new DateTime(2024, 1, 1), Transaction.TransactionType.Buy, 10m, 5m, 0m));
 
         OpenPositionCostCalculator.CostOfUnitsHeld(asset).Should().Be(50m);
+    }
+
+    [Fact]
+    public void CostOfUnitsHeld_BalanceHolding_IsRemainingInvested()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+
+        OpenPositionCostCalculator.CostOfUnitsHeld(asset).Should().Be(10000m);
     }
 
     [Fact]

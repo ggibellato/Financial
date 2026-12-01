@@ -3,6 +3,7 @@ using Financial.Investment.Domain.Rules;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Domain.Tests.Rules;
 
@@ -85,6 +86,48 @@ public class ValuationRulesTests
             ValuationRules.PositionTotal.ValueOn(asset, entry, new DateOnly(2026, 9, 1)).Should().Be(12700m);
             ValuationRules.PositionTotal.ValueOn(asset, entry, new DateOnly(2026, 8, 22)).Should().Be(13000m);
         }
+    }
+
+    [Fact]
+    public void PositionTotal_IsClosed_OnlyOnceAFullWithdrawalLeavesNothingInvested()
+    {
+        var asset = BalanceHolding();
+        var closedBefore = ValuationRules.PositionTotal.IsClosed(asset);
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+        var closedWithDeposit = ValuationRules.PositionTotal.IsClosed(asset);
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 5), 13050m, balanceBefore: 13050m));
+
+        using (new AssertionScope())
+        {
+            closedBefore.Should().BeFalse();
+            closedWithDeposit.Should().BeFalse();
+            ValuationRules.PositionTotal.IsClosed(asset).Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void PerUnit_IsClosed_WhenNoUnitsAreHeld()
+    {
+        var asset = Asset.Create("HOLDING", "ISIN", "", "HOLDING");
+        var closedBefore = ValuationRules.PerUnit.IsClosed(asset);
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 4m, 20m, 0m));
+
+        using (new AssertionScope())
+        {
+            closedBefore.Should().BeTrue();
+            ValuationRules.PerUnit.IsClosed(asset).Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void PositionTotal_ValueNow_ClosedHolding_IsZero()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 5), 13050m, balanceBefore: 13050m));
+        var entry = AssetPriceSnapshot.Create(new DateOnly(2026, 11, 1), 12000m, ValuationMethod.ProviderValue, PriceSource.ProviderValuation, string.Empty, null, TestClock.Default, new DateOnly(2026, 11, 1));
+
+        ValuationRules.PositionTotal.ValueNow(asset, entry).Should().Be(0m);
     }
 
     [Theory]

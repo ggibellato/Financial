@@ -385,3 +385,13 @@ Each point was not settled by the PRD and was resolved by the Auto-Accept row "T
 18. **PR split** (Auto-Accept: project PR size rule): four PRs. PR 1 changes values only, with no contract change, and is deployable alone. PR 2 is the grids' vertical slice (contract + web). PR 3 is additive contract fields, unread until PR 4, so each stays within 8 non-test code files and keeps `main` deployable. Live data has no balance-tracked holding until F05, so PR 1 to PR 3 change nothing a user sees today.
 19. **AC ids**: `P69-F04-balance-holding-valuation-and-performance-01` … `-10` in PRD bullet order, and `P69-CF-cross-feature-04` (F02 figures on the Summary), `-05` (one valuation policy), `-06` (Balance holding in every total), added in PR 1's docs commit; `-07` is left for F05's cross-feature bullet. The F04 and CF-04 … -06 boxes are ticked in PR 4's last commit.
 20. **No comments or XML docs** in new code; the existing `///` on API controllers is untouched (no controller changes).
+
+## 13. Build record (binding; supersedes earlier sections it contradicts)
+
+1. **Built in PR 1** (invested, closed value and totals). Differences from §4, §5 and §11:
+    - `ValuationRules.IsClosed` reads `Asset.PositionType == Flat` (PositionTotal also requires at least one transaction), so the valuation and the Active/Historic split share one definition of a closed position.
+    - `TransactionTypeEffect.WithdrawsAmount` names the "amount-carrying inflow" test that `RealisesGain`, `ReducesPosition` and `AssetTotalsCalculator` share; Total sold reads the withdrawal's gross `Transaction.Amount`. That makes PR 1 six non-test code files, not five.
+    - `BalanceHoldingRequests` holds create, add, post and get-details; saving a balance uses the existing `ApiEndpointTests.SavePriceAsync(date, price, assetName)`.
+    - The totals and ARCA acceptance tests price the seeded share holding first, because an aggregate's market value is null while any holding in it is unpriced, and compare before and after deltas.
+    - The reporting-currency check in `Totals_IncludeBalanceHoldings_…` asserts the dashboard's converted market value (stub rate 2); converted invested and Total sold keep the NetCash rules (Assumption 7).
+    - Acceptance tests built in PR 1: -02, -03, -04, -06, -07, -08, -09, -10 (tag on the existing F03 test), CF-05 and CF-06. -01, -05 and CF-04 follow in PR 3 and PR 4 as planned.

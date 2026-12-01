@@ -3,6 +3,7 @@ using Financial.Investment.Domain.Rules;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Domain.Tests;
 
@@ -178,8 +179,8 @@ public class HoldingValuationCalculatorTests
     public void Calculate_BalanceHolding_EntryPlusFlowsSinceIt_IsMarketValue()
     {
         var asset = Holding(0m, 0m, ValuationMethod.ProviderValue, (new DateOnly(2026, 8, 1), 12000m));
-        asset.AddTransaction(Transaction.Create(new DateTime(2026, 8, 15), Transaction.TransactionType.CapitalCall, 0m, 0m, 0m));
-        asset.AddTransaction(Transaction.Create(new DateTime(2026, 8, 20), Transaction.TransactionType.Buy, 1m, 1000m, 0m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 7, 1), 10000m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 8, 20), 1000m));
 
         var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
 
@@ -187,6 +188,73 @@ public class HoldingValuationCalculatorTests
         {
             result.MarketValue.Should().Be(13000m);
             result.PriceAsOfDate.Should().Be(new DateOnly(2026, 8, 1));
+        }
+    }
+
+    [Fact]
+    public void Calculate_BalanceHolding_InvestedAndUnrealisedFromRemainingInvested()
+    {
+        var asset = Holding(0m, 0m, ValuationMethod.ProviderValue, (new DateOnly(2026, 9, 1), 11500m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 3, 1), 6000m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 6, 1), 4000m));
+
+        var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
+
+        using (new AssertionScope())
+        {
+            result.CostOfUnitsHeld.Should().Be(10000m);
+            result.UnrealisedGain.Should().Be(1500m);
+        }
+    }
+
+    [Fact]
+    public void Calculate_BalanceHoldingWithDepositsAndNoEntry_IsUnavailable()
+    {
+        var asset = Holding(0m, 0m, ValuationMethod.ProviderValue);
+        asset.RecordTransaction(Deposit(new DateTime(2026, 3, 1), 6000m));
+
+        var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
+
+        using (new AssertionScope())
+        {
+            result.MarketValue.Should().BeNull();
+            result.CostOfUnitsHeld.Should().Be(6000m);
+            result.MarketStatus.Should().Be(MarketStatus.Unavailable);
+        }
+    }
+
+    [Fact]
+    public void Calculate_BalanceHoldingFullyWithdrawnWithNoEntry_IsZeroAndCurrent()
+    {
+        var asset = Holding(0m, 0m, ValuationMethod.ProviderValue);
+        asset.RecordTransaction(Deposit(new DateTime(2026, 3, 1), 6000m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 8, 1), 6200m, balanceBefore: 6200m));
+
+        var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
+
+        using (new AssertionScope())
+        {
+            result.MarketValue.Should().Be(0m);
+            result.CostOfUnitsHeld.Should().Be(0m);
+            result.UnrealisedGain.Should().Be(0m);
+            result.MarketStatus.Should().Be(MarketStatus.Current);
+        }
+    }
+
+    [Fact]
+    public void Calculate_BalanceHoldingFullyWithdrawnAfterItsEntry_IsZero()
+    {
+        var asset = Holding(0m, 0m, ValuationMethod.ProviderValue, (new DateOnly(2026, 7, 1), 6100m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 3, 1), 6000m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 8, 1), 6200m, balanceBefore: 6200m));
+
+        var result = HoldingValuationCalculator.Calculate(asset, ValuationDate);
+
+        using (new AssertionScope())
+        {
+            result.MarketValue.Should().Be(0m);
+            result.UnrealisedGain.Should().Be(0m);
+            result.PriceAsOfDate.Should().Be(new DateOnly(2026, 7, 1));
         }
     }
 

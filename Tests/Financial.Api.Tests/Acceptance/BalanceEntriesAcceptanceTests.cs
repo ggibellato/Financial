@@ -51,6 +51,7 @@ public class BalanceEntriesAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P69-F03-balance-entries-06")]
+    [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-10")]
     public async Task BalanceAsset_Entry36DaysOld_IsStaleInDetailsAndHoldings()
     {
         await CreateBalanceHoldingAsync();
