@@ -60,6 +60,8 @@ public class Asset
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";
 
     public const string TrackedByBalanceMessage = "This holding is tracked by balance. Record a deposit or withdrawal instead.";
+    public const string AlreadyTrackedByBalanceMessage = "This holding is already tracked by balance.";
+    public const string UnresolvedQuantityBasisMessage = "Some balance entries were entered after a later deposit. Choose which unit count to use.";
 
     public const string TrackedByQuantityMessage = "Deposits and withdrawals are only for holdings tracked by balance.";
 
@@ -321,6 +323,37 @@ public class Asset
     {
         var quotas = Math.Round(buy.Quantity * buy.UnitPrice / quotaValue, QuotaQuantityDecimals, MidpointRounding.AwayFromZero);
         return Transaction.CreateWithId(buy.Id, buy.Date, buy.Type, quotas, quotaValue, buy.Fees, buy.Withheld, buy.Currency, buy.FxRateSnapshot);
+    }
+
+    public BalanceHoldingConversionPlan ConvertToBalanceTracking(MigratedQuantityBasis? basis, DateOnly today, TimeZoneInfo zone)
+    {
+        if (IsTrackedByBalance)
+        {
+            throw new InvestmentRuleViolationException(AlreadyTrackedByBalanceMessage);
+        }
+
+        var plan = BalanceHoldingConversion.Plan(this, basis, today, zone);
+        if (plan.Blockers.Any)
+        {
+            throw new InvestmentRuleViolationException(plan.Blockers.Describe());
+        }
+
+        if (plan.HasUnresolvedFlags)
+        {
+            throw new InvestmentRuleViolationException(UnresolvedQuantityBasisMessage);
+        }
+
+        var entries = plan.Entries
+            .Select(entry => AssetPriceSnapshot.Create(
+                entry.Date, entry.Value, ValuationMethod.ProviderValue, PriceSource.ProviderValuation, entry.Currency, entry.SourceReference, entry.RetrievedAt, today))
+            .ToList();
+        var deposits = new Transactions();
+        deposits.AddRange(plan.Deposits);
+
+        Transactions = deposits;
+        SetPriceSnapshots(entries);
+        ValuationMethod = ValuationMethod.ProviderValue;
+        return plan;
     }
 
     public void RecordTransaction(
