@@ -353,3 +353,10 @@ Each point is one the PRD did not settle, resolved by the Auto-Accept row "Techn
     - Built tests: §11's Domain and service tests, including AC -01, -02, -03, -05 (service part) and CF-07; -04, -06 to -11 follow with the tool in PR 3.
 
 2. **Built in PR 2** (shared data-file helpers), as §5 describes. `LiveDataFileGuard` and `MigrationBackup` moved to `Financial.Shared.Infrastructure/Persistence` with history (`git mv`); the guard takes the live file's relative path (`CashFlowDataFile`, `InvestmentDataFile`) and the backup a `TimeProvider`, its timestamp formatted in invariant culture. `MigrateCommand.Run` gains a `TimeProvider clock`; `Program.cs` passes `TimeProvider.System`. The guard and backup tests moved to `Tests/Financial.Shared.Infrastructure.Tests/Persistence`, the backup tests pin the clock and assert the exact file names, and one test covers the Investment path. No behaviour change for `CashFlowSpreadsheetImport`.
+
+3. **Built in PR 3** (the tool). Differences from §5, §8.6 and §9:
+    - `MigrationReportFormatter.Format(report, basis, dataPath, backupPath)` takes the run's `--quantity-at` choice so a flagged entry marks the value used; the per-figure "ok" or "differs by X" verdict comes from `BalanceHoldingMigrationService.Agrees`, the same 0.01 rule the service applies, and the outcome counts use the report's `FailedCount`.
+    - `Program.cs` sets the console output to UTF-8, so the "→", "×" and "—" of §9 print correctly in a Windows terminal.
+    - A blocked holding prints its "Can't migrate" line and `Buys → Deposits  N → —`; an already-migrated holding prints only its status line.
+    - The write-failure test (AC -10) holds the data file open for reading, which makes the staged file's move fail on Windows, the platform of the backend CI job.
+    - Manual check done before the PR: a dry run on a temporary copy of the live data file for Grão ARCA and Inco was clean (exit 0, both holdings within 0.01 before and after, no flagged entries, file hash unchanged, no backup).

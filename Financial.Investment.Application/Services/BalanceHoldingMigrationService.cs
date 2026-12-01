@@ -149,9 +149,9 @@ public sealed class BalanceHoldingMigrationService : IBalanceHoldingMigrationSer
     }
 
     private static bool Agrees(MigrationFigures before, MigrationFigures after) =>
-        Math.Abs(before.Invested - after.Invested) <= Tolerance && Agrees(before.CurrentValue, after.CurrentValue);
+        Agrees(before.Invested, after.Invested) && Agrees(before.CurrentValue, after.CurrentValue);
 
-    private static bool Agrees(decimal? before, decimal? after) =>
+    public static bool Agrees(decimal? before, decimal? after) =>
         (before, after) switch
         {
             (null, null) => true,
