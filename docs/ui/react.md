@@ -90,6 +90,12 @@ DOM permanently for `"label"`/`"description"`, which breaks `getByText` in
 tests). Grid rows must stay a uniform single-line height across the whole
 grid; do not opt one column into wrapping to "fit more."
 
+`PriceBadge` (`Financial.Web/src/components/PriceBadge.tsx`) uses the same
+pattern for a status badge whose meaning would otherwise be hover-only: the
+"(S)", "(U)" or "(M)" is a focusable trigger with a visible `:focus-visible`
+ring, its meaning is visually hidden text for screen readers, and the Fluent
+`Tooltip` shows it on keyboard focus or tap.
+
 ## Layout
 
 - Use CSS Grid for page and form structure.

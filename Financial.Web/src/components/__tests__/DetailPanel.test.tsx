@@ -432,7 +432,7 @@ describe('DetailPanel', () => {
     act(() => screen.getByTestId('setter').click())
     fireEvent.click(screen.getByRole('tab', { name: 'Holdings' }))
     expect(screen.getByRole('tab', { name: 'Holdings' })).toHaveAttribute('aria-selected', 'true')
-    await waitFor(() => expect(screen.getByRole('table')).toBeInTheDocument())
+    expect(await screen.findByText('This portfolio has no holdings.')).toBeInTheDocument()
   })
 
   it('shows Price history tab for an asset node', () => {

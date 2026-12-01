@@ -110,6 +110,7 @@ describe('AssetsPage', () => {
 
     const row = (await screen.findByText('GRAO')).closest('tr')!
     expect(within(row).getByRole('img', { name: 'Not applicable, tracked by balance' })).toBeInTheDocument()
+    expect(screen.getByText('Not applicable: a holding tracked by balance has no quantity or unit price.')).toBeInTheDocument()
   })
 
   it('shows the empty state when there are no assets', async () => {
