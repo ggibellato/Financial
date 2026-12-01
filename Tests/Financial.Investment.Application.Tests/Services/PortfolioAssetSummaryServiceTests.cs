@@ -7,6 +7,7 @@ using Financial.Investment.Domain.Rules;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging.Abstractions;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Application.Tests.Services;
 
@@ -205,6 +206,19 @@ public class PortfolioAssetSummaryServiceTests
         var result = CreateService().GetPortfolioAssetsSummary("XPI", "Default");
 
         result[0].FirstInvestmentDate.Should().Be(new DateTime(2020, 1, 15));
+    }
+
+    [Fact]
+    public void GetPortfolioAssetsSummary_BalanceHolding_FirstInvestmentIsTheFirstDeposit()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2024, 3, 10), 1000m));
+        asset.RecordTransaction(Deposit(new DateTime(2025, 1, 2), 500m));
+        _repository.AssetsByBrokerPortfolio = [asset];
+
+        var result = CreateService().GetPortfolioAssetsSummary("XPI", "Default");
+
+        result[0].FirstInvestmentDate.Should().Be(new DateTime(2024, 3, 10));
     }
 
     [Fact]

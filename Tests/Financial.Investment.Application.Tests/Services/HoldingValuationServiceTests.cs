@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging.Abstractions;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Application.Tests.Services;
 
@@ -54,14 +55,30 @@ public class HoldingValuationServiceTests
     [Trait("AC", "P69-F01-balance-tracked-holding-option-05")]
     public void GetValuation_PassesTheAssetsMethod()
     {
-        var asset = MakeAsset();
-        asset.SetValuationMethod(ValuationMethod.ProviderValue);
-        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 1), Transaction.TransactionType.Buy, 10m, 5m, 0m));
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 1, 1), 4000m));
         asset.SetPrice(new DateOnly(2026, 8, 14), 5000m, isManual: false);
 
         var result = CreateService().GetValuation(asset, InvestmentScope.Active);
 
         result.MarketValue.Should().Be(5000m);
+    }
+
+    [Fact]
+    [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-04")]
+    public void GetValuation_BalanceHolding_XirrFromDepositsWithdrawalsNetOfIrAndValue()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2025, 8, 14), 10000m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 2, 14), 1100m, balanceBefore: 11000m, withheld: 100m));
+        asset.SetPrice(new DateOnly(2026, 8, 14), 9900m, isManual: false);
+
+        var result = CreateService().GetValuation(asset, InvestmentScope.Active);
+
+        using var _ = new AssertionScope();
+        result.MarketValue.Should().Be(9900m);
+        result.PriceOnlyReturn.Should().BeApproximately(0.082862m, 0.000001m);
+        result.TotalReturn.Should().Be(result.PriceOnlyReturn);
     }
 
     [Fact]

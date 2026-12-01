@@ -48,15 +48,15 @@ internal static class PortfolioAssetSummaryBuilder
         var realisedGainLossSharesOnly = asset.RealisedGainLossSharesOnly;
         var averageSellPrice = asset.AverageSellPrice;
 
-        var firstBuyDate = asset.Transactions
-            .Where(t => t.Type == Transaction.TransactionType.Buy)
+        var firstInvestmentDate = asset.Transactions
+            .Where(t => t.Type is Transaction.TransactionType.Buy or Transaction.TransactionType.Deposit)
             .Select(t => (DateTime?)t.Date)
             .DefaultIfEmpty(null)
             .Min();
 
         var creditsAnalysis = CreditsAnalysisCalculator.Calculate(asset.Credits, bases.IncomeYieldBasis, today);
         var holdingYield = HoldingYieldCalculator.Calculate(
-            bases.InvestedAmount, totals.TotalCredits, firstBuyDate,
+            bases.InvestedAmount, totals.TotalCredits, firstInvestmentDate,
             creditsAnalysis.LastMonthCredits, valuation.MarketValue, today);
         var result = scope == InvestmentScope.Historic
             ? PositionResultCalculator.ForClosedPosition(realisedGainLoss, totals.TotalCredits, totals.TotalBought)
@@ -64,7 +64,7 @@ internal static class PortfolioAssetSummaryBuilder
 
         return new AssetComputedData(
             asset.Name, asset.Ticker, asset.Exchange, asset.Class, asset.Segment, asset.PickSource,
-            firstBuyDate, asset.Quantity, asset.AveragePrice, averageSellPrice,
+            firstInvestmentDate, asset.Quantity, asset.AveragePrice, averageSellPrice,
             totals.TotalBought, totals.TotalSold, bases.InvestedAmount, realisedGainLoss, realisedGainLossSharesOnly, bases.WeightBasis,
             totals.TotalCredits, valuation, result,
             creditsAnalysis.LastMonthCredits, creditsAnalysis.LastCreditMonth,

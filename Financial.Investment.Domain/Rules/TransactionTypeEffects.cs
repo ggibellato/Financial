@@ -9,9 +9,11 @@ public enum CashEffect { In, Out, None }
 
 public sealed record TransactionTypeEffect(QuantityEffect Quantity, CashEffect Cash, bool CarriesAmount = false)
 {
-    public bool RealisesGain => (Quantity == QuantityEffect.Decrease && Cash != CashEffect.None) || (CarriesAmount && Cash == CashEffect.In);
+    public bool WithdrawsAmount => CarriesAmount && Cash == CashEffect.In;
 
-    public bool ReducesPosition => Quantity == QuantityEffect.Decrease || (CarriesAmount && Cash == CashEffect.In);
+    public bool RealisesGain => (Quantity == QuantityEffect.Decrease && Cash != CashEffect.None) || WithdrawsAmount;
+
+    public bool ReducesPosition => Quantity == QuantityEffect.Decrease || WithdrawsAmount;
 }
 
 /// <summary>

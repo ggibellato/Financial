@@ -1,6 +1,7 @@
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using FluentAssertions;
+using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Domain.Tests;
 
@@ -16,6 +17,21 @@ public class AssetTotalsCalculatorTests
 
         totalBought.Should().Be(0m);
         totalSold.Should().Be(0m);
+        totalCredits.Should().Be(0m);
+    }
+
+    [Fact]
+    public void CalculateTotals_BalanceHolding_DepositsWithFeesAreBoughtAndWithdrawalsAreSoldGross()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 15), 1000m, fees: 5m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 5), 3000m, balanceBefore: 12000m, withheld: 75m));
+
+        var (totalBought, totalSold, totalCredits) = AssetTotalsCalculator.CalculateTotals(asset);
+
+        totalBought.Should().Be(11005m);
+        totalSold.Should().Be(3000m);
         totalCredits.Should().Be(0m);
     }
 
