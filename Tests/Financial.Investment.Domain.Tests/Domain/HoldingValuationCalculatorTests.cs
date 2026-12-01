@@ -41,6 +41,14 @@ public class HoldingValuationCalculatorTests
     }
 
     [Fact]
+    public void Calculate_QuantityHolding_HasNoNetFlowsSinceThePrice()
+    {
+        var result = HoldingValuationCalculator.Calculate(Holding(10m, 5m, price: (ValuationDate, 8m)), ValuationDate);
+
+        result.NetFlowsSincePrice.Should().BeNull();
+    }
+
+    [Fact]
     public void Calculate_UnrealisedGain_IsMarketValueMinusCostOfUnitsHeld()
     {
         var result = HoldingValuationCalculator.Calculate(Holding(10m, 5m, price: (ValuationDate, 3m)), ValuationDate);
@@ -187,6 +195,7 @@ public class HoldingValuationCalculatorTests
         using (new AssertionScope())
         {
             result.MarketValue.Should().Be(13000m);
+            result.NetFlowsSincePrice.Should().Be(1000m);
             result.PriceAsOfDate.Should().Be(new DateOnly(2026, 8, 1));
         }
     }
@@ -254,6 +263,7 @@ public class HoldingValuationCalculatorTests
         {
             result.MarketValue.Should().Be(0m);
             result.UnrealisedGain.Should().Be(0m);
+            result.NetFlowsSincePrice.Should().BeNull();
             result.PriceAsOfDate.Should().Be(new DateOnly(2026, 7, 1));
         }
     }

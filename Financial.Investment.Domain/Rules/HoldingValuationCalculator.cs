@@ -11,7 +11,8 @@ public sealed record HoldingValuation(
     MarketStatus MarketStatus,
     decimal? PriceOnlyReturn,
     decimal? TotalReturn,
-    decimal? TotalReturnNetOfTax = null);
+    decimal? TotalReturnNetOfTax = null,
+    decimal? NetFlowsSincePrice = null);
 
 public static class HoldingValuationCalculator
 {
@@ -37,7 +38,8 @@ public static class HoldingValuationCalculator
             price.Date,
             rules.StatusOn(price.Date, valuationDate),
             null,
-            null);
+            null,
+            NetFlowsSincePrice: rules.NetFlowsAfter(asset, price));
     }
 
     public static HoldingValuation NotMarkedToMarket(decimal quantity, decimal averagePrice) =>

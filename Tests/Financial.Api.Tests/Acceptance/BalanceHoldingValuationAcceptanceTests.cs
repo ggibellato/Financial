@@ -29,6 +29,48 @@ public class BalanceHoldingValuationAcceptanceTests : ApiEndpointTests
     private BalanceHoldingRequests Requests => new(Client);
 
     [Fact]
+    [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-01")]
+    public async Task DepositAfterEntry_AddsToCurrentValue_AndReportsTheNetFlows()
+    {
+        await Requests.CreateHoldingAsync(HoldingName);
+        await Requests.AddAsync(HoldingName, "Deposit", new DateTime(2026, 10, 1), 10000m);
+        await SavePriceAsync(new DateOnly(2026, 11, 1), 12000m, HoldingName);
+
+        var details = await Requests.AddAsync(HoldingName, "Deposit", November5, 1000m);
+
+        using (new AssertionScope())
+        {
+            details.MarketValue.Should().Be(13000m);
+            details.NetFlowsSinceBalance.Should().Be(1000m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P69-CF-cross-feature-04")]
+    public async Task F02Figures_AppearOnTheSummaryAndInTotals()
+    {
+        var before = await GetAsync<AggregatedSummaryDTO>(BrokerSummaryRoute);
+        await Requests.CreateHoldingAsync(HoldingName);
+        await Requests.AddAsync(HoldingName, "Deposit", new DateTime(2026, 10, 1), 1000m, fees: 5m);
+
+        var details = await Requests.AddAsync(HoldingName, "Withdrawal", November5, 3000m, withheld: 75m, balanceBefore: 12000m);
+        var after = await GetAsync<AggregatedSummaryDTO>(BrokerSummaryRoute);
+
+        var withdrawal = details.Transactions.Single(t => t.Type == nameof(Transaction.TransactionType.Withdrawal));
+        using (new AssertionScope())
+        {
+            details.TotalBought.Should().Be(1005m);
+            details.TotalSold.Should().Be(3000m);
+            details.CostOfUnitsHeld.Should().Be(753.75m);
+            details.RealisedGainGross.Should().Be(withdrawal.RealisedGain);
+            details.RealisedGainGross.Should().Be(2748.75m);
+            details.RealisedGainLossSharesOnly.Should().Be(details.RealisedGains.Single().GainLoss);
+            details.RealisedGainLossSharesOnly.Should().Be(2673.75m);
+            (after.TotalInvested - before.TotalInvested).Should().Be(753.75m);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-02")]
     public async Task ReinvestedPayouts_AreUnrealisedGain_NotInvested()
     {

@@ -212,6 +212,8 @@ function assetWith(
     corporateActions: [],
     costBasisMethod,
     taxJurisdictions: [],
+    realisedGainGross: null,
+    netFlowsSinceBalance: null,
   }
 }
 

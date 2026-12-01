@@ -31,6 +31,8 @@ public abstract class ValuationRules
 
     public abstract bool IsClosed(Asset asset);
 
+    public abstract decimal? NetFlowsAfter(Asset asset, AssetPriceSnapshot price);
+
     public abstract MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate);
 
     public abstract decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price);
@@ -55,6 +57,8 @@ public abstract class ValuationRules
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) => asset.Quantity * price.Price;
 
         public override bool IsClosed(Asset asset) => asset.PositionType == PositionType.Flat;
+
+        public override decimal? NetFlowsAfter(Asset asset, AssetPriceSnapshot price) => null;
 
         public override MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate) =>
             MarketStatusCalculator.For(asOfDate, valuationDate);
@@ -88,6 +92,9 @@ public abstract class ValuationRules
 
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) =>
             IsClosed(asset) ? 0m : ValueOn(asset, price, DateOnly.MaxValue);
+
+        public override decimal? NetFlowsAfter(Asset asset, AssetPriceSnapshot price) =>
+            IsClosed(asset) ? null : BalanceFlowCalculator.NetBetween(asset.BalanceFlows, price.Date, DateOnly.MaxValue);
 
         public override bool IsClosed(Asset asset) => asset.Transactions.Count > 0 && asset.PositionType == PositionType.Flat;
 

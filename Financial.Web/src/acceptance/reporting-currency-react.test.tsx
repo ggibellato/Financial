@@ -119,6 +119,8 @@ const ASSET: AssetDetailsDto = {
   corporateActions: [],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: [],
+  realisedGainGross: null,
+  netFlowsSinceBalance: null,
 }
 
 function renderBrokerSummary(summary: AggregatedSummaryDto) {

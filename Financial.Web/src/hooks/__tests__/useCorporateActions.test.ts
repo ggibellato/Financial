@@ -153,6 +153,8 @@ const ASSET_DETAILS: AssetDetailsDto = {
   corporateActions: [SPLIT_RECORD],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: [],
+  realisedGainGross: null,
+  netFlowsSinceBalance: null,
 }
 
 const MERGER_RECORD: CorporateActionDto = {

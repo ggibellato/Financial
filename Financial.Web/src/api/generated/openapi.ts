@@ -8223,6 +8223,8 @@ export interface components {
             /** Format: double */
             marketValue?: null | number;
             name: string;
+            /** Format: double */
+            netFlowsSinceBalance?: null | number;
             portfolioName: string;
             positionType?: components["schemas"]["PositionType"];
             /** Format: date */
@@ -8232,6 +8234,8 @@ export interface components {
             priceSnapshots?: components["schemas"]["AssetPriceSnapshotDTO"][];
             /** Format: double */
             quantity?: number;
+            /** Format: double */
+            realisedGainGross?: null | number;
             /** Format: double */
             realisedGainLoss?: number;
             /** Format: double */

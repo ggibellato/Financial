@@ -79,6 +79,8 @@ export function recalculableFund(overrides: Partial<AssetDetailsDto> = {}): Asse
     corporateActions: [],
     costBasisMethod: 'AverageCost',
     taxJurisdictions: [],
+    realisedGainGross: null,
+    netFlowsSinceBalance: null,
     ...overrides,
   }
 }

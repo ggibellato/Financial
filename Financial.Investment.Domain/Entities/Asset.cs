@@ -90,6 +90,11 @@ public class Asset
 
     public decimal? RemainingInvested => IsTrackedByBalance ? Transactions.InvestedAmount : null;
 
+    public decimal? RealisedGainGross =>
+        IsTrackedByBalance
+            ? RealisedGainLossSharesOnly + Transactions.Where(t => TransactionTypeEffects.For(t.Type).WithdrawsAmount).Sum(t => t.Withheld)
+            : null;
+
     public PositionType PositionType => (RemainingInvested ?? Quantity) switch
     {
         > 0 => PositionType.Long,
