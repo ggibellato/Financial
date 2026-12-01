@@ -341,3 +341,13 @@ Each point is one the PRD did not settle, resolved by the Auto-Accept row "Techn
 17. **No code comments or XML docs** in new code; the tool has no OpenAPI surface, so no `///` is needed anywhere.
 18. **Wave 4 overlap:** F04 (built in parallel) may change `HoldingValuationCalculator` and touch `Asset.cs`. F05 only adds a method and two constants to `Asset.cs` and reads the calculator; whichever merges second rebases. If F04 makes `HoldingValuation.CostOfUnitsHeld` the remaining invested for balance holdings, the `??` in §8.4 still yields the same figure.
 19. **No `context.md` change;** README documents the tool (§9.3).
+
+## 13. Build record (binding; supersedes earlier sections it contradicts)
+
+1. **Built in PR 1** (conversion use case). Differences from §4, §5 and §8:
+    - The source-reference rounding (Assumption 5) is not built: a `decimal` unit value and unit count are each at most 29 significant digits, so `migrated: unit value N × Q units` plus the deduction suffix stays at or under the 100-character note limit in any realistic case, and the rounding loop would be unreachable code. A test pins a 28-decimal unit value written in full.
+    - A snapshot whose `RetrievedAt` is the default (saved before retrieved-at existed) takes its own date as the retrieved date, so it is never flagged and converting it can't overflow in a zone behind UTC (Assumption 12).
+    - Verification reads invested from `HoldingValuation.CostOfUnitsHeld`: F04 merged first, so it is already the remaining invested amount for a balance holding and the `??` of §8.4 is not needed.
+    - The report's per-holding counts (`BuyCount`, `AmountBought`, `DepositCount`, `AmountDeposited`) and `MigrationFigures(Invested, CurrentValue)` before and after are on `HoldingMigrationResultDTO`; `ConvertedCount`, `FailedCount` and `FlaggedCount` are derived on the report.
+    - `ExceptionMappingTests` exempts the service's private `MigrationAbortedException` by reflection (`GetNestedType`), since the scanner also sees private nested types.
+    - Built tests: §11's Domain and service tests, including AC -01, -02, -03, -05 (service part) and CF-07; -04, -06 to -11 follow with the tool in PR 3.
