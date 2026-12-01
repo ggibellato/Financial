@@ -634,6 +634,131 @@ describe('AssetSummaryTab', () => {
     expect(screen.getByText('Total current + credits').nextElementSibling?.textContent).toBe('2,550.00')
   })
 
+  describe('balance-tracked holding', () => {
+    const BALANCE: AssetDetailsDto = {
+      ...ASSET,
+      currency: 'BRL',
+      isTrackedByBalance: true,
+      valuationMethod: 'ProviderValue',
+      quantity: null,
+      averagePrice: null,
+      totalBought: 11005,
+      totalSold: 3000,
+      totalCredits: 0,
+      realisedGainGross: 2748.75,
+      realisedGainLossSharesOnly: 2673.75,
+      realisedGainLoss: 2673.75,
+      marketValue: 13000,
+      costOfUnitsHeld: 10753.75,
+      unrealisedGain: 2246.25,
+      resultPercent: 20.89,
+      priceOnlyReturn: 0.1734,
+      totalReturn: 0.1734,
+      priceAsOfDate: '2026-11-01',
+      netFlowsSinceBalance: 1000,
+      marketStatus: 'Current',
+    }
+    const valueOf = (label: string) => screen.getByText(label).nextElementSibling
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-05] shows Tracked by Balance and Not applicable for quantity, average price and current price', () => {
+      setMock({ asset: BALANCE, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      expect(valueOf('Tracked by')).toHaveTextContent('Balance')
+      expect(valueOf('Quantity')).toHaveTextContent('Not applicable')
+      expect(valueOf('Average price (BRL)')).toHaveTextContent('Not applicable')
+      expect(valueOf('Current price (BRL)')).toHaveTextContent('Not applicable')
+    })
+
+    it('[AC P69-CF-cross-feature-04] shows the F02 figures as deposited, withdrawn, gross and net realised gain', () => {
+      setMock({ asset: BALANCE, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      expect(valueOf('Total deposited (BRL)')).toHaveTextContent('11,005.00')
+      expect(valueOf('Total withdrawn (BRL)')).toHaveTextContent('3,000.00')
+      expect(valueOf('Realised gain (BRL)')).toHaveTextContent('+2,748.75')
+      expect(valueOf('Realised net of IR (BRL)')).toHaveTextContent('+2,673.75')
+      expect(valueOf('Invested (BRL)')).toHaveTextContent('10,753.75')
+      expect(screen.queryByText('Total credits (BRL)')).not.toBeInTheDocument()
+    })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-01] shows plus R$1,000.00 net deposits since under the current value', () => {
+      setMock({ asset: BALANCE, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      const value = valueOf('Current value (BRL)') as HTMLElement
+      expect(value.textContent).toMatch(/^13,000\.00Balance of 01\/11\/2026 plus R\$\s?1,000\.00 net deposits since\.$/)
+      expect(within(value).getByText(/R\$\s?1,000\.00/).tagName).toBe('STRONG')
+    })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-03] signs the unrealised gain, result and XIRR in the Current group only', () => {
+      setMock({ asset: BALANCE, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      expect(valueOf('Unrealised gain (BRL)')).toHaveTextContent('+2,246.25')
+      expect(valueOf('Result %')).toHaveTextContent('+20.89%')
+      expect(screen.getAllByText('XIRR')).toHaveLength(1)
+      expect(within(screen.getByRole('region', { name: 'Current' })).getByText('XIRR').nextElementSibling).toHaveTextContent('+17.34%')
+      expect(valueOf('Balance as of')).toHaveTextContent('01/11/2026')
+    })
+
+    it('leaves a zero realised gain and XIRR unsigned and uncoloured', () => {
+      setMock({ asset: { ...BALANCE, realisedGainGross: 0, realisedGainLossSharesOnly: 0, priceOnlyReturn: 0 }, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      expect(valueOf('Realised gain (BRL)')).toHaveTextContent(/^0\.00$/)
+      expect(valueOf('Realised gain (BRL)')).not.toHaveClass('asset-summary__value--green')
+      expect(within(screen.getByRole('region', { name: 'Current' })).getByText('XIRR').nextElementSibling).toHaveTextContent(/^0\.00%$/)
+    })
+
+    it('offers no Refresh price button', () => {
+      setMock({ asset: BALANCE, showCurrentSection: true })
+      renderAssetSummaryTab()
+
+      expect(screen.queryByRole('button', { name: /Refresh price/ })).not.toBeInTheDocument()
+    })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-06] shows No balance recorded with the value fields missing', () => {
+      setMock({
+        asset: { ...BALANCE, marketValue: null, unrealisedGain: null, resultPercent: null, priceOnlyReturn: null, priceAsOfDate: null, netFlowsSinceBalance: null, marketStatus: 'Unavailable' },
+        showCurrentSection: true,
+      })
+      renderAssetSummaryTab()
+
+      expect(within(valueOf('Current value (BRL)') as HTMLElement).getByRole('img', { name: 'No balance recorded' })).toBeInTheDocument()
+      expect(valueOf('Balance as of')).toHaveTextContent('No balance recorded')
+      expect(within(valueOf('Result %') as HTMLElement).getByRole('img', { name: 'Not available' })).toBeInTheDocument()
+    })
+
+    it('shows the stale balance badge with its date and age', () => {
+      pinDate('2026-12-07T12:00:00Z')
+      try {
+        setMock({ asset: { ...BALANCE, marketStatus: 'Stale' }, showCurrentSection: true })
+        renderAssetSummaryTab()
+
+        expect(within(valueOf('Balance as of') as HTMLElement).getByText('Balance as of 01/11/2026 (36 days ago)')).toBeInTheDocument()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('shows only the Realised group with its XIRR for a closed balance holding', () => {
+      setMock({ asset: { ...BALANCE, positionType: 'Flat', marketValue: 0, totalReturn: 0.05 }, showCurrentSection: false })
+      renderAssetSummaryTab()
+
+      expect(screen.queryByRole('heading', { name: 'Current' })).not.toBeInTheDocument()
+      expect(within(screen.getByRole('region', { name: 'Realised' })).getByText('XIRR').nextElementSibling).toHaveTextContent('+5.00%')
+    })
+
+    it('shows the portfolio weight in the historic scope', () => {
+      setMock({ asset: { ...BALANCE, positionType: 'Flat' }, portfolioWeight: 12.5 })
+      renderAssetSummaryTab('historic')
+
+      expect(valueOf('Portfolio weight')).toHaveTextContent('12.50%')
+      expect(screen.queryByRole('heading', { name: 'Current' })).not.toBeInTheDocument()
+    })
+  })
+
   it('renders_a_dash_under_as_of_for_a_price_with_no_date', () => {
     setMock({ asset: ASSET, price: { ...PRICE, asOf: null, asOfDate: null }, showCurrentSection: true })
     renderAssetSummaryTab()

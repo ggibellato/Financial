@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
+import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AssetsPage from '../AssetsPage'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -102,6 +102,14 @@ describe('AssetsPage', () => {
 
     await waitFor(() => expect(screen.getByText('BCIA11')).toBeInTheDocument())
     expect(screen.getByText('CLOSEDASSET')).toBeInTheDocument()
+  })
+
+  it('shows Not applicable in the quantity cell of a balance-tracked holding', async () => {
+    getAdminAssetsMock.mockResolvedValue([{ ...ASSETS[0], name: 'GRAO', isTrackedByBalance: true, quantity: 0 }])
+    render(<AssetsPage />)
+
+    const row = (await screen.findByText('GRAO')).closest('tr')!
+    expect(within(row).getByRole('img', { name: 'Not applicable, tracked by balance' })).toBeInTheDocument()
   })
 
   it('shows the empty state when there are no assets', async () => {

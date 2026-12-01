@@ -3,8 +3,9 @@ import { Select, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from
 import AdminEntityPage from '../components/AdminEntityPage'
 import AssetFormDialog, { type AssetFormValues } from '../components/AssetFormDialog'
 import { distinctSegments } from '../utils/assetSegments'
-import { initialTrackingMode, valuationMethodForCreate, valuationMethodForUpdate } from '../utils/trackingMode'
+import { NOT_APPLICABLE_TRACKED_BY_BALANCE, initialTrackingMode, valuationMethodForCreate, valuationMethodForUpdate } from '../utils/trackingMode'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import MissingValue from '../components/MissingValue'
 import TruncatedText from '../components/TruncatedText'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell from '../components/grid/RowActionsCell'
@@ -203,7 +204,7 @@ export default function AssetsPage() {
                 <DataTableCell label="Portfolio"><TruncatedText text={asset.portfolioName} /></DataTableCell>
                 <DataTableCell label="Class">{asset.class}</DataTableCell>
                 <DataTableCell label="Quantity" className="data-table__col--numeric">
-                  {formatN8(asset.quantity)}
+                  {asset.isTrackedByBalance ? <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} /> : formatN8(asset.quantity)}
                 </DataTableCell>
                 <RowActionsCell
                   itemName={asset.name}

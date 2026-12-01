@@ -31,8 +31,8 @@ public class AssetDetailsDTO
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public IncomePolicy IncomePolicy { get; set; } = IncomePolicy.Unknown;
 
-    public decimal Quantity { get; set; }
-    public decimal AveragePrice { get; set; }
+    public decimal? Quantity { get; set; }
+    public decimal? AveragePrice { get; set; }
 
     /// <summary>
     /// Weighted-average sell price across the asset's Sell transactions; null if never sold

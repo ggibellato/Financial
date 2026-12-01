@@ -225,6 +225,35 @@ describe('useAssetSummary', () => {
     expect(result.current.asset?.realisedGainLoss).toBe(-1750)
   })
 
+  describe('balance-tracked holding', () => {
+    const BALANCE_NODE: SelectedNode = { ...ASSET_NODE, isTrackedByBalance: true }
+    const BALANCE_DETAILS: AssetDetailsDto = { ...ASSET_DETAILS, isTrackedByBalance: true, quantity: null, averagePrice: null }
+
+    it('fetches no current price and offers no refresh', async () => {
+      getAssetDetailsMock.mockResolvedValue(BALANCE_DETAILS)
+      const { wrapper, setNode } = createSelectedNodeWrapper()
+      const { result } = renderHook(() => useAssetSummary(), { wrapper })
+      setNode(BALANCE_NODE)
+
+      await waitFor(() => expect(result.current.asset).not.toBeNull())
+      expect(getCurrentPriceMock).not.toHaveBeenCalled()
+      expect(result.current.canRefresh).toBe(false)
+    })
+
+    it.each([
+      ['Long', true],
+      ['Flat', false],
+    ] as const)('shows the current section by position, %s', async (positionType, expected) => {
+      getAssetDetailsMock.mockResolvedValue({ ...BALANCE_DETAILS, positionType })
+      const { wrapper, setNode } = createSelectedNodeWrapper()
+      const { result } = renderHook(() => useAssetSummary(), { wrapper })
+      setNode(BALANCE_NODE)
+
+      await waitFor(() => expect(result.current.asset).not.toBeNull())
+      expect(result.current.showCurrentSection).toBe(expected)
+    })
+  })
+
   it('skips_current_price_fetch_for_historic_scope', async () => {
     const historicAsset = { ...ASSET_DETAILS, quantity: 0, totalSold: 250 }
     getAssetDetailsMock.mockResolvedValue(historicAsset)

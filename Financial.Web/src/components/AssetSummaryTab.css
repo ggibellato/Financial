@@ -63,6 +63,14 @@
   font-weight: var(--fontWeightRegular);
 }
 
+.asset-summary__note {
+  display: block;
+  font-size: var(--fontSizeBase200);
+  line-height: var(--lineHeightBase200);
+  font-weight: var(--fontWeightRegular);
+  color: var(--colorNeutralForeground2);
+}
+
 .asset-summary__section-header {
   display: flex;
   align-items: center;

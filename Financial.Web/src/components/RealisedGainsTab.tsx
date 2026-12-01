@@ -12,6 +12,7 @@ import { ALL_TAX_YEARS, useRealisedGains, type RealisedGainChain } from '../hook
 import { COST_BASIS_METHOD_LABELS } from '../utils/costBasisMethod'
 import { formatDateTime, formatN2, formatN8, formatShortDate, signClass } from '../utils/formatters'
 import MissingValue from './MissingValue'
+import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import './RealisedGainsTab.css'
 
 const SORT_ACCESSORS: Record<string, SortAccessor<RealisedGainChain>> = {
@@ -57,6 +58,7 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
   const historyPanelId = `realised-gain-history-${active.id}`
   const historyTitleId = `${historyPanelId}-title`
   const dateLabel = formatShortDate(active.date)
+  const eventLabel = `${dateLabel} ${active.method === 'ProportionalCost' ? 'withdrawal' : 'sale'}`
 
   return (
     <>
@@ -67,7 +69,7 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
               appearance="subtle"
               size="small"
               icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-              aria-label={`${isExpanded ? 'Hide' : 'Show'} audit trail for the ${dateLabel} ${active.method === 'ProportionalCost' ? 'withdrawal' : 'sale'}`}
+              aria-label={`${isExpanded ? 'Hide' : 'Show'} audit trail for the ${eventLabel}`}
               aria-expanded={isExpanded}
               aria-controls={historyPanelId}
               onClick={() => onToggleExpand(active.id)}
@@ -76,7 +78,7 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
         </TableCell>
         <DataTableCell label="Date">{dateLabel}</DataTableCell>
         <DataTableCell label="Quantity" className="data-table__col--numeric">
-          {active.method === 'ProportionalCost' ? <MissingValue label="Not applicable, tracked by balance" /> : formatN8(active.quantitySold)}
+          {active.method === 'ProportionalCost' ? <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} /> : formatN8(active.quantitySold)}
         </DataTableCell>
         <DataTableCell label="Method">{COST_BASIS_METHOD_LABELS[active.method]}</DataTableCell>
         <DataTableCell label="Proceeds" className="data-table__col--numeric">{formatN2(active.proceeds)}</DataTableCell>
@@ -94,7 +96,7 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
           <TableCell className="data-table__cell--message" colSpan={8}>
             <div id={historyPanelId}>
               <p id={historyTitleId} className="realised-gains-tab__history-title">
-                Audit trail for the {dateLabel} sale
+                Audit trail for the {eventLabel}
               </p>
               <Table className="realised-gains-tab__history-table data-table" aria-labelledby={historyTitleId}>
                 <TableHeader>

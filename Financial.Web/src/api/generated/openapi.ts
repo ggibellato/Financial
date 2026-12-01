@@ -8199,7 +8199,7 @@ export interface components {
         AssetDetailsDTO: {
             administratorCnpj?: null | string;
             /** Format: double */
-            averagePrice?: number;
+            averagePrice?: null | number;
             /** Format: double */
             averageSellPrice?: null | number;
             brokerName: string;
@@ -8233,7 +8233,7 @@ export interface components {
             priceOnlyReturn?: null | number;
             priceSnapshots?: components["schemas"]["AssetPriceSnapshotDTO"][];
             /** Format: double */
-            quantity?: number;
+            quantity?: null | number;
             /** Format: double */
             realisedGainGross?: null | number;
             /** Format: double */

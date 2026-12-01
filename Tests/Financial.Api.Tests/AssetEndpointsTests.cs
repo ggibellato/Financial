@@ -444,7 +444,7 @@ public class AssetEndpointsTests : ApiEndpointTests
             AssetName = "BCIA11",
             Date = new DateTime(2024, 12, 1),
             Type = "Sell",
-            Quantity = asset!.Quantity,
+            Quantity = asset!.Quantity!.Value,
             UnitPrice = 10m,
             Fees = 0m
         });

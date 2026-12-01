@@ -1,25 +1,37 @@
 import { useId, type ReactNode } from 'react'
 import { Button } from '@fluentui/react-components'
 import { ArrowSyncRegular } from '@fluentui/react-icons'
-import type { AssetPriceDto } from '../api/types'
+import type { AssetDetailsDto, AssetPriceDto, InvestmentScope } from '../api/types'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import PriceBadge from './PriceBadge'
 import { useAssetSummary } from '../hooks/useAssetSummary'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
-import { formatDateTime, formatN2, formatN8, formatPercentFraction, formatShortDateUtc, signClass, inCurrency } from '../utils/formatters'
+import {
+  formatDateTime,
+  formatN2,
+  formatN8,
+  formatPercentFraction,
+  formatPercentN2,
+  formatShortDateUtc,
+  formatSignedN2,
+  formatSignedPercentN2,
+  signClass,
+  inCurrency,
+} from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
 import {
   CVM_PRICE_MEANING,
-  NO_PRICE_MEANING,
   isLiveCvmPrice,
   isSavedPriceFallback,
   lastSavedMeaning,
   priceFetchIssueMessage,
   staleMeaning,
+  unavailableMeaning,
 } from '../utils/priceStatus'
+import { netFlowsNote } from '../utils/balanceSummary'
 import MissingValue from './MissingValue'
 import './AssetSummaryTab.css'
 
@@ -40,7 +52,7 @@ function formatPercentPoints(percent: number): string {
 }
 
 function signedClass(value: number | null): string | undefined {
-  return value === null ? undefined : signClass(value, VALUE_CLASS)
+  return value === null || value === 0 ? undefined : signClass(value, VALUE_CLASS)
 }
 
 interface FieldProps {
@@ -59,11 +71,135 @@ function Field({ label, children, valueClassName, full = false }: FieldProps) {
   )
 }
 
+interface SummarySectionProps {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}
+
+function SummarySection({ title, action, children }: SummarySectionProps) {
+  const titleId = useId()
+  return (
+    <section className="asset-summary__group" aria-labelledby={titleId}>
+      <div className="asset-summary__section-header">
+        <h3 id={titleId} className="asset-summary__section-title">
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function IdentityFields({ asset }: { asset: AssetDetailsDto }) {
+  return (
+    <>
+      <Field label="ISIN">{asset.isin || <MissingValue label="None" />}</Field>
+      {acceptsCnpj(asset.country) && <Field label="CNPJ">{orMissing(asset.cnpj, formatCnpj, 'None')}</Field>}
+      {acceptsAdministratorCnpj(asset.country, asset.class) && (
+        <Field label="Administrator CNPJ">{orMissing(asset.administratorCnpj, formatCnpj, 'None')}</Field>
+      )}
+      <Field label="Country">{asset.country}</Field>
+      <Field label="Tax jurisdiction">
+        {asset.taxJurisdictions.length > 0 ? asset.taxJurisdictions.join(', ') : <MissingValue label="None" />}
+      </Field>
+      <Field label="Local type">{asset.localTypeCode || <MissingValue label="None" />}</Field>
+      <Field label="Asset class">{asset.class}</Field>
+    </>
+  )
+}
+
+const NOT_APPLICABLE = 'Not applicable'
+const NO_BALANCE_RECORDED = 'No balance recorded'
+
+const signedAmount = (value: number | null) => orMissing(value, formatSignedN2)
+const signedPercent = (points: number) => (points === 0 ? formatPercentN2(0) : formatSignedPercentN2(points))
+const signedPercentPoints = (value: number | null) => orMissing(value, signedPercent)
+const signedFraction = (value: number | null) => orMissing(value, (fraction) => signedPercent(fraction * 100))
+
+interface BalanceHoldingSummaryProps {
+  asset: AssetDetailsDto
+  scope: InvestmentScope
+  showCurrentSection: boolean
+  portfolioWeight: number | null
+}
+
+function BalanceHoldingSummary({ asset, scope, showCurrentSection, portfolioWeight }: BalanceHoldingSummaryProps) {
+  const withCurrency = (label: string) => inCurrency(label, asset.currency)
+  const showsCurrent = scope === 'active' && showCurrentSection
+  const hasNoBalance = asset.marketStatus === 'Unavailable'
+  const note = netFlowsNote(asset.priceAsOfDate, asset.netFlowsSinceBalance, asset.currency)
+
+  return (
+    <div className="asset-summary">
+      <dl className="asset-summary__grid">
+        <Field label="Tracked by">Balance</Field>
+        <Field label="Quantity">{NOT_APPLICABLE}</Field>
+        <Field label={withCurrency('Average price')}>{NOT_APPLICABLE}</Field>
+        <IdentityFields asset={asset} />
+      </dl>
+
+      <dl className="asset-summary__grid asset-summary__group">
+        <Field label={withCurrency('Total deposited')}>{formatN2(asset.totalBought)}</Field>
+        <Field label={withCurrency('Total withdrawn')}>{formatN2(asset.totalSold)}</Field>
+      </dl>
+
+      <SummarySection title="Realised">
+        <dl className="asset-summary__grid">
+          <Field label={withCurrency('Realised gain')} valueClassName={signedClass(asset.realisedGainGross)}>
+            {signedAmount(asset.realisedGainGross)}
+          </Field>
+          <Field label={withCurrency('Realised net of IR')} valueClassName={signedClass(asset.realisedGainLossSharesOnly)}>
+            {signedAmount(asset.realisedGainLossSharesOnly)}
+          </Field>
+          {!showsCurrent && (
+            <Field label="XIRR" valueClassName={signedClass(asset.totalReturn)}>
+              {signedFraction(asset.totalReturn)}
+            </Field>
+          )}
+          {scope === 'historic' && <Field label="Portfolio weight">{orMissing(portfolioWeight, formatPercentPoints)}</Field>}
+        </dl>
+      </SummarySection>
+
+      {showsCurrent && (
+        <SummarySection title="Current">
+          <dl className="asset-summary__grid">
+            <Field label={withCurrency('Current price')}>{NOT_APPLICABLE}</Field>
+            <Field label={withCurrency('Current value')}>
+              {hasNoBalance ? <MissingValue label={NO_BALANCE_RECORDED} /> : orMissing(asset.marketValue, formatN2)}
+              {note && (
+                <span className="asset-summary__note">
+                  {note.lead} <strong>{note.amount}</strong> {note.trail}
+                </span>
+              )}
+            </Field>
+            <Field label="Balance as of">
+              {hasNoBalance ? NO_BALANCE_RECORDED : orMissing(asset.priceAsOfDate, formatShortDateUtc)}
+              {asset.marketStatus === 'Stale' && (
+                <PriceBadge abbreviation="Stale" meaning={staleMeaning(asset)} className="asset-summary__badge" />
+              )}
+            </Field>
+            <Field label={withCurrency('Invested')}>{formatN2(asset.costOfUnitsHeld)}</Field>
+            <Field label={withCurrency('Unrealised gain')} valueClassName={signedClass(asset.unrealisedGain)}>
+              {signedAmount(asset.unrealisedGain)}
+            </Field>
+            <Field label="Result %" valueClassName={signedClass(asset.resultPercent)}>
+              {signedPercentPoints(asset.resultPercent)}
+            </Field>
+            <Field label="XIRR" valueClassName={signedClass(asset.priceOnlyReturn)}>
+              {signedFraction(asset.priceOnlyReturn)}
+            </Field>
+          </dl>
+        </SummarySection>
+      )}
+    </div>
+  )
+}
+
 export default function AssetSummaryTab() {
   const { scope } = useSelectedNode()
   const hidden = useVisuallyHiddenStyles()
-  const realisedTitleId = useId()
-  const currentTitleId = useId()
   const {
     asset,
     isLoadingAsset,
@@ -90,6 +226,10 @@ export default function AssetSummaryTab() {
     return null
   }
 
+  if (asset.isTrackedByBalance) {
+    return <BalanceHoldingSummary asset={asset} scope={scope} showCurrentSection={showCurrentSection} portfolioWeight={portfolioWeight} />
+  }
+
   const withCurrency = (label: string) => inCurrency(label, asset.currency)
   const marketValue = asset.marketValue
   const totalCurrentPlusCredits = marketValue === null ? null : marketValue + asset.totalCredits
@@ -103,19 +243,9 @@ export default function AssetSummaryTab() {
   return (
     <div className="asset-summary">
       <dl className="asset-summary__grid">
-        <Field label="Quantity">{formatN8(asset.quantity)}</Field>
-        <Field label={withCurrency('Average price')}>{formatN2(asset.averagePrice)}</Field>
-        <Field label="ISIN">{asset.isin || <MissingValue label="None" />}</Field>
-        {acceptsCnpj(asset.country) && <Field label="CNPJ">{orMissing(asset.cnpj, formatCnpj, 'None')}</Field>}
-        {acceptsAdministratorCnpj(asset.country, asset.class) && (
-          <Field label="Administrator CNPJ">{orMissing(asset.administratorCnpj, formatCnpj, 'None')}</Field>
-        )}
-        <Field label="Country">{asset.country}</Field>
-        <Field label="Tax jurisdiction">
-          {asset.taxJurisdictions.length > 0 ? asset.taxJurisdictions.join(', ') : <MissingValue label="None" />}
-        </Field>
-        <Field label="Local type">{asset.localTypeCode || <MissingValue label="None" />}</Field>
-        <Field label="Asset class">{asset.class}</Field>
+        <Field label="Quantity">{orMissing(asset.quantity, formatN8)}</Field>
+        <Field label={withCurrency('Average price')}>{orMissing(asset.averagePrice, formatN2)}</Field>
+        <IdentityFields asset={asset} />
       </dl>
 
       <dl className="asset-summary__grid asset-summary__group">
@@ -127,12 +257,7 @@ export default function AssetSummaryTab() {
       </dl>
 
       {scope === 'historic' && (
-        <section className="asset-summary__group" aria-labelledby={realisedTitleId}>
-          <div className="asset-summary__section-header">
-            <h3 id={realisedTitleId} className="asset-summary__section-title">
-              Realised
-            </h3>
-          </div>
+        <SummarySection title="Realised">
           <dl className="asset-summary__grid">
             <Field label={withCurrency('Realised gain/loss')} valueClassName={signedClass(asset.realisedGainLoss)}>
               {formatN2(asset.realisedGainLoss)}
@@ -148,19 +273,18 @@ export default function AssetSummaryTab() {
             </Field>
             <Field label="Portfolio weight">{orMissing(portfolioWeight, formatPercentPoints)}</Field>
           </dl>
-        </section>
+        </SummarySection>
       )}
 
       {scope === 'active' && showCurrentSection && (
-        <section className="asset-summary__group" aria-labelledby={currentTitleId}>
-          <div className="asset-summary__section-header">
-            <h3 id={currentTitleId} className="asset-summary__section-title">
-              Current
-            </h3>
+        <SummarySection
+          title="Current"
+          action={
             <Button appearance="primary" icon={<ArrowSyncRegular />} onClick={refresh} disabledFocusable={!canRefresh}>
               Refresh price
             </Button>
-          </div>
+          }
+        >
           <p className={hidden.visuallyHidden} role="status">
             {isLoadingPrice ? 'Loading the current price.' : (fetchIssueMessage ?? '')}
           </p>
@@ -187,7 +311,7 @@ export default function AssetSummaryTab() {
                 <PriceBadge abbreviation="Stale" meaning={staleMeaning(asset)} className="asset-summary__badge" />
               )}
               {!isLoadingPrice && asset.marketStatus === 'Unavailable' && (
-                <PriceBadge abbreviation="Unavailable" meaning={NO_PRICE_MEANING} className="asset-summary__badge" />
+                <PriceBadge abbreviation="Unavailable" meaning={unavailableMeaning(asset)} className="asset-summary__badge" />
               )}
             </Field>
 
@@ -221,7 +345,7 @@ export default function AssetSummaryTab() {
               </Field>
             )}
           </dl>
-        </section>
+        </SummarySection>
       )}
     </div>
   )
