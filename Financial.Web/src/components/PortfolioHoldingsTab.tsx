@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
+import EmptyState from './EmptyState'
 import MissingValue from './MissingValue'
+import NotApplicableLegend from './NotApplicableLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import PriceBadge from './PriceBadge'
 import TruncatedText from './TruncatedText'
@@ -12,11 +14,12 @@ import { useSortableRows, type SortAccessor, type SortDirection } from '../hooks
 import { usePortfolioAssetSummary } from '../hooks/usePortfolioAssetSummary'
 import type { RowPriceState } from '../hooks/usePortfolioAssetSummary'
 import { useAggregatedSummary } from '../hooks/useAggregatedSummary'
+import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import type { PortfolioAssetSummaryItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatMonthYear, formatN2, formatN8, formatPercentN2, formatShortDate, signClass } from '../utils/formatters'
 import { incompleteTotalNotice } from '../utils/holdingsTotals'
-import { orMissing } from '../utils/orMissing'
+import { orMissing, orNotApplicable } from '../utils/orMissing'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import './PortfolioHoldingsTab.css'
@@ -88,8 +91,8 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
       <DataTableCell label="Asset name" className="portfolio-holdings__name-cell">
         <TruncatedText text={item.assetName} />
       </DataTableCell>
-      <DataTableCell label="First investment">{formatShortDate(item.firstInvestmentDate)}</DataTableCell>
-      <DataTableCell label="Quantity">{orMissing(item.currentQuantity, formatN8, NOT_APPLICABLE_TRACKED_BY_BALANCE)}</DataTableCell>
+      <DataTableCell label="First investment">{orMissing(item.firstInvestmentDate, formatShortDate, NO_PURCHASE)}</DataTableCell>
+      <DataTableCell label="Quantity">{orNotApplicable(item.currentQuantity, formatN8)}</DataTableCell>
       <DataTableCell label={isHistoric ? '% Portfolio' : 'Market % of portfolio'}>
         {orMissing(item.portfolioWeight, formatPercentN2)}
       </DataTableCell>
@@ -126,7 +129,7 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
           <DataTableCell label="APR">{orMissing(item.aprPercent, formatPercentN2)}</DataTableCell>
         </>
       )}
-      <DataTableCell label="Average price">{orMissing(item.averagePrice, formatN2, NOT_APPLICABLE_TRACKED_BY_BALANCE)}</DataTableCell>
+      <DataTableCell label="Average price">{orNotApplicable(item.averagePrice, formatN2)}</DataTableCell>
       <DataTableCell label={isHistoric ? 'Sold price' : 'Current price'}>
         {item.isTrackedByBalance ? (
           <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} />
@@ -242,7 +245,11 @@ function TotalsRow({ totals, isHistoric }: { totals: HoldingsTotals; isHistoric:
 interface CurrentValueTotal {
   display: ReactNode
   note: string | null
+  announcement: string
 }
+
+const CALCULATING_TOTAL = 'Calculating the current value total.'
+const NO_PURCHASE = 'No purchase'
 
 function computeCurrentValueFooter(
   items: PortfolioAssetSummaryItemDto[],
@@ -253,20 +260,25 @@ function computeCurrentValueFooter(
   const resolved = settled.map(item => item.marketValue).filter((v): v is number => v !== null)
   const unvaluedCount = settled.length - resolved.length
 
-  if (anyLoading && resolved.length === 0) return { display: 'Calculating…', note: null }
-  if (!anyLoading && resolved.length === 0) return { display: <MissingValue />, note: null }
+  if (anyLoading && resolved.length === 0) return { display: 'Calculating…', note: null, announcement: CALCULATING_TOTAL }
+  if (!anyLoading && resolved.length === 0) return { display: <MissingValue />, note: null, announcement: 'Current value total not available.' }
   const sum = resolved.reduce((acc, v) => acc + v, 0)
-  if (anyLoading) return { display: `${formatN2(sum)} *`, note: 'excludes assets with pending prices' }
-  if (unvaluedCount > 0) return { display: `${formatN2(sum)} *`, note: incompleteTotalNotice({ holdingCount: items.length, unvaluedHoldingCount: unvaluedCount }) }
-  return { display: formatN2(sum), note: null }
+  if (anyLoading) return { display: `${formatN2(sum)} *`, note: 'excludes assets with pending prices', announcement: CALCULATING_TOTAL }
+  if (unvaluedCount > 0) {
+    const note = incompleteTotalNotice({ holdingCount: items.length, unvaluedHoldingCount: unvaluedCount })
+    return { display: `${formatN2(sum)} *`, note, announcement: `Current value total ${formatN2(sum)}. ${note}` }
+  }
+  return { display: formatN2(sum), note: null, announcement: `Current value total ${formatN2(sum)}.` }
 }
 
 export default function PortfolioHoldingsTab() {
   const { scope } = useSelectedNode()
   const isHistoric = scope === 'historic'
+  const hidden = useVisuallyHiddenStyles()
   const { items, rowPrices, isLoading, error, retry } = usePortfolioAssetSummary()
   const { summary } = useAggregatedSummary()
 
+  const isLoaded = !isLoading && !error && items !== null
   const tableRows: AssetTableRow[] = (items ?? []).map((item, index) => ({
     item,
     rowPrice: rowPrices[index] ?? DEFAULT_ROW_PRICE,
@@ -326,10 +338,17 @@ export default function PortfolioHoldingsTab() {
 
   return (
     <div className="portfolio-holdings">
+      <p className={hidden.visuallyHidden} role="status">
+        {isHistoric ? '' : (footer?.cv.announcement ?? '')}
+      </p>
+      {isLoaded && items.some(item => item.isTrackedByBalance) && <NotApplicableLegend />}
       <div className="portfolio-holdings__table-section">
         {isLoading && <LoadingState />}
         {error && <ErrorState message={error} onRetry={retry} />}
-        {!isLoading && !error && items && (
+        {isLoaded && items.length === 0 && (
+          <EmptyState>{isHistoric ? 'This portfolio has no closed holdings.' : 'This portfolio has no holdings.'}</EmptyState>
+        )}
+        {isLoaded && items.length > 0 && (
           <Table className="portfolio-holdings__table data-table data-table--fit-content" aria-label="Holdings">
             <TableHeader>
               <TableRow>

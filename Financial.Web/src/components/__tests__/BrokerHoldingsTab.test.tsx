@@ -187,6 +187,16 @@ describe('BrokerHoldingsTab', () => {
     expect(cellText(holding, 'Current value')).toBe('—')
   })
 
+  it('reads_a_missing_group_share_as_not_available_when_the_group_has_other_holdings', async () => {
+    await renderLoaded({
+      ...HOLDINGS,
+      groups: [{ ...HOLDINGS.groups[1], holdings: [row({ assetName: 'ZERO11' }, { investedShareOfGroup: null, marketShareOfGroup: null }), row({ assetName: 'AAAA11' })] }],
+    })
+
+    expect(within(assetRow('ZERO11')).getAllByRole('img', { name: 'Not available' }).length).toBeGreaterThanOrEqual(2)
+    expect(within(assetRow('ZERO11')).queryByRole('img', { name: 'Only holding in the portfolio' })).not.toBeInTheDocument()
+  })
+
   it('names_the_unvalued_holdings_on_the_subtotal_and_the_broker_total', async () => {
     await renderLoaded()
     expect(screen.getByText('1 of 1 holdings could not be valued; the total is incomplete.')).toBeInTheDocument()
@@ -282,6 +292,12 @@ describe('BrokerHoldingsTab', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    it('explains the dash once above the grid', async () => {
+      await renderLoaded(withRows(balanceRow()))
+
+      expect(screen.getByText('Not applicable: a holding tracked by balance has no quantity or unit price.')).toBeInTheDocument()
     })
 
     it('says No balance recorded on the value cell of a balance row without a balance', async () => {

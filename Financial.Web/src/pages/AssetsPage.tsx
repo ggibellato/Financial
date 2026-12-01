@@ -6,6 +6,7 @@ import { distinctSegments } from '../utils/assetSegments'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE, initialTrackingMode, valuationMethodForCreate, valuationMethodForUpdate } from '../utils/trackingMode'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import MissingValue from '../components/MissingValue'
+import NotApplicableLegend from '../components/NotApplicableLegend'
 import TruncatedText from '../components/TruncatedText'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell from '../components/grid/RowActionsCell'
@@ -179,6 +180,7 @@ export default function AssetsPage() {
         </>
       }
     >
+      {assets?.some((asset) => asset.isTrackedByBalance) && <NotApplicableLegend />}
       <Table aria-label="Assets" className="data-table">
         <TableHeader>
           <TableRow>

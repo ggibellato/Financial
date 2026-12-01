@@ -510,6 +510,13 @@ accessible name: its visible `label`, or an `aria-label` (for example
   The default label is "Not available"; say what the dash means when it is
   known instead: "None" for a zero or no link, "Ongoing" for an open end,
   "Loading" while the value loads.
+- A label reaches screen readers only. When a grid repeats a dash whose meaning
+  is not "not available" (a holding tracked by balance has no quantity or unit
+  price), explain it once in visible text next to the grid
+  (`components/NotApplicableLegend`), shown only while a row uses it, rather
+  than making every dash a tab stop. A per-row status that carries its own
+  detail (a price badge's as-of date) is a focusable tooltip trigger instead:
+  see `docs/ui/react.md` on `TruncatedText`.
 - Every data table has an accessible name: `aria-labelledby` its visible
   heading, or an `aria-label`. `components/grid/__tests__/tablesAreNamed.test.ts`
   fails on an unnamed `<Table>`.

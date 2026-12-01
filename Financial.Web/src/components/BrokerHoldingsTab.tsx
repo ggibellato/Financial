@@ -1,7 +1,9 @@
 import { Fragment, useId, useMemo, type ReactNode } from 'react'
 import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
-import MissingValue from './MissingValue'
+import EmptyState from './EmptyState'
+import MissingValue, { NOT_AVAILABLE } from './MissingValue'
+import NotApplicableLegend from './NotApplicableLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import LoadingState from './LoadingState'
 import TruncatedText from './TruncatedText'
@@ -18,7 +20,7 @@ import { NO_SEGMENT } from '../utils/assetSegments'
 import { pickSourceLabel } from '../utils/pickSource'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import { formatDayMonthUtc, formatN2, formatN8, formatPercentN2, formatShortDate, formatSignedPercentN2, signClass } from '../utils/formatters'
-import { orMissing } from '../utils/orMissing'
+import { orMissing, orNotApplicable } from '../utils/orMissing'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import './BrokerHoldingsTab.css'
 
@@ -50,6 +52,7 @@ interface TableContext {
   lastMonth: MonthStartColumnDto
   thisMonth: MonthStartColumnDto
   base: 'broker' | 'ARCA'
+  groupSize?: number
 }
 
 const textOf = (value: ColumnText, context: TableContext) => (typeof value === 'string' ? value : value(context))
@@ -77,6 +80,7 @@ function lastCreditAmount(holding: HoldingRowDto): number | null {
 }
 
 const ONLY_HOLDING = 'Only holding in the portfolio'
+const missingShareOfGroup = (context: TableContext) => (context.groupSize === 1 ? ONLY_HOLDING : NOT_AVAILABLE)
 
 const percent = (value: number | null | undefined) => orMissing(value, formatPercentN2)
 const amount = (value: number | null | undefined) => orMissing(value, formatN2)
@@ -107,12 +111,12 @@ const COLUMN_GROUPS: ColumnGroup[] = [
       {
         key: 'firstPurchase', label: 'First purchase', text: true,
         sortValue: h => (h.asset.firstInvestmentDate === null ? null : new Date(h.asset.firstInvestmentDate)),
-        render: h => formatShortDate(h.asset.firstInvestmentDate),
+        render: h => orMissing(h.asset.firstInvestmentDate, formatShortDate, 'No purchase'),
       },
       {
         key: 'quantity', label: 'Quantity',
         sortValue: h => h.asset.currentQuantity,
-        render: h => orMissing(h.asset.currentQuantity, formatN8, NOT_APPLICABLE_TRACKED_BY_BALANCE),
+        render: h => orNotApplicable(h.asset.currentQuantity, formatN8),
       },
     ],
   },
@@ -128,7 +132,7 @@ const COLUMN_GROUPS: ColumnGroup[] = [
       {
         key: 'investedShareOfGroup', label: '% of group', cellLabel: 'Invested % of group',
         sortValue: h => h.investedShareOfGroup,
-        render: h => orMissing(h.investedShareOfGroup, formatPercentN2, ONLY_HOLDING),
+        render: (h, c) => orMissing(h.investedShareOfGroup, formatPercentN2, missingShareOfGroup(c)),
         shareOfGroup: 'invested',
       },
       {
@@ -169,7 +173,7 @@ const COLUMN_GROUPS: ColumnGroup[] = [
       {
         key: 'marketShareOfGroup', label: '% of group', cellLabel: 'Market % of group',
         sortValue: h => h.marketShareOfGroup,
-        render: h => orMissing(h.marketShareOfGroup, formatPercentN2, ONLY_HOLDING),
+        render: (h, c) => orMissing(h.marketShareOfGroup, formatPercentN2, missingShareOfGroup(c)),
         shareOfGroup: 'market',
       },
       {
@@ -411,6 +415,7 @@ interface PortfolioGroupProps {
 function PortfolioGroup({ group, groupIndex, rowsBySection, context }: PortfolioGroupProps) {
   const hidden = useVisuallyHiddenStyles()
   const bucketLabel = group.arcaSection === 'Arca' && group.arcaBucket ? ARCA_BUCKET_LABELS[group.arcaBucket] : null
+  const groupContext: TableContext = { ...context, groupSize: group.segments.length === 0 ? group.holdings.length : group.segments.reduce((count, segment) => count + segment.holdings.length, 0) }
   return (
     <TableBody>
       <TableRow className="broker-holdings__group-row">
@@ -429,14 +434,14 @@ function PortfolioGroup({ group, groupIndex, rowsBySection, context }: Portfolio
       </TableRow>
       {group.segments.length === 0
         ? (rowsBySection.get(`${groupIndex}`) ?? []).map(row => (
-            <HoldingRow key={row.holding.asset.assetName} holding={row.holding} context={context} />
+            <HoldingRow key={row.holding.asset.assetName} holding={row.holding} context={groupContext} />
           ))
         : group.segments.map((segment, segmentIndex) => (
             <SegmentSection
               key={segmentIndex}
               segment={segment}
               rows={rowsBySection.get(`${groupIndex}:${segmentIndex}`) ?? []}
-              context={context}
+              context={groupContext}
             />
           ))}
       <TotalsRow label={`Subtotal ${group.name}`} totals={group.subtotal} context={context} />
@@ -489,7 +494,7 @@ export default function BrokerHoldingsTab() {
   if (error) return <ErrorState message={error} onRetry={retry} />
   if (!holdings) return null
   if (holdings.groups.length === 0) {
-    return <p className="broker-holdings__empty">This broker has no active holdings.</p>
+    return <EmptyState className="broker-holdings__empty">This broker has no active holdings.</EmptyState>
   }
   const context: TableContext = {
     lastMonth: holdings.lastMonthStart,
@@ -506,6 +511,7 @@ export default function BrokerHoldingsTab() {
   return (
     <div className="broker-holdings">
       <p id={captionId} className="broker-holdings__caption">{amountsCaption('Holdings', holdings.currencies)}</p>
+      {rows.some(row => row.holding.asset.isTrackedByBalance) && <NotApplicableLegend />}
       <div className="broker-holdings__table-section">
         <Table className="broker-holdings__table data-table data-table--fit-content" aria-labelledby={captionId}>
           <TableHeader>

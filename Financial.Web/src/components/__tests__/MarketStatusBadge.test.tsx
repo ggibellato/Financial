@@ -28,7 +28,7 @@ describe('MarketStatusBadge', () => {
 
     render(<MarketStatusBadge holding={{ marketStatus: 'Stale', isTrackedByBalance: true, priceAsOfDate: '2026-10-25' }} className="badge" />)
 
-    expect(screen.getByTitle('Balance as of 25/10/2026 (36 days ago)')).toHaveClass('badge')
+    expect(screen.getByText('Balance as of 25/10/2026 (36 days ago)').closest('.badge')).not.toBeNull()
   })
 
   it('marks an unavailable value as no price or no balance by tracking mode', () => {
