@@ -34,6 +34,7 @@ const EXISTING_ASSET: AssetAdminDto = {
   hasRecords: false,
   incomePolicy: 'Unknown',
   quantity: 100,
+  positionType: 'Long',
   segment: 'Logistics',
   pickSource: null,
 }

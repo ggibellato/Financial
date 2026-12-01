@@ -55,6 +55,7 @@ const ASSETS: AssetAdminDto[] = [
     segment: null,
     pickSource: null,
     quantity: 100,
+    positionType: 'Long',
   },
   {
     name: 'CLOSEDASSET',
@@ -76,6 +77,7 @@ const ASSETS: AssetAdminDto[] = [
     segment: null,
     pickSource: null,
     quantity: 0,
+    positionType: 'Flat',
   },
 ]
 
@@ -313,15 +315,30 @@ describe('AssetsPage', () => {
     )
   })
 
-  it('disables delete confirmation when the asset still holds a position', async () => {
+  it.each([
+    ['a share holding with a position', {}, 'still holds a position of 100.00000000 and cannot be deleted. Close the position first.', false],
+    [
+      'a balance holding with money invested and zero quantity',
+      { isTrackedByBalance: true, quantity: 0 },
+      'still has money invested and cannot be deleted. Withdraw the remaining balance first.',
+      false,
+    ],
+    [
+      'a fully withdrawn balance holding',
+      { isTrackedByBalance: true, quantity: 0, positionType: 'Flat' },
+      'has no money invested and will be archived into historic investments.',
+      true,
+    ],
+  ] as const)('keys the delete confirmation for %s off its position', async (_, overrides, message, canDelete) => {
+    getAdminAssetsMock.mockResolvedValue([{ ...ASSETS[0], name: 'TARGET', ...overrides }])
     render(<AssetsPage />)
-    await waitFor(() => expect(screen.getByText('BCIA11')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('TARGET')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete BCIA11' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete TARGET' }))
 
-    expect(screen.getByText(/still holds a position of 100 and cannot be deleted/)).toBeInTheDocument()
+    expect(screen.getByText(`\u201cTARGET\u201d ${message}`)).toBeInTheDocument()
     const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled()
+    expect(confirmButtons[confirmButtons.length - 1]).toHaveProperty('disabled', !canDelete)
   })
 
   it('deletes (archives) an asset with zero quantity', async () => {

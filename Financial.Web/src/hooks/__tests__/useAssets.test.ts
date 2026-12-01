@@ -75,6 +75,7 @@ const ASSETS: AssetAdminDto[] = [
     segment: null,
     pickSource: null,
     quantity: 100,
+    positionType: 'Long',
   },
   {
     name: 'CLOSEDASSET',
@@ -96,6 +97,7 @@ const ASSETS: AssetAdminDto[] = [
     segment: null,
     pickSource: null,
     quantity: 0,
+    positionType: 'Flat',
   },
 ]
 

@@ -51,6 +51,7 @@ function makeAsset(overrides: Partial<AssetAdminDto>): AssetAdminDto {
     segment: null,
     pickSource: null,
     quantity: 0,
+    positionType: 'Flat',
     ...overrides,
   }
 }
