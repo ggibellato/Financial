@@ -482,16 +482,16 @@ graph TD
 - [x] **P69-F03-balance-entries-09** A storage failure keeps the form input and leaves the history unchanged.
 
 ### F04. Balance Holding Valuation and Performance
-- [ ] With a balance entry of R$12,000 on 01/11 and a R$1,000 deposit on 05/11, the current value on 10/11 is R$13,000, and the note "plus R$1,000 net deposits since" is shown.
-- [ ] With deposits of R$10,000, no withdrawals and a balance of R$11,500 (including reinvested payouts), invested is R$10,000 and unrealised gain is R$1,500.
-- [ ] Unrealised gain = current value − invested, and Result % = unrealised gain ÷ invested; Result % is "not available" when invested is 0.
-- [ ] XIRR is calculated from deposits (negative), withdrawals net of IR (positive) and the current value (positive) on the valuation date, and "XIRR with credits" equals it.
-- [ ] Quantity, average price and current price show "Not applicable" on the Summary tab, and "—" with the accessible label in the Holdings grids, never 0.
-- [ ] A holding with deposits and no balance entry shows status "No balance recorded" and is excluded from value totals, the same way as an unpriced share holding.
-- [ ] The month-start value on the 1st is F03's balance on the 1st, including when the nearest entry is dated after the 1st; a deposit dated the 2nd is not included.
-- [ ] Portfolio, broker, dashboard and broker Holdings totals include balance-tracked holdings' current value, invested and gains, converted to the reporting currency.
-- [ ] Grão ARCA's value counts in its ARCA bucket from its balance-tracked current value.
-- [ ] Portfolio and broker grids show the balance status (Current/Stale) for balance-tracked holdings.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-01** With a balance entry of R$12,000 on 01/11 and a R$1,000 deposit on 05/11, the current value on 10/11 is R$13,000, and the note "plus R$1,000 net deposits since" is shown.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-02** With deposits of R$10,000, no withdrawals and a balance of R$11,500 (including reinvested payouts), invested is R$10,000 and unrealised gain is R$1,500.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-03** Unrealised gain = current value − invested, and Result % = unrealised gain ÷ invested; Result % is "not available" when invested is 0.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-04** XIRR is calculated from deposits (negative), withdrawals net of IR (positive) and the current value (positive) on the valuation date, and "XIRR with credits" equals it.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-05** Quantity, average price and current price show "Not applicable" on the Summary tab, and "—" with the accessible label in the Holdings grids, never 0.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-06** A holding with deposits and no balance entry shows status "No balance recorded" and is excluded from value totals, the same way as an unpriced share holding.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-07** The month-start value on the 1st is F03's balance on the 1st, including when the nearest entry is dated after the 1st; a deposit dated the 2nd is not included.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-08** Portfolio, broker, dashboard and broker Holdings totals include balance-tracked holdings' current value, invested and gains, converted to the reporting currency.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-09** Grão ARCA's value counts in its ARCA bucket from its balance-tracked current value.
+- [ ] **P69-F04-balance-holding-valuation-and-performance-10** Portfolio and broker grids show the balance status (Current/Stale) for balance-tracked holdings.
 
 ### F05. Balance Holding Migration Tool
 - [ ] On a temp copy, converting Inco and Grão produces one Deposit per original Buy with the same id, date and amount (quantity × unit price, 2 decimals).
@@ -554,9 +554,9 @@ graph TD
 - [x] **P69-CF-cross-feature-01** A holding set to "Tracked by: Balance" (F01) accepts Deposits and Withdrawals (F02) and rejects Buys, and a holding set to "Quantity and price" shows the Buy/Sell form.
 - [x] A holding set to Balance (F01) shows the Balance history tab and the 35-day staleness rule (F03).
 - [x] **P69-CF-cross-feature-03** The withdrawal form's "Balance before withdrawal" (F02) is pre-filled from the balance on its date (F03).
-- [ ] Deposits, fees, withdrawals, IR withheld, remaining invested and realised gain recorded in F02 appear unchanged on the Summary tab and in the totals (F04).
-- [ ] F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.
-- [ ] A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.
+- [ ] **P69-CF-cross-feature-04** Deposits, fees, withdrawals, IR withheld, remaining invested and realised gain recorded in F02 appear unchanged on the Summary tab and in the totals (F04).
+- [ ] **P69-CF-cross-feature-05** F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.
+- [ ] **P69-CF-cross-feature-06** A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.
 - [ ] Holdings converted by the F05 tool show their deposits as F02 Deposits and their converted values as F03 balance entries after the app restarts, and are tracked by Balance (F01).
 - [x] **P69-CF-cross-feature-08** A CNPJ saved on a fund (F06) is used by the CVM source (F07) to price it, and clearing it stops CVM pricing.
 - [x] **P69-CF-cross-feature-09** The CNPJ (F06) and the quota value on a date (F07) drive the derived quantity of a Buy by amount (F08).
