@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using Financial.CashFlow.Application.Exceptions;
 using Financial.Investment.Application.Exceptions;
+using Financial.Investment.Application.Services;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Shared.Abstractions.Resilience;
 using FluentAssertions;
@@ -32,7 +33,8 @@ public class ExceptionMappingTests(ThrowingApiHost host) : IClassFixture<Throwin
     [
         typeof(CalendarNotFoundException),
         typeof(CalendarTokenRevokedException),
-        typeof(PriceSourceUnavailableException)
+        typeof(PriceSourceUnavailableException),
+        typeof(BalanceHoldingMigrationService).GetNestedType("MigrationAbortedException", BindingFlags.NonPublic)!
     ];
 
     private static readonly string[] ScannedAssemblies =
