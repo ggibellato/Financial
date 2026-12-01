@@ -28,7 +28,7 @@ const string ResumoSheetPrefix = "Resumo";
 
 if (args.Length > 0 && args[0] == MigrateArguments.CommandName)
 {
-    return MigrateCommand.Run(args[1..], AppContext.BaseDirectory, DataFileMigrator.CreateDefault(), Console.Out, Console.Error);
+    return MigrateCommand.Run(args[1..], AppContext.BaseDirectory, DataFileMigrator.CreateDefault(), Console.Out, Console.Error, TimeProvider.System);
 }
 
 if (!ImportArguments.TryParse(args, out var arguments, out var refusal))
@@ -39,7 +39,7 @@ if (!ImportArguments.TryParse(args, out var arguments, out var refusal))
 
 var (workbookPath, outputPath, mensaisOnly) = arguments;
 
-if (LiveDataFileGuard.IsLiveDataFile(outputPath, AppContext.BaseDirectory))
+if (LiveDataFileGuard.IsLiveDataFile(outputPath, AppContext.BaseDirectory, LiveDataFileGuard.CashFlowDataFile))
 {
     Console.Error.WriteLine(ImportArguments.OutputRequiredRefusal);
     return 2;
@@ -82,7 +82,7 @@ if (File.Exists(outputPath))
         Console.WriteLine(NonCarriedRecordsReport.From(existingData).Render());
     }
 
-    var backupPath = MigrationBackup.Create(outputPath);
+    var backupPath = MigrationBackup.Create(outputPath, TimeProvider.System);
     Console.WriteLine($"Backed up data file to '{backupPath}'.");
 }
 

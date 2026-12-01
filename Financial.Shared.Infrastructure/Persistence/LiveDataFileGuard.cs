@@ -1,11 +1,13 @@
-namespace Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.CommandLine;
+namespace Financial.Shared.Infrastructure.Persistence;
 
 public static class LiveDataFileGuard
 {
-    private const string RepositoryMarkerFile = "Financial.slnx";
-    private const string LiveDataRelativePath = "data/data-cashflow.json";
+    public const string CashFlowDataFile = "data/data-cashflow.json";
+    public const string InvestmentDataFile = "data/data-investment.json";
 
-    public static bool IsLiveDataFile(string outputPath, string startDirectory)
+    private const string RepositoryMarkerFile = "Financial.slnx";
+
+    public static bool IsLiveDataFile(string path, string startDirectory, string liveDataRelativePath)
     {
         var repositoryRoot = FindRepositoryRoot(startDirectory);
         if (repositoryRoot is null)
@@ -13,7 +15,7 @@ public static class LiveDataFileGuard
             return false;
         }
 
-        return IsSamePath(outputPath, Path.Combine(repositoryRoot, LiveDataRelativePath));
+        return IsSamePath(path, Path.Combine(repositoryRoot, liveDataRelativePath));
     }
 
     public static bool IsSamePath(string path, string otherPath) =>
