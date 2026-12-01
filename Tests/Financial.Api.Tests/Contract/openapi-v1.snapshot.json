@@ -1851,6 +1851,13 @@
           "name": {
             "type": "string"
           },
+          "netFlowsSinceBalance": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "portfolioName": {
             "type": "string"
           },
@@ -1880,6 +1887,13 @@
           "quantity": {
             "format": "double",
             "type": "number"
+          },
+          "realisedGainGross": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "realisedGainLoss": {
             "format": "double",

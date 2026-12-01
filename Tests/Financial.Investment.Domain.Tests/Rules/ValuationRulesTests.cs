@@ -127,7 +127,28 @@ public class ValuationRulesTests
         asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 5), 13050m, balanceBefore: 13050m));
         var entry = AssetPriceSnapshot.Create(new DateOnly(2026, 11, 1), 12000m, ValuationMethod.ProviderValue, PriceSource.ProviderValuation, string.Empty, null, TestClock.Default, new DateOnly(2026, 11, 1));
 
-        ValuationRules.PositionTotal.ValueNow(asset, entry).Should().Be(0m);
+        using (new AssertionScope())
+        {
+            ValuationRules.PositionTotal.ValueNow(asset, entry).Should().Be(0m);
+            ValuationRules.PositionTotal.NetFlowsAfter(asset, entry).Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void NetFlowsAfter_PositionTotalSumsTheFlowsAfterTheEntry_PerUnitHasNone()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+        asset.RecordTransaction(Deposit(new DateTime(2026, 11, 5), 1500m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 8), 500m, balanceBefore: 13500m));
+        var entry = AssetPriceSnapshot.Create(new DateOnly(2026, 11, 1), 12000m, ValuationMethod.ProviderValue, PriceSource.ProviderValuation, string.Empty, null, TestClock.Default, new DateOnly(2026, 11, 1));
+
+        using (new AssertionScope())
+        {
+            ValuationRules.PositionTotal.NetFlowsAfter(asset, entry).Should().Be(1000m);
+            ValuationRules.PositionTotal.ValueNow(asset, entry).Should().Be(13000m);
+            ValuationRules.PerUnit.NetFlowsAfter(asset, entry).Should().BeNull();
+        }
     }
 
     [Theory]

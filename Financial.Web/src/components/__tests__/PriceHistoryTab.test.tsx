@@ -140,6 +140,8 @@ const ASSET_DETAILS: AssetDetailsDto = {
   corporateActions: [],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: [],
+  realisedGainGross: null,
+  netFlowsSinceBalance: null,
 }
 
 function detailsWith(...priceSnapshots: AssetPriceSnapshotDto[]): AssetDetailsDto {

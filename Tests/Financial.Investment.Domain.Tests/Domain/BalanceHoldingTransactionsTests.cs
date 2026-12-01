@@ -35,6 +35,21 @@ public class BalanceHoldingTransactionsTests
     }
 
     [Fact]
+    public void RealisedGainGross_AddsBackTheIrWithheldOnWithdrawals()
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(November1, 10000m));
+        asset.RecordTransaction(Withdrawal(November5, 3000m, balanceBefore: 12000m, withheld: 75m));
+
+        using (new AssertionScope())
+        {
+            asset.RealisedGainLossSharesOnly.Should().Be(425m);
+            asset.RealisedGainGross.Should().Be(500m);
+            Asset.Create("BCIA11", "", "BVMF", "BCIA11").RealisedGainGross.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void RecordTransaction_DepositOnQuantityHolding_Throws()
     {
         var asset = Asset.Create("BCIA11", "", "BVMF", "BCIA11");

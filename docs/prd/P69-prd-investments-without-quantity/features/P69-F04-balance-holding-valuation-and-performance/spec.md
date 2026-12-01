@@ -403,3 +403,8 @@ Each point was not settled by the PRD and was resolved by the Auto-Accept row "T
     - `RealisedGainsTab` keeps its literal label until PR 4, which edits that file, so PR 2 stays at 9 non-test code files.
     - The usePortfolioAssetSummary hook skips the follow-up summary read when every row is balance-tracked (nothing was fetched).
     - Recorded for the UI clean-up list, not fixed here: badge and dash meanings are hover or screen-reader only for sighted keyboard and touch users; the portfolio grid has no empty state, no currency caption and an unannounced "Calculating…"; an empty first-investment cell; a valueless row's "% of group" reads "Only holding in the portfolio".
+3. **Built in PR 3** (Summary figures on the contract). Differences from §4 and §5:
+    - `PositionTotal.NetFlowsAfter` returns null for a closed holding itself, next to the closed `ValueNow` of 0, so `HoldingValuationCalculator` passes it through unchanged; `ValueNow` keeps reusing `ValueOn`.
+    - `NavigationMapper`'s per-withdrawal gross gain and `Asset.RealisedGainGross` select withdrawals with the same `TransactionTypeEffect.WithdrawsAmount` rule, so the Summary total matches the per-row figure. That makes PR 3 six non-test code files.
+    - The asset-details web fixtures gain the two null fields (one repeated change across 12 test files).
+    - Acceptance tests built in PR 3: -01 (`DepositAfterEntry_AddsToCurrentValue_AndReportsTheNetFlows`, server side) and CF-04 (`F02Figures_AppearOnTheSummaryAndInTotals`); their Summary tab tests follow in PR 4.

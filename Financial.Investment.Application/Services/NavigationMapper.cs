@@ -97,7 +97,7 @@ internal static class NavigationMapper
             FxRateSnapshot = MapFxRateSnapshot(transaction.FxRateSnapshot),
             Amount = transaction.Amount,
             BalanceBefore = transaction.BalanceBefore,
-            RealisedGain = transaction.Type == Transaction.TransactionType.Withdrawal && activeRecord is not null
+            RealisedGain = TransactionTypeEffects.For(transaction.Type).WithdrawsAmount && activeRecord is not null
                 ? activeRecord.GainLoss + transaction.Withheld
                 : null
         };

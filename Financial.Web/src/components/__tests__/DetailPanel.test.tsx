@@ -175,6 +175,8 @@ function assetDetails(realisedGains: RealisedGainDto[]): AssetDetailsDto {
     corporateActions: [],
     costBasisMethod: 'AverageCost',
     taxJurisdictions: [],
+    realisedGainGross: null,
+    netFlowsSinceBalance: null,
   }
 }
 

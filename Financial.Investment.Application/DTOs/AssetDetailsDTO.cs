@@ -52,6 +52,7 @@ public class AssetDetailsDTO
     public decimal RealisedGainLoss { get; set; }
 
     public decimal RealisedGainLossSharesOnly { get; set; }
+    public decimal? RealisedGainGross { get; set; }
 
     public decimal? MarketValue { get; set; }
     public decimal CostOfUnitsHeld { get; set; }
@@ -59,6 +60,7 @@ public class AssetDetailsDTO
     public decimal? ResultPercent { get; set; }
     public decimal? ResultWithCreditsPercent { get; set; }
     public DateOnly? PriceAsOfDate { get; set; }
+    public decimal? NetFlowsSinceBalance { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public MarketStatus MarketStatus { get; set; }

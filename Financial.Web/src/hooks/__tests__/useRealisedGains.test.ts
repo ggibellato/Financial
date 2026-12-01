@@ -93,6 +93,8 @@ const ASSET_DETAILS: AssetDetailsDto = {
   corporateActions: [],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: [],
+  realisedGainGross: null,
+  netFlowsSinceBalance: null,
 }
 
 describe('useRealisedGains', () => {

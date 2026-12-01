@@ -78,6 +78,8 @@ const ASSET: AssetDetailsDto = {
   corporateActions: [],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: ['BR'],
+  realisedGainGross: null,
+  netFlowsSinceBalance: null,
 }
 
 const PRICE: AssetPriceDto = {

@@ -121,6 +121,29 @@ public class NavigationServiceTests
         }
     }
 
+    [Fact]
+    public void GetAssetDetails_BalanceHolding_MapsTheGrossGainAndTheNetFlowsSinceTheLatestBalance()
+    {
+        var broker = Broker.Create("Broker", "BRL");
+        var asset = TestBalanceFlows.BalanceHolding("PREV");
+        asset.RecordTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 8, 1), 10000m));
+        asset.SetPrice(new DateOnly(2026, 9, 1), 12000m, isManual: true);
+        asset.RecordTransaction(TestBalanceFlows.Withdrawal(new DateTime(2026, 9, 10), 3000m, balanceBefore: 12000m, withheld: 75m));
+        asset.RecordTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 9, 20), 1000m));
+        broker.AddPortfolio("Portfolio").AddAsset(asset);
+        _repository.Broker = broker;
+
+        var result = CreateService().GetAssetDetails("Broker", "Portfolio", "PREV")!;
+
+        using (new AssertionScope())
+        {
+            result.RealisedGainGross.Should().Be(500m);
+            result.RealisedGainLossSharesOnly.Should().Be(425m);
+            result.NetFlowsSinceBalance.Should().Be(-2000m);
+            result.MarketValue.Should().Be(10000m);
+        }
+    }
+
     [Theory]
     [InlineData(GlobalAssetClass.Fund, true)]
     [InlineData(GlobalAssetClass.Equity, false)]
@@ -153,6 +176,8 @@ public class NavigationServiceTests
         {
             result.IsTrackedByBalance.Should().BeFalse();
             result.PriceSnapshots.Should().OnlyContain(p => p.NetFlowsSincePrevious == null);
+            result.RealisedGainGross.Should().BeNull();
+            result.NetFlowsSinceBalance.Should().BeNull();
         }
     }
 
