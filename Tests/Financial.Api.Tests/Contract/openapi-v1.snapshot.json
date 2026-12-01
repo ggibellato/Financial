@@ -5806,7 +5806,10 @@
           },
           "averagePrice": {
             "format": "double",
-            "type": "number"
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "averageSellPrice": {
             "format": "double",
@@ -5842,7 +5845,10 @@
           },
           "currentQuantity": {
             "format": "double",
-            "type": "number"
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "estimatedAnnualCredits": {
             "format": "double",

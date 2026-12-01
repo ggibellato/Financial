@@ -9384,7 +9384,7 @@ export interface components {
             aprPercent: null | number;
             assetName: string;
             /** Format: double */
-            averagePrice: number;
+            averagePrice: null | number;
             /** Format: double */
             averageSellPrice: null | number;
             class: components["schemas"]["GlobalAssetClass"];
@@ -9397,7 +9397,7 @@ export interface components {
             /** Format: double */
             currentMonthCredits: number;
             /** Format: double */
-            currentQuantity: number;
+            currentQuantity: null | number;
             /** Format: double */
             estimatedAnnualCredits: null | number;
             /** Format: double */

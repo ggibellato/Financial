@@ -24,6 +24,7 @@
     "src/components/InvestmentAccountFormDialog.tsx",
     "src/components/InvestmentTree.tsx",
     "src/components/MonthTransactionsGrid.tsx",
+    "src/components/MarketStatusBadge.tsx",
     "src/components/MoveAssetDialog.tsx",
     "src/components/PortfolioHoldingsTab.tsx",
     "src/components/PotDepositForm.tsx",

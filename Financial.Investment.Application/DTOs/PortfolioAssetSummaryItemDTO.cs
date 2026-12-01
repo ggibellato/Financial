@@ -15,8 +15,8 @@ public sealed class PortfolioAssetSummaryItemDTO
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public PickSource? PickSource { get; init; }
     public DateTime? FirstInvestmentDate { get; init; }
-    public decimal CurrentQuantity { get; init; }
-    public decimal AveragePrice { get; init; }
+    public decimal? CurrentQuantity { get; init; }
+    public decimal? AveragePrice { get; init; }
     public decimal? AverageSellPrice { get; init; }
     public decimal TotalBought { get; init; }
     public decimal TotalSold { get; init; }

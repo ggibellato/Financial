@@ -560,6 +560,85 @@ describe('PortfolioHoldingsTab', () => {
     }
   })
 
+  describe('balance-tracked rows', () => {
+    const NOT_APPLICABLE = 'Not applicable, tracked by balance'
+    const BALANCE: PortfolioAssetSummaryItemDto = {
+      ...ITEM_1,
+      currentQuantity: null,
+      averagePrice: null,
+      isTrackedByBalance: true,
+      marketValue: 11500,
+      priceAsOfDate: '2026-11-01',
+    }
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-05] renders — with Not applicable, tracked by balance in the quantity and price cells', () => {
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({ items: [BALANCE], rowPrices: [IDLE_ROW_PRICE] })
+      renderComponent()
+
+      for (const label of ['Quantity', 'Average price', 'Current price']) {
+        expect(within(firstRowCell(label)).getByRole('img', { name: NOT_APPLICABLE })).toHaveTextContent('—')
+      }
+      expect(firstRowCellText('Current value')).toBe('11,500.00')
+    })
+
+    it('renders Not applicable in the sold price cell of a historic balance row', () => {
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({ items: [BALANCE], rowPrices: [FAILED_ROW_PRICE] })
+      renderComponent('historic')
+
+      expect(within(firstRowCell('Sold price')).getByRole('img', { name: NOT_APPLICABLE })).toBeInTheDocument()
+    })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-10] puts the balance status badge on the current value cell', () => {
+      pinDate('2026-11-30T12:00:00Z')
+      try {
+        setAggregatedMock({ summary: SUMMARY })
+        setPortfolioMock({ items: [{ ...BALANCE, marketStatus: 'Stale', priceAsOfDate: '2026-10-25' }], rowPrices: [IDLE_ROW_PRICE] })
+        renderComponent()
+
+        expect(within(firstRowCell('Current value')).getByText('(S)')).toBeInTheDocument()
+        expect(within(firstRowCell('Current value')).getByText('Balance as of 25/10/2026 (36 days ago)')).toBeInTheDocument()
+        expect(within(firstRowCell('Current price')).queryByText('(S)')).not.toBeInTheDocument()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('says No balance recorded on the value cell of a balance row without a balance', () => {
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({ items: [{ ...BALANCE, marketValue: null, marketStatus: 'Unavailable' }], rowPrices: [IDLE_ROW_PRICE] })
+      renderComponent()
+
+      const value = firstRowCell('Current value')
+      expect(within(value).getByRole('img', { name: 'Not available' })).toBeInTheDocument()
+      expect(within(value).getByText('(U)')).toBeInTheDocument()
+      expect(within(value).getByText('No balance recorded.')).toBeInTheDocument()
+    })
+
+    it('stars the current value total and says how many holdings have no value', () => {
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({
+        items: [{ ...ITEM_1, marketValue: 50 }, { ...BALANCE, assetName: 'GRAO', marketValue: null, marketStatus: 'Unavailable' }],
+        rowPrices: [pricedAt(10), IDLE_ROW_PRICE],
+      })
+      renderComponent()
+
+      expect(footerTotal('Current value')).toBe(`${formatN2(50)} *1 of 2 holdings could not be valued; the total is incomplete.`)
+    })
+
+    it('sorts the balance row last by quantity in either direction', () => {
+      setAggregatedMock({ summary: SUMMARY })
+      setPortfolioMock({ items: [{ ...BALANCE, assetName: 'GRAO' }, ITEM_1], rowPrices: [IDLE_ROW_PRICE, pricedAt(10)] })
+      renderComponent()
+
+      fireEvent.click(within(header('Quantity')).getByRole('button'))
+      expect(dataRowNames()).toEqual([ITEM_1.assetName, 'GRAO'])
+      fireEvent.click(within(header('Quantity')).getByRole('button'))
+      expect(dataRowNames()).toEqual([ITEM_1.assetName, 'GRAO'])
+    })
+  })
+
   it('does_not_render_stale_badge_when_row_price_is_not_stale', () => {
     const item: PortfolioAssetSummaryItemDto = { ...ITEM_1, marketStatus: 'Current' }
     const rowPrice: RowPriceState = { isLoading: false, currentPrice: 10.5, fetchFailed: false, isManual: false }

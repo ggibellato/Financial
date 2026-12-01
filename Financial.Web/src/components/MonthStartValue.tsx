@@ -6,13 +6,14 @@ import MissingValue from './MissingValue'
 interface MonthStartValueProps {
   value: MonthStartValueDto
   column: MonthStartColumnDto
+  isTrackedByBalance: boolean
 }
 
-export default function MonthStartValue({ value, column }: MonthStartValueProps) {
+export default function MonthStartValue({ value, column, isTrackedByBalance }: MonthStartValueProps) {
   const hidden = useVisuallyHiddenStyles()
 
   if (value.value == null || value.unitPrice == null || value.priceDate == null) {
-    const detail = `No saved price between ${formatDayMonthUtc(column.earliestPriceDate)} and ${formatDayMonthUtc(column.latestPriceDate)}`
+    const detail = `No saved ${isTrackedByBalance ? 'balance' : 'price'} between ${formatDayMonthUtc(column.earliestPriceDate)} and ${formatDayMonthUtc(column.latestPriceDate)}`
     return (
       <span title={detail}>
         <MissingValue label={detail} />
@@ -20,7 +21,8 @@ export default function MonthStartValue({ value, column }: MonthStartValueProps)
     )
   }
 
-  const detail = `${formatAmount(value.unitPrice, value.currency)} saved ${formatDayMonthUtc(value.priceDate)}`
+  const saved = `${formatAmount(value.unitPrice, value.currency)} saved ${formatDayMonthUtc(value.priceDate)}`
+  const detail = isTrackedByBalance ? `Balance ${saved}` : saved
   return (
     <span title={detail}>
       {formatN2(value.value)}

@@ -79,6 +79,25 @@ public class BalanceHoldingValuationAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-05")]
+    public async Task UnitFields_AreNullForABalanceHolding_InHoldings()
+    {
+        await OpenHoldingWorthElevenAndAHalfThousandAsync();
+
+        var portfolioRow = (await GetAsync<List<PortfolioAssetSummaryItemDTO>>($"{PortfolioSummaryRoute}/assets")).Single(item => item.AssetName == HoldingName);
+        var brokerRow = HoldingRow(await GetAsync<BrokerHoldingsDTO>(HoldingsRoute)).Asset;
+
+        using (new AssertionScope())
+        {
+            portfolioRow.CurrentQuantity.Should().BeNull();
+            portfolioRow.AveragePrice.Should().BeNull();
+            portfolioRow.TotalInvested.Should().Be(10000m);
+            brokerRow.CurrentQuantity.Should().BeNull();
+            brokerRow.AveragePrice.Should().BeNull();
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-06")]
     public async Task DepositsWithoutBalance_AreUnavailable_AndLeftOutOfValueTotals()
     {

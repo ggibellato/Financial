@@ -64,7 +64,7 @@ internal static class PortfolioAssetSummaryBuilder
 
         return new AssetComputedData(
             asset.Name, asset.Ticker, asset.Exchange, asset.Class, asset.Segment, asset.PickSource,
-            firstInvestmentDate, asset.Quantity, asset.AveragePrice, averageSellPrice,
+            firstInvestmentDate, UnitFigure(asset, asset.Quantity), UnitFigure(asset, asset.AveragePrice), averageSellPrice,
             totals.TotalBought, totals.TotalSold, bases.InvestedAmount, realisedGainLoss, realisedGainLossSharesOnly, bases.WeightBasis,
             totals.TotalCredits, valuation, result,
             creditsAnalysis.LastMonthCredits, creditsAnalysis.LastCreditMonth,
@@ -72,6 +72,8 @@ internal static class PortfolioAssetSummaryBuilder
             creditsAnalysis.EstimatedAnnualCredits, creditsAnalysis.EstimatedAnnualPercent,
             creditsAnalysis.CurrentMonthCredits, holdingYield, asset.IsTrackedByBalance);
     }
+
+    private static decimal? UnitFigure(Asset asset, decimal figure) => asset.IsTrackedByBalance ? null : figure;
 
     private static PortfolioAssetSummaryItemDTO ToDTO(AssetComputedData c, decimal? weight, decimal? investedWeight) =>
         new()
@@ -126,7 +128,7 @@ internal static class PortfolioAssetSummaryBuilder
 
     private sealed record AssetComputedData(
         string AssetName, string Ticker, string Exchange, GlobalAssetClass Class, string? Segment, PickSource? PickSource,
-        DateTime? FirstInvestmentDate, decimal CurrentQuantity, decimal AveragePrice, decimal? AverageSellPrice,
+        DateTime? FirstInvestmentDate, decimal? CurrentQuantity, decimal? AveragePrice, decimal? AverageSellPrice,
         decimal TotalBought, decimal TotalSold, decimal TotalInvested, decimal RealisedGainLoss, decimal RealisedGainLossSharesOnly, decimal? WeightBasis,
         decimal TotalCredits, HoldingValuation Valuation, PositionResult Result,
         decimal LastMonthCredits, string? LastCreditMonth, decimal? LastMonthCreditsPercent,

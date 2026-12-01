@@ -5,9 +5,11 @@ import {
   isLiveCvmPrice,
   isSavedPriceFallback,
   lastSavedMeaning,
+  NO_PRICE_MEANING,
   priceFetchIssueMessage,
   STALE_PRICE_MEANING,
   staleMeaning,
+  unavailableMeaning,
 } from '../priceStatus'
 
 describe('daysBetween', () => {
@@ -34,6 +36,19 @@ describe('staleMeaning', () => {
 
   it('keeps the price meaning when a balance holding has no date', () => {
     expect(staleMeaning({ isTrackedByBalance: true, priceAsOfDate: null }, '2026-11-30')).toBe(STALE_PRICE_MEANING)
+  })
+})
+
+describe('staleMeaning wording', () => {
+  it('says 1 day ago in the singular', () => {
+    expect(staleMeaning({ isTrackedByBalance: true, priceAsOfDate: '2026-11-29' }, '2026-11-30')).toBe('Balance as of 29/11/2026 (1 day ago)')
+  })
+})
+
+describe('unavailableMeaning', () => {
+  it('says no balance was recorded for a balance-tracked holding and no price otherwise', () => {
+    expect(unavailableMeaning({ isTrackedByBalance: true })).toBe('No balance recorded.')
+    expect(unavailableMeaning({ isTrackedByBalance: false })).toBe(NO_PRICE_MEANING)
   })
 })
 

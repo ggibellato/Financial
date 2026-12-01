@@ -256,6 +256,64 @@ describe('BrokerHoldingsTab', () => {
     }
   })
 
+  describe('balance-tracked rows', () => {
+    const NOT_APPLICABLE = 'Not applicable, tracked by balance'
+    const balanceRow = (asset: Partial<PortfolioAssetSummaryItemDto> = {}, shares: Partial<HoldingRowDto> = {}) =>
+      row({ assetName: 'GRAO', currentQuantity: null, averagePrice: null, isTrackedByBalance: true, marketValue: 11500, ...asset }, shares)
+    const withRows = (...holdings: HoldingRowDto[]): BrokerHoldingsDto => ({ ...HOLDINGS, groups: [{ ...HOLDINGS.groups[1], holdings }] })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-05] renders — with Not applicable, tracked by balance in the quantity and price cells', async () => {
+      await renderLoaded(withRows(balanceRow()))
+
+      const holding = assetRow('GRAO')
+      expect(within(holding).getAllByRole('img', { name: NOT_APPLICABLE })).toHaveLength(2)
+      expect(cellText(holding, 'Quantity')).toBe('—')
+      expect(cellText(holding, 'Current price')).toBe('—')
+      expect(cellText(holding, 'Current value')).toBe('11,500.00')
+    })
+
+    it('[AC P69-F04-balance-holding-valuation-and-performance-10] puts the balance status badge on the current value cell', async () => {
+      pinDate('2026-11-30T12:00:00Z')
+      try {
+        await renderLoaded(withRows(balanceRow({ marketStatus: 'Stale', priceAsOfDate: '2026-10-25' })))
+
+        expect(cellText(assetRow('GRAO'), 'Current value')).toBe('11,500.00 (S) Balance as of 25/10/2026 (36 days ago)')
+        expect(cellText(assetRow('GRAO'), 'Current price')).toBe('—')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('says No balance recorded on the value cell of a balance row without a balance', async () => {
+      await renderLoaded(withRows(balanceRow({ marketValue: null, marketStatus: 'Unavailable' })))
+
+      expect(cellText(assetRow('GRAO'), 'Current value')).toBe('— (U) No balance recorded.')
+    })
+
+    it('names the month-start figure as the balance it starts from', async () => {
+      await renderLoaded(withRows(balanceRow({}, { thisMonthStart: { value: 11000, unitPrice: 12000, priceDate: '2026-11-03', currency: 'BRL' } })))
+
+      expect(cellText(assetRow('GRAO'), 'Start of this month (1 Nov)')).toMatch(/^11,000\.00, Balance R\$\s?12,000\.00 saved 3 Nov$/)
+    })
+
+    it('names the balance in the missing month-start detail', async () => {
+      await renderLoaded(withRows(balanceRow({}, { thisMonthStart: NO_MONTH_START, monthChangePercent: null })))
+
+      expect(within(assetRow('GRAO')).getByRole('img', { name: 'No saved balance between 25 Oct and 8 Nov' })).toBeInTheDocument()
+      expect(within(assetRow('GRAO')).getByRole('img', { name: 'No change: a month-start balance is missing' })).toBeInTheDocument()
+    })
+
+    it('sorts the balance row last by current price in either direction', async () => {
+      await renderLoaded(withRows(balanceRow(), row({ assetName: 'AAAA11', marketValue: 1000 })))
+      const names = () => screen.getAllByRole('row').map(r => r.textContent).filter(t => t?.includes('GRAO') || t?.includes('AAAA11')).map(t => (t!.includes('GRAO') ? 'GRAO' : 'AAAA11'))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Current price' }))
+      expect(names()).toEqual(['AAAA11', 'GRAO'])
+      fireEvent.click(screen.getByRole('button', { name: 'Current price' }))
+      expect(names()).toEqual(['AAAA11', 'GRAO'])
+    })
+  })
+
   it('shows_the_pick_source_of_each_holding', async () => {
     await renderLoaded({
       ...HOLDINGS,
