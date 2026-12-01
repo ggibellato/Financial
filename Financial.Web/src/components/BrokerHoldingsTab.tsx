@@ -1,7 +1,8 @@
 import { Fragment, useId, useMemo, type ReactNode } from 'react'
 import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
-import PriceBadge from './PriceBadge'
+import MissingValue from './MissingValue'
+import MarketStatusBadge from './MarketStatusBadge'
 import LoadingState from './LoadingState'
 import TruncatedText from './TruncatedText'
 import DataTableCell from './grid/DataTableCell'
@@ -18,7 +19,7 @@ import { pickSourceLabel } from '../utils/pickSource'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import { formatDayMonthUtc, formatN2, formatN8, formatPercentN2, formatShortDate, formatSignedPercentN2, signClass } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
-import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
+import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import './BrokerHoldingsTab.css'
 
 interface GroupedRow {
@@ -68,7 +69,7 @@ function signed(value: number, format: (v: number) => string): ReactNode {
 
 function currentPrice(holding: HoldingRowDto): number | null {
   const { marketValue, currentQuantity } = holding.asset
-  return marketValue === null || currentQuantity <= 0 ? null : marketValue / currentQuantity
+  return marketValue === null || currentQuantity === null || currentQuantity <= 0 ? null : marketValue / currentQuantity
 }
 
 function lastCreditAmount(holding: HoldingRowDto): number | null {
@@ -81,8 +82,8 @@ const percent = (value: number | null | undefined) => orMissing(value, formatPer
 const amount = (value: number | null | undefined) => orMissing(value, formatN2)
 const signedPercent = (value: number | null | undefined) => orMissing(value, v => signed(v, formatPercentN2))
 const signedAmount = (value: number | null | undefined) => orMissing(value, v => signed(v, formatN2))
-const MISSING_MONTH_CHANGE = 'No change: a month-start price is missing'
-const monthChange = (value: number | null | undefined) => orMissing(value, v => signed(v, formatSignedPercentN2), MISSING_MONTH_CHANGE)
+const monthChange = (value: number | null | undefined, isTrackedByBalance = false) =>
+  orMissing(value, v => signed(v, formatSignedPercentN2), `No change: a month-start ${isTrackedByBalance ? 'balance' : 'price'} is missing`)
 
 function monthStartNotice(totals: HoldingsTotalsDto): string | null {
   return totals.monthStartExcludedCount === 0
@@ -111,7 +112,7 @@ const COLUMN_GROUPS: ColumnGroup[] = [
       {
         key: 'quantity', label: 'Quantity',
         sortValue: h => h.asset.currentQuantity,
-        render: h => formatN8(h.asset.currentQuantity),
+        render: h => orMissing(h.asset.currentQuantity, formatN8, NOT_APPLICABLE_TRACKED_BY_BALANCE),
       },
     ],
   },
@@ -144,18 +145,25 @@ const COLUMN_GROUPS: ColumnGroup[] = [
       {
         key: 'currentPrice', label: 'Current price',
         sortValue: currentPrice,
-        render: h => (
-          <>
-            {amount(currentPrice(h))}
-            {h.asset.marketStatus === 'Stale' && <PriceBadge abbreviation="S" meaning={staleMeaning(h.asset)} className="broker-holdings__price-badge" />}
-            {h.asset.marketStatus === 'Unavailable' && <PriceBadge abbreviation="U" meaning={NO_PRICE_MEANING} className="broker-holdings__price-badge" />}
-          </>
-        ),
+        render: h =>
+          h.asset.isTrackedByBalance ? (
+            <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} />
+          ) : (
+            <>
+              {amount(currentPrice(h))}
+              <MarketStatusBadge holding={h.asset} className="broker-holdings__price-badge" />
+            </>
+          ),
       },
       {
         key: 'currentValue', label: 'Current value',
         sortValue: h => h.asset.marketValue,
-        render: h => amount(h.asset.marketValue),
+        render: h => (
+          <>
+            {amount(h.asset.marketValue)}
+            {h.asset.isTrackedByBalance && <MarketStatusBadge holding={h.asset} className="broker-holdings__price-badge" />}
+          </>
+        ),
         total: t => amount(t.marketValue),
       },
       {
@@ -179,20 +187,20 @@ const COLUMN_GROUPS: ColumnGroup[] = [
         key: 'lastMonthStart', label: 'Start of last month',
         headerLabel: m => formatDayMonthUtc(m.lastMonth.date),
         sortValue: h => h.lastMonthStart.value,
-        render: (h, m) => <MonthStartValue value={h.lastMonthStart} column={m.lastMonth} />,
+        render: (h, m) => <MonthStartValue value={h.lastMonthStart} column={m.lastMonth} isTrackedByBalance={h.asset.isTrackedByBalance} />,
         total: t => starredWhenExcluding(t, amount(t.lastMonthStartValue)),
       },
       {
         key: 'thisMonthStart', label: 'Start of this month',
         headerLabel: m => formatDayMonthUtc(m.thisMonth.date),
         sortValue: h => h.thisMonthStart.value,
-        render: (h, m) => <MonthStartValue value={h.thisMonthStart} column={m.thisMonth} />,
+        render: (h, m) => <MonthStartValue value={h.thisMonthStart} column={m.thisMonth} isTrackedByBalance={h.asset.isTrackedByBalance} />,
         total: t => starredWhenExcluding(t, amount(t.thisMonthStartValue)),
       },
       {
         key: 'monthChange', label: 'Change %', cellLabel: 'Month change %',
         sortValue: h => h.monthChangePercent,
-        render: h => monthChange(h.monthChangePercent),
+        render: h => monthChange(h.monthChangePercent, h.asset.isTrackedByBalance),
         total: t => starredWhenExcluding(t, monthChange(t.monthChangePercent)),
       },
     ],

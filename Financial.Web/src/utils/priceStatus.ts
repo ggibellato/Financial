@@ -18,7 +18,12 @@ interface StalePriceHolding {
 
 export function staleMeaning({ isTrackedByBalance, priceAsOfDate }: StalePriceHolding, today = todayIsoDate()): string {
   if (!isTrackedByBalance || !priceAsOfDate) return STALE_PRICE_MEANING
-  return `Balance as of ${formatShortDateUtc(priceAsOfDate)} (${daysBetween(priceAsOfDate, today)} days ago)`
+  const days = daysBetween(priceAsOfDate, today)
+  return `Balance as of ${formatShortDateUtc(priceAsOfDate)} (${days} ${days === 1 ? 'day' : 'days'} ago)`
+}
+
+export function unavailableMeaning({ isTrackedByBalance }: Pick<StalePriceHolding, 'isTrackedByBalance'>): string {
+  return isTrackedByBalance ? 'No balance recorded.' : NO_PRICE_MEANING
 }
 
 export const CVM_PRICE_MEANING = 'Daily quota value published by CVM.'

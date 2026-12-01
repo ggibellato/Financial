@@ -368,6 +368,46 @@ describe('usePortfolioAssetSummary', () => {
     expect(result.current.rowPrices[1].fetchFailed).toBe(false)
   })
 
+  it('does_not_request_a_current_price_for_a_balance_row', async () => {
+    const balance: PortfolioAssetSummaryItemDto = { ...ITEM_2, assetName: 'GRAO', currentQuantity: null, averagePrice: null, isTrackedByBalance: true }
+    getPortfolioAssetsSummaryMock.mockResolvedValue([ITEM_1, balance])
+    getCurrentPriceMock.mockReturnValue(never())
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePortfolioAssetSummary(), { wrapper })
+    setNode(PORTFOLIO_NODE)
+
+    await waitFor(() => expect(getCurrentPriceMock).toHaveBeenCalledTimes(1))
+    expect(getCurrentPriceMock).toHaveBeenCalledWith('BVMF', 'ALZR11', 'RealEstate', 'XPI', 'ALZR11', 'Acoes', 'ALZR11')
+    expect(result.current.rowPrices).toEqual([
+      { isLoading: true, currentPrice: null, fetchFailed: false, isManual: false },
+      { isLoading: false, currentPrice: null, fetchFailed: false, isManual: false },
+    ])
+  })
+
+  it('still_refreshes_the_summary_once_the_fetched_rows_settle_beside_a_balance_row', async () => {
+    const balance: PortfolioAssetSummaryItemDto = { ...ITEM_2, assetName: 'GRAO', currentQuantity: null, averagePrice: null, isTrackedByBalance: true }
+    getPortfolioAssetsSummaryMock.mockResolvedValue([ITEM_1, balance])
+    getCurrentPriceMock.mockResolvedValue(PRICE_DTO)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    renderHook(() => usePortfolioAssetSummary(), { wrapper })
+    setNode(PORTFOLIO_NODE)
+
+    await waitFor(() => expect(getPortfolioAssetsSummaryMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('does_not_reread_the_summary_when_every_row_is_tracked_by_balance', async () => {
+    const balance: PortfolioAssetSummaryItemDto = { ...ITEM_2, assetName: 'GRAO', currentQuantity: null, averagePrice: null, isTrackedByBalance: true }
+    getPortfolioAssetsSummaryMock.mockResolvedValue([balance])
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePortfolioAssetSummary(), { wrapper })
+    setNode(PORTFOLIO_NODE)
+
+    await waitFor(() => expect(result.current.items).not.toBeNull())
+    await act(async () => {})
+    expect(getCurrentPriceMock).not.toHaveBeenCalled()
+    expect(getPortfolioAssetsSummaryMock).toHaveBeenCalledTimes(1)
+  })
+
   it('refreshes_the_summary_after_all_row_price_fetches_settle', async () => {
     const refreshedItem: PortfolioAssetSummaryItemDto = {
       ...ITEM_1,

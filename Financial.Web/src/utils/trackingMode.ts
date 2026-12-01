@@ -4,6 +4,8 @@ type ValuationMethod = AssetAdminDto['valuationMethod']
 
 export type TrackingMode = 'quantity' | 'balance'
 
+export const NOT_APPLICABLE_TRACKED_BY_BALANCE = 'Not applicable, tracked by balance'
+
 export const TRACKING_MODE_ORDER: readonly TrackingMode[] = ['quantity', 'balance']
 
 export const TRACKING_MODE_LABELS: Record<TrackingMode, string> = {

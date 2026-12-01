@@ -3,6 +3,7 @@ import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow 
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import MissingValue from './MissingValue'
+import MarketStatusBadge from './MarketStatusBadge'
 import PriceBadge from './PriceBadge'
 import TruncatedText from './TruncatedText'
 import DataTableCell from './grid/DataTableCell'
@@ -14,8 +15,9 @@ import { useAggregatedSummary } from '../hooks/useAggregatedSummary'
 import type { PortfolioAssetSummaryItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatMonthYear, formatN2, formatN8, formatPercentN2, formatShortDate, signClass } from '../utils/formatters'
+import { incompleteTotalNotice } from '../utils/holdingsTotals'
 import { orMissing } from '../utils/orMissing'
-import { NO_PRICE_MEANING, staleMeaning } from '../utils/priceStatus'
+import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import './PortfolioHoldingsTab.css'
 
@@ -87,7 +89,7 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
         <TruncatedText text={item.assetName} />
       </DataTableCell>
       <DataTableCell label="First investment">{formatShortDate(item.firstInvestmentDate)}</DataTableCell>
-      <DataTableCell label="Quantity">{formatN8(item.currentQuantity)}</DataTableCell>
+      <DataTableCell label="Quantity">{orMissing(item.currentQuantity, formatN8, NOT_APPLICABLE_TRACKED_BY_BALANCE)}</DataTableCell>
       <DataTableCell label={isHistoric ? '% Portfolio' : 'Market % of portfolio'}>
         {orMissing(item.portfolioWeight, formatPercentN2)}
       </DataTableCell>
@@ -113,6 +115,7 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
           {!rowPrice.isLoading && !rowPrice.fetchFailed && rowPrice.isManual && (
             <PriceBadge abbreviation="M" meaning={MANUAL_PRICE_MEANING} className="portfolio-holdings__manual-badge" />
           )}
+          {item.isTrackedByBalance && <MarketStatusBadge holding={item} className="portfolio-holdings__stale-badge" />}
         </DataTableCell>
       )}
       <DataTableCell label="Total credits">{formatN2(item.totalCredits)}</DataTableCell>
@@ -123,14 +126,15 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
           <DataTableCell label="APR">{orMissing(item.aprPercent, formatPercentN2)}</DataTableCell>
         </>
       )}
-      <DataTableCell label="Average price">{formatN2(item.averagePrice)}</DataTableCell>
+      <DataTableCell label="Average price">{orMissing(item.averagePrice, formatN2, NOT_APPLICABLE_TRACKED_BY_BALANCE)}</DataTableCell>
       <DataTableCell label={isHistoric ? 'Sold price' : 'Current price'}>
-        {renderGatedCell(cellLoading, cellUnavailable, priceValue, formatN2, { announcesLoading: true })}
-        {showsPriceStatus && item.marketStatus === 'Stale' && (
-          <PriceBadge abbreviation="S" meaning={staleMeaning(item)} className="portfolio-holdings__stale-badge" />
-        )}
-        {showsPriceStatus && item.marketStatus === 'Unavailable' && (
-          <PriceBadge abbreviation="U" meaning={NO_PRICE_MEANING} className="portfolio-holdings__stale-badge" />
+        {item.isTrackedByBalance ? (
+          <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} />
+        ) : (
+          <>
+            {renderGatedCell(cellLoading, cellUnavailable, priceValue, formatN2, { announcesLoading: true })}
+            {showsPriceStatus && <MarketStatusBadge holding={item} className="portfolio-holdings__stale-badge" />}
+          </>
         )}
       </DataTableCell>
       <DataTableCell label="Profit %">
@@ -186,7 +190,7 @@ interface HoldingsTotals {
   estAnnualCredits: number | null
   realisedGainLoss: number
   realisedGainLossSharesOnly: number
-  cv: { display: ReactNode; partial: boolean }
+  cv: CurrentValueTotal
 }
 
 function TotalsRow({ totals, isHistoric }: { totals: HoldingsTotals; isHistoric: boolean }) {
@@ -207,9 +211,7 @@ function TotalsRow({ totals, isHistoric }: { totals: HoldingsTotals; isHistoric:
           <NoTotal label="Invested % of portfolio" />
           <DataTableCell label="Current value">
             {totals.cv.display}
-            {totals.cv.partial && (
-              <span className="portfolio-holdings__totals-note">excludes assets with pending prices</span>
-            )}
+            {totals.cv.note && <span className="portfolio-holdings__totals-note">{totals.cv.note}</span>}
           </DataTableCell>
         </>
       )}
@@ -237,23 +239,26 @@ function TotalsRow({ totals, isHistoric }: { totals: HoldingsTotals; isHistoric:
   )
 }
 
+interface CurrentValueTotal {
+  display: ReactNode
+  note: string | null
+}
+
 function computeCurrentValueFooter(
   items: PortfolioAssetSummaryItemDto[],
   rowPrices: RowPriceState[],
-): { display: ReactNode; partial: boolean } {
+): CurrentValueTotal {
   const anyLoading = rowPrices.some(r => r.isLoading)
-  const resolved = items
-    .map((item, i) => {
-      const rp = rowPrices[i]
-      return rp && !rp.isLoading ? item.marketValue : null
-    })
-    .filter((v): v is number => v !== null)
+  const settled = items.filter((_, i) => rowPrices[i] && !rowPrices[i].isLoading)
+  const resolved = settled.map(item => item.marketValue).filter((v): v is number => v !== null)
+  const unvaluedCount = settled.length - resolved.length
 
-  if (anyLoading && resolved.length === 0) return { display: 'Calculating…', partial: false }
-  if (!anyLoading && resolved.length === 0) return { display: <MissingValue />, partial: false }
+  if (anyLoading && resolved.length === 0) return { display: 'Calculating…', note: null }
+  if (!anyLoading && resolved.length === 0) return { display: <MissingValue />, note: null }
   const sum = resolved.reduce((acc, v) => acc + v, 0)
-  if (anyLoading) return { display: `${formatN2(sum)} *`, partial: true }
-  return { display: formatN2(sum), partial: false }
+  if (anyLoading) return { display: `${formatN2(sum)} *`, note: 'excludes assets with pending prices' }
+  if (unvaluedCount > 0) return { display: `${formatN2(sum)} *`, note: incompleteTotalNotice({ holdingCount: items.length, unvaluedHoldingCount: unvaluedCount }) }
+  return { display: formatN2(sum), note: null }
 }
 
 export default function PortfolioHoldingsTab() {

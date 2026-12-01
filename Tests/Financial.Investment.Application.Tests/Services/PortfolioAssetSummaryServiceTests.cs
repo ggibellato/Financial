@@ -209,7 +209,7 @@ public class PortfolioAssetSummaryServiceTests
     }
 
     [Fact]
-    public void GetPortfolioAssetsSummary_BalanceHolding_FirstInvestmentIsTheFirstDeposit()
+    public void GetPortfolioAssetsSummary_BalanceHolding_FirstInvestmentIsTheFirstDeposit_AndUnitFieldsAreNull()
     {
         var asset = BalanceHolding();
         asset.RecordTransaction(Deposit(new DateTime(2024, 3, 10), 1000m));
@@ -218,7 +218,11 @@ public class PortfolioAssetSummaryServiceTests
 
         var result = CreateService().GetPortfolioAssetsSummary("XPI", "Default");
 
+        using var _ = new AssertionScope();
         result[0].FirstInvestmentDate.Should().Be(new DateTime(2024, 3, 10));
+        result[0].CurrentQuantity.Should().BeNull();
+        result[0].AveragePrice.Should().BeNull();
+        result[0].TotalInvested.Should().Be(1500m);
     }
 
     [Fact]

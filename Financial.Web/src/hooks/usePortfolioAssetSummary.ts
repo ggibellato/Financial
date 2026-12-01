@@ -48,8 +48,8 @@ function reducer(
     case 'FETCH_START':
       return { ...state, isLoading: true, error: null, items: null, rowPrices: [] }
     case 'FETCH_SUCCESS': {
-      const rowPrices: RowPriceState[] = action.payload.map(() => ({
-        isLoading: true,
+      const rowPrices: RowPriceState[] = action.payload.map((item) => ({
+        isLoading: !item.isTrackedByBalance,
         currentPrice: null,
         fetchFailed: false,
         isManual: false,
@@ -120,14 +120,19 @@ export function usePortfolioAssetSummary(): PortfolioAssetSummaryData {
           return
         }
 
-        const rowFetches = items.map((item, index) =>
-          apiClient
-            .getCurrentPrice(item.exchange, item.ticker, item.class, brokerName, item.assetName, portfolioName, item.assetName)
-            .then(
-              (priceDto) => settle({ type: 'ROW_PRICE_SUCCESS', index, currentPrice: priceDto.price, isManual: priceDto.isManual }),
-              () => settle({ type: 'ROW_PRICE_ERROR', index }),
-            ),
+        const rowFetches = items.flatMap((item, index) =>
+          item.isTrackedByBalance
+            ? []
+            : [
+                apiClient
+                  .getCurrentPrice(item.exchange, item.ticker, item.class, brokerName, item.assetName, portfolioName, item.assetName)
+                  .then(
+                    (priceDto) => settle({ type: 'ROW_PRICE_SUCCESS', index, currentPrice: priceDto.price, isManual: priceDto.isManual }),
+                    () => settle({ type: 'ROW_PRICE_ERROR', index }),
+                  ),
+              ],
         )
+        if (rowFetches.length === 0) return
 
         // Each fetch also records the price server-side, so once every row has settled the
         // grid re-reads the server-computed valuation rather than deriving it here.
