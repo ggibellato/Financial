@@ -494,17 +494,17 @@ graph TD
 - [x] **P69-F04-balance-holding-valuation-and-performance-10** Portfolio and broker grids show the balance status (Current/Stale) for balance-tracked holdings.
 
 ### F05. Balance Holding Migration Tool
-- [ ] **P69-F05-balance-holding-migration-tool-01** On a temp copy, converting Inco and Grão produces one Deposit per original Buy with the same id, date and amount (quantity × unit price, 2 decimals).
-- [ ] **P69-F05-balance-holding-migration-tool-02** Each converted balance entry equals the original per-unit price × units bought on or before its date (under `--quantity-at retrieved-at`, a flagged entry uses the retrieved-at units less the deposits in between), to within R$0.01, and keeps its date and retrieved-at.
-- [ ] **P69-F05-balance-holding-migration-tool-03** The original per-unit value is kept in each converted entry's source reference.
-- [ ] **P69-F05-balance-holding-migration-tool-04** A snapshot whose retrieved-at date has a different unit count than its date is flagged with both values, and the run refuses to write until one of the two quantity options is passed.
-- [ ] **P69-F05-balance-holding-migration-tool-05** Each holding's invested amount and current value before and after conversion match to within R$0.01, and the verification output shows them.
-- [ ] **P69-F05-balance-holding-migration-tool-06** Without `--write` the tool prints the verification output and leaves the file byte-for-byte unchanged.
-- [ ] **P69-F05-balance-holding-migration-tool-07** A holding with a Sell, credit, corporate action or realised gain stops the run with exit code 1 and the reason, and nothing is written.
-- [ ] **P69-F05-balance-holding-migration-tool-08** A holding already tracked by Balance is reported as "already migrated" and skipped.
-- [ ] **P69-F05-balance-holding-migration-tool-09** Running against the live data file is refused by the reused `LiveDataFileGuard`, and a backup is made before any write.
-- [ ] **P69-F05-balance-holding-migration-tool-10** A write failure leaves the original file unchanged.
-- [ ] **P69-F05-balance-holding-migration-tool-11** The tool prints the restart reminder after a successful write.
+- [x] **P69-F05-balance-holding-migration-tool-01** On a temp copy, converting Inco and Grão produces one Deposit per original Buy with the same id, date and amount (quantity × unit price, 2 decimals).
+- [x] **P69-F05-balance-holding-migration-tool-02** Each converted balance entry equals the original per-unit price × units bought on or before its date (under `--quantity-at retrieved-at`, a flagged entry uses the retrieved-at units less the deposits in between), to within R$0.01, and keeps its date and retrieved-at.
+- [x] **P69-F05-balance-holding-migration-tool-03** The original per-unit value is kept in each converted entry's source reference.
+- [x] **P69-F05-balance-holding-migration-tool-04** A snapshot whose retrieved-at date has a different unit count than its date is flagged with both values, and the run refuses to write until one of the two quantity options is passed.
+- [x] **P69-F05-balance-holding-migration-tool-05** Each holding's invested amount and current value before and after conversion match to within R$0.01, and the verification output shows them.
+- [x] **P69-F05-balance-holding-migration-tool-06** Without `--write` the tool prints the verification output and leaves the file byte-for-byte unchanged.
+- [x] **P69-F05-balance-holding-migration-tool-07** A holding with a Sell, credit, corporate action or realised gain stops the run with exit code 1 and the reason, and nothing is written.
+- [x] **P69-F05-balance-holding-migration-tool-08** A holding already tracked by Balance is reported as "already migrated" and skipped.
+- [x] **P69-F05-balance-holding-migration-tool-09** Running against the live data file is refused by the reused `LiveDataFileGuard`, and a backup is made before any write.
+- [x] **P69-F05-balance-holding-migration-tool-10** A write failure leaves the original file unchanged.
+- [x] **P69-F05-balance-holding-migration-tool-11** The tool prints the restart reminder after a successful write.
 
 ### F06. Brazilian CNPJ Identifiers
 - [x] **P69-F06-brazilian-cnpj-identifiers-01** The CNPJ field appears in the asset form for every holding with country BR, and for no other country.
@@ -557,7 +557,7 @@ graph TD
 - [x] **P69-CF-cross-feature-04** Deposits, fees, withdrawals, IR withheld, remaining invested and realised gain recorded in F02 appear unchanged on the Summary tab and in the totals (F04).
 - [x] **P69-CF-cross-feature-05** F03's balance on a date and balance status drive the current value, the month-start value and the market status shown in F04, through one valuation policy.
 - [x] **P69-CF-cross-feature-06** A holding marked Balance (F01) is valued by F04's rules in the portfolio, broker, dashboard and ARCA totals.
-- [ ] **P69-CF-cross-feature-07** Holdings converted by the F05 tool show their deposits as F02 Deposits and their converted values as F03 balance entries after the app restarts, and are tracked by Balance (F01).
+- [x] **P69-CF-cross-feature-07** Holdings converted by the F05 tool show their deposits as F02 Deposits and their converted values as F03 balance entries after the app restarts, and are tracked by Balance (F01).
 - [x] **P69-CF-cross-feature-08** A CNPJ saved on a fund (F06) is used by the CVM source (F07) to price it, and clearing it stops CVM pricing.
 - [x] **P69-CF-cross-feature-09** The CNPJ (F06) and the quota value on a date (F07) drive the derived quantity of a Buy by amount (F08).
 - [x] **P69-CF-cross-feature-10** After Guepardo's purchases are recalculated (F08) with quota values from F07, its current value equals the total quotas × the latest CVM quota value.
