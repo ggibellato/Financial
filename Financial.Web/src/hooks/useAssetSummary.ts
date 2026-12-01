@@ -40,6 +40,10 @@ function resolvePriceFetchArgs(
   return { exchange: exchange ?? '', bondAssetName: isBondWithName ? (assetName ?? undefined) : undefined }
 }
 
+function hasCurrentPosition(asset: AssetDetailsDto): boolean {
+  return asset.isTrackedByBalance ? asset.positionType !== 'Flat' : asset.quantity !== 0 && asset.averagePrice !== 0
+}
+
 const INITIAL_STATE: SummaryState = {
   asset: null,
   isLoadingAsset: false,
@@ -145,7 +149,7 @@ export function useAssetSummary(): AssetSummaryData {
       return
     }
 
-    const { brokerName, portfolioName, assetName, exchange, ticker, assetClass } = selectedNode
+    const { brokerName, portfolioName, assetName, exchange, ticker, assetClass, isTrackedByBalance } = selectedNode
 
     if (!portfolioName || !assetName) {
       dispatch({ type: 'RESET' })
@@ -154,7 +158,7 @@ export function useAssetSummary(): AssetSummaryData {
 
     dispatch({ type: 'ASSET_FETCH_START' })
 
-    const priceArgs = scope === 'active' ? resolvePriceFetchArgs(ticker, exchange, assetClass, assetName) : null
+    const priceArgs = scope === 'active' && !isTrackedByBalance ? resolvePriceFetchArgs(ticker, exchange, assetClass, assetName) : null
     if (priceArgs && ticker) {
       fetchPrice(priceArgs.exchange, ticker, assetClass, brokerName, priceArgs.bondAssetName, portfolioName, assetName)
     }
@@ -204,10 +208,9 @@ export function useAssetSummary(): AssetSummaryData {
     )
   }, [isAsset, selectedNode, fetchPrice])
 
-  const canRefresh = !state.isLoadingPrice
+  const canRefresh = !state.isLoadingPrice && !state.asset?.isTrackedByBalance
 
-  const showCurrentSection =
-    !!state.asset && state.asset.quantity !== 0 && state.asset.averagePrice !== 0
+  const showCurrentSection = !!state.asset && hasCurrentPosition(state.asset)
 
   return {
     asset: state.asset,

@@ -167,7 +167,7 @@ public class UpcomingIncomeAcceptanceTests : ApiEndpointTests
             AssetName = SeededAsset,
             Date = new DateTime(2025, 12, 1),
             Type = nameof(Transaction.TransactionType.Sell),
-            Quantity = asset!.Quantity,
+            Quantity = asset!.Quantity!.Value,
             UnitPrice = 10m,
             Fees = 0m,
             Withheld = 0m

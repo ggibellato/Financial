@@ -122,15 +122,17 @@ public class BalanceHoldingValuationAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P69-F04-balance-holding-valuation-and-performance-05")]
-    public async Task UnitFields_AreNullForABalanceHolding_InHoldings()
+    public async Task UnitFields_AreNullForABalanceHolding_InDetailsAndHoldings()
     {
-        await OpenHoldingWorthElevenAndAHalfThousandAsync();
+        var details = await OpenHoldingWorthElevenAndAHalfThousandAsync();
 
         var portfolioRow = (await GetAsync<List<PortfolioAssetSummaryItemDTO>>($"{PortfolioSummaryRoute}/assets")).Single(item => item.AssetName == HoldingName);
         var brokerRow = HoldingRow(await GetAsync<BrokerHoldingsDTO>(HoldingsRoute)).Asset;
 
         using (new AssertionScope())
         {
+            details.Quantity.Should().BeNull();
+            details.AveragePrice.Should().BeNull();
             portfolioRow.CurrentQuantity.Should().BeNull();
             portfolioRow.AveragePrice.Should().BeNull();
             portfolioRow.TotalInvested.Should().Be(10000m);

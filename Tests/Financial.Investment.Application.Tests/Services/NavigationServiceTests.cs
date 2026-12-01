@@ -141,6 +141,8 @@ public class NavigationServiceTests
             result.RealisedGainLossSharesOnly.Should().Be(425m);
             result.NetFlowsSinceBalance.Should().Be(-2000m);
             result.MarketValue.Should().Be(10000m);
+            result.Quantity.Should().BeNull();
+            result.AveragePrice.Should().BeNull();
         }
     }
 
