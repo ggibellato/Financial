@@ -1,7 +1,7 @@
-using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.CommandLine;
+using Financial.Shared.Infrastructure.Persistence;
 using FluentAssertions;
 
-namespace Financial.CashFlowSpreadsheetImport.Tests.CommandLine;
+namespace Financial.Shared.Infrastructure.Tests.Persistence;
 
 [Trait("Category", "Integration")]
 public sealed class LiveDataFileGuardTests : IDisposable
@@ -24,7 +24,7 @@ public sealed class LiveDataFileGuardTests : IDisposable
     {
         var live = Path.Combine(_root, "data", "data-cashflow.json");
 
-        LiveDataFileGuard.IsLiveDataFile(live, _toolDirectory).Should().BeTrue();
+        LiveDataFileGuard.IsLiveDataFile(live, _toolDirectory, LiveDataFileGuard.CashFlowDataFile).Should().BeTrue();
     }
 
     [Fact]
@@ -32,7 +32,17 @@ public sealed class LiveDataFileGuardTests : IDisposable
     {
         var live = Path.Combine(_root, "data", "..", "DATA", "Data-CashFlow.JSON");
 
-        LiveDataFileGuard.IsLiveDataFile(live, _toolDirectory).Should().BeTrue();
+        LiveDataFileGuard.IsLiveDataFile(live, _toolDirectory, LiveDataFileGuard.CashFlowDataFile).Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsLiveDataFile_InvestmentDataFile_IsLiveOnlyForItsOwnPath()
+    {
+        var investment = Path.Combine(_root, "data", "data-investment.json");
+        var cashFlow = Path.Combine(_root, "data", "data-cashflow.json");
+
+        LiveDataFileGuard.IsLiveDataFile(investment, _toolDirectory, LiveDataFileGuard.InvestmentDataFile).Should().BeTrue();
+        LiveDataFileGuard.IsLiveDataFile(cashFlow, _toolDirectory, LiveDataFileGuard.InvestmentDataFile).Should().BeFalse();
     }
 
     [Fact]
@@ -40,7 +50,7 @@ public sealed class LiveDataFileGuardTests : IDisposable
     {
         var copy = Path.Combine(_root, "copy", "data-cashflow.json");
 
-        LiveDataFileGuard.IsLiveDataFile(copy, _toolDirectory).Should().BeFalse();
+        LiveDataFileGuard.IsLiveDataFile(copy, _toolDirectory, LiveDataFileGuard.CashFlowDataFile).Should().BeFalse();
     }
 
     [Fact]
@@ -48,7 +58,7 @@ public sealed class LiveDataFileGuardTests : IDisposable
     {
         var scratch = Path.Combine(_root, "data", "scratch.json");
 
-        LiveDataFileGuard.IsLiveDataFile(scratch, _toolDirectory).Should().BeFalse();
+        LiveDataFileGuard.IsLiveDataFile(scratch, _toolDirectory, LiveDataFileGuard.CashFlowDataFile).Should().BeFalse();
     }
 
     [Fact]
@@ -60,7 +70,7 @@ public sealed class LiveDataFileGuardTests : IDisposable
         {
             var live = Path.Combine(_root, "data", "data-cashflow.json");
 
-            LiveDataFileGuard.IsLiveDataFile(live, isolated).Should().BeFalse();
+            LiveDataFileGuard.IsLiveDataFile(live, isolated, LiveDataFileGuard.CashFlowDataFile).Should().BeFalse();
         }
         finally
         {

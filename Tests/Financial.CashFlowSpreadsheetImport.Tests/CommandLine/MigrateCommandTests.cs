@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.CommandLine;
 using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.DataFileMigration;
 using Financial.CashFlowSpreadsheetImport.Tests.DataFileMigration;
+using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
 
@@ -218,7 +219,7 @@ public sealed class MigrateCommandTests : IDisposable
     }
 
     private int Run(params string[] args) =>
-        MigrateCommand.Run(args, _toolDirectory, DataFileMigrator.CreateDefault(), _output, _error);
+        MigrateCommand.Run(args, _toolDirectory, DataFileMigrator.CreateDefault(), _output, _error, TestClock.At());
 
     private string[] BackupsOfOutput() =>
         Directory.GetFiles(Path.Combine(_root, "copies"), "migrated.backup-migration-*");

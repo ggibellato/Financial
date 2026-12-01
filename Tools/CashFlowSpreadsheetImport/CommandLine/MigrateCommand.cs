@@ -1,5 +1,5 @@
 using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.DataFileMigration;
-using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.Migrations;
+using Financial.Shared.Infrastructure.Persistence;
 
 namespace Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.CommandLine;
 
@@ -8,11 +8,12 @@ public static class MigrateCommand
     public const string LiveFileRefusal = "Refusing to migrate the live data file. Pass a copy.";
     public const string SameFileRefusal = "--output must be a different file from --input.";
 
-    public static int Run(string[] args, string startDirectory, DataFileMigrator migrator, TextWriter output, TextWriter error)
+    public static int Run(string[] args, string startDirectory, DataFileMigrator migrator, TextWriter output, TextWriter error, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(migrator);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        ArgumentNullException.ThrowIfNull(clock);
 
         if (!MigrateArguments.TryParse(args, out var arguments, out var refusal))
         {
@@ -22,7 +23,7 @@ public static class MigrateCommand
 
         var (inputPath, outputPath) = arguments;
 
-        if (LiveDataFileGuard.IsLiveDataFile(inputPath, startDirectory) || LiveDataFileGuard.IsLiveDataFile(outputPath, startDirectory))
+        if (IsLiveDataFile(inputPath, startDirectory) || IsLiveDataFile(outputPath, startDirectory))
         {
             error.WriteLine(LiveFileRefusal);
             return 1;
@@ -53,7 +54,7 @@ public static class MigrateCommand
 
         if (File.Exists(outputPath))
         {
-            output.WriteLine($"Backed up {outputPath} to {MigrationBackup.Create(outputPath)}.");
+            output.WriteLine($"Backed up {outputPath} to {MigrationBackup.Create(outputPath, clock)}.");
         }
 
         if (result.WasAlreadyCurrent)
@@ -68,4 +69,7 @@ public static class MigrateCommand
             $"Migrated {inputPath} from version {result.FromVersion} to {result.ToVersion}: {string.Join("; ", result.StepSummaries)}. Wrote {outputPath}.");
         return 0;
     }
+
+    private static bool IsLiveDataFile(string path, string startDirectory) =>
+        LiveDataFileGuard.IsLiveDataFile(path, startDirectory, LiveDataFileGuard.CashFlowDataFile);
 }
