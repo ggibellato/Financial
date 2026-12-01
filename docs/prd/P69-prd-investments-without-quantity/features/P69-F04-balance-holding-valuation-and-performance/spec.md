@@ -395,3 +395,11 @@ Each point was not settled by the PRD and was resolved by the Auto-Accept row "T
     - The totals and ARCA acceptance tests price the seeded share holding first, because an aggregate's market value is null while any holding in it is unpriced, and compare before and after deltas.
     - The reporting-currency check in `Totals_IncludeBalanceHoldings_…` asserts the dashboard's converted market value (stub rate 2); converted invested and Total sold keep the NetCash rules (Assumption 7).
     - Acceptance tests built in PR 1: -02, -03, -04, -06, -07, -08, -09, -10 (tag on the existing F03 test), CF-05 and CF-06. -01, -05 and CF-04 follow in PR 3 and PR 4 as planned.
+2. **Built in PR 2** (grids). Differences from §5 and §9.2:
+    - One shared `components/MarketStatusBadge.tsx` (S/U with `staleMeaning` / `unavailableMeaning`) replaces the inline badges in both grids; the Summary tab keeps its own wording until PR 4.
+    - "No balance recorded." stays inside `unavailableMeaning`, not an exported constant. `staleMeaning` says "1 day ago" in the singular.
+    - The portfolio grid's Current value total is starred with the broker grid's `incompleteTotalNotice` wording when a settled row has no value (a balance holding without an entry never resolves).
+    - Balance rows read "No saved balance between …" and "No change: a month-start balance is missing" in the month columns.
+    - `RealisedGainsTab` keeps its literal label until PR 4, which edits that file, so PR 2 stays at 9 non-test code files.
+    - The usePortfolioAssetSummary hook skips the follow-up summary read when every row is balance-tracked (nothing was fetched).
+    - Recorded for the UI clean-up list, not fixed here: badge and dash meanings are hover or screen-reader only for sighted keyboard and touch users; the portfolio grid has no empty state, no currency caption and an unannounced "Calculating…"; an empty first-investment cell; a valueless row's "% of group" reads "Only holding in the portfolio".
