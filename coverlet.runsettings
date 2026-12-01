@@ -16,7 +16,10 @@
                logic (DataQualityReportService) lives in, and is measured by, the Investment
                Application assembly instead; this Tools project itself is only the thin printer
                plus the console entry point, and is still unit tested (Tests/Financial.InvestmentDataQualityReport.Tests)
-               even though excluded here.
+               even though excluded here. Financial.Investment.BalanceHoldingMigration is the same:
+               a one-off migration CLI whose conversion rule and use case are measured in the
+               Investment Domain and Application assemblies, tested in
+               Tests/Financial.InvestmentBalanceHoldingMigration.Tests.
                None of these represent app logic the coverage % is meant to signal on.
 
                GoogleFinanceVerifier is the same category as GoogleSheets: its own doc comment
@@ -25,7 +28,7 @@
                developer, never invoked by the app at runtime and not something an automated
                suite can exercise without a live network call. It is not app logic the coverage
                gate is meant to signal on. -->
-          <Exclude>[Financial.TestUtilities]*,[Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport]*,[Financial.Investment.SpreadsheetImport]*,[Financial.Investment.DataQualityReport]*,[Financial.Integrations.GoogleSheets]*,[Financial.Integrations.WebPageParser]Financial.Integrations.WebPageParser.GoogleFinanceVerifier</Exclude>
+          <Exclude>[Financial.TestUtilities]*,[Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport]*,[Financial.Investment.SpreadsheetImport]*,[Financial.Investment.DataQualityReport]*,[Financial.Investment.BalanceHoldingMigration]*,[Financial.Integrations.GoogleSheets]*,[Financial.Integrations.WebPageParser]Financial.Integrations.WebPageParser.GoogleFinanceVerifier</Exclude>
         </Configuration>
       </DataCollector>
     </DataCollectors>

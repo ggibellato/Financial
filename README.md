@@ -260,6 +260,26 @@ It runs every migration step the input still needs, in order, and writes the res
 | 1 | Live data file passed, same input and output, input missing, input newer than this build, or a step failed; nothing was written |
 | 2 | Missing or invalid arguments |
 
+### InvestmentBalanceHoldingMigration
+
+Converts holdings recorded with the old workaround (each deposit a Buy of invented units, each price the balance divided by the unit count) to holdings tracked by Balance: each Buy becomes a Deposit with the same id, date and amount, each price becomes a balance entry (unit value × units held on its date, the original unit value kept in its note), and the holding switches to "Tracked by: Balance".
+
+```bash
+dotnet run --project Tools/InvestmentBalanceHoldingMigration -- --data <path-to-copy.json> --holding "<broker>/<portfolio>/<asset>" [--holding ...] [--write] [--quantity-at snapshot-date|retrieved-at]
+```
+
+Without `--write` it is a dry run: it converts in memory, prints the result and writes nothing. For each holding it prints the Buys and Deposits, the amounts, the invested amount and current value before and after (each must match within 0.01, or the run is not written), and every converted balance entry. It refuses the live `data/data-investment.json`, backs the file up (timestamped sibling) before writing, and writes all named holdings in one save or none. A holding with sells, other transaction types, tax withheld on a purchase, credits, corporate actions or realised gains is refused; one already tracked by Balance is skipped. A purchase dated after the latest price makes the current value differ: record a current balance in the app first.
+
+A price entered after a later deposit (its retrieved-at date has more units than its own date) is listed with both values, the units on its date and the units on the day it was entered less the deposits in between, and the run is not written until you choose with `--quantity-at snapshot-date` or `--quantity-at retrieved-at`. The choice applies to every such entry in the run; to choose differently per holding, run the tool once per holding on the same copy.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Written, a clean dry run, or every holding already migrated |
+| 1 | A holding not found or refused, flagged entries without `--quantity-at`, a figure that does not match, the live data file, a missing or unreadable file, or a write failure; nothing was written |
+| 2 | Missing or invalid arguments |
+
+Procedure: stop the app; copy `data/data-investment.json` (LocalJson) or download it from Google Drive (GoogleDrive provider) and keep that copy as the backup; dry run on a second copy; fix and rerun until it is clean; run again with `--write`; swap the file in (or upload it to Drive); restart the app, because the data file is read once at startup and restarting never runs this tool.
+
 ### ImportGoogleSpreadSheets
 
 Legacy WPF desktop utility for a one-time import of Investment portfolio data from Google Sheets into `data-investment.json`. Not runnable headless — open and run it from Visual Studio.
