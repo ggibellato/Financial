@@ -72,6 +72,7 @@ export function potsAccount(fields: RequiredAccountFields & Partial<AccountDto>)
 export const SAVINGS_CAPABILITIES = [
   'HasOpeningBalance',
   'ReceivesIncome',
+  'HasCategories',
   'CanSendTransfers',
   'CanReceiveTransfers',
   'CanReconcile',

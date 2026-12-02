@@ -59,7 +59,7 @@ The feature gives Savings accounts the same **Add expense** action and the same 
 
 ### F02. Savings Expenses in the Web App
 - As the user, I want an **Add expense** action on a Savings account screen so that recording one is the same short form I use on a bank
-- As the user, I want Savings accounts offered as "Paid from" in the expense form so that I can record or edit a Savings expense from anywhere an expense is entered
+- As the user, I want the expense form to keep the Savings account as "Paid from" without round-up or cashback so that a Savings expense can't be saved against the wrong account
 - As the user, I want Savings expenses listed in the account's transactions, the month's transactions and All transactions so that I see them with everything else
 
 ## 6. Functionalities
@@ -95,7 +95,7 @@ The feature gives Savings accounts the same **Add expense** action and the same 
 
 **Capabilities:**
 - **Action:** **Add expense** on Savings account screens, shown as the server allows (the existing `AddExpense` action), opening the existing expense form with the Savings account locked as "Paid from".
-- **Paid from list:** the expense form's "Paid from" options include active Savings accounts alongside the bank accounts, ordered by name, so a Savings expense can be added from Monthly and edited from any list. The bill-payment, statement-payment and pot-withdrawal pickers stay limited to `CanPayBills` accounts.
+- **Paid from:** the expense form only opens on an account screen, and on a Bank or Savings screen it always locks "Paid from" to that account, for a new expense and for an edit opened from a row. So no "Paid from" list needs Savings accounts, and the web app needs no code change for them. Expenses listed in All transactions are edited the same way, from the row. The bill-payment, statement-payment and pot pickers stay limited to `CanPayBills` accounts.
 - **Form:** unchanged fields and behaviour; the round-up and cashback fields stay hidden when the payment source is a Savings account, as they are for a bank with those settings off.
 - **Rows:** Savings expenses appear in the Savings account's transactions, the month's transactions (P60 F16) and All transactions with the same kind label, category, signed amount and Edit/Delete actions as bank expenses.
 - Every touched view follows `docs/rules/ui.md` and `docs/ui/review-checklist.md`.
@@ -151,7 +151,7 @@ graph TD
 
 ### F02. Savings Expenses in the Web App
 - [ ] **P70-F02-savings-expenses-web-01** A Savings account screen shows Add expense as the server allows, opening the expense form with the account locked as Paid from
-- [ ] **P70-F02-savings-expenses-web-02** The expense form's Paid from list includes active Savings accounts by name, and hides round-up and cashback for them; bill, statement and pot-withdrawal pickers don't list Savings accounts
+- [ ] **P70-F02-savings-expenses-web-02** The expense form on a Savings screen keeps the account locked as Paid from and hides round-up and cashback; bill, statement and pot pickers don't list Savings accounts
 - [ ] **P70-F02-savings-expenses-web-03** Savings expenses appear in the account's transactions, the month's transactions and All transactions with category and signed amount, and can be edited and deleted there
 - [ ] **P70-F02-savings-expenses-web-04** Every touched view passes `docs/ui/review-checklist.md`
 
