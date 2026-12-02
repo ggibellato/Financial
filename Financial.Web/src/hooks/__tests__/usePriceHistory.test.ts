@@ -246,6 +246,24 @@ describe('usePriceHistory', () => {
     expect(result.current.formDate).toBe('2026-11-14')
   })
 
+  it('[AC P71-F02-shared-investment-form-date-04] leaves the Investment date alone when a price edit is saved', async () => {
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-11-14')
+    getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
+    setAssetPriceMock.mockResolvedValue(ASSET_DETAILS)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePriceHistory(), { wrapper })
+    setNode(ASSET_NODE)
+    await waitFor(() => expect(result.current.entries).toHaveLength(2))
+    act(() => result.current.showEditForm(ENTRY_A))
+    act(() => result.current.setFormField('formPrice', '99'))
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ price: 99 }))
+    expect(sessionStorage.getItem('financial.createFormDefault.investment.date')).toBe('2026-11-14')
+  })
+
   it('show_edit_form_populates_fields', async () => {
     getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
     const { wrapper, setNode } = createSelectedNodeWrapper()

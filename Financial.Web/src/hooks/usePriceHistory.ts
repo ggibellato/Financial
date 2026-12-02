@@ -315,7 +315,7 @@ export function usePriceHistory(): PriceHistoryData {
   const persist = useCallback(() => {
     if (!selectedNode?.portfolioName || !selectedNode.assetName) return
 
-    const { formDate, formPrice, formNote } = state
+    const { formDate, formPrice, formNote, editingDate } = state
     const note = formNote.trim()
     dispatch({ type: 'SAVE_START' })
     const settle = dispatchForCurrentSelection()
@@ -332,7 +332,7 @@ export function usePriceHistory(): PriceHistoryData {
       })
       .then((result) => {
         if (mode === 'balance') showSuccess('Balance saved')
-        else setStoredDefault(INVESTMENT_DATE_KEY, formDate)
+        else if (editingDate === null) setStoredDefault(INVESTMENT_DATE_KEY, formDate)
         settle({ type: 'SAVE_SUCCESS', payload: historyOf(result) })
       })
       .catch((err: unknown) => {

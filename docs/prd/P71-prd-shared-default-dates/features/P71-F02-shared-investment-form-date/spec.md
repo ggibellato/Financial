@@ -13,7 +13,7 @@
 Included:
 - One exported Investment key constant in `createFormDefaults.ts`, used by the three hooks.
 - The three hooks open on `getCreateFormDate(INVESTMENT_DATE_KEY)`.
-- `useTransactions` and `useCredits` write the date only on create (today they also write after an edit). Price history has no edit path and already skips balance mode.
+- `useTransactions` and `useCredits` write the date only on create and `usePriceHistory` writes it only when a new price is added (today all three also write after an edit). Price history already skips balance mode.
 - The shared date is not reset when another node is selected in the tree (it is session storage, independent of the selected node).
 
 Input contracts: none. Output contracts: none. The CashFlow key (F01) and the CashFlow month (F03) are never read or written here.

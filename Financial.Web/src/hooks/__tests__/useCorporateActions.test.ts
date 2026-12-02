@@ -264,10 +264,7 @@ describe('useCorporateActions', () => {
 
   it('[AC P71-F02-shared-investment-form-date-03] opens the effective date on today, not the Investment date', async () => {
     setStoredDefault('investment.date', '2026-11-14')
-    const { wrapper, setNode } = createSelectedNodeWrapper()
-    const { result } = renderHook(() => useCorporateActions(), { wrapper })
-    setNode(ASSET_NODE)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const result = await renderLoadedForAsset()
     pinDate('2026-07-01T00:30:00+01:00')
 
     act(() => result.current.showNewForm())
