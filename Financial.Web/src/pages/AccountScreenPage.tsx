@@ -47,7 +47,7 @@ const EDITED_ROW_UNAVAILABLE = 'This transaction is no longer in this month or c
 export default function AccountScreenPage() {
   const screen = useAccountScreen()
   const navigate = useNavigate()
-  const { account, hasPots, hasParticipants, supportsCashback } = screen
+  const { account, hasPots, hasParticipants, supportsRoundUp, supportsCashback } = screen
   const allowedActions = account?.allowedActions ?? []
   const usesFormOptions = screen.operationId !== null || formActionsOf(allowedActions).some(needsFormOptions)
   const formOptions = useAccountFormOptions(usesFormOptions, account && canTransfer(allowedActions) ? account.id : null)
@@ -140,7 +140,9 @@ export default function AccountScreenPage() {
   const gridColumns =
     hasParticipants && account
       ? ({ columns: 'settlement', otherParticipant: settlementCounterparty(account), showsConverted: account.currentBalances.length > 1 } as const)
-      : ({ columns: hasPots ? 'pots' : supportsCashback ? 'cashback' : 'account' } as const)
+      : hasPots
+        ? ({ columns: 'pots' } as const)
+        : ({ columns: 'account', showsRoundUp: supportsRoundUp, showsCashback: supportsCashback } as const)
 
   useEffect(() => {
     if (!isRefreshAfterSavePending.current) return

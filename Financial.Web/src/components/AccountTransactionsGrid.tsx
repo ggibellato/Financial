@@ -95,14 +95,15 @@ const ACCOUNT_COLUMNS: TransactionColumn[] = [
   },
   COUNTERPART_COLUMN,
   AMOUNT_COLUMN,
-  {
-    key: 'roundUp',
-    header: 'Round-up',
-    numeric: true,
-    accessor: (row) => row.roundUp,
-    render: (row) => orMissing(row.roundUp, formatSignedN2, 'None'),
-  },
 ]
+
+const ROUND_UP_COLUMN: TransactionColumn = {
+  key: 'roundUp',
+  header: 'Round-up',
+  numeric: true,
+  accessor: (row) => row.roundUp,
+  render: (row) => orMissing(row.roundUp, formatSignedN2, 'None'),
+}
 
 const CASHBACK_COLUMN: TransactionColumn = {
   key: 'cashback',
@@ -111,8 +112,6 @@ const CASHBACK_COLUMN: TransactionColumn = {
   accessor: (row) => row.cashback,
   render: (row) => orMissing(row.cashback, formatN2, 'None'),
 }
-
-const CASHBACK_COLUMNS: TransactionColumn[] = [...ACCOUNT_COLUMNS, CASHBACK_COLUMN]
 
 const POT_COLUMNS: TransactionColumn[] = [DATE_COLUMN, { ...COUNTERPART_COLUMN, header: 'Pot' }, DESCRIPTION_COLUMN, AMOUNT_COLUMN]
 
@@ -148,12 +147,19 @@ function settlementColumns(otherParticipant: string, showsConverted: boolean): T
   ]
 }
 
-type ColumnSelection = { columns?: 'account' | 'cashback' | 'pots' } | { columns: 'settlement'; otherParticipant: string; showsConverted: boolean }
+type ColumnSelection =
+  | { columns?: 'account'; showsRoundUp?: boolean; showsCashback?: boolean }
+  | { columns: 'pots' }
+  | { columns: 'settlement'; otherParticipant: string; showsConverted: boolean }
 
 function columnsOf(selection: ColumnSelection): TransactionColumn[] {
   if (selection.columns === 'settlement') return settlementColumns(selection.otherParticipant, selection.showsConverted)
-  if (selection.columns === 'cashback') return CASHBACK_COLUMNS
-  return selection.columns === 'pots' ? POT_COLUMNS : ACCOUNT_COLUMNS
+  if (selection.columns === 'pots') return POT_COLUMNS
+  return [
+    ...ACCOUNT_COLUMNS,
+    ...(selection.showsRoundUp ? [ROUND_UP_COLUMN] : []),
+    ...(selection.showsCashback ? [CASHBACK_COLUMN] : []),
+  ]
 }
 
 function filterTextOf(accessor: SortAccessor<AccountTransactionDto>) {

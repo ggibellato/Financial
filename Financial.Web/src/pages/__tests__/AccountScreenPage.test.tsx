@@ -2589,6 +2589,7 @@ describe('AccountScreenPage card screen', () => {
     expect(screen.getByRole('tablist', { name: 'Card views' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Transactions', selected: true })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /^Purchased/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /^Round-up/ })).not.toBeInTheDocument()
     expect(screen.getByText('Card payment')).toBeInTheDocument()
     const taxiRow = screen.getByText('Taxi').closest('tr') as HTMLElement
     expect(within(taxiRow).getByRole('button', { name: /^Edit card charge\b/ })).toBeInTheDocument()
@@ -3707,6 +3708,16 @@ describe('AccountScreenPage expenses on a Savings account', () => {
       ),
     )
     expect(await screen.findByText('Expense added')).toBeInTheDocument()
+  })
+
+  it('[AC P70-F02-savings-expenses-web-03] lists a Savings expense without Round-up or Cashback columns', async () => {
+    getAccountTransactionsMock.mockResolvedValue([SAVINGS_EXPENSE_ROW])
+    await openScreen()
+
+    const table = screen.getByRole('table', { name: 'Transactions' })
+    expect(within(table).getByText('-15.45')).toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: /^Round-up/ })).not.toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: 'Cashback' })).not.toBeInTheDocument()
   })
 
   it('[AC P70-F02-savings-expenses-web-03] edits a Savings expense row with the account still locked', async () => {

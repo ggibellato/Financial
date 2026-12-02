@@ -252,7 +252,7 @@ describe('AccountTransactionsGrid', () => {
   })
 
   it('[AC P60-F05-bank-account-screen-04] shows signed, right-aligned amounts and a separate round-up column', () => {
-    render(<AccountTransactionsGrid accountId="bank-1" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+    render(<AccountTransactionsGrid accountId="bank-1" showsRoundUp transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
 
     const expenseRow = bodyRows()[0]
     const amountCell = within(expenseRow).getByText('-42.10').closest('td')
@@ -265,20 +265,21 @@ describe('AccountTransactionsGrid', () => {
 
   it('[AC P65-F03-cashback-web-04] adds a right-aligned Cashback column for a bank', () => {
     const rows = ROWS.map((row, index) => (index === 0 ? { ...row, cashback: 0.84 } : row))
-    render(<AccountTransactionsGrid accountId="bank-1" columns="cashback" transactions={rows} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+    render(<AccountTransactionsGrid accountId="bank-1" showsCashback transactions={rows} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
 
     expect(screen.getByRole('columnheader', { name: 'Cashback' })).toHaveClass('data-table__col--numeric')
     expect(within(bodyRows()[0]).getByText('0.84').closest('td')).toHaveClass('data-table__col--numeric')
   })
 
-  it('shows no Cashback column for an account that is not a bank', () => {
-    render(<AccountTransactionsGrid accountId="bank-1" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+  it('shows no Round-up or Cashback column for an account that supports neither', () => {
+    render(<AccountTransactionsGrid accountId="savings-1" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
 
+    expect(screen.queryByRole('columnheader', { name: /^Round-up/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Cashback' })).not.toBeInTheDocument()
   })
 
   it('marks the missing round-up and cashback of a row with neither', () => {
-    render(<AccountTransactionsGrid accountId="bank-1" columns="cashback" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+    render(<AccountTransactionsGrid accountId="bank-1" showsRoundUp showsCashback transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
 
     const incomeCells = within(bodyRows()[1]).getAllByRole('cell')
     expect([incomeCells[6].textContent, incomeCells[7].textContent]).toEqual(['Round-up:—', 'Cashback:—'])
