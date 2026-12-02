@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AccountDto, CardCreditDto } from '../api/types'
 import { accountsWith } from '../utils/accountCapabilities'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { formatN2, getSaveErrorMessage, positiveAmount, todayIsoDate } from '../utils/formatters'
 import { formatOwedOrCredit } from '../utils/owedBalance'
 import { inactiveMarked } from '../utils/selectableBanks'
 import { useAsyncResource } from './useAsyncResource'
+import type { YearMonth } from './useMonthSelection'
 import { paymentDateError } from '../utils/validators'
 
 const PAYS_BILLS_CAPABILITY = 'CanPayBills'
@@ -69,11 +71,13 @@ export function useCardCreditRefundForm(
   mode: CreditRefundMode,
   account: CreditRefundAccount | undefined,
   cardCredit: number,
+  viewedMonth: YearMonth,
   onRefunded: () => void,
 ) {
   const text = MODE_TEXT[mode]
   const [isOpen, setIsOpen] = useState(false)
   const [values, setValues] = useState<CardCreditRefundValues>(() => ({ counterpartId: '', amount: '', date: todayIsoDate() }))
+  const [openedDate, setOpenedDate] = useState(todayIsoDate)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<CardCreditRefundField, string>>>({})
@@ -84,10 +88,11 @@ export function useCardCreditRefundForm(
   const credit = mode === 'card' ? cardCredit : chosen?.credit
   const current = { ...values, counterpartId: chosen?.id ?? '' }
   const openedAmount = mode === 'card' ? amountFor(cardCredit) : ''
-  const openedDate = todayIsoDate()
 
   const open = () => {
-    setValues({ counterpartId: '', amount: openedAmount, date: openedDate })
+    const date = notAfterToday(getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth))
+    setOpenedDate(date)
+    setValues({ counterpartId: '', amount: openedAmount, date })
     setSaveError(null)
     setFieldErrors({})
     setIsOpen(true)
@@ -133,6 +138,7 @@ export function useCardCreditRefundForm(
         note: null,
       })
       .then(() => {
+        setStoredDefault(CASHFLOW_DATE_KEY, current.date)
         cancel()
         onRefunded()
       })

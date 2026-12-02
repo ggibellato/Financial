@@ -6,6 +6,7 @@ import type { AccountTransferDto, CardCreditDto } from '../../api/types'
 import { account, cardAccount, potsAccount, savingsAccount } from '../../test/account'
 import { never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
+import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 import { useCardCreditRefundForm } from '../useCardCreditRefundForm'
 
 const { getAccountsMock, getCardsInCreditMock, createCardCreditRefundMock } = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const AMEX = { id: 'amex', name: 'BA Amex', currency: 'GBP' }
+const NOVEMBER = { year: 2026, month: 11 }
 const BARCLAYS = account({ id: 'barclays', name: 'Barclays' })
 const CHASE = account({ id: 'chase', name: 'Chase' })
 const ACCOUNTS = [
@@ -51,8 +53,8 @@ const SAVED: AccountTransferDto = {
 
 type FormResult = { current: ReturnType<typeof useCardCreditRefundForm> }
 
-function renderForm(onRefunded = vi.fn(), credit = 35) {
-  return renderHook(() => useCardCreditRefundForm('card', AMEX, credit, onRefunded))
+function renderForm(onRefunded = vi.fn(), credit = 35, viewedMonth = NOVEMBER) {
+  return renderHook(() => useCardCreditRefundForm('card', AMEX, credit, viewedMonth, onRefunded))
 }
 
 async function openLoaded(result: FormResult) {
@@ -76,6 +78,7 @@ describe('useCardCreditRefundForm', () => {
     pinDate('2026-11-05T12:00:00Z')
     getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
     createCardCreditRefundMock.mockReset().mockResolvedValue(SAVED)
+    sessionStorage.clear()
   })
 
   it('loads nothing until opened', () => {
@@ -263,9 +266,60 @@ describe('useCardCreditRefundForm', () => {
     expect(result.current.isOpen).toBe(false)
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-01] opens on the shared CashFlow date in the viewed month, not dirty', async () => {
+    setStoredDefault('cashflow.date', '2026-11-02')
+    const { result } = renderForm()
+
+    await openLoaded(result)
+
+    expect(result.current.values.date).toBe('2026-11-02')
+    expect(result.current.isDirty).toBe(false)
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-02] opens on the last day of a past viewed month', async () => {
+    const { result } = renderForm(vi.fn(), 35, { year: 2026, month: 10 })
+
+    await openLoaded(result)
+
+    expect(result.current.values.date).toBe('2026-10-31')
+    expect(result.current.isDirty).toBe(false)
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-04] never opens after today', async () => {
+    setStoredDefault('cashflow.date', '2026-11-20')
+    const { result } = renderForm()
+
+    await openLoaded(result)
+
+    expect(result.current.values.date).toBe('2026-11-05')
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-01] remembers the CashFlow date after a successful refund', async () => {
+    const { result } = renderForm()
+    await openLoaded(result)
+    act(() => result.current.setField('counterpartId', 'barclays'))
+    act(() => result.current.setField('date', '2026-11-03'))
+
+    act(() => {
+      result.current.submit()
+    })
+
+    await waitFor(() => expect(getStoredDefault('cashflow.date')).toBe('2026-11-03'))
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-05] leaves the remembered date alone when the refund fails or is cancelled', async () => {
+    createCardCreditRefundMock.mockRejectedValue(INACTIVE_BANK)
+    const { result } = renderForm()
+    await failSave(result)
+
+    act(() => result.current.cancel())
+
+    expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
   it('reopens with the credit as it is then', async () => {
     const onRefunded = vi.fn()
-    const { result, rerender } = renderHook(({ credit }) => useCardCreditRefundForm('card', AMEX, credit, onRefunded), { initialProps: { credit: 35 } })
+    const { result, rerender } = renderHook(({ credit }) => useCardCreditRefundForm('card', AMEX, credit, NOVEMBER, onRefunded), { initialProps: { credit: 35 } })
     await openLoaded(result)
     act(() => result.current.cancel())
 
@@ -276,7 +330,7 @@ describe('useCardCreditRefundForm', () => {
   })
 
   it('does nothing on submit with no card', () => {
-    const { result } = renderHook(() => useCardCreditRefundForm('card', undefined, 0, vi.fn()))
+    const { result } = renderHook(() => useCardCreditRefundForm('card', undefined, 0, NOVEMBER, vi.fn()))
 
     act(() => {
       expect(result.current.submit()).toBeNull()
@@ -296,7 +350,7 @@ const CARDS_IN_CREDIT: CardCreditDto[] = [
 ]
 
 function renderBankForm(onRefunded = vi.fn()) {
-  return renderHook(() => useCardCreditRefundForm('bank', BARCLAYS_BANK, 0, onRefunded))
+  return renderHook(() => useCardCreditRefundForm('bank', BARCLAYS_BANK, 0, NOVEMBER, onRefunded))
 }
 
 async function openBankLoaded(result: FormResult) {
@@ -310,6 +364,7 @@ describe('useCardCreditRefundForm in bank mode', () => {
     getAccountsMock.mockReset()
     getCardsInCreditMock.mockReset().mockResolvedValue(CARDS_IN_CREDIT)
     createCardCreditRefundMock.mockReset().mockResolvedValue(SAVED)
+    sessionStorage.clear()
   })
 
   it('[AC P60-F15-card-refunds-and-credit-05] lists the cards in credit in the bank currency, inactive ones marked, with no amount until a card is chosen', async () => {
