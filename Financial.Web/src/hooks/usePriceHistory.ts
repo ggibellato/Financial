@@ -26,7 +26,6 @@ export type PriceHistoryFormField = HistoryFormField
 
 const EDITABLE_FIELDS = ['formDate', 'formPrice', 'formNote'] as const
 
-
 interface PersistedPrefs {
   filter: PeriodFilterOption
 }
