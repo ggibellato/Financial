@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetDetailsDto, SelectedNode, TransactionDto, TransactionSummaryItemDto } from '../../api/types'
 import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
@@ -162,6 +162,10 @@ describe('useTransactions', () => {
     getTransactionsByPortfolioMock.mockReset().mockResolvedValue([])
     getTransactionTypeEffectsMock.mockReset().mockResolvedValue([])
     sessionStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('returns_initial_empty_state', () => {
@@ -347,12 +351,11 @@ describe('useTransactions', () => {
   it('[AC P71-F02-shared-investment-form-date-05] opens on today when session storage is unavailable', async () => {
     const { result } = await renderOnAsset()
     pinDate('2026-07-01T00:30:00+01:00')
-    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError')
     })
 
     act(() => result.current.showNewForm())
-    getItem.mockRestore()
 
     expect(result.current.formDate).toBe('2026-07-01')
   })
