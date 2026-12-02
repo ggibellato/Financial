@@ -6,7 +6,7 @@ import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate, isOnOrAfterPeriodStart } from '../utils/periodFilter'
 import { deleteFailedMessage, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
 import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
-import { openInlineForm, reduceInlineForm, type InlineFormAction } from './inlineFormSlice'
+import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useSelectionGuard } from './useAsyncResource'
 
@@ -17,6 +17,7 @@ export type CreditFormField = 'formDate' | 'formType' | 'formValue' | 'formWithh
 const DATE_KEY = 'investmentCredit.date'
 const TYPE_KEY = 'investmentCredit.type'
 const TYPES = ['Dividend', 'SecuritiesLendingIncome', 'JCP', 'Coupon']
+const EDITABLE_FIELDS = ['formDate', 'formType', 'formValue', 'formWithheld', 'formIntermediationFee', 'formSharesForDividend'] as const
 
 export interface MonthBucket {
   month: string
@@ -56,6 +57,7 @@ interface CreditsState {
   formWithheld: string
   formIntermediationFee: string
   formSharesForDividend: string
+  openedValues: Pick<CreditsState, (typeof EDITABLE_FIELDS)[number]> | null
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<CreditFormField, string>>
@@ -89,6 +91,7 @@ const BLANK_FORM = {
   formWithheld: '',
   formIntermediationFee: '',
   formSharesForDividend: '',
+  openedValues: null,
   isSaving: false,
   saveError: null,
   saveErrorFields: {},
@@ -117,6 +120,22 @@ function rememberPrefs(state: CreditsState, key: string): CreditsState {
       chartType: state.selectedChartType,
     }),
   }
+}
+
+function withOpenedValues(state: CreditsState): CreditsState {
+  return { ...state, openedValues: snapshotFields(state, EDITABLE_FIELDS) }
+}
+
+function isWithinValue(value: number, deduction: number): boolean {
+  return value > 0 ? deduction >= 0 && deduction <= value : deduction <= 0 && deduction >= value
+}
+
+function deductionError(value: number, deduction: number, label: string): string | undefined {
+  return isWithinValue(value, deduction) ? undefined : `${label} must have the same sign as Value and not exceed it.`
+}
+
+function optionalNumber(text: string): number {
+  return text.trim() ? Number(text) : 0
 }
 
 function reducer(state: CreditsState, action: CreditsAction): CreditsState {
@@ -148,7 +167,7 @@ function reducer(state: CreditsState, action: CreditsAction): CreditsState {
     case 'SET_CHART_TYPE':
       return rememberPrefs({ ...state, selectedChartType: action.payload.chartType }, action.payload.key)
     case 'SHOW_NEW_FORM':
-      return openInlineForm(state, {
+      return withOpenedValues(openInlineForm(state, {
         editingId: null,
         formDate: action.payload.date,
         formType: action.payload.type,
@@ -156,10 +175,10 @@ function reducer(state: CreditsState, action: CreditsAction): CreditsState {
         formWithheld: '',
         formIntermediationFee: '',
         formSharesForDividend: '',
-      })
+      }))
     case 'SHOW_EDIT_FORM': {
       const c = action.payload
-      return openInlineForm(state, {
+      return withOpenedValues(openInlineForm(state, {
         editingId: c.id,
         formDate: toInputDate(c.date),
         formType: c.type,
@@ -167,7 +186,7 @@ function reducer(state: CreditsState, action: CreditsAction): CreditsState {
         formWithheld: String(c.withheld),
         formIntermediationFee: String(c.intermediationFee),
         formSharesForDividend: c.sharesForDividend == null ? '' : String(c.sharesForDividend),
-      })
+      }))
     }
     case 'CANCEL_FORM':
     case 'SET_FORM_FIELD':
@@ -242,6 +261,7 @@ export interface CreditsData {
   setMode: (mode: ViewMode) => void
   setChartType: (chartType: ChartType) => void
   isFormVisible: boolean
+  isDirty: boolean
   editingId: string | null
   formDate: string
   formType: string
@@ -386,6 +406,18 @@ export function useCredits(): CreditsData {
       errors.formValue = 'Value must not be zero (negative is a correction).'
     }
 
+    const withheld = optionalNumber(formWithheld)
+    const intermediationFee = optionalNumber(formIntermediationFee)
+    if (value !== null && value !== 0) {
+      const withheldError = deductionError(value, withheld, 'Withheld')
+      const feeError = deductionError(value, intermediationFee, 'Intermediation fee')
+      if (withheldError) errors.formWithheld = withheldError
+      if (feeError) errors.formIntermediationFee = feeError
+      else if (!withheldError && !isWithinValue(value, withheld + intermediationFee)) {
+        errors.formIntermediationFee = 'Withheld and intermediation fee together must not exceed Value.'
+      }
+    }
+
     let sharesForDividend: number | null = null
     if (formSharesForDividend.trim() !== '') {
       const parsedShares = parseValidatedNumber(formSharesForDividend)
@@ -400,9 +432,6 @@ export function useCredits(): CreditsData {
       dispatch({ type: 'SAVE_ERROR', payload: { message: Object.values(errors)[0] ?? null, fields: errors } })
       return
     }
-
-    const withheld = formWithheld.trim() === '' ? 0 : parseFloat(formWithheld)
-    const intermediationFee = formIntermediationFee.trim() === '' ? 0 : parseFloat(formIntermediationFee)
 
     dispatch({ type: 'SAVE_START' })
     const settle = dispatchForCurrentSelection()
@@ -477,6 +506,7 @@ export function useCredits(): CreditsData {
     setMode,
     setChartType,
     isFormVisible: state.isFormVisible,
+    isDirty: state.isFormVisible && hasChangedFields(state, state.openedValues, EDITABLE_FIELDS),
     editingId: state.editingId,
     formDate: state.formDate,
     formType: state.formType,

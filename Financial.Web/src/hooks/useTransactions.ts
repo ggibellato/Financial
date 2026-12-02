@@ -15,7 +15,7 @@ import { deleteFailedMessage, formatMonthInputValue, formatMonthKey, getDeleteEr
 import { isAllocationExact } from '../utils/lotAllocation'
 import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 import { QUOTA_DECIMALS, amountEntryFor, validateBuyByAmount, type AmountEntry, type QuotaLookup } from '../utils/fundQuotas'
-import { openInlineForm, reduceInlineForm, type InlineFormAction } from './inlineFormSlice'
+import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useAsyncResource, useSelectionGuard } from './useAsyncResource'
 import { useQuotaOnDate } from './useQuotaOnDate'
@@ -106,6 +106,18 @@ export function buildMonthlyNetInvested(
   return buckets
 }
 
+const EDITABLE_FIELDS = [
+  'formDate',
+  'formType',
+  'formQuantity',
+  'formUnitPrice',
+  'formFees',
+  'formWithheld',
+  'formLotAllocations',
+  'formAmount',
+  'formQuotaDate',
+] as const
+
 interface TransactionsState {
   asset: AssetDetailsDto | null
   brokerPortfolioTransactions: TransactionSummaryItemDto[]
@@ -127,6 +139,7 @@ interface TransactionsState {
   entryMode: EntryMode
   formAmount: string
   formQuotaDate: string | null
+  openedValues: Pick<TransactionsState, (typeof EDITABLE_FIELDS)[number]> | null
   isSaving: boolean
   saveError: string | null
   saveErrorFields: Partial<Record<TransactionFormField, string>>
@@ -167,6 +180,7 @@ const BLANK_FORM = {
   entryMode: 'Amount',
   formAmount: '',
   formQuotaDate: null,
+  openedValues: null,
   isSaving: false,
   saveError: null,
   saveErrorFields: {},
@@ -194,6 +208,10 @@ function rememberPrefs(state: TransactionsState, key: string): TransactionsState
       mode: state.selectedChartMode,
     }),
   }
+}
+
+function withOpenedValues(state: TransactionsState): TransactionsState {
+  return { ...state, openedValues: snapshotFields(state, EDITABLE_FIELDS) }
 }
 
 function reducer(state: TransactionsState, action: TransactionsAction): TransactionsState {
@@ -224,7 +242,7 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
     case 'SET_CHART_MODE':
       return rememberPrefs({ ...state, selectedChartMode: action.payload.mode }, action.payload.key)
     case 'SHOW_NEW_FORM':
-      return openInlineForm(state, {
+      return withOpenedValues(openInlineForm(state, {
         editingId: null,
         formDate: action.payload.date,
         formType: action.payload.type,
@@ -236,10 +254,10 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
         entryMode: 'Amount',
         formAmount: '',
         formQuotaDate: null,
-      })
+      }))
     case 'SHOW_EDIT_FORM': {
       const t = action.payload
-      return openInlineForm(state, {
+      return withOpenedValues(openInlineForm(state, {
         editingId: t.id,
         formDate: toInputDate(t.date),
         formType: t.type,
@@ -248,7 +266,7 @@ function reducer(state: TransactionsState, action: TransactionsAction): Transact
         formFees: String(t.fees),
         formWithheld: String(t.withheld),
         formLotAllocations: {},
-      })
+      }))
     }
     case 'SET_FORM_FIELD': {
       const next = reduceInlineForm(state, action, BLANK_FORM)
@@ -300,6 +318,7 @@ export interface TransactionsData {
   setFilter: (filter: PeriodFilterOption) => void
   setChartMode: (mode: ChartDisplayMode) => void
   isFormVisible: boolean
+  isDirty: boolean
   editingId: string | null
   formDate: string
   formType: string
@@ -532,6 +551,10 @@ export function useTransactions(): TransactionsData {
       }
     }
 
+    if (!isAmountMode && formWithheld.trim() !== '' && parseValidatedNumber(formWithheld, { min: 0 }) === null) {
+      errors.formWithheld = 'Withheld must be a number of 0 or more.'
+    }
+
     let specificLotAllocations: SpecificLotAllocationDto[] | null = null
     if (requiresLotAllocation && quantity > 0) {
       const allocations: SpecificLotAllocationDto[] = []
@@ -631,6 +654,7 @@ export function useTransactions(): TransactionsData {
     setFilter,
     setChartMode,
     isFormVisible: state.isFormVisible,
+    isDirty: state.isFormVisible && hasChangedFields(state, state.openedValues, EDITABLE_FIELDS),
     editingId: state.editingId,
     formDate: state.formDate,
     formType: state.formType,

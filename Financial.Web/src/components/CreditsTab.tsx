@@ -18,17 +18,21 @@ import EmptyState from './EmptyState'
 import type { CreditDto } from '../api/types'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
+import DiscardChangesDialog from './DiscardChangesDialog'
 import DividendYieldTooltip from './DividendYieldTooltip'
 import ErrorState from './ErrorState'
+import FieldErrorSummary from './FieldErrorSummary'
 import FilterTabList from './FilterTabList'
 import FxProvenanceTooltip from './FxProvenanceTooltip'
 import LoadingState from './LoadingState'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
+import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
 import type { ChartType, CreditFormField, MonthBucket, ViewMode } from '../hooks/useCredits'
 import { useCredits } from '../hooks/useCredits'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
@@ -101,6 +105,8 @@ const TYPE_LABELS: Record<string, string> = {
   JCP: 'JCP',
   Coupon: 'Coupon',
 }
+
+const DEDUCTION_SIGN_HINT = 'For a correction (negative Value), enter it as a negative amount too.'
 
 function typeLabel(type: string): string {
   return TYPE_LABELS[type] ?? type
@@ -180,106 +186,124 @@ function InlineForm({
 }: InlineFormProps) {
   const styles = useFormPanelStyles()
   const fieldError = useFieldError(saveErrorFields)
+  const formRef = useRef<HTMLFormElement | null>(null)
+  const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const title = editingId ? 'Edit credit' : 'New credit'
 
   return (
-    <div className={styles.panel}>
-      <Text as="h2" weight="semibold" size={400}>
-        {title}
-      </Text>
+    <form
+      ref={formRef}
+      className={styles.panel}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        submitWithSummary(onSave)
+      }}
+    >
+      <fieldset disabled={isSaving} className={styles.savingFieldset} role="presentation">
+        <Text as="h2" weight="semibold" size={400}>
+          {title}
+        </Text>
 
-      <div className={styles.grid}>
-        <Field
-          label="Date"
-          required
-          validationState={fieldError('formDate') ? 'error' : 'none'}
-          validationMessage={fieldError('formDate')}
-        >
-          <Input type="date" value={formDate} onChange={(e) => onFieldChange('formDate', e.target.value)} />
-        </Field>
+        {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={summarizedErrors} />}
 
-        <Field label="Type">
-          <Select value={formType} onChange={(e) => onFieldChange('formType', e.target.value)}>
-            {Object.entries(TYPE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <div className={styles.grid}>
+          <Field
+            label="Date"
+            required
+            validationState={fieldError('formDate') ? 'error' : 'none'}
+            validationMessage={fieldError('formDate')}
+          >
+            <Input type="date" value={formDate} onChange={(e) => onFieldChange('formDate', e.target.value)} />
+          </Field>
 
-        <Field
-          label="Value"
-          required
-          validationState={fieldError('formValue') ? 'error' : 'none'}
-          validationMessage={fieldError('formValue') ?? 'A negative value records a correction to a previous payment.'}
-        >
-          <Input
-            type="number"
-            step="0.01"
-            value={formValue}
-            onChange={(e) => onFieldChange('formValue', e.target.value)}
-          />
-        </Field>
+          <Field label="Type">
+            <Select value={formType} onChange={(e) => onFieldChange('formType', e.target.value)}>
+              {Object.entries(TYPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
-        <Field label="Withheld">
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={formWithheld}
-            onChange={(e) => onFieldChange('formWithheld', e.target.value)}
-          />
-        </Field>
+          <Field
+            label="Value"
+            required
+            hint="A negative value records a correction to a previous payment."
+            validationState={fieldError('formValue') ? 'error' : 'none'}
+            validationMessage={fieldError('formValue')}
+          >
+            <Input type="number" step="0.01" value={formValue} onChange={(e) => onFieldChange('formValue', e.target.value)} />
+          </Field>
 
-        <Field label="Intermediation fee" hint="Optional. Kept separate from Withheld so brokerage fees and withheld tax stay distinguishable.">
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={formIntermediationFee}
-            onChange={(e) => onFieldChange('formIntermediationFee', e.target.value)}
-          />
-        </Field>
+          <Field
+            label="Withheld"
+            hint={DEDUCTION_SIGN_HINT}
+            validationState={fieldError('formWithheld') ? 'error' : 'none'}
+            validationMessage={fieldError('formWithheld')}
+          >
+            <Input
+              type="number"
+              step="0.01"
+              value={formWithheld}
+              onChange={(e) => onFieldChange('formWithheld', e.target.value)}
+            />
+          </Field>
 
-        <Field
-          label="Shares for this dividend"
-          hint="Number of shares that earned this dividend. Leave blank if it applies to your entire position on this date."
-          validationState={fieldError('formSharesForDividend') ? 'error' : 'none'}
-          validationMessage={fieldError('formSharesForDividend')}
-        >
-          <Input
-            type="number"
-            step="1"
-            min="0"
-            value={formSharesForDividend}
-            onChange={(e) => onFieldChange('formSharesForDividend', e.target.value)}
-          />
-        </Field>
-      </div>
+          <Field
+            label="Intermediation fee"
+            hint={`Optional. Kept separate from Withheld so brokerage fees and withheld tax stay distinguishable. ${DEDUCTION_SIGN_HINT}`}
+            validationState={fieldError('formIntermediationFee') ? 'error' : 'none'}
+            validationMessage={fieldError('formIntermediationFee')}
+          >
+            <Input
+              type="number"
+              step="0.01"
+              value={formIntermediationFee}
+              onChange={(e) => onFieldChange('formIntermediationFee', e.target.value)}
+            />
+          </Field>
 
-      <CashTotalSummary
-        heading="Credit total"
-        cashEffect="In"
-        gross={{ label: 'Value', value: parseValidatedNumber(formValue), missing: 'the value' }}
-        deductions={[
-          { label: 'Withheld', value: optionalAmount(formWithheld, {}), missing: 'a valid withheld amount' },
-          { label: 'Intermediation fee', value: optionalAmount(formIntermediationFee, {}), missing: 'a valid intermediation fee' },
-        ]}
-        currency={null}
-      />
+          <Field
+            label="Shares for this dividend"
+            hint="Number of shares that earned this dividend. Leave blank if it applies to your entire position on this date."
+            validationState={fieldError('formSharesForDividend') ? 'error' : 'none'}
+            validationMessage={fieldError('formSharesForDividend')}
+          >
+            <Input
+              type="number"
+              step="1"
+              min="0"
+              value={formSharesForDividend}
+              onChange={(e) => onFieldChange('formSharesForDividend', e.target.value)}
+            />
+          </Field>
+        </div>
 
-      <div className={styles.actions}>
-        <Button appearance="primary" disabled={isSaving} onClick={onSave}>
-          {isSaving ? SAVING_LABEL : editingId ? 'Save' : 'Add credit'}
-        </Button>
-        <Button appearance="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+        <CashTotalSummary
+          heading="Credit total"
+          cashEffect="In"
+          gross={{ label: 'Value', value: parseValidatedNumber(formValue), missing: 'the value' }}
+          deductions={[
+            { label: 'Withheld', value: optionalAmount(formWithheld, {}), missing: 'a valid withheld amount' },
+            { label: 'Intermediation fee', value: optionalAmount(formIntermediationFee, {}), missing: 'a valid intermediation fee' },
+          ]}
+          currency={null}
+        />
+
+        <div className={styles.actions}>
+          <Button type="submit" appearance="primary" disabled={isSaving}>
+            {isSaving ? SAVING_LABEL : editingId ? 'Save' : 'Add credit'}
+          </Button>
+          <Button type="button" appearance="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </fieldset>
 
       <ActionErrorAlert message={generalErrorOf(saveError, saveErrorFields)} />
-    </div>
+    </form>
   )
 }
 
@@ -393,6 +417,7 @@ export default function CreditsTab() {
     setMode,
     setChartType,
     isFormVisible,
+    isDirty,
     editingId,
     formDate,
     formType,
@@ -417,6 +442,7 @@ export default function CreditsTab() {
   const { sortedRows, sortState, requestSort } = useSortableRows(credits, SORT_ACCESSORS, DATE_DESC_SORT)
 
   const deletion = usePendingDelete((row: CreditDto) => deleteCredit(row.id))
+  const guard = useInlineFormDiscardGuard({ isDirty, editingId, showNewForm, showEditForm, cancelForm, requestDelete: deletion.request })
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newCreditRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newCreditRef, isLoading)
@@ -468,7 +494,7 @@ export default function CreditsTab() {
       />
 
       <div className="credits-tab__table-toolbar">
-        <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={showNewForm}>
+        <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
           New credit
         </Button>
       </div>
@@ -487,7 +513,7 @@ export default function CreditsTab() {
           saveErrorFields={saveErrorFields}
           onFieldChange={setFormField}
           onSave={saveForm}
-          onCancel={cancelForm}
+          onCancel={guard.cancelForm}
         />
       )}
 
@@ -563,8 +589,8 @@ export default function CreditsTab() {
                   key={c.id}
                   credit={c}
                   deleteState={rowDeleteState(deletingId, c.id)}
-                  onEdit={showEditForm}
-                  onDelete={deletion.request}
+                  onEdit={guard.openEditForm}
+                  onDelete={guard.requestDelete}
                 />
               ))}
             </TableBody>
@@ -582,6 +608,8 @@ export default function CreditsTab() {
           onCancel={deletion.cancel}
         />
       )}
+
+      <DiscardChangesDialog {...guard.dialogProps} />
     </div>
   )
 }

@@ -17,6 +17,7 @@ import EmptyState from './EmptyState'
 import type { AssetDetailsDto, TransactionDto } from '../api/types'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
+import DiscardChangesDialog from './DiscardChangesDialog'
 import ErrorState from './ErrorState'
 import FieldErrorSummary from './FieldErrorSummary'
 import FilterTabList from './FilterTabList'
@@ -27,6 +28,7 @@ import QuotaRecalculationDialog from './QuotaRecalculationDialog'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
@@ -467,7 +469,11 @@ function InlineForm({
           </Field>
 
           {!isAmountMode && (
-            <Field label="Withheld">
+            <Field
+              label="Withheld"
+              validationState={fieldError('formWithheld') ? 'error' : 'none'}
+              validationMessage={fieldError('formWithheld')}
+            >
               <Input
                 type="number"
                 step="0.0001"
@@ -622,6 +628,7 @@ export default function TransactionsTab() {
     setFilter,
     setChartMode,
     isFormVisible,
+    isDirty,
     editingId,
     formDate,
     formType,
@@ -671,6 +678,7 @@ export default function TransactionsTab() {
   const { sortedRows, sortState, requestSort } = useSortableRows(transactions, SORT_ACCESSORS, DATE_DESC_SORT)
 
   const deletion = usePendingDelete((row: TransactionDto) => deleteTransaction(row.id))
+  const guard = useInlineFormDiscardGuard({ isDirty, editingId, showNewForm, showEditForm, cancelForm, requestDelete: deletion.request })
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newTransactionRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newTransactionRef, isLoading)
@@ -709,7 +717,7 @@ export default function TransactionsTab() {
       />
 
       <div className="transactions-tab__toolbar">
-        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={showNewForm}>
+        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
           New transaction
         </Button>
         {asset?.canRecalculateQuotas && (
@@ -763,7 +771,7 @@ export default function TransactionsTab() {
           onFieldChange={setFormField}
           onLotAllocationChange={setLotAllocation}
           onSave={saveForm}
-          onCancel={cancelForm}
+          onCancel={guard.cancelForm}
         />
       )}
 
@@ -831,8 +839,8 @@ export default function TransactionsTab() {
                   key={t.id}
                   transaction={t}
                   deleteState={rowDeleteState(deletingId, t.id)}
-                  onEdit={showEditForm}
-                  onDelete={deletion.request}
+                  onEdit={guard.openEditForm}
+                  onDelete={guard.requestDelete}
                 />
               ))}
             </TableBody>
@@ -850,6 +858,8 @@ export default function TransactionsTab() {
           onCancel={deletion.cancel}
         />
       )}
+
+      <DiscardChangesDialog {...guard.dialogProps} />
     </div>
   )
 }

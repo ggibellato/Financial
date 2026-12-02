@@ -819,4 +819,133 @@ describe('CreditsTab', () => {
 
     expect(screen.getByTestId(testId)).toHaveAttribute('data-accessibility-layer', 'false')
   })
+
+  it('pressing_enter_in_a_field_submits_the_credit_form', async () => {
+    await renderAssetTab()
+    addCreditMock.mockReturnValue(never())
+    await openNewForm()
+
+    const value = screen.getByLabelText(/^Value/)
+    fireEvent.change(value, { target: { value: '10' } })
+    fireEvent.submit(value.closest('form') as HTMLFormElement)
+
+    await waitFor(() => expect(addCreditMock).toHaveBeenCalledWith(expect.objectContaining({ value: 10 })))
+  })
+
+  it('disables_every_field_and_cancel_while_the_credit_is_saving', async () => {
+    await renderAssetTab()
+    addCreditMock.mockReturnValue(never())
+    await openNewForm()
+
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
+
+    await screen.findByRole('button', { name: 'Saving…' })
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(screen.getByLabelText(/^Value/)).toBeDisabled()
+    expect(screen.getByLabelText('Type')).toBeDisabled()
+  })
+
+  it('shows_the_value_help_as_a_hint_not_as_a_validation_message', async () => {
+    await renderAssetTab()
+    await openNewForm()
+
+    const value = screen.getByLabelText(/^Value/)
+    expect(value).not.toHaveAttribute('aria-invalid', 'true')
+    expect(value).toHaveAccessibleDescription('A negative value records a correction to a previous payment.')
+  })
+
+  it('lists_every_invalid_field_in_a_summary_when_several_are_wrong_on_save', async () => {
+    await renderAssetTab()
+    await openNewForm()
+
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
+
+    const summary = await screen.findByRole('group', { name: 'Fix 2 fields before saving' })
+    expect(within(summary).getAllByRole('button').map((link) => link.textContent)).toEqual([
+      'Date is required.',
+      'Value must not be zero (negative is a correction).',
+    ])
+    expect(addCreditMock).not.toHaveBeenCalled()
+  })
+
+  it('accepts_negative_deductions_on_a_correction_and_sends_them', async () => {
+    await renderAssetTab()
+    addCreditMock.mockReturnValue(never())
+    await openNewForm()
+
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '-50' } })
+    fireEvent.change(screen.getByLabelText(/^Withheld/), { target: { value: '-7.5' } })
+    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: '-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
+
+    await waitFor(() =>
+      expect(addCreditMock).toHaveBeenCalledWith(expect.objectContaining({ value: -50, withheld: -7.5, intermediationFee: -1 })),
+    )
+    expect(screen.getByLabelText(/^Withheld/)).not.toHaveAttribute('min')
+    expect(screen.getByLabelText(/^Intermediation fee/)).not.toHaveAttribute('min')
+  })
+
+  it.each([
+    ['their_sign_differs_from_the_value', '-50', '5', '1', [
+      'Withheld must have the same sign as Value and not exceed it.',
+      'Intermediation fee must have the same sign as Value and not exceed it.',
+    ]],
+    ['together_they_exceed_the_value', '10', '6', '5', ['Withheld and intermediation fee together must not exceed Value.']],
+  ])('rejects_deductions_when_%s', async (_case, value, withheld, fee, messages) => {
+    await renderAssetTab()
+    await openNewForm()
+
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value } })
+    fireEvent.change(screen.getByLabelText(/^Withheld/), { target: { value: withheld } })
+    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: fee } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
+
+    for (const message of messages) {
+      expect((await screen.findAllByText(message)).length).toBeGreaterThan(0)
+    }
+    expect(addCreditMock).not.toHaveBeenCalled()
+  })
+
+  it('asks_before_discarding_a_dirty_credit_form_and_closes_a_clean_one_at_once', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('heading', { name: 'New credit' })).not.toBeInTheDocument()
+
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
+    expect(screen.getByLabelText(/^Value/)).toHaveValue(10)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New credit' })).not.toBeInTheDocument())
+  })
+
+  it('asks_before_switching_to_another_credit_while_the_edit_has_unsaved_changes', async () => {
+    await renderAssetTab([CREDIT_DIVIDEND, CREDIT_JCP])
+    fireEvent.click(rowButton(`Edit ${DIVIDEND_NAME}`))
+    fireEvent.change(await screen.findByLabelText(/^Value/), { target: { value: '200' } })
+
+    fireEvent.click(rowButton(`Edit ${JCP_NAME}`))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Value/)).toHaveValue(200)
+  })
+
+  it('asks_before_discarding_unsaved_edits_when_the_credit_being_edited_is_deleted', async () => {
+    await renderAssetTab([CREDIT_DIVIDEND])
+    fireEvent.click(rowButton(`Edit ${DIVIDEND_NAME}`))
+    fireEvent.change(await screen.findByLabelText(/^Value/), { target: { value: '200' } })
+
+    fireEvent.click(rowButton(`Delete ${DIVIDEND_NAME}`))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Delete credit', hidden: true })).not.toBeInTheDocument()
+  })
 })
