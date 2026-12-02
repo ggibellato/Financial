@@ -8,7 +8,7 @@ import { inactiveMarked } from '../utils/selectableBanks'
 import { useAsyncResource } from './useAsyncResource'
 import { paymentDateError } from '../utils/validators'
 
-const RECEIVES_TRANSFERS_CAPABILITY = 'CanReceiveTransfers'
+const PAYS_BILLS_CAPABILITY = 'CanPayBills'
 
 export type CardCreditRefundField = 'counterpartId' | 'amount' | 'date'
 
@@ -49,7 +49,7 @@ function amountError(amount: string, credit: number | undefined, currency: strin
 }
 
 function bankCounterparts(accounts: AccountDto[]): Counterpart[] {
-  return accountsWith(accounts, RECEIVES_TRANSFERS_CAPABILITY).map((bank) => ({ id: bank.id, label: bank.name, currency: bank.currency }))
+  return accountsWith(accounts, PAYS_BILLS_CAPABILITY).map((bank) => ({ id: bank.id, label: bank.name, currency: bank.currency }))
 }
 
 function cardCounterparts(cards: CardCreditDto[]): Counterpart[] {

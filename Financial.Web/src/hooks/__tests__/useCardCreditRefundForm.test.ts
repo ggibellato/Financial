@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountTransferDto, CardCreditDto } from '../../api/types'
-import { account, cardAccount, potsAccount } from '../../test/account'
+import { account, cardAccount, potsAccount, savingsAccount } from '../../test/account'
 import { never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { useCardCreditRefundForm } from '../useCardCreditRefundForm'
@@ -32,6 +32,7 @@ const ACCOUNTS = [
   account({ id: 'itau', name: 'Itau', currency: 'BRL' }),
   cardAccount({ id: 'amex', name: 'BA Amex' }),
   potsAccount({ id: 'reserva', name: 'Reserva' }),
+  savingsAccount({ id: 'rainy-day', name: 'Rainy Day Save' }),
 ]
 
 const SAVED: AccountTransferDto = {
@@ -83,7 +84,7 @@ describe('useCardCreditRefundForm', () => {
     expect(getAccountsMock).not.toHaveBeenCalled()
   })
 
-  it('lists active accounts that receive transfers in the card currency, by name', async () => {
+  it('lists active banks in the card currency, by name, and no Savings account', async () => {
     const { result } = renderForm()
 
     await openLoaded(result)
