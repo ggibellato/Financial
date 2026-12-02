@@ -123,6 +123,7 @@ export function useAccountActionForms(
     isCard ? 'card' : 'bank',
     currentAccountOption,
     Math.max(0, -(currentAccount?.totalOwed ?? 0)),
+    viewedMonth,
     () => saved(isCard ? 'Credit refunded' : 'Card credit received'),
   )
   const moveForm = useMoveChargeForm(onSaved)
