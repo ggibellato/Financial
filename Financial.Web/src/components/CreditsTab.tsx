@@ -33,7 +33,9 @@ import type { ChartType, CreditFormField, MonthBucket, ViewMode } from '../hooks
 import { useCredits } from '../hooks/useCredits'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
 import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
-import { formatAmount, formatN2, formatPercent1, formatShortDate, SAVING_LABEL } from '../utils/formatters'
+import { formatAmount, formatN2, formatPercent1, formatShortDate, parseValidatedNumber, SAVING_LABEL } from '../utils/formatters'
+import { optionalAmount } from '../utils/transactionTotal'
+import CashTotalSummary from './CashTotalSummary'
 import { orMissing } from '../utils/orMissing'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import RowActionsCell from './grid/RowActionsCell'
@@ -255,6 +257,17 @@ function InlineForm({
           />
         </Field>
       </div>
+
+      <CashTotalSummary
+        heading="Credit total"
+        cashEffect="In"
+        gross={{ label: 'Value', value: parseValidatedNumber(formValue), missing: 'the value' }}
+        deductions={[
+          { label: 'Withheld', value: optionalAmount(formWithheld, {}), missing: 'a valid withheld amount' },
+          { label: 'Intermediation fee', value: optionalAmount(formIntermediationFee, {}), missing: 'a valid intermediation fee' },
+        ]}
+        currency={null}
+      />
 
       <div className={styles.actions}>
         <Button appearance="primary" disabled={isSaving} onClick={onSave}>

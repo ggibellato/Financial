@@ -53,6 +53,8 @@ import {
   type AmountEntry,
   type QuotaLookup,
 } from '../utils/fundQuotas'
+import { optionalAmount, positiveGross, type CashEffect } from '../utils/transactionTotal'
+import CashTotalSummary from './CashTotalSummary'
 import './TransactionsTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
 import ChartValueLabel from './ChartValueLabel'
@@ -125,6 +127,38 @@ function QuotaStatusLine({ lookup, entry, formAmount, formFees, quotaDate, curre
           <Text>{quotaCountPrompt({ formAmount, formFees }, entry)}</Text>
         ))}
     </div>
+  )
+}
+
+interface TransactionTotalProps {
+  cashEffect: CashEffect
+  hasQuantityEffect: boolean
+  quantity: string
+  unitPrice: string
+  fees: string
+  withheld: string
+  currency: string | null | undefined
+}
+
+function TransactionTotal({ cashEffect, hasQuantityEffect, quantity, unitPrice, fees, withheld, currency }: TransactionTotalProps) {
+  const feesPart = { label: 'Fees', value: optionalAmount(fees), missing: 'valid fees' }
+  if (cashEffect === 'None') {
+    // Mirrors Transaction.NetCash: a type with no cash effect of its own still pays its fee, and withheld tax is not applied.
+    return <CashTotalSummary heading="Transaction total" cashEffect="Out" gross={null} deductions={[feesPart]} currency={currency} />
+  }
+
+  const gross = hasQuantityEffect
+    ? { label: 'Quantity × unit price', value: positiveGross(quantity, unitPrice), missing: 'the quantity and unit price' }
+    : null
+  const withheldPart = { label: 'Withheld', value: optionalAmount(withheld), missing: 'a valid withheld amount' }
+  return (
+    <CashTotalSummary
+      heading="Transaction total"
+      cashEffect={cashEffect}
+      gross={gross}
+      deductions={[feesPart, withheldPart]}
+      currency={currency}
+    />
   )
 }
 
@@ -206,6 +240,7 @@ interface InlineFormProps {
   formWithheld: string
   formLotAllocations: Record<string, string>
   formTypeHasQuantityEffect: boolean
+  formTypeCashEffect: CashEffect | undefined
   typeEffectsLoaded: boolean
   typeEffectsError: string | null
   onRetryTypeEffects: () => void
@@ -238,6 +273,7 @@ function InlineForm({
   formWithheld,
   formLotAllocations,
   formTypeHasQuantityEffect,
+  formTypeCashEffect,
   typeEffectsLoaded,
   typeEffectsError,
   onRetryTypeEffects,
@@ -468,6 +504,18 @@ function InlineForm({
           />
         )}
 
+        {formTypeCashEffect && !isAmountMode && (
+          <TransactionTotal
+            cashEffect={formTypeCashEffect}
+            hasQuantityEffect={formTypeHasQuantityEffect}
+            quantity={formQuantity}
+            unitPrice={formUnitPrice}
+            fees={formFees}
+            withheld={formWithheld}
+            currency={currency}
+          />
+        )}
+
         <div className={styles.actions}>
           <Button type="submit" appearance="primary" disabled={isSaving || !typeEffectsLoaded || !allocationSatisfied || isWaitingForQuota}>
             {isSaving ? SAVING_LABEL : editingId ? 'Save' : 'Add transaction'}
@@ -583,6 +631,7 @@ export default function TransactionsTab() {
     formWithheld,
     formLotAllocations,
     formTypeHasQuantityEffect,
+    formTypeCashEffect,
     typeEffectsLoaded,
     typeEffectsError,
     retryTypeEffects,
@@ -694,6 +743,7 @@ export default function TransactionsTab() {
           formWithheld={formWithheld}
           formLotAllocations={formLotAllocations}
           formTypeHasQuantityEffect={formTypeHasQuantityEffect}
+          formTypeCashEffect={formTypeCashEffect}
           typeEffectsLoaded={typeEffectsLoaded}
           typeEffectsError={typeEffectsError}
           onRetryTypeEffects={retryTypeEffects}

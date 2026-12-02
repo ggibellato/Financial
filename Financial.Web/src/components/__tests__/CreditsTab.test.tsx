@@ -7,6 +7,7 @@ import { confirmDelete as confirmDeleteOf, requestDelete as requestDeleteOf } fr
 import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import CreditsTab from '../CreditsTab'
+import { formatN2 } from '../../utils/formatters'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
 
@@ -160,6 +161,11 @@ async function renderBrokerTab(credits: CreditDto[] = []) {
   return result
 }
 
+async function creditTotalRows() {
+  const table = await screen.findByRole('table', { name: 'Credit total' })
+  return within(table).getAllByRole('row').map((row) => row.textContent)
+}
+
 async function openNewForm() {
   fireEvent.click(await screen.findByRole('button', { name: 'New credit' }))
   await screen.findByRole('heading', { name: 'New credit' })
@@ -264,6 +270,39 @@ describe('CreditsTab', () => {
     expect(screen.getByLabelText('Shares for this dividend')).toBeInTheDocument()
   })
 
+  it('prompts_for_the_value_before_showing_the_total', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    expect(screen.getByText('Enter the value to see the total.')).toBeInTheDocument()
+  })
+
+  it('shows_the_net_received_as_the_value_less_withheld_and_intermediation_fee', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '100' } })
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '15' } })
+    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: '2.5' } })
+    expect(await creditTotalRows()).toEqual([
+      `Value${formatN2(100)}`,
+      `Withheld${formatN2(-15)}`,
+      `Intermediation fee${formatN2(-2.5)}`,
+      `Net received${formatN2(82.5)}`,
+    ])
+  })
+
+  it('totals_a_correction_whose_deductions_share_its_negative_sign', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '-100' } })
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '-15' } })
+    expect(await creditTotalRows()).toEqual([
+      `Value${formatN2(-100)}`,
+      `Withheld${formatN2(15)}`,
+      `Intermediation fee${formatN2(0)}`,
+      `Net received${formatN2(-85)}`,
+    ])
+  })
+
   it('type_select_includes_jcp_option', async () => {
     await renderAssetTab()
     await openNewForm()
@@ -363,7 +402,8 @@ describe('CreditsTab', () => {
     fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '130' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect((await screen.findAllByText('130.00'))[0]).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit credit' })).not.toBeInTheDocument())
+    expect(within(screen.getByRole('table')).getAllByText('130.00')[0]).toBeInTheDocument()
     expect(updateCreditMock).toHaveBeenCalledWith({
       id: 'aaa',
       brokerName: 'XPI',

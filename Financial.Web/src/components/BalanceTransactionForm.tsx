@@ -6,7 +6,9 @@ import { useFormPanelStyles } from './formPanelStyles'
 import FieldErrorSummary from './FieldErrorSummary'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
 import type { BalanceTransactionsHook } from '../hooks/useBalanceTransactions'
-import { formatAmount, formatSignedAmount, inCurrency } from '../utils/formatters'
+import { formatAmount, formatSignedAmount, inCurrency, positiveAmount } from '../utils/formatters'
+import { optionalAmount } from '../utils/transactionTotal'
+import CashTotalSummary from './CashTotalSummary'
 import { generalErrorOf } from '../utils/fieldErrors'
 import {
   BALANCE_TRANSACTION_COPY,
@@ -97,6 +99,11 @@ export default function BalanceTransactionForm({
   const title = editingType ? copy.editFormTitle[editingType] : copy.newFormTitle
   const withCurrency = (label: string) => inCurrency(label, currency)
   const figures = withdrawalPreviewFigures(preview)
+  const isWithdrawal = formType === 'Withdrawal'
+  const amountPart = { label: 'Amount', value: positiveAmount(formAmount), missing: 'the amount' }
+  const deduction = isWithdrawal
+    ? { label: 'IR withheld', value: optionalAmount(formWithheld), missing: 'a valid IR withheld' }
+    : { label: 'Fees', value: optionalAmount(formFees), missing: 'valid fees' }
 
   useEffect(() => {
     firstFieldRef.current?.focus()
@@ -192,9 +199,17 @@ export default function BalanceTransactionForm({
         )}
       </div>
 
-      {formType === 'Withdrawal' && (
+      <CashTotalSummary
+        heading={copy.totalHeading[formType]}
+        cashEffect={isWithdrawal ? 'In' : 'Out'}
+        gross={amountPart}
+        deductions={[deduction]}
+        currency={currency}
+      />
+
+      {isWithdrawal && (
         <div>
-          <Text aria-live="polite">
+          <Text aria-live="polite" aria-atomic="true">
             {figures ? (
               <>
                 Cost removed <strong>{formatAmount(figures.costRemoved, currency)}</strong> · Realised gain{' '}

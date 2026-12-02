@@ -19,6 +19,7 @@ import { openInlineForm, reduceInlineForm, type InlineFormAction } from './inlin
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useAsyncResource, useSelectionGuard } from './useAsyncResource'
 import { useQuotaOnDate } from './useQuotaOnDate'
+import { isCashEffect, type CashEffect } from '../utils/transactionTotal'
 
 export type TransactionFormField =
   | 'formDate'
@@ -322,6 +323,7 @@ export interface TransactionsData {
   nodeType: string | undefined
   /** Whether the selected form type has a quantity effect - when false, Quantity/UnitPrice are not required (FR-022). */
   formTypeHasQuantityEffect: boolean
+  formTypeCashEffect: CashEffect | undefined
   typeEffectsLoaded: boolean
   typeEffectsError: string | null
   retryTypeEffects: () => void
@@ -453,10 +455,9 @@ export function useTransactions(): TransactionsData {
     dispatch({ type: 'SET_FORM_FIELD', payload: { field, value } })
   }, [])
 
-  const formTypeHasQuantityEffect = useMemo(
-    () => typeEffects?.find((e) => e.type === state.formType)?.quantityEffect !== 'None',
-    [typeEffects, state.formType],
-  )
+  const formTypeEffect = useMemo(() => typeEffects?.find((e) => e.type === state.formType), [typeEffects, state.formType])
+  const formTypeHasQuantityEffect = formTypeEffect?.quantityEffect !== 'None'
+  const formTypeCashEffect = isCashEffect(formTypeEffect?.cashEffect) ? formTypeEffect.cashEffect : undefined
 
   const requiresLotAllocation = useMemo(
     () =>
@@ -651,6 +652,7 @@ export function useTransactions(): TransactionsData {
     deletingId: state.deletingId,
     deleteError: state.deleteError,
     formTypeHasQuantityEffect,
+    formTypeCashEffect,
     typeEffectsLoaded: typeEffects !== null,
     typeEffectsError,
     retryTypeEffects,

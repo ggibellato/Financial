@@ -27,6 +27,7 @@ export const BALANCE_TRANSACTION_COPY = {
   addSubmit: { Deposit: 'Add deposit', Withdrawal: 'Add withdrawal' },
   savedToast: { Deposit: 'Deposit saved', Withdrawal: 'Withdrawal saved' },
   noun: { Deposit: 'deposit', Withdrawal: 'withdrawal' },
+  totalHeading: { Deposit: 'Deposit total', Withdrawal: 'Withdrawal total' },
   amountHint: {
     Deposit: "Only new money you add. Reinvested payouts that stay in the balance aren't recorded.",
     Withdrawal: 'The gross amount taken out. If XP shows only the net amount received, enter it here with IR withheld 0.',
