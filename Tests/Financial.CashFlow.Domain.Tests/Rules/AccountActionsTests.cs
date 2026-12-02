@@ -43,9 +43,9 @@ public class AccountActionsTests
     }
 
     [Fact]
-    public void AllowedFor_CanReceiveTransfers_ReturnsTransferFromAndReceiveCardCredit()
+    public void AllowedFor_CanReceiveTransfers_ReturnsTransferFrom()
     {
-        AccountActions.AllowedFor(Minimal(Capability.CanReceiveTransfers)).Should().Equal(AccountAction.TransferFrom, AccountAction.ReceiveCardCredit);
+        AccountActions.AllowedFor(Minimal(Capability.CanReceiveTransfers)).Should().Equal(AccountAction.TransferFrom);
     }
 
     [Fact]
@@ -55,10 +55,10 @@ public class AccountActionsTests
     }
 
     [Fact]
-    public void AllowedFor_CanPayBills_ReturnsThePaymentsAndWithdrawFromPots()
+    public void AllowedFor_CanPayBills_ReturnsThePaymentsCardCreditAndWithdrawFromPots()
     {
         AccountActions.AllowedFor(Minimal(Capability.CanPayBills)).Should().Equal(
-            AccountAction.PayRecurringBill, AccountAction.PayCardStatement, AccountAction.WithdrawFromPots);
+            AccountAction.PayRecurringBill, AccountAction.PayCardStatement, AccountAction.ReceiveCardCredit, AccountAction.WithdrawFromPots);
     }
 
     [Fact]
@@ -164,7 +164,6 @@ public class AccountActionsTests
             AccountAction.AddInterest,
             AccountAction.TransferTo,
             AccountAction.TransferFrom,
-            AccountAction.ReceiveCardCredit,
             AccountAction.Reconcile,
             AccountAction.PayIn,
             AccountAction.PayOut);

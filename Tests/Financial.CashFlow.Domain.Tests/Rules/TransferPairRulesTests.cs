@@ -127,16 +127,17 @@ public class TransferPairRulesTests
     }
 
     [Fact]
-    public void Allows_CreditRefundTable_OnlyPaymentReceiverToTransferReceiver()
+    public void Allows_CreditRefundTable_OnlyPaymentReceiverToBillPayer()
     {
         var amex = TestAccounts.CreditCard("Amex");
         var paymentReceiver = Minimal("Payment receiver", Capability.ReceivesPayments);
-        var transferReceiver = Minimal("Transfer receiver", Capability.CanReceiveTransfers);
+        var billPayer = Minimal("Bill payer", Capability.CanPayBills);
 
         using (new AssertionScope())
         {
             TransferPairRules.CreditRefund.Allows(amex, _barclays).Should().BeTrue();
-            TransferPairRules.CreditRefund.Allows(paymentReceiver, transferReceiver).Should().BeTrue();
+            TransferPairRules.CreditRefund.Allows(paymentReceiver, billPayer).Should().BeTrue();
+            TransferPairRules.CreditRefund.Allows(amex, TestAccounts.Savings("Chase Save")).Should().BeFalse();
             TransferPairRules.CreditRefund.Allows(_barclays, _chase).Should().BeFalse();
             TransferPairRules.CreditRefund.Allows(_barclays, amex).Should().BeFalse();
             TransferPairRules.CreditRefund.Allows(amex, TestAccounts.CreditCard("Visa")).Should().BeFalse();

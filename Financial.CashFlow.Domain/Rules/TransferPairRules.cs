@@ -23,7 +23,7 @@ public sealed class TransferPairRules
         new([(Capability.CanPayBills, Capability.ReceivesPayments)]);
 
     public static TransferPairRules CreditRefund { get; } =
-        new([(Capability.ReceivesPayments, Capability.CanReceiveTransfers)]);
+        new([(Capability.ReceivesPayments, Capability.CanPayBills)]);
 
     public bool Allows(Account source, Account destination) =>
         _pairs.Any(pair => source.Has(pair.Source) && destination.Has(pair.Destination));

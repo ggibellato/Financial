@@ -13,6 +13,7 @@ public class CardRefundsAndCreditAcceptanceTests : ApiEndpointTests
     private const string BarclaysId = "8f3b1c1a-2e3a-4b1a-9a7f-100000000001";
     private const string MercadoId = "8f3b1c1a-2e3a-4b1a-9a7f-200000000001";
     private const string AmexId = "8f3b1c1a-2e3a-4b1a-9a7f-500000000001";
+    private const string RainyDayId = "8f3b1c1a-2e3a-4b1a-9a7f-500000000002";
     private const string SeptemberChargeId = "8f3b1c1a-2e3a-4b1a-9a7f-600000000001";
     private const string SeptemberPaymentId = "8f3b1c1a-2e3a-4b1a-9a7f-800000000001";
     private const string SeptemberStatementId = "8f3b1c1a-2e3a-4b1a-9a7f-700000000001";
@@ -22,7 +23,8 @@ public class CardRefundsAndCreditAcceptanceTests : ApiEndpointTests
         {
           "Accounts": [
             { "Id": "{{BarclaysId}}", "Name": "Barclays", "Template": "Bank", "Currency": "GBP", "IsActive": true, "OpeningBalance": { "Amount": 1000, "StartDate": "2026-01-01" }, "RoundUp": { "Enabled": false } },
-            { "Id": "{{AmexId}}", "Name": "BA Amex", "Template": "CreditCard", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null }
+            { "Id": "{{AmexId}}", "Name": "BA Amex", "Template": "CreditCard", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null },
+            { "Id": "{{RainyDayId}}", "Name": "Rainy Day Save", "Template": "Savings", "Currency": "GBP", "IsActive": true, "OpeningBalance": { "Amount": 500, "StartDate": "2026-01-01" }, "RoundUp": null, "Savings": { "Frequency": "Daily", "IsTaxFree": false, "Rates": [{ "AnnualPercent": 4, "EffectiveFrom": "2026-01-01" }] } }
           ],
           "Categories": [
             { "Id": "{{MercadoId}}", "Name": "Mercado", "Active": true, "IsInvestment": false, "IsTithe": false }
@@ -291,14 +293,26 @@ public class CardRefundsAndCreditAcceptanceTests : ApiEndpointTests
         }
     }
 
-    private Task<HttpResponseMessage> PostCreditRefundAsync(decimal amount, int month = 11) =>
+    private Task<HttpResponseMessage> PostCreditRefundAsync(decimal amount, int month = 11, string destinationId = BarclaysId) =>
         Client.PostAsJsonAsync($"{Api}/accounts/credit-refunds", new AccountTransferCreateDTO
         {
             Date = new DateOnly(2026, month, 10),
             SourceAccountId = Guid.Parse(AmexId),
-            DestinationAccountId = Guid.Parse(BarclaysId),
+            DestinationAccountId = Guid.Parse(destinationId),
             Amount = amount
         });
+
+    [Fact]
+    public async Task CreditRefund_IntoASavingsAccount_Returns400_AndSavingsDoesNotOfferIt()
+    {
+        await AddCardChargeAsync(10, 8, -60m);
+
+        var response = await PostCreditRefundAsync(35m, destinationId: RainyDayId);
+        var savings = await Client.GetFromJsonAsync<AccountDetailDTO>($"{Api}/accounts/{RainyDayId}/2026/11");
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest, "Transfers from BA Amex to Rainy Day Save are not allowed.");
+        savings!.AllowedActions.Should().NotContain("ReceiveCardCredit");
+    }
 
     [Fact]
     [Trait("AC", "P60-F15-card-refunds-and-credit-05")]
