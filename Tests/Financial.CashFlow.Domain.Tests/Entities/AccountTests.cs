@@ -1152,7 +1152,7 @@ public class AccountTests
         SavingsTerms.Create(InterestFrequency.Monthly, 5, isTaxFree: false, [InterestRate.Create(4.5m, new DateOnly(2026, 9, 1))]);
 
     [Fact]
-    public void Create_WithSavingsTemplate_KeepsTheTermsAndCannotPayOrRoundUp()
+    public void Create_WithSavingsTemplate_KeepsTheTermsAndCanPayExpensesButNotBillsOrRoundUp()
     {
         var terms = MonthlyTerms();
 
@@ -1163,7 +1163,9 @@ public class AccountTests
             account.Savings.Should().BeSameAs(terms);
             account.OpeningBalance.Should().NotBeNull();
             account.RoundUp.Should().BeNull();
-            account.CanPay.Should().BeFalse();
+            account.CanPay.Should().BeTrue();
+            account.Invoking(a => a.EnsureCanPayBills()).Should().Throw<ArgumentException>()
+                .WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
         }
     }
 

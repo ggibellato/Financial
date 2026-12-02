@@ -187,7 +187,7 @@ public class Expense : IAccountTransaction
             throw new ArgumentException("Only an unsettled credit card charge can be settled.");
         }
 
-        paymentSourceAccount.EnsureCanPay();
+        paymentSourceAccount.EnsureCanPayBills();
         ActiveAccountRule.EnsureUsable(null, paymentSourceAccount);
         PaymentSourceAccount = paymentSourceAccount;
         Date = paymentDate;

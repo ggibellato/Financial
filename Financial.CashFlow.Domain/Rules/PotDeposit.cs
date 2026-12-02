@@ -68,6 +68,10 @@ public static class PotDeposit
         }
 
         EnsureFundingLinesAddUp(potsAccount, amount, fundingLines);
+        foreach (var line in fundingLines)
+        {
+            line.Bank.EnsureCanPayBills();
+        }
 
         var transactions = pot is null
             ? SplitAcrossActivePots(potsAccount, amount, date, description, operationId, income)

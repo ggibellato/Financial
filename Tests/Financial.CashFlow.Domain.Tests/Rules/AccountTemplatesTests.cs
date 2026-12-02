@@ -138,12 +138,13 @@ public class AccountTemplatesTests
     }
 
     [Fact]
-    public void CapabilitiesOf_Savings_IsBalanceIncomeTransfersReconcileAndInterest()
+    public void CapabilitiesOf_Savings_IsBalanceIncomeCategoriesTransfersReconcileAndInterest()
     {
         AccountTemplates.CapabilitiesOf(AccountTemplate.Savings).Should().BeEquivalentTo(new[]
         {
             Capability.HasOpeningBalance,
             Capability.ReceivesIncome,
+            Capability.HasCategories,
             Capability.CanSendTransfers,
             Capability.CanReceiveTransfers,
             Capability.CanReconcile,

@@ -75,7 +75,7 @@ The feature gives Savings accounts the same **Add expense** action and the same 
 - **Round-up only accounts (P66):** a Round-up only Savings account can pay expenses too, since money going out of it is allowed.
 - **Not offered on Savings:**
   - Round-up and cashback: a Savings account has neither `SupportsRoundUp` nor `SupportsCashback`, so a Savings expense carries neither and none is suggested. A round-up or cashback amount sent for one is refused.
-  - Credit card charges: a Savings account can't settle a card charge, pay a card statement, pay a recurring bill or withdraw from pots. Those keep their existing capability checks (`CanPayBills`), which Savings doesn't have.
+  - Bank-only payments: a Savings account can't settle a card charge, pay a card statement or settle its pot withdrawals, pay a recurring bill, fund a pot deposit or pay a pot withdrawal. Recurring bills already resolve the payer among `CanPayBills` accounts; the other paths checked only that the account could pay (`HasCategories`), so they gain a new check that the payer has `CanPayBills`, which Savings doesn't have.
 - **Balance:** a Savings expense lowers the account's balance by its value from its date. Balances, the Accounts tab and the Savings snapshot suggestion (P64, prior-month-end balance) follow, because they already read every entry's contribution.
 - **Totals:** a Savings expense counts in category totals, the Monthly view, investment totals (when its category is an investment category) and the tithe base (per `CountsAsTithe`), exactly as a bank expense does. Interest rules (P64) are unchanged.
 - **Allowed actions:** Savings accounts gain `AddExpense`, through the existing `Account.CanPay` rule. Inactive accounts have no actions, as today.
@@ -86,7 +86,7 @@ The feature gives Savings accounts the same **Add expense** action and the same 
 - An inactive Savings account as payment source: 400 with the existing inactive-account message, nothing saved.
 - A round-up amount on a Savings expense: 400 with the existing message for a payment source without round-up, nothing saved.
 - A cashback amount on a Savings expense: 400 "Cashback only applies to an expense paid from a bank with cashback on.", nothing saved.
-- A Savings account offered to settle a card charge, pay a statement or pay a recurring bill: 400 with the existing message for that action, nothing saved.
+- A Savings account offered to pay a card statement, settle a statement's pot withdrawals, fund a pot deposit or pay a pot withdrawal: 400 "{account} can only pay expenses; choose a bank.", nothing saved. A recurring bill paid from it keeps the existing 400 "Payment source '{id}' is not recognized."
 
 ### F02. Savings Expenses in the Web App
 
@@ -145,7 +145,7 @@ graph TD
 - [ ] **P70-F01-savings-expenses-01** An expense can be created, edited and deleted with an active Savings account (including a Round-up only one) as its payment source, and the account's balance follows from its date
 - [ ] **P70-F01-savings-expenses-02** A Savings expense in an investment category counts in that month's investment and category totals, the Monthly view and the tithe base (per `CountsAsTithe`) by the same amount as the same expense paid from a bank
 - [ ] **P70-F01-savings-expenses-03** A round-up or cashback amount on a Savings expense, or an inactive Savings account as payment source, is refused with 400 and nothing is saved
-- [ ] **P70-F01-savings-expenses-04** A Savings account is still refused for card charge settlement, statement payment, recurring bill payment and pot withdrawal
+- [ ] **P70-F01-savings-expenses-04** A Savings account is refused for card charge settlement, statement payment, recurring bill payment, pot deposit funding and pot withdrawal
 - [ ] **P70-F01-savings-expenses-05** Savings accounts allow `AddExpense`, and the account templates response lists `HasCategories` for Savings
 - [ ] **P70-F01-savings-expenses-06** An existing data file loads and saves unchanged; transfers have no category field; the OpenAPI snapshot and generated web types freshness tests pass
 

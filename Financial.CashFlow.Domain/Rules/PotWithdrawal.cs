@@ -39,6 +39,7 @@ public static class PotWithdrawal
         }
 
         potsAccount.EnsureOwnsPot(pot.Id);
+        bank?.EnsureCanPayBills();
 
         EnsureRoundUpOnlyWithBank(bank, roundUpAmount);
 

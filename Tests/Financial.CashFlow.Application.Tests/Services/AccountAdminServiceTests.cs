@@ -112,7 +112,7 @@ public class AccountAdminServiceTests
             var savings = templates[4];
             savings.Currencies.Should().Equal("GBP");
             savings.Capabilities.Should().Equal(
-                "HasOpeningBalance", "ReceivesIncome", "CanSendTransfers", "CanReceiveTransfers", "CanReconcile", "EarnsInterest", "HasExternalPayments");
+                "HasOpeningBalance", "ReceivesIncome", "HasCategories", "CanSendTransfers", "CanReceiveTransfers", "CanReconcile", "EarnsInterest", "HasExternalPayments");
             _tracer.ShouldHaveSucceededSpan("CashFlow.AccountAdminService.GetAccountTemplates");
         }
     }

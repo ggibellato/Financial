@@ -981,6 +981,36 @@ public class ExpenseTests
     }
 
     [Fact]
+    public void Create_WithASavingsAccountAsThePaymentSource_LowersItsBalanceByTheValue()
+    {
+        var savings = TestAccounts.Savings("Rainy Day Save");
+
+        var expense = Expense.Create(new DateOnly(2026, 7, 1), "Trading 212", 15.45m, Casa, savings, null);
+
+        using (new AssertionScope())
+        {
+            expense.PaymentStatus.Should().Be(ExpensePaymentStatus.ImmediatePayment);
+            expense.ContributionTo(savings).Should().Be(-15.45m);
+            expense.SuggestedRoundUpAmount.Should().BeNull();
+            expense.SuggestedCashbackAmount.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void Settle_FromASavingsAccount_ThrowsAndStaysACharge()
+    {
+        var expense = CreateCardCharge();
+
+        var act = () => expense.Settle(TestAccounts.Savings("Rainy Day Save"), new DateOnly(2026, 7, 31));
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Rainy Day Save"));
+            expense.PaymentStatus.Should().Be(ExpensePaymentStatus.CreditCardCharge);
+        }
+    }
+
+    [Fact]
     public void Create_WithACardAccountAsThePaymentSource_Throws()
     {
         var act = () => Expense.Create(new DateOnly(2026, 7, 1), "Shop", 10m, Casa, BaAmex, null);

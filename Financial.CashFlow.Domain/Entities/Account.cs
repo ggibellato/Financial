@@ -434,6 +434,17 @@ public class Account
         }
     }
 
+    public void EnsureCanPayBills()
+    {
+        EnsureCanPay();
+        if (!Has(Capability.CanPayBills))
+        {
+            throw new ArgumentException(PaysExpensesOnlyMessage(Name));
+        }
+    }
+
+    public static string PaysExpensesOnlyMessage(string name) => $"{name} can only pay expenses; choose a bank.";
+
     private void EnsureHasPots()
     {
         if (!Has(Capability.HasPots))

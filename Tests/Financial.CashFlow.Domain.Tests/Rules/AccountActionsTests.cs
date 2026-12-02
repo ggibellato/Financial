@@ -156,9 +156,10 @@ public class AccountActionsTests
 
     [Fact]
     [Trait("AC", "P64-F04-savings-web-05")]
-    public void AllowedFor_SavingsAccount_OffersAddInterestAfterAddIncome()
+    public void AllowedFor_SavingsAccount_OffersAddExpenseAndAddInterestAfterAddIncome()
     {
         AccountActions.AllowedFor(TestAccounts.Savings("Chase Save")).Should().Equal(
+            AccountAction.AddExpense,
             AccountAction.AddIncome,
             AccountAction.AddInterest,
             AccountAction.TransferTo,

@@ -68,6 +68,7 @@ public static class AccountTemplates
             {
                 Capability.HasOpeningBalance,
                 Capability.ReceivesIncome,
+                Capability.HasCategories,
                 Capability.CanSendTransfers,
                 Capability.CanReceiveTransfers,
                 Capability.CanReconcile,
