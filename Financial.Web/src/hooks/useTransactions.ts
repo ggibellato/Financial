@@ -11,9 +11,9 @@ import { useSelectedNode } from '../context/SelectedNodeContext'
 import { buildSelectionKey } from './useCredits'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate } from '../utils/periodFilter'
-import { deleteFailedMessage, formatMonthInputValue, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
+import { deleteFailedMessage, formatMonthInputValue, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, toInputDate } from '../utils/formatters'
 import { isAllocationExact } from '../utils/lotAllocation'
-import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { getCreateFormDate, getStoredDefault, INVESTMENT_DATE_KEY, setStoredDefault } from '../utils/createFormDefaults'
 import { QUOTA_DECIMALS, amountEntryFor, validateBuyByAmount, type AmountEntry, type QuotaLookup } from '../utils/fundQuotas'
 import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
@@ -34,7 +34,6 @@ export type TransactionFormField =
 export type EntryMode = 'Amount' | 'QuantityAndPrice'
 export type ChartDisplayMode = 'Bar' | 'Line' | 'Table'
 
-const DATE_KEY = 'investmentTransaction.date'
 const TYPE_KEY = 'investmentTransaction.type'
 const TYPES = ['Buy', 'Sell', 'Fee', 'Redemption', 'TransferIn', 'TransferOut', 'CapitalCall', 'ReturnOfCapital']
 const LOT_ALLOCATION_TYPES = new Set(['Sell', 'Redemption'])
@@ -456,7 +455,7 @@ export function useTransactions(): TransactionsData {
     dispatch({
       type: 'SHOW_NEW_FORM',
       payload: {
-        date: getStoredDefault(DATE_KEY) ?? todayIsoDate(),
+        date: getCreateFormDate(INVESTMENT_DATE_KEY),
         type: storedType && TYPES.includes(storedType) ? storedType : 'Buy',
       },
     })
@@ -605,7 +604,7 @@ export function useTransactions(): TransactionsData {
 
     void call
       .then((result) => {
-        setStoredDefault(DATE_KEY, formDate)
+        if (!editingId) setStoredDefault(INVESTMENT_DATE_KEY, formDate)
         setStoredDefault(TYPE_KEY, formType)
         settle({ type: 'SAVE_SUCCESS', payload: result })
       })

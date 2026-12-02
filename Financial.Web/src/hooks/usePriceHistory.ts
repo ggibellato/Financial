@@ -8,7 +8,7 @@ import { buildSelectionKey } from './useCredits'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate, isOnOrAfterPeriodStart } from '../utils/periodFilter'
 import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, todayIsoDate, toInputDate } from '../utils/formatters'
-import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { getCreateFormDate, INVESTMENT_DATE_KEY, setStoredDefault } from '../utils/createFormDefaults'
 import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useSelectionGuard } from './useAsyncResource'
@@ -26,7 +26,6 @@ export type PriceHistoryFormField = HistoryFormField
 
 const EDITABLE_FIELDS = ['formDate', 'formPrice', 'formNote'] as const
 
-const DATE_KEY = 'priceHistory.date'
 
 interface PersistedPrefs {
   filter: PeriodFilterOption
@@ -298,7 +297,7 @@ export function usePriceHistory(): PriceHistoryData {
     () =>
       dispatch({
         type: 'SHOW_NEW_FORM',
-        payload: { date: mode === 'balance' ? todayIsoDate() : (getStoredDefault(DATE_KEY) ?? todayIsoDate()) },
+        payload: { date: mode === 'balance' ? todayIsoDate() : getCreateFormDate(INVESTMENT_DATE_KEY) },
       }),
     [mode],
   )
@@ -334,7 +333,7 @@ export function usePriceHistory(): PriceHistoryData {
       })
       .then((result) => {
         if (mode === 'balance') showSuccess('Balance saved')
-        else setStoredDefault(DATE_KEY, formDate)
+        else setStoredDefault(INVESTMENT_DATE_KEY, formDate)
         settle({ type: 'SAVE_SUCCESS', payload: historyOf(result) })
       })
       .catch((err: unknown) => {

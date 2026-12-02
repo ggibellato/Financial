@@ -5,6 +5,7 @@ const STORAGE_PREFIX = 'financial.createFormDefault.'
 const DAY_SUFFIX_PATTERN = /^-(0[1-9]|[12]\d|3[01])$/
 
 export const CASHFLOW_DATE_KEY = 'cashflow.date'
+export const INVESTMENT_DATE_KEY = 'investment.date'
 
 export function getStoredDefault(key: string): string | null {
   return readStorage('session', STORAGE_PREFIX + key)
