@@ -147,16 +147,6 @@ export default function ExpenseForm({
             />
           </Field>
 
-          <Field
-            label="Description"
-            required
-            className={styles.spanTwo}
-            validationState={fieldError('description') ? 'error' : 'none'}
-            validationMessage={fieldError('description')}
-          >
-            <Input name="description" value={description} onChange={(e) => onFieldChange('description', e.target.value)} />
-          </Field>
-
           {isSettled ? (
             <div className={styles.spanTwo}>
               <Text as="p" size={200}>
@@ -192,6 +182,26 @@ export default function ExpenseForm({
             </Field>
           )}
 
+          <Field label="Category" required>
+            <Select value={categoryId} onChange={(e) => onFieldChange('categoryId', e.target.value)}>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field
+            label="Description"
+            required
+            className={styles.spanTwo}
+            validationState={fieldError('description') ? 'error' : 'none'}
+            validationMessage={fieldError('description')}
+          >
+            <Input name="description" value={description} onChange={(e) => onFieldChange('description', e.target.value)} />
+          </Field>
+
           <Field
             label={isRefund ? 'Amount' : 'Value'}
             required={!isSettled}
@@ -208,16 +218,6 @@ export default function ExpenseForm({
               appearance={isSettled ? 'filled-darker' : undefined}
               onChange={(e) => onFieldChange('value', e.target.value)}
             />
-          </Field>
-
-          <Field label="Category" required>
-            <Select value={categoryId} onChange={(e) => onFieldChange('categoryId', e.target.value)}>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
           </Field>
 
           {!isSettled && paymentMode === 'bank' && showRoundUpField && (

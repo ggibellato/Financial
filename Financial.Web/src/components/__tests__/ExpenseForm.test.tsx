@@ -58,6 +58,17 @@ describe('ExpenseForm', () => {
     expect(screen.getByRole('button', { name: 'Add expense' })).toBeInTheDocument()
   })
 
+  it('orders the fields date, payment source, category, description, then the amounts', () => {
+    render(<ExpenseForm {...baseProps} paymentSource="bank-trading212" />)
+
+    const labels = ['Date', 'Payment source', 'Category', 'Description', 'Value', 'Round-up'].map((label) =>
+      screen.getByLabelText(new RegExp(`^${label}`)),
+    )
+    labels.slice(1).forEach((field, index) =>
+      expect(labels[index].compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(),
+    )
+  })
+
   it('shows the settlement note and hides payment fields when settled', () => {
     render(
       <ExpenseForm
