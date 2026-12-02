@@ -8162,6 +8162,7 @@ export interface components {
             name: string;
             pickSource?: null | components["schemas"]["PickSource"];
             portfolioName: string;
+            positionType?: components["schemas"]["PositionType"];
             /** Format: double */
             quantity?: number;
             segment?: null | string;

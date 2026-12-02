@@ -40,6 +40,36 @@ public class AssetAdminServiceTests
     }
 
     [Fact]
+    public void GetAssets_BalanceHoldingWithMoneyInvested_ReportsAnOpenPositionWithZeroQuantity()
+    {
+        _repository.Investments = Investments.Create();
+        var broker = Broker.Create("XPI", "BRL");
+        var funded = TestBalanceFlows.BalanceHolding();
+        funded.AddTransaction(TestBalanceFlows.Deposit(new DateTime(2026, 11, 1), 1000m));
+        broker.CreatePortfolio("Previdencia").AddAsset(funded);
+        _repository.Investments.AddActiveBroker(broker);
+
+        var result = CreateService().GetAssets().Single();
+
+        using (new AssertionScope())
+        {
+            result.Quantity.Should().Be(0);
+            result.PositionType.Should().Be(PositionType.Long);
+        }
+    }
+
+    [Fact]
+    public void GetAssets_AssetWithNoRecords_ReportsAFlatPosition()
+    {
+        _repository.Investments = Investments.Create();
+        var broker = Broker.Create("XPI", "BRL");
+        broker.CreatePortfolio("Default").RegisterAsset(Asset.Create("AAAA", "ISIN123", "NYSE", "AAA"));
+        _repository.Investments.AddActiveBroker(broker);
+
+        CreateService().GetAssets().Single().PositionType.Should().Be(PositionType.Flat);
+    }
+
+    [Fact]
     public async Task CreateAssetAsync_ValidRequest_AddsAssetWithZeroQuantityAndPersistsOnce()
     {
         SeedBrokerWithAsset(null);

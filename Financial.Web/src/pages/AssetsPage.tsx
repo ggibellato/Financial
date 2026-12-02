@@ -19,6 +19,17 @@ import type { AssetAdminDto } from '../api/types'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import { formatN8 } from '../utils/formatters'
 
+function deleteMessage(asset: AssetAdminDto): string {
+  if (asset.positionType === 'Flat') {
+    return asset.isTrackedByBalance
+      ? 'has no money invested and will be archived into historic investments.'
+      : 'holds zero quantity and will be archived into historic investments.'
+  }
+  return asset.isTrackedByBalance
+    ? 'still has money invested and cannot be deleted. Withdraw the remaining balance first.'
+    : `still holds a position of ${formatN8(asset.quantity)} and cannot be deleted. Close the position first.`
+}
+
 export default function AssetsPage() {
   const { assets, isLoading, error, retry, createAsset, updateAsset, deletingKey, deleteError, deleteAsset } =
     useAssets()
@@ -159,20 +170,8 @@ export default function AssetsPage() {
           {pendingDelete && (
             <ConfirmDeleteDialog
               entityLabel="asset"
-              message={
-                pendingDelete.quantity !== 0 ? (
-                  <>
-                    &ldquo;{pendingDelete.name}&rdquo; still holds a position of {pendingDelete.quantity} and
-                    cannot be deleted.
-                  </>
-                ) : (
-                  <>
-                    &ldquo;{pendingDelete.name}&rdquo; holds zero quantity and will be archived into historic
-                    investments.
-                  </>
-                )
-              }
-              confirmDisabled={pendingDelete.quantity !== 0}
+              message={<>&ldquo;{pendingDelete.name}&rdquo; {deleteMessage(pendingDelete)}</>}
+              confirmDisabled={pendingDelete.positionType !== 'Flat'}
               onConfirm={deletion.confirm}
               onCancel={deletion.cancel}
             />

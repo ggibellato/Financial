@@ -180,6 +180,7 @@ public sealed class AssetAdminService : IAssetAdminService
         PickSource = asset.PickSource,
         Cnpj = asset.Cnpj,
         AdministratorCnpj = asset.AdministratorCnpj,
-        Quantity = asset.Quantity
+        Quantity = asset.Quantity,
+        PositionType = asset.PositionType
     };
 }

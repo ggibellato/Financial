@@ -72,6 +72,7 @@ function makeAdminAsset(name: string): AssetAdminDto {
     segment: null,
     pickSource: null,
     quantity: 0,
+    positionType: 'Flat',
   }
 }
 

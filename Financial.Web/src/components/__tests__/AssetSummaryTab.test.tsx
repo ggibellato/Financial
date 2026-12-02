@@ -464,7 +464,7 @@ describe('AssetSummaryTab', () => {
     expect(sharesOnlyLabel.closest('.asset-summary__field')).toBe(
       realisedGainLossLabel.closest('.asset-summary__field')?.nextElementSibling,
     )
-    expect(sharesOnlyLabel.nextElementSibling?.textContent).toBe('999.00')
+    expect(sharesOnlyLabel.nextElementSibling?.textContent).toBe('+999.00')
   })
 
   it('does_not_render_realised_gain_loss_shares_only_field_when_realised_section_is_hidden_for_active_scope', () => {
@@ -527,8 +527,8 @@ describe('AssetSummaryTab', () => {
     const resultLabel = screen.getByText('Result %')
     const valueEl = resultLabel.nextElementSibling
     expect(valueEl).toHaveClass('asset-summary__value--green')
-    expect(valueEl?.textContent).toMatch(/^25[.,]00\s?%$/)
-    expect(screen.getByText('Result % with credits').nextElementSibling?.textContent).toMatch(/^30[.,]00\s?%$/)
+    expect(valueEl?.textContent).toBe('+25.00%')
+    expect(screen.getByText('Result % with credits').nextElementSibling?.textContent).toBe('+30.00%')
     expect(screen.getByText('Result % with credits').nextElementSibling).toHaveClass('asset-summary__value--green')
   })
 
@@ -607,7 +607,9 @@ describe('AssetSummaryTab', () => {
     renderAssetSummaryTab()
     const xirrLabel = screen.getByText('XIRR (shares only)')
     expect(xirrLabel.nextElementSibling).toHaveClass('asset-summary__value--red')
+    expect(xirrLabel.nextElementSibling?.textContent).toBe('-12.34%')
     expect(screen.getByText('XIRR with credits').nextElementSibling).toHaveClass('asset-summary__value--red')
+    expect(screen.getByText('XIRR with credits').nextElementSibling?.textContent).toBe('-10.00%')
   })
 
   it('renders_the_isin_and_local_type_when_set', () => {

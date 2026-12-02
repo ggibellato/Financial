@@ -1617,6 +1617,9 @@
           "portfolioName": {
             "type": "string"
           },
+          "positionType": {
+            "$ref": "#/components/schemas/PositionType"
+          },
           "quantity": {
             "format": "double",
             "type": "number"

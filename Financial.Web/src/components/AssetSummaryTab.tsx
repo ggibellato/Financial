@@ -260,16 +260,16 @@ export default function AssetSummaryTab() {
         <SummarySection title="Realised">
           <dl className="asset-summary__grid">
             <Field label={withCurrency('Realised gain/loss')} valueClassName={signedClass(asset.realisedGainLoss)}>
-              {formatN2(asset.realisedGainLoss)}
+              {signedAmount(asset.realisedGainLoss)}
             </Field>
             <Field label={withCurrency('Realised (shares only)')} valueClassName={signedClass(asset.realisedGainLossSharesOnly)}>
-              {formatN2(asset.realisedGainLossSharesOnly)}
+              {signedAmount(asset.realisedGainLossSharesOnly)}
             </Field>
             <Field label="XIRR with credits" valueClassName={signedClass(xirrWithCredits)}>
-              {orMissing(xirrWithCredits, formatPercentFraction)}
+              {signedFraction(xirrWithCredits)}
             </Field>
             <Field label="XIRR (shares only)" valueClassName={signedClass(xirr)}>
-              {orMissing(xirr, formatPercentFraction)}
+              {signedFraction(xirr)}
             </Field>
             <Field label="Portfolio weight">{orMissing(portfolioWeight, formatPercentPoints)}</Field>
           </dl>
@@ -319,17 +319,17 @@ export default function AssetSummaryTab() {
               <>
                 <Field label={withCurrency('Total current value')}>{orMissing(marketValue, formatN2)}</Field>
                 <Field label="Result %" valueClassName={signedClass(resultPercent)}>
-                  {orMissing(resultPercent, formatPercentPoints)}
+                  {signedPercentPoints(resultPercent)}
                 </Field>
                 <Field label={withCurrency('Total current + credits')}>{orMissing(totalCurrentPlusCredits, formatN2)}</Field>
                 <Field label="Result % with credits" valueClassName={signedClass(resultWithCreditsPercent)}>
-                  {orMissing(resultWithCreditsPercent, formatPercentPoints)}
+                  {signedPercentPoints(resultWithCreditsPercent)}
                 </Field>
                 <Field label="XIRR (shares only)" valueClassName={signedClass(xirr)}>
-                  {orMissing(xirr, formatPercentFraction)}
+                  {signedFraction(xirr)}
                 </Field>
                 <Field label="XIRR with credits" valueClassName={signedClass(xirrWithCredits)}>
-                  {orMissing(xirrWithCredits, formatPercentFraction)}
+                  {signedFraction(xirrWithCredits)}
                 </Field>
               </>
             )}
