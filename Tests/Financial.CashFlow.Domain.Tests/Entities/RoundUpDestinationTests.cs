@@ -76,7 +76,7 @@ public class RoundUpDestinationTests
     public void AllowedFor_ARoundUpOnlyAccount_OffersNoTransferFromOrAddIncome()
     {
         AccountActions.AllowedFor(RoundUpSaver()).Should().Equal(
-            AccountAction.AddInterest, AccountAction.TransferTo, AccountAction.Reconcile, AccountAction.PayOut);
+            AccountAction.AddExpense, AccountAction.AddInterest, AccountAction.TransferTo, AccountAction.Reconcile, AccountAction.PayOut);
     }
 
     [Fact]

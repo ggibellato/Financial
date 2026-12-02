@@ -244,7 +244,7 @@ public sealed class CardStatementService : ICardStatementService
             throw new ArgumentException($"Payment source '{bankId}' is not recognized.");
         }
 
-        bank!.EnsureCanPay();
+        bank!.EnsureCanPayBills();
         return bank;
     }
 

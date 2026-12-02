@@ -133,6 +133,14 @@ public class PotDepositTests
     }
 
     [Fact]
+    public void Build_FundedFromASavingsAccount_Throws()
+    {
+        var act = () => PotDeposit.Build(_reserva, 10m, Date, "Bonus", pot: null, [new(TestAccounts.Savings("Chase Save"), 10m)], OperationId, Today);
+
+        act.Should().Throw<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
+    }
+
+    [Fact]
     public void Build_FundedWithoutAPotsCategory_Throws()
     {
         var reserva = TestAccounts.Pots("Savings");

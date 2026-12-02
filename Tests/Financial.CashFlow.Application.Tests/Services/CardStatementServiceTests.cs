@@ -563,6 +563,23 @@ public class CardStatementServiceTests
     }
 
     [Fact]
+    public async Task MarkStatementPaidAsync_SavingsAccountAsPaymentSource_ThrowsAndSavesNothing()
+    {
+        _repository.Accounts.Add(TestAccounts.Savings("Chase Save"));
+        var statement = SeedStatement(Visa, 2026, 7);
+
+        var act = async () => await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Chase Save"));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
+        using (new AssertionScope())
+        {
+            statement.IsPaid.Should().BeFalse();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.MarkStatementPaid");
+        }
+    }
+
+    [Fact]
     public async Task MarkStatementPaidAsync_WithPotCharges_WritesOneMinusXEachInTheSameSave()
     {
                 var reserva = AddPotsAccount(Category.Create("Reserva"));
@@ -682,6 +699,24 @@ public class CardStatementServiceTests
             _repository.Transfers.Should().BeEmpty();
             _repository.SaveChangesCallCount.Should().Be(1);
             _tracer.ShouldHaveSucceededSpan("CashFlow.CardStatementService.SettlePotWithdrawals");
+        }
+    }
+
+    [Fact]
+    public async Task SettlePotWithdrawalsAsync_SavingsAccountAsPaymentSource_ThrowsAndSavesNothing()
+    {
+        var savings = TestAccounts.Savings("Chase Save");
+        _repository.Accounts.Add(savings);
+        var statement = SeedNothingDueStatementWithPotCharge(out _);
+
+        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, new SettlePotWithdrawalsDTO { PaymentSourceBankId = savings.Id });
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
+        using (new AssertionScope())
+        {
+            statement.SettledOn.Should().BeNull();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.SettlePotWithdrawals");
         }
     }
 

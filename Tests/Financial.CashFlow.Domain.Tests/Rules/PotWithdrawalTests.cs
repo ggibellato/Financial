@@ -97,6 +97,14 @@ public class PotWithdrawalTests
     }
 
     [Fact]
+    public void Build_ThroughASavingsAccount_Throws()
+    {
+        var act = () => PotWithdrawal.Build(_reserva, _pot, 20m, Date, "Boots", TestAccounts.Savings("Chase Save"), _health, OperationId, Today);
+
+        act.Should().Throw<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
+    }
+
+    [Fact]
     public void Build_ThroughABankWithoutACategory_Throws()
     {
         var act = () => PotWithdrawal.Build(_reserva, _pot, 20m, Date, "Boots", _bank, category: null, OperationId, Today);
