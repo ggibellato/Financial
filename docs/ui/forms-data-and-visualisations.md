@@ -709,14 +709,16 @@ This is drawn directly from `Financial.Web`'s existing Transactions/Credits/
 Price History tabs (React is the UX source of truth — see
 `docs/ui/decisions/ADR-001-ui-standards-stack.md`): `TransactionsTab.tsx`
 stacks (its grid has 8 columns including actions); `PriceHistoryTab.tsx`
-splits side by side (5 columns, via the shared `SplitPanel` component).
+splits side by side for a share holding's Price history (5 columns, via the
+shared `SplitPanel` component) and stacks for a balance holding's Balance
+history (7 columns including actions).
 
 **Documented exception — Credits stacks despite fitting a side panel.**
 `CreditsTab.tsx`'s grid (Date, Type, Value, Withheld, Net, FX, Actions) still
 fits a fixed side panel by the column-count test above, but Credits is
 deliberately stacked (chart on top, grid below) to match Transactions'
 reading order instead, rather than split side by side
-(`Financial.Web/src/components/CreditsTab.tsx`). Price History remains the only side-by-side reference.
+(`Financial.Web/src/components/CreditsTab.tsx`). A share holding's Price history remains the only side-by-side reference.
 
 ### Resizable split panels are keyboard-operable
 
@@ -736,10 +738,11 @@ it must be reachable and usable without a mouse:
   entirely.
 
 `SplitPanel` implements this directly (`Financial.Web/src/components/
-SplitPanel.tsx`). Price History is now the only side-by-side page, so it's
-the only one still using `SplitPanel`. Stacked pages (Transactions, and now
-Credits) don't use a resizable divider — the chart panel is a fixed compact
-height above the grid.
+SplitPanel.tsx`). A share holding's Price history is now the only side-by-side
+view, so it's the only one still using `SplitPanel`. Stacked views
+(Transactions, Credits and a balance holding's Balance history) don't use a
+resizable divider — the chart panel is a fixed compact height above the grid,
+and the tab scrolls when the grid and an open inline form need more room.
 
 ## Inline form, dialog, drawer, or page
 
