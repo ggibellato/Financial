@@ -204,12 +204,12 @@ graph TD
 - [x] **P71-F01-shared-cashflow-form-date-10** No source file reads or writes the 9 old per-form CashFlow date keys
 
 ### F02. Shared Investment Form Date
-- [ ] **P71-F02-shared-investment-form-date-01** Add transaction, Add credit and Add price history (price mode) open on the date last saved by any of them
-- [ ] **P71-F02-shared-investment-form-date-02** Selecting another holding keeps the shared Investment date
-- [ ] **P71-F02-shared-investment-form-date-03** Price-history balance mode and corporate action effective date still default to today
-- [ ] **P71-F02-shared-investment-form-date-04** Cancelling or a failed save leaves the shared date unchanged
-- [ ] **P71-F02-shared-investment-form-date-05** An invalid stored date or unavailable session storage falls back to today without an error
-- [ ] **P71-F02-shared-investment-form-date-06** No source file reads or writes the 3 old per-form Investment date keys
+- [x] **P71-F02-shared-investment-form-date-01** Add transaction, Add credit and Add price history (price mode) open on the date last saved by any of them
+- [x] **P71-F02-shared-investment-form-date-02** Selecting another holding keeps the shared Investment date
+- [x] **P71-F02-shared-investment-form-date-03** Price-history balance mode and corporate action effective date still default to today
+- [x] **P71-F02-shared-investment-form-date-04** Cancelling or a failed save leaves the shared date unchanged
+- [x] **P71-F02-shared-investment-form-date-05** An invalid stored date or unavailable session storage falls back to today without an error
+- [x] **P71-F02-shared-investment-form-date-06** No source file reads or writes the 3 old per-form Investment date keys
 
 ### F03. Remembered CashFlow Month
 - [ ] Picking a month on one account and opening another account from the selector keeps that month
