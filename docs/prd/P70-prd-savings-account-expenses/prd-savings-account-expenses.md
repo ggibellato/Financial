@@ -142,18 +142,18 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Savings Accounts Pay Expenses
-- [ ] **P70-F01-savings-expenses-01** An expense can be created, edited and deleted with an active Savings account (including a Round-up only one) as its payment source, and the account's balance follows from its date
-- [ ] **P70-F01-savings-expenses-02** A Savings expense in an investment category counts in that month's investment and category totals, the Monthly view and the tithe base (per `CountsAsTithe`) by the same amount as the same expense paid from a bank
-- [ ] **P70-F01-savings-expenses-03** A round-up or cashback amount on a Savings expense, or an inactive Savings account as payment source, is refused with 400 and nothing is saved
-- [ ] **P70-F01-savings-expenses-04** A Savings account is refused for card charge settlement, statement payment, recurring bill payment, pot deposit funding and pot withdrawal
-- [ ] **P70-F01-savings-expenses-05** Savings accounts allow `AddExpense`, and the account templates response lists `HasCategories` for Savings
-- [ ] **P70-F01-savings-expenses-06** An existing data file loads and saves unchanged; transfers have no category field; the OpenAPI snapshot and generated web types freshness tests pass
+- [x] **P70-F01-savings-expenses-01** An expense can be created, edited and deleted with an active Savings account (including a Round-up only one) as its payment source, and the account's balance follows from its date
+- [x] **P70-F01-savings-expenses-02** A Savings expense in an investment category counts in that month's investment and category totals, the Monthly view and the tithe base (per `CountsAsTithe`) by the same amount as the same expense paid from a bank
+- [x] **P70-F01-savings-expenses-03** A round-up or cashback amount on a Savings expense, or an inactive Savings account as payment source, is refused with 400 and nothing is saved
+- [x] **P70-F01-savings-expenses-04** A Savings account is refused for card charge settlement, statement payment, recurring bill payment, pot deposit funding and pot withdrawal
+- [x] **P70-F01-savings-expenses-05** Savings accounts allow `AddExpense`, and the account templates response lists `HasCategories` for Savings
+- [x] **P70-F01-savings-expenses-06** An existing data file loads and saves unchanged; transfers have no category field; the OpenAPI snapshot and generated web types freshness tests pass
 
 ### F02. Savings Expenses in the Web App
-- [ ] **P70-F02-savings-expenses-web-01** A Savings account screen shows Add expense as the server allows, opening the expense form with the account locked as Paid from
-- [ ] **P70-F02-savings-expenses-web-02** The expense form on a Savings screen keeps the account locked as Paid from and hides round-up and cashback; bill, statement and pot pickers don't list Savings accounts
-- [ ] **P70-F02-savings-expenses-web-03** Savings expenses appear in the account's transactions, the month's transactions and All transactions with category and signed amount, and can be edited and deleted there
-- [ ] **P70-F02-savings-expenses-web-04** Every touched view passes `docs/ui/review-checklist.md`
+- [x] **P70-F02-savings-expenses-web-01** A Savings account screen shows Add expense as the server allows, opening the expense form with the account locked as Paid from
+- [x] **P70-F02-savings-expenses-web-02** The expense form on a Savings screen keeps the account locked as Paid from and hides round-up and cashback; bill, statement and pot pickers don't list Savings accounts
+- [x] **P70-F02-savings-expenses-web-03** Savings expenses appear in the account's transactions, the month's transactions and All transactions with category and signed amount, and can be edited and deleted there
+- [x] **P70-F02-savings-expenses-web-04** Every touched view passes `docs/ui/review-checklist.md`
 
 ### Cross-Feature Integration
-- [ ] **P70-CF-cross-feature-01** A £15.45 Trading 212 payment recorded from the Barclays Rainy Day Save screen (F02) with an investment category is saved with that Savings account as payment source (F01), lowers its balance by £15.45 and raises the month's investment total by £15.45
+- [x] **P70-CF-cross-feature-01** A £15.45 Trading 212 payment recorded from the Barclays Rainy Day Save screen (F02) with an investment category is saved with that Savings account as payment source (F01), lowers its balance by £15.45 and raises the month's investment total by £15.45
