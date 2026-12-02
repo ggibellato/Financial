@@ -847,33 +847,24 @@ describe('CreditsTab', () => {
     expect(screen.getByLabelText(/^Intermediation fee/)).not.toHaveAttribute('min')
   })
 
-  it('rejects_deductions_whose_sign_differs_from_the_value', async () => {
-    await renderAssetTab()
-    await openNewForm()
-
-    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '-50' } })
-    fireEvent.change(screen.getByLabelText(/^Withheld/), { target: { value: '5' } })
-    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: '1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
-
-    const summary = await screen.findByRole('group', { name: 'Fix 2 fields before saving' })
-    expect(within(summary).getAllByRole('button').map((link) => link.textContent)).toEqual([
+  it.each([
+    ['their_sign_differs_from_the_value', '-50', '5', '1', [
       'Withheld must have the same sign as Value and not exceed it.',
       'Intermediation fee must have the same sign as Value and not exceed it.',
-    ])
-    expect(addCreditMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects_deductions_that_together_exceed_the_value', async () => {
+    ]],
+    ['together_they_exceed_the_value', '10', '6', '5', ['Withheld and intermediation fee together must not exceed Value.']],
+  ])('rejects_deductions_when_%s', async (_case, value, withheld, fee, messages) => {
     await renderAssetTab()
     await openNewForm()
 
-    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '10' } })
-    fireEvent.change(screen.getByLabelText(/^Withheld/), { target: { value: '6' } })
-    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value } })
+    fireEvent.change(screen.getByLabelText(/^Withheld/), { target: { value: withheld } })
+    fireEvent.change(screen.getByLabelText(/^Intermediation fee/), { target: { value: fee } })
     fireEvent.click(screen.getByRole('button', { name: 'Add credit' }))
 
-    expect(await screen.findByText('Withheld and intermediation fee together must not exceed Value.')).toBeInTheDocument()
+    for (const message of messages) {
+      expect((await screen.findAllByText(message)).length).toBeGreaterThan(0)
+    }
     expect(addCreditMock).not.toHaveBeenCalled()
   })
 

@@ -28,7 +28,7 @@ import QuotaRecalculationDialog from './QuotaRecalculationDialog'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
-import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
+import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
@@ -629,7 +629,7 @@ export default function TransactionsTab() {
   const { sortedRows, sortState, requestSort } = useSortableRows(transactions, SORT_ACCESSORS, DATE_DESC_SORT)
 
   const deletion = usePendingDelete((row: TransactionDto) => deleteTransaction(row.id))
-  const discardPrompt = useDiscardPrompt(isDirty)
+  const guard = useInlineFormDiscardGuard({ isDirty, editingId, showNewForm, showEditForm, cancelForm, requestDelete: deletion.request })
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newTransactionRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newTransactionRef, isLoading)
@@ -641,11 +641,6 @@ export default function TransactionsTab() {
   if (error) {
     return <ErrorState message={error} onRetry={retry} />
   }
-
-  const openNewForm = () => discardPrompt.confirmDiscard(showNewForm)
-  const openEditForm = (transaction: TransactionDto) => discardPrompt.confirmDiscard(() => showEditForm(transaction))
-  const requestDelete = (transaction: TransactionDto) =>
-    transaction.id === editingId ? discardPrompt.confirmDiscard(() => deletion.request(transaction)) : deletion.request(transaction)
 
   if (nodeType !== 'Asset') {
     return (
@@ -673,7 +668,7 @@ export default function TransactionsTab() {
       />
 
       <div className="transactions-tab__toolbar">
-        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
+        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
           New transaction
         </Button>
         {asset?.canRecalculateQuotas && (
@@ -726,7 +721,7 @@ export default function TransactionsTab() {
           onFieldChange={setFormField}
           onLotAllocationChange={setLotAllocation}
           onSave={saveForm}
-          onCancel={() => discardPrompt.confirmDiscard(cancelForm)}
+          onCancel={guard.cancelForm}
         />
       )}
 
@@ -794,8 +789,8 @@ export default function TransactionsTab() {
                   key={t.id}
                   transaction={t}
                   deleteState={rowDeleteState(deletingId, t.id)}
-                  onEdit={openEditForm}
-                  onDelete={requestDelete}
+                  onEdit={guard.openEditForm}
+                  onDelete={guard.requestDelete}
                 />
               ))}
             </TableBody>
@@ -814,11 +809,7 @@ export default function TransactionsTab() {
         />
       )}
 
-      <DiscardChangesDialog
-        open={discardPrompt.isPromptOpen}
-        onKeepEditing={discardPrompt.keepEditing}
-        onDiscard={discardPrompt.discard}
-      />
+      <DiscardChangesDialog {...guard.dialogProps} />
     </div>
   )
 }

@@ -28,7 +28,7 @@ import LoadingState from './LoadingState'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
-import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
+import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
@@ -187,10 +187,6 @@ function InlineForm({
   const formRef = useRef<HTMLFormElement | null>(null)
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const title = editingId ? 'Edit credit' : 'New credit'
-  const fieldValidation = (field: CreditFormField) => ({
-    validationState: fieldError(field) ? ('error' as const) : ('none' as const),
-    validationMessage: fieldError(field),
-  })
 
   return (
     <form
@@ -210,7 +206,12 @@ function InlineForm({
         {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={summarizedErrors} />}
 
         <div className={styles.grid}>
-          <Field label="Date" required {...fieldValidation('formDate')}>
+          <Field
+            label="Date"
+            required
+            validationState={fieldError('formDate') ? 'error' : 'none'}
+            validationMessage={fieldError('formDate')}
+          >
             <Input type="date" value={formDate} onChange={(e) => onFieldChange('formDate', e.target.value)} />
           </Field>
 
@@ -228,12 +229,18 @@ function InlineForm({
             label="Value"
             required
             hint="A negative value records a correction to a previous payment."
-            {...fieldValidation('formValue')}
+            validationState={fieldError('formValue') ? 'error' : 'none'}
+            validationMessage={fieldError('formValue')}
           >
             <Input type="number" step="0.01" value={formValue} onChange={(e) => onFieldChange('formValue', e.target.value)} />
           </Field>
 
-          <Field label="Withheld" hint={DEDUCTION_SIGN_HINT} {...fieldValidation('formWithheld')}>
+          <Field
+            label="Withheld"
+            hint={DEDUCTION_SIGN_HINT}
+            validationState={fieldError('formWithheld') ? 'error' : 'none'}
+            validationMessage={fieldError('formWithheld')}
+          >
             <Input
               type="number"
               step="0.01"
@@ -245,7 +252,8 @@ function InlineForm({
           <Field
             label="Intermediation fee"
             hint={`Optional. Kept separate from Withheld so brokerage fees and withheld tax stay distinguishable. ${DEDUCTION_SIGN_HINT}`}
-            {...fieldValidation('formIntermediationFee')}
+            validationState={fieldError('formIntermediationFee') ? 'error' : 'none'}
+            validationMessage={fieldError('formIntermediationFee')}
           >
             <Input
               type="number"
@@ -258,7 +266,8 @@ function InlineForm({
           <Field
             label="Shares for this dividend"
             hint="Number of shares that earned this dividend. Leave blank if it applies to your entire position on this date."
-            {...fieldValidation('formSharesForDividend')}
+            validationState={fieldError('formSharesForDividend') ? 'error' : 'none'}
+            validationMessage={fieldError('formSharesForDividend')}
           >
             <Input
               type="number"
@@ -420,7 +429,7 @@ export default function CreditsTab() {
   const { sortedRows, sortState, requestSort } = useSortableRows(credits, SORT_ACCESSORS, DATE_DESC_SORT)
 
   const deletion = usePendingDelete((row: CreditDto) => deleteCredit(row.id))
-  const discardPrompt = useDiscardPrompt(isDirty)
+  const guard = useInlineFormDiscardGuard({ isDirty, editingId, showNewForm, showEditForm, cancelForm, requestDelete: deletion.request })
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newCreditRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newCreditRef, isLoading)
@@ -434,10 +443,6 @@ export default function CreditsTab() {
   }
 
   const isAsset = nodeType === 'Asset'
-  const openNewForm = () => discardPrompt.confirmDiscard(showNewForm)
-  const openEditForm = (credit: CreditDto) => discardPrompt.confirmDiscard(() => showEditForm(credit))
-  const requestDelete = (credit: CreditDto) =>
-    credit.id === editingId ? discardPrompt.confirmDiscard(() => deletion.request(credit)) : deletion.request(credit)
 
   const toolbar = (
     <div className="credits-tab__controls">
@@ -476,7 +481,7 @@ export default function CreditsTab() {
       />
 
       <div className="credits-tab__table-toolbar">
-        <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
+        <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
           New credit
         </Button>
       </div>
@@ -495,7 +500,7 @@ export default function CreditsTab() {
           saveErrorFields={saveErrorFields}
           onFieldChange={setFormField}
           onSave={saveForm}
-          onCancel={() => discardPrompt.confirmDiscard(cancelForm)}
+          onCancel={guard.cancelForm}
         />
       )}
 
@@ -571,8 +576,8 @@ export default function CreditsTab() {
                   key={c.id}
                   credit={c}
                   deleteState={rowDeleteState(deletingId, c.id)}
-                  onEdit={openEditForm}
-                  onDelete={requestDelete}
+                  onEdit={guard.openEditForm}
+                  onDelete={guard.requestDelete}
                 />
               ))}
             </TableBody>
@@ -591,11 +596,7 @@ export default function CreditsTab() {
         />
       )}
 
-      <DiscardChangesDialog
-        open={discardPrompt.isPromptOpen}
-        onKeepEditing={discardPrompt.keepEditing}
-        onDiscard={discardPrompt.discard}
-      />
+      <DiscardChangesDialog {...guard.dialogProps} />
     </div>
   )
 }

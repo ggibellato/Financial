@@ -16,7 +16,7 @@ import RowActionsCell from './grid/RowActionsCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { rowDeleteState, type RowDeleteState } from './grid/rowDeleteState'
 import { useBalanceTransactions } from '../hooks/useBalanceTransactions'
-import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
+import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
@@ -97,12 +97,12 @@ function BalanceTransactionRow({ transaction, netGain, currency, deleteState, on
 
 export default function BalanceTransactionsTab() {
   const balance = useBalanceTransactions()
-  const { transactions, netGainByTransactionId, currency, isLoading, error, retry, isFormVisible, isDirty } = balance
+  const { transactions, netGainByTransactionId, currency, isLoading, error, retry, isFormVisible } = balance
 
   const accessors = useMemo(() => sortAccessors(netGainByTransactionId), [netGainByTransactionId])
   const { sortedRows, sortState, requestSort } = useSortableRows(transactions, accessors, DATE_DESC_SORT)
-  const discardPrompt = useDiscardPrompt(isDirty)
   const deletion = usePendingDelete((row: TransactionDto) => balance.deleteTransaction(row.id))
+  const guard = useInlineFormDiscardGuard({ ...balance, requestDelete: deletion.request })
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newButtonRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newButtonRef, isLoading)
@@ -125,10 +125,6 @@ export default function BalanceTransactionsTab() {
     return <ErrorState message={error} onRetry={retry} />
   }
 
-  const openNewForm = () => discardPrompt.confirmDiscard(balance.showNewForm)
-  const openEditForm = (transaction: TransactionDto) => discardPrompt.confirmDiscard(() => balance.showEditForm(transaction))
-  const requestDelete = (transaction: TransactionDto) =>
-    transaction.id === balance.editingId ? discardPrompt.confirmDiscard(() => deletion.request(transaction)) : deletion.request(transaction)
   const columns = [
     { key: 'date', label: 'Date' },
     { key: 'type', label: 'Type' },
@@ -142,12 +138,12 @@ export default function BalanceTransactionsTab() {
   return (
     <div className="balance-transactions-tab">
       <div className="balance-transactions-tab__toolbar">
-        <Button ref={newButtonRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
+        <Button ref={newButtonRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
           New transaction
         </Button>
       </div>
 
-      {isFormVisible && <BalanceTransactionForm {...balance} onCancel={() => discardPrompt.confirmDiscard(balance.cancelForm)} />}
+      {isFormVisible && <BalanceTransactionForm {...balance} onCancel={guard.cancelForm} />}
 
       {transactions.length === 0 ? (
         <div className="balance-transactions-tab__empty">
@@ -179,8 +175,8 @@ export default function BalanceTransactionsTab() {
                   netGain={netGainByTransactionId.get(transaction.id)}
                   currency={currency}
                   deleteState={rowDeleteState(balance.deletingId, transaction.id)}
-                  onEdit={openEditForm}
-                  onDelete={requestDelete}
+                  onEdit={guard.openEditForm}
+                  onDelete={guard.requestDelete}
                 />
               ))}
             </TableBody>
@@ -199,11 +195,7 @@ export default function BalanceTransactionsTab() {
         />
       )}
 
-      <DiscardChangesDialog
-        open={discardPrompt.isPromptOpen}
-        onKeepEditing={discardPrompt.keepEditing}
-        onDiscard={discardPrompt.discard}
-      />
+      <DiscardChangesDialog {...guard.dialogProps} />
     </div>
   )
 }

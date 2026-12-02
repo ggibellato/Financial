@@ -483,6 +483,18 @@ describe('TransactionsTab', () => {
     expect(getTransactionTypeEffectsMock).toHaveBeenCalledTimes(2)
   })
 
+  it('cancel_on_the_type_effects_error_closes_the_untouched_form_without_asking', async () => {
+    getTransactionTypeEffectsMock.mockReset().mockRejectedValue(new Error('offline'))
+    await renderAssetTab()
+    await openNewForm()
+    await screen.findByRole('alert')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument()
+  })
+
   it('type_select_includes_every_new_transaction_type', async () => {
     await renderAssetTab()
     await openNewForm()

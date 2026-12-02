@@ -130,13 +130,12 @@ function isWithinValue(value: number, deduction: number): boolean {
   return value > 0 ? deduction >= 0 && deduction <= value : deduction <= 0 && deduction >= value
 }
 
-function deductionError(value: number, deduction: number | null, label: string): string | undefined {
-  if (deduction === null) return `${label} must be a number.`
+function deductionError(value: number, deduction: number, label: string): string | undefined {
   return isWithinValue(value, deduction) ? undefined : `${label} must have the same sign as Value and not exceed it.`
 }
 
-function optionalNumber(text: string): number | null {
-  return text.trim() === '' ? 0 : parseValidatedNumber(text)
+function optionalNumber(text: string): number {
+  return text.trim() ? Number(text) : 0
 }
 
 function reducer(state: CreditsState, action: CreditsAction): CreditsState {
@@ -411,10 +410,10 @@ export function useCredits(): CreditsData {
     const intermediationFee = optionalNumber(formIntermediationFee)
     if (value !== null && value !== 0) {
       const withheldError = deductionError(value, withheld, 'Withheld')
-      if (withheldError) errors.formWithheld = withheldError
       const feeError = deductionError(value, intermediationFee, 'Intermediation fee')
+      if (withheldError) errors.formWithheld = withheldError
       if (feeError) errors.formIntermediationFee = feeError
-      else if (!withheldError && !isWithinValue(value, (withheld ?? 0) + (intermediationFee ?? 0))) {
+      else if (!withheldError && !isWithinValue(value, withheld + intermediationFee)) {
         errors.formIntermediationFee = 'Withheld and intermediation fee together must not exceed Value.'
       }
     }
@@ -445,8 +444,8 @@ export function useCredits(): CreditsData {
       date: formDate,
       type: formType,
       value: value as number,
-      withheld: withheld ?? 0,
-      intermediationFee: intermediationFee ?? 0,
+      withheld,
+      intermediationFee,
       sharesForDividend,
     }
 
