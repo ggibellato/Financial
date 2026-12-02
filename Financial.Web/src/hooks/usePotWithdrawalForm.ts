@@ -3,7 +3,7 @@ import { isConflict, overdraftBalance } from '../api/apiError'
 import { apiClient } from '../api/financialApiClient'
 import type { AccountDto, CategoryDto, PotOperationDto, PotWithdrawalRequestDto } from '../api/types'
 import { accountsWith } from '../utils/accountCapabilities'
-import { getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
 import { formatCurrency, formatMonthInputValue, getSaveErrorMessage, parseMonthInputValue, positiveAmount, toPence } from '../utils/formatters'
 import { accountCategoryIds, defaultExpenseCategoryId, eligibleWithdrawalCategories } from '../utils/withdrawalExpenseCategories'
 import { hasChangedFields, type FieldErrors } from './inlineFormSlice'
@@ -13,7 +13,6 @@ import { useStatementMonthOptions } from './useStatementMonthOptions'
 import { parseRoundUpAmount, ROUND_UP_RANGE_MESSAGE, roundsUp, suggestRoundUpAmount } from '../utils/roundUp'
 import { futureDateError } from '../utils/validators'
 
-const DATE_KEY = 'potWithdrawal.date'
 const MINUS_SIGN = '−'
 const INVESTMENT_WITHDRAWAL_DONE = 'Done'
 
@@ -184,7 +183,7 @@ export function usePotWithdrawalForm(
     show(null, isPaymentLocked, {
       potsAccountId,
       potId: '',
-      date: getCreateFormDate(DATE_KEY, viewedMonth),
+      date: getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
       description: '',
       amount: '',
       paidWith,
@@ -248,7 +247,7 @@ export function usePotWithdrawalForm(
       : apiClient.createPotWithdrawal(savedValues.potsAccountId, request)
     void saving
       .then(() => {
-        setStoredDefault(DATE_KEY, savedValues.date)
+        if (!saved.operationId) setStoredDefault(CASHFLOW_DATE_KEY, savedValues.date)
         setForm(null)
         onSaved()
       })

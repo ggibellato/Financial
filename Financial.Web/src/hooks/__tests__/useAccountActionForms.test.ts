@@ -312,6 +312,22 @@ describe('useAccountActionForms', () => {
     })
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-01] opens Add income on the date the last expense was saved with', async () => {
+    createExpenseMock.mockResolvedValue(EXPENSE)
+    const { result } = renderActionForms()
+    act(() => result.current.openAction('AddExpense', openerButton()))
+    act(() => result.current.expenseForm.setField('description', 'Lidl'))
+    act(() => result.current.expenseForm.setField('value', '42.5'))
+    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
+    act(() => result.current.expenseForm.setField('date', '2026-10-03'))
+    await act(async () => result.current.expenseForm.submit())
+    await waitFor(() => expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-10-03' })))
+
+    act(() => result.current.openAction('AddIncome', openerButton()))
+
+    expect(result.current.incomeForm.incomeDate).toBe('2026-10-03')
+  })
+
   it('closes the open form when another action is opened', () => {
     const { result } = renderActionForms()
     act(() => result.current.openAction('AddExpense', openerButton()))

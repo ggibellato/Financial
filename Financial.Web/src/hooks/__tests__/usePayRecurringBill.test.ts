@@ -117,7 +117,7 @@ describe('usePayRecurringBill', () => {
     await openWithCouncilTax(past.result)
     expect(past.result.current.values?.date).toBe('2026-09-30')
 
-    setStoredDefault('payRecurringBill.date', '2026-09-12')
+    setStoredDefault('cashflow.date', '2026-09-12')
     const kept = renderPayBill(vi.fn(), { year: 2026, month: 9 })
     await openWithCouncilTax(kept.result)
     expect(kept.result.current.values?.date).toBe('2026-09-12')
@@ -143,7 +143,7 @@ describe('usePayRecurringBill', () => {
     })
     expect(onPaid).toHaveBeenCalledOnce()
     expect(result.current.isOpen).toBe(false)
-    expect(getStoredDefault('payRecurringBill.date')).toBe('2026-10-15')
+    expect(getStoredDefault('cashflow.date')).toBe('2026-10-15')
   })
 
   it('says the bill is already paid and refreshes the list when the server refuses because it was paid', async () => {

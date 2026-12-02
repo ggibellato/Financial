@@ -12,7 +12,7 @@ import {
   type BillExpenseField,
   type BillExpenseValues,
 } from '../components/billExpenseValues'
-import { getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
 import { getSaveErrorMessage } from '../utils/formatters'
 import type { AccountFormSettings, LockedBank } from './formSettings'
 import { useAsyncResource } from './useAsyncResource'
@@ -22,7 +22,6 @@ export const ALREADY_PAID_ERROR = 'This bill is already paid.'
 export const CHOOSE_BILL_ERROR = 'Choose a bill.'
 export const BILL_CURRENCY = 'GBP'
 
-const DATE_KEY = 'payRecurringBill.date'
 const UK_AREA = 'UK'
 const PAID_STATUS = 'Paid'
 
@@ -75,7 +74,7 @@ export function usePayRecurringBill(
       billId: id,
       values: billExpenseValuesFor(
         bill,
-        current?.values.date ?? getCreateFormDate(DATE_KEY, viewedMonth),
+        current?.values.date ?? getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
         lockedBank?.id,
         current?.values.categoryId,
       ),
@@ -122,7 +121,7 @@ export function usePayRecurringBill(
     void apiClient
       .markMensaisBillPaid(billId, { expense: toBillPaymentExpense(expense) })
       .then(() => {
-        setStoredDefault(DATE_KEY, expense.date)
+        setStoredDefault(CASHFLOW_DATE_KEY, expense.date)
         cancel()
         onPaid()
       })

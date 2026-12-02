@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AccountDetailDto, SettlementEntryDto } from '../api/types'
-import { getCreateFormDate, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { PAID_BY_OTHER, PAID_BY_YOU } from '../utils/paidBy'
 import { formatCurrency, formatMonthInputValue, formatStatementMonthLabel, getSaveErrorMessage, parseValidatedNumber, positiveAmount, toPence } from '../utils/formatters'
 import { settlementCounterparty } from '../utils/settlementBalance'
@@ -9,7 +9,6 @@ import { hasChangedFields, type FieldErrors } from './inlineFormSlice'
 import type { YearMonth } from './useMonthSelection'
 import { paymentDateError } from '../utils/validators'
 
-const DATE_KEY = 'settlementEntry.date'
 const SETTLE_DESCRIPTION = 'Settlement'
 
 const VALUE_FIELDS = ['date', 'paidBy', 'currency', 'description', 'amount', 'convertedValue', 'note'] as const
@@ -181,7 +180,7 @@ export function useSettlementEntryForm(
   const asksCurrency = !isEditing && currencies.length > 1
   const acceptsFutureDates = currencies.length === 1
   const createDate = () => {
-    const date = getCreateFormDate(DATE_KEY, viewedMonth)
+    const date = getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth)
     return acceptsFutureDates ? date : notAfterToday(date)
   }
 
@@ -236,7 +235,7 @@ export function useSettlementEntryForm(
     setState((previous) => ({ ...previous, isSaving: true, saveError: null, fieldErrors: {}, warning: null, confirmation: null }))
     request(accountId)
       .then((saved) => {
-        setStoredDefault(DATE_KEY, values.date)
+        if (!isEditing) setStoredDefault(CASHFLOW_DATE_KEY, values.date)
         setState((previous) => (previous.isSaving ? afterSave(previous, saved) : previous))
         onSaved(savedMessage(saved, viewedMonth, isSettling, isEditing))
       })
