@@ -28,7 +28,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import AccountScreenPage from '../AccountScreenPage'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { recurringBill } from '../../test/recurringBill'
-import { account, accountDetail, cardAccount, potsAccount, settlementAccount } from '../../test/account'
+import { account, accountDetail, cardAccount, potsAccount, savingsAccount, settlementAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
 
 const {
@@ -3638,5 +3638,91 @@ describe('AccountScreenPage expense form focus', () => {
 
     expect(within(form).getByLabelText(/^Round-up/)).toHaveFocus()
     expect(createExpenseMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('AccountScreenPage expenses on a Savings account', () => {
+  const RAINY_DAY_ID = '8f3b1c1a-2e3a-4b1a-9a7f-700000000001'
+  const RAINY_DAY = savingsAccount({ id: RAINY_DAY_ID, name: 'Rainy Day Save' })
+  const INVESTIMENTO: CategoryDto = { id: 'category-investimento', name: 'Investimento', active: true, isInvestment: true, isTithe: false, hasReferences: true }
+  const TRADING_212: ExpenseDto = {
+    id: 'e70',
+    date: '2026-10-15',
+    description: 'Trading 212',
+    value: 15.45,
+    categoryId: INVESTIMENTO.id,
+    categoryName: INVESTIMENTO.name,
+    paymentSourceBankId: RAINY_DAY_ID,
+    paymentSourceBankName: RAINY_DAY.name,
+    creditCardId: null,
+    creditCardName: null,
+    chargeDate: null,
+    invoiceDate: null,
+    paymentStatus: 'ImmediatePayment',
+    roundUpAmount: null,
+    suggestedRoundUpAmount: null,
+    cashbackAmount: null,
+    suggestedCashbackAmount: null,
+    countsAsTithe: true,
+  }
+
+  const SAVINGS_EXPENSE_ROW = accountTransactionRow({
+    id: TRADING_212.id, kind: 'Expense', date: TRADING_212.date, description: TRADING_212.description, categoryName: INVESTIMENTO.name, amount: -TRADING_212.value, expense: TRADING_212,
+  })
+
+  beforeEach(() => {
+    getAccountsMock.mockResolvedValue([...ACCOUNTS, RAINY_DAY])
+    getAccountMock.mockImplementation((id, year, month) =>
+      Promise.resolve(accountDetail({ id, name: RAINY_DAY.name, templateName: 'Savings', year, month, balance: 500, allowedActions: ['AddExpense', 'AddIncome', 'AddInterest', 'TransferTo'] })),
+    )
+    getCategoriesMock.mockResolvedValue([...CATEGORIES, INVESTIMENTO])
+    createExpenseMock.mockResolvedValue(TRADING_212)
+    updateExpenseMock.mockResolvedValue({ ...TRADING_212, value: 20 })
+  })
+
+  async function openScreen() {
+    renderScreen(`/cashflow/accounts/${RAINY_DAY_ID}?month=2026-10`)
+    await screen.findByRole('heading', { level: 1, name: 'Rainy Day Save' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New expense' })).toBeEnabled())
+  }
+
+  it('[AC P70-F02-savings-expenses-web-01] [AC P70-F02-savings-expenses-web-02] adds an expense paid from the Savings account, with no round-up or cashback', async () => {
+    const user = userEvent.setup()
+    await openScreen()
+
+    await user.click(screen.getByRole('button', { name: 'New expense' }))
+    const form = await operationForm('New expense')
+    expect(within(form).getByText('Rainy Day Save')).toBeInTheDocument()
+    expect(within(form).queryByRole('combobox', { name: /^Payment source/ })).not.toBeInTheDocument()
+    expect(within(form).queryByLabelText(/^Round-up/)).not.toBeInTheDocument()
+    expect(within(form).queryByLabelText(/^Cashback/)).not.toBeInTheDocument()
+    await user.type(within(form).getByLabelText(/^Description/), 'Trading 212')
+    await user.type(within(form).getByLabelText(/^Value/), '15.45')
+    await user.selectOptions(within(form).getByLabelText(/^Category/), INVESTIMENTO.id)
+    await user.click(within(form).getByRole('button', { name: 'Add expense' }))
+
+    await waitFor(() =>
+      expect(createExpenseMock).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 15.45, categoryId: INVESTIMENTO.id, paymentSourceBankId: RAINY_DAY_ID, creditCardId: null, roundUpAmount: null }),
+      ),
+    )
+    expect(await screen.findByText('Expense added')).toBeInTheDocument()
+  })
+
+  it('[AC P70-F02-savings-expenses-web-03] edits a Savings expense row with the account still locked', async () => {
+    const user = userEvent.setup()
+    getAccountTransactionsMock.mockResolvedValue([SAVINGS_EXPENSE_ROW])
+    await openScreen()
+
+    await user.click(within(rowOf(TRADING_212.description)).getByRole('button', { name: /^Edit expense\b/ }))
+    const form = await operationForm('Edit expense')
+    expect(within(form).getByText('Rainy Day Save')).toBeInTheDocument()
+    await user.clear(within(form).getByLabelText(/^Value/))
+    await user.type(within(form).getByLabelText(/^Value/), '20')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateExpenseMock).toHaveBeenCalledWith(TRADING_212.id, expect.objectContaining({ value: 20, paymentSourceBankId: RAINY_DAY_ID })),
+    )
   })
 })
