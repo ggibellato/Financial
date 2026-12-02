@@ -5,10 +5,9 @@ import type { AccountFormSettings } from './formSettings'
 import { hasChangedFields, snapshotFields } from './inlineFormSlice'
 import { mapBalanceAdjustmentErrorToField, type BalanceAdjustmentFormField } from './mapBalanceAdjustmentErrorToField'
 import { getSaveErrorMessage, parseValidatedNumber } from '../utils/formatters'
-import { getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 import { selectableBanks } from '../utils/selectableBanks'
 
-const DATE_KEY = 'balanceAdjustment.date'
 const BANK_KEY = 'balanceAdjustment.bank'
 
 interface BankBalance {
@@ -97,7 +96,7 @@ export function useBalanceAdjustmentForm(
   const [state, setState] = useState<BalanceAdjustmentFormState>(BLANK_STATE)
 
   function openCreateForm() {
-    const date = getCreateFormDate(DATE_KEY, viewedMonth)
+    const date = getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth)
     const storedBank = getStoredDefault(BANK_KEY)
     const bankName = lockedBank?.id ?? (storedBank && bankTotals.some((b) => b.bankId === storedBank) && selectableBanks(banks).some((b) => b.id === storedBank) ? storedBank : '')
     setState(
@@ -183,7 +182,7 @@ export function useBalanceAdjustmentForm(
 
     void request
       .then((result) => {
-        setStoredDefault(DATE_KEY, state.date)
+        if (!state.isEditing) setStoredDefault(CASHFLOW_DATE_KEY, state.date)
         if (!lockedBank) setStoredDefault(BANK_KEY, state.bankName)
         setState((s) => ({ ...s, isSaving: false, savedDelta: result.delta }))
         onSaved(state.isEditing)

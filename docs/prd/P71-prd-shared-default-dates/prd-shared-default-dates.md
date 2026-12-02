@@ -192,16 +192,16 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Shared CashFlow Form Date
-- [ ] Each of the 10 listed CashFlow create forms, opened after another of them saved 14 Nov 2026 while viewing November 2026, opens on 14 Nov 2026
-- [ ] Viewing a past month that doesn't contain the shared date, a create form opens on that month's last day
-- [ ] Viewing the current or a future month that doesn't contain the shared date, a create form opens on today
-- [ ] Card credit refund, refund expenses and Settlement entries that don't accept future dates never default after today
-- [ ] Cancelling a form or a failed save leaves the shared date unchanged
-- [ ] Saving an edit does not write the shared date
-- [ ] Payment source, category, bank, income source and transfer counterpart defaults behave exactly as before
-- [ ] Balance start date, card statement payment date and the UK bill expense prompt still default to today
-- [ ] An invalid stored date or unavailable session storage falls back to the viewed-month rule without an error
-- [ ] No source file reads or writes the 9 old per-form CashFlow date keys
+- [ ] **P71-F01-shared-cashflow-form-date-01** Each of the 10 listed CashFlow create forms, opened after another of them saved 14 Nov 2026 while viewing November 2026, opens on 14 Nov 2026
+- [ ] **P71-F01-shared-cashflow-form-date-02** Viewing a past month that doesn't contain the shared date, a create form opens on that month's last day
+- [ ] **P71-F01-shared-cashflow-form-date-03** Viewing the current or a future month that doesn't contain the shared date, a create form opens on today
+- [ ] **P71-F01-shared-cashflow-form-date-04** Card credit refund, refund expenses and Settlement entries that don't accept future dates never default after today
+- [ ] **P71-F01-shared-cashflow-form-date-05** Cancelling a form or a failed save leaves the shared date unchanged
+- [ ] **P71-F01-shared-cashflow-form-date-06** Saving an edit does not write the shared date
+- [ ] **P71-F01-shared-cashflow-form-date-07** Payment source, category, bank, income source and transfer counterpart defaults behave exactly as before
+- [ ] **P71-F01-shared-cashflow-form-date-08** Balance start date, card statement payment date and the UK bill expense prompt still default to today
+- [ ] **P71-F01-shared-cashflow-form-date-09** An invalid stored date or unavailable session storage falls back to the viewed-month rule without an error
+- [ ] **P71-F01-shared-cashflow-form-date-10** No source file reads or writes the 9 old per-form CashFlow date keys
 
 ### F02. Shared Investment Form Date
 - [ ] Add transaction, Add credit and Add price history (price mode) open on the date last saved by any of them

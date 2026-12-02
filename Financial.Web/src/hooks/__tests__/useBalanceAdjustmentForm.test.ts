@@ -228,6 +228,21 @@ describe('useBalanceAdjustmentForm', () => {
     })
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+    updateBalanceAdjustmentMock.mockResolvedValue(ADJUSTMENT)
+    const { result } = renderHook(() => useBalanceAdjustmentForm(BANK_TOTALS, BANKS, vi.fn()))
+    act(() => result.current.openEditForm(ADJUSTMENT))
+    act(() => result.current.setField('targetBalance', '120'))
+
+    await act(async () => {
+      result.current.submit()
+      await Promise.resolve()
+    })
+
+    expect(updateBalanceAdjustmentMock).toHaveBeenCalledOnce()
+    expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
   it('sets saveError and saveErrorFields from a failed request', async () => {
     createBalanceAdjustmentMock.mockRejectedValue(new ApiError('Balance cannot be negative.', 400))
     const { result } = renderHook(() => useBalanceAdjustmentForm(BANK_TOTALS, BANKS, vi.fn()))

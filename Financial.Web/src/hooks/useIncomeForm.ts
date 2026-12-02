@@ -4,7 +4,7 @@ import { isNotFound } from '../api/apiError'
 import type { IncomeFormField } from '../components/IncomeForm'
 import type { AccountDto, BankOption, IncomeDto, IncomeSourceDto } from '../api/types'
 import { getSaveErrorMessage, parseValidatedNumber } from '../utils/formatters'
-import { getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 import { accountsWith } from '../utils/accountCapabilities'
 import {
   comparableLines,
@@ -26,7 +26,6 @@ import { type AccountsStatus, useAccounts } from './useAccounts'
 
 export const INCOME_SOURCES_WITH_GROSS_VALUE = ['Gleison', 'Ariana']
 
-const DATE_KEY = 'income.date'
 const BANK_KEY = 'income.bank'
 const SOURCE_KEY = 'income.incomeSource'
 
@@ -398,7 +397,7 @@ export function useIncomeForm(
   function openCreateForm(source: string, split: SplitFields, isInterest = false) {
     dispatch({
       type: 'SHOW_CREATE_FORM',
-      payload: { date: getCreateFormDate(DATE_KEY, viewedMonth), bank: defaultBank(), source, split, isInterest },
+      payload: { date: getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth), bank: defaultBank(), source, split, isInterest },
     })
   }
 
@@ -520,7 +519,7 @@ export function useIncomeForm(
 
     void request
       .then((savedIncome) => {
-        setStoredDefault(DATE_KEY, state.date)
+        if (!state.isEditing) setStoredDefault(CASHFLOW_DATE_KEY, state.date)
         if (!incomeBankLock) setStoredDefault(BANK_KEY, state.bank)
         if (!state.isInterest) setStoredDefault(SOURCE_KEY, state.incomeSource)
         const savedPotsAccountName = potsAccountName(savedIncome.potsAccountId)

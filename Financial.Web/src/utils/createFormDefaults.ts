@@ -1,7 +1,10 @@
-import { formatMonthInputValue, lastDayOfMonthIsoDate, todayIsoDate } from './formatters'
+import { formatMonthInputValue, lastDayOfMonthIsoDate, parseMonthInputValue, todayIsoDate } from './formatters'
 import { readStorage, writeStorage } from './safeStorage'
 
 const STORAGE_PREFIX = 'financial.createFormDefault.'
+const DAY_SUFFIX_PATTERN = /^-(0[1-9]|[12]\d|3[01])$/
+
+export const CASHFLOW_DATE_KEY = 'cashflow.date'
 
 export function getStoredDefault(key: string): string | null {
   return readStorage('session', STORAGE_PREFIX + key)
@@ -11,8 +14,14 @@ export function setStoredDefault(key: string, value: string): void {
   writeStorage('session', STORAGE_PREFIX + key, value)
 }
 
+function isCalendarDate(value: string): boolean {
+  const month = parseMonthInputValue(value.slice(0, 7))
+  return month !== null && DAY_SUFFIX_PATTERN.test(value.slice(7)) && value <= lastDayOfMonthIsoDate(month.year, month.month)
+}
+
 export function getCreateFormDate(dateKey: string, viewedMonth?: { year: number; month: number }): string {
-  const lastUsed = getStoredDefault(dateKey)
+  const stored = getStoredDefault(dateKey)
+  const lastUsed = stored !== null && isCalendarDate(stored) ? stored : null
   const today = todayIsoDate()
   if (!viewedMonth) return lastUsed ?? today
 

@@ -4,6 +4,7 @@ import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { SettlementEntryDto } from '../../api/types'
 import { pinDate } from '../../test-utils/pinDate'
+import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 import { useSettlementEntryForm, type SettlementEntryField } from '../useSettlementEntryForm'
 import { deferred, never } from '../../test-utils/deferred'
 
@@ -326,7 +327,7 @@ describe('useSettlementEntryForm', () => {
     })
 
     it('falls back to today on a two-currency account when the last date used is in the future, and keeps it on a one-currency one', () => {
-      sessionStorage.setItem('financial.createFormDefault.settlementEntry.date', '2026-11-30')
+      setStoredDefault('cashflow.date', '2026-11-30')
       const mae = renderForm(MAE, { year: 2026, month: 11 })
       const samuel = renderForm(SAMUEL, { year: 2026, month: 11 })
 
@@ -657,6 +658,17 @@ describe('useSettlementEntryForm', () => {
       expect(result.current.convertedCurrency).toBe('GBP')
       expect(result.current.values).toEqual({ date: '2026-10-10', paidBy: 'Other', currency: 'BRL', description: 'Farmácia', amount: '150', convertedValue: '21.5', note: 'metade' })
       expect(result.current.isDirty).toBe(false)
+    })
+
+    it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+      const { result, onSaved } = renderForm()
+      act(() => result.current.openEdit(ENTRY))
+      fill(result, { date: '2026-10-09' })
+
+      submit(result)
+
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith('Entry updated'))
+      expect(getStoredDefault('cashflow.date')).toBeNull()
     })
 
     it('[AC P60-F12-settlement-screen-02] puts every field but the currency, leaving the converted value as typed, then closes', async () => {

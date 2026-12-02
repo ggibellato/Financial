@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { PotDepositRequestDto, PotOperationDto, TransferAccountOptionDto } from '../api/types'
-import { getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
 import { getSaveErrorMessage, positiveAmount } from '../utils/formatters'
 import {
   comparableLines,
@@ -20,7 +20,6 @@ import type { YearMonth } from './useMonthSelection'
 import { usePots } from './usePots'
 import { futureDateError } from '../utils/validators'
 
-const DATE_KEY = 'potDeposit.date'
 const NO_ERRORS: FieldErrors<string> = {}
 
 export type DepositInto = 'ActivePots' | 'OnePot'
@@ -83,7 +82,7 @@ export function usePotDepositForm(potsAccount: TransferAccountOptionDto | undefi
       into: 'ActivePots',
       potId: '',
       amount: '',
-      date: getCreateFormDate(DATE_KEY, viewedMonth),
+      date: getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
       description: '',
       hasNoBank: false,
       lines: [newFundingLine()],
@@ -149,7 +148,7 @@ export function usePotDepositForm(potsAccount: TransferAccountOptionDto | undefi
       : apiClient.createPotDeposit(potsAccount.id, request)
     void saving
       .then(() => {
-        setStoredDefault(DATE_KEY, form.values.date)
+        if (!form.operationId) setStoredDefault(CASHFLOW_DATE_KEY, form.values.date)
         setForm(null)
         onSaved()
       })

@@ -159,6 +159,18 @@ describe('useAccountTransferForm', () => {
     expect(createAccountTransferMock).not.toHaveBeenCalled()
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+    updateAccountTransferMock.mockResolvedValue(TRANSFER)
+    const { result } = renderHook(() => useAccountTransferForm(BARCLAYS, { destinations: [], sources: [] }, vi.fn()))
+
+    act(() => result.current.openEditForm(TRANSFER))
+    act(() => result.current.setField('date', '2026-09-01'))
+    await act(async () => result.current.submit())
+
+    expect(updateAccountTransferMock).toHaveBeenCalledWith('t1', expect.objectContaining({ date: '2026-09-01' }))
+    expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
   it('edits a transfer into this account from its own record, keeping a counterpart no longer listed', async () => {
     updateAccountTransferMock.mockResolvedValue(TRANSFER)
     const onSaved = vi.fn()
@@ -305,6 +317,6 @@ describe('useAccountTransferForm', () => {
     await act(async () => result.current.submit())
 
     expect(createAccountTransferMock).toHaveBeenCalledWith(expect.objectContaining({ note: null }))
-    expect(getStoredDefault('transfer.date')).toBe('2026-10-03')
+    expect(getStoredDefault('cashflow.date')).toBe('2026-10-03')
   })
 })

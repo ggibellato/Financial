@@ -2,12 +2,10 @@ import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { ExternalPaymentDto } from '../api/types'
 import { recordNoun, recordTitle } from '../components/accountActions'
-import { getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, setStoredDefault } from '../utils/createFormDefaults'
 import { getSaveErrorMessage, hasAtMostTwoDecimals, positiveAmount } from '../utils/formatters'
 import { hasChangedFields, type FieldErrors } from './inlineFormSlice'
 import type { YearMonth } from './useMonthSelection'
-
-const DATE_KEY = 'externalPayment.date'
 
 const VALUE_FIELDS = ['date', 'description', 'amount'] as const
 
@@ -65,7 +63,7 @@ export function useExternalPaymentForm(account: PaymentAccount | undefined, view
   const noun = recordNoun(kind)
 
   const openCreate = (opened: PaymentDirection) => {
-    const fresh = { ...BLANK_VALUES, date: getCreateFormDate(DATE_KEY, viewedMonth) }
+    const fresh = { ...BLANK_VALUES, date: getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth) }
     setState({ ...CLOSED_STATE, direction: opened, values: fresh, openedValues: fresh })
   }
 
@@ -103,7 +101,7 @@ export function useExternalPaymentForm(account: PaymentAccount | undefined, view
     setState((previous) => ({ ...previous, isSaving: true, saveError: null, fieldErrors: {} }))
     request(account.id)
       .then(() => {
-        setStoredDefault(DATE_KEY, values.date)
+        if (!isEditing) setStoredDefault(CASHFLOW_DATE_KEY, values.date)
         setState((previous) => {
           if (!previous.isSaving) return previous
           if (isEditing) return CLOSED_STATE

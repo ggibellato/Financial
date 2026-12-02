@@ -3,7 +3,7 @@ import { apiClient } from '../api/financialApiClient'
 import type { ExpenseFormField } from '../components/ExpenseForm'
 import type { BankOption, CategoryDto, ExpenseDto } from '../api/types'
 import { getSaveErrorMessage, parseValidatedNumber, positiveAmount } from '../utils/formatters'
-import { getCreateFormDate, getStoredDefault, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { computeDefaultInvoiceMonth } from '../utils/expenseDefaults'
 import { parseRoundUpAmount, ROUND_UP_RANGE_MESSAGE, roundsUp, suggestRoundUpAmount } from '../utils/roundUp'
 import { CASHBACK_RANGE_MESSAGE, cashbackRateOf, parseCashbackAmount, suggestCashbackAmount } from '../utils/cashback'
@@ -15,7 +15,6 @@ import { futureDateError } from '../utils/validators'
 
 export type PaymentMode = 'bank' | 'card'
 
-const DATE_KEY = 'expense.date'
 const PAYMENT_SOURCE_KEY = 'expense.paymentSource'
 const MISSING_CARD_MESSAGE = "Add charges from the card's account screen."
 const CATEGORY_KEY = 'expense.categoryId'
@@ -263,7 +262,7 @@ export function useExpenseForm(
 
   function openCreateForm(requestedMode: PaymentMode, isRefund: boolean) {
     const mode = lockedBank ? 'bank' : lockedCard ? 'card' : requestedMode
-    const date = getCreateFormDate(DATE_KEY, viewedMonth)
+    const date = getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth)
     const paymentSource = mode === 'bank' ? defaultPaymentSource() : ''
     const creditCardId = mode === 'card' ? (lockedCard?.id ?? '') : ''
     const storedCategoryId = getStoredDefault(CATEGORY_KEY)
@@ -377,7 +376,7 @@ export function useExpenseForm(
 
     void request
       .then(() => {
-        setStoredDefault(DATE_KEY, state.date)
+        if (!state.isEditing) setStoredDefault(CASHFLOW_DATE_KEY, state.date)
         if (state.paymentMode === 'bank' && !lockedBank) {
           setStoredDefault(PAYMENT_SOURCE_KEY, state.paymentSource)
         }

@@ -217,6 +217,24 @@ describe('useIncomeForm', () => {
     expect(createIncomeMock).not.toHaveBeenCalled()
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+    updateIncomeMock.mockResolvedValue({} as Awaited<ReturnType<FinancialApiClient['updateIncome']>>)
+    const { result } = await renderIncomeForm(onSaved)
+    const income: IncomeDto = {
+      id: 'i1', date: '2026-07-25', incomeSourceId: '1', incomeSourceName: 'Gleison',
+      grossValue: null, netValue: 2450, bankId: null, bankName: null, description: null,
+      potsAccountId: null,
+      hasLinkedDeposit: false,
+      fundingLines: [],
+    }
+    act(() => result.current.showEditIncomeForm(income))
+
+    await act(async () => result.current.submitIncome())
+
+    expect(updateIncomeMock).toHaveBeenCalledWith('i1', expect.objectContaining({ date: '2026-07-25' }))
+    expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
   it('sends no Pots account when an income\'s source no longer splits, so the hidden split can\'t block the save', async () => {
     updateIncomeMock.mockResolvedValue({} as Awaited<ReturnType<FinancialApiClient['updateIncome']>>)
     const { result } = await renderIncomeForm(onSaved)
@@ -1253,7 +1271,7 @@ describe('useIncomeForm account settings', () => {
 
   it('opens on today when viewing the current month and the last-used date is in another month', () => {
     pinDate('2026-10-15T12:00:00+01:00')
-    setStoredDefault('income.date', '2026-08-30')
+    setStoredDefault('cashflow.date', '2026-08-30')
     const { result } = renderHook(() =>
       useIncomeForm(INCOME_SOURCES, BANKS, onSaved, { lockedBank: LOCKED_CHASE, viewedMonth: { year: 2026, month: 10 } }),
     )

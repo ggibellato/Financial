@@ -5,7 +5,7 @@ import type { BankOption, CategoryDto, ExpenseDto } from '../../api/types'
 import { useExpenseForm } from '../useExpenseForm'
 import { ApiError } from '../../api/apiError'
 import { pinDate } from '../../test-utils/pinDate'
-import { setStoredDefault } from '../../utils/createFormDefaults'
+import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 
 const { createExpenseMock, updateExpenseMock } = vi.hoisted(() => ({
   createExpenseMock: vi.fn<FinancialApiClient['createExpense']>(),
@@ -170,6 +170,18 @@ describe('useExpenseForm', () => {
       expect.objectContaining({ description: 'Lidl', value: 50, categoryId: 'category-mercado' }),
     )
     expect(onSaved).toHaveBeenCalledOnce()
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+    updateExpenseMock.mockResolvedValue(EXPENSE)
+    const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved))
+
+    act(() => result.current.showEditForm(EXPENSE))
+    act(() => result.current.setField('date', '2026-09-01'))
+    await act(() => result.current.submit())
+
+    expect(updateExpenseMock).toHaveBeenCalledWith('e1', expect.objectContaining({ date: '2026-09-01' }))
+    expect(getStoredDefault('cashflow.date')).toBeNull()
   })
 
   describe('cashback', () => {
@@ -940,7 +952,7 @@ describe('useExpenseForm account settings', () => {
     )
   })
 
-  it('does not remember the locked bank as the default payment source', async () => {
+  it('[AC P71-F01-shared-cashflow-form-date-07] does not remember the locked bank as the default payment source', async () => {
     createExpenseMock.mockResolvedValue({ ...EXPENSE, id: 'e2' })
     const locked = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedBank: LOCKED_CHASE }))
     await addExpense(locked.result)
@@ -982,7 +994,7 @@ describe('useExpenseForm account settings', () => {
 
   it('opens on the last day of a past viewed month when the last-used date is in another month', () => {
     pinDate('2026-10-15T12:00:00+01:00')
-    setStoredDefault('expense.date', '2026-08-30')
+    setStoredDefault('cashflow.date', '2026-08-30')
     const { result } = renderHook(() =>
       useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedBank: LOCKED_CHASE, viewedMonth: { year: 2026, month: 9 } }),
     )
@@ -1161,8 +1173,8 @@ describe('useExpenseForm with a locked card', () => {
       ['a future viewed month', 12, null, '2026-10-15'],
       ['a last-used date after today in the viewed month', 10, '2026-10-20', '2026-10-15'],
       ['a last-used past date in the viewed month', 10, '2026-10-03', '2026-10-03'],
-    ])('opens on the viewed-month date capped at today for %s', (_, month, lastUsed, expected) => {
-      if (lastUsed) setStoredDefault('expense.date', lastUsed)
+    ])('[AC P71-F01-shared-cashflow-form-date-04] opens on the viewed-month date capped at today for %s', (_, month, lastUsed, expected) => {
+      if (lastUsed) setStoredDefault('cashflow.date', lastUsed)
       const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedCard: LOCKED_AMEX, viewedMonth: { year: 2026, month } }))
 
       act(() => result.current.showCreateRefundForm())
@@ -1171,7 +1183,7 @@ describe('useExpenseForm with a locked card', () => {
     })
 
     it('leaves a charge opened on a later last-used date uncapped', () => {
-      setStoredDefault('expense.date', '2026-10-20')
+      setStoredDefault('cashflow.date', '2026-10-20')
       const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedCard: LOCKED_AMEX, viewedMonth: { year: 2026, month: 10 } }))
 
       act(() => result.current.showCreateForm('card'))

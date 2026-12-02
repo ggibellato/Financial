@@ -175,7 +175,7 @@ describe('usePotWithdrawalForm', () => {
     await act(async () => result.current.submit())
 
     expect(createPotWithdrawalMock).toHaveBeenCalledWith('reserva', expect.objectContaining({ description: 'Boots' }))
-    expect(getStoredDefault('potWithdrawal.date')).toBe('2026-10-03')
+    expect(getStoredDefault('cashflow.date')).toBe('2026-10-03')
   })
 
   it('sends a second submit only once while the first is saving', async () => {
@@ -208,6 +208,19 @@ describe('usePotWithdrawalForm', () => {
     await waitFor(() => expect(result.current.pots).not.toBeNull())
 
     expect(result.current).toMatchObject({ isPaymentLocked: false, openedBankId: 'b1', openedCategoryId: 'cat-saude', currency: 'GBP' })
+  })
+
+  it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
+    updatePotWithdrawalMock.mockResolvedValue({} as never)
+    const { result } = renderForm()
+    act(() => result.current.openEdit(OPERATION))
+    await waitFor(() => expect(result.current.pots).not.toBeNull())
+    act(() => result.current.setField('date', '2026-09-01'))
+
+    await act(async () => result.current.submit())
+
+    expect(updatePotWithdrawalMock).toHaveBeenCalledWith(OPERATION.potsAccountId, OPERATION.operationId, expect.objectContaining({ date: '2026-09-01' }))
+    expect(getStoredDefault('cashflow.date')).toBeNull()
   })
 
   it('opens from a bank with the bank locked', () => {

@@ -8,9 +8,8 @@ import { counterpartField, mapAccountTransferErrorToField, type TransferDirectio
 import type { TransferFormField } from './transferFormField'
 import type { TransferCounterparts } from './useAccountFormOptions'
 import { getSaveErrorMessage, parseValidatedNumber } from '../utils/formatters'
-import { getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 
-const DATE_KEY = 'transfer.date'
 const COUNTERPART_KEYS: Record<TransferDirection, string> = {
   to: 'accountTransfer.destination',
   from: 'accountTransfer.source',
@@ -121,7 +120,7 @@ export function useAccountTransferForm(
         ...CLOSED_STATE,
         isOpen: true,
         direction,
-        date: getCreateFormDate(DATE_KEY, viewedMonth),
+        date: getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
         sourceBank: direction === 'to' ? account.id : counterpartId,
         destinationBank: direction === 'to' ? counterpartId : account.id,
       }),
@@ -196,7 +195,7 @@ export function useAccountTransferForm(
 
     void request
       .then(() => {
-        setStoredDefault(DATE_KEY, state.date)
+        if (editingId === null) setStoredDefault(CASHFLOW_DATE_KEY, state.date)
         setStoredDefault(COUNTERPART_KEYS[state.direction], counterpartIdOf(state))
         setState(CLOSED_STATE)
         onSaved(editingId !== null)
