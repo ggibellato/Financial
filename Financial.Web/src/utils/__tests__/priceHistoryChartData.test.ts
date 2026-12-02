@@ -38,6 +38,12 @@ const SELL_TRANSACTION: TransactionDto = {
 }
 
 describe('buildChartData', () => {
+  it('marks only buys and sells, leaving out deposits and other non-trade transactions', () => {
+    const deposit: TransactionDto = { ...BUY_TRANSACTION, id: 'tx-deposit', type: 'Deposit', quantity: 0, unitPrice: 0 }
+    const points = buildChartData([], [BUY_TRANSACTION, deposit, SELL_TRANSACTION])
+    expect(points.map((p) => p.kind)).toEqual(['buy', 'sell'])
+  })
+
   it('combines_price_history_and_transactions_sorted_by_date_into_one_series', () => {
     const points = buildChartData([MANUAL_ENTRY, AUTOMATIC_ENTRY], [BUY_TRANSACTION, SELL_TRANSACTION])
     expect(points.map((p) => p.date)).toEqual(['10/01/2024', '01/02/2024', '10/02/2024', '15/03/2024'])

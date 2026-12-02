@@ -31,6 +31,20 @@
   min-width: 200px;
 }
 
+.price-history-tab--stacked {
+  overflow-y: auto;
+}
+
+.price-history-tab__left--stacked {
+  flex: 1;
+  height: auto;
+  overflow: visible;
+}
+
+.price-history-tab__left--stacked .price-history-tab__table-wrapper {
+  min-height: 12rem;
+}
+
 .price-history-tab__right {
   flex: 1;
   height: 100%;
@@ -88,6 +102,11 @@
   flex-direction: column;
   height: 100%;
   padding: 8px 0;
+}
+
+.price-history-tab__chart-panel--compact {
+  flex: none;
+  height: 260px;
 }
 
 .price-history-tab__chart-title {

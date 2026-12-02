@@ -55,7 +55,7 @@ import { generalErrorOf } from '../utils/fieldErrors'
 import './PriceHistoryTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
 
-const DEFAULT_LEFT_WIDTH: Record<HistoryMode, number> = { price: 400, balance: 640 }
+const DEFAULT_LEFT_WIDTH = 400
 const MIN_LEFT_WIDTH = 200
 const LINE_COLOR = 'var(--colorBrandForeground1)'
 const MANUAL_DOT_COLOR = 'var(--colorStatusWarningForeground3)'
@@ -322,9 +322,12 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   )
 }
 
-const LEGEND_PAYLOAD = [
+const SOURCE_LEGEND = [
   { value: 'Automatic', type: 'circle' as const, color: AUTOMATIC_DOT_COLOR },
   { value: 'Manual', type: 'square' as const, color: MANUAL_DOT_COLOR },
+]
+const TRADE_LEGEND = [
+  ...SOURCE_LEGEND,
   { value: 'Buy', type: 'triangle' as const, color: BUY_COLOR },
   { value: 'Sell', type: 'diamond' as const, color: SELL_COLOR },
 ]
@@ -332,22 +335,28 @@ const LEGEND_PAYLOAD = [
 // recharts' <Legend> clones a `content` *element* and injects its own auto-computed payload
 // (derived from the chart's Line series) into it, overriding any payload we set on the element
 // ourselves. Passing `content` as a function instead lets us apply our payload last.
-function ChartLegendContent(props: DefaultLegendContentProps) {
-  return <DefaultLegendContent {...props} payload={LEGEND_PAYLOAD} />
+function legendContent(payload: typeof TRADE_LEGEND) {
+  return function LegendContent(props: DefaultLegendContentProps) {
+    return <DefaultLegendContent {...props} payload={payload} />
+  }
 }
+
+const SourceLegendContent = legendContent(SOURCE_LEGEND)
+const TradeLegendContent = legendContent(TRADE_LEGEND)
 
 interface ChartPanelProps {
   copy: HistoryCopy
   entries: AssetPriceSnapshotDto[]
-  transactions: TransactionDto[]
+  trades?: TransactionDto[]
+  compact?: boolean
 }
 
-function ChartPanel({ copy, entries, transactions }: ChartPanelProps) {
+function ChartPanel({ copy, entries, trades, compact = false }: ChartPanelProps) {
   const chartTitleId = useId()
-  const chartData = useMemo(() => buildChartData(entries, transactions), [entries, transactions])
+  const chartData = useMemo(() => buildChartData(entries, trades ?? []), [entries, trades])
 
   return (
-    <div className="price-history-tab__chart-panel">
+    <div className={`price-history-tab__chart-panel${compact ? ' price-history-tab__chart-panel--compact' : ''}`}>
       <p id={chartTitleId} className="price-history-tab__chart-title">{copy.tabTitle}</p>
       <div className="price-history-tab__chart-container" role="img" aria-labelledby={chartTitleId}>
         <ResponsiveContainer width="100%" height="100%">
@@ -356,7 +365,7 @@ function ChartPanel({ copy, entries, transactions }: ChartPanelProps) {
             <XAxis dataKey="date" tick={CHART_TEXT_STYLE} />
             <YAxis tickFormatter={formatN2} tick={CHART_TEXT_STYLE} width="auto" />
             <Tooltip content={<ChartTooltip />} />
-            <Legend content={ChartLegendContent} />
+            <Legend content={trades ? TradeLegendContent : SourceLegendContent} />
             <Line
               type="monotone"
               dataKey="value"
@@ -451,8 +460,8 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
     </div>
   )
 
-  const leftPanel = (
-    <div className="price-history-tab__left">
+  const gridPanel = (
+    <div className={`price-history-tab__left${mode === 'balance' ? ' price-history-tab__left--stacked' : ''}`}>
       <div className="price-history-tab__table-toolbar">
         <Button ref={newPriceRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
           {copy.addButton}
@@ -553,23 +562,28 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
     </div>
   )
 
-  const rightPanel = (
-    <div className="price-history-tab__right">
-      <ChartPanel copy={copy} entries={filteredEntries} transactions={filteredTransactions} />
-    </div>
-  )
-
   return (
-    <div className="price-history-tab">
+    <div className={`price-history-tab${mode === 'balance' ? ' price-history-tab--stacked' : ''}`}>
       {toolbar}
-      <div className="price-history-tab__split">
-        <SplitPanel
-          left={leftPanel}
-          right={rightPanel}
-          defaultWidth={Math.min(DEFAULT_LEFT_WIDTH[mode], window.innerWidth / 2)}
-          minWidth={MIN_LEFT_WIDTH}
-        />
-      </div>
+      {mode === 'balance' ? (
+        <>
+          <ChartPanel copy={copy} entries={filteredEntries} compact />
+          {gridPanel}
+        </>
+      ) : (
+        <div className="price-history-tab__split">
+          <SplitPanel
+            left={gridPanel}
+            right={
+              <div className="price-history-tab__right">
+                <ChartPanel copy={copy} entries={filteredEntries} trades={filteredTransactions} />
+              </div>
+            }
+            defaultWidth={Math.min(DEFAULT_LEFT_WIDTH, window.innerWidth / 2)}
+            minWidth={MIN_LEFT_WIDTH}
+          />
+        </div>
+      )}
     </div>
   )
 }

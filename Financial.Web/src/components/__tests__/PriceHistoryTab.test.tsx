@@ -679,6 +679,17 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     expect(oldestCells[4]).toHaveTextContent('—')
   })
 
+  it('plots only the balances, with no buy or sell markers, in a chart above the grid', async () => {
+    await renderBalance(OLDEST, LATEST)
+
+    const chart = screen.getByTestId('line-chart')
+    expect(chart).toHaveAttribute('data-points', '2')
+    expect(screen.getByTestId('chart-legend')).toHaveTextContent(/^Automatic,Manual$/)
+    expect(chart.compareDocumentPosition(screen.getByRole('table', { name: 'Balance history' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
   it('opens a balance holding newest first even after a price holding was sorted by Source', async () => {
     getAssetDetailsMock.mockResolvedValueOnce(detailsWith(MANUAL_ENTRY, AUTOMATIC_ENTRY))
     const { setNode } = renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
