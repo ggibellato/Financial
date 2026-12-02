@@ -7,7 +7,6 @@ import { getSaveErrorMessage, hasAtMostTwoDecimals, positiveAmount } from '../ut
 import { hasChangedFields, type FieldErrors } from './inlineFormSlice'
 import type { YearMonth } from './useMonthSelection'
 
-
 const VALUE_FIELDS = ['date', 'description', 'amount'] as const
 
 export type ExternalPaymentField = (typeof VALUE_FIELDS)[number]

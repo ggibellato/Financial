@@ -155,6 +155,16 @@ describe('usePotDepositForm', () => {
     expect(getStoredDefault('cashflow.date')).toBe('2026-10-03')
   })
 
+  it('[AC P71-F01-shared-cashflow-form-date-05] leaves the remembered date alone when the form is cancelled', () => {
+    const { result } = renderForm()
+    act(() => result.current.open())
+    act(() => result.current.setField('date', '2026-10-03'))
+
+    act(() => result.current.cancel())
+
+    expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
   it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
     updatePotDepositMock.mockResolvedValue({} as never)
     const { result } = renderForm()

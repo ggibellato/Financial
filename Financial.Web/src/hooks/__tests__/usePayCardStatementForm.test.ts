@@ -4,7 +4,7 @@ import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CardStatementDto, PayableStatementDto } from '../../api/types'
 import { pinDate } from '../../test-utils/pinDate'
-import { CASHFLOW_DATE_KEY, setStoredDefault } from '../../utils/createFormDefaults'
+import { setStoredDefault } from '../../utils/createFormDefaults'
 import { payableCardsOf, usePayCardStatementForm } from '../usePayCardStatementForm'
 import { deferred, never } from '../../test-utils/deferred'
 
@@ -65,12 +65,13 @@ describe('payableCardsOf', () => {
 describe('usePayCardStatementForm', () => {
   beforeEach(() => {
     pinDate('2026-10-15T12:00:00+01:00')
+    sessionStorage.clear()
     getPayableStatementsMock.mockReset().mockResolvedValue(STATEMENTS)
     markCardStatementPaidMock.mockReset().mockResolvedValue(PAID)
   })
 
   it('[AC P71-F01-shared-cashflow-form-date-08] opens on today whatever date the CashFlow forms last saved', async () => {
-    setStoredDefault(CASHFLOW_DATE_KEY, '2026-10-03')
+    setStoredDefault('cashflow.date', '2026-10-03')
     const { result } = renderForm()
 
     await openLoaded(result)

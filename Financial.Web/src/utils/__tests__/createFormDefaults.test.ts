@@ -32,6 +32,7 @@ describe('getCreateFormDate', () => {
   afterEach(() => {
     sessionStorage.clear()
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('keeps the last-used date, or today, when no month is being viewed', () => {
@@ -42,7 +43,7 @@ describe('getCreateFormDate', () => {
     expect(getCreateFormDate(CASHFLOW_DATE_KEY)).toBe('2026-08-30')
   })
 
-  it('[AC P71-F01-shared-cashflow-form-date-01] keeps the last-used date when it falls in the viewed month', () => {
+  it('keeps the last-used date when it falls in the viewed month', () => {
     pinDate('2026-10-15T12:00:00+01:00')
     setStoredDefault(CASHFLOW_DATE_KEY, '2026-08-30')
 
@@ -78,6 +79,15 @@ describe('getCreateFormDate', () => {
       expect(getCreateFormDate(CASHFLOW_DATE_KEY, { year: 2026, month: 9 })).toBe('2026-09-30')
     },
   )
+
+  it('[AC P71-F01-shared-cashflow-form-date-09] falls back to the viewed-month rule when session storage is unavailable', () => {
+    pinDate('2026-10-15T12:00:00+01:00')
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+
+    expect(getCreateFormDate(CASHFLOW_DATE_KEY, { year: 2026, month: 9 })).toBe('2026-09-30')
+  })
 
   it('keeps a stored last day of the month', () => {
     pinDate('2026-10-15T12:00:00+01:00')
