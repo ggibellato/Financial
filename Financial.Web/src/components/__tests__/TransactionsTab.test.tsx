@@ -958,6 +958,62 @@ describe('TransactionsTab', () => {
 
     expect(screen.queryByRole('button', { name: 'FX conversion details' })).not.toBeInTheDocument()
   })
+  it('shows_a_negative_withheld_as_an_error_on_the_withheld_field_and_does_not_save', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fillValidSale()
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '-1' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    const withheld = await screen.findByLabelText('Withheld')
+    await waitFor(() => expect(withheld).toHaveAttribute('aria-invalid', 'true'))
+    expect(withheld).toHaveAccessibleDescription('Withheld must be a number of 0 or more.')
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
+  it('asks_before_discarding_a_dirty_transaction_form_and_closes_a_clean_one_at_once', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
+
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(10)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument())
+  })
+
+  it('asks_before_opening_a_new_transaction_over_unsaved_edits', async () => {
+    await renderAssetTab([TRANSACTION_BUY, TRANSACTION_SELL])
+    fireEvent.click(rowButton(`Edit ${BUY_NAME}`))
+    await screen.findByRole('heading', { name: 'Edit transaction' })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '9' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'New transaction' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit transaction', hidden: true })).toBeInTheDocument()
+  })
+
+  it('asks_before_discarding_unsaved_edits_when_the_transaction_being_edited_is_deleted', async () => {
+    await renderAssetTab([TRANSACTION_BUY, TRANSACTION_SELL])
+    fireEvent.click(rowButton(`Edit ${BUY_NAME}`))
+    await screen.findByRole('heading', { name: 'Edit transaction' })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '9' } })
+
+    fireEvent.click(rowButton(`Delete ${BUY_NAME}`))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Delete transaction', hidden: true })).not.toBeInTheDocument()
+  })
 })
 
 describe('TransactionsTab buy by amount', () => {

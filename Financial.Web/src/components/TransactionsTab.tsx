@@ -17,6 +17,7 @@ import EmptyState from './EmptyState'
 import type { AssetDetailsDto, TransactionDto } from '../api/types'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
+import DiscardChangesDialog from './DiscardChangesDialog'
 import ErrorState from './ErrorState'
 import FieldErrorSummary from './FieldErrorSummary'
 import FilterTabList from './FilterTabList'
@@ -27,6 +28,7 @@ import QuotaRecalculationDialog from './QuotaRecalculationDialog'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
@@ -431,7 +433,11 @@ function InlineForm({
           </Field>
 
           {!isAmountMode && (
-            <Field label="Withheld">
+            <Field
+              label="Withheld"
+              validationState={fieldError('formWithheld') ? 'error' : 'none'}
+              validationMessage={fieldError('formWithheld')}
+            >
               <Input
                 type="number"
                 step="0.0001"
@@ -574,6 +580,7 @@ export default function TransactionsTab() {
     setFilter,
     setChartMode,
     isFormVisible,
+    isDirty,
     editingId,
     formDate,
     formType,
@@ -622,6 +629,7 @@ export default function TransactionsTab() {
   const { sortedRows, sortState, requestSort } = useSortableRows(transactions, SORT_ACCESSORS, DATE_DESC_SORT)
 
   const deletion = usePendingDelete((row: TransactionDto) => deleteTransaction(row.id))
+  const discardPrompt = useDiscardPrompt(isDirty)
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newTransactionRef = useRef<HTMLButtonElement | null>(null)
   const recordRowFocus = useRowFocusRecovery(regionRef, newTransactionRef, isLoading)
@@ -633,6 +641,11 @@ export default function TransactionsTab() {
   if (error) {
     return <ErrorState message={error} onRetry={retry} />
   }
+
+  const openNewForm = () => discardPrompt.confirmDiscard(showNewForm)
+  const openEditForm = (transaction: TransactionDto) => discardPrompt.confirmDiscard(() => showEditForm(transaction))
+  const requestDelete = (transaction: TransactionDto) =>
+    transaction.id === editingId ? discardPrompt.confirmDiscard(() => deletion.request(transaction)) : deletion.request(transaction)
 
   if (nodeType !== 'Asset') {
     return (
@@ -660,7 +673,7 @@ export default function TransactionsTab() {
       />
 
       <div className="transactions-tab__toolbar">
-        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={showNewForm}>
+        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
           New transaction
         </Button>
         {asset?.canRecalculateQuotas && (
@@ -713,7 +726,7 @@ export default function TransactionsTab() {
           onFieldChange={setFormField}
           onLotAllocationChange={setLotAllocation}
           onSave={saveForm}
-          onCancel={cancelForm}
+          onCancel={() => discardPrompt.confirmDiscard(cancelForm)}
         />
       )}
 
@@ -781,8 +794,8 @@ export default function TransactionsTab() {
                   key={t.id}
                   transaction={t}
                   deleteState={rowDeleteState(deletingId, t.id)}
-                  onEdit={showEditForm}
-                  onDelete={deletion.request}
+                  onEdit={openEditForm}
+                  onDelete={requestDelete}
                 />
               ))}
             </TableBody>
@@ -800,6 +813,12 @@ export default function TransactionsTab() {
           onCancel={deletion.cancel}
         />
       )}
+
+      <DiscardChangesDialog
+        open={discardPrompt.isPromptOpen}
+        onKeepEditing={discardPrompt.keepEditing}
+        onDiscard={discardPrompt.discard}
+      />
     </div>
   )
 }
