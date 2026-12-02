@@ -326,7 +326,7 @@ describe('useSettlementEntryForm', () => {
       expect(result.current.values.date).toBe('2026-11-07')
     })
 
-    it('falls back to today on a two-currency account when the last date used is in the future, and keeps it on a one-currency one', () => {
+    it('[AC P71-F01-shared-cashflow-form-date-04] falls back to today on a two-currency account when the last date used is in the future, and keeps it on a one-currency one', () => {
       setStoredDefault('cashflow.date', '2026-11-30')
       const mae = renderForm(MAE, { year: 2026, month: 11 })
       const samuel = renderForm(SAMUEL, { year: 2026, month: 11 })
