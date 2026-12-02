@@ -8,6 +8,14 @@ import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import { WithAppToaster } from '../../test/withAppToaster'
 import BalanceTransactionsTab from '../BalanceTransactionsTab'
+import { formatAmount } from '../../utils/formatters'
+
+const brl = (value: number) => formatAmount(value, 'BRL')
+
+async function totalRows(name: string) {
+  const table = await screen.findByRole('table', { name })
+  return within(table).getAllByRole('row').map((row) => row.textContent)
+}
 
 const { getAssetDetailsMock, addTransactionMock, updateTransactionMock, deleteTransactionMock, previewWithdrawalMock } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
@@ -153,6 +161,28 @@ describe('BalanceTransactionsTab', () => {
     openNewForm()
 
     expect(screen.getByText("Only new money you add. Reinvested payouts that stay in the balance aren't recorded.")).toBeInTheDocument()
+  })
+
+  it('shows the net paid for a deposit as the amount plus fees', async () => {
+    await renderTab()
+    openNewForm()
+    expect(screen.getByText('Enter the amount to see the total.')).toBeInTheDocument()
+
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Fees/ }), { target: { value: '5' } })
+
+    expect(await totalRows('Deposit total')).toEqual([`Amount${brl(1000)}`, `Fees${brl(5)}`, `Net paid${brl(1005)}`])
+  })
+
+  it('shows the net received for a withdrawal as the amount less IR withheld', async () => {
+    await renderTab()
+    openNewForm()
+    chooseWithdrawal()
+
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+    fireEvent.change(withheldInput(), { target: { value: '45' } })
+
+    expect(await totalRows('Withdrawal total')).toEqual([`Amount${brl(3000)}`, `IR withheld${brl(-45)}`, `Net received${brl(2955)}`])
   })
 
   it('shows IR withheld and Balance before for a withdrawal, keeping the date and amount', async () => {

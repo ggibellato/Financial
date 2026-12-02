@@ -1,6 +1,7 @@
 import { Text } from '@fluentui/react-components'
 import { type ReactNode, useId } from 'react'
 import type { SectionTotalItem } from '../utils/currencyFooterItems'
+import './CalculationCard.css'
 
 export interface CalculationResult extends SectionTotalItem {
   tone?: 'positive' | 'negative'
@@ -8,18 +9,19 @@ export interface CalculationResult extends SectionTotalItem {
 
 interface CalculationCardProps {
   heading: string
+  headingLevel?: 'h2' | 'h3'
   lines: SectionTotalItem[]
   result: CalculationResult
   className?: string
   children?: ReactNode
 }
 
-export default function CalculationCard({ heading, lines, result, className, children }: CalculationCardProps) {
+export default function CalculationCard({ heading, headingLevel = 'h2', lines, result, className, children }: CalculationCardProps) {
   const headingId = useId()
 
   return (
     <div className={className ? `calculation-card ${className}` : 'calculation-card'}>
-      <Text as="h2" id={headingId} weight="semibold" size={400}>
+      <Text as={headingLevel} id={headingId} weight="semibold" size={400}>
         {heading}
       </Text>
       <table className="calculation-card__sum" aria-labelledby={headingId}>

@@ -14,6 +14,7 @@ import { confirmDelete as confirmDeleteOf, requestDelete as requestDeleteOf } fr
 import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import TransactionsTab from '../TransactionsTab'
+import { formatAmount } from '../../utils/formatters'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { deferred, never } from '../../test-utils/deferred'
 import { OPENING_SERIES, RECALCULATION_TODAY, recalculableFund } from '../../test-utils/cvmFund'
@@ -149,9 +150,10 @@ const TRANSACTION_NEW: TransactionDto = {
 }
 
 const TYPE_EFFECTS: TransactionTypeEffectDto[] = [
-  { type: 'Buy', quantityEffect: 'Increase', cashEffect: 'Outflow' },
-  { type: 'Sell', quantityEffect: 'Decrease', cashEffect: 'Inflow' },
-  { type: 'Fee', quantityEffect: 'None', cashEffect: 'Outflow' },
+  { type: 'Buy', quantityEffect: 'Increase', cashEffect: 'Out' },
+  { type: 'Sell', quantityEffect: 'Decrease', cashEffect: 'In' },
+  { type: 'Fee', quantityEffect: 'None', cashEffect: 'Out' },
+  { type: 'TransferIn', quantityEffect: 'Increase', cashEffect: 'None' },
 ]
 
 const OPEN_LOT: OpenLotDto = {
@@ -234,6 +236,13 @@ function fillValidSale() {
   fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
   fireEvent.change(screen.getByLabelText(/^Unit price/), { target: { value: '4.5' } })
   fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '0.1' } })
+}
+
+const brl = (value: number) => formatAmount(value, 'BRL')
+
+async function totalRows() {
+  const table = await screen.findByRole('table', { name: 'Transaction total' })
+  return within(table).getAllByRole('row').map((row) => row.textContent)
 }
 
 function dataRows() {
@@ -465,6 +474,66 @@ describe('TransactionsTab', () => {
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Fee' } })
     await waitFor(() => expect(screen.queryByLabelText(/^Quantity/)).not.toBeInTheDocument())
     expect(screen.queryByLabelText(/^Unit price/)).not.toBeInTheDocument()
+  })
+
+  it('prompts_for_quantity_and_unit_price_before_showing_the_total', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    expect(screen.getByText('Enter the quantity and unit price to see the total.')).toBeInTheDocument()
+  })
+
+  it('shows_the_net_paid_as_a_sum_of_its_parts_before_adding_a_buy', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText(/^Unit price/), { target: { value: '4.5' } })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '1.25' } })
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '0.5' } })
+    expect(await totalRows()).toEqual([
+      `Quantity × unit price${brl(45)}`,
+      `Fees${brl(1.25)}`,
+      `Withheld${brl(0.5)}`,
+      `Net paid${brl(46.75)}`,
+    ])
+  })
+
+  it('takes_fees_off_the_gross_for_a_sale', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fillValidSale()
+    expect(await totalRows()).toEqual([
+      `Quantity × unit price${brl(45)}`,
+      `Fees${brl(-0.1)}`,
+      `Withheld${brl(0)}`,
+      `Net received${brl(44.9)}`,
+    ])
+  })
+
+  it('names_invalid_fees_instead_of_the_filled_quantity_and_unit_price', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText(/^Unit price/), { target: { value: '4.5' } })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '-1' } })
+    expect(await screen.findByText('Enter valid fees to see the total.')).toBeInTheDocument()
+  })
+
+  it('totals_fees_and_withheld_for_a_type_without_quantity', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Fee' } })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '3' } })
+    await waitFor(() => expect(screen.queryByLabelText(/^Quantity/)).not.toBeInTheDocument())
+    expect(await totalRows()).toEqual([`Fees${brl(3)}`, `Withheld${brl(0)}`, `Net paid${brl(3)}`])
+  })
+
+  it('counts_only_the_fee_for_a_transfer', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'TransferIn' } })
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '5' } })
+    expect(await totalRows()).toEqual([`Fees${brl(2)}`, `Net paid${brl(2)}`])
   })
 
   it('form_shows_the_type_effects_error_with_retry_instead_of_fields_when_they_fail_to_load', async () => {
