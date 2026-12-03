@@ -94,6 +94,7 @@ job runs `npm run test:e2e`, every spec) in `Financial.Web/tests/e2e/`, each als
 | `pots-deposit` | Reserva → manual deposit with no bank → the Pots total grows by the deposit and its rows list; then delete the deposit |
 | `settle` | Mãe → Settle → "Both totals become zero." → "Settled"; then delete the entry |
 | `bankless-income-tithe` | a bankless income raises the Tithe tab's income base and tithe (`[AC P61-F03-tithe-tab-and-history-07]`) |
+| `remembered-month` (nightly only, no `@smoke`) | a month picked on one account is kept on another account, through the side menu and on Investment snapshots, and Add expense then opens on the remembered CashFlow date (`[AC P71-F03-remembered-cashflow-month-01..03]`, `[AC P71-CF-cross-feature-02]`) |
 
 Rules: locate by role, label or visible text; `data-testid` only with a comment saying why; no
 CSS classes, XPath, DOM position or fixed waits (`eslint-plugin-playwright` and the F11 hygiene

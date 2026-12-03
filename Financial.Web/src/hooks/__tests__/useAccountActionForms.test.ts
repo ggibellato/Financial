@@ -328,6 +328,24 @@ describe('useAccountActionForms', () => {
     expect(result.current.incomeForm.incomeDate).toBe('2026-10-03')
   })
 
+  it('[AC P71-F03-remembered-cashflow-month-07] [AC P71-CF-cross-feature-01] leaves the remembered month and the Investment date alone when an expense dated in another month is saved', async () => {
+    sessionStorage.setItem('financial.cashflow.month', '2026-10')
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-08-01')
+    createExpenseMock.mockResolvedValue(EXPENSE)
+    const { result } = renderActionForms()
+    act(() => result.current.openAction('AddExpense', openerButton()))
+    act(() => result.current.expenseForm.setField('description', 'Lidl'))
+    act(() => result.current.expenseForm.setField('value', '42.5'))
+    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
+    act(() => result.current.expenseForm.setField('date', '2026-09-03'))
+
+    await act(async () => result.current.expenseForm.submit())
+
+    await waitFor(() => expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-09-03' })))
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-10')
+    expect(sessionStorage.getItem('financial.createFormDefault.investment.date')).toBe('2026-08-01')
+  })
+
   it('closes the open form when another action is opened', () => {
     const { result } = renderActionForms()
     act(() => result.current.openAction('AddExpense', openerButton()))

@@ -82,13 +82,35 @@ describe('useAccountScreen', () => {
     expect(result.current.navigationType).toBe('REPLACE')
   })
 
-  it('replaces a month that becomes invalid later with the current month', async () => {
+  it('[AC P71-F03-remembered-cashflow-month-04] replaces a month that becomes invalid later with the month remembered from the address', async () => {
     const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-09`)
     await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
 
     act(() => result.current.navigate('?month=2026-13'))
 
-    await waitFor(() => expect(result.current.location.search).toBe('?month=2026-10'))
+    await waitFor(() => expect(result.current.location.search).toBe('?month=2026-09'))
+  })
+
+  it('[AC P71-F03-remembered-cashflow-month-02] opens on the remembered month when the address has none, putting it in the address', async () => {
+    sessionStorage.setItem('financial.cashflow.month', '2026-08')
+
+    const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}`)
+
+    await waitFor(() => expect(result.current.location.search).toBe('?month=2026-08'))
+    await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
+    expect(getAccountMock).toHaveBeenCalledWith(BARCLAYS_ID, 2026, 8)
+  })
+
+  it('[AC P71-F03-remembered-cashflow-month-01] remembers a picked month and keeps it when another account is selected', async () => {
+    const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
+    await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
+
+    act(() => result.current.screen.setMonthInputValue('2026-08'))
+    act(() => result.current.screen.selectAccount(OTHER_ID))
+
+    await waitFor(() => expect(result.current.screen.accountId).toBe(OTHER_ID))
+    expect(result.current.screen.monthInputValue).toBe('2026-08')
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-08')
   })
 
   it('replaces an invalid month with the current month in the URL', async () => {

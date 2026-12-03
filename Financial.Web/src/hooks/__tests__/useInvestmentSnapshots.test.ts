@@ -49,6 +49,25 @@ describe('useInvestmentSnapshots', () => {
     expect(result.current.snapshots).toEqual(SNAPSHOTS)
   })
 
+  it('[AC P71-F03-remembered-cashflow-month-03] starts on the remembered CashFlow month', async () => {
+    sessionStorage.setItem('financial.cashflow.month', '2026-10')
+
+    const { result } = renderHook(() => useInvestmentSnapshots())
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(getInvestmentSnapshotsMock).toHaveBeenCalledWith(2026, 10)
+    expect(result.current.monthInputValue).toBe('2026-10')
+  })
+
+  it('[AC P71-F03-remembered-cashflow-month-03] remembers a month picked on snapshots for the account views', async () => {
+    const { result } = renderHook(() => useInvestmentSnapshots())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    act(() => result.current.setMonthInputValue('2026-09'))
+
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-09')
+  })
+
   it('computes the total value net of liability accounts', async () => {
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.isLoading).toBe(false))

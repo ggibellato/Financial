@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { currentYearMonth, formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
+import { useCallback, useEffect } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { rememberCashFlowMonth, rememberedOrCurrentCashFlowMonth } from '../utils/cashFlowMonth'
+import { formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
 import type { MonthSelection } from './useMonthSelection'
 
 export interface OverviewAddress<TabId extends string> extends MonthSelection {
@@ -14,12 +15,16 @@ type KeptParam = (typeof PARAMS_KEPT_ON_MONTH_OR_TAB_CHANGE)[number]
 
 export function useOverviewAddress<TabId extends string>(validTabs: readonly [TabId, ...TabId[]]): OverviewAddress<TabId> {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { year, month } = parseMonthInputValue(searchParams.get('month') ?? '') ?? currentYearMonth()
+  const { state: locationState } = useLocation()
+  const parsedMonth = parseMonthInputValue(searchParams.get('month') ?? '')
+  const { year, month } = parsedMonth ?? rememberedOrCurrentCashFlowMonth()
+  const monthInputValue = formatMonthInputValue(year, month)
+  const hasValidMonth = parsedMonth !== null
   const requestedTab = searchParams.get('tab')
   const tab = validTabs.find((id) => id === requestedTab) ?? validTabs[0]
 
   const setParam = useCallback(
-    (name: KeptParam, value: string) =>
+    (name: KeptParam, value: string, state?: unknown) =>
       setSearchParams(
         (params) => {
           const next = new URLSearchParams()
@@ -30,7 +35,7 @@ export function useOverviewAddress<TabId extends string>(validTabs: readonly [Ta
           next.set(name, value)
           return next
         },
-        { replace: true },
+        { replace: true, state },
       ),
     [setSearchParams],
   )
@@ -44,5 +49,11 @@ export function useOverviewAddress<TabId extends string>(validTabs: readonly [Ta
 
   const setTab = useCallback((value: TabId) => setParam('tab', value), [setParam])
 
-  return { year, month, monthInputValue: formatMonthInputValue(year, month), setMonthInputValue, tab, setTab }
+  useEffect(() => {
+    if (!hasValidMonth) setParam('month', monthInputValue, locationState)
+  }, [hasValidMonth, monthInputValue, locationState, setParam])
+
+  useEffect(() => rememberCashFlowMonth(year, month), [year, month])
+
+  return { year, month, monthInputValue, setMonthInputValue, tab, setTab }
 }
