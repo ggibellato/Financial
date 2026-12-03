@@ -10,6 +10,8 @@ internal sealed record RecordedRequest(HttpMethod Method, Uri Uri, byte[] BodyBy
 {
     public string Body => System.Text.Encoding.UTF8.GetString(BodyBytes);
 
+    public bool IsUpload => Uri.AbsolutePath.StartsWith("/upload/");
+
     public string Query(string name) => System.Web.HttpUtility.ParseQueryString(Uri.Query)[name] ?? string.Empty;
 
     public string Form(string name) => System.Web.HttpUtility.ParseQueryString(Body)[name] ?? string.Empty;
@@ -20,6 +22,8 @@ internal sealed class FakeGoogleApiHandler(Func<RecordedRequest, HttpResponseMes
     public List<RecordedRequest> Requests { get; } = [];
 
     public IEnumerable<RecordedRequest> FileLists => Requests.Where(r => r.Method == HttpMethod.Get && r.Uri.AbsolutePath == "/drive/v3/files");
+
+    public IEnumerable<RecordedRequest> Uploads => Requests.Where(r => r.IsUpload);
 
     public IEnumerable<RecordedRequest> MediaDownloads => Requests.Where(r => r.Uri.AbsolutePath.StartsWith("/drive/v3/files/") && r.Query("alt") == "media");
 

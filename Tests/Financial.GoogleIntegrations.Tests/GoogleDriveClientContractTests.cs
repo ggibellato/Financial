@@ -158,7 +158,7 @@ public class GoogleDriveClientContractTests
 
         client.UploadFileContent("data.json.gz", gzipped, "application/gzip");
 
-        var upload = handler.Requests.Should().ContainSingle(r => r.Uri.AbsolutePath.StartsWith("/upload/")).Which;
+        var upload = handler.Uploads.Should().ContainSingle().Which;
         upload.Method.Should().Be(HttpMethod.Patch);
         upload.Uri.AbsolutePath.Should().Be("/upload/drive/v3/files/file-1");
         upload.Query("uploadType").Should().Be("media");
@@ -173,21 +173,19 @@ public class GoogleDriveClientContractTests
 
         var act = () => client.UploadFileContent("data.json", [1], "application/json");
 
-        act.Should().Throw<GoogleApiException>().WithMessage("*data.json*")
-            .Which.HttpStatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var exception = act.Should().Throw<GoogleApiException>().WithMessage("*data.json*").Which;
+        exception.HttpStatusCode.Should().Be(HttpStatusCode.BadRequest);
+        exception.Error.Message.Should().Be("BadRequest");
     }
 
     [Fact]
     public void Upload_RateLimitedOnce_RetriesAfterTheFirstBackoff()
     {
-        var uploads = 0;
-        var (client, handler) = CreateClient(request => request.Uri.AbsolutePath.StartsWith("/upload/") && ++uploads == 1
-            ? FakeGoogleApiHandler.Error(HttpStatusCode.TooManyRequests)
-            : UploadResponder(HttpStatusCode.OK)(request));
+        var (client, handler) = CreateClient(UploadResponder(HttpStatusCode.TooManyRequests, HttpStatusCode.OK));
 
         client.UploadFileContent("data.json", [1], "application/json");
 
-        handler.Requests.Count(r => r.Uri.AbsolutePath.StartsWith("/upload/")).Should().Be(2);
+        handler.Uploads.Should().HaveCount(2);
         _requestedDelays.Should().Equal(TimeSpan.FromSeconds(2));
     }
 
@@ -265,15 +263,20 @@ public class GoogleDriveClientContractTests
         _requestedDelays.Should().BeEmpty();
     }
 
-    private static Func<RecordedRequest, HttpResponseMessage> UploadResponder(HttpStatusCode uploadStatus) => request =>
+    private static Func<RecordedRequest, HttpResponseMessage> UploadResponder(params HttpStatusCode[] uploadStatuses)
     {
-        if (!request.Uri.AbsolutePath.StartsWith("/upload/"))
+        var uploads = 0;
+        return request =>
         {
-            return FakeGoogleApiHandler.Json(HttpStatusCode.OK, FileListJson);
-        }
+            if (!request.IsUpload)
+            {
+                return FakeGoogleApiHandler.Json(HttpStatusCode.OK, FileListJson);
+            }
 
-        return uploadStatus == HttpStatusCode.OK
-            ? FakeGoogleApiHandler.Json(HttpStatusCode.OK, """{"id":"file-1"}""")
-            : FakeGoogleApiHandler.Error(uploadStatus);
-    };
+            var status = uploadStatuses[Math.Min(uploads++, uploadStatuses.Length - 1)];
+            return status == HttpStatusCode.OK
+                ? FakeGoogleApiHandler.Json(HttpStatusCode.OK, """{"id":"file-1"}""")
+                : FakeGoogleApiHandler.Error(status);
+        };
+    }
 }

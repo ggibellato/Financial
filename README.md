@@ -326,7 +326,7 @@ When a release changes the data file version, migrate the Drive copy before star
 5. Zip it, `./scripts/gzip-data-file.ps1 -Path <new>.json`, and upload `<new>.json.gz` to Google Drive in place of `data-cashflow.json.gz`.
 6. Run `./scripts/deploy.ps1` and start the app.
 
-The first deploy that names the Drive files `.json.gz` needs them on Drive first. Stop the app, download `data-investment.json`, `data-cashflow.json` and `data-fx-rates.json`, gzip each with `./scripts/gzip-data-file.ps1`, upload the three `.json.gz` files next to the originals, then deploy and start the app. Keep the plain files on Drive as the backup until the app has loaded and saved the gzipped ones; the app no longer reads them.
+The first deploy that names the Drive files `.json.gz` needs them on Drive first. Stop the app, download `data-investment.json`, `data-cashflow.json` and `data-fx-rates.json`, gzip each with `./scripts/gzip-data-file.ps1`, upload the three `.json.gz` files next to the originals, then deploy and start the app. Keep the plain files as the backup, but rename them on Drive (for example `data-cashflow.json.pre-gzip`): the app no longer updates them, and a build from before the switch would otherwise load them without warning.
 
 A local `LocalJson` or `docker-compose up` install reads `data/data-cashflow.json`, which `migrate` refuses as input or output:
 

@@ -75,7 +75,15 @@ public sealed class RemoteJsonStorage : IJsonStorage
         using var raw = new MemoryStream(content);
         using Stream json = _isGzipped ? new GZipStream(raw, CompressionMode.Decompress) : raw;
         using var reader = new StreamReader(json);
-        return reader.ReadToEnd();
+        try
+        {
+            return reader.ReadToEnd();
+        }
+        catch (InvalidDataException ex)
+        {
+            throw new InvalidDataException(
+                $"Remote file '{_remoteFilePath}' ends in {GzipExtension} but its content is not gzip-compressed.", ex);
+        }
     }
 
     private byte[] Encode(string json)

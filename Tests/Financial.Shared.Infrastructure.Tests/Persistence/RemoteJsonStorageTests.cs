@@ -102,7 +102,6 @@ public class RemoteJsonStorageTests
 
         await storage.WriteAsync("{\"written\":true}");
 
-        capturedContent!.Take(2).Should().Equal(0x1F, 0x8B);
         Gunzip(capturedContent!).Should().Be("{\"written\":true}");
         capturedContentType.Should().Be("application/gzip");
     }
@@ -114,7 +113,7 @@ public class RemoteJsonStorageTests
 
         var act = async () => await storage.ReadAsync();
 
-        await act.Should().ThrowAsync<InvalidDataException>();
+        await act.Should().ThrowAsync<InvalidDataException>().WithMessage($"*'{GzipPath}'*not gzip-compressed*");
     }
 
     [Fact]

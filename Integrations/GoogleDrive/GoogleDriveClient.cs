@@ -96,24 +96,27 @@ internal sealed class GoogleDriveClient
         var fileId = ResolveFileId(service, drivePath);
         var uploadUri = SimpleUploadUri(service, fileId);
 
-        GoogleRetryPolicy.ExecuteWithRetry(() =>
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Patch, uploadUri)
-            {
-                Content = new ByteArrayContent(content)
-            };
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-            using var response = service.HttpClient.SendAsync(request).GetAwaiter().GetResult();
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new GoogleApiException(service.Name, $"Failed to upload file to '{drivePath}' ({(int)response.StatusCode}).")
-                {
-                    HttpStatusCode = response.StatusCode
-                };
-            }
+        GoogleRetryPolicy.ExecuteWithRetry(
+            () => SendSimpleUpload(service, uploadUri, drivePath, content, contentType),
+            logger: _retryLog,
+            delay: _delay);
+    }
 
-            return true;
-        }, logger: _retryLog, delay: _delay);
+    private static bool SendSimpleUpload(DriveService service, Uri uploadUri, string drivePath, byte[] content, string contentType)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, uploadUri) { Content = new ByteArrayContent(content) };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        using var response = service.HttpClient.SendAsync(request).GetAwaiter().GetResult();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new GoogleApiException(service.Name, $"Failed to upload file to '{drivePath}'.")
+            {
+                HttpStatusCode = response.StatusCode,
+                Error = service.DeserializeError(response).GetAwaiter().GetResult()
+            };
+        }
+
+        return true;
     }
 
     private static Uri SimpleUploadUri(DriveService service, string fileId) => new(
