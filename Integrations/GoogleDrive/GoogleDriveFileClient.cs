@@ -29,7 +29,7 @@ public sealed class GoogleDriveFileClient : IRemoteFileClient, IGoogleDriveFileS
 
     public Task<List<SpreadSheetDTO>> GetFilesAsync() => _driveClient.GetFilesAsync();
 
-    public string DownloadFileContent(string remotePath)
+    public byte[] DownloadFileContent(string remotePath)
     {
         try
         {
@@ -42,11 +42,11 @@ public sealed class GoogleDriveFileClient : IRemoteFileClient, IGoogleDriveFileS
         }
     }
 
-    public void UploadFileContent(string remotePath, string content)
+    public void UploadFileContent(string remotePath, byte[] content, string contentType)
     {
         try
         {
-            _driveClient.UploadFileContent(remotePath, content);
+            _driveClient.UploadFileContent(remotePath, content, contentType);
         }
         catch (GoogleApiException ex)
         {

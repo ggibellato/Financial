@@ -2,7 +2,7 @@ namespace Financial.Shared.Abstractions.Persistence;
 
 public interface IRemoteFileClient
 {
-    string DownloadFileContent(string path);
+    byte[] DownloadFileContent(string path);
 
-    void UploadFileContent(string path, string content);
+    void UploadFileContent(string path, byte[] content, string contentType);
 }

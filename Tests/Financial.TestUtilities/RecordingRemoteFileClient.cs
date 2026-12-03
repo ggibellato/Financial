@@ -1,3 +1,4 @@
+using System.Text;
 using Financial.Shared.Abstractions.Persistence;
 
 namespace Financial.TestUtilities;
@@ -15,11 +16,11 @@ public sealed class RecordingRemoteFileClient : IRemoteFileClient
 
     public string? LastUploadedContent { get; private set; }
 
-    public string DownloadFileContent(string path) => _downloadContent();
+    public byte[] DownloadFileContent(string path) => Encoding.UTF8.GetBytes(_downloadContent());
 
-    public void UploadFileContent(string path, string content)
+    public void UploadFileContent(string path, byte[] content, string contentType)
     {
         UploadCallCount++;
-        LastUploadedContent = content;
+        LastUploadedContent = Encoding.UTF8.GetString(content);
     }
 }

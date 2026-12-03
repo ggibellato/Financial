@@ -13,8 +13,8 @@ with **0 differences** on the latest copy of the live data.
 
 - PowerShell 7.4 or later (`pwsh`), .NET 10 SDK and git on PATH.
 - Node 20+ and network access, only for `-KeepRunning`.
-- The latest live CashFlow file, downloaded from Google Drive to `data/data-cashflow.json`
-  (`data/*` is gitignored). The script reads it and never writes to it. Run from a worktree, it
+- The latest live CashFlow file: download `data-cashflow.json.gz` from Google Drive and unzip it
+  to `data/data-cashflow.json` with `./scripts/gzip-data-file.ps1 -Expand` (`data/*` is gitignored). The script reads it and never writes to it. Run from a worktree, it
   reads the main repo folder's `data/data-cashflow.json`.
 
 ## Commands

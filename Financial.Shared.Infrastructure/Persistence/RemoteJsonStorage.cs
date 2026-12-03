@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Persistence;
 
@@ -5,9 +7,14 @@ namespace Financial.Shared.Infrastructure.Persistence;
 
 public sealed class RemoteJsonStorage : IJsonStorage
 {
-    private readonly Func<string, string> _download;
-    private readonly Action<string, string> _upload;
+    private const string GzipExtension = ".gz";
+    private const string JsonContentType = "application/json";
+    private const string GzipContentType = "application/gzip";
+
+    private readonly Func<string, byte[]> _download;
+    private readonly Action<string, byte[], string> _upload;
     private readonly string _remoteFilePath;
+    private readonly bool _isGzipped;
     private readonly ITelemetryTracer _tracer;
 
     public RemoteJsonStorage(IRemoteFileClient client, string? remoteFilePath, ITelemetryTracer? tracer = null)
@@ -20,14 +27,15 @@ public sealed class RemoteJsonStorage : IJsonStorage
     }
 
     internal RemoteJsonStorage(
-        Func<string, string> download,
-        Action<string, string> upload,
+        Func<string, byte[]> download,
+        Action<string, byte[], string> upload,
         string? remoteFilePath,
         ITelemetryTracer? tracer = null)
     {
         _download = download ?? throw new ArgumentNullException(nameof(download));
         _upload = upload ?? throw new ArgumentNullException(nameof(upload));
         _remoteFilePath = ResolveRemoteFilePath(remoteFilePath);
+        _isGzipped = _remoteFilePath.EndsWith(GzipExtension, StringComparison.OrdinalIgnoreCase);
         _tracer = tracer ?? NoOpTelemetryTracer.Instance;
     }
 
@@ -36,7 +44,7 @@ public sealed class RemoteJsonStorage : IJsonStorage
         using var span = _tracer.StartSpan("RemoteStorage.Download");
         try
         {
-            var content = _download(_remoteFilePath);
+            var content = Decode(_download(_remoteFilePath));
             span.MarkSuccess();
             return content;
         }
@@ -52,7 +60,7 @@ public sealed class RemoteJsonStorage : IJsonStorage
         using var span = _tracer.StartSpan("RemoteStorage.Upload");
         try
         {
-            _upload(_remoteFilePath, json);
+            _upload(_remoteFilePath, Encode(json), _isGzipped ? GzipContentType : JsonContentType);
             span.MarkSuccess();
         }
         catch (Exception ex)
@@ -61,6 +69,26 @@ public sealed class RemoteJsonStorage : IJsonStorage
             throw;
         }
     });
+
+    private string Decode(byte[] content)
+    {
+        using var raw = new MemoryStream(content);
+        using Stream json = _isGzipped ? new GZipStream(raw, CompressionMode.Decompress) : raw;
+        using var reader = new StreamReader(json);
+        return reader.ReadToEnd();
+    }
+
+    private byte[] Encode(string json)
+    {
+        var utf8 = Encoding.UTF8.GetBytes(json);
+        if (!_isGzipped)
+            return utf8;
+
+        using var compressed = new MemoryStream();
+        using (var gzip = new GZipStream(compressed, CompressionLevel.Optimal))
+            gzip.Write(utf8);
+        return compressed.ToArray();
+    }
 
     private static string ResolveRemoteFilePath(string? remoteFilePath)
     {

@@ -254,7 +254,7 @@ try {
     $emptyRoot = Join-Path $work 'empty-repo'
     New-Item -ItemType Directory -Path $emptyRoot | Out-Null
     $missingSourceMessage = Get-Error { Resolve-ParityLiveCopy '' @($emptyRoot) }
-    $expectedMissingSource = 'data/data-cashflow.json not found. Download it from Google Drive into data/, or pass -LiveCopy.'
+    $expectedMissingSource = 'data/data-cashflow.json not found. Download data-cashflow.json.gz from Google Drive and unzip it into data/, or pass -LiveCopy.'
     Set-Content -LiteralPath (Join-Path $repoRoot 'data/data-cashflow.json') -Value '{ "Version": 3 }'
     Set-Content -LiteralPath (Join-Path $repoRoot 'data/copy.json') -Value '{}'
     $liveFile = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'data/data-cashflow.json'))
