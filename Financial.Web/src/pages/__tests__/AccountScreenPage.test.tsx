@@ -2153,7 +2153,7 @@ describe('AccountScreenPage actions', () => {
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-09-30')
   })
 
-  it('asks before a month change discards unsaved changes, and keeps the month on Keep editing', async () => {
+  it('[AC P71-F03-remembered-cashflow-month-06] asks before a month change discards unsaved changes, and keeps the shown and remembered month on Keep editing', async () => {
     const user = userEvent.setup()
     await openScreen()
 
@@ -2166,12 +2166,14 @@ describe('AccountScreenPage actions', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
 
     expect(screen.getByLabelText('Month')).toHaveValue('2026-10')
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-10')
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Lidl')
 
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-09' } })
     await user.click(await dialogButton('Discard unsaved changes?', 'Discard'))
 
     expect(await screen.findByText('Balance at end of September 2026')).toBeInTheDocument()
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-09')
     expect(screen.queryByRole('heading', { name: 'New expense' })).not.toBeInTheDocument()
   })
 

@@ -234,8 +234,9 @@ describe('useTransactions', () => {
     expect(result.current.formFees).toBe('')
   })
 
-  it('[AC P71-F02-shared-investment-form-date-01] persists date and type after a successful save, for the next new-transaction form, leaving the CashFlow date', async () => {
+  it('[AC P71-F02-shared-investment-form-date-01] [AC P71-CF-cross-feature-01] persists date and type after a successful save, for the next new-transaction form, leaving the CashFlow date and month', async () => {
     setStoredDefault('cashflow.date', '2026-10-20')
+    sessionStorage.setItem('financial.cashflow.month', '2026-10')
     getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
     const updatedAsset = { ...ASSET_DETAILS, transactions: [TRANSACTION_A, TRANSACTION_B] }
     addTransactionMock.mockResolvedValue(updatedAsset)
@@ -258,6 +259,7 @@ describe('useTransactions', () => {
     expect(result.current.formDate).toBe('2024-06-01')
     expect(getStoredDefault('investment.date')).toBe('2024-06-01')
     expect(getStoredDefault('cashflow.date')).toBe('2026-10-20')
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-10')
     expect(result.current.formType).toBe('Sell')
     expect(result.current.formQuantity).toBe('')
     expect(result.current.formUnitPrice).toBe('')

@@ -212,15 +212,15 @@ graph TD
 - [x] **P71-F02-shared-investment-form-date-06** No source file reads or writes the 3 old per-form Investment date keys
 
 ### F03. Remembered CashFlow Month
-- [ ] Picking a month on one account and opening another account from the selector keeps that month
-- [ ] Opening Accounts from the side menu after picking October 2026 shows October 2026, with `?month=2026-10` in the address
-- [ ] Investment snapshots opens on the remembered month, and picking a month there is remembered for the account views
-- [ ] A valid `?month=` in the address wins over the remembered month and becomes the remembered month
-- [ ] An invalid `?month=`, an invalid stored month or unavailable session storage falls back to the current month when nothing valid is remembered
-- [ ] Declining the unsaved-changes guard on the account screen leaves both the shown and the remembered month unchanged
-- [ ] Saving a CashFlow form dated in another month changes neither the shown nor the remembered month
-- [ ] Annual summary, Mensais and Investment pages behave exactly as before
+- [x] **P71-F03-remembered-cashflow-month-01** Picking a month on one account and opening another account from the selector keeps that month
+- [x] **P71-F03-remembered-cashflow-month-02** Opening Accounts from the side menu after picking October 2026 shows October 2026, with `?month=2026-10` in the address
+- [x] **P71-F03-remembered-cashflow-month-03** Investment snapshots opens on the remembered month, and picking a month there is remembered for the account views
+- [x] **P71-F03-remembered-cashflow-month-04** A valid `?month=` in the address wins over the remembered month and becomes the remembered month
+- [x] **P71-F03-remembered-cashflow-month-05** An invalid `?month=`, an invalid stored month or unavailable session storage falls back to the current month when nothing valid is remembered
+- [x] **P71-F03-remembered-cashflow-month-06** Declining the unsaved-changes guard on the account screen leaves both the shown and the remembered month unchanged
+- [x] **P71-F03-remembered-cashflow-month-07** Saving a CashFlow form dated in another month changes neither the shown nor the remembered month
+- [x] **P71-F03-remembered-cashflow-month-08** Annual summary, Mensais and Investment pages behave exactly as before
 
 ### Cross-Feature Integration
-- [ ] Saving an Investment transaction leaves the CashFlow date and month unchanged, and saving a CashFlow expense leaves the Investment date unchanged
-- [ ] With October 2026 remembered (F03) and a shared CashFlow date of 20 Oct 2026 (F01), opening any account from the side menu and then Add expense shows 20 Oct 2026
+- [x] **P71-CF-cross-feature-01** Saving an Investment transaction leaves the CashFlow date and month unchanged, and saving a CashFlow expense leaves the Investment date unchanged
+- [x] **P71-CF-cross-feature-02** With October 2026 remembered (F03) and a shared CashFlow date of 20 Oct 2026 (F01), opening any account from the side menu and then Add expense shows 20 Oct 2026

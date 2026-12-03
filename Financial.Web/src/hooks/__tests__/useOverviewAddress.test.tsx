@@ -18,18 +18,47 @@ describe('useOverviewAddress', () => {
     pinDate('2026-10-15T12:00:00+01:00')
   })
 
-  it(`${AC_01} uses the current month when the address has none`, () => {
+  it(`${AC_01} [AC P71-F03-remembered-cashflow-month-05] uses the current month when the address has none and nothing is remembered, and puts it in the address`, () => {
     const { result } = renderAt('/cashflow/accounts')
 
     expect(result.current.address).toMatchObject({ year: 2026, month: 10, monthInputValue: '2026-10' })
-    expect(result.current.location.search).toBe('')
+    expect(result.current.location.search).toBe('?month=2026-10')
+    expect(result.current.navigationType).toBe('REPLACE')
   })
 
-  it(`${AC_01} falls back to the current month for a malformed month and leaves the address as typed`, () => {
+  it(`${AC_01} [AC P71-F03-remembered-cashflow-month-05] replaces a malformed month in the address with the current month`, () => {
     const { result } = renderAt('/cashflow/accounts?month=2026-13')
 
     expect(result.current.address).toMatchObject({ year: 2026, month: 10, monthInputValue: '2026-10' })
-    expect(result.current.location.search).toBe('?month=2026-13')
+    expect(result.current.location.search).toBe('?month=2026-10')
+  })
+
+  it('[AC P71-F03-remembered-cashflow-month-02] opens on the remembered month when the address has none, putting it in the address and keeping the tab', () => {
+    sessionStorage.setItem('financial.cashflow.month', '2026-08')
+
+    const { result } = renderAt('/cashflow/accounts?tab=summary')
+
+    expect(result.current.address).toMatchObject({ year: 2026, month: 8, tab: 'summary' })
+    const params = new URLSearchParams(result.current.location.search)
+    expect(params.get('month')).toBe('2026-08')
+    expect(params.get('tab')).toBe('summary')
+  })
+
+  it('[AC P71-F03-remembered-cashflow-month-04] shows the month in the address over the remembered month, and remembers it', () => {
+    sessionStorage.setItem('financial.cashflow.month', '2026-08')
+
+    const { result } = renderAt('/cashflow/accounts?month=2026-03')
+
+    expect(result.current.address).toMatchObject({ year: 2026, month: 3 })
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-03')
+  })
+
+  it('remembers a month picked on the overview', () => {
+    const { result } = renderAt('/cashflow/accounts?month=2026-09')
+
+    act(() => result.current.address.setMonthInputValue('2026-07'))
+
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-07')
   })
 
   it(`${AC_01} reads the month from the address`, () => {
@@ -71,7 +100,7 @@ describe('useOverviewAddress', () => {
     const { result } = renderAt('/cashflow/accounts?tab=monthly')
 
     expect(result.current.address.tab).toBe('accounts')
-    expect(result.current.location.search).toBe('?tab=monthly')
+    expect(result.current.location.search).toBe('?tab=monthly&month=2026-10')
   })
 
   it(`${AC_01} reads the tab from the address`, () => {

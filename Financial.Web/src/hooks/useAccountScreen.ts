@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/financialApiClient'
 import { isNotFound } from '../api/apiError'
 import type { AccountDetailDto, AccountDto, AccountTransactionDto } from '../api/types'
-import { currentYearMonth, formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
+import { rememberCashFlowMonth, rememberedOrCurrentCashFlowMonth } from '../utils/cashFlowMonth'
+import { formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
 import { useAsyncResource } from './useAsyncResource'
 
 export const ACCOUNT_LOAD_ERROR = 'Unable to load this account.'
@@ -105,7 +106,7 @@ export function useAccountScreen(): AccountScreen {
   const navigate = useNavigate()
 
   const parsedMonth = parseMonthInputValue(searchParams.get('month') ?? '')
-  const { year, month } = parsedMonth ?? currentYearMonth()
+  const { year, month } = parsedMonth ?? rememberedOrCurrentCashFlowMonth()
   const monthInputValue = formatMonthInputValue(year, month)
   const isValidId = GUID_PATTERN.test(accountId)
   const hasValidMonth = parsedMonth !== null
@@ -113,6 +114,8 @@ export function useAccountScreen(): AccountScreen {
   useEffect(() => {
     if (!hasValidMonth) setSearchParams((params) => withParam(params, 'month', monthInputValue), { replace: true })
   }, [hasValidMonth, monthInputValue, setSearchParams])
+
+  useEffect(() => rememberCashFlowMonth(year, month), [year, month])
 
   const resource = useAsyncResource<AccountScreenLoad>(
     () => (isValidId ? loadAccountScreen(accountId, year, month) : null),

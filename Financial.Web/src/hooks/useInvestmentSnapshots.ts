@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { InvestmentSnapshotDto } from '../api/types'
-import { currentYearMonth, getErrorMessage, parseValidatedNumber } from '../utils/formatters'
+import { rememberCashFlowMonth, rememberedOrCurrentCashFlowMonth } from '../utils/cashFlowMonth'
+import { getErrorMessage, parseValidatedNumber } from '../utils/formatters'
 import { useLatestRequestGuard } from './useAsyncResource'
 import { useMonthSelection } from './useMonthSelection'
 
@@ -99,13 +100,15 @@ export interface InvestmentSnapshotsData {
 }
 
 export function useInvestmentSnapshots(): InvestmentSnapshotsData {
-  const { year, month, monthInputValue, setMonthInputValue } = useMonthSelection(currentYearMonth)
+  const { year, month, monthInputValue, setMonthInputValue } = useMonthSelection(rememberedOrCurrentCashFlowMonth)
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const selectedMonth = useRef({ year, month })
 
   useEffect(() => {
     selectedMonth.current = { year, month }
   })
+
+  useEffect(() => rememberCashFlowMonth(year, month), [year, month])
 
   const beginRequest = useLatestRequestGuard()
 
