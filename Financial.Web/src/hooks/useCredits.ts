@@ -4,8 +4,8 @@ import type { CreditDto, SelectedNode } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate, isOnOrAfterPeriodStart } from '../utils/periodFilter'
-import { deleteFailedMessage, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, todayIsoDate, toInputDate } from '../utils/formatters'
-import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { deleteFailedMessage, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, toInputDate } from '../utils/formatters'
+import { getCreateFormDate, getStoredDefault, INVESTMENT_DATE_KEY, setStoredDefault } from '../utils/createFormDefaults'
 import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useSelectionGuard } from './useAsyncResource'
@@ -14,7 +14,6 @@ export type ViewMode = 'Stacked' | 'Grouped'
 export type ChartType = 'Bar' | 'Line' | 'Table'
 export type CreditFormField = 'formDate' | 'formType' | 'formValue' | 'formWithheld' | 'formIntermediationFee' | 'formSharesForDividend'
 
-const DATE_KEY = 'investmentCredit.date'
 const TYPE_KEY = 'investmentCredit.type'
 const TYPES = ['Dividend', 'SecuritiesLendingIncome', 'JCP', 'Coupon']
 const EDITABLE_FIELDS = ['formDate', 'formType', 'formValue', 'formWithheld', 'formIntermediationFee', 'formSharesForDividend'] as const
@@ -374,7 +373,7 @@ export function useCredits(): CreditsData {
     dispatch({
       type: 'SHOW_NEW_FORM',
       payload: {
-        date: getStoredDefault(DATE_KEY) ?? todayIsoDate(),
+        date: getCreateFormDate(INVESTMENT_DATE_KEY),
         type: storedType && TYPES.includes(storedType) ? storedType : 'Dividend',
       },
     })
@@ -455,7 +454,7 @@ export function useCredits(): CreditsData {
 
     void call
       .then((result) => {
-        setStoredDefault(DATE_KEY, formDate)
+        if (!editingId) setStoredDefault(INVESTMENT_DATE_KEY, formDate)
         setStoredDefault(TYPE_KEY, formType)
         settle({ type: 'SAVE_SUCCESS', payload: result.credits })
       })

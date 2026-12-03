@@ -233,6 +233,37 @@ describe('usePriceHistory', () => {
     expect(result.current.formPrice).toBe('')
   })
 
+  it('[AC P71-F02-shared-investment-form-date-01] opens a new price entry on the Investment date', async () => {
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-11-14')
+    getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePriceHistory(), { wrapper })
+    setNode(ASSET_NODE)
+    await waitFor(() => expect(result.current.entries).toHaveLength(2))
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-11-14')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-04] leaves the Investment date alone when a price edit is saved', async () => {
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-11-14')
+    getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
+    setAssetPriceMock.mockResolvedValue(ASSET_DETAILS)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => usePriceHistory(), { wrapper })
+    setNode(ASSET_NODE)
+    await waitFor(() => expect(result.current.entries).toHaveLength(2))
+    act(() => result.current.showEditForm(ENTRY_A))
+    act(() => result.current.setFormField('formPrice', '99'))
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ price: 99 }))
+    expect(sessionStorage.getItem('financial.createFormDefault.investment.date')).toBe('2026-11-14')
+  })
+
   it('show_edit_form_populates_fields', async () => {
     getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
     const { wrapper, setNode } = createSelectedNodeWrapper()
@@ -621,8 +652,8 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     })
   }
 
-  it('defaults a new balance to today, not the remembered date', async () => {
-    sessionStorage.setItem('financial.createFormDefault.priceHistory.date', '2026-05-01')
+  it('[AC P71-F02-shared-investment-form-date-03] defaults a new balance to today, not the remembered date', async () => {
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-05-01')
     const result = await renderBalanceHook()
 
     act(() => result.current.showNewForm())
@@ -643,7 +674,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
   })
 
   it('leaves the remembered price date alone when a balance is saved', async () => {
-    sessionStorage.setItem('financial.createFormDefault.priceHistory.date', '2026-05-01')
+    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-05-01')
     setAssetPriceMock.mockResolvedValue(BALANCE_DETAILS)
     const result = await renderBalanceHook()
     fillNewBalance(result, '2026-08-15', '12500', '')
@@ -651,7 +682,7 @@ describe('usePriceHistory for a balance-tracked holding', () => {
     act(() => result.current.saveForm())
 
     await waitFor(() => expect(result.current.isFormVisible).toBe(false))
-    expect(sessionStorage.getItem('financial.createFormDefault.priceHistory.date')).toBe('2026-05-01')
+    expect(sessionStorage.getItem('financial.createFormDefault.investment.date')).toBe('2026-05-01')
   })
 
   it('sends a blank note as none', async () => {

@@ -5,6 +5,7 @@ import type { AssetDetailsDto, SelectedNode, TransactionDto, TransactionSummaryI
 import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
 import { buildMonthlyNetInvested, useTransactions } from '../useTransactions'
 import { pinDate } from '../../test-utils/pinDate'
+import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 import { deferred, never } from '../../test-utils/deferred'
 
 const {
@@ -233,7 +234,8 @@ describe('useTransactions', () => {
     expect(result.current.formFees).toBe('')
   })
 
-  it('persists date and type after a successful save, for the next new-transaction form', async () => {
+  it('[AC P71-F02-shared-investment-form-date-01] persists date and type after a successful save, for the next new-transaction form, leaving the CashFlow date', async () => {
+    setStoredDefault('cashflow.date', '2026-10-20')
     getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
     const updatedAsset = { ...ASSET_DETAILS, transactions: [TRANSACTION_A, TRANSACTION_B] }
     addTransactionMock.mockResolvedValue(updatedAsset)
@@ -254,10 +256,88 @@ describe('useTransactions', () => {
     act(() => result.current.showNewForm())
 
     expect(result.current.formDate).toBe('2024-06-01')
+    expect(getStoredDefault('investment.date')).toBe('2024-06-01')
+    expect(getStoredDefault('cashflow.date')).toBe('2026-10-20')
     expect(result.current.formType).toBe('Sell')
     expect(result.current.formQuantity).toBe('')
     expect(result.current.formUnitPrice).toBe('')
     expect(result.current.formFees).toBe('')
+  })
+
+  function fillNewBuy(result: Awaited<ReturnType<typeof renderLoadedAsset>>, date: string) {
+    act(() => result.current.showNewForm())
+    act(() => {
+      result.current.setFormField('formDate', date)
+      result.current.setFormField('formQuantity', '10')
+      result.current.setFormField('formUnitPrice', '25')
+    })
+  }
+
+  it('[AC P71-F02-shared-investment-form-date-01] opens a new transaction on the Investment date', async () => {
+    setStoredDefault('investment.date', '2026-11-14')
+    const result = await renderLoadedAsset()
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-11-14')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-02] keeps the Investment date when another holding is selected', async () => {
+    getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
+    addTransactionMock.mockResolvedValue(ASSET_DETAILS)
+    const { wrapper, setNode } = createSelectedNodeWrapper()
+    const { result } = renderHook(() => useTransactions(), { wrapper })
+    setNode(ASSET_NODE)
+    await waitFor(() => expect(result.current.asset).not.toBeNull())
+    fillNewBuy(result, '2026-11-14')
+    act(() => result.current.saveForm())
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+
+    setNode({ ...ASSET_NODE, assetName: 'PETR4', ticker: 'PETR4' })
+    await waitFor(() => expect(getAssetDetailsMock).toHaveBeenCalledWith('XPI', 'Acoes', 'PETR4', 'active'))
+    await waitFor(() => expect(result.current.asset).not.toBeNull())
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-11-14')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-04] leaves the Investment date alone when an edit is saved, a create fails or the form is cancelled', async () => {
+    setStoredDefault('investment.date', '2026-11-14')
+    updateTransactionMock.mockResolvedValue(ASSET_DETAILS)
+    addTransactionMock.mockRejectedValue(new Error('Server error'))
+    const result = await renderLoadedAsset()
+    act(() => result.current.showEditForm(TRANSACTION_A))
+    act(() => result.current.setFormField('formDate', '2026-01-02'))
+    act(() => result.current.saveForm())
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    fillNewBuy(result, '2026-03-03')
+    act(() => result.current.saveForm())
+    await waitFor(() => expect(addTransactionMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(result.current.isSaving).toBe(false))
+    act(() => result.current.cancelForm())
+
+    expect(updateTransactionMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-01-02' }))
+    expect(getStoredDefault('investment.date')).toBe('2026-11-14')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-05] opens on today when the stored Investment date is not a date', async () => {
+    setStoredDefault('investment.date', 'garbage')
+    const result = await renderLoadedAsset()
+    pinDate('2026-07-01T00:30:00+01:00')
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-07-01')
+  })
+
+  it('does not open on the CashFlow date', async () => {
+    setStoredDefault('cashflow.date', '2026-10-20')
+    const result = await renderLoadedAsset()
+    pinDate('2026-07-01T00:30:00+01:00')
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-07-01')
   })
 
   it('show_edit_form_populates_fields', async () => {

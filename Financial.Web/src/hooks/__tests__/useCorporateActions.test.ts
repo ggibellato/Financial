@@ -12,6 +12,8 @@ import type {
 } from '../../api/types'
 import { BLANK_TARGET_ASSET_IDENTITY } from '../../components/targetAssetPickerValue'
 import { deferred } from '../../test-utils/deferred'
+import { pinDate } from '../../test-utils/pinDate'
+import { setStoredDefault } from '../../utils/createFormDefaults'
 import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
 import { useCorporateActions } from '../useCorporateActions'
 
@@ -194,6 +196,7 @@ const SPINOFF_RECORD: CorporateActionDto = {
 
 describe('useCorporateActions', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     getAssetDetailsMock.mockReset().mockResolvedValue(ASSET_DETAILS)
     addSplitMock.mockReset()
     updateSplitMock.mockReset()
@@ -257,6 +260,16 @@ describe('useCorporateActions', () => {
     expect(result.current.formEffectiveDate).not.toBe('')
     expect(result.current.formRatioNumerator).toBe('')
     expect(result.current.formRatioDenominator).toBe('')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-03] opens the effective date on today, not the Investment date', async () => {
+    setStoredDefault('investment.date', '2026-11-14')
+    const result = await renderLoadedForAsset()
+    pinDate('2026-07-01T00:30:00+01:00')
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formEffectiveDate).toBe('2026-07-01')
   })
 
   it('populates the form from an existing record when editing', async () => {

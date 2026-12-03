@@ -5,6 +5,7 @@ import type { AssetDetailsDto, CreditDto, SelectedNode } from '../../api/types'
 import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
 import { buildSelectionKey, useCredits } from '../useCredits'
 import { pinDate } from '../../test-utils/pinDate'
+import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 import { deferred } from '../../test-utils/deferred'
 
 const {
@@ -291,7 +292,7 @@ describe('useCredits', () => {
     expect(result.current.formValue).toBe('')
   })
 
-  it('persists date and type after a successful save, for the next new-credit form', async () => {
+  it('[AC P71-F02-shared-investment-form-date-01] persists date and type after a successful save, for the next new-credit form', async () => {
     getAssetDetailsMock.mockResolvedValue(ASSET_DETAILS)
     addCreditMock.mockResolvedValue({ ...ASSET_DETAILS, credits: [CREDIT_A, CREDIT_B] })
     const { wrapper, setNode } = createSelectedNodeWrapper()
@@ -310,8 +311,32 @@ describe('useCredits', () => {
     act(() => result.current.showNewForm())
 
     expect(result.current.formDate).toBe('2024-06-01')
+    expect(getStoredDefault('investment.date')).toBe('2024-06-01')
     expect(result.current.formType).toBe('JCP')
     expect(result.current.formValue).toBe('')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-01] opens a new credit on the Investment date', async () => {
+    setStoredDefault('investment.date', '2026-11-14')
+    const result = await renderLoadedAsset()
+
+    act(() => result.current.showNewForm())
+
+    expect(result.current.formDate).toBe('2026-11-14')
+  })
+
+  it('[AC P71-F02-shared-investment-form-date-04] leaves the Investment date alone when an edit is saved', async () => {
+    setStoredDefault('investment.date', '2026-11-14')
+    updateCreditMock.mockResolvedValue(ASSET_DETAILS)
+    const result = await renderLoadedAsset()
+    act(() => result.current.showEditForm(CREDIT_A))
+    act(() => result.current.setFormField('formDate', '2026-01-02'))
+
+    act(() => result.current.saveForm())
+
+    await waitFor(() => expect(result.current.isFormVisible).toBe(false))
+    expect(updateCreditMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-01-02' }))
+    expect(getStoredDefault('investment.date')).toBe('2026-11-14')
   })
 
   it('show_edit_form_populates_fields', async () => {
