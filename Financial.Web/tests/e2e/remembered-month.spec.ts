@@ -43,17 +43,18 @@ test('[AC P71-F03-remembered-cashflow-month-01] [AC P71-F03-remembered-cashflow-
   await expect(page).toHaveURL(/month=2026-09/)
 })
 
-test('[AC P71-CF-cross-feature-02] a new expense on an account opened from the side menu opens on the remembered CashFlow date', async ({ page, runId }) => {
+test('[AC P71-CF-cross-feature-02] a new expense on an account opened from the side menu opens on the remembered CashFlow date', async ({ page, runId }, testInfo) => {
+  const description = `e2e-date-${runId}-${testInfo.retry}`
   await page.goto(`/cashflow/accounts?month=${OCTOBER}`)
   await openAccount(page, 'Barclays')
   await page.getByRole('button', { name: 'New expense', exact: true }).click()
-  await page.getByLabel(/^Description/).fill(`e2e-date-${runId}`)
+  await page.getByLabel(/^Description/).fill(description)
   await page.getByLabel('Value').fill('1.00')
   await page.getByRole('combobox', { name: /^Category/ }).selectOption({ label: 'Extras' })
   const form = page.getByRole('form', { name: 'New expense' })
   await form.getByLabel('Date').fill('2026-10-20')
   await form.getByRole('button', { name: 'Add expense', exact: true }).click()
-  await expect(page.getByRole('cell', { name: `e2e-date-${runId}`, exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: description, exact: true })).toBeVisible()
 
   await openFromSideMenu(page, 'Accounts', accountsHeading(page))
   await openAccount(page, 'Barclays')
