@@ -192,7 +192,7 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 | `Observability:Endpoint` | `http://localhost:4317` | OTLP endpoint (gRPC for Jaeger; HTTP path for Langfuse) |
 | `Observability:Langfuse:PublicKey` / `:SecretKey` | empty | Required when `Backend=Langfuse`; missing keys fail startup |
 | `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers on the request span (only while `Observability:Enabled` is on) |
-| `Observability:RequestCapture:MaxBodyBytes` | `16384` | Bodies larger than this are recorded as omitted, not truncated |
+| `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; bodies larger than this are recorded as omitted, not truncated. Out of range fails startup |
 | `Observability:RequestCapture:AdditionalRedactedFields` | empty | Extra JSON field names to mask; matched ignoring case, `_` and `-` |
 
 ### Local backends (optional overlay)
