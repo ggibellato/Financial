@@ -177,25 +177,25 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Workbook Grouped by Asset (API)
-- [ ] **P72-F01-workbook-grouped-by-asset-01** The workbook has one asset group per asset with at least one active classification for the requested jurisdiction and tax year, and none for other assets
-- [ ] **P72-F01-workbook-grouped-by-asset-02** Each group carries asset name, ticker, broker name, portfolio name and scope (active or historic)
-- [ ] **P72-F01-workbook-grouped-by-asset-03** Each group's six totals equal the sum of its entries' non-null values, and are null when every entry's value is null
-- [ ] **P72-F01-workbook-grouped-by-asset-04** Groups are ordered by asset name, then broker, then portfolio; entries within a group by date, then category
-- [ ] **P72-F01-workbook-grouped-by-asset-05** The same ticker held at two brokers produces two groups
-- [ ] **P72-F01-workbook-grouped-by-asset-06** Assets in historic brokers are included
-- [ ] **P72-F01-workbook-grouped-by-asset-07** The flat entries list and category totals are unchanged, and the OpenAPI snapshot and generated web types include the new shape
+- [x] **P72-F01-workbook-grouped-by-asset-01** The workbook has one asset group per asset with at least one active classification for the requested jurisdiction and tax year, and none for other assets
+- [x] **P72-F01-workbook-grouped-by-asset-02** Each group carries asset name, ticker, broker name, portfolio name and scope (active or historic)
+- [x] **P72-F01-workbook-grouped-by-asset-03** Each group's six totals equal the sum of its entries' non-null values, and are null when every entry's value is null
+- [x] **P72-F01-workbook-grouped-by-asset-04** Groups are ordered by asset name, then broker, then portfolio; entries within a group by date, then category
+- [x] **P72-F01-workbook-grouped-by-asset-05** The same ticker held at two brokers produces two groups
+- [x] **P72-F01-workbook-grouped-by-asset-06** Assets in historic brokers are included
+- [x] **P72-F01-workbook-grouped-by-asset-07** The flat entries list and category totals are unchanged, and the OpenAPI snapshot and generated web types include the new shape (true when F01 shipped; the flat list was then removed by P72-F02-tax-page-by-asset-10)
 
 ### F02. Tax Page by Asset (Web)
-- [ ] **P72-F02-tax-page-by-asset-01** The page shows the description line stating it is a filing reference that needs no action
-- [ ] **P72-F02-tax-page-by-asset-02** The category totals table appears above the assets table
-- [ ] **P72-F02-tax-page-by-asset-03** The assets table has one row per asset group, with name, broker, categories, six totals and event count, and its heading shows the asset count
-- [ ] **P72-F02-tax-page-by-asset-04** Each asset row's expand button toggles that asset's events in place, exposes `aria-expanded`, and is keyboard operable with a visible focus
-- [ ] **P72-F02-tax-page-by-asset-05** Expand all and Collapse all open and close every asset; changing jurisdiction or tax year collapses all
-- [ ] **P72-F02-tax-page-by-asset-06** "Open holding" opens the asset's holding selected in the Investment tree
-- [ ] **P72-F02-tax-page-by-asset-07** No GUID is shown on the page
-- [ ] **P72-F02-tax-page-by-asset-08** The CSV has one row per event with `Asset`, `Ticker` and `Broker` columns, in on-screen asset order, and keeps `EvidenceReference`
-- [ ] **P72-F02-tax-page-by-asset-09** Export, Expand all and Collapse all are disabled when the workbook has no assets or another tax year is loading; loading, empty and error states behave as before
-- [ ] **P72-F02-tax-page-by-asset-10** The flat entries list is removed from the API contract, the snapshot and the generated types
+- [x] **P72-F02-tax-page-by-asset-01** The page shows the description line stating it is a filing reference that needs no action
+- [x] **P72-F02-tax-page-by-asset-02** The category totals table appears above the assets table
+- [x] **P72-F02-tax-page-by-asset-03** The assets table has one row per asset group, with name, broker, categories, six totals and event count, and its heading shows the asset count
+- [x] **P72-F02-tax-page-by-asset-04** Each asset row's expand button toggles that asset's events in place, exposes `aria-expanded`, and is keyboard operable with a visible focus
+- [x] **P72-F02-tax-page-by-asset-05** Expand all and Collapse all open and close every asset; changing jurisdiction or tax year collapses all
+- [x] **P72-F02-tax-page-by-asset-06** "Open holding" opens the asset's holding selected in the Investment tree
+- [x] **P72-F02-tax-page-by-asset-07** No GUID is shown on the page
+- [x] **P72-F02-tax-page-by-asset-08** The CSV has one row per event with `Asset`, `Ticker` and `Broker` columns, in on-screen asset order, and keeps `EvidenceReference`
+- [x] **P72-F02-tax-page-by-asset-09** Export, Expand all and Collapse all are disabled when the workbook has no assets or another tax year is loading; loading, empty and error states behave as before
+- [x] **P72-F02-tax-page-by-asset-10** The flat entries list is removed from the API contract, the snapshot and the generated types
 
 ### Cross-Feature Integration
-- [ ] **P72-CF-cross-feature-01** For every jurisdiction and tax year, the sum of all asset groups' totals for a column equals the sum of the category totals for that column
+- [x] **P72-CF-cross-feature-01** For every jurisdiction and tax year, the sum of all asset groups' totals for a column equals the sum of the category totals for that column
