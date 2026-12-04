@@ -4,6 +4,9 @@ const CSV_COLUMNS = [
   'Date',
   'Jurisdiction',
   'TaxYear',
+  'Asset',
+  'Ticker',
+  'Broker',
   'EventCategory',
   'Proceeds',
   'CostBasis',
@@ -27,23 +30,28 @@ function csvField(value: string | number | null | undefined): string {
 
 export function buildTaxWorkbookCsv(workbook: TaxWorkbookDto): string {
   const currency = CURRENCY_BY_JURISDICTION[workbook.jurisdiction] ?? ''
-  const rows = workbook.entries.map((entry) =>
-    [
-      entry.date,
-      workbook.jurisdiction,
-      workbook.taxYear,
-      entry.eventCategory,
-      entry.proceeds,
-      entry.costBasis,
-      entry.gainLoss,
-      entry.grossAmount,
-      entry.withheldAmount,
-      entry.netAmount,
-      currency,
-      entry.evidenceReference,
-    ]
-      .map(csvField)
-      .join(','),
+  const rows = workbook.assets.flatMap((group) =>
+    group.entries.map((entry) =>
+      [
+        entry.date,
+        workbook.jurisdiction,
+        workbook.taxYear,
+        group.assetName,
+        group.ticker,
+        group.brokerName,
+        entry.eventCategory,
+        entry.proceeds,
+        entry.costBasis,
+        entry.gainLoss,
+        entry.grossAmount,
+        entry.withheldAmount,
+        entry.netAmount,
+        currency,
+        entry.evidenceReference,
+      ]
+        .map(csvField)
+        .join(','),
+    ),
   )
 
   return [CSV_COLUMNS.join(','), ...rows].join('\r\n')

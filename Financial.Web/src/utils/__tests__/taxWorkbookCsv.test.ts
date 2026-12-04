@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TaxWorkbookDto, TaxWorkbookEntryDto } from '../../api/types'
+import type { TaxWorkbookAssetDto, TaxWorkbookDto, TaxWorkbookEntryDto } from '../../api/types'
 import { buildTaxWorkbookCsv, buildTaxWorkbookCsvFilename, downloadCsv } from '../taxWorkbookCsv'
 
 function buildWorkbook(overrides: Partial<TaxWorkbookDto> = {}): TaxWorkbookDto {
@@ -14,15 +14,57 @@ function buildWorkbook(overrides: Partial<TaxWorkbookDto> = {}): TaxWorkbookDto 
   }
 }
 
+function buildEntry(overrides: Partial<TaxWorkbookEntryDto> = {}): TaxWorkbookEntryDto {
+  return {
+    id: '1',
+    date: '2026-01-01',
+    eventCategory: 'Dividend',
+    proceeds: null,
+    costBasis: null,
+    gainLoss: null,
+    grossAmount: 10,
+    withheldAmount: 0,
+    netAmount: 10,
+    calculationStatus: 'Final',
+    evidenceReference: 'ev-1',
+    taxRuleLabel: null,
+    ...overrides,
+  }
+}
+
+function buildAsset(overrides: Partial<TaxWorkbookAssetDto> = {}): TaxWorkbookAssetDto {
+  return {
+    assetName: 'Asset A',
+    ticker: 'AAA',
+    brokerName: 'XPI',
+    portfolioName: 'Default',
+    scope: 'Active',
+    totalProceeds: null,
+    totalCostBasis: null,
+    totalGainLoss: null,
+    totalGrossAmount: null,
+    totalWithheldAmount: null,
+    totalNetAmount: null,
+    entries: [buildEntry()],
+    ...overrides,
+  }
+}
+
+function dataRows(csv: string): string[] {
+  return csv.split('\r\n').slice(1)
+}
+
 describe('buildTaxWorkbookCsv', () => {
-  it('[AC P51-F04-react-tax-reporting-03] produces exactly the 12 specified columns in order', () => {
-    const csv = buildTaxWorkbookCsv(buildWorkbook())
-    const header = csv.split('\r\n')[0]
+  it('[AC P72-F02-tax-page-by-asset-08] produces the 15 columns in order, with asset, ticker and broker after the tax year', () => {
+    const header = buildTaxWorkbookCsv(buildWorkbook()).split('\r\n')[0]
 
     expect(header.split(',')).toEqual([
       'Date',
       'Jurisdiction',
       'TaxYear',
+      'Asset',
+      'Ticker',
+      'Broker',
       'EventCategory',
       'Proceeds',
       'CostBasis',
@@ -35,128 +77,62 @@ describe('buildTaxWorkbookCsv', () => {
     ])
   })
 
-  it('[AC P51-F04-react-tax-reporting-03] emits one row per entry, with the workbook\'s jurisdiction/taxYear/currency repeated on each', () => {
+  it('[AC P51-F04-react-tax-reporting-03] [AC P72-F02-tax-page-by-asset-08] emits one row per event in asset order, then each asset\'s event order, naming its asset and keeping the evidence reference last', () => {
     const csv = buildTaxWorkbookCsv(
       buildWorkbook({
-        jurisdiction: 'BR',
-        taxYear: '2026',
-        entries: [
-          {
-            id: '1',
-            date: '2026-06-01',
-            eventCategory: 'Dividend',
-            proceeds: null,
-            costBasis: null,
-            gainLoss: null,
-            grossAmount: 100,
-            withheldAmount: 10,
-            netAmount: 90,
-            calculationStatus: 'Final',
-            evidenceReference: 'ev-1',
-            taxRuleLabel: 'Rule',
-          },
-          {
-            id: '2',
-            date: '2026-07-01',
-            eventCategory: 'CapitalGain',
-            proceeds: 500,
-            costBasis: 400,
-            gainLoss: 100,
-            grossAmount: null,
-            withheldAmount: null,
-            netAmount: null,
-            calculationStatus: 'Incomplete',
-            evidenceReference: 'ev-2',
-            taxRuleLabel: null,
-          },
+        assets: [
+          buildAsset({
+            assetName: 'Asset A',
+            ticker: 'AAA',
+            brokerName: 'XPI',
+            entries: [
+              buildEntry({ date: '2026-06-01', grossAmount: 100, withheldAmount: 10, netAmount: 90, evidenceReference: 'ev-1' }),
+              buildEntry({
+                date: '2026-07-01',
+                eventCategory: 'CapitalGain',
+                proceeds: 500,
+                costBasis: 400,
+                gainLoss: 100,
+                grossAmount: null,
+                withheldAmount: null,
+                netAmount: null,
+                evidenceReference: 'ev-2',
+              }),
+            ],
+          }),
+          buildAsset({
+            assetName: 'Asset B',
+            ticker: 'BBB',
+            brokerName: 'Trading 212',
+            entries: [buildEntry({ date: '2026-03-01', evidenceReference: 'ev-3' })],
+          }),
         ],
       }),
     )
 
-    const rows = csv.split('\r\n').slice(1)
-    expect(rows).toHaveLength(2)
-    expect(rows[0]).toBe('2026-06-01,BR,2026,Dividend,,,,100,10,90,BRL,ev-1')
-    expect(rows[1]).toBe('2026-07-01,BR,2026,CapitalGain,500,400,100,,,,BRL,ev-2')
+    expect(dataRows(csv)).toEqual([
+      '2026-06-01,BR,2026,Asset A,AAA,XPI,Dividend,,,,100,10,90,BRL,ev-1',
+      '2026-07-01,BR,2026,Asset A,AAA,XPI,CapitalGain,500,400,100,,,,BRL,ev-2',
+      '2026-03-01,BR,2026,Asset B,BBB,Trading 212,Dividend,,,,10,0,10,BRL,ev-3',
+    ])
   })
 
   it('derives GBP for UK and BRL for BR', () => {
-    const ukCsv = buildTaxWorkbookCsv(
-      buildWorkbook({
-        jurisdiction: 'UK',
-        taxYear: '2025/26',
-        entries: [
-          {
-            id: '1',
-            date: '2026-01-01',
-            eventCategory: 'Dividend',
-            proceeds: null,
-            costBasis: null,
-            gainLoss: null,
-            grossAmount: 10,
-            withheldAmount: 0,
-            netAmount: 10,
-            calculationStatus: 'Final',
-            evidenceReference: 'ev-1',
-            taxRuleLabel: null,
-          },
-        ],
-      }),
-    )
+    const ukCsv = buildTaxWorkbookCsv(buildWorkbook({ jurisdiction: 'UK', taxYear: '2025/26', assets: [buildAsset()] }))
 
-    expect(ukCsv.split('\r\n')[1]).toContain(',GBP,')
+    expect(dataRows(ukCsv)[0]).toContain(',GBP,')
   })
 
   it('quotes a field containing a comma', () => {
-    const csv = buildTaxWorkbookCsv(
-      buildWorkbook({
-        entries: [
-          {
-            id: '1',
-            date: '2026-01-01',
-            // No real field carries a comma today (EventCategory is a closed
-            // enum), but the columns are free strings on the wire - guard against one anyway.
-            eventCategory: 'Dividend, extra' as TaxWorkbookEntryDto['eventCategory'],
-            proceeds: null,
-            costBasis: null,
-            gainLoss: null,
-            grossAmount: 10,
-            withheldAmount: 0,
-            netAmount: 10,
-            calculationStatus: 'Final',
-            evidenceReference: 'ev-1',
-            taxRuleLabel: null,
-          },
-        ],
-      }),
-    )
+    const csv = buildTaxWorkbookCsv(buildWorkbook({ assets: [buildAsset({ assetName: 'Fundo, Classe A' })] }))
 
-    expect(csv.split('\r\n')[1]).toContain('"Dividend, extra"')
+    expect(dataRows(csv)[0]).toContain(',"Fundo, Classe A",')
   })
 
   it('doubles a quote inside a field', () => {
-    const csv = buildTaxWorkbookCsv(
-      buildWorkbook({
-        jurisdiction: 'BR',
-        entries: [
-          {
-            id: '1',
-            date: '2026-01-01',
-            eventCategory: 'Dividend "special"' as TaxWorkbookEntryDto['eventCategory'],
-            proceeds: null,
-            costBasis: null,
-            gainLoss: null,
-            grossAmount: 10,
-            withheldAmount: 0,
-            netAmount: 10,
-            calculationStatus: 'Final',
-            evidenceReference: 'ev-1',
-            taxRuleLabel: null,
-          },
-        ],
-      }),
-    )
+    const csv = buildTaxWorkbookCsv(buildWorkbook({ assets: [buildAsset({ assetName: 'Fundo "Special"' })] }))
 
-    expect(csv.split('\r\n')[1]).toContain(',"Dividend ""special""",')
+    expect(dataRows(csv)[0]).toContain(',"Fundo ""Special""",')
   })
 })
 

@@ -39,7 +39,8 @@
     "src/pages/AnnualSummaryPage.tsx",
     "src/pages/CurrentValuesPage.tsx",
     "src/pages/DividendCheckPage.tsx",
-    "src/pages/MensaisPage.tsx"
+    "src/pages/MensaisPage.tsx",
+    "src/pages/TaxPage.tsx"
   ],
   "reporters": [
     "html",

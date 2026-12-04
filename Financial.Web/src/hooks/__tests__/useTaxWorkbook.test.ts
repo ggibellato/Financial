@@ -1,8 +1,8 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { TaxWorkbookDto, TaxWorkbookOptionDto } from '../../api/types'
-import { useTaxWorkbook } from '../useTaxWorkbook'
+import type { TaxWorkbookAssetDto, TaxWorkbookDto, TaxWorkbookOptionDto } from '../../api/types'
+import { assetGroupKey, useTaxWorkbook } from '../useTaxWorkbook'
 import { deferred } from '../../test-utils/deferred'
 
 const { getTaxWorkbookOptionsMock, getTaxWorkbookMock } = vi.hoisted(() => ({
@@ -40,6 +40,39 @@ function buildWorkbook(overrides: Partial<TaxWorkbookDto> = {}): TaxWorkbookDto 
     categoryTotals: [],
     assets: [],
     calculationStatus: null,
+    ...overrides,
+  }
+}
+
+function buildAsset(overrides: Partial<TaxWorkbookAssetDto> = {}): TaxWorkbookAssetDto {
+  return {
+    assetName: 'Asset A',
+    ticker: 'AAA',
+    brokerName: 'XPI',
+    portfolioName: 'Default',
+    scope: 'Active',
+    totalProceeds: null,
+    totalCostBasis: null,
+    totalGainLoss: null,
+    totalGrossAmount: 100,
+    totalWithheldAmount: 10,
+    totalNetAmount: 90,
+    entries: [
+      {
+        id: '1',
+        date: '2025-06-01',
+        eventCategory: 'Dividend',
+        proceeds: null,
+        costBasis: null,
+        gainLoss: null,
+        grossAmount: 100,
+        withheldAmount: 10,
+        netAmount: 90,
+        calculationStatus: 'Final',
+        evidenceReference: 'evidence-1',
+        taxRuleLabel: null,
+      },
+    ],
     ...overrides,
   }
 }
@@ -138,52 +171,107 @@ describe('useTaxWorkbook', () => {
     expect(getTaxWorkbookMock).not.toHaveBeenCalled()
   })
 
-  it('canExportCsv is false for an empty workbook and true once entries exist', async () => {
+  it('hasAssets is false for an empty workbook and exportCsv then does nothing', async () => {
     getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
-    getTaxWorkbookMock.mockResolvedValue(buildWorkbook({ entries: [] }))
+    getTaxWorkbookMock.mockResolvedValue(buildWorkbook())
 
     const { result } = renderHook(() => useTaxWorkbook())
     await waitFor(() => expect(result.current.workbook).not.toBeNull())
 
-    expect(result.current.canExportCsv).toBe(false)
+    expect(result.current.hasAssets).toBe(false)
 
     result.current.exportCsv()
     expect(downloadCsvMock).not.toHaveBeenCalled()
   })
 
-  it('exportCsv downloads the CSV when the workbook has entries', async () => {
+  it('exportCsv downloads the CSV when the workbook has assets', async () => {
     getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
-    getTaxWorkbookMock.mockResolvedValue(
-      buildWorkbook({
-        entries: [
-          {
-            id: '1',
-            date: '2025-06-01',
-            eventCategory: 'Dividend',
-            proceeds: null,
-            costBasis: null,
-            gainLoss: null,
-            grossAmount: 100,
-            withheldAmount: 10,
-            netAmount: 90,
-            calculationStatus: 'Final',
-            evidenceReference: 'evidence-1',
-            taxRuleLabel: 'BR dividend rule',
-          },
-        ],
-      }),
-    )
+    getTaxWorkbookMock.mockResolvedValue(buildWorkbook({ assets: [buildAsset({ assetName: 'Asset A', ticker: 'AAA' })] }))
 
     const { result } = renderHook(() => useTaxWorkbook())
-    await waitFor(() => expect(result.current.canExportCsv).toBe(true))
+    await waitFor(() => expect(result.current.hasAssets).toBe(true))
 
     result.current.exportCsv()
 
     expect(downloadCsvMock).toHaveBeenCalledWith(
       'tax-workbook-BR-2025.csv',
-      'Date,Jurisdiction,TaxYear,EventCategory,Proceeds,CostBasis,GainLoss,GrossAmount,WithheldAmount,NetAmount,Currency,EvidenceReference\r\n'
-        + '2025-06-01,BR,2025,Dividend,,,,100,10,90,BRL,evidence-1',
+      'Date,Jurisdiction,TaxYear,Asset,Ticker,Broker,EventCategory,Proceeds,CostBasis,GainLoss,GrossAmount,WithheldAmount,NetAmount,Currency,EvidenceReference\r\n'
+        + '2025-06-01,BR,2025,Asset A,AAA,XPI,Dividend,,,,100,10,90,BRL,evidence-1',
     )
+  })
+
+  it('toggleAsset expands and collapses one asset', async () => {
+    const groupA = buildAsset({ assetName: 'Asset A' })
+    const groupB = buildAsset({ assetName: 'Asset B' })
+    getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
+    getTaxWorkbookMock.mockResolvedValue(buildWorkbook({ assets: [groupA, groupB] }))
+
+    const { result } = renderHook(() => useTaxWorkbook())
+    await waitFor(() => expect(result.current.hasAssets).toBe(true))
+    expect(result.current.expandedAssetKeys.size).toBe(0)
+
+    act(() => result.current.toggleAsset(assetGroupKey(groupA)))
+    expect([...result.current.expandedAssetKeys]).toEqual([assetGroupKey(groupA)])
+
+    act(() => result.current.toggleAsset(assetGroupKey(groupA)))
+    expect(result.current.expandedAssetKeys.size).toBe(0)
+  })
+
+  it('expandAllAssets opens every asset and collapseAllAssets closes them', async () => {
+    const groups = [buildAsset({ assetName: 'Asset A' }), buildAsset({ assetName: 'Asset B' })]
+    getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
+    getTaxWorkbookMock.mockResolvedValue(buildWorkbook({ assets: groups }))
+
+    const { result } = renderHook(() => useTaxWorkbook())
+    await waitFor(() => expect(result.current.hasAssets).toBe(true))
+
+    act(() => result.current.expandAllAssets())
+    expect([...result.current.expandedAssetKeys]).toEqual(groups.map(assetGroupKey))
+
+    act(() => result.current.collapseAllAssets())
+    expect(result.current.expandedAssetKeys.size).toBe(0)
+  })
+
+  it('selecting another tax year drops the previous workbook and shows the new one collapsed', async () => {
+    const nextYear = deferred<TaxWorkbookDto>()
+    getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
+    getTaxWorkbookMock.mockResolvedValueOnce(buildWorkbook({ assets: [buildAsset()] })).mockReturnValueOnce(nextYear.promise)
+
+    const { result } = renderHook(() => useTaxWorkbook())
+    await waitFor(() => expect(result.current.hasAssets).toBe(true))
+    act(() => result.current.expandAllAssets())
+
+    act(() => result.current.selectTaxYear('2026'))
+
+    expect(result.current.workbook).toBeNull()
+    expect(result.current.hasAssets).toBe(false)
+
+    act(() => nextYear.resolve(buildWorkbook({ taxYear: '2026', assets: [buildAsset()] })))
+
+    await waitFor(() => expect(result.current.workbook?.taxYear).toBe('2026'))
+    expect(result.current.expandedAssetKeys.size).toBe(0)
+  })
+
+  it('ignores a workbook that arrives after a newer selection', async () => {
+    const firstYear = deferred<TaxWorkbookDto>()
+    getTaxWorkbookOptionsMock.mockResolvedValue(OPTIONS)
+    getTaxWorkbookMock
+      .mockReturnValueOnce(firstYear.promise)
+      .mockResolvedValueOnce(buildWorkbook({ taxYear: '2026' }))
+
+    const { result } = renderHook(() => useTaxWorkbook())
+    await waitFor(() => expect(getTaxWorkbookMock).toHaveBeenCalledTimes(1))
+
+    act(() => result.current.selectTaxYear('2026'))
+    await waitFor(() => expect(result.current.workbook?.taxYear).toBe('2026'))
+
+    await act(async () => firstYear.resolve(buildWorkbook({ taxYear: '2025' })))
+
+    expect(result.current.workbook?.taxYear).toBe('2026')
+  })
+
+  it('assetGroupKey tells apart the same asset in the active and historic trees', () => {
+    expect(assetGroupKey(buildAsset({ scope: 'Active' }))).not.toBe(assetGroupKey(buildAsset({ scope: 'Historic' })))
   })
 
   it('reports the workbook loading only while it loads', async () => {
