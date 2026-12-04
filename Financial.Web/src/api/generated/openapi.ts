@@ -9947,10 +9947,8 @@ export interface components {
             assetName: string;
             brokerName: string;
             entries: components["schemas"]["TaxWorkbookEntryDTO"][];
-            eventCategories: string[];
-            /** Format: int32 */
-            eventCount: number;
             portfolioName: string;
+            scope: components["schemas"]["InvestmentScope"];
             ticker: string;
             /** Format: double */
             totalCostBasis?: null | number;

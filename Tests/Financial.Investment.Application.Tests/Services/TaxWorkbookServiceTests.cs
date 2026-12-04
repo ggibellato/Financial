@@ -1,3 +1,4 @@
+using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Services;
 using Financial.Investment.Domain.Entities;
 using Financial.Shared.Abstractions.Currencies;
@@ -246,7 +247,9 @@ public class TaxWorkbookServiceTests
         using (new AssertionScope())
         {
             result.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
-            result.Assets.Should().ContainSingle().Which.BrokerName.Should().Be("Closed broker");
+            var group = result.Assets.Should().ContainSingle().Subject;
+            group.BrokerName.Should().Be("Closed broker");
+            group.Scope.Should().Be(InvestmentScope.Historic);
             _tracer.ShouldHaveSucceededSpan("Investment.TaxWorkbookService.GetWorkbook");
         }
     }
@@ -271,12 +274,11 @@ public class TaxWorkbookServiceTests
             groupA.Ticker.Should().Be("AAA");
             groupA.BrokerName.Should().Be("XPI");
             groupA.PortfolioName.Should().Be("Default");
-            groupA.EventCount.Should().Be(2);
+            groupA.Scope.Should().Be(InvestmentScope.Active);
             groupA.Entries.Select(e => e.GrossAmount).Should().Equal(100m, 50m);
             var groupB = result.Assets[1];
             groupB.AssetName.Should().Be("Asset B");
             groupB.PortfolioName.Should().Be("Income");
-            groupB.EventCount.Should().Be(1);
             groupB.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(30m);
         }
     }
@@ -334,28 +336,14 @@ public class TaxWorkbookServiceTests
     }
 
     [Fact]
-    public void GetWorkbook_EventCategories_AreDistinctInEnumOrder()
-    {
-        var asset = SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
-        AddDividend(asset, new DateTime(2026, 1, 1), 10m);
-        AddDividend(asset, new DateTime(2026, 2, 1), 10m);
-        asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        result.Assets.Should().ContainSingle().Which.EventCategories.Should().Equal("CapitalGain", "Dividend");
-    }
-
-    [Fact]
     public void GetWorkbook_AssetGroups_OrderedByAssetBrokerPortfolio_IgnoringCase()
     {
         var alpha = SeedBroker("alpha");
         var beta = SeedBroker("Beta");
         AddDividend(SeedAssetAt(beta, "Default", "zeta", "Z"), new DateTime(2026, 1, 1), 1m);
         AddDividend(SeedAssetAt(beta, "Default", "Shared", "S1"), new DateTime(2026, 1, 1), 2m);
-        AddDividend(SeedAssetAt(alpha, "second", "Shared", "S2"), new DateTime(2026, 1, 1), 3m);
-        AddDividend(SeedAssetAt(alpha, "First", "Shared", "S3"), new DateTime(2026, 1, 1), 4m);
+        AddDividend(SeedAssetAt(alpha, "Second", "Shared", "S2"), new DateTime(2026, 1, 1), 3m);
+        AddDividend(SeedAssetAt(alpha, "first", "Shared", "S3"), new DateTime(2026, 1, 1), 4m);
         AddDividend(SeedAssetAt(beta, "Default", "apple", "A"), new DateTime(2026, 1, 1), 5m);
 
         var result = CreateService().GetWorkbook("BR", "2026");
@@ -410,8 +398,12 @@ public class TaxWorkbookServiceTests
             result.Assets.Sum(a => a.TotalGrossAmount ?? 0m).Should().Be(147m);
             result.Assets.Sum(a => a.TotalWithheldAmount ?? 0m).Should().Be(15m);
             result.Assets.Sum(a => a.TotalNetAmount ?? 0m).Should().Be(132m);
-            result.CategoryTotals.Sum(t => t.TotalGrossAmount ?? 0m).Should().Be(147m);
             result.CategoryTotals.Sum(t => t.TotalProceeds ?? 0m).Should().Be(1000m);
+            result.CategoryTotals.Sum(t => t.TotalCostBasis ?? 0m).Should().Be(600m);
+            result.CategoryTotals.Sum(t => t.TotalGainLoss ?? 0m).Should().Be(400m);
+            result.CategoryTotals.Sum(t => t.TotalGrossAmount ?? 0m).Should().Be(147m);
+            result.CategoryTotals.Sum(t => t.TotalWithheldAmount ?? 0m).Should().Be(15m);
+            result.CategoryTotals.Sum(t => t.TotalNetAmount ?? 0m).Should().Be(132m);
         }
     }
 
@@ -433,14 +425,7 @@ public class TaxWorkbookServiceTests
     private void AddDividend(Asset asset, DateTime date, decimal value) =>
         asset.AddCredit(Credit.Create(date, Credit.CreditType.Dividend, value, 0m, Currency.BRL), _repository.Investments);
 
-    private Asset SeedAsset()
-    {
-        var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var broker = Broker.Create("XPI", "BRL");
-        broker.AddPortfolio("Default").AddAsset(asset);
-        _repository.Investments!.AddActiveBroker(broker);
-        return asset;
-    }
+    private Asset SeedAsset() => SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
 
     private Asset SeedHistoricAsset()
     {

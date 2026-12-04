@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Financial.Investment.Application.Enums;
+
 namespace Financial.Investment.Application.DTOs;
 
 public class TaxWorkbookAssetDTO
@@ -6,8 +9,8 @@ public class TaxWorkbookAssetDTO
     public required string Ticker { get; set; }
     public required string BrokerName { get; set; }
     public required string PortfolioName { get; set; }
-    public required int EventCount { get; set; }
-    public required IReadOnlyList<string> EventCategories { get; set; }
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public required InvestmentScope Scope { get; set; }
     public decimal? TotalProceeds { get; set; }
     public decimal? TotalCostBasis { get; set; }
     public decimal? TotalGainLoss { get; set; }

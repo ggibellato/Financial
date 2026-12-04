@@ -7685,18 +7685,11 @@
             },
             "type": "array"
           },
-          "eventCategories": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "eventCount": {
-            "format": "int32",
-            "type": "integer"
-          },
           "portfolioName": {
             "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/InvestmentScope"
           },
           "ticker": {
             "type": "string"
@@ -7749,8 +7742,7 @@
           "ticker",
           "brokerName",
           "portfolioName",
-          "eventCount",
-          "eventCategories",
+          "scope",
           "entries"
         ],
         "type": "object"
