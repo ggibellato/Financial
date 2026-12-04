@@ -40,70 +40,25 @@ dotnet test --filter "Category=Unit"           # by level: Unit | Integration | 
 
 Tests use **xUnit** + **FluentAssertions**.
 
-Coverage is collected on every CI run; `backend` and `web` each publish their own
-coverage table to the workflow run's step summary (`.github/workflows/build.yml`, each job's
-`Publish coverage summary` step) and post one combined sticky PR comment (the
-`coverage-comment` job) — a row per project with its line and branch coverage %, each behind a
-traffic-light icon, its delta against `coverage-baseline.json`, the coverage of the lines and branches the PR changed (advisory) and the job verdict, a warning when the PR adds coverage exclusions, plus a link to the run's coverage-report artifacts. `coverlet.runsettings` declares the `XPlat code
-coverage` collector; passing `--settings` is what turns collection on, so there is no
-`--collect` argument anywhere. To reproduce it locally:
+Coverage is collected on every CI run and gated: a job fails when line coverage is below 90% or when line or
+branch coverage drops more than 0.5 points below its entry in `coverage-baseline.json` (refreshed only with
+`.github/scripts/coverage-baseline.ps1`, never by hand). Reproduce locally with
+`dotnet test --settings coverlet.runsettings --results-directory TestResults`. Details (collector, exclusions,
+PR comment, ratchet): `docs/ci-affected-pipeline.md` §Safeguards.
 
-```
-dotnet test --settings coverlet.runsettings --results-directory TestResults
-```
-
-Both jobs share one step, `.github/actions/coverage-gate` (a local composite action): it
-reads a `reportgenerator` `Summary.json`'s `summary.linecoverage` and `summary.branchcoverage`
-and shows each behind the same traffic-light icon (green ≥90%, yellow ≥85%, amber ≥80%, red
-below); the icon is only a visual cue. The step fails when line coverage is below 90%, and when
-line **or** branch coverage drops more than 0.5 points below the job's entry in
-`coverage-baseline.json` (a missing baseline, entry or branch figure fails closed). The baseline is
-refreshed with `.github/scripts/coverage-baseline.ps1` from a green `main` run's reports, never by
-hand; see `docs/ci-affected-pipeline.md`. `web` runs
-`reportgenerator` against the `lcov` report vitest's `coverage.reporter` also produces
-(`Financial.Web/vite.config.ts`), so both jobs' gates read the identical report shape.
-`coverage.exclude` there also drops the test-support folders `src/test/**` and `src/test-utils/**`,
-so the web number measures product code only.
-**The 90% line tripwire is enforced**: a red line result fails its job, which fails `ci-status` — the sole
-required check — and blocks merge.
-
-`coverlet.runsettings`' `<Exclude>` is what keeps the % meaningful: it excludes non-app
-assemblies (test fixtures, vendor wrappers, rarely-run migration and diagnostic tools) — see
-the file's own comments for the full list and rationale. `backend`'s `Publish coverage summary`
-step aggregates every remaining assembly (`-assemblyfilters:+*`).
-
-The public API's shape is pinned by a committed OpenAPI snapshot
-(`Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, asserted by `OpenApiContractTests`).
-Domain-facing controllers return Application DTOs directly, so reshaping one is a wire-format change.
-`Program.cs` registers a schema transformer that strips the spurious `["number","string"]` alternative
-.NET's built-in generator adds to every decimal/int property — the wire format is always a plain JSON
-number (no `JsonNumberHandling.WriteAsString` is configured anywhere), so this keeps the document
-accurate rather than just permissive; `OpenApiContractTests.OpenApiDocument_NumericProperties_...`
-pins that it stays stripped. When a change to the API is intended, regenerate the snapshot and review
-the diff:
+The public API's shape is pinned by `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`
+(`OpenApiContractTests`); controllers return Application DTOs directly, so reshaping one is a wire-format change.
+`Financial.Web/src/api/types.ts` aliases the generated `src/api/generated/openapi.ts`. When an API change is
+intended, regenerate both and commit the result:
 
 ```powershell
 $env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
+cd Financial.Web; npm run generate-api-types
 ```
 
-The `Remove-Item` matters: leave the variable set and every later run silently rewrites the snapshot
-instead of checking it. In bash it is a one-shot prefix, so there is nothing to unset:
-
-```bash
-UPDATE_OPENAPI_SNAPSHOT=1 dotnet test Tests/Financial.Api.Tests
-```
-
-`Financial.Web/src/api/types.ts` is **not** hand-written — it's a thin layer of type aliases
-(`export type ExpenseDto = Schema<'ExpenseDTO'>`, keeping the names every existing import already uses)
-over `Financial.Web/src/api/generated/openapi.ts`, generated from the snapshot above via
-`openapi-typescript`. After regenerating the backend snapshot, regenerate the frontend types the same
-way — `cd Financial.Web && npm run generate-api-types` — and commit the result; a small handful of
-frontend-only types with no backend counterpart (`SelectedNode`, `NodeType`, `InvestmentScope`) stay
-hand-written above the aliases. `src/api/generated/__tests__/openapiFreshness.test.ts` (run by
-`npm test`) fails if the committed generated file drifts from the snapshot, so forgetting this step is
-caught in the same PR rather than at runtime. From there, `tsc -b` (part of `npm run build`, already in
-the `web` CI job) is what actually tells you what to fix in the app: renaming or removing a field is a
-type error at every call site that reads it, naming file:line.
+The `Remove-Item` matters: left set, every later run silently rewrites the snapshot instead of checking it.
+Details (numeric schema transformer, freshness test, hand-written types, bash form):
+`.claude/skills/testing-guide-Financial/artifacts/api-contract-snapshot.md`.
 
 Run the API locally (serves API only, expects the SPA dev server separately):
 ```
