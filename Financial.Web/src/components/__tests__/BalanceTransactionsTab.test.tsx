@@ -185,6 +185,27 @@ describe('BalanceTransactionsTab', () => {
     expect(await totalRows('Withdrawal total')).toEqual([`Amount${brl(3000)}`, `IR withheld${brl(-45)}`, `Net received${brl(2955)}`])
   })
 
+  it('names negative fees on a deposit instead of showing the total', async () => {
+    await renderTab()
+    openNewForm()
+
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Fees/ }), { target: { value: '-5' } })
+
+    expect(await screen.findByText('Enter valid fees to see the total.')).toBeInTheDocument()
+  })
+
+  it('names a negative IR withheld on a withdrawal instead of showing the total', async () => {
+    await renderTab()
+    openNewForm()
+    chooseWithdrawal()
+
+    fireEvent.change(amountInput(), { target: { value: '3000' } })
+    fireEvent.change(withheldInput(), { target: { value: '-45' } })
+
+    expect(await screen.findByText('Enter a valid IR withheld to see the total.')).toBeInTheDocument()
+  })
+
   it('shows IR withheld and Balance before for a withdrawal, keeping the date and amount', async () => {
     await renderTab()
     openNewForm()

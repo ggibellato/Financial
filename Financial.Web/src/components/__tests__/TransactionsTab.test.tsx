@@ -518,6 +518,15 @@ describe('TransactionsTab', () => {
     expect(await screen.findByText('Enter valid fees to see the total.')).toBeInTheDocument()
   })
 
+  it('names_an_invalid_withheld_amount_instead_of_showing_the_total', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText(/^Unit price/), { target: { value: '4.5' } })
+    fireEvent.change(screen.getByLabelText('Withheld'), { target: { value: '-1' } })
+    expect(await screen.findByText('Enter a valid withheld amount to see the total.')).toBeInTheDocument()
+  })
+
   it('totals_fees_and_withheld_for_a_type_without_quantity', async () => {
     await renderAssetTab()
     await openNewForm()

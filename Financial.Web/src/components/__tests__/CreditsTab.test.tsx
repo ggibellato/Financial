@@ -827,8 +827,9 @@ describe('CreditsTab', () => {
 
     const value = screen.getByLabelText(/^Value/)
     fireEvent.change(value, { target: { value: '10' } })
-    fireEvent.submit(value.closest('form') as HTMLFormElement)
+    const notPrevented = fireEvent.submit(value.closest('form') as HTMLFormElement)
 
+    expect(notPrevented).toBe(false)
     await waitFor(() => expect(addCreditMock).toHaveBeenCalledWith(expect.objectContaining({ value: 10 })))
   })
 
@@ -853,6 +854,13 @@ describe('CreditsTab', () => {
     const value = screen.getByLabelText(/^Value/)
     expect(value).not.toHaveAttribute('aria-invalid', 'true')
     expect(value).toHaveAccessibleDescription('A negative value records a correction to a previous payment.')
+  })
+
+  it('shows_no_error_summary_on_a_new_credit_form_before_any_save', async () => {
+    await renderAssetTab()
+    await openNewForm()
+
+    expect(screen.queryByRole('group', { name: /^Fix \d+ fields before saving$/ })).not.toBeInTheDocument()
   })
 
   it('lists_every_invalid_field_in_a_summary_when_several_are_wrong_on_save', async () => {
