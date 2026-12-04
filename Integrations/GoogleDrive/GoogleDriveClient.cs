@@ -1,15 +1,16 @@
 #nullable enable
 using Financial.Integrations.GoogleCore;
 using Financial.Integrations.GoogleDrive.DTO;
+using Google;
 using Google.Apis.Download;
 using Google.Apis.Drive.v3;
 using Microsoft.Extensions.Logging;
-using Google.Apis.Upload;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -60,7 +61,7 @@ internal sealed class GoogleDriveClient
         }, logger: _retryLog, delay: _delay);
     }
 
-    internal string DownloadFileContent(string drivePath)
+    internal byte[] DownloadFileContent(string drivePath)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
         {
@@ -80,13 +81,11 @@ internal sealed class GoogleDriveClient
                     ?? new InvalidOperationException($"Failed to download '{drivePath}' (status: {progress.Status}).");
             }
 
-            stream.Position = 0;
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            return stream.ToArray();
         }, logger: _retryLog, delay: _delay);
     }
 
-    internal void UploadFileContent(string drivePath, string content)
+    internal void UploadFileContent(string drivePath, byte[] content, string contentType)
     {
         if (string.IsNullOrWhiteSpace(drivePath))
         {
@@ -95,23 +94,34 @@ internal sealed class GoogleDriveClient
 
         var service = GetReadWriteService();
         var fileId = ResolveFileId(service, drivePath);
-        var payload = Encoding.UTF8.GetBytes(content ?? string.Empty);
+        var uploadUri = SimpleUploadUri(service, fileId);
 
-        GoogleRetryPolicy.ExecuteWithRetry(() =>
-        {
-            using var stream = new MemoryStream(payload);
-            var request = service.Files.Update(new Google.Apis.Drive.v3.Data.File(), fileId, stream, "application/json");
-            var result = request.Upload();
-            if (result.Status != UploadStatus.Completed)
-            {
-                throw new InvalidOperationException(
-                    $"Failed to upload file to '{drivePath}' (status: {result.Status}).",
-                    result.Exception);
-            }
-
-            return result;
-        }, logger: _retryLog, delay: _delay);
+        GoogleRetryPolicy.ExecuteWithRetry(
+            () => SendSimpleUpload(service, uploadUri, drivePath, content, contentType),
+            logger: _retryLog,
+            delay: _delay);
     }
+
+    private static bool SendSimpleUpload(DriveService service, Uri uploadUri, string drivePath, byte[] content, string contentType)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, uploadUri) { Content = new ByteArrayContent(content) };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        using var response = service.HttpClient.SendAsync(request).GetAwaiter().GetResult();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new GoogleApiException(service.Name, $"Failed to upload file to '{drivePath}'.")
+            {
+                HttpStatusCode = response.StatusCode,
+                Error = service.DeserializeError(response).GetAwaiter().GetResult()
+            };
+        }
+
+        return true;
+    }
+
+    private static Uri SimpleUploadUri(DriveService service, string fileId) => new(
+        new Uri(service.BaseUri),
+        $"/upload/{service.BasePath}files/{Uri.EscapeDataString(fileId)}?uploadType=media&supportsAllDrives=true");
 
     private DriveService GetReadOnlyService() => _readOnlyService ??= _serviceFactory(ReadOnlyScopes);
 

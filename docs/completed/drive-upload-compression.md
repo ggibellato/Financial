@@ -1,6 +1,15 @@
 # Faster CashFlow saves to Google Drive (compressed upload)
 
-Status: pending. Noted 2026-11-29, from Jaeger traces of the live install.
+Status: done 2026-12-03 (options 2 and 3). Noted 2026-11-29, from Jaeger traces of the live install.
+
+## Outcome
+
+Decisions taken on 2026-12-03 for the open questions below:
+
+- **Scope:** every Drive file (Investment, CashFlow and FX rates). They share `RemoteJsonStorage`, which now gzips (`CompressionLevel.Optimal`) when the configured Drive path ends in `.gz` and stores plain JSON otherwise. `LocalJson` files stay plain.
+- **Change-over:** a new name. `appsettings.Production.json` points at `data-*.json.gz`; the three files are gzipped and uploaded by hand once before that deploy (`scripts/gzip-data-file.ps1`, steps in `README.md`). There is no format detection.
+- **Simple upload:** in scope. `GoogleDriveClient.UploadFileContent` sends one `PATCH …/upload/drive/v3/files/{id}?uploadType=media`. A rejected upload is now a `GoogleApiException` with its status, so a 429 is retried and a 5xx becomes a `TransientStorageException`, as downloads already did.
+- **Measuring:** compare `RemoteStorage.Upload` in Jaeger before and after; it should now hold one Drive request instead of the `PATCH` + `PUT` pair.
 
 ## Problem
 

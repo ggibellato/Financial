@@ -518,7 +518,7 @@ function Resolve-ParityLiveCopy([string]$Path, [string[]]$RepoRoots) {
             $liveFile = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'data/data-cashflow.json'))
             if (Test-Path -LiteralPath $liveFile -PathType Leaf) { return $liveFile }
         }
-        throw 'data/data-cashflow.json not found. Download it from Google Drive into data/, or pass -LiveCopy.'
+        throw 'data/data-cashflow.json not found. Download data-cashflow.json.gz from Google Drive and unzip it into data/, or pass -LiveCopy.'
     }
     $resolved = [System.IO.Path]::GetFullPath($Path, (Get-Location).ProviderPath)
     if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) { throw "Live copy not found: $resolved" }

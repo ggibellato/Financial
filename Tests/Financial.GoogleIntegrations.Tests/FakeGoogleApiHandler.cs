@@ -6,8 +6,12 @@ using Google.Apis.Services;
 
 namespace Financial.GoogleIntegrations.Tests;
 
-internal sealed record RecordedRequest(HttpMethod Method, Uri Uri, string Body, string? MediaType, string? Authorization)
+internal sealed record RecordedRequest(HttpMethod Method, Uri Uri, byte[] BodyBytes, string? MediaType, string? Authorization)
 {
+    public string Body => System.Text.Encoding.UTF8.GetString(BodyBytes);
+
+    public bool IsUpload => Uri.AbsolutePath.StartsWith("/upload/");
+
     public string Query(string name) => System.Web.HttpUtility.ParseQueryString(Uri.Query)[name] ?? string.Empty;
 
     public string Form(string name) => System.Web.HttpUtility.ParseQueryString(Body)[name] ?? string.Empty;
@@ -18,6 +22,8 @@ internal sealed class FakeGoogleApiHandler(Func<RecordedRequest, HttpResponseMes
     public List<RecordedRequest> Requests { get; } = [];
 
     public IEnumerable<RecordedRequest> FileLists => Requests.Where(r => r.Method == HttpMethod.Get && r.Uri.AbsolutePath == "/drive/v3/files");
+
+    public IEnumerable<RecordedRequest> Uploads => Requests.Where(r => r.IsUpload);
 
     public IEnumerable<RecordedRequest> MediaDownloads => Requests.Where(r => r.Uri.AbsolutePath.StartsWith("/drive/v3/files/") && r.Query("alt") == "media");
 
@@ -50,22 +56,23 @@ internal sealed class FakeGoogleApiHandler(Func<RecordedRequest, HttpResponseMes
         return respond(recorded);
     }
 
-    private static async Task<string> ReadBodyAsync(HttpContent? content, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadBodyAsync(HttpContent? content, CancellationToken cancellationToken)
     {
         if (content is null)
         {
-            return string.Empty;
+            return [];
         }
 
         if (!content.Headers.ContentEncoding.Contains("gzip"))
         {
-            return await content.ReadAsStringAsync(cancellationToken);
+            return await content.ReadAsByteArrayAsync(cancellationToken);
         }
 
         await using var gzip = new System.IO.Compression.GZipStream(
             await content.ReadAsStreamAsync(cancellationToken), System.IO.Compression.CompressionMode.Decompress);
-        using var reader = new StreamReader(gzip);
-        return await reader.ReadToEndAsync(cancellationToken);
+        using var decompressed = new MemoryStream();
+        await gzip.CopyToAsync(decompressed, cancellationToken);
+        return decompressed.ToArray();
     }
 
     private sealed class SingleHandlerFactory(HttpMessageHandler handler) : Google.Apis.Http.IHttpClientFactory

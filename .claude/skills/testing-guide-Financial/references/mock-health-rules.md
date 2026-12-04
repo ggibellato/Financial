@@ -22,7 +22,7 @@ louder failure than a silent default.
 |---|---|---|
 | HTTP provider contract tests | The provider's transport | `FakeHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage>)` from `Tests/Financial.TestUtilities` behind a real `HttpClient`; `FakeDriveHandler` for the Drive SDK |
 | API host Integration | `IExchangeRateProvider`, `TimeProvider`, `ICalendarProvider` | `ApiTestFactory.ConfigureWebHost` → `ConfigureTestServices` + `RemoveAll<T>()` + `AddSingleton(override)`. FX defaults to `StubExchangeRateProvider`, time to `TestClock.At()`; nothing else can be swapped |
-| Shared.Infrastructure Integration (remote storage) | `IRemoteFileClient` (Google Drive) | `RemoteJsonStorage`'s delegate constructor `(Func<string,string> download, Action<string,string> upload, string remotePath)` |
+| Shared.Infrastructure Integration (remote storage) | `IRemoteFileClient` (Google Drive) | `RemoteJsonStorage`'s delegate constructor `(Func<string,byte[]> download, Action<string,byte[],string> upload, string remotePath)`; a `.gz` remote path round-trips gzip |
 | Spreadsheet import | `IGoogleSheetsDataSource` | Local `StubDataSource` in `GoogleSheetsAssetReaderTests` |
 | Observability | The collector | Not started; `Observability:Enabled=false`, or an unreachable port for the negative path |
 

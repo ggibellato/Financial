@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using Financial.Integrations.GoogleDrive;
 using Financial.Shared.Abstractions.Resilience;
 using FluentAssertions;
@@ -12,7 +13,6 @@ namespace Financial.GoogleIntegrations.Tests;
 public class GoogleDriveClientContractTests
 {
     private const string FileListJson = """{"files":[{"id":"file-1","name":"data.json"}]}""";
-    private const string UploadSessionUri = "https://www.googleapis.com/upload/session/1";
 
     private readonly List<TimeSpan> _requestedDelays = [];
 
@@ -62,7 +62,7 @@ public class GoogleDriveClientContractTests
 
         var content = client.DownloadFileContent("data.json");
 
-        content.Should().Be("{\"balance\":12.5}");
+        content.Should().Equal(Encoding.UTF8.GetBytes("{\"balance\":12.5}"));
         handler.FileLists.Single().Query("q").Should().Be("name = 'data.json' and trashed = false");
         handler.MediaDownloads.Single().Uri.AbsolutePath.Should().EndWith("/files/file-1");
     }
@@ -143,7 +143,7 @@ public class GoogleDriveClientContractTests
         var (client, handler) = CreateClient(_ => FakeGoogleApiHandler.Error(HttpStatusCode.InternalServerError));
 
         var download = () => client.DownloadFileContent(path);
-        var upload = () => client.UploadFileContent(path, "x");
+        var upload = () => client.UploadFileContent(path, [1], "application/gzip");
 
         download.Should().Throw<ArgumentException>();
         upload.Should().Throw<ArgumentException>();
@@ -151,25 +151,53 @@ public class GoogleDriveClientContractTests
     }
 
     [Fact]
-    public void Upload_SendsTheContentToTheResolvedFile()
+    public void Upload_SendsTheBytesInOneSimpleUploadToTheResolvedFile()
     {
+        byte[] gzipped = [0x1F, 0x8B, 0x08, 0x00, 0xFF];
         var (client, handler) = CreateClient(UploadResponder(HttpStatusCode.OK));
 
-        client.UploadFileContent("data.json", "{\"balance\":12.5}");
+        client.UploadFileContent("data.json.gz", gzipped, "application/gzip");
 
-        var upload = handler.Requests.Single(r => r.Method == HttpMethod.Put);
-        upload.Uri.ToString().Should().Be(UploadSessionUri);
-        upload.Body.Should().Be("{\"balance\":12.5}");
+        var upload = handler.Uploads.Should().ContainSingle().Which;
+        upload.Method.Should().Be(HttpMethod.Patch);
+        upload.Uri.AbsolutePath.Should().Be("/upload/drive/v3/files/file-1");
+        upload.Query("uploadType").Should().Be("media");
+        upload.MediaType.Should().Be("application/gzip");
+        upload.BodyBytes.Should().Equal(gzipped);
     }
 
     [Fact]
-    public void Upload_RejectedByDrive_ThrowsInvalidOperationNamingThePath()
+    public void Upload_RejectedByDrive_ThrowsGoogleApiExceptionNamingThePath()
     {
         var (client, _) = CreateClient(UploadResponder(HttpStatusCode.BadRequest));
 
-        var act = () => client.UploadFileContent("data.json", "x");
+        var act = () => client.UploadFileContent("data.json", [1], "application/json");
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*data.json*");
+        var exception = act.Should().Throw<GoogleApiException>().WithMessage("*data.json*").Which;
+        exception.HttpStatusCode.Should().Be(HttpStatusCode.BadRequest);
+        exception.Error.Message.Should().Be("BadRequest");
+    }
+
+    [Fact]
+    public void Upload_RateLimitedOnce_RetriesAfterTheFirstBackoff()
+    {
+        var (client, handler) = CreateClient(UploadResponder(HttpStatusCode.TooManyRequests, HttpStatusCode.OK));
+
+        client.UploadFileContent("data.json", [1], "application/json");
+
+        handler.Uploads.Should().HaveCount(2);
+        _requestedDelays.Should().Equal(TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public void FileClient_ServiceUnavailableOnUpload_ThrowsTransientStorageException()
+    {
+        var (client, _) = CreateClient(UploadResponder(HttpStatusCode.ServiceUnavailable));
+        var fileClient = new GoogleDriveFileClient(client);
+
+        var act = () => fileClient.UploadFileContent("data.json", [1], "application/json");
+
+        act.Should().Throw<TransientStorageException>().WithInnerException<GoogleApiException>();
     }
 
     [Fact]
@@ -235,22 +263,20 @@ public class GoogleDriveClientContractTests
         _requestedDelays.Should().BeEmpty();
     }
 
-    private static Func<RecordedRequest, HttpResponseMessage> UploadResponder(HttpStatusCode uploadStatus) => request =>
+    private static Func<RecordedRequest, HttpResponseMessage> UploadResponder(params HttpStatusCode[] uploadStatuses)
     {
-        if (request.Method == HttpMethod.Put)
+        var uploads = 0;
+        return request =>
         {
-            return uploadStatus == HttpStatusCode.OK
+            if (!request.IsUpload)
+            {
+                return FakeGoogleApiHandler.Json(HttpStatusCode.OK, FileListJson);
+            }
+
+            var status = uploadStatuses[Math.Min(uploads++, uploadStatuses.Length - 1)];
+            return status == HttpStatusCode.OK
                 ? FakeGoogleApiHandler.Json(HttpStatusCode.OK, """{"id":"file-1"}""")
-                : FakeGoogleApiHandler.Error(uploadStatus);
-        }
-
-        if (request.Uri.AbsolutePath.StartsWith("/upload/"))
-        {
-            var session = new HttpResponseMessage(HttpStatusCode.OK);
-            session.Headers.Location = new Uri(UploadSessionUri);
-            return session;
-        }
-
-        return FakeGoogleApiHandler.Json(HttpStatusCode.OK, FileListJson);
-    };
+                : FakeGoogleApiHandler.Error(status);
+        };
+    }
 }

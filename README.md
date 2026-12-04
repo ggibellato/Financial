@@ -42,6 +42,17 @@ The Investment, CashFlow, and FxRates domains each select their storage backend 
 - **`LocalJson`** (default) — reads/writes the file set by `FxRates:DataJsonFile`.
 - **`GoogleDrive`** — requires `FxRates:GoogleDrive:CredentialsPath` and `FxRates:GoogleDrive:FilePath`.
 
+A Drive `FilePath` ending in `.gz` is stored gzipped: the app unzips it on load and uploads it gzipped on every save, about a tenth of the plain JSON's size. Any other name is stored as plain JSON. `appsettings.Production.json` names all three files `.json.gz`. Local files (`LocalJson`) are always plain JSON. Every save to Drive is one simple upload (`uploadType=media`) that replaces the whole file.
+
+To open or edit a Drive copy by hand, unzip the download and zip it again before uploading:
+
+```powershell
+./scripts/gzip-data-file.ps1 -Path <download>.json.gz -Expand   # writes <download>.json
+./scripts/gzip-data-file.ps1 -Path <edited>.json                # writes <edited>.json.gz
+```
+
+The script never overwrites: it stops if the target file already exists.
+
 ### Calendar integration (optional)
 
 CashFlow can optionally connect a calendar so credit-card due dates sync to a dedicated
@@ -278,7 +289,7 @@ A price entered after a later deposit (its retrieved-at date has more units than
 | 1 | A holding not found or refused, flagged entries without `--quantity-at`, a figure that does not match, the live data file, a missing or unreadable file, or a write failure; nothing was written |
 | 2 | Missing or invalid arguments |
 
-Procedure: stop the app; copy `data/data-investment.json` (LocalJson) or download it from Google Drive (GoogleDrive provider) and keep that copy as the backup; dry run on a second copy; fix and rerun until it is clean; run again with `--write`; swap the file in (or upload it to Drive); restart the app, because the data file is read once at startup and restarting never runs this tool.
+Procedure: stop the app; copy `data/data-investment.json` (LocalJson) or download `data-investment.json.gz` from Google Drive (GoogleDrive provider), keep that download as the backup and unzip a copy with `./scripts/gzip-data-file.ps1 -Expand`; dry run on a second copy; fix and rerun until it is clean; run again with `--write`; swap the file in (or gzip it with `./scripts/gzip-data-file.ps1` and upload the `.gz` to Drive in place of `data-investment.json.gz`); restart the app, because the data file is read once at startup and restarting never runs this tool.
 
 ### ImportGoogleSpreadSheets
 
@@ -309,10 +320,13 @@ After deploying, start it with `deploy/start-web.ps1`. It also starts (or create
 When a release changes the data file version, migrate the Drive copy before starting it:
 
 1. Stop the running app, so it can't save its copy of the data back to Google Drive while you migrate.
-2. Download `data-cashflow.json` from Google Drive and keep the download as the backup.
-3. Run `dotnet run --project Tools/CashFlowSpreadsheetImport -- migrate --input <download> --output <new>`.
-4. Upload `<new>` to Google Drive in place of `data-cashflow.json`.
-5. Run `./scripts/deploy.ps1` and start the app.
+2. Download `data-cashflow.json.gz` from Google Drive and keep the download as the backup.
+3. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
+4. Run `dotnet run --project Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`.
+5. Zip it, `./scripts/gzip-data-file.ps1 -Path <new>.json`, and upload `<new>.json.gz` to Google Drive in place of `data-cashflow.json.gz`.
+6. Run `./scripts/deploy.ps1` and start the app.
+
+The first deploy that names the Drive files `.json.gz` needs them on Drive first. Stop the app, download `data-investment.json`, `data-cashflow.json` and `data-fx-rates.json`, gzip each with `./scripts/gzip-data-file.ps1`, upload the three `.json.gz` files next to the originals, then deploy and start the app. Keep the plain files as the backup, but rename them on Drive (for example `data-cashflow.json.pre-gzip`): the app no longer updates them, and a build from before the switch would otherwise load them without warning.
 
 A local `LocalJson` or `docker-compose up` install reads `data/data-cashflow.json`, which `migrate` refuses as input or output:
 
