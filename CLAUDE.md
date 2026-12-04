@@ -139,6 +139,7 @@ the repo folder):
 ./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>   # ../financial-wt-<topic> on <branch> off origin/main
 ./scripts/new-worktree.ps1 -Topic pr<n> -Branch review/pr<n> -StartPoint origin/<pr-branch>   # a runnable copy of an open PR
 ./scripts/delete-branches.ps1                                # after the PR merges: removes merged branches and their worktrees
+./scripts/tidy-local.ps1                                     # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
 ```
 
 `new-worktree.ps1` copies the gitignored local files listed in `.worktreeinclude` from the repo folder and runs `npm ci`
