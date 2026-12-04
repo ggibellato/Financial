@@ -16,6 +16,7 @@ public sealed class ObservabilityOptions
     public ObservabilityBackend Backend { get; init; } = ObservabilityBackend.Jaeger;
     public string Endpoint { get; init; } = "http://localhost:4317";
     public LangfuseOptions Langfuse { get; init; } = new();
+    public RequestCaptureOptions RequestCapture { get; init; } = new();
 }
 
 public sealed class LangfuseOptions

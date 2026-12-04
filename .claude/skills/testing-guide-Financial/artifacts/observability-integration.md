@@ -21,6 +21,10 @@
   `RecordingTelemetryTracer`; the shared helpers `StartServiceSpan` / `MarkSuccess` /
   `MarkFailed` (`TelemetryTracerExtensions`, `TelemetrySpanExtensions`) get their own Unit test
   for attribute names (`TelemetryAttributeKeys`).
+- **Request capture**: `SensitiveDataRedactor` is Unit-tested per masking rule, both the masked
+  and the kept side (`SensitiveDataRedactorTests`); the middleware is proven through the host by
+  sending a `traceparent` and reading the stopped `Microsoft.AspNetCore` activity with that trace
+  id (`RequestCaptureTraceTests`), which also proves the body is still bound after capture.
 - **Trace correlation** (`EndToEndTraceTests` — in-process despite the name): one HTTP request
   → controller activity + service span + storage span share one `AmbientTraceId`.
 

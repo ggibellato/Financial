@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Text;
 using Financial.Shared.Abstractions.Observability;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Exporter;
@@ -10,6 +13,15 @@ namespace Financial.Integrations.Observability;
 
 public static class ObservabilityServiceCollectionExtensions
 {
+    private const int MaxCapturedBodyBytes = 1024 * 1024;
+
+    private static readonly (string Header, string Tag)[] SafeRequestHeaderTags =
+    [
+        ("Content-Type", "http.request.header.content-type"),
+        ("Accept", "http.request.header.accept"),
+        ("User-Agent", "http.request.header.user-agent")
+    ];
+
     public static IServiceCollection AddObservability(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -25,14 +37,26 @@ public static class ObservabilityServiceCollectionExtensions
         }
 
         ValidateBackendConfiguration(options);
+        ValidateRequestCaptureConfiguration(options.RequestCapture);
 
         services.AddSingleton<ITelemetryTracer, OpenTelemetryTracer>();
+
+        if (options.RequestCapture.Enabled)
+        {
+            services.AddSingleton<IStartupFilter>(new RequestCaptureStartupFilter(options.RequestCapture));
+        }
 
         services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(serviceName))
             .WithTracing(tracing => tracing
                 .AddSource(OpenTelemetryTracer.ActivitySourceName)
-                .AddAspNetCoreInstrumentation()
+                .AddAspNetCoreInstrumentation(instrumentation =>
+                {
+                    if (options.RequestCapture.Enabled)
+                    {
+                        instrumentation.EnrichWithHttpRequest = RecordSafeRequestHeaders;
+                    }
+                })
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(exporter => ConfigureOtlpExporter(options, exporter)));
 
@@ -63,6 +87,27 @@ public static class ObservabilityServiceCollectionExtensions
                 throw new InvalidOperationException(
                     $"Unrecognized Observability:Backend value '{options.Backend}'. " +
                     "Supported backends: Jaeger, Langfuse.");
+        }
+    }
+
+    private static void ValidateRequestCaptureConfiguration(RequestCaptureOptions requestCapture)
+    {
+        if (requestCapture.Enabled && requestCapture.MaxBodyBytes is < 1 or > MaxCapturedBodyBytes)
+        {
+            throw new InvalidOperationException(
+                $"Observability:RequestCapture:MaxBodyBytes must be between 1 and {MaxCapturedBodyBytes}; " +
+                $"it is {requestCapture.MaxBodyBytes}. Fix the value or set Observability:RequestCapture:Enabled to false.");
+        }
+    }
+
+    private static void RecordSafeRequestHeaders(Activity activity, HttpRequest request)
+    {
+        foreach (var (header, tag) in SafeRequestHeaderTags)
+        {
+            if (request.Headers.TryGetValue(header, out var value))
+            {
+                activity.SetTag(tag, value.ToString());
+            }
         }
     }
 

@@ -25,12 +25,15 @@ Attributes set via `ITelemetrySpan.SetAttribute` MUST be drawn only from this al
 - `operation.result` — `"success"` / `"failed"` / `"rejected"` / `"canceled"`
 - `error.type` — the .NET exception type name (`exception.GetType().Name`), not its message
 - `http.route`, `http.method`, `http.status_code` — from ASP.NET Core auto-instrumentation, already safe by construction
+- `http.request.body` — on the ASP.NET Core request span only, set by `Integrations/Observability`'s `RequestCaptureMiddleware`: the JSON request body after `SensitiveDataRedactor` masks credentials and secret-shaped values. Amounts and descriptions are deliberately kept (spec amendment 2026-12-04). Never set from Application or storage code.
+- `http.request.body.size` — same middleware, when the request declares a `Content-Length`
+- `http.request.header.content-type` / `accept` / `user-agent` — the ASP.NET Core instrumentation's `EnrichWithHttpRequest` hook, configured in `AddObservability`; no other header is ever recorded
 
 **Explicitly denied** (non-exhaustive, illustrative — the allow-list above is the actual rule):
 - Any monetary amount or balance (`Value`, `OutstandingTotal`, account balances)
 - Account/broker/bank holder names or identifiers (`CreditCardName`, bank account numbers)
 - Free-text exception messages that may embed a value (see `logging-audit.md`'s note on `CardStatementService`'s warning string, which currently embeds a statement's invoice period)
-- Langfuse `SecretKey`/`PublicKey` or any other credential
+- Langfuse `SecretKey`/`PublicKey` or any other credential, including inside a captured request body
 
 Because span attributes are now set explicitly at each call site (rather than by a single generic decorator), this allow-list is what code review checks against — the architecture-reviewer agent (or a human reviewer) should reject any `SetAttribute` call using a key/value outside this list.
 

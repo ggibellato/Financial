@@ -181,7 +181,7 @@ docker compose down
 
 ## Observability
 
-Distributed tracing (OpenTelemetry) is built in and **off by default** — a normal `docker compose up` or `dotnet run` needs no observability backend and exports nothing. The deployed install turns it on: `deploy/start-web.ps1` starts a local Jaeger and launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317` (see [Local deploy tooling](#local-deploy-tooling)). When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. Only traces are exported; neither supported backend ingests OTLP metrics or logs, so the app sends none (logs stay in `logs/app-*.log`). Span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages.
+Distributed tracing (OpenTelemetry) is built in and **off by default** — a normal `docker compose up` or `dotnet run` needs no observability backend and exports nothing. The deployed install turns it on: `deploy/start-web.ps1` starts a local Jaeger and launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317` (see [Local deploy tooling](#local-deploy-tooling)). When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. Only traces are exported; neither supported backend ingests OTLP metrics or logs, so the app sends none (logs stay in `logs/app-*.log`). Service and storage span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages. The HTTP request span also records the JSON request body (amounts and descriptions included) with credentials masked: credential and account/card-number fields by name, and JWTs, `Bearer`/`Basic` values, long opaque tokens and card numbers by shape. Bodies larger than the limit and invalid JSON are left out entirely. Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, never `Authorization` or cookies.
 
 Configuration (`appsettings.json` or `Observability__*` environment variables):
 
@@ -191,6 +191,9 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 | `Observability:Backend` | `Jaeger` | `Jaeger` or `Langfuse`; anything else fails startup |
 | `Observability:Endpoint` | `http://localhost:4317` | OTLP endpoint (gRPC for Jaeger; HTTP path for Langfuse) |
 | `Observability:Langfuse:PublicKey` / `:SecretKey` | empty | Required when `Backend=Langfuse`; missing keys fail startup |
+| `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers on the request span (only while `Observability:Enabled` is on) |
+| `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; bodies larger than this are recorded as omitted, not truncated. Out of range fails startup |
+| `Observability:RequestCapture:AdditionalRedactedFields` | empty | Extra JSON field names to mask; matched ignoring case, `_` and `-` |
 
 ### Local backends (optional overlay)
 
