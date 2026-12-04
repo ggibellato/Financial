@@ -53,19 +53,21 @@ graph TD
 | Decision | Chosen Approach | Alternative Considered | Trade-off |
 |---|---|---|---|
 | Two PRs | PR 1: web switches to `assets` (the flat list is still sent). PR 2: drop the flat list from the API | One PR | One PR comes to about 18 files, over the 15-file limit in `docs/rules/design.md`. The split keeps `main` deployable after each merge; PR 2 is a pure removal |
-| Where expanded state lives | In `useTaxWorkbook`'s reducer as a `ReadonlySet<string>` of group keys. `SELECT` and `WORKBOOK_FETCH_SUCCESS` reset it to empty | `useState` in the page plus an effect that resets on selection | The reducer already owns the selection, so collapsing on change is one line with no effect ordering. Retry also collapses, which is harmless |
-| Group key | `assetGroupKey(group)` = `scope`, broker, portfolio and asset name joined by `\u0000` | Array index | Index keys would expand the wrong row if the list changed; F01 guarantees the four fields identify a group |
-| Expanded events layout | A full-width row under the asset row, holding a nested table labelled "Events for {asset}" (the `RealisedGainsTab` audit-trail pattern), with Date, Category and six amounts | Event rows spliced into the assets table's own columns | The assets table has 11 columns and events have 8 different ones, so aligning them would mean blank cells and confusing headers. A nested table keeps real column headers for screen readers and stacks cleanly on narrow screens |
-| "Open holding" | A react-router `Link` to `holdingRouteForScope(group.scope)` with `state.pendingSelection = { brokerName, portfolioName, assetName }` | `useHoldingNavigation().navigateToHolding` | The group's `scope` already says which tree. `navigateToHolding` probes both trees with up to two API calls and cannot tell apart same-named brokers in both trees. A real link also gets standard link keyboard and focus behaviour |
+| Where expanded state lives | In `useTaxWorkbook`'s reducer as a `ReadonlySet<string>` of group keys. `WORKBOOK_FETCH_SUCCESS` resets it to empty | `useState` in the page plus an effect that resets on selection | The reducer already owns the selection, so collapsing on change is one line with no effect ordering. Retry also collapses, which is harmless |
+| Group key | `assetGroupKey(group)` = `JSON.stringify([scope, brokerName, portfolioName, assetName])` | Array index | Index keys would expand the wrong row if the list changed; F01 guarantees the four fields identify a group |
+| Expanded events layout | A full-width row under the asset row, holding a nested table labelled "Events for {asset}" (the `RealisedGainsTab` audit-trail pattern), with Date, Category and six amounts, newest first by default and sortable by Date (`useSortableRows` with `DATE_DESC_SORT`, `SortableColumnHeader`), per the record-grid sort rule in `docs/ui/forms-data-and-visualisations.md` | Event rows spliced into the assets table's own columns | The assets table has 12 columns and events have 8 different ones, so aligning them would mean blank cells and confusing headers. A nested table keeps real column headers for screen readers and stacks cleanly on narrow screens |
+| "Open holding" | A grid row action: `RowActionsCell` with the shared `IconAction` (now exported) showing `OpenRegular`, tooltip and `aria-label` "Open holding {asset label}", in the Actions column. It calls `navigate(holdingRouteForScope(group.scope), { state: { pendingSelection: { brokerName, portfolioName, assetName } } })` | `useHoldingNavigation().navigateToHolding`; a text link | The group's `scope` already says which tree. `navigateToHolding` probes both trees with up to two API calls and cannot tell apart same-named brokers in both trees. Grid row actions are icon buttons with tooltips (`docs/ui/forms-data-and-visualisations.md`, Grid row actions), so a text link would be the odd one out |
 | Scope → route | `holdingRouteForScope('Active' \| 'Historic')` in `holdingNavigation.ts`, reading the existing `SCOPE_LOCATIONS` | Hard-coding the two routes in the page | One place maps scope to route |
 | Not-found holding | The tree page's existing behaviour: if `findAssetInTree` finds nothing, it opens with brokers expanded, selects nothing, and clears the router state. No error on the Tax page | A pre-check API call | Matches PRD F02 error handling; the case needs data changed between the two page loads |
 | Asset label | `assetName`, plus ` (ticker)` when the ticker is non-empty and differs from the name, ignoring case | Separate Ticker column | One fewer column on an already wide table; the CSV still has a separate `Ticker` column |
 | Categories cell | Distinct `eventCategory` values of the group's entries in first-seen (date) order, joined by `, ` | Sorted alphabetically | Derived on the client, as F01 decided. Date order gives a stable display without another rule |
 | Events count | `entries.length`, right-aligned, header "Events" | — | — |
-| CSV rows | `workbook.assets.flatMap(group => group.entries.map(...))`: on-screen order, one row per event. Columns: `Date, Jurisdiction, TaxYear, Asset, Ticker, Broker, EventCategory, Proceeds, CostBasis, GainLoss, GrossAmount, WithheldAmount, NetAmount, Currency, EvidenceReference`. `Asset` is the asset name only | Keep reading the flat list | Rows already in asset order and on-screen order; works unchanged once PR 2 drops the flat list |
-| Export / expand availability | `hasAssets = (workbook?.assets.length ?? 0) > 0` replaces `canExportCsv`; Export CSV, Expand all and Collapse all are all disabled when false | Separate flags | All three depend on the same fact |
+| CSV rows | `workbook.assets.flatMap(group => group.entries.map(...))`: asset order as on screen, each asset's events oldest first (the API's order), one row per event. Columns: `Date, Jurisdiction, TaxYear, Asset, Ticker, Broker, EventCategory, Proceeds, CostBasis, GainLoss, GrossAmount, WithheldAmount, NetAmount, Currency, EvidenceReference`. `Asset` is the asset name only | Keep reading the flat list | Rows already in asset order; oldest first reads naturally in a filing sheet, while the screen defaults to newest first like every record grid; works unchanged once PR 2 drops the flat list |
+| Export / expand availability | `hasAssets = (workbook?.assets.length ?? 0) > 0` replaces `canExportCsv`; Export CSV, Expand all and Collapse all are primary buttons (the action-button rule), all disabled when false. `SELECT` clears the workbook, and the fetch effect ignores a response that arrives after a newer selection | Separate flags; a loading check on the flag | All three depend on the same fact. Keeping the previous year's workbook while the next loads would let Export download the wrong year, and a slow earlier response could overwrite a newer one |
 | Empty state test | `workbook.assets.length === 0` replaces `workbook.entries.length === 0`; texts unchanged | — | — |
 | Description text | "Your sales and investment income for each tax year, for reference when filing. Nothing here needs action." as a `<p>` under the `h2`, secondary foreground colour | Fluent `MessageBar` | It is page context, not a status message |
+| Table sizing | The assets table uses `data-table--fit-content`, and at 600 px and wider the nested events table is sized to its content (`width: max-content`, `table-layout: auto`); the assets table scrolls sideways inside `.tax-page__table-scroll` | Fluent's default fixed, equal-width layout | Twelve equal columns clip "Categories" and the actions column at 1024 px. A nested table at 100% width inside a content-sized table grows without limit, so it needs its own content sizing |
+| Column headers without text | `ActionsColumnHeader` (accessible name "Actions") for the Open holding column; the expand column's header has `aria-label="Details"` | Visible header text | Same empty action header as the other grids; neither header is left without a name |
 | Category totals heading | Keeps `h3` "Category totals"; the assets table gets `h3` "Assets (N)". Each table's `aria-labelledby` points at its heading | `aria-label` strings | The visible heading becomes the accessible name, including the count |
 | PR 2 service change | `GetWorkbook` builds `assets` as today. `CategoryTotals` groups `assets.SelectMany(a => a.Entries)`, and `CalculationStatus` reads the same sequence. The local flat `entries` list goes | Keep a local flat list | The flat list only existed for the removed field |
 
@@ -80,7 +82,9 @@ graph TD
 | `Financial.Web/src/hooks/useTaxWorkbook.ts` | Modified | Page state | `expandedAssetKeys`, `toggleAsset(key)`, `expandAllAssets()`, `collapseAllAssets()`, `hasAssets`; exports `assetGroupKey`; resets on `SELECT` and `WORKBOOK_FETCH_SUCCESS`; `exportCsv` guards on `hasAssets` |
 | `Financial.Web/src/utils/taxWorkbookCsv.ts` | Modified | CSV | Rows from `assets` in order; new columns as in §3 |
 | `Financial.Web/src/pages/TaxPage.tsx` | Modified | Page | Description line; category totals first; `AssetRow` (expand button, cells, "Open holding" link, events panel); toolbar with Export CSV, Expand all, Collapse all; flat table and Evidence column removed |
-| `Financial.Web/src/pages/TaxPage.css` | Modified | Page styles | Description line, expand column width, events panel indent; `.tax-page__evidence-cell` removed |
+| `Financial.Web/src/pages/TaxPage.css` | Modified | Page styles | Description line, expand column width, link colour and focus ring, events panel indent and content sizing; `.tax-page__evidence-cell` removed |
+| `Financial.Web/src/components/grid/RowActionsCell.tsx` | Modified | Grid row actions | Exports `IconAction` so the page's Open holding button uses the shared row-action button |
+| `Financial.Web/stryker.components.config.json` | Modified | Mutation list | Adds `src/pages/TaxPage.tsx`, which now has its own logic (asset label, categories) |
 
 **PR 2 (API):**
 
@@ -101,7 +105,7 @@ graph TD
 | `Tests/Financial.Investment.Application.Tests/Services/TaxWorkbookServiceTests.cs` | 2 |
 | `Tests/Financial.Api.Tests/Acceptance/TaxYearWorkbookAcceptanceTests.cs` | 2 |
 
-PR 1: 6 code files, 3 test files, spec and plan: 11 files. PR 2: 2 code files, 5 test files, the snapshot and the PRD (acceptance ticks): 9 files, with `openapi.ts` not counted. Both are within the limit.
+PR 1: 7 code files, the Stryker list, 3 test files, spec and plan, and two P51 docs noting the new CSV column count: 15 files. PR 2: 2 code files, 5 test files, the snapshot and the PRD (acceptance ticks): 9 files, with `openapi.ts` not counted. Both are within the limit.
 
 **Database:** none.
 
@@ -126,15 +130,15 @@ p  Your sales and investment income for each tax year, for reference when filing
 h3 Category totals
   table: Category | Proceeds | Cost basis | Gain/loss | Gross | Withheld | Net
 h3 Assets (36)
-  table: (expand) | Asset | Broker | Categories | Proceeds | Cost basis | Gain/loss | Gross | Withheld | Net | Events | (Open holding)
-    ▸ Itaúsa (ITSA4) | XPI | Dividend, Interest on capital | – | – | – | 120.00 | 0.00 | 120.00 | 4 | Open holding
-    ▾ PETR4          | XPI | Capital gain                  | …                                              | 2 | Open holding
-        table "Events for PETR4": Date | Category | Proceeds | Cost basis | Gain/loss | Gross | Withheld | Net
+  table: (expand) | Asset | Broker | Categories | Proceeds | Cost basis | Gain/loss | Gross | Withheld | Net | Events | (Actions: Open holding)
+    ▸ Itaúsa (ITSA4) | XPI | Dividend, Interest on capital | – | – | – | 120.00 | 0.00 | 120.00 | 4 | [open icon]
+    ▾ PETR4          | XPI | Capital gain                  | …                                              | 2 | [open icon]
+        table "Events for PETR4": Date ↓ | Category | Proceeds | Cost basis | Gain/loss | Gross | Withheld | Net
 ```
 
 Expand button: Fluent `Button` with `appearance="subtle"` and `size="small"`, showing `ChevronRightRegular` or `ChevronDownRegular`. It has `aria-expanded` and `aria-controls="tax-asset-events-{index}"`, and its accessible name is "Show events for {asset label}" or "Hide events for {asset label}". The panel id uses the row's position on screen: the key contains spaces and symbols, so it is not a safe id.
 
-"Open holding" link: accessible name "Open holding {asset label}" (visible text "Open holding", `aria-label` with the asset label), so a screen reader's links list can tell the 36 links apart.
+"Open holding" button: accessible name and tooltip "Open holding {asset label}", so a screen reader can tell the 36 buttons apart.
 
 ## 6. Data Model
 
@@ -151,17 +155,18 @@ Levels follow `testing-guide-Financial`. Page tests run in Vitest with `financia
 | `shows_the_filing_reference_description` | 01 | Description text present |
 | `category_totals_come_before_the_assets_table` | 02 | "Category totals" heading precedes "Assets (2)" in document order |
 | `assets_table_has_one_row_per_group_with_totals_and_event_count` | 03 | Heading "Assets (2)"; per row: label with ticker, broker, categories "Dividend, Capital gain", the amounts, event count; ticker suffix omitted when equal to the name |
-| `expand_button_toggles_the_assets_events` | 04 | Starts with `aria-expanded="false"` and no "Events for" table. Clicking shows the events table, sets `aria-expanded="true"`, and `aria-controls` names an element in the DOM; clicking again hides it. The control is a `button` with name "Show events for …" (keyboard operable by role; focus visibility is Fluent's and covered by review, per the tabster note) |
+| `expand_button_toggles_the_assets_events` | 04 | Starts with `aria-expanded="false"` and no "Events for" table. Clicking shows the events table newest first with Date sorted descending, sets `aria-expanded="true"`, and `aria-controls` names an element in the DOM; clicking again hides it. The control is a `button` with name "Show events for …" (keyboard operable by role; focus visibility is Fluent's and covered by review, per the tabster note) |
 | `expand_all_and_collapse_all_open_and_close_every_asset` | 05 | Two events tables after Expand all, none after Collapse all |
 | `changing_tax_year_collapses_expanded_assets` | 05 | Expand one, change tax year, new workbook shows all collapsed |
-| `open_holding_links_to_the_holding_in_its_tree` | 06 | Clicking the active group's link lands on `/investments/active-investments` with `pendingSelection` of its broker, portfolio and asset; the historic group's link goes to `/investments/historic-investments` |
+| `open_holding_on_an_active_asset_…` / `…_historic_asset_…` | 06 | Clicking the active group's Open holding button lands on `/investments/active-investments` with `pendingSelection` of its broker, portfolio and asset; the historic group's goes to `/investments/historic-investments` |
 | `shows_no_guid` | 07 | No text matching a GUID pattern anywhere in the page, after Expand all |
 | existing export test, updated | 08 | Download called with the file name and a row containing the asset and broker |
 | existing empty-workbook test, extended | 09 | Export CSV, Expand all and Collapse all disabled; empty text unchanged |
+| `export_and_expand_controls_are_disabled_while_another_tax_year_loads` | 09 | After changing the year, while it loads, all three toolbar buttons are disabled |
 | existing loading, error, options and selection tests | 09 | Unchanged behaviour on the new fixture |
 | `shows_no_calculation_status_on_entries_or_the_workbook` (existing) | — | Kept, run with every asset expanded |
 
-**Hook tests (`useTaxWorkbook.test.ts`):** `toggleAsset` adds and removes a key; `expandAllAssets` and `collapseAllAssets`; a new selection clears the keys; `hasAssets` is false for an empty workbook; `exportCsv` does nothing without assets.
+**Hook tests (`useTaxWorkbook.test.ts`):** `toggleAsset` adds and removes a key; `expandAllAssets` and `collapseAllAssets`; a new selection drops the previous workbook and the next one arrives collapsed; a response that arrives after a newer selection is ignored; `hasAssets` is false for an empty workbook; `exportCsv` does nothing without assets.
 
 **CSV tests (`taxWorkbookCsv.test.ts`):**
 

@@ -187,7 +187,7 @@ already-shipped endpoints.
 **Acceptance-criteria traceability (PRD Section 9, F04):**
 - `P51-F04-react-tax-reporting-01` (selectors show only existing combinations; selecting shows the workbook) → `useTaxWorkbook.test.ts`, `TaxPage.test.tsx`
 - `P51-F04-react-tax-reporting-02` (4 statuses render distinctly, entries and aggregate) → `TaxPage.test.tsx`
-- `P51-F04-react-tax-reporting-03` (CSV: exactly 13 columns, one row per entry) → `taxWorkbookCsv.test.ts`
+- `P51-F04-react-tax-reporting-03` (CSV: exactly 13 columns, one row per entry; 15 since P72-F02 added Asset, Ticker and Broker) → `taxWorkbookCsv.test.ts`
 - `P51-F04-react-tax-reporting-04` (Admin CRUD, inline rejection for invalid/overlapping range) → `TaxRuleFormDialog.test.tsx`, `TaxRulesPage.test.tsx`
 - `P51-F04-react-tax-reporting-05` (rejected delete shows server message naming affected tax years) → `useTaxRules.test.ts`, `TaxRulesPage.test.tsx`
 - `P51-F04-react-tax-reporting-06` (asset detail shows `TaxProfile` jurisdiction(s)) → `AssetSummaryTab.test.tsx`, `TaxProfileAndClassificationAcceptanceTests.cs`

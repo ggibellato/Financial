@@ -113,12 +113,12 @@ The change touches the Investment Application layer (the workbook gains per-asse
 - **Assets table** ("Assets", with the count, e.g. "Assets (36)"), one row per `TaxWorkbookAssetDTO`:
   - Expand button (first cell), following `RealisedGainsTab`'s pattern: chevron icon, `aria-expanded`, `aria-controls`, accessible name "Show events for {asset}" / "Hide events for {asset}"
   - Asset (name, with ticker when it differs from the name), Broker, Categories (the distinct categories of its entries), Proceeds, Cost basis, Gain/loss, Gross, Withheld, Net (right-aligned, `formatN2`, `orMissing` for null), Events (number of entries, right-aligned)
-  - "Open holding" link that goes to the holding in the tree named by the group's `Scope`, using the existing pending-selection navigation (`findAssetInTree` / `readPendingSelection`)
-- **Expanded asset:** its events appear directly under its row, indented, with Date, Category and the six amount columns. They have no Evidence column and no expand button.
+  - "Open holding" row action (icon button with a tooltip, as every grid's row actions) that goes to the holding in the tree named by the group's `Scope`, using the existing pending-selection navigation (`findAssetInTree` / `readPendingSelection`)
+- **Expanded asset:** its events appear directly under its row, indented, with Date, Category and the six amount columns, newest first like every record grid. They have no Evidence column and no expand button.
 - **Expand all / Collapse all** buttons in the toolbar beside "Export CSV".
 - All assets start collapsed. Changing the jurisdiction or tax year collapses everything.
 - The flat events table and its Evidence column are removed from the page.
-- **CSV export** stays one row per event and gains `Asset`, `Ticker` and `Broker` columns after `TaxYear`. Rows follow the on-screen order (asset order, then date). `EvidenceReference` stays as the last column, for tracing a row back to its record. The file name is unchanged.
+- **CSV export** stays one row per event and gains `Asset`, `Ticker` and `Broker` columns after `TaxYear`. Rows follow the on-screen asset order, each asset's events oldest first. `EvidenceReference` stays as the last column, for tracing a row back to its record. The file name is unchanged.
 - The same PR removes the flat `Entries` list from `TaxWorkbookDTO` (and the snapshot and generated types), because nothing reads it any more.
 
 **Experience:**
@@ -193,8 +193,8 @@ graph TD
 - [ ] **P72-F02-tax-page-by-asset-05** Expand all and Collapse all open and close every asset; changing jurisdiction or tax year collapses all
 - [ ] **P72-F02-tax-page-by-asset-06** "Open holding" opens the asset's holding selected in the Investment tree
 - [ ] **P72-F02-tax-page-by-asset-07** No GUID is shown on the page
-- [ ] **P72-F02-tax-page-by-asset-08** The CSV has one row per event with `Asset`, `Ticker` and `Broker` columns, in on-screen order, and keeps `EvidenceReference`
-- [ ] **P72-F02-tax-page-by-asset-09** Export, Expand all and Collapse all are disabled when the workbook has no assets; loading, empty and error states behave as before
+- [ ] **P72-F02-tax-page-by-asset-08** The CSV has one row per event with `Asset`, `Ticker` and `Broker` columns, in on-screen asset order, and keeps `EvidenceReference`
+- [ ] **P72-F02-tax-page-by-asset-09** Export, Expand all and Collapse all are disabled when the workbook has no assets or another tax year is loading; loading, empty and error states behave as before
 - [ ] **P72-F02-tax-page-by-asset-10** The flat entries list is removed from the API contract, the snapshot and the generated types
 
 ### Cross-Feature Integration

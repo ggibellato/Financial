@@ -501,7 +501,7 @@ graph TD
 - [x] ~~**P51-F04-react-tax-reporting-02** Each of the 4 calculation statuses renders with a visually
       distinct indicator, on both entries and the workbook's aggregate status~~ Retired with the Tax rules screen and the calculation status display (dd840bf9, 2026-11-13).
 - [x] **P51-F04-react-tax-reporting-03** Exporting a workbook produces a CSV with exactly the 12
-      specified columns and one row per entry (13 until the CalculationStatus column was dropped in dd840bf9)
+      specified columns and one row per entry (13 until the CalculationStatus column was dropped in dd840bf9; 15 since P72-F02 added Asset, Ticker and Broker)
 - [x] ~~**P51-F04-react-tax-reporting-04** The Admin Tax Rules screen supports create, edit and delete,
       rejecting an invalid or overlapping range inline before submission~~ Retired with the Tax rules screen and the calculation status display (dd840bf9, 2026-11-13).
 - [x] ~~**P51-F04-react-tax-reporting-05** A rejected rule deletion shows the server's message inline,
