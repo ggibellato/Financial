@@ -105,6 +105,7 @@ public sealed class AccountQueryService : IAccountQueryService
                 : [];
 
             var accounts = _repository.GetAccounts().ToList();
+            var statements = _repository.GetCardStatements().ToList();
             var result = new AccountDetailDTO
             {
                 Id = account.Id,
@@ -119,8 +120,8 @@ public sealed class AccountQueryService : IAccountQueryService
                 HasStatements = hasStatements,
                 TotalOwed = totalOwed,
                 ViewedStatement = hasStatements ? ViewedStatementOf(account, year, month) : null,
-                FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, _repository.GetCardStatements()) : null,
-                PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, records.OfType<Expense>(), _repository.GetCardStatements()) : null,
+                FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, statements) : null,
+                PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, records.OfType<Expense>(), statements) : null,
                 AllowedActions = AccountActions.AllowedFor(account, isInCredit: CardChargeFilter.CreditOf(totalOwed ?? 0m) > 0).Select(action => action.ToString()).ToList(),
                 DisabledActions = AccountActions.DisabledFor(account, currentBalances).ToDictionary(disabled => disabled.Key.ToString(), disabled => disabled.Value),
                 CurrentBalances = CurrencyBalanceMapper.ToDtos(currentBalances),

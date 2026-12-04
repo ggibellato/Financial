@@ -6,7 +6,7 @@ Status: done 2026-12-04 (option c below). Noted 2026-11-12.
 
 Written before statements had due dates. On 2026-12-04 the user chose a third option, which needs no new card field and no migration:
 
-- **The rule:** a statement's due date is added once the bank closes that statement, so a statement with a due date takes no new charges. The first statement still open for new charges is the month after the card's latest statement that has a due date (`CardDueDate.FirstOpenStatementMonth`).
+- **The rule:** a statement's due date is added once the bank closes that statement, so a statement with a due date takes no new charges. The first statement still open for new charges is the month after the card's latest statement that has a due date, skipping any later statement that is already paid or settled (`CardDueDate.FirstOpenStatementMonth`).
 - **The default:** a new charge's statement month defaults to the later of its purchase month and that first open statement month. A card with no due-dated statement keeps the purchase-month default.
 - **Where:** the account detail API returns `firstOpenStatementMonth` for cards; the charge form on the card's account screen uses it on create only. Editing a charge keeps the purchase-month baseline and the #1256 behaviour, so an old charge never jumps to the open statement when its date changes. A statement month the user picks is never overwritten.
 - **Domain default unchanged:** `Expense.Create` still falls back to the purchase month when no statement month is sent; the web always sends one.

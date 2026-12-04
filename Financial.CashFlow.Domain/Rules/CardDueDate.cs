@@ -14,8 +14,18 @@ public static class CardDueDate
             .MaxBy(statement => (statement.Year, statement.Month))
             ?.DueDate;
 
-    public static DateOnly? FirstOpenStatementMonth(Account card, IEnumerable<CardStatement> statements) =>
-        For(card, statements) is { } dueDate ? new DateOnly(dueDate.Year, dueDate.Month, 1).AddMonths(1) : null;
+    public static DateOnly? FirstOpenStatementMonth(Account card, IEnumerable<CardStatement> statements)
+    {
+        var statementList = statements.ToList();
+        if (For(card, statementList) is not { } dueDate)
+            return null;
+
+        var month = new DateOnly(dueDate.Year, dueDate.Month, 1).AddMonths(1);
+        while (CardChargeFilter.IsStatementPaid(statementList, card, month.Year, month.Month))
+            month = month.AddMonths(1);
+
+        return month;
+    }
 
     public static void SetOn(Account card, IEnumerable<CardStatement> statements, CardStatement statement, DateOnly dueDate)
     {

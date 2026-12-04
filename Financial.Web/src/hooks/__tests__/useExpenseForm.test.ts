@@ -1131,11 +1131,11 @@ describe('useExpenseForm with a locked card', () => {
     it('keeps a statement month the user picked when the date changes', () => {
       const { result } = lockedCardForm()
       act(() => result.current.showCreateForm('card'))
-      act(() => result.current.setField('invoiceDate', '2027-01'))
+      act(() => result.current.setField('invoiceDate', '2026-10'))
 
       act(() => result.current.setField('date', '2026-10-14'))
 
-      expect(result.current.invoiceDate).toBe('2027-01')
+      expect(result.current.invoiceDate).toBe('2026-10')
     })
 
     it('moves an edited charge with its date by the purchase month, not to the first open statement', () => {
