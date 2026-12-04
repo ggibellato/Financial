@@ -9,6 +9,11 @@
   margin: 0;
 }
 
+.tax-page__description {
+  margin: 4px 0 0;
+  color: var(--colorNeutralForeground2);
+}
+
 .tax-page__filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 240px));
@@ -33,7 +38,34 @@
   font-weight: bold;
 }
 
-.tax-page__evidence-cell {
-  font-size: 11px;
+.tax-page__col--expand {
+  width: 40px;
+}
+
+.tax-page__events-row td {
+  background: var(--colorNeutralBackground2);
+}
+
+.tax-page__events-panel {
+  padding-left: 40px;
+}
+
+.tax-page__events-title {
+  font-size: var(--fontSizeBase200);
+  font-weight: 600;
+  margin: 0 0 4px;
   color: var(--colorNeutralForeground3);
+}
+
+@media (min-width: 600px) {
+  .data-table.tax-page__events-table {
+    table-layout: auto;
+    width: max-content;
+  }
+}
+
+@media (max-width: 599px) {
+  .tax-page__events-panel {
+    padding-left: 0;
+  }
 }

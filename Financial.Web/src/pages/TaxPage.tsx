@@ -4,27 +4,78 @@ import {
   Select,
   Table,
   TableBody,
+  TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
 } from '@fluentui/react-components'
-import { DocumentArrowDownRegular } from '@fluentui/react-icons'
+import { ChevronDownRegular, ChevronRightRegular, DocumentArrowDownRegular, OpenRegular } from '@fluentui/react-icons'
+import { memo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
+import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import DataTableCell from '../components/grid/DataTableCell'
-import { useTaxWorkbook } from '../hooks/useTaxWorkbook'
-import type { TaxCategoryTotalDto, TaxWorkbookEntryDto } from '../api/types'
+import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
+import SortableColumnHeader from '../components/grid/SortableColumnHeader'
+import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
+import { assetGroupKey, useTaxWorkbook } from '../hooks/useTaxWorkbook'
+import type { TaxCategoryTotalDto, TaxWorkbookAssetDto, TaxWorkbookEntryDto } from '../api/types'
 import { formatN2, formatShortDateUtc } from '../utils/formatters'
+import { holdingRouteForScope } from '../utils/holdingNavigation'
 import { orMissing } from '../utils/orMissing'
 import './TaxPage.css'
 
-function amountCell(label: string, value: number | null | undefined) {
-  return (
-    <DataTableCell label={label} className="data-table__col--numeric">
-      {orMissing(value, formatN2)}
+const AMOUNT_LABELS = ['Proceeds', 'Cost basis', 'Gain/loss', 'Gross', 'Withheld', 'Net'] as const
+const ASSET_COLUMNS_BESIDE_AMOUNTS = 6
+const ASSET_TABLE_COLUMN_COUNT = AMOUNT_LABELS.length + ASSET_COLUMNS_BESIDE_AMOUNTS
+
+const EVENT_SORT_ACCESSORS: Record<string, SortAccessor<TaxWorkbookEntryDto>> = {
+  date: (entry) => new Date(entry.date),
+}
+
+type Amounts = readonly (number | null | undefined)[]
+
+function entryAmounts(entry: TaxWorkbookEntryDto): Amounts {
+  return [entry.proceeds, entry.costBasis, entry.gainLoss, entry.grossAmount, entry.withheldAmount, entry.netAmount]
+}
+
+function totalAmounts(totals: TaxCategoryTotalDto | TaxWorkbookAssetDto): Amounts {
+  return [
+    totals.totalProceeds,
+    totals.totalCostBasis,
+    totals.totalGainLoss,
+    totals.totalGrossAmount,
+    totals.totalWithheldAmount,
+    totals.totalNetAmount,
+  ]
+}
+
+function AmountCells({ values }: { values: Amounts }) {
+  return AMOUNT_LABELS.map((label, index) => (
+    <DataTableCell key={label} label={label} className="data-table__col--numeric">
+      {orMissing(values[index], formatN2)}
     </DataTableCell>
-  )
+  ))
+}
+
+function AmountHeaderCells() {
+  return AMOUNT_LABELS.map((label) => (
+    <TableHeaderCell key={label} className="data-table__col--numeric">
+      {label}
+    </TableHeaderCell>
+  ))
+}
+
+function assetLabel(group: TaxWorkbookAssetDto): string {
+  const { assetName, ticker } = group
+  const tickerAddsInformation = ticker !== '' && ticker.toLocaleLowerCase() !== assetName.toLocaleLowerCase()
+  return tickerAddsInformation ? `${assetName} (${ticker})` : assetName
+}
+
+function distinctCategories(entries: TaxWorkbookEntryDto[]): string {
+  return [...new Set(entries.map((entry) => entry.eventCategory))].join(', ')
 }
 
 function EntryRow({ entry }: { entry: TaxWorkbookEntryDto }) {
@@ -32,16 +83,34 @@ function EntryRow({ entry }: { entry: TaxWorkbookEntryDto }) {
     <TableRow>
       <DataTableCell label="Date">{formatShortDateUtc(entry.date)}</DataTableCell>
       <DataTableCell label="Category">{entry.eventCategory}</DataTableCell>
-      {amountCell('Proceeds', entry.proceeds)}
-      {amountCell('Cost basis', entry.costBasis)}
-      {amountCell('Gain/loss', entry.gainLoss)}
-      {amountCell('Gross', entry.grossAmount)}
-      {amountCell('Withheld', entry.withheldAmount)}
-      {amountCell('Net', entry.netAmount)}
-      <DataTableCell label="Evidence" className="tax-page__evidence-cell">
-        {entry.evidenceReference}
-      </DataTableCell>
+      <AmountCells values={entryAmounts(entry)} />
     </TableRow>
+  )
+}
+
+function AssetEventsTable({ entries, titleId }: { entries: TaxWorkbookEntryDto[]; titleId: string }) {
+  const { sortedRows, sortState, requestSort } = useSortableRows(entries, EVENT_SORT_ACCESSORS, DATE_DESC_SORT)
+
+  return (
+    <Table className="data-table tax-page__events-table" aria-labelledby={titleId}>
+      <TableHeader>
+        <TableRow>
+          <SortableColumnHeader
+            label="Date"
+            columnKey="date"
+            sortDirection={sortState?.columnKey === 'date' ? sortState.direction : undefined}
+            onSort={requestSort}
+          />
+          <TableHeaderCell>Category</TableHeaderCell>
+          <AmountHeaderCells />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sortedRows.map((entry) => (
+          <EntryRow key={entry.id} entry={entry} />
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
@@ -49,15 +118,75 @@ function CategoryTotalRow({ total }: { total: TaxCategoryTotalDto }) {
   return (
     <TableRow>
       <DataTableCell label="Category">{total.eventCategory}</DataTableCell>
-      {amountCell('Proceeds', total.totalProceeds)}
-      {amountCell('Cost basis', total.totalCostBasis)}
-      {amountCell('Gain/loss', total.totalGainLoss)}
-      {amountCell('Gross', total.totalGrossAmount)}
-      {amountCell('Withheld', total.totalWithheldAmount)}
-      {amountCell('Net', total.totalNetAmount)}
+      <AmountCells values={totalAmounts(total)} />
     </TableRow>
   )
 }
+
+interface AssetRowProps {
+  group: TaxWorkbookAssetDto
+  groupKey: string
+  panelId: string
+  isExpanded: boolean
+  onToggle: (groupKey: string) => void
+}
+
+const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle }: AssetRowProps) {
+  const navigate = useNavigate()
+  const label = assetLabel(group)
+  const titleId = `${panelId}-title`
+
+  const openHolding = () =>
+    navigate(holdingRouteForScope(group.scope), {
+      state: {
+        pendingSelection: {
+          brokerName: group.brokerName,
+          portfolioName: group.portfolioName,
+          assetName: group.assetName,
+        },
+      },
+    })
+
+  return (
+    <>
+      <TableRow>
+        <TableCell className="tax-page__col--expand">
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
+            aria-label={`${isExpanded ? 'Hide' : 'Show'} events for ${label}`}
+            aria-expanded={isExpanded}
+            aria-controls={panelId}
+            onClick={() => onToggle(groupKey)}
+          />
+        </TableCell>
+        <DataTableCell label="Asset">{label}</DataTableCell>
+        <DataTableCell label="Broker">{group.brokerName}</DataTableCell>
+        <DataTableCell label="Categories">{distinctCategories(group.entries)}</DataTableCell>
+        <AmountCells values={totalAmounts(group)} />
+        <DataTableCell label="Events" className="data-table__col--numeric">
+          {group.entries.length}
+        </DataTableCell>
+        <RowActionsCell itemName={label}>
+          <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
+        </RowActionsCell>
+      </TableRow>
+      {isExpanded && (
+        <TableRow className="tax-page__events-row">
+          <TableCell className="data-table__cell--message" colSpan={ASSET_TABLE_COLUMN_COUNT}>
+            <div id={panelId} className="tax-page__events-panel">
+              <p id={titleId} className="tax-page__events-title">
+                Events for {label}
+              </p>
+              <AssetEventsTable entries={group.entries} titleId={titleId} />
+            </div>
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  )
+})
 
 export default function TaxPage() {
   const {
@@ -74,14 +203,21 @@ export default function TaxPage() {
     isLoadingWorkbook,
     workbookError,
     retryWorkbook,
-    canExportCsv,
+    hasAssets,
     exportCsv,
+    expandedAssetKeys,
+    toggleAsset,
+    expandAllAssets,
+    collapseAllAssets,
   } = useTaxWorkbook()
 
   return (
     <section className="tax-page">
       <header className="tax-page__header">
         <h2>Tax</h2>
+        <p className="tax-page__description">
+          Your sales and investment income for each tax year, for reference when filing. Nothing here needs action.
+        </p>
       </header>
 
       {isLoadingOptions ? (
@@ -117,13 +253,14 @@ export default function TaxPage() {
           </div>
 
           <div className="tax-page__toolbar">
-            <Button
-              appearance="primary"
-              icon={<DocumentArrowDownRegular />}
-              disabled={!canExportCsv}
-              onClick={exportCsv}
-            >
+            <Button appearance="primary" icon={<DocumentArrowDownRegular />} disabled={!hasAssets} onClick={exportCsv}>
               Export CSV
+            </Button>
+            <Button appearance="primary" disabled={!hasAssets} onClick={expandAllAssets}>
+              Expand all
+            </Button>
+            <Button appearance="primary" disabled={!hasAssets} onClick={collapseAllAssets}>
+              Collapse all
             </Button>
           </div>
 
@@ -131,53 +268,61 @@ export default function TaxPage() {
             <LoadingState />
           ) : workbookError ? (
             <ErrorState message={workbookError} onRetry={retryWorkbook} />
-          ) : workbook && workbook.entries.length === 0 ? (
+          ) : workbook && workbook.assets.length === 0 ? (
             <EmptyState>
               No classified events for {jurisdiction} {taxYear} yet.
             </EmptyState>
           ) : workbook ? (
             <>
+              <h3 id="tax-category-totals-title" className="tax-page__section-title">
+                Category totals
+              </h3>
               <div className="tax-page__table-scroll">
-                <Table aria-label="Tax workbook entries" className="data-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Date</TableHeaderCell>
-                      <TableHeaderCell>Category</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Proceeds</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Cost basis</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Gain/loss</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Gross</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Withheld</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Net</TableHeaderCell>
-                      <TableHeaderCell>Evidence</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {workbook.entries.map((entry) => (
-                      <EntryRow key={entry.id} entry={entry} />
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              <h3 className="tax-page__section-title">Category totals</h3>
-              <div className="tax-page__table-scroll">
-                <Table aria-label="Tax category totals" className="data-table tax-page__totals-table">
+                <Table aria-labelledby="tax-category-totals-title" className="data-table tax-page__totals-table">
                   <TableHeader>
                     <TableRow>
                       <TableHeaderCell>Category</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Proceeds</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Cost basis</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Gain/loss</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Gross</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Withheld</TableHeaderCell>
-                      <TableHeaderCell className="data-table__col--numeric">Net</TableHeaderCell>
+                      <AmountHeaderCells />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {workbook.categoryTotals.map((total) => (
                       <CategoryTotalRow key={total.eventCategory} total={total} />
                     ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <h3 id="tax-assets-title" className="tax-page__section-title">
+                Assets ({workbook.assets.length})
+              </h3>
+              <div className="tax-page__table-scroll">
+                <Table aria-labelledby="tax-assets-title" className="data-table data-table--fit-content">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell className="tax-page__col--expand" aria-label="Details" />
+                      <TableHeaderCell>Asset</TableHeaderCell>
+                      <TableHeaderCell>Broker</TableHeaderCell>
+                      <TableHeaderCell>Categories</TableHeaderCell>
+                      <AmountHeaderCells />
+                      <TableHeaderCell className="data-table__col--numeric">Events</TableHeaderCell>
+                      <ActionsColumnHeader />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {workbook.assets.map((group, index) => {
+                      const key = assetGroupKey(group)
+                      return (
+                        <AssetRow
+                          key={key}
+                          group={group}
+                          groupKey={key}
+                          panelId={`tax-asset-events-${index}`}
+                          isExpanded={expandedAssetKeys.has(key)}
+                          onToggle={toggleAsset}
+                        />
+                      )
+                    })}
                   </TableBody>
                 </Table>
               </div>

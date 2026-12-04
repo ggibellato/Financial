@@ -13,7 +13,7 @@ interface IconActionProps {
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-function IconAction({ label, icon, blockedReason, disabled, disabledFocusable, onClick }: IconActionProps) {
+export function IconAction({ label, icon, blockedReason, disabled, disabledFocusable, onClick }: IconActionProps) {
   return (
     <Tooltip
       content={blockedReason ?? label}
