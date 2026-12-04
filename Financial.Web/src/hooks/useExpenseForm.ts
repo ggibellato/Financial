@@ -251,6 +251,10 @@ export function useExpenseForm(
   { lockedBank, lockedCard, keepOpenAfterSave = false, viewedMonth }: AccountFormSettings = {},
 ): UseExpenseFormResult {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const firstOpenStatementMonth = lockedCard?.firstOpenStatementMonth?.slice(0, 7)
+
+  const defaultInvoiceMonth = (date: string) =>
+    state.isEditing ? computeDefaultInvoiceMonth(date) : computeDefaultInvoiceMonth(date, firstOpenStatementMonth)
 
   function defaultPaymentSource(): string {
     if (lockedBank) return lockedBank.id
@@ -297,7 +301,7 @@ export function useExpenseForm(
       }
     }
     if (field === 'date' && state.paymentMode === 'card' && !state.invoiceMonthPinned) {
-      dispatch({ type: 'SET_INVOICE_DATE_DEFAULT', payload: { value: computeDefaultInvoiceMonth(value) } })
+      dispatch({ type: 'SET_INVOICE_DATE_DEFAULT', payload: { value: defaultInvoiceMonth(value) } })
     }
   }
 
@@ -364,7 +368,7 @@ export function useExpenseForm(
       ...paymentFields,
       invoiceDate:
         state.paymentMode === 'card'
-          ? `${state.invoiceDate || computeDefaultInvoiceMonth(state.date)}-01`
+          ? `${state.invoiceDate || defaultInvoiceMonth(state.date)}-01`
           : null,
       roundUpAmount,
       cashbackAmount,
@@ -407,7 +411,7 @@ export function useExpenseForm(
     paymentSource: state.paymentSource,
     creditCardId: state.creditCardId,
     creditCardName: state.creditCardName,
-    invoiceDate: state.invoiceDate,
+    invoiceDate: state.invoiceDate || (state.paymentMode === 'card' ? defaultInvoiceMonth(state.date) : ''),
     invoiceMonthMovedFrom: invoiceMonthMovedFrom(state),
     roundUpAmount: state.roundUpAmount,
     cashbackAmount: state.cashbackAmount,

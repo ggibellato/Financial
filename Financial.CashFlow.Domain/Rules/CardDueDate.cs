@@ -14,6 +14,9 @@ public static class CardDueDate
             .MaxBy(statement => (statement.Year, statement.Month))
             ?.DueDate;
 
+    public static DateOnly? FirstOpenStatementMonth(Account card, IEnumerable<CardStatement> statements) =>
+        For(card, statements) is { } dueDate ? new DateOnly(dueDate.Year, dueDate.Month, 1).AddMonths(1) : null;
+
     public static void SetOn(Account card, IEnumerable<CardStatement> statements, CardStatement statement, DateOnly dueDate)
     {
         EnsureWithinMonth(statement.Year, statement.Month, dueDate);

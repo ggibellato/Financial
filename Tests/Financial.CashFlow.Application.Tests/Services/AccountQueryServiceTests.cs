@@ -840,9 +840,34 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetAccount_Card_FirstOpenStatementMonthIsTheMonthAfterItsLatestDueDate()
+    {
+        _repository.Accounts.Add(_amex);
+        var november = CardStatement.Create(_amex, 2026, 11);
+        november.SetDueDate(new DateOnly(2026, 11, 28));
+        _repository.CardStatements.Add(november);
+
+        _sut.GetAccount(_amex.Id, 2026, 10).FirstOpenStatementMonth.Should().Be(new DateOnly(2026, 12, 1));
+    }
+
+    [Fact]
+    public void GetAccount_CardWithoutADueDate_HasNoFirstOpenStatementMonth()
+    {
+        _repository.Accounts.Add(_amex);
+
+        _sut.GetAccount(_amex.Id, 2026, 10).FirstOpenStatementMonth.Should().BeNull();
+    }
+
+    [Fact]
     public void GetAccount_Bank_HasNoViewedStatement()
     {
-        _sut.GetAccount(_barclays.Id, 2026, 10).ViewedStatement.Should().BeNull();
+        var detail = _sut.GetAccount(_barclays.Id, 2026, 10);
+
+        using (new AssertionScope())
+        {
+            detail.ViewedStatement.Should().BeNull();
+            detail.FirstOpenStatementMonth.Should().BeNull();
+        }
     }
 
     [Fact]

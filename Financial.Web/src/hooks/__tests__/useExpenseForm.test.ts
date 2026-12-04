@@ -1101,6 +1101,53 @@ describe('useExpenseForm with a locked card', () => {
     expect(monthly.result.current.creditCardId).toBe('')
   })
 
+  describe('statement month default after a due-dated statement', () => {
+    const AMEX_OPEN_FROM_NOVEMBER = { ...LOCKED_AMEX, firstOpenStatementMonth: '2026-11-01' }
+    const lockedCardForm = () => renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedCard: AMEX_OPEN_FROM_NOVEMBER }))
+
+    it('defaults a new charge bought before the first open statement to that statement and saves it there', async () => {
+      createExpenseMock.mockResolvedValue({ ...EXPENSE, id: 'e2' })
+      const { result } = lockedCardForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('date', '2026-10-14'))
+      act(() => result.current.setField('description', 'Taxi'))
+      act(() => result.current.setField('value', '30'))
+
+      expect(result.current.invoiceDate).toBe('2026-11')
+      await act(() => result.current.submit())
+
+      expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-10-14', invoiceDate: '2026-11-01' }))
+    })
+
+    it('defaults a new charge bought in or after the first open statement month to its purchase month', () => {
+      const { result } = lockedCardForm()
+      act(() => result.current.showCreateForm('card'))
+
+      act(() => result.current.setField('date', '2026-12-03'))
+
+      expect(result.current.invoiceDate).toBe('2026-12')
+    })
+
+    it('keeps a statement month the user picked when the date changes', () => {
+      const { result } = lockedCardForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('invoiceDate', '2027-01'))
+
+      act(() => result.current.setField('date', '2026-10-14'))
+
+      expect(result.current.invoiceDate).toBe('2027-01')
+    })
+
+    it('moves an edited charge with its date by the purchase month, not to the first open statement', () => {
+      const { result } = lockedCardForm()
+      act(() => result.current.showEditForm({ ...CARD_CHARGE, id: 'e5', date: '2026-09-10', chargeDate: '2026-09-10', invoiceDate: '2026-09-01' }))
+
+      act(() => result.current.setField('date', '2026-08-20'))
+
+      expect(result.current.invoiceDate).toBe('2026-08')
+    })
+  })
+
   describe('refund mode', () => {
     const REFUND = { ...EXPENSE, id: 'r1', value: -40, date: '2026-10-08', creditCardId: 'card-baamex', paymentSourceBankId: null, invoiceDate: '2026-11-01', paymentStatus: 'CreditCardCharge' }
     const lockedCardForm = () => renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedCard: LOCKED_AMEX, keepOpenAfterSave: true }))

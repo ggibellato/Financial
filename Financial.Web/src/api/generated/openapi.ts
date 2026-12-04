@@ -7824,6 +7824,8 @@ export interface components {
             disabledActions: {
                 [key: string]: string;
             };
+            /** Format: date */
+            firstOpenStatementMonth: null | string;
             hasPlannedEntries: boolean;
             hasStatements: boolean;
             /** Format: uuid */

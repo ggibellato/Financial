@@ -128,6 +128,7 @@ export function accountDetail(fields: RequiredAccountDetailFields & Partial<Acco
     balanceIsOwed: false,
     hasStatements: false,
     totalOwed: null,
+    firstOpenStatementMonth: null,
     viewedStatement: null,
     potLinkedOwed: null,
     allowedActions: [],

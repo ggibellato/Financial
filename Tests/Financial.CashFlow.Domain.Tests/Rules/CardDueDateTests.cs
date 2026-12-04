@@ -47,6 +47,39 @@ public class CardDueDateTests
     }
 
     [Fact]
+    public void FirstOpenStatementMonth_IsTheMonthAfterTheLatestDatedStatement()
+    {
+        var statements = new[]
+        {
+            Statement(_amex, 2026, 11, new DateOnly(2026, 11, 18)),
+            Statement(_amex, 2026, 12, new DateOnly(2026, 12, 18)),
+            Statement(_amex, 2027, 1)
+        };
+
+        CardDueDate.FirstOpenStatementMonth(_amex, statements).Should().Be(new DateOnly(2027, 1, 1));
+    }
+
+    [Fact]
+    public void FirstOpenStatementMonth_AfterADecemberStatement_IsJanuaryOfTheNextYear()
+    {
+        var statements = new[] { Statement(_amex, 2026, 12, new DateOnly(2026, 12, 31)) };
+
+        CardDueDate.FirstOpenStatementMonth(_amex, statements).Should().Be(new DateOnly(2027, 1, 1));
+    }
+
+    [Fact]
+    public void FirstOpenStatementMonth_NoDatedStatementForTheCard_IsNull()
+    {
+        var statements = new[]
+        {
+            Statement(_amex, 2026, 11),
+            Statement(_visa, 2026, 11, new DateOnly(2026, 11, 5))
+        };
+
+        CardDueDate.FirstOpenStatementMonth(_amex, statements).Should().BeNull();
+    }
+
+    [Fact]
     public void For_OtherCardsDatedStatement_IsIgnored()
     {
         var statements = new[]

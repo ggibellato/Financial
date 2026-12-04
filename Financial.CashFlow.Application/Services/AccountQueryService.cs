@@ -119,6 +119,7 @@ public sealed class AccountQueryService : IAccountQueryService
                 HasStatements = hasStatements,
                 TotalOwed = totalOwed,
                 ViewedStatement = hasStatements ? ViewedStatementOf(account, year, month) : null,
+                FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, _repository.GetCardStatements()) : null,
                 PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, records.OfType<Expense>(), _repository.GetCardStatements()) : null,
                 AllowedActions = AccountActions.AllowedFor(account, isInCredit: CardChargeFilter.CreditOf(totalOwed ?? 0m) > 0).Select(action => action.ToString()).ToList(),
                 DisabledActions = AccountActions.DisabledFor(account, currentBalances).ToDictionary(disabled => disabled.Key.ToString(), disabled => disabled.Value),

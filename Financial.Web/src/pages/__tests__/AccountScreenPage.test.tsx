@@ -2615,6 +2615,19 @@ describe('AccountScreenPage card screen', () => {
     expect(document.body).toHaveFocus()
   })
 
+  it("opens a new charge on the statement after the card's latest due-dated one", async () => {
+    const user = userEvent.setup()
+    getAccountMock.mockImplementation((id, year, month) =>
+      Promise.resolve({ ...detailFor(id, year, month), allowedActions: ['AddCharge'], firstOpenStatementMonth: '2026-11-01' }),
+    )
+    renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+    await user.click(await enabledButton('New charge'))
+    const form = screen.getByRole('heading', { name: 'New charge' }).closest('form') as HTMLElement
+
+    expect(within(form).getByLabelText('Statement month')).toHaveValue('2026-11')
+  })
+
   it('adds a charge with the card locked and the invoice month from the date', async () => {
     const user = userEvent.setup()
     withActions(['AddCharge'])

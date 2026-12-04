@@ -8,6 +8,7 @@ export interface LockedBank {
 export interface LockedCard {
   id: string
   name: string
+  firstOpenStatementMonth?: string | null
 }
 
 export interface AccountFormSettings {
