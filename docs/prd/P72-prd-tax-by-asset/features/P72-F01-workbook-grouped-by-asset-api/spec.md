@@ -21,7 +21,7 @@
 *Output contract (Provides, consumed by F02):* `TaxWorkbookDTO.Assets` as described in §5.
 
 *Excluded:*
-- Any web change other than the regenerated `openapi.ts` (F02 adds the `TaxWorkbookAssetDto` alias in `types.ts` when it first uses it)
+- Any web change other than the regenerated `openapi.ts` and `assets: []` in the three web test fixtures that build a `TaxWorkbookDto` (the new field is required, so `tsc -b` rejects them otherwise). F02 adds the `TaxWorkbookAssetDto` alias in `types.ts` when it first uses it
 - Removing the flat `Entries` list (F02)
 - Removing `CalculationStatus`, `TaxRuleLabel` or the `TaxRule` entity (P51 clean-up, out of scope for P72)
 - Domain and data file changes
@@ -80,8 +80,9 @@ graph TD
 |---|---|
 | `Tests/Financial.Investment.Application.Tests/Services/TaxWorkbookServiceTests.cs` | Modified |
 | `Tests/Financial.Api.Tests/Acceptance/TaxYearWorkbookAcceptanceTests.cs` | Modified |
+| `Financial.Web/src/hooks/__tests__/useTaxWorkbook.test.ts`, `src/pages/__tests__/TaxPage.test.tsx`, `src/utils/__tests__/taxWorkbookCsv.test.ts` | Modified (fixtures gain `assets: []`) |
 
-Total: 3 non-test code files, 7 files including tests and the snapshot (generated `openapi.ts` not counted). Within the PR size limit.
+Total: 3 non-test code files, 9 files including tests and the snapshot (generated `openapi.ts` not counted), 12 with this PRD, spec and plan. Within the PR size limit.
 
 **Database:** none. The data file is unchanged; no migration.
 
