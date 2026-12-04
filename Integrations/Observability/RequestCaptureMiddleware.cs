@@ -1,75 +1,80 @@
 using System.Diagnostics;
-using System.Text;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Financial.Integrations.Observability;
 
 internal sealed class RequestCaptureMiddleware
 {
-    internal const string BodyTag = "http.request.body";
-    internal const string BodySizeTag = "http.request.body.size";
-    internal const string HeaderTagPrefix = "http.request.header.";
-
-    private static readonly string[] RecordedHeaders = ["Content-Type", "Accept", "User-Agent"];
+    private const string BodyTag = "http.request.body";
+    private const string BodySizeTag = "http.request.body.size";
+    private const string OmittedBodyFormat = "[omitted: larger than {0} bytes]";
 
     private readonly RequestDelegate _next;
     private readonly RequestCaptureOptions _options;
     private readonly SensitiveDataRedactor _redactor;
+    private readonly ILogger<RequestCaptureMiddleware> _logger;
 
-    public RequestCaptureMiddleware(RequestDelegate next, RequestCaptureOptions options)
+    public RequestCaptureMiddleware(
+        RequestDelegate next, RequestCaptureOptions options, ILogger<RequestCaptureMiddleware> logger)
     {
         _next = next ?? throw new ArgumentNullException(nameof(next));
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _redactor = new SensitiveDataRedactor(options.AdditionalRedactedFields);
     }
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var activity = Activity.Current;
-        if (activity is { IsAllDataRequested: true })
+        if (Activity.Current is { IsAllDataRequested: true } activity && IsJsonWithBody(context.Request))
         {
-            RecordHeaders(activity, context.Request);
-            await RecordBodyAsync(activity, context.Request);
+            await TryRecordBodyAsync(activity, context.Request);
         }
 
         await _next(context);
     }
 
-    private static void RecordHeaders(Activity activity, HttpRequest request)
+    private async Task TryRecordBodyAsync(Activity activity, HttpRequest request)
     {
-        foreach (var header in RecordedHeaders)
+        try
         {
-            if (request.Headers.TryGetValue(header, out var value))
+            activity.SetTag(BodyTag, await ReadRedactedBodyAsync(request));
+            if (request.ContentLength is { } contentLength)
             {
-                activity.SetTag(HeaderTagPrefix + header.ToLowerInvariant().Replace('-', '_'), value.ToString());
+                activity.SetTag(BodySizeTag, contentLength);
             }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Request body capture skipped after {ErrorType}", ex.GetType().Name);
         }
     }
 
-    private async Task RecordBodyAsync(Activity activity, HttpRequest request)
+    private async Task<string> ReadRedactedBodyAsync(HttpRequest request)
     {
-        if (!IsJson(request))
+        var omitted = string.Format(OmittedBodyFormat, _options.MaxBodyBytes);
+        if (request.ContentLength > _options.MaxBodyBytes)
         {
-            return;
+            return omitted;
         }
 
         request.EnableBuffering();
-        var (bytes, length) = await ReadUpToLimitAsync(request);
-        request.Body.Position = 0;
-
-        if (request.ContentLength is { } contentLength)
+        ArraySegment<byte> body;
+        try
         {
-            activity.SetTag(BodySizeTag, contentLength);
+            body = await ReadUpToLimitAsync(request);
+        }
+        finally
+        {
+            request.Body.Position = 0;
         }
 
-        activity.SetTag(BodyTag, length > _options.MaxBodyBytes
-            ? $"[omitted: larger than {_options.MaxBodyBytes} bytes]"
-            : _redactor.RedactJson(Encoding.UTF8.GetString(bytes, 0, length)));
+        return body.Count > _options.MaxBodyBytes ? omitted : _redactor.RedactJson(body.AsSpan());
     }
 
-    private async Task<(byte[] Bytes, int Length)> ReadUpToLimitAsync(HttpRequest request)
+    private async Task<ArraySegment<byte>> ReadUpToLimitAsync(HttpRequest request)
     {
-        var buffer = new byte[_options.MaxBodyBytes + 1];
+        var buffer = new byte[(int)(request.ContentLength ?? _options.MaxBodyBytes) + 1];
         var length = 0;
         int read;
         while (length < buffer.Length &&
@@ -78,10 +83,10 @@ internal sealed class RequestCaptureMiddleware
             length += read;
         }
 
-        return (buffer, length);
+        return new ArraySegment<byte>(buffer, 0, length);
     }
 
-    private static bool IsJson(HttpRequest request) =>
+    private static bool IsJsonWithBody(HttpRequest request) =>
         request.ContentType is { } contentType
         && contentType.Contains("json", StringComparison.OrdinalIgnoreCase)
         && request.ContentLength is not 0;

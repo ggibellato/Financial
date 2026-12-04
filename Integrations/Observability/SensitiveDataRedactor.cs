@@ -6,8 +6,9 @@ namespace Financial.Integrations.Observability;
 
 internal sealed partial class SensitiveDataRedactor
 {
-    internal const string RedactedValue = "[REDACTED]";
-    internal const string InvalidJsonValue = "[REDACTED: invalid JSON]";
+    private const string RedactedValue = "[REDACTED]";
+    private const string InvalidJsonValue = "[REDACTED: invalid JSON]";
+    private const string NullJson = "null";
 
     private const int OpaqueTokenMinLength = 32;
     private const int CardNumberMinDigits = 13;
@@ -30,57 +31,86 @@ internal sealed partial class SensitiveDataRedactor
         _additionalNames = additionalRedactedFields.Select(NormalizeName).ToHashSet(StringComparer.Ordinal);
     }
 
-    public string RedactJson(string json)
+    public string RedactJson(string json) => RedactJson(System.Text.Encoding.UTF8.GetBytes(json));
+
+    public string RedactJson(ReadOnlySpan<byte> utf8Json)
     {
-        JsonNode? root;
         try
         {
-            root = JsonNode.Parse(json);
+            return RedactNode(JsonNode.Parse(utf8Json))?.ToJsonString() ?? NullJson;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
         {
             return InvalidJsonValue;
         }
-
-        return RedactNode(root)?.ToJsonString() ?? "null";
     }
 
-    private JsonNode? RedactNode(JsonNode? node) => node switch
+    private JsonNode? RedactNode(JsonNode? node)
     {
-        JsonObject obj => RedactObject(obj),
-        JsonArray array => RedactArray(array),
-        JsonValue value when IsSensitiveValue(value) => JsonValue.Create(RedactedValue),
-        _ => node
-    };
-
-    private JsonObject RedactObject(JsonObject obj)
-    {
-        foreach (var name in obj.Select(property => property.Key).ToList())
+        switch (node)
         {
-            obj[name] = IsSensitiveName(name)
-                ? JsonValue.Create(RedactedValue)
-                : RedactNode(obj[name]?.DeepClone());
+            case JsonObject obj:
+                RedactObject(obj);
+                return obj;
+            case JsonArray array:
+                RedactArray(array);
+                return array;
+            case JsonValue value when IsSensitiveValue(value):
+                return JsonValue.Create(RedactedValue);
+            default:
+                return node;
         }
-
-        return obj;
     }
 
-    private JsonArray RedactArray(JsonArray array)
+    private void RedactObject(JsonObject obj)
+    {
+        foreach (var name in obj.Select(property => property.Key).ToArray())
+        {
+            if (IsSensitiveName(name))
+            {
+                obj[name] = RedactedValue;
+                continue;
+            }
+
+            ReplaceIfRedacted(obj[name], redacted => obj[name] = redacted);
+        }
+    }
+
+    private void RedactArray(JsonArray array)
     {
         for (var index = 0; index < array.Count; index++)
         {
-            array[index] = RedactNode(array[index]?.DeepClone());
+            var position = index;
+            ReplaceIfRedacted(array[position], redacted => array[position] = redacted);
         }
+    }
 
-        return array;
+    private void ReplaceIfRedacted(JsonNode? child, Action<JsonNode?> replace)
+    {
+        var redacted = RedactNode(child);
+        if (!ReferenceEquals(redacted, child))
+        {
+            replace(redacted);
+        }
     }
 
     private bool IsSensitiveName(string name)
     {
         var normalized = NormalizeName(name);
-        return SensitiveExactNames.Contains(normalized)
-            || _additionalNames.Contains(normalized)
-            || SensitiveNameSuffixes.Any(normalized.EndsWith);
+        if (SensitiveExactNames.Contains(normalized) || _additionalNames.Contains(normalized))
+        {
+            return true;
+        }
+
+        foreach (var suffix in SensitiveNameSuffixes)
+        {
+            if (normalized.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string NormalizeName(string name) =>

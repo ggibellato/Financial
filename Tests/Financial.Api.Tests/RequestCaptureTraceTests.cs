@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -51,7 +52,7 @@ public sealed class RequestCaptureTraceTests : IDisposable
         recordedBody.Should().Contain("\"value\":54.32").And.Contain("\"description\":\"Weekly groceries\"");
         recordedBody.Should().Contain("\"apiToken\":\"[REDACTED]\"").And.Contain("\"notes\":\"[REDACTED]\"");
         recordedBody.Should().NotContain("super-secret-value").And.NotContain("abc.def");
-        activity.GetTagItem("http.request.header.content_type").Should().Be("application/json");
+        activity.GetTagItem("http.request.header.content-type").Should().Be("application/json");
         activity.TagObjects.Select(tag => tag.Value?.ToString()).Should().NotContain(
             value => value != null && value.Contains("leaked-token"));
     }
@@ -69,15 +70,48 @@ public sealed class RequestCaptureTraceTests : IDisposable
         activity.GetTagItem("http.request.body.size").Should().Be((long)Encoding.UTF8.GetByteCount(body));
     }
 
+    [Fact]
+    public async Task PostExpense_StillSaves_WhenBodyRepeatsAKey()
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        const string body = """
+            {"date":"2026-07-15","description":"First","description":"Second","value":12.5,
+             "categoryId":"8f3b1c1a-2e3a-4b1a-9a7f-600000000008",
+             "paymentSourceBankId":"8f3b1c1a-2e3a-4b1a-9a7f-100000000001"}
+            """;
+
+        var (response, activity) = await SendAsync(client, body);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        activity.GetTagItem(BodyTag).Should().Be("[REDACTED: invalid JSON]");
+    }
+
+    [Fact]
+    public async Task PostExpense_OmitsBody_WhenChunkedBodyIsLargerThanTheConfiguredLimit()
+    {
+        await using var factory = CreateFactory(maxBodyBytes: 64);
+        using var client = factory.CreateClient();
+        var body = $$"""{"description":"{{new string('x', 100)}}","password":"hunter2"}""";
+
+        var (_, activity) = await SendAsync(client, body, chunked: true);
+
+        activity.GetTagItem(BodyTag).Should().Be("[omitted: larger than 64 bytes]");
+        activity.GetTagItem("http.request.body.size").Should().BeNull();
+    }
+
     private async Task<(HttpResponseMessage Response, Activity Activity)> SendAsync(
-        HttpClient client, string body, string? authorization = null)
+        HttpClient client, string body, string? authorization = null, bool chunked = false)
     {
         var traceId = ActivityTraceId.CreateRandom();
         using var request = new HttpRequestMessage(HttpMethod.Post, ExpensesUrl)
         {
-            Content = new StringContent(body, Encoding.UTF8, "application/json")
+            Content = chunked
+                ? new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes(body)))
+                : new StringContent(body, Encoding.UTF8)
         };
-        request.Content.Headers.ContentType!.CharSet = null;
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        request.Headers.TransferEncodingChunked = chunked;
         request.Headers.Add("traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
         if (authorization != null)
         {

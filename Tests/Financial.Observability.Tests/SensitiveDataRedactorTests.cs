@@ -89,6 +89,12 @@ public class SensitiveDataRedactorTests
         _sut.RedactJson("""[{"password":"p"},"Bearer x"]""").Should().Be("""[{"password":"[REDACTED]"},"[REDACTED]"]""");
     }
 
+    [Fact]
+    public void RedactJson_ReturnsPlaceholder_WhenObjectRepeatsAKey()
+    {
+        _sut.RedactJson("""{"description":"a","description":"b"}""").Should().Be("[REDACTED: invalid JSON]");
+    }
+
     [Theory]
     [InlineData("{\"password\":\"p\"")]
     [InlineData("password=p")]

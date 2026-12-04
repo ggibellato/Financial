@@ -187,6 +187,34 @@ public class ObservabilityServiceCollectionExtensionsTests
         provider.GetServices<IStartupFilter>().Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1048577")]
+    public void AddObservability_Throws_WhenRequestCaptureMaxBodyBytesIsOutOfRange(string maxBodyBytes)
+    {
+        var act = () => BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:RequestCapture:MaxBodyBytes"] = maxBodyBytes
+        });
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*RequestCapture:MaxBodyBytes*");
+    }
+
+    [Fact]
+    public void AddObservability_IgnoresMaxBodyBytes_WhenRequestCaptureIsOff()
+    {
+        var act = () => BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:RequestCapture:Enabled"] = "false",
+            ["Observability:RequestCapture:MaxBodyBytes"] = "0"
+        });
+
+        act.Should().NotThrow();
+    }
+
     private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings)
     {
         var configuration = new ConfigurationBuilder()
