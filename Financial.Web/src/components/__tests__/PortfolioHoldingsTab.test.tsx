@@ -28,6 +28,8 @@ function footerTotal(label: string) {
   return footerTotals().getByText(`${label}:`).parentElement!.textContent!.slice(`${label}:`.length)
 }
 
+const totalAnnouncement = () => screen.getAllByRole('status').find(region => region.tagName === 'P')!
+
 const mockAggregatedRetry = vi.fn()
 const mockPortfolioRetry = vi.fn()
 
@@ -584,7 +586,7 @@ describe('PortfolioHoldingsTab', () => {
 
     it('explains the dash once above the grid when any row is tracked by balance', () => {
       setAggregatedMock({ summary: SUMMARY })
-      setPortfolioMock({ items: [BALANCE], rowPrices: [IDLE_ROW_PRICE] })
+      setPortfolioMock({ items: [ITEM_1, BALANCE], rowPrices: [IDLE_ROW_PRICE, IDLE_ROW_PRICE] })
       renderComponent()
 
       expect(screen.getByText('Not applicable: a holding tracked by balance has no quantity or unit price.')).toBeInTheDocument()
@@ -641,6 +643,9 @@ describe('PortfolioHoldingsTab', () => {
       renderComponent()
 
       expect(footerTotal('Current value')).toBe(`${formatN2(50)} *1 of 2 holdings could not be valued; the total is incomplete.`)
+      expect(totalAnnouncement()).toHaveTextContent(
+        `Current value total ${formatN2(50)}. 1 of 2 holdings could not be valued; the total is incomplete.`,
+      )
     })
 
     it('sorts the balance row last by quantity in either direction', () => {
@@ -1134,7 +1139,7 @@ describe('PortfolioHoldingsTab', () => {
     setAggregatedMock({ summary: SUMMARY })
     setPortfolioMock({ items: [{ ...ITEM_1, marketValue: 50 }, { ...ITEM_1, assetName: 'MXRF11', marketValue: 70 }], rowPrices: [pricedAt(10), LOADING_ROW_PRICE] })
     const { rerender } = renderComponent()
-    const status = screen.getAllByRole('status').find(region => region.tagName === 'P')!
+    const status = totalAnnouncement()
 
     expect(status).toHaveTextContent('Calculating the current value total.')
 
@@ -1148,12 +1153,37 @@ describe('PortfolioHoldingsTab', () => {
     expect(status).toHaveTextContent(`Current value total ${formatN2(120)}.`)
   })
 
+  it('announces_that_the_current_value_total_is_not_available_when_no_price_resolves', () => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [{ ...ITEM_1, marketValue: null }], rowPrices: [FAILED_ROW_PRICE] })
+    renderComponent()
+
+    expect(totalAnnouncement()).toHaveTextContent('Current value total not available.')
+  })
+
+  it('announces_no_total_for_a_portfolio_without_holdings', () => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [], rowPrices: [] })
+    renderComponent()
+
+    expect(totalAnnouncement()).toBeEmptyDOMElement()
+  })
+
+  it('does_not_say_the_portfolio_is_empty_while_it_lists_holdings', () => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE] })
+    renderComponent()
+
+    expect(screen.getByRole('table', { name: 'Holdings' })).toBeInTheDocument()
+    expect(screen.queryByText('This portfolio has no holdings.')).not.toBeInTheDocument()
+  })
+
   it('says_nothing_while_the_total_is_unchanged_in_the_historic_scope', () => {
     setAggregatedMock({ summary: SUMMARY })
     setPortfolioMock({ items: [ITEM_1], rowPrices: [FAILED_ROW_PRICE] })
     renderComponent('historic')
 
-    expect(screen.getAllByRole('status').find(region => region.tagName === 'P')).toBeEmptyDOMElement()
+    expect(totalAnnouncement()).toBeEmptyDOMElement()
   })
 
   it.each([

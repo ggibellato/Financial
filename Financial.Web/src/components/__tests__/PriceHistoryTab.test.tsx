@@ -230,6 +230,24 @@ describe('PriceHistoryTab', () => {
     expect(sourceCell).toHaveClass('price-history-tab__source--manual')
   })
 
+  it('keeps_the_price_grid_at_the_full_panel_width', async () => {
+    const table = await renderLoaded(MANUAL_ENTRY)
+    expect(table).not.toHaveClass('data-table--fit-content')
+  })
+
+  it('pressing_enter_in_a_field_saves_the_price_without_leaving_the_page', async () => {
+    setAssetPriceMock.mockReturnValue(never())
+    await renderLoaded(AUTOMATIC_ENTRY)
+    fireEvent.click(screen.getByRole('button', { name: 'New price' }))
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-08-18' } })
+    fireEvent.change(priceInput(), { target: { value: '125.75' } })
+
+    const notPrevented = fireEvent.submit(priceInput().closest('form') as HTMLFormElement)
+
+    expect(notPrevented).toBe(false)
+    await waitFor(() => expect(setAssetPriceMock).toHaveBeenCalledWith(expect.objectContaining({ price: 125.75 })))
+  })
+
   it('renders_named_provider_source_label', async () => {
     const table = await renderLoaded(AUTOMATIC_ENTRY)
     const sourceCell = within(dataRows(table)[0]).getByText('Google').closest('td')
@@ -688,6 +706,12 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     expect(chart.compareDocumentPosition(screen.getByRole('table', { name: 'Balance history' }))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+
+  it('fits the balance grid to its content under the chart', async () => {
+    await renderBalance(OLDEST, LATEST)
+
+    expect(screen.getByRole('table', { name: 'Balance history' })).toHaveClass('data-table--fit-content')
   })
 
   it('opens a balance holding newest first even after a price holding was sorted by Source', async () => {
