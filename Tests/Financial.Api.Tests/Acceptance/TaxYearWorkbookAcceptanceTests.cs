@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
 using Financial.Investment.Domain.Entities;
 using FluentAssertions;
 
@@ -36,6 +37,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P51-F03-tax-year-workbook-02")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-07")]
     public async Task Workbook_TotalsMultipleEntriesOfTheSameCategory()
     {
         await Client.PostAsJsonAsync("/api/v1/financial/credits", new CreditCreateDTO
@@ -61,6 +63,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         var total = workbook!.CategoryTotals.Should().ContainSingle(t => t.EventCategory == EventCategory.Dividend).Subject;
         total.TotalGrossAmount.Should().Be(100m);
+        workbook.Entries.Select(e => e.GrossAmount).Should().BeEquivalentTo(new decimal?[] { 60m, 40m });
     }
 
     [Fact]
@@ -135,6 +138,29 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-01")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-02")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-03")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-04")]
+    public async Task Workbook_GroupsRecordedCreditsUnderTheirAsset()
+    {
+        await PostDividendAsync(new DateTime(2026, 9, 1), 40m);
+        await PostDividendAsync(new DateTime(2026, 3, 1), 60m);
+
+        var workbook = await GetWorkbook2026Async();
+
+        var group = workbook.Assets.Should().ContainSingle().Subject;
+        group.AssetName.Should().Be(AssetName);
+        group.Ticker.Should().Be("BCIA11");
+        group.BrokerName.Should().Be(BrokerName);
+        group.PortfolioName.Should().Be(PortfolioName);
+        group.Scope.Should().Be(InvestmentScope.Active);
+        group.TotalGrossAmount.Should().Be(100m);
+        group.TotalProceeds.Should().BeNull();
+        group.Entries.Select(e => e.Date).Should().Equal(new DateTime(2026, 3, 1), new DateTime(2026, 9, 1));
+    }
+
+    [Fact]
     public async Task Workbook_WithoutATaxYear_ReturnsBadRequest()
     {
         var response = await Client.GetAsync("/api/v1/financial/tax-workbook?jurisdiction=BR");
@@ -149,4 +175,18 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
     }
+
+    private Task<HttpResponseMessage> PostDividendAsync(DateTime date, decimal value) =>
+        Client.PostAsJsonAsync("/api/v1/financial/credits", new CreditCreateDTO
+        {
+            BrokerName = BrokerName,
+            PortfolioName = PortfolioName,
+            AssetName = AssetName,
+            Date = date,
+            Type = "Dividend",
+            Value = value
+        });
+
+    private async Task<TaxWorkbookDTO> GetWorkbook2026Async() =>
+        (await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026"))!;
 }

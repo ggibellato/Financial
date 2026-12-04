@@ -14,6 +14,8 @@ public class TaxWorkbookDTO
 
     public required IReadOnlyList<TaxCategoryTotalDTO> CategoryTotals { get; set; }
 
+    public required IReadOnlyList<TaxWorkbookAssetDTO> Assets { get; set; }
+
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CalculationStatus? CalculationStatus { get; set; }
 }

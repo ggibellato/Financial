@@ -7671,8 +7671,90 @@
         ],
         "type": "object"
       },
+      "TaxWorkbookAssetDTO": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TaxWorkbookEntryDTO"
+            },
+            "type": "array"
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/InvestmentScope"
+          },
+          "ticker": {
+            "type": "string"
+          },
+          "totalCostBasis": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalGainLoss": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalGrossAmount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalNetAmount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalProceeds": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalWithheldAmount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "assetName",
+          "ticker",
+          "brokerName",
+          "portfolioName",
+          "scope",
+          "entries"
+        ],
+        "type": "object"
+      },
       "TaxWorkbookDTO": {
         "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/TaxWorkbookAssetDTO"
+            },
+            "type": "array"
+          },
           "calculationStatus": {
             "oneOf": [
               {
@@ -7706,7 +7788,8 @@
           "jurisdiction",
           "taxYear",
           "entries",
-          "categoryTotals"
+          "categoryTotals",
+          "assets"
         ],
         "type": "object"
       },
