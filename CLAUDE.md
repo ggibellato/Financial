@@ -307,3 +307,23 @@ Mandatory, not advisory. Read the file for the stage you are in **before produci
 | Finishing a UI-affecting change | Every item in `docs/ui/review-checklist.md` against each touched view/component (not only the items tied to the change's original trigger — see `docs/rules/ui.md` §Scope of compliance), then `docs/rules/implementation.md` §Definition of Done |
 
 `.claude/agents/architecture-reviewer.md` reviews every change against these files. `.claude/agents/ui-reviewer.md` reviews every UI-affecting change against `docs/rules/ui.md` and `docs/ui/*.md` in full — not only the rule that motivated the change.
+
+## Compact Instructions
+
+When compacting context, always preserve:
+
+- The user's original requirements and acceptance criteria.
+- Current implementation status.
+- Important technical decisions and their rationale.
+- Files changed and their responsibilities.
+- API contracts, data structures and important code snippets.
+- Test results, including failures that remain unresolved.
+- Outstanding questions and next steps.
+
+Never:
+- Mark unfinished work as completed.
+- Replace explicit requirements with assumptions.
+- Forget rejected approaches if they explain an important constraint.
+- Remove information needed to continue the implementation.
+
+Prioritise task continuity over conversation history.

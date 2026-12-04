@@ -280,6 +280,13 @@
             },
             "type": "object"
           },
+          "firstOpenStatementMonth": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "hasPlannedEntries": {
             "type": "boolean"
           },
@@ -371,6 +378,7 @@
           "hasStatements",
           "totalOwed",
           "viewedStatement",
+          "firstOpenStatementMonth",
           "potLinkedOwed",
           "allowedActions",
           "disabledActions",
