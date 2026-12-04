@@ -1,6 +1,7 @@
 using Financial.Integrations.Observability;
 using Financial.Shared.Abstractions.Observability;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -154,6 +155,36 @@ public class ObservabilityServiceCollectionExtensionsTests
         };
 
         act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void AddObservability_WhenEnabled_CapturesRequestsByDefault()
+    {
+        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true"
+        });
+
+        provider.GetServices<IStartupFilter>().Should().ContainSingle().Which
+            .Should().BeOfType<RequestCaptureStartupFilter>();
+        var options = provider.GetRequiredService<IOptions<ObservabilityOptions>>().Value.RequestCapture;
+        options.MaxBodyBytes.Should().Be(16384);
+        options.AdditionalRedactedFields.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("true", "false")]
+    [InlineData("false", "true")]
+    public void AddObservability_RegistersNoRequestCapture_WhenObservabilityOrCaptureIsOff(
+        string observabilityEnabled, string captureEnabled)
+    {
+        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = observabilityEnabled,
+            ["Observability:RequestCapture:Enabled"] = captureEnabled
+        });
+
+        provider.GetServices<IStartupFilter>().Should().BeEmpty();
     }
 
     private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings)

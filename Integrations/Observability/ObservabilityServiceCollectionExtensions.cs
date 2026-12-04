@@ -1,5 +1,6 @@
 using System.Text;
 using Financial.Shared.Abstractions.Observability;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Exporter;
@@ -27,6 +28,11 @@ public static class ObservabilityServiceCollectionExtensions
         ValidateBackendConfiguration(options);
 
         services.AddSingleton<ITelemetryTracer, OpenTelemetryTracer>();
+
+        if (options.RequestCapture.Enabled)
+        {
+            services.AddSingleton<IStartupFilter>(new RequestCaptureStartupFilter(options.RequestCapture));
+        }
 
         services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(serviceName))
