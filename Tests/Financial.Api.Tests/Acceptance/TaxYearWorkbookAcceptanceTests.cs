@@ -64,6 +64,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         var total = workbook!.CategoryTotals.Should().ContainSingle(t => t.EventCategory == EventCategory.Dividend).Subject;
         total.TotalGrossAmount.Should().Be(100m);
+        workbook.Assets.SelectMany(a => a.Entries).Select(e => e.GrossAmount).Should().BeEquivalentTo(new decimal?[] { 60m, 40m });
     }
 
     [Fact]

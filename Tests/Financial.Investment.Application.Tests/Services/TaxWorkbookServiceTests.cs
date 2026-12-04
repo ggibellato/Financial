@@ -24,7 +24,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
+        SingleEntry(result).GrossAmount.Should().Be(100m);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
+        SingleEntry(result).GrossAmount.Should().Be(100m);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", realisedGain.TaxYear);
 
-        var entry = result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
+        var entry = SingleEntry(result);
         entry.Date.Should().Be(realisedGain.Date);
         entry.EvidenceReference.Should().Be(realisedGain.Id);
     }
@@ -161,7 +161,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        var entry = result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
+        var entry = SingleEntry(result);
         entry.Date.Should().Be(credit.Date);
         entry.EvidenceReference.Should().Be(credit.Id);
     }
@@ -176,7 +176,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().Be("BR dividend withholding");
+        SingleEntry(result).TaxRuleLabel.Should().Be("BR dividend withholding");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().BeNull();
+        SingleEntry(result).TaxRuleLabel.Should().BeNull();
     }
 
     [Fact]
@@ -434,6 +434,9 @@ public class TaxWorkbookServiceTests
         _repository.Investments!.AddHistoricBroker(broker);
         return asset;
     }
+
+    private static TaxWorkbookEntryDTO SingleEntry(TaxWorkbookDTO workbook) =>
+        workbook.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
 
     private TaxWorkbookService CreateService() => new(_repository, _tracer, _logger);
 }
