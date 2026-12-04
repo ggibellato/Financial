@@ -70,7 +70,6 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
             }
 
             var investments = _repository.GetInvestments();
-            var entries = new List<TaxWorkbookEntryDTO>();
             var assets = new List<TaxWorkbookAssetDTO>();
 
             foreach (var location in AllAssetLocations(investments))
@@ -87,10 +86,10 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                     continue;
                 }
 
-                entries.AddRange(assetEntries);
                 assets.Add(ToAssetDto(location, assetEntries));
             }
 
+            var entries = assets.SelectMany(a => a.Entries).ToList();
             var categoryTotals = entries
                 .GroupBy(e => e.EventCategory)
                 .Select(group => new TaxCategoryTotalDTO
@@ -103,13 +102,13 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                     TotalWithheldAmount = SumOrNull(group, e => e.WithheldAmount),
                     TotalNetAmount = SumOrNull(group, e => e.NetAmount)
                 })
+                .OrderBy(total => total.EventCategory)
                 .ToList();
 
             var result = new TaxWorkbookDTO
             {
                 Jurisdiction = parsedJurisdiction,
                 TaxYear = requiredTaxYear,
-                Entries = entries,
                 CategoryTotals = categoryTotals,
                 Assets = assets
                     .OrderBy(a => a.AssetName, StringComparer.CurrentCultureIgnoreCase)

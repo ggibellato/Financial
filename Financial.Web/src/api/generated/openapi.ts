@@ -9967,7 +9967,6 @@ export interface components {
             assets: components["schemas"]["TaxWorkbookAssetDTO"][];
             calculationStatus?: null | components["schemas"]["CalculationStatus"];
             categoryTotals: components["schemas"]["TaxCategoryTotalDTO"][];
-            entries: components["schemas"]["TaxWorkbookEntryDTO"][];
             jurisdiction: components["schemas"]["Jurisdiction"];
             taxYear: string;
         };

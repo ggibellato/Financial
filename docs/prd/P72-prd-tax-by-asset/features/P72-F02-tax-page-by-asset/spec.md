@@ -69,7 +69,7 @@ graph TD
 | Table sizing | The assets table uses `data-table--fit-content`, and at 600 px and wider the nested events table is sized to its content (`width: max-content`, `table-layout: auto`); the assets table scrolls sideways inside `.tax-page__table-scroll` | Fluent's default fixed, equal-width layout | Twelve equal columns clip "Categories" and the actions column at 1024 px. A nested table at 100% width inside a content-sized table grows without limit, so it needs its own content sizing |
 | Column headers without text | `ActionsColumnHeader` (accessible name "Actions") for the Open holding column; the expand column's header has `aria-label="Details"` | Visible header text | Same empty action header as the other grids; neither header is left without a name |
 | Category totals heading | Keeps `h3` "Category totals"; the assets table gets `h3` "Assets (N)". Each table's `aria-labelledby` points at its heading | `aria-label` strings | The visible heading becomes the accessible name, including the count |
-| PR 2 service change | `GetWorkbook` builds `assets` as today. `CategoryTotals` groups `assets.SelectMany(a => a.Entries)`, and `CalculationStatus` reads the same sequence. The local flat `entries` list goes | Keep a local flat list | The flat list only existed for the removed field |
+| PR 2 service change | `GetWorkbook` builds `assets` as today. `CategoryTotals` groups `assets.SelectMany(a => a.Entries)`, ordered by `EventCategory` so the table no longer depends on scan order, and `CalculationStatus` reads the same sequence. The local flat `entries` list goes | Keep a local flat list | The flat list only existed for the removed field |
 
 ## 4. Component Overview
 
