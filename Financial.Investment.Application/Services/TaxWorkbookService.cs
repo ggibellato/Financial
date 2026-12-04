@@ -102,6 +102,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                     TotalWithheldAmount = SumOrNull(group, e => e.WithheldAmount),
                     TotalNetAmount = SumOrNull(group, e => e.NetAmount)
                 })
+                .OrderBy(total => total.EventCategory)
                 .ToList();
 
             var result = new TaxWorkbookDTO

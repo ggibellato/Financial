@@ -68,7 +68,7 @@ public class TaxWorkbookServiceTests
 
         using (new AssertionScope())
         {
-            result.CategoryTotals.Should().HaveCount(2);
+            result.CategoryTotals.Select(t => t.EventCategory).Should().Equal(EventCategory.CapitalGain, EventCategory.Dividend);
             var dividendTotal = result.CategoryTotals.Should().ContainSingle(t => t.EventCategory == EventCategory.Dividend).Subject;
             dividendTotal.TotalGrossAmount.Should().Be(150m);
             dividendTotal.TotalWithheldAmount.Should().Be(15m);
