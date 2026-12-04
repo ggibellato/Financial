@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Domain.Entities;
@@ -32,7 +33,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
         options.Should().ContainSingle(o => o.Jurisdiction == Jurisdiction.BR && o.TaxYear == "2026");
 
         var workbook = await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
-        workbook!.Entries.Should().ContainSingle(e => e.EventCategory == EventCategory.Dividend && e.GrossAmount == 100m);
+        workbook!.Assets.SelectMany(a => a.Entries).Should().ContainSingle(e => e.EventCategory == EventCategory.Dividend && e.GrossAmount == 100m);
     }
 
     [Fact]
@@ -63,7 +64,6 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         var total = workbook!.CategoryTotals.Should().ContainSingle(t => t.EventCategory == EventCategory.Dividend).Subject;
         total.TotalGrossAmount.Should().Be(100m);
-        workbook.Entries.Select(e => e.GrossAmount).Should().BeEquivalentTo(new decimal?[] { 60m, 40m });
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         var workbook = await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
 
-        var entry = workbook!.Entries.Should().ContainSingle().Subject;
+        var entry = workbook!.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
         entry.CalculationStatus.Should().Be(CalculationStatus.Final);
         entry.TaxRuleLabel.Should().Be("BR dividend rule");
         workbook.CalculationStatus.Should().Be(CalculationStatus.Final);
@@ -134,7 +134,7 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         var workbook = await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
 
-        workbook!.Entries.Should().ContainSingle().Which.EvidenceReference.Should().Be(creditId);
+        workbook!.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.EvidenceReference.Should().Be(creditId);
     }
 
     [Fact]
@@ -158,6 +158,21 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
         group.TotalGrossAmount.Should().Be(100m);
         group.TotalProceeds.Should().BeNull();
         group.Entries.Select(e => e.Date).Should().Equal(new DateTime(2026, 3, 1), new DateTime(2026, 9, 1));
+    }
+
+    [Fact]
+    [Trait("AC", "P72-F02-tax-page-by-asset-10")]
+    public async Task Workbook_ListsEventsOnlyUnderTheirAsset()
+    {
+        await PostDividendAsync(new DateTime(2026, 6, 1), 100m);
+
+        var json = await Client.GetStringAsync("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
+        using var document = JsonDocument.Parse(json);
+
+        var root = document.RootElement;
+        root.TryGetProperty("entries", out _).Should().BeFalse();
+        root.GetProperty("assets").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("entries").GetArrayLength().Should().Be(1);
     }
 
     [Fact]

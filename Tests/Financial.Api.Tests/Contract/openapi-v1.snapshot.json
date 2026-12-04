@@ -7771,12 +7771,6 @@
             },
             "type": "array"
           },
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/TaxWorkbookEntryDTO"
-            },
-            "type": "array"
-          },
           "jurisdiction": {
             "$ref": "#/components/schemas/Jurisdiction"
           },
@@ -7787,7 +7781,6 @@
         "required": [
           "jurisdiction",
           "taxYear",
-          "entries",
           "categoryTotals",
           "assets"
         ],

@@ -110,7 +110,6 @@ const PETR4: TaxWorkbookAssetDto = {
 const WORKBOOK: TaxWorkbookDto = {
   jurisdiction: 'BR',
   taxYear: '2025',
-  entries: [...ITAUSA.entries, ...PETR4.entries],
   assets: [ITAUSA, PETR4],
   categoryTotals: [
     {
@@ -135,7 +134,7 @@ const WORKBOOK: TaxWorkbookDto = {
   calculationStatus: 'RequiresReview',
 }
 
-const EMPTY_WORKBOOK: TaxWorkbookDto = { ...WORKBOOK, entries: [], assets: [], categoryTotals: [] }
+const EMPTY_WORKBOOK: TaxWorkbookDto = { ...WORKBOOK, assets: [], categoryTotals: [] }
 
 function LocationProbe() {
   const location = useLocation()

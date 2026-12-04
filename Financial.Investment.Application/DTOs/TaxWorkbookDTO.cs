@@ -10,8 +10,6 @@ public class TaxWorkbookDTO
 
     public required string TaxYear { get; set; }
 
-    public required IReadOnlyList<TaxWorkbookEntryDTO> Entries { get; set; }
-
     public required IReadOnlyList<TaxCategoryTotalDTO> CategoryTotals { get; set; }
 
     public required IReadOnlyList<TaxWorkbookAssetDTO> Assets { get; set; }

@@ -24,7 +24,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
+        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
+        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", taxYear);
 
-        result.Entries.Should().BeEmpty();
+        result.Assets.Should().BeEmpty();
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class TaxWorkbookServiceTests
     }
 
     [Fact]
-    public void GetWorkbook_NoMatchingClassifications_ReturnsEmptyEntriesAndNullStatus()
+    public void GetWorkbook_NoMatchingClassifications_ReturnsNoAssetsAndNullStatus()
     {
         SeedAsset();
 
@@ -131,7 +131,6 @@ public class TaxWorkbookServiceTests
 
         using (new AssertionScope())
         {
-            result.Entries.Should().BeEmpty();
             result.CategoryTotals.Should().BeEmpty();
             result.Assets.Should().BeEmpty();
             result.CalculationStatus.Should().BeNull();
@@ -148,7 +147,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", realisedGain.TaxYear);
 
-        var entry = result.Entries.Should().ContainSingle().Subject;
+        var entry = result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
         entry.Date.Should().Be(realisedGain.Date);
         entry.EvidenceReference.Should().Be(realisedGain.Id);
     }
@@ -162,7 +161,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        var entry = result.Entries.Should().ContainSingle().Subject;
+        var entry = result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
         entry.Date.Should().Be(credit.Date);
         entry.EvidenceReference.Should().Be(credit.Id);
     }
@@ -177,7 +176,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().Be("BR dividend withholding");
+        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().Be("BR dividend withholding");
     }
 
     [Fact]
@@ -188,7 +187,7 @@ public class TaxWorkbookServiceTests
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
-        result.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().BeNull();
+        result.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Which.TaxRuleLabel.Should().BeNull();
     }
 
     [Fact]
@@ -246,8 +245,8 @@ public class TaxWorkbookServiceTests
 
         using (new AssertionScope())
         {
-            result.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
             var group = result.Assets.Should().ContainSingle().Subject;
+            group.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
             group.BrokerName.Should().Be("Closed broker");
             group.Scope.Should().Be(InvestmentScope.Historic);
             _tracer.ShouldHaveSucceededSpan("Investment.TaxWorkbookService.GetWorkbook");

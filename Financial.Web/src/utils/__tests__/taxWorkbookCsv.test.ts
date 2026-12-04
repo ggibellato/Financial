@@ -6,7 +6,6 @@ function buildWorkbook(overrides: Partial<TaxWorkbookDto> = {}): TaxWorkbookDto 
   return {
     jurisdiction: 'BR',
     taxYear: '2026',
-    entries: [],
     categoryTotals: [],
     assets: [],
     calculationStatus: null,
