@@ -77,6 +77,7 @@ const WORKBOOK: TaxWorkbookDto = {
       taxRuleLabel: null,
     },
   ],
+  assets: [],
   categoryTotals: [
     {
       eventCategory: 'Dividend',

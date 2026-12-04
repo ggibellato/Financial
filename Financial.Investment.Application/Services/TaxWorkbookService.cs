@@ -36,8 +36,8 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
         try
         {
             var investments = _repository.GetInvestments();
-            var result = AllAssets(investments)
-                .SelectMany(asset => asset.TaxClassifications)
+            var result = AllHoldings(investments)
+                .SelectMany(holding => holding.Asset.TaxClassifications)
                 .Where(c => c.Status == TaxClassificationStatus.Active)
                 .Select(c => (c.Jurisdiction, c.TaxYear))
                 .Distinct()
@@ -70,20 +70,24 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
 
             var investments = _repository.GetInvestments();
             var entries = new List<TaxWorkbookEntryDTO>();
+            var assets = new List<TaxWorkbookAssetDTO>();
 
-            foreach (var asset in AllAssets(investments))
+            foreach (var holding in AllHoldings(investments))
             {
-                foreach (var classification in asset.TaxClassifications)
-                {
-                    if (classification.Status != TaxClassificationStatus.Active ||
-                        classification.Jurisdiction != parsedJurisdiction ||
-                        classification.TaxYear != requiredTaxYear)
-                    {
-                        continue;
-                    }
+                var assetEntries = holding.Asset.TaxClassifications
+                    .Where(c => c.Status == TaxClassificationStatus.Active &&
+                                c.Jurisdiction == parsedJurisdiction &&
+                                c.TaxYear == requiredTaxYear)
+                    .Select(c => ToEntryDto(holding.Asset, c, investments))
+                    .ToList();
 
-                    entries.Add(ToEntryDto(asset, classification, investments));
+                if (assetEntries.Count == 0)
+                {
+                    continue;
                 }
+
+                entries.AddRange(assetEntries);
+                assets.Add(ToAssetDto(holding, assetEntries));
             }
 
             var categoryTotals = entries
@@ -106,6 +110,11 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                 TaxYear = requiredTaxYear,
                 Entries = entries,
                 CategoryTotals = categoryTotals,
+                Assets = assets
+                    .OrderBy(a => a.AssetName, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(a => a.BrokerName, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(a => a.PortfolioName, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
                 CalculationStatus = entries.Count == 0
                     ? null
                     : entries.Select(e => e.CalculationStatus).MinBy(status => StatusRank[status])
@@ -149,16 +158,40 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
         };
     }
 
+    private static TaxWorkbookAssetDTO ToAssetDto(Holding holding, IReadOnlyList<TaxWorkbookEntryDTO> entries) => new()
+    {
+        AssetName = holding.Asset.Name,
+        Ticker = holding.Asset.Ticker,
+        BrokerName = holding.Broker.Name,
+        PortfolioName = holding.Portfolio.Name,
+        EventCount = entries.Count,
+        EventCategories = entries
+            .Select(e => e.EventCategory)
+            .Distinct()
+            .Order()
+            .Select(category => category.ToString())
+            .ToList(),
+        TotalProceeds = SumOrNull(entries, e => e.Proceeds),
+        TotalCostBasis = SumOrNull(entries, e => e.CostBasis),
+        TotalGainLoss = SumOrNull(entries, e => e.GainLoss),
+        TotalGrossAmount = SumOrNull(entries, e => e.GrossAmount),
+        TotalWithheldAmount = SumOrNull(entries, e => e.WithheldAmount),
+        TotalNetAmount = SumOrNull(entries, e => e.NetAmount),
+        Entries = entries.OrderBy(e => e.Date).ThenBy(e => e.EventCategory).ToList()
+    };
+
     private static decimal? SumOrNull(IEnumerable<TaxWorkbookEntryDTO> entries, Func<TaxWorkbookEntryDTO, decimal?> selector)
     {
         var values = entries.Select(selector).Where(v => v.HasValue).Select(v => v!.Value).ToList();
         return values.Count == 0 ? null : values.Sum();
     }
 
-    private static IEnumerable<Asset> AllAssets(Investments investments) =>
+    private static IEnumerable<Holding> AllHoldings(Investments investments) =>
         investments.ActiveBrokers.Concat(investments.HistoricBrokers)
-            .SelectMany(broker => broker.Portfolios)
-            .SelectMany(portfolio => portfolio.Assets);
+            .SelectMany(broker => broker.Portfolios.Select(portfolio => (broker, portfolio)))
+            .SelectMany(pair => pair.portfolio.Assets.Select(asset => new Holding(pair.broker, pair.portfolio, asset)));
+
+    private sealed record Holding(Broker Broker, Portfolio Portfolio, Asset Asset);
 
     private ITelemetrySpan StartSpan(string operationName)
     {

@@ -135,6 +135,55 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-01")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-02")]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-03")]
+    public async Task Workbook_GroupsRecordedCreditsUnderTheirAsset()
+    {
+        await PostDividendAsync(new DateTime(2026, 3, 1), 60m);
+        await PostDividendAsync(new DateTime(2026, 9, 1), 40m);
+
+        var workbook = await GetWorkbook2026Async();
+
+        var group = workbook.Assets.Should().ContainSingle().Subject;
+        group.AssetName.Should().Be(AssetName);
+        group.Ticker.Should().Be("BCIA11");
+        group.BrokerName.Should().Be(BrokerName);
+        group.PortfolioName.Should().Be(PortfolioName);
+        group.EventCount.Should().Be(2);
+        group.EventCategories.Should().Equal("Dividend");
+        group.TotalGrossAmount.Should().Be(100m);
+        group.TotalProceeds.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-04")]
+    public async Task Workbook_AssetEntries_AreOrderedByDate()
+    {
+        await PostDividendAsync(new DateTime(2026, 9, 1), 40m);
+        await PostDividendAsync(new DateTime(2026, 3, 1), 60m);
+
+        var workbook = await GetWorkbook2026Async();
+
+        workbook.Assets.Should().ContainSingle().Which.Entries.Select(e => e.Date)
+            .Should().Equal(new DateTime(2026, 3, 1), new DateTime(2026, 9, 1));
+    }
+
+    [Fact]
+    [Trait("AC", "P72-F01-workbook-grouped-by-asset-07")]
+    public async Task Workbook_FlatEntriesAndCategoryTotals_AreUnchanged()
+    {
+        await PostDividendAsync(new DateTime(2026, 3, 1), 60m);
+        await PostDividendAsync(new DateTime(2026, 9, 1), 40m);
+
+        var workbook = await GetWorkbook2026Async();
+
+        workbook.Entries.Select(e => e.GrossAmount).Should().BeEquivalentTo(new decimal?[] { 60m, 40m });
+        workbook.CategoryTotals.Should().ContainSingle(t => t.EventCategory == EventCategory.Dividend)
+            .Which.TotalGrossAmount.Should().Be(100m);
+    }
+
+    [Fact]
     public async Task Workbook_WithoutATaxYear_ReturnsBadRequest()
     {
         var response = await Client.GetAsync("/api/v1/financial/tax-workbook?jurisdiction=BR");
@@ -149,4 +198,18 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
     }
+
+    private Task<HttpResponseMessage> PostDividendAsync(DateTime date, decimal value) =>
+        Client.PostAsJsonAsync("/api/v1/financial/credits", new CreditCreateDTO
+        {
+            BrokerName = BrokerName,
+            PortfolioName = PortfolioName,
+            AssetName = AssetName,
+            Date = date,
+            Type = "Dividend",
+            Value = value
+        });
+
+    private async Task<TaxWorkbookDTO> GetWorkbook2026Async() =>
+        (await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026"))!;
 }

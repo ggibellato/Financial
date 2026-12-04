@@ -132,6 +132,7 @@ public class TaxWorkbookServiceTests
         {
             result.Entries.Should().BeEmpty();
             result.CategoryTotals.Should().BeEmpty();
+            result.Assets.Should().BeEmpty();
             result.CalculationStatus.Should().BeNull();
         }
     }
@@ -245,9 +246,192 @@ public class TaxWorkbookServiceTests
         using (new AssertionScope())
         {
             result.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(100m);
+            result.Assets.Should().ContainSingle().Which.BrokerName.Should().Be("Closed broker");
             _tracer.ShouldHaveSucceededSpan("Investment.TaxWorkbookService.GetWorkbook");
         }
     }
+
+    [Fact]
+    public void GetWorkbook_GroupsEntriesByAsset_WithIdentity()
+    {
+        var broker = SeedBroker("XPI");
+        var first = SeedAssetAt(broker, "Default", "Asset A", "AAA");
+        var second = SeedAssetAt(broker, "Income", "Asset B", "BBB");
+        AddDividend(first, new DateTime(2026, 1, 10), 100m);
+        AddDividend(first, new DateTime(2026, 2, 10), 50m);
+        AddDividend(second, new DateTime(2026, 3, 10), 30m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        using (new AssertionScope())
+        {
+            result.Assets.Should().HaveCount(2);
+            var groupA = result.Assets[0];
+            groupA.AssetName.Should().Be("Asset A");
+            groupA.Ticker.Should().Be("AAA");
+            groupA.BrokerName.Should().Be("XPI");
+            groupA.PortfolioName.Should().Be("Default");
+            groupA.EventCount.Should().Be(2);
+            groupA.Entries.Select(e => e.GrossAmount).Should().Equal(100m, 50m);
+            var groupB = result.Assets[1];
+            groupB.AssetName.Should().Be("Asset B");
+            groupB.PortfolioName.Should().Be("Income");
+            groupB.EventCount.Should().Be(1);
+            groupB.Entries.Should().ContainSingle().Which.GrossAmount.Should().Be(30m);
+        }
+    }
+
+    [Fact]
+    public void GetWorkbook_AssetWithoutMatchingClassifications_HasNoGroup()
+    {
+        var broker = SeedBroker("XPI");
+        var otherYear = SeedAssetAt(broker, "Default", "Other year", "OY");
+        AddDividend(otherYear, new DateTime(2025, 6, 1), 100m);
+        var otherJurisdiction = SeedAssetAt(broker, "Default", "Other jurisdiction", "OJ");
+        otherJurisdiction.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.GBP), _repository.Investments);
+        var retracted = SeedAssetAt(broker, "Default", "Retracted", "RT");
+        retracted.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
+        var sell = Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m);
+        retracted.RecordTransaction(sell, investments: _repository.Investments);
+        retracted.RetractTransaction(sell.Id, investments: _repository.Investments);
+        var included = SeedAssetAt(broker, "Default", "Included", "IN");
+        AddDividend(included, new DateTime(2026, 6, 1), 10m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        result.Assets.Should().ContainSingle().Which.AssetName.Should().Be("Included");
+    }
+
+    [Fact]
+    public void GetWorkbook_AssetTotals_SumNonNullValues_AndAreNullWhenAllNull()
+    {
+        var broker = SeedBroker("XPI");
+        var mixed = SeedAssetAt(broker, "Default", "Asset A", "AAA");
+        mixed.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL), _repository.Investments);
+        mixed.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 5m, Currency.BRL), _repository.Investments);
+        mixed.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
+        mixed.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+        var dividendsOnly = SeedAssetAt(broker, "Default", "Asset B", "BBB");
+        AddDividend(dividendsOnly, new DateTime(2026, 4, 1), 20m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        using (new AssertionScope())
+        {
+            var mixedGroup = result.Assets[0];
+            mixedGroup.TotalProceeds.Should().Be(1000m);
+            mixedGroup.TotalCostBasis.Should().Be(600m);
+            mixedGroup.TotalGainLoss.Should().Be(400m);
+            mixedGroup.TotalGrossAmount.Should().Be(150m);
+            mixedGroup.TotalWithheldAmount.Should().Be(15m);
+            mixedGroup.TotalNetAmount.Should().Be(135m);
+            var dividendGroup = result.Assets[1];
+            dividendGroup.TotalProceeds.Should().BeNull();
+            dividendGroup.TotalCostBasis.Should().BeNull();
+            dividendGroup.TotalGainLoss.Should().BeNull();
+            dividendGroup.TotalGrossAmount.Should().Be(20m);
+        }
+    }
+
+    [Fact]
+    public void GetWorkbook_EventCategories_AreDistinctInEnumOrder()
+    {
+        var asset = SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
+        AddDividend(asset, new DateTime(2026, 1, 1), 10m);
+        AddDividend(asset, new DateTime(2026, 2, 1), 10m);
+        asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
+        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        result.Assets.Should().ContainSingle().Which.EventCategories.Should().Equal("CapitalGain", "Dividend");
+    }
+
+    [Fact]
+    public void GetWorkbook_AssetGroups_OrderedByAssetBrokerPortfolio_IgnoringCase()
+    {
+        var alpha = SeedBroker("alpha");
+        var beta = SeedBroker("Beta");
+        AddDividend(SeedAssetAt(beta, "Default", "zeta", "Z"), new DateTime(2026, 1, 1), 1m);
+        AddDividend(SeedAssetAt(beta, "Default", "Shared", "S1"), new DateTime(2026, 1, 1), 2m);
+        AddDividend(SeedAssetAt(alpha, "second", "Shared", "S2"), new DateTime(2026, 1, 1), 3m);
+        AddDividend(SeedAssetAt(alpha, "First", "Shared", "S3"), new DateTime(2026, 1, 1), 4m);
+        AddDividend(SeedAssetAt(beta, "Default", "apple", "A"), new DateTime(2026, 1, 1), 5m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        result.Assets.Select(a => a.Ticker).Should().Equal("A", "S3", "S2", "S1", "Z");
+    }
+
+    [Fact]
+    public void GetWorkbook_GroupEntries_OrderedByDateThenCategory()
+    {
+        var asset = SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
+        AddDividend(asset, new DateTime(2026, 5, 1), 1m);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.SecuritiesLendingIncome, 2m, 0m, Currency.BRL), _repository.Investments);
+        AddDividend(asset, new DateTime(2026, 2, 1), 3m);
+        AddDividend(asset, new DateTime(2026, 1, 1), 4m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        result.Assets.Should().ContainSingle().Which.Entries.Select(e => e.GrossAmount).Should().Equal(4m, 3m, 2m, 1m);
+    }
+
+    [Fact]
+    public void GetWorkbook_SameTickerAtTwoBrokers_ProducesTwoGroups()
+    {
+        AddDividend(SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA"), new DateTime(2026, 1, 1), 10m);
+        AddDividend(SeedAssetAt(SeedBroker("Rico"), "Default", "Asset A", "AAA"), new DateTime(2026, 1, 1), 20m);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        result.Assets.Select(a => (a.BrokerName, a.TotalGrossAmount)).Should().Equal(("Rico", 20m), ("XPI", 10m));
+    }
+
+    [Fact]
+    public void GetWorkbook_AssetTotals_MatchCategoryTotals()
+    {
+        var broker = SeedBroker("XPI");
+        var first = SeedAssetAt(broker, "Default", "Asset A", "AAA");
+        first.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL), _repository.Investments);
+        first.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
+        first.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+        var second = SeedAssetAt(broker, "Default", "Asset B", "BBB");
+        second.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 40m, 4m, Currency.BRL), _repository.Investments);
+        second.AddCredit(Credit.Create(new DateTime(2026, 4, 1), Credit.CreditType.SecuritiesLendingIncome, 7m, 1m, Currency.BRL), _repository.Investments);
+
+        var result = CreateService().GetWorkbook("BR", "2026");
+
+        using (new AssertionScope())
+        {
+            result.Assets.Sum(a => a.TotalProceeds ?? 0m).Should().Be(1000m);
+            result.Assets.Sum(a => a.TotalCostBasis ?? 0m).Should().Be(600m);
+            result.Assets.Sum(a => a.TotalGainLoss ?? 0m).Should().Be(400m);
+            result.Assets.Sum(a => a.TotalGrossAmount ?? 0m).Should().Be(147m);
+            result.Assets.Sum(a => a.TotalWithheldAmount ?? 0m).Should().Be(15m);
+            result.Assets.Sum(a => a.TotalNetAmount ?? 0m).Should().Be(132m);
+            result.CategoryTotals.Sum(t => t.TotalGrossAmount ?? 0m).Should().Be(147m);
+            result.CategoryTotals.Sum(t => t.TotalProceeds ?? 0m).Should().Be(1000m);
+        }
+    }
+
+    private Broker SeedBroker(string name)
+    {
+        var broker = Broker.Create(name, "BRL");
+        _repository.Investments!.AddActiveBroker(broker);
+        return broker;
+    }
+
+    private static Asset SeedAssetAt(Broker broker, string portfolioName, string assetName, string ticker)
+    {
+        var asset = Asset.Create(assetName, $"ISIN-{ticker}-{broker.Name}", "BVMF", ticker);
+        var portfolio = broker.Portfolios.FirstOrDefault(p => p.Name == portfolioName) ?? broker.AddPortfolio(portfolioName);
+        portfolio.AddAsset(asset);
+        return asset;
+    }
+
+    private void AddDividend(Asset asset, DateTime date, decimal value) =>
+        asset.AddCredit(Credit.Create(date, Credit.CreditType.Dividend, value, 0m, Currency.BRL), _repository.Investments);
 
     private Asset SeedAsset()
     {

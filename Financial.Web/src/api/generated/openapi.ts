@@ -9943,7 +9943,30 @@ export interface components {
             effectiveTo?: null | string;
             label: string;
         };
+        TaxWorkbookAssetDTO: {
+            assetName: string;
+            brokerName: string;
+            entries: components["schemas"]["TaxWorkbookEntryDTO"][];
+            eventCategories: string[];
+            /** Format: int32 */
+            eventCount: number;
+            portfolioName: string;
+            ticker: string;
+            /** Format: double */
+            totalCostBasis?: null | number;
+            /** Format: double */
+            totalGainLoss?: null | number;
+            /** Format: double */
+            totalGrossAmount?: null | number;
+            /** Format: double */
+            totalNetAmount?: null | number;
+            /** Format: double */
+            totalProceeds?: null | number;
+            /** Format: double */
+            totalWithheldAmount?: null | number;
+        };
         TaxWorkbookDTO: {
+            assets: components["schemas"]["TaxWorkbookAssetDTO"][];
             calculationStatus?: null | components["schemas"]["CalculationStatus"];
             categoryTotals: components["schemas"]["TaxCategoryTotalDTO"][];
             entries: components["schemas"]["TaxWorkbookEntryDTO"][];
