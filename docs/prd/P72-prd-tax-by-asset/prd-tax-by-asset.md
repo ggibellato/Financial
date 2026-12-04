@@ -86,12 +86,12 @@ The change touches the Investment Application layer (the workbook gains per-asse
 - `TaxWorkbookDTO` gains `Assets`: one `TaxWorkbookAssetDTO` per asset that has at least one active classification for the requested `(Jurisdiction, TaxYear)`.
 - `TaxWorkbookAssetDTO` carries:
   - `AssetName`, `Ticker`, `BrokerName`, `PortfolioName` (the last three identify the holding for navigation, as `PendingSelection` does today)
-  - `EventCount`
-  - `EventCategories`: the distinct categories among its events, in `EventCategory` order
+  - `Scope`: `Active` or `Historic`, the tree the holding sits in (broker names repeat across both trees in the user's data, so the names alone don't say which holding to open)
   - `TotalProceeds`, `TotalCostBasis`, `TotalGainLoss`, `TotalGrossAmount`, `TotalWithheldAmount`, `TotalNetAmount`, each the sum of its events' non-null values, or null when every event's value is null (same rule as `TaxCategoryTotalDTO`)
   - `Entries`: that asset's `TaxWorkbookEntryDTO`s, ordered by date, then by category
 - `Assets` is ordered by asset name (case-insensitive), then broker name, then portfolio name. The same ticker held at two brokers is two groups.
 - Assets in historic brokers are included, as they are today.
+- The event count and the distinct categories are not sent: the web derives both from the group's `Entries`.
 - The existing flat `Entries` list and `CategoryTotals` stay unchanged in this feature, so the current Tax page and CSV keep working.
 - The OpenAPI snapshot and `Financial.Web/src/api/generated/openapi.ts` are regenerated in the same PR.
 
@@ -112,8 +112,8 @@ The change touches the Investment Application layer (the workbook gains per-asse
 - **Category totals first:** the "Category totals" table moves above the assets table, unchanged in content, and keeps its `<tfoot>`-free layout (each row is a category, not a total of totals). No grand total across categories, because adding gains to income gives a figure no declaration asks for.
 - **Assets table** ("Assets", with the count, e.g. "Assets (36)"), one row per `TaxWorkbookAssetDTO`:
   - Expand button (first cell), following `RealisedGainsTab`'s pattern: chevron icon, `aria-expanded`, `aria-controls`, accessible name "Show events for {asset}" / "Hide events for {asset}"
-  - Asset (name, with ticker when it differs from the name), Broker, Categories, Proceeds, Cost basis, Gain/loss, Gross, Withheld, Net (right-aligned, `formatN2`, `orMissing` for null), Events (count, right-aligned)
-  - "Open holding" link that goes to the holding in the Investment tree, using the existing pending-selection navigation (`findAssetInTree` / `readPendingSelection`, active tree first, then historic)
+  - Asset (name, with ticker when it differs from the name), Broker, Categories (the distinct categories of its entries), Proceeds, Cost basis, Gain/loss, Gross, Withheld, Net (right-aligned, `formatN2`, `orMissing` for null), Events (number of entries, right-aligned)
+  - "Open holding" link that goes to the holding in the tree named by the group's `Scope`, using the existing pending-selection navigation (`findAssetInTree` / `readPendingSelection`)
 - **Expanded asset:** its events appear directly under its row, indented, with Date, Category and the six amount columns. They have no Evidence column and no expand button.
 - **Expand all / Collapse all** buttons in the toolbar beside "Export CSV".
 - All assets start collapsed. Changing the jurisdiction or tax year collapses everything.
@@ -178,7 +178,7 @@ graph TD
 
 ### F01. Workbook Grouped by Asset (API)
 - [ ] **P72-F01-workbook-grouped-by-asset-01** The workbook has one asset group per asset with at least one active classification for the requested jurisdiction and tax year, and none for other assets
-- [ ] **P72-F01-workbook-grouped-by-asset-02** Each group carries asset name, ticker, broker name, portfolio name, event count and its distinct event categories
+- [ ] **P72-F01-workbook-grouped-by-asset-02** Each group carries asset name, ticker, broker name, portfolio name and scope (active or historic)
 - [ ] **P72-F01-workbook-grouped-by-asset-03** Each group's six totals equal the sum of its entries' non-null values, and are null when every entry's value is null
 - [ ] **P72-F01-workbook-grouped-by-asset-04** Groups are ordered by asset name, then broker, then portfolio; entries within a group by date, then category
 - [ ] **P72-F01-workbook-grouped-by-asset-05** The same ticker held at two brokers produces two groups
