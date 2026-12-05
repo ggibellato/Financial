@@ -5,7 +5,8 @@
 > entry read "Incomplete". The Tax page is now a plain per-jurisdiction, per-tax-year summary of
 > gains, income and withholding. The Tax rules admin screen and the status column/indicator went
 > first (Web); the backend `TaxRule` entity, endpoints and `CalculationStatus` on
-> `TaxClassification` follow in later PRs. Sections below describing rules and statuses are historical.
+> `TaxClassification` follow in later PRs, planned in
+> `features/P51-F06-remove-tax-rules-and-status/`. Sections below describing rules and statuses are historical.
 
 ## 1. Executive Summary
 
