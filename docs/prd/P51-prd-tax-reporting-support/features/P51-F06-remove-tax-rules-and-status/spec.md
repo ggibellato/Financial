@@ -59,8 +59,9 @@ longer needs the aggregate, which is what lets PR 5 remove the `Investments?` th
 - Delete `Domain/Entities/TaxRule.cs`; `Investments` loses `TaxRules` and its create/update/delete/find methods, the
   overlap check and the delete guard.
 - `TaxClassification.TaxRuleId` and the factory parameters removed; `TaxClassificationCalculator` stops looking up
-  rules (statuses unchanged in practice: realised gains and recognised credits `Incomplete`, unrecognised credits and
-  corporate actions `RequiresReview`).
+  rules and no longer takes the aggregate (statuses unchanged in practice: realised gains and recognised credits
+  `Incomplete`, unrecognised credits and corporate actions `RequiresReview`). `CalculateUnclassifiedRealisedGain` and
+  `Asset.ClassifyRealisedGain` merge into `CalculateForRealisedGain`, since both now give the same result.
 - `InvestmentTypeInfoResolver` unregisters `TaxRule`; migration version 7.
 - Tests: delete `TaxRuleTests`; adjust `InvestmentsTests`, `TaxClassificationTests`, `TaxClassificationCalculatorTests`,
   serializer and migration tests, and the tests that pass `taxRuleId` (one change repeated).
@@ -85,7 +86,7 @@ longer needs the aggregate, which is what lets PR 5 remove the `Investments?` th
 **PR 5 — No `Investments` threading**
 - `Asset.RecordTransaction`/`ReviseTransaction`/`RetractTransaction`, the corporate-action methods,
   `AddCredit`/`UpdateCredit` and `RealisedGainRegenerator` lose the `Investments? investments` parameter; classification
-  always runs (`CalculateUnclassifiedRealisedGain` merges into `CalculateForRealisedGain`).
+  always runs.
 - `TaxClassificationBackfill` and the Application callers (`TransactionService`, `CreditService`,
   `CorporateActionService`, `BrokerService`) stop passing the aggregate. One change repeated across callers and tests.
 
