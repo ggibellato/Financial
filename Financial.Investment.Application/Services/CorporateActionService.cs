@@ -536,19 +536,14 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
             .ToList();
     }
 
-    private static CorporateActionSummaryItemDTO MapSummaryItem(Asset asset, CorporateAction action)
+    private static CorporateActionSummaryItemDTO MapSummaryItem(Asset asset, CorporateAction action) => new()
     {
-        var full = NavigationMapper.MapCorporateAction(action);
-
-        return new CorporateActionSummaryItemDTO
-        {
-            AssetName = asset.Name,
-            Type = full.Type,
-            Role = full.Role,
-            EffectiveDate = full.EffectiveDate,
-            LinkedAssetName = full.LinkedAssetName
-        };
-    }
+        AssetName = asset.Name,
+        Type = action.Type,
+        Role = action.Role,
+        EffectiveDate = action.EffectiveDate,
+        LinkedAssetName = action.LinkedAssetName
+    };
 
     private bool DeleteCorporateActionFromAsset(Asset asset, CorporateActionDeleteDTO request)
     {
