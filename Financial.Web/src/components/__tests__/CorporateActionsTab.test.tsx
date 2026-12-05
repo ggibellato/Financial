@@ -41,7 +41,6 @@ function split(overrides: Partial<CorporateActionDto>): CorporateActionDto {
     effectiveDate: '2026-07-01T00:00:00',
     ratioFactor: 2,
     allocationPercentage: null,
-    calculationStatus: null,
     carriedCostBasis: null,
     cashInLieu: null,
     convertedQuantity: null,
@@ -204,19 +203,9 @@ describe('CorporateActionsTab', () => {
     expect(screen.getAllByRole('row')).toHaveLength(2)
   })
 
-  it('renders a StatusBadge in the Tax status column for a Merger record with a calculation status, and "—" for a Split record', async () => {
-    await renderLoaded([
-      split({ id: 'ca2', type: 'Merger', role: 'Source', calculationStatus: 'RequiresReview', ratioFactor: null }),
-      split({ id: 'ca1', calculationStatus: null }),
-    ])
-
-    expect(screen.getByText('Requires review')).toBeInTheDocument()
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
-  })
-
   it('shows the Resulting change text for a SpinOff Parent-role record', async () => {
     await renderLoaded([
-      split({ id: 'ca3', type: 'SpinOff', role: 'Parent', calculationStatus: 'RequiresReview', ratioFactor: null, allocationPercentage: 25 }),
+      split({ id: 'ca3', type: 'SpinOff', role: 'Parent', ratioFactor: null, allocationPercentage: 25 }),
     ])
 
     expect(screen.getByText('Cost basis reduced by spin-off')).toBeInTheDocument()
@@ -224,7 +213,7 @@ describe('CorporateActionsTab', () => {
 
   it('shows the Resulting change text for a SpinOff New-role record', async () => {
     await renderLoaded([
-      split({ id: 'ca4', type: 'SpinOff', role: 'New', calculationStatus: 'RequiresReview', ratioFactor: null, convertedQuantity: 40 }),
+      split({ id: 'ca4', type: 'SpinOff', role: 'New', ratioFactor: null, convertedQuantity: 40 }),
     ])
 
     expect(screen.getByText(`+${formatN2(40)} units received`)).toBeInTheDocument()

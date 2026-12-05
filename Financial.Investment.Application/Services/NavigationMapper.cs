@@ -165,10 +165,8 @@ internal static class NavigationMapper
         };
     }
 
-    internal static CorporateActionDTO MapCorporateAction(CorporateAction action, Asset asset)
+    internal static CorporateActionDTO MapCorporateAction(CorporateAction action)
     {
-        var classification = asset.FindTaxClassificationBySource(SourceType.CorporateAction, action.Id);
-
         return new CorporateActionDTO
         {
             Id = action.Id,
@@ -183,8 +181,7 @@ internal static class NavigationMapper
             CashInLieu = action.CashInLieu,
             ConvertedQuantity = action.ConvertedQuantity,
             CarriedCostBasis = action.CarriedCostBasis,
-            AllocationPercentage = action.AllocationPercentage,
-            CalculationStatus = classification?.CalculationStatus
+            AllocationPercentage = action.AllocationPercentage
         };
     }
 

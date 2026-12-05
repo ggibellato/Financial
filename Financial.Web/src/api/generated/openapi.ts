@@ -8228,7 +8228,7 @@ export interface components {
             name: string;
         };
         /** @enum {unknown} */
-        CalculationStatus: "RequiresReview" | "Incomplete" | "Final" | null;
+        CalculationStatus: "RequiresReview" | "Incomplete" | "Final";
         CalendarConnectionStatusDTO: {
             accountEmail?: null | string;
             calendarId?: null | string;
@@ -8326,21 +8326,9 @@ export interface components {
             isTithe: boolean;
             name: string;
         };
-        CorporateActionAwaitingTaxReviewFinding: {
-            assetName: string;
-            brokerName: string;
-            /** Format: uuid */
-            corporateActionId: string;
-            /** Format: date-time */
-            effectiveDate: string;
-            portfolioName: string;
-            taxYear: string;
-            type: components["schemas"]["CorporateActionType"];
-        };
         CorporateActionDTO: {
             /** Format: double */
             allocationPercentage: null | number;
-            calculationStatus: null | components["schemas"]["CalculationStatus"];
             /** Format: double */
             carriedCostBasis: null | number;
             /** Format: double */
@@ -8471,7 +8459,6 @@ export interface components {
         };
         CorporateActionSummaryItemDTO: {
             assetName: string;
-            calculationStatus?: null | components["schemas"]["CalculationStatus"];
             /** Format: date-time */
             effectiveDate?: string;
             linkedAssetName?: null | string;
@@ -8600,7 +8587,6 @@ export interface components {
             roundUpTotal: number;
         };
         DataQualityReportDTO: {
-            corporateActionsAwaitingTaxReview: components["schemas"]["CorporateActionAwaitingTaxReviewFinding"][];
             historicHoldingsStillOpen: components["schemas"]["HistoricHoldingStillOpenFinding"][];
             openHoldingsMissingCostBasis: components["schemas"]["OpenHoldingMissingCostBasisFinding"][];
             salesExceedPurchases: components["schemas"]["SalesExceedPurchasesFinding"][];

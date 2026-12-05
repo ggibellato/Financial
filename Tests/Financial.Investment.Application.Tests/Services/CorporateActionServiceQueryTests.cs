@@ -95,7 +95,7 @@ public class CorporateActionServiceQueryTests
     }
 
     [Fact]
-    public void GetCorporateActionsByPortfolio_MergerTargetWithNoMatchingTaxRule_CalculationStatusIsRequiresReview()
+    public void GetCorporateActionsByPortfolio_MergerTarget_MapsTypeRoleAndLinkedAsset()
     {
         var asset = Asset.Create("XCORP", "ISIN1", "B3", "XCORP");
         var investments = Investments.Create();
@@ -110,17 +110,6 @@ public class CorporateActionServiceQueryTests
         item.Type.Should().Be(CorporateAction.CorporateActionType.Merger);
         item.Role.Should().Be(CorporateAction.CorporateActionRole.Target);
         item.LinkedAssetName.Should().Be("BCIA11");
-        item.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
-    }
-
-    [Fact]
-    public void GetCorporateActionsByPortfolio_Split_LeavesCalculationStatusNull()
-    {
-        _repository.AssetsByBrokerPortfolio = [MakeAssetWithSplit("AAAA")];
-
-        var result = CreateService().GetCorporateActionsByPortfolio("XPI", "Default");
-
-        result.Should().ContainSingle().Which.CalculationStatus.Should().BeNull("a split never has a linked TaxClassification");
     }
 
     private CorporateActionService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), TestClock.At(), _tracer, NullLogger<CorporateActionService>.Instance);

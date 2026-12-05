@@ -107,7 +107,7 @@ public sealed class NavigationService : INavigationService
 
             var corporateActions = asset.CorporateActions
                 .OrderBy(ca => ca.EffectiveDate)
-                .Select(ca => NavigationMapper.MapCorporateAction(ca, asset))
+                .Select(NavigationMapper.MapCorporateAction)
                 .ToList();
 
             var taxJurisdictions = asset.TaxClassifications

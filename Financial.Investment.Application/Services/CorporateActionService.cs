@@ -538,7 +538,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
 
     private static CorporateActionSummaryItemDTO MapSummaryItem(Asset asset, CorporateAction action)
     {
-        var full = NavigationMapper.MapCorporateAction(action, asset);
+        var full = NavigationMapper.MapCorporateAction(action);
 
         return new CorporateActionSummaryItemDTO
         {
@@ -546,8 +546,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
             Type = full.Type,
             Role = full.Role,
             EffectiveDate = full.EffectiveDate,
-            LinkedAssetName = full.LinkedAssetName,
-            CalculationStatus = full.CalculationStatus
+            LinkedAssetName = full.LinkedAssetName
         };
     }
 
