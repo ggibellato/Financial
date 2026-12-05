@@ -20,8 +20,8 @@ public class TaxWorkbookServiceTests
     public void GetWorkbook_ExcludesEntriesForADifferentJurisdiction()
     {
         var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 50m, 0m, Currency.GBP), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL));
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 50m, 0m, Currency.GBP));
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -32,8 +32,8 @@ public class TaxWorkbookServiceTests
     public void GetWorkbook_ExcludesEntriesForADifferentTaxYear()
     {
         var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2025, 6, 1), Credit.CreditType.Dividend, 50m, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL));
+        asset.AddCredit(Credit.Create(new DateTime(2025, 6, 1), Credit.CreditType.Dividend, 50m, 0m, Currency.BRL));
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -46,10 +46,10 @@ public class TaxWorkbookServiceTests
         var asset = SeedAsset();
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
         var sell = Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m);
-        asset.RecordTransaction(sell, investments: _repository.Investments);
+        asset.RecordTransaction(sell);
         var taxYear = asset.RealisedGains.Single().TaxYear;
 
-        asset.RetractTransaction(sell.Id, investments: _repository.Investments);
+        asset.RetractTransaction(sell.Id);
 
         var result = CreateService().GetWorkbook("BR", taxYear);
 
@@ -60,10 +60,10 @@ public class TaxWorkbookServiceTests
     public void GetWorkbook_GroupsAndTotalsByEventCategory()
     {
         var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 5m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL));
+        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 5m, Currency.BRL));
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m));
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -102,7 +102,7 @@ public class TaxWorkbookServiceTests
     {
         var asset = SeedAsset();
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m), investments: _repository.Investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
         var realisedGain = asset.RealisedGains.Single();
 
         var result = CreateService().GetWorkbook("BR", realisedGain.TaxYear);
@@ -117,7 +117,7 @@ public class TaxWorkbookServiceTests
     {
         var asset = SeedAsset();
         var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL);
-        asset.AddCredit(credit, _repository.Investments);
+        asset.AddCredit(credit);
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -139,15 +139,15 @@ public class TaxWorkbookServiceTests
     public void GetWorkbookOptions_ListsEachActiveJurisdictionAndYearOnce_OrderedByJurisdictionThenYear()
     {
         var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Coupon, 10m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2025, 3, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.BRL));
+        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Coupon, 10m, 0m, Currency.BRL));
+        asset.AddCredit(Credit.Create(new DateTime(2025, 3, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.BRL));
         var sell = Transaction.Create(new DateTime(2024, 6, 1), Transaction.TransactionType.Sell, 1m, 10m, 0m);
         asset.AddTransaction(Transaction.Create(new DateTime(2020, 1, 1), Transaction.TransactionType.Buy, 1m, 5m, 0m));
-        asset.RecordTransaction(sell, investments: _repository.Investments);
-        asset.RetractTransaction(sell.Id, investments: _repository.Investments);
+        asset.RecordTransaction(sell);
+        asset.RetractTransaction(sell.Id);
         var historicAsset = SeedHistoricAsset();
-        historicAsset.AddCredit(Credit.Create(new DateTime(2026, 3, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.GBP), _repository.Investments);
+        historicAsset.AddCredit(Credit.Create(new DateTime(2026, 3, 1), Credit.CreditType.Dividend, 10m, 0m, Currency.GBP));
         var ukTaxYear = historicAsset.TaxClassifications.Single().TaxYear;
 
         var result = CreateService().GetWorkbookOptions();
@@ -175,7 +175,7 @@ public class TaxWorkbookServiceTests
     public void GetWorkbook_HoldingAtAHistoricBroker_IsIncluded()
     {
         var asset = SeedHistoricAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL));
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -225,12 +225,12 @@ public class TaxWorkbookServiceTests
         var otherYear = SeedAssetAt(broker, "Default", "Other year", "OY");
         AddDividend(otherYear, new DateTime(2025, 6, 1), 100m);
         var otherJurisdiction = SeedAssetAt(broker, "Default", "Other jurisdiction", "OJ");
-        otherJurisdiction.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.GBP), _repository.Investments);
+        otherJurisdiction.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.GBP));
         var retracted = SeedAssetAt(broker, "Default", "Retracted", "RT");
         retracted.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
         var sell = Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m);
-        retracted.RecordTransaction(sell, investments: _repository.Investments);
-        retracted.RetractTransaction(sell.Id, investments: _repository.Investments);
+        retracted.RecordTransaction(sell);
+        retracted.RetractTransaction(sell.Id);
         var included = SeedAssetAt(broker, "Default", "Included", "IN");
         AddDividend(included, new DateTime(2026, 6, 1), 10m);
 
@@ -244,10 +244,10 @@ public class TaxWorkbookServiceTests
     {
         var broker = SeedBroker("XPI");
         var mixed = SeedAssetAt(broker, "Default", "Asset A", "AAA");
-        mixed.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL), _repository.Investments);
-        mixed.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 5m, Currency.BRL), _repository.Investments);
+        mixed.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL));
+        mixed.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 5m, Currency.BRL));
         mixed.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
-        mixed.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+        mixed.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m));
         var dividendsOnly = SeedAssetAt(broker, "Default", "Asset B", "BBB");
         AddDividend(dividendsOnly, new DateTime(2026, 4, 1), 20m);
 
@@ -291,7 +291,7 @@ public class TaxWorkbookServiceTests
     {
         var asset = SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
         AddDividend(asset, new DateTime(2026, 5, 1), 1m);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.SecuritiesLendingIncome, 2m, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.SecuritiesLendingIncome, 2m, 0m, Currency.BRL));
         AddDividend(asset, new DateTime(2026, 2, 1), 3m);
         AddDividend(asset, new DateTime(2026, 1, 1), 4m);
 
@@ -316,12 +316,12 @@ public class TaxWorkbookServiceTests
     {
         var broker = SeedBroker("XPI");
         var first = SeedAssetAt(broker, "Default", "Asset A", "AAA");
-        first.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL), _repository.Investments);
+        first.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL));
         first.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 60m, 0m));
-        first.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m), investments: _repository.Investments);
+        first.RecordTransaction(Transaction.Create(new DateTime(2026, 3, 1), Transaction.TransactionType.Sell, 10m, 100m, 0m));
         var second = SeedAssetAt(broker, "Default", "Asset B", "BBB");
-        second.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 40m, 4m, Currency.BRL), _repository.Investments);
-        second.AddCredit(Credit.Create(new DateTime(2026, 4, 1), Credit.CreditType.SecuritiesLendingIncome, 7m, 1m, Currency.BRL), _repository.Investments);
+        second.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 40m, 4m, Currency.BRL));
+        second.AddCredit(Credit.Create(new DateTime(2026, 4, 1), Credit.CreditType.SecuritiesLendingIncome, 7m, 1m, Currency.BRL));
 
         var result = CreateService().GetWorkbook("BR", "2026");
 
@@ -358,7 +358,7 @@ public class TaxWorkbookServiceTests
     }
 
     private void AddDividend(Asset asset, DateTime date, decimal value) =>
-        asset.AddCredit(Credit.Create(date, Credit.CreditType.Dividend, value, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(Credit.Create(date, Credit.CreditType.Dividend, value, 0m, Currency.BRL));
 
     private Asset SeedAsset() => SeedAssetAt(SeedBroker("XPI"), "Default", "Asset A", "AAA");
 

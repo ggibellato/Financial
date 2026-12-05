@@ -215,11 +215,10 @@ public class BalanceHoldingTransactionsTests
     [Fact]
     public void RecordTransaction_Withdrawal_IsClassifiedAsACapitalGain()
     {
-        var investments = Investments.Create();
         var asset = BalanceHolding();
-        asset.RecordTransaction(Deposit(November1, 1000m), investments: investments);
+        asset.RecordTransaction(Deposit(November1, 1000m));
 
-        asset.RecordTransaction(Withdrawal(November5, 500m, balanceBefore: 1000m), investments: investments);
+        asset.RecordTransaction(Withdrawal(November5, 500m, balanceBefore: 1000m));
 
         asset.TaxClassifications.Should().ContainSingle().Which.EventCategory.Should().Be(EventCategory.CapitalGain);
     }

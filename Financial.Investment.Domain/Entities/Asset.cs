@@ -360,8 +360,7 @@ public class Asset
         Transaction transaction,
         DateTimeOffset createdAt,
         CostBasisMethod method = CostBasisMethod.AverageCost,
-        IReadOnlyList<SpecificLotAllocation>? allocation = null,
-        Investments? investments = null)
+        IReadOnlyList<SpecificLotAllocation>? allocation = null)
     {
         EnsureAccepts(transaction);
         EnsureNoUncoveredSale([.. Transactions, transaction], transaction.Id, _corporateActions);
@@ -372,7 +371,7 @@ public class Asset
             AddTransaction(transaction);
             try
             {
-                RealisedGainRegenerator.RegenerateAsset(this, method, transaction.Date, createdAt, transaction.Id, allocation, investments);
+                RealisedGainRegenerator.RegenerateAsset(this, method, transaction.Date, createdAt, transaction.Id, allocation);
             }
             catch
             {
@@ -389,10 +388,7 @@ public class Asset
             var realisedGain = RealisedGainRegenerator.CalculateRealisedGain(
                 transaction, ledger, Transactions, method, createdAt, allocation, precedingCorporateActions);
             _realisedGains.Add(realisedGain);
-            if (investments is not null)
-            {
-                AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
-            }
+            AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
         }
 
         AddTransaction(transaction);
@@ -437,7 +433,7 @@ public class Asset
     internal void RefreshRealisedCapitalGain() =>
         Transactions.SetRealisedCapitalGain(_realisedGains.Where(r => r.Status == RealisedGainStatus.Active).Sum(r => r.GainLoss));
 
-    public bool ReviseTransaction(Transaction updatedTransaction, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost, Investments? investments = null)
+    public bool ReviseTransaction(Transaction updatedTransaction, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost)
     {
         var previous = Transactions.FirstOrDefault(t => t.Id == updatedTransaction.Id);
         if (previous is null)
@@ -460,7 +456,7 @@ public class Asset
         {
             try
             {
-                RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt, investments: investments);
+                RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt);
             }
             catch
             {
@@ -472,7 +468,7 @@ public class Asset
         return true;
     }
 
-    public bool RetractTransaction(Guid transactionId, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost, Investments? investments = null)
+    public bool RetractTransaction(Guid transactionId, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost)
     {
         var removed = Transactions.FirstOrDefault(t => t.Id == transactionId);
         if (removed is null)
@@ -493,7 +489,7 @@ public class Asset
         {
             try
             {
-                RealisedGainRegenerator.RegenerateAsset(this, method, removed.Date, createdAt, investments: investments);
+                RealisedGainRegenerator.RegenerateAsset(this, method, removed.Date, createdAt);
             }
             catch
             {
@@ -608,7 +604,6 @@ public class Asset
         CorporateAction corporateAction,
         DateTimeOffset createdAt,
         CostBasisMethod method = CostBasisMethod.AverageCost,
-        Investments? investments = null,
         Currency? brokerCurrency = null)
     {
         if (corporateAction == null)
@@ -625,8 +620,8 @@ public class Asset
 
         try
         {
-            RealisedGainRegenerator.RegenerateAsset(this, method, corporateAction.EffectiveDate, createdAt, investments: investments);
-            AppendCorporateActionTaxClassification(corporateAction, createdAt, investments, brokerCurrency);
+            RealisedGainRegenerator.RegenerateAsset(this, method, corporateAction.EffectiveDate, createdAt);
+            AppendCorporateActionTaxClassification(corporateAction, createdAt, brokerCurrency);
         }
         catch
         {
@@ -640,7 +635,6 @@ public class Asset
         CorporateAction updatedCorporateAction,
         DateTimeOffset createdAt,
         CostBasisMethod method = CostBasisMethod.AverageCost,
-        Investments? investments = null,
         Currency? brokerCurrency = null)
     {
         if (updatedCorporateAction == null)
@@ -665,8 +659,8 @@ public class Asset
 
         try
         {
-            RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt, investments: investments);
-            ReviseCorporateActionTaxClassification(updatedCorporateAction, createdAt, investments, brokerCurrency);
+            RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt);
+            ReviseCorporateActionTaxClassification(updatedCorporateAction, createdAt, brokerCurrency);
         }
         catch
         {
@@ -678,7 +672,7 @@ public class Asset
         return true;
     }
 
-    public bool RetractCorporateAction(Guid corporateActionId, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost, Investments? investments = null)
+    public bool RetractCorporateAction(Guid corporateActionId, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost)
     {
         var index = _corporateActions.FindIndex(ca => ca.Id == corporateActionId);
         if (index < 0)
@@ -692,7 +686,7 @@ public class Asset
 
         try
         {
-            RealisedGainRegenerator.RegenerateAsset(this, method, removed.EffectiveDate, createdAt, investments: investments);
+            RealisedGainRegenerator.RegenerateAsset(this, method, removed.EffectiveDate, createdAt);
             SupersedeCorporateActionTaxClassification(removed);
         }
         catch (Exception ex)
@@ -721,12 +715,12 @@ public class Asset
     private static bool IsMergerSource(CorporateAction corporateAction) =>
         corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
 
-    private static bool CanClassifyCorporateAction(CorporateAction corporateAction, Investments? investments, Currency? brokerCurrency) =>
-        investments is not null && brokerCurrency is not null && corporateAction.IsReceivingRole;
+    private static bool CanClassifyCorporateAction(CorporateAction corporateAction, Currency? brokerCurrency) =>
+        brokerCurrency is not null && corporateAction.IsReceivingRole;
 
-    private void AppendCorporateActionTaxClassification(CorporateAction corporateAction, DateTimeOffset createdAt, Investments? investments, Currency? brokerCurrency)
+    private void AppendCorporateActionTaxClassification(CorporateAction corporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
     {
-        if (!CanClassifyCorporateAction(corporateAction, investments, brokerCurrency))
+        if (!CanClassifyCorporateAction(corporateAction, brokerCurrency))
         {
             return;
         }
@@ -734,9 +728,9 @@ public class Asset
         AppendTaxClassification(TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, brokerCurrency!.Value, createdAt));
     }
 
-    private void ReviseCorporateActionTaxClassification(CorporateAction updatedCorporateAction, DateTimeOffset createdAt, Investments? investments, Currency? brokerCurrency)
+    private void ReviseCorporateActionTaxClassification(CorporateAction updatedCorporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
     {
-        if (!CanClassifyCorporateAction(updatedCorporateAction, investments, brokerCurrency))
+        if (!CanClassifyCorporateAction(updatedCorporateAction, brokerCurrency))
         {
             return;
         }
@@ -784,18 +778,14 @@ public class Asset
         }
     }
 
-    public void AddCredit(Credit credit, DateTimeOffset createdAt, Investments? investments = null)
+    public void AddCredit(Credit credit, DateTimeOffset createdAt)
     {
         EnsureTrackedByQuantity();
         AddCreditWithoutClassification(credit);
-
-        if (investments is not null)
-        {
-            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, createdAt));
-        }
+        AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, createdAt));
     }
 
-    public bool UpdateCredit(Credit updatedCredit, DateTimeOffset createdAt, Investments? investments = null)
+    public bool UpdateCredit(Credit updatedCredit, DateTimeOffset createdAt)
     {
         EnsureTrackedByQuantity();
         if (updatedCredit == null)
@@ -814,10 +804,7 @@ public class Asset
         _credits[index] = updatedCredit;
 
         RemoveTaxClassificationBySource(SourceType.Credit, updatedCredit.Id);
-        if (investments is not null)
-        {
-            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, createdAt));
-        }
+        AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, createdAt));
 
         return true;
     }

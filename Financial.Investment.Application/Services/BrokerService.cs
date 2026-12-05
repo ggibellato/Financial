@@ -146,7 +146,7 @@ public sealed class BrokerService : IBrokerService
                 updated.SetCostBasisMethod(method);
                 try
                 {
-                    RealisedGainRegenerator.RegenerateBroker(updated, _timeProvider.GetUtcNow(), investments);
+                    RealisedGainRegenerator.RegenerateBroker(updated, _timeProvider.GetUtcNow());
                 }
                 catch
                 {

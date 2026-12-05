@@ -51,7 +51,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 {
                     var corporateAction = CorporateAction.CreateSplit(request.EffectiveDate, request.RatioFactor, request.Note);
                     var method = ResolveCostBasisMethod(request.BrokerName);
-                    asset.RecordCorporateAction(corporateAction, _timeProvider.GetUtcNow(), method, _repository.GetInvestments());
+                    asset.RecordCorporateAction(corporateAction, _timeProvider.GetUtcNow(), method);
                     return true;
                 }).ConfigureAwait(false);
 
@@ -90,7 +90,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 {
                     var updatedCorporateAction = CorporateAction.CreateSplitWithId(request.Id, request.EffectiveDate, request.RatioFactor, request.Note);
                     var method = ResolveCostBasisMethod(request.BrokerName);
-                    return asset.ReviseCorporateAction(updatedCorporateAction, _timeProvider.GetUtcNow(), method, _repository.GetInvestments());
+                    return asset.ReviseCorporateAction(updatedCorporateAction, _timeProvider.GetUtcNow(), method);
                 }).ConfigureAwait(false);
 
             span.MarkSuccess();
@@ -129,7 +129,6 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
 
                 var brokerCurrency = ParseBrokerCurrency(broker);
                 var method = broker.CostBasisMethod;
-                var investments = _repository.GetInvestments();
 
                 var correlationId = Guid.NewGuid();
                 var (sourceQuantity, sourceAveragePrice) = sourceAsset.PositionAsOf(request.EffectiveDate);
@@ -139,7 +138,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 var sourceRecord = CorporateAction.CreateMergerSource(
                     request.EffectiveDate, request.ExchangeRatio, request.CashInLieuAmount, request.Note,
                     correlationId, request.TargetAssetName, convertedQuantity, carriedCostBasis);
-                sourceAsset.RecordCorporateAction(sourceRecord, _timeProvider.GetUtcNow(), method, investments);
+                sourceAsset.RecordCorporateAction(sourceRecord, _timeProvider.GetUtcNow(), method);
 
                 try
                 {
@@ -153,7 +152,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                         out var isNewTarget);
                     var targetRecord = CorporateAction.CreateMergerTarget(
                         request.EffectiveDate, request.Note, correlationId, sourceAsset.Name, convertedQuantity, carriedCostBasis);
-                    targetAsset.RecordCorporateAction(targetRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency);
+                    targetAsset.RecordCorporateAction(targetRecord, _timeProvider.GetUtcNow(), method, brokerCurrency);
 
                     if (isNewTarget)
                     {
@@ -162,7 +161,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 }
                 catch
                 {
-                    sourceAsset.RetractCorporateAction(sourceRecord.Id, _timeProvider.GetUtcNow(), method, investments);
+                    sourceAsset.RetractCorporateAction(sourceRecord.Id, _timeProvider.GetUtcNow(), method);
                     throw;
                 }
 
@@ -226,17 +225,16 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
 
                 var brokerCurrency = ParseBrokerCurrency(broker);
                 var method = broker.CostBasisMethod;
-                var investments = _repository.GetInvestments();
                 var correlationId = previousSourceRecord.CorrelationId!.Value;
 
                 var compensations = new Stack<Action>();
                 try
                 {
-                    sourceAsset.RetractCorporateAction(previousSourceRecord.Id, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => sourceAsset.RecordCorporateAction(previousSourceRecord, _timeProvider.GetUtcNow(), method, investments));
+                    sourceAsset.RetractCorporateAction(previousSourceRecord.Id, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => sourceAsset.RecordCorporateAction(previousSourceRecord, _timeProvider.GetUtcNow(), method));
 
-                    targetAsset.RetractCorporateAction(previousTargetRecord.Id, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => targetAsset.RecordCorporateAction(previousTargetRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency));
+                    targetAsset.RetractCorporateAction(previousTargetRecord.Id, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => targetAsset.RecordCorporateAction(previousTargetRecord, _timeProvider.GetUtcNow(), method, brokerCurrency));
 
                     var (quantity, averagePrice) = sourceAsset.PositionAsOf(request.EffectiveDate);
                     var carriedCostBasis = quantity * averagePrice;
@@ -245,13 +243,13 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                     var newSourceRecord = CorporateAction.CreateMergerSourceWithId(
                         request.Id, request.EffectiveDate, request.ExchangeRatio, request.CashInLieuAmount, request.Note,
                         correlationId, targetAsset.Name, convertedQuantity, carriedCostBasis);
-                    sourceAsset.RecordCorporateAction(newSourceRecord, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => sourceAsset.RetractCorporateAction(newSourceRecord.Id, _timeProvider.GetUtcNow(), method, investments));
+                    sourceAsset.RecordCorporateAction(newSourceRecord, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => sourceAsset.RetractCorporateAction(newSourceRecord.Id, _timeProvider.GetUtcNow(), method));
 
                     var newTargetRecord = CorporateAction.CreateMergerTargetWithId(
                         previousTargetRecord.Id, request.EffectiveDate, request.Note,
                         correlationId, sourceAsset.Name, convertedQuantity, carriedCostBasis);
-                    targetAsset.RecordCorporateAction(newTargetRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency);
+                    targetAsset.RecordCorporateAction(newTargetRecord, _timeProvider.GetUtcNow(), method, brokerCurrency);
                 }
                 catch
                 {
@@ -315,7 +313,6 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
 
                 var brokerCurrency = ParseBrokerCurrency(broker);
                 var method = broker.CostBasisMethod;
-                var investments = _repository.GetInvestments();
 
                 var correlationId = Guid.NewGuid();
                 var (quantity, averagePrice) = parentAsset.PositionAsOf(request.EffectiveDate);
@@ -324,7 +321,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 var parentRecord = CorporateAction.CreateSpinOffParent(
                     request.EffectiveDate, request.AllocationPercentage, request.Note,
                     correlationId, request.NewAssetName, request.QuantityReceived, carriedCostBasis);
-                parentAsset.RecordCorporateAction(parentRecord, _timeProvider.GetUtcNow(), method, investments);
+                parentAsset.RecordCorporateAction(parentRecord, _timeProvider.GetUtcNow(), method);
 
                 try
                 {
@@ -335,7 +332,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                         out var isNewAsset);
                     var newRecord = CorporateAction.CreateSpinOffNew(
                         request.EffectiveDate, request.Note, correlationId, parentAsset.Name, request.QuantityReceived, carriedCostBasis);
-                    newAsset.RecordCorporateAction(newRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency);
+                    newAsset.RecordCorporateAction(newRecord, _timeProvider.GetUtcNow(), method, brokerCurrency);
 
                     if (isNewAsset)
                     {
@@ -344,7 +341,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 }
                 catch
                 {
-                    parentAsset.RetractCorporateAction(parentRecord.Id, _timeProvider.GetUtcNow(), method, investments);
+                    parentAsset.RetractCorporateAction(parentRecord.Id, _timeProvider.GetUtcNow(), method);
                     throw;
                 }
 
@@ -408,17 +405,16 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
 
                 var brokerCurrency = ParseBrokerCurrency(broker);
                 var method = broker.CostBasisMethod;
-                var investments = _repository.GetInvestments();
                 var correlationId = previousParentRecord.CorrelationId!.Value;
 
                 var compensations = new Stack<Action>();
                 try
                 {
-                    parentAsset.RetractCorporateAction(previousParentRecord.Id, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => parentAsset.RecordCorporateAction(previousParentRecord, _timeProvider.GetUtcNow(), method, investments));
+                    parentAsset.RetractCorporateAction(previousParentRecord.Id, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => parentAsset.RecordCorporateAction(previousParentRecord, _timeProvider.GetUtcNow(), method));
 
-                    newAsset.RetractCorporateAction(previousNewRecord.Id, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => newAsset.RecordCorporateAction(previousNewRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency));
+                    newAsset.RetractCorporateAction(previousNewRecord.Id, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => newAsset.RecordCorporateAction(previousNewRecord, _timeProvider.GetUtcNow(), method, brokerCurrency));
 
                     var (quantity, averagePrice) = parentAsset.PositionAsOf(request.EffectiveDate);
                     var carriedCostBasis = CalculateCarriedCostBasis(request.AllocationPercentage, quantity, averagePrice);
@@ -426,13 +422,13 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                     var newParentRecord = CorporateAction.CreateSpinOffParentWithId(
                         request.Id, request.EffectiveDate, request.AllocationPercentage, request.Note,
                         correlationId, newAsset.Name, request.QuantityReceived, carriedCostBasis);
-                    parentAsset.RecordCorporateAction(newParentRecord, _timeProvider.GetUtcNow(), method, investments);
-                    compensations.Push(() => parentAsset.RetractCorporateAction(newParentRecord.Id, _timeProvider.GetUtcNow(), method, investments));
+                    parentAsset.RecordCorporateAction(newParentRecord, _timeProvider.GetUtcNow(), method);
+                    compensations.Push(() => parentAsset.RetractCorporateAction(newParentRecord.Id, _timeProvider.GetUtcNow(), method));
 
                     var newNewRecord = CorporateAction.CreateSpinOffNewWithId(
                         previousNewRecord.Id, request.EffectiveDate, request.Note,
                         correlationId, parentAsset.Name, request.QuantityReceived, carriedCostBasis);
-                    newAsset.RecordCorporateAction(newNewRecord, _timeProvider.GetUtcNow(), method, investments, brokerCurrency);
+                    newAsset.RecordCorporateAction(newNewRecord, _timeProvider.GetUtcNow(), method, brokerCurrency);
                 }
                 catch
                 {
@@ -554,11 +550,10 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
         }
 
         var method = ResolveCostBasisMethod(request.BrokerName);
-        var investments = _repository.GetInvestments();
 
         if (found.Type == CorporateAction.CorporateActionType.Split)
         {
-            return asset.RetractCorporateAction(found.Id, _timeProvider.GetUtcNow(), method, investments);
+            return asset.RetractCorporateAction(found.Id, _timeProvider.GetUtcNow(), method);
         }
 
         var linkedAsset = _repository.GetAsset(request.BrokerName, request.PortfolioName, found.LinkedAssetName!)
@@ -566,14 +561,14 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
         var linkedRecord = linkedAsset.CorporateActions.FirstOrDefault(ca => ca.CorrelationId == found.CorrelationId && ca.Id != found.Id)
             ?? throw new InvalidOperationException($"Corporate action {found.Id} has no linked record for correlation id {found.CorrelationId}.");
 
-        asset.RetractCorporateAction(found.Id, _timeProvider.GetUtcNow(), method, investments);
+        asset.RetractCorporateAction(found.Id, _timeProvider.GetUtcNow(), method);
         try
         {
-            linkedAsset.RetractCorporateAction(linkedRecord.Id, _timeProvider.GetUtcNow(), method, investments);
+            linkedAsset.RetractCorporateAction(linkedRecord.Id, _timeProvider.GetUtcNow(), method);
         }
         catch
         {
-            asset.RecordCorporateAction(found, _timeProvider.GetUtcNow(), method, investments, ResolveBrokerCurrency(request.BrokerName));
+            asset.RecordCorporateAction(found, _timeProvider.GetUtcNow(), method, ResolveBrokerCurrency(request.BrokerName));
             throw;
         }
 

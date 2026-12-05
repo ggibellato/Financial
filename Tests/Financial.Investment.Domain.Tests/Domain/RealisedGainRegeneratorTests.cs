@@ -150,7 +150,7 @@ public class RealisedGainRegeneratorTests
         asset.AddTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 10m, 120m, 0m));
 
         RealisedGainRegenerator.RegenerateAsset(
-            asset, CostBasisMethod.FIFO, DateTime.MinValue, TestClock.Default, investments: Investments.Create());
+            asset, CostBasisMethod.FIFO, DateTime.MinValue, TestClock.Default);
 
         var record = asset.RealisedGains.Should().ContainSingle(r => r.Status == RealisedGainStatus.Active).Subject;
         record.CostBasis.Should().Be(500m);
@@ -197,17 +197,16 @@ public class RealisedGainRegeneratorTests
 
     [Fact]
     [Trait("AC", "P51-F02-tax-profile-and-classification-07")]
-    public void RegenerateAsset_WithInvestments_BackdatedBuy_SupersedesOldClassificationAndCreatesNewOne()
+    public void RegenerateAsset_BackdatedBuy_SupersedesOldClassificationAndCreatesNewOne()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m), investments: investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
         var originalRecord = asset.RealisedGains.Single();
         var originalClassification = asset.TaxClassifications.Single();
 
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
-        RealisedGainRegenerator.RegenerateAsset(asset, CostBasisMethod.AverageCost, new DateTime(2021, 1, 1), TestClock.Default, investments: investments);
+        RealisedGainRegenerator.RegenerateAsset(asset, CostBasisMethod.AverageCost, new DateTime(2021, 1, 1), TestClock.Default);
 
         var replacementRecord = asset.RealisedGains.Single(r => r.Status == RealisedGainStatus.Active);
         var activeClassification = asset.TaxClassifications.Single(c => c.Status == TaxClassificationStatus.Active);
@@ -222,17 +221,16 @@ public class RealisedGainRegeneratorTests
     }
 
     [Fact]
-    public void RegenerateAsset_WithInvestments_TransactionDeleted_SupersedesClassificationWithNoReplacement()
+    public void RegenerateAsset_TransactionDeleted_SupersedesClassificationWithNoReplacement()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
-        var investments = Investments.Create();
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
         var sell = Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m);
-        asset.RecordTransaction(sell, investments: investments);
+        asset.RecordTransaction(sell);
         var originalClassification = asset.TaxClassifications.Single();
 
         asset.RemoveTransaction(sell.Id);
-        RealisedGainRegenerator.RegenerateAsset(asset, CostBasisMethod.AverageCost, sell.Date, TestClock.Default, investments: investments);
+        RealisedGainRegenerator.RegenerateAsset(asset, CostBasisMethod.AverageCost, sell.Date, TestClock.Default);
 
         originalClassification.Status.Should().Be(TaxClassificationStatus.Superseded);
         originalClassification.SupersededByClassificationId.Should().BeNull();
@@ -240,36 +238,22 @@ public class RealisedGainRegeneratorTests
     }
 
     [Fact]
-    public void RegenerateBroker_WithInvestments_MethodChanged_RegeneratesClassificationForEveryAsset()
+    public void RegenerateBroker_MethodChanged_RegeneratesClassificationForEveryAsset()
     {
         var broker = Broker.Create("Trading 212", "GBP");
-        var investments = Investments.Create();
         var portfolio = broker.AddPortfolio("ISA");
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 10m, 200m, 0m), investments: investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 10m, 200m, 0m));
         portfolio.AddAsset(asset);
         var originalClassification = asset.TaxClassifications.Single();
 
         broker.SetCostBasisMethod(CostBasisMethod.FIFO);
-        RealisedGainRegenerator.RegenerateBroker(broker, TestClock.Default, investments);
+        RealisedGainRegenerator.RegenerateBroker(broker, TestClock.Default);
 
         originalClassification.Status.Should().Be(TaxClassificationStatus.Superseded);
         asset.TaxClassifications.Should().ContainSingle(c => c.Status == TaxClassificationStatus.Active);
-    }
-
-    [Fact]
-    public void RegenerateAsset_WithoutInvestments_NeverTouchesClassifications()
-    {
-        var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        asset.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
-
-        asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
-        RealisedGainRegenerator.RegenerateAsset(asset, CostBasisMethod.AverageCost, new DateTime(2021, 1, 1), TestClock.Default);
-
-        asset.TaxClassifications.Should().BeEmpty();
     }
 
     [Fact]
