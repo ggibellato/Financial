@@ -19,7 +19,7 @@ public static class TaxClassificationBackfill
             {
                 foreach (var asset in portfolio.Assets)
                 {
-                    ApplyToAsset(asset, investments, createdAt, failures);
+                    ApplyToAsset(asset, createdAt, failures);
                 }
             }
         }
@@ -27,7 +27,7 @@ public static class TaxClassificationBackfill
         return failures;
     }
 
-    private static void ApplyToAsset(Asset asset, Investments investments, DateTimeOffset createdAt, List<TaxClassificationBackfillFailure> failures)
+    private static void ApplyToAsset(Asset asset, DateTimeOffset createdAt, List<TaxClassificationBackfillFailure> failures)
     {
         var classifiedRealisedGainIds = asset.TaxClassifications
             .Where(c => c.SourceType == SourceType.RealisedGain)
@@ -43,7 +43,7 @@ public static class TaxClassificationBackfill
 
             try
             {
-                asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(record, investments, createdAt));
+                asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(record, createdAt));
             }
             catch (Exception ex)
             {
@@ -65,7 +65,7 @@ public static class TaxClassificationBackfill
 
             try
             {
-                asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, investments, createdAt));
+                asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, createdAt));
             }
             catch (Exception ex)
             {

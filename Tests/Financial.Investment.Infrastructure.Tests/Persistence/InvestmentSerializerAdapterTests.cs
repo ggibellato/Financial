@@ -4,6 +4,7 @@ using Financial.Investment.Infrastructure.Persistence;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
+using System.Text.Json.Nodes;
 
 namespace Financial.Investment.Infrastructure.Tests.Persistence;
 
@@ -112,38 +113,11 @@ public class InvestmentSerializerAdapterTests
     }
 
     [Fact]
-    public void SerializeDeserialize_RoundTripPreservesTaxRules()
-    {
-        var investments = Investments.Create();
-        investments.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend withholding", "desc",
-            new DateOnly(2026, 1, 1), new DateOnly(2027, 1, 1));
-        investments.CreateTaxRule(
-            Jurisdiction.UK, EventCategory.Interest, "UK interest", "desc2",
-            new DateOnly(2026, 1, 1), null);
-
-        var json = Serializer.Serialize(investments);
-        var result = Serializer.Deserialize(json);
-
-        result.TaxRules.Should().HaveCount(2);
-        var bounded = result.TaxRules.Should().ContainSingle(r => r.Jurisdiction == Jurisdiction.BR).Subject;
-        bounded.EventCategory.Should().Be(EventCategory.Dividend);
-        bounded.Label.Should().Be("BR dividend withholding");
-        bounded.EffectiveFrom.Should().Be(new DateOnly(2026, 1, 1));
-        bounded.EffectiveTo.Should().Be(new DateOnly(2027, 1, 1));
-
-        var openEnded = result.TaxRules.Should().ContainSingle(r => r.Jurisdiction == Jurisdiction.UK).Subject;
-        openEnded.EffectiveTo.Should().BeNull();
-    }
-
-    [Fact]
     public void SerializeDeserialize_RoundTripPreservesTaxClassifications()
     {
         var investments = Investments.Create();
         var broker = Broker.Create("XPI", "BRL");
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var rule = investments.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend", "desc", new DateOnly(2026, 1, 1), null);
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
         asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL));
@@ -166,14 +140,12 @@ public class InvestmentSerializerAdapterTests
         realisedGainResult.Proceeds.Should().Be(550m);
         realisedGainResult.CostBasis.Should().Be(500m);
         realisedGainResult.GainLoss.Should().Be(50m);
-        realisedGainResult.TaxRuleId.Should().BeNull();
         realisedGainResult.Status.Should().Be(TaxClassificationStatus.Active);
 
         var creditResult = resultAsset.TaxClassifications.Should().ContainSingle(c => c.SourceType == SourceType.Credit).Subject;
         creditResult.GrossAmount.Should().Be(100m);
         creditResult.WithheldAmount.Should().Be(10m);
         creditResult.NetAmount.Should().Be(90m);
-        creditResult.TaxRuleId.Should().Be(rule.Id);
         creditResult.Status.Should().Be(TaxClassificationStatus.Superseded);
         creditResult.SupersededByClassificationId.Should().Be(realisedGainClassification.Id);
     }
@@ -326,8 +298,59 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Investments.Create());
 
-        json.Should().Contain("\"Version\": 6");
+        json.Should().Contain("\"Version\": 7");
     }
+
+    [Theory]
+    [InlineData("ActiveBrokers")]
+    [InlineData("HistoricBrokers")]
+    public void Migrate_FromVersion6_RemovesTaxRulesAndEachClassificationsTaxRuleId(string brokerGroup)
+    {
+        var root = TaxRuleDocument(brokerGroup);
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 6);
+
+        var classification = root[brokerGroup]![0]!["Portfolios"]![0]!["Assets"]![0]!["TaxClassifications"]![0]!.AsObject();
+        root.ContainsKey("TaxRules").Should().BeFalse();
+        classification.ContainsKey("TaxRuleId").Should().BeFalse();
+        classification["EventCategory"]!.GetValue<string>().Should().Be("Dividend");
+    }
+
+    [Fact]
+    public void Migrate_FromVersion7_LeavesTheDocumentUntouched()
+    {
+        var root = TaxRuleDocument("ActiveBrokers");
+        var before = root.ToJsonString();
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 7);
+
+        root.ToJsonString().Should().Be(before);
+    }
+
+    private static JsonObject TaxRuleDocument(string brokerGroup) =>
+        JsonNode.Parse($$"""
+            {
+              "TaxRules": [ { "Id": "{{Guid.NewGuid()}}", "Label": "BR dividend" } ],
+              "{{brokerGroup}}": [
+                {
+                  "Name": "XPI",
+                  "Portfolios": [
+                    {
+                      "Name": "Default",
+                      "Assets": [
+                        {
+                          "Name": "Asset A",
+                          "TaxClassifications": [
+                            { "Id": "{{Guid.NewGuid()}}", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}" }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """)!.AsObject();
 
     [Theory]
     [InlineData("ActiveBrokers")]
@@ -365,7 +388,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Serializer.Deserialize(Version5RealisedGainDocument.Build()));
 
-        json.Should().Contain("\"Version\": 6")
+        json.Should().Contain("\"Version\": 7")
             .And.Contain("\"RealisedGains\"")
             .And.Contain("\"QuantitySold\": 4")
             .And.Contain("\"SourceType\": \"RealisedGain\"");

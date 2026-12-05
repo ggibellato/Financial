@@ -391,7 +391,7 @@ public class Asset
             _realisedGains.Add(realisedGain);
             if (investments is not null)
             {
-                AppendTaxClassification(ClassifyRealisedGain(realisedGain, investments, createdAt));
+                AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
             }
         }
 
@@ -417,10 +417,6 @@ public class Asset
 
     internal void AppendTaxClassification(TaxClassification classification) => _taxClassifications.Add(classification);
 
-    internal TaxClassification ClassifyRealisedGain(RealisedGain record, Investments investments, DateTimeOffset createdAt) =>
-        IsTrackedByBalance
-            ? TaxClassificationCalculator.CalculateUnclassifiedRealisedGain(record, createdAt)
-            : TaxClassificationCalculator.CalculateForRealisedGain(record, investments, createdAt);
 
     public TaxClassification? FindTaxClassificationBySource(SourceType sourceType, Guid sourceId) =>
         _taxClassifications.FirstOrDefault(c => c.SourceType == sourceType && c.SourceId == sourceId && c.Status == TaxClassificationStatus.Active);
@@ -736,7 +732,7 @@ public class Asset
             return;
         }
 
-        AppendTaxClassification(TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, brokerCurrency!.Value, investments!, createdAt));
+        AppendTaxClassification(TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, brokerCurrency!.Value, createdAt));
     }
 
     private void ReviseCorporateActionTaxClassification(CorporateAction updatedCorporateAction, DateTimeOffset createdAt, Investments? investments, Currency? brokerCurrency)
@@ -746,7 +742,7 @@ public class Asset
             return;
         }
 
-        var newClassification = TaxClassificationCalculator.CalculateForCorporateAction(updatedCorporateAction, brokerCurrency!.Value, investments!, createdAt);
+        var newClassification = TaxClassificationCalculator.CalculateForCorporateAction(updatedCorporateAction, brokerCurrency!.Value, createdAt);
         SupersedeTaxClassificationBySource(SourceType.CorporateAction, updatedCorporateAction.Id, newClassification.Id);
         AppendTaxClassification(newClassification);
     }
@@ -796,7 +792,7 @@ public class Asset
 
         if (investments is not null)
         {
-            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, investments, createdAt));
+            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(credit, createdAt));
         }
     }
 
@@ -821,7 +817,7 @@ public class Asset
         RemoveTaxClassificationBySource(SourceType.Credit, updatedCredit.Id);
         if (investments is not null)
         {
-            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, investments, createdAt));
+            AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, createdAt));
         }
 
         return true;

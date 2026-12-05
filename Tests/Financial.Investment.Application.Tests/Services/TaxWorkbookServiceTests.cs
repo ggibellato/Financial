@@ -96,34 +96,6 @@ public class TaxWorkbookServiceTests
     }
 
     [Fact]
-    public void GetWorkbook_AggregateStatus_IsIncompleteWhenOnlySomeEntriesHaveAnApplicableRule()
-    {
-        var asset = SeedAsset();
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend rule", "desc", new DateOnly(2026, 1, 1), null);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Coupon, 50m, 0m, Currency.BRL), _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        result.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-    }
-
-    [Fact]
-    public void GetWorkbook_AggregateStatus_FinalWhenARuleAppliesToEveryEntry()
-    {
-        var asset = SeedAsset();
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend rule", "desc", new DateOnly(2026, 1, 1), null);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Dividend, 50m, 0m, Currency.BRL), _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        result.CalculationStatus.Should().Be(CalculationStatus.Final);
-    }
-
-    [Fact]
     public void GetWorkbook_NoMatchingClassifications_ReturnsNoAssetsAndNullStatus()
     {
         SeedAsset();
