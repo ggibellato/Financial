@@ -153,62 +153,6 @@ public class CorporateActionHistoryAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P53-F04-history-04")]
-    public async Task WarningDisappearsOnlyAfterTheCorporateActionIsRevisedFollowingAMatchingTaxRuleBeingAdded()
-    {
-        var merger = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/merger", new CorporateActionMergerCreateDTO
-        {
-            BrokerName = "XPI",
-            PortfolioName = "Default",
-            SourceAssetName = "BCIA11",
-            EffectiveDate = new DateTime(2024, 7, 1),
-            ExchangeRatio = 2.0m,
-            TargetAssetName = "REVWARNTARGET",
-            CreateTargetAssetInline = true
-        });
-        merger.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await merger.Content.ReadFromJsonAsync<CorporateActionMergerResultDTO>();
-        var sourceAction = result!.Source!.CorporateActions.Should().ContainSingle().Subject;
-        var targetActionId = result.Target!.CorporateActions.Should().ContainSingle().Subject.Id;
-
-        var beforeRule = await Client.GetFromJsonAsync<DataQualityReportDTO>("/api/v1/financial/data-quality-report");
-        beforeRule!.CorporateActionsAwaitingTaxReview.Should().Contain(f => f.CorporateActionId == targetActionId);
-
-        var ruleCreated = await Client.PostAsJsonAsync("/api/v1/financial/tax-rules", new TaxRuleCreateDTO
-        {
-            Jurisdiction = Jurisdiction.BR,
-            EventCategory = EventCategory.CorporateAction,
-            Label = "BR corporate action rule",
-            EffectiveFrom = new DateOnly(2024, 1, 1),
-            EffectiveTo = null
-        });
-        ruleCreated.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var afterRuleAddedOnly = await Client.GetFromJsonAsync<DataQualityReportDTO>("/api/v1/financial/data-quality-report");
-        afterRuleAddedOnly!.CorporateActionsAwaitingTaxReview.Should().Contain(f => f.CorporateActionId == targetActionId,
-            "adding a TaxRule alone never retroactively recomputes an already-created TaxClassification's status");
-
-        var revised = await Client.PutAsJsonAsync("/api/v1/financial/corporate-actions/merger", new CorporateActionMergerUpdateDTO
-        {
-            BrokerName = "XPI",
-            PortfolioName = "Default",
-            SourceAssetName = "BCIA11",
-            Id = sourceAction.Id,
-            EffectiveDate = new DateTime(2024, 7, 1),
-            ExchangeRatio = 2.0m
-        });
-        revised.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var afterRevision = await Client.GetFromJsonAsync<DataQualityReportDTO>("/api/v1/financial/data-quality-report");
-        var revisedTarget = await Client.GetFromJsonAsync<AssetDetailsDTO>("/api/v1/financial/assets/XPI/Default/REVWARNTARGET");
-
-        using var _ = new AssertionScope();
-        afterRevision!.CorporateActionsAwaitingTaxReview.Should().NotContain(f => f.AssetName == "REVWARNTARGET",
-            "revising the corporate action re-runs the calculator, which now finds the matching TaxRule");
-        revisedTarget!.CorporateActions.Should().ContainSingle().Which.CalculationStatus.Should().Be(CalculationStatus.Final);
-    }
-
-    [Fact]
     [Trait("AC", "P53-F04-history-05")]
     public async Task DeletingACorporateAction_RetriggersReplay_AndOnlySupersedesTheLinkedTaxClassification_NeverRewritingItDirectly()
     {

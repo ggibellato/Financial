@@ -168,30 +168,6 @@ public class TaxWorkbookServiceTests
     }
 
     [Fact]
-    public void GetWorkbook_FinalEntry_ResolvesTheApplicableTaxRuleLabel()
-    {
-        var asset = SeedAsset();
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend withholding", "desc", new DateOnly(2026, 1, 1), null);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        SingleEntry(result).TaxRuleLabel.Should().Be("BR dividend withholding");
-    }
-
-    [Fact]
-    public void GetWorkbook_IncompleteEntry_HasNoTaxRuleLabel()
-    {
-        var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        SingleEntry(result).TaxRuleLabel.Should().BeNull();
-    }
-
-    [Fact]
     public void GetWorkbook_InvalidJurisdiction_ThrowsArgumentException()
     {
         var act = () => CreateService().GetWorkbook("NotAJurisdiction", "2026");

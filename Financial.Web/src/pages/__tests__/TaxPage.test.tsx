@@ -58,7 +58,6 @@ const ITAUSA: TaxWorkbookAssetDto = {
       netAmount: 90,
       calculationStatus: 'Final',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e01',
-      taxRuleLabel: 'BR dividend rule',
     },
     {
       id: '0b8f2a8e-1c11-4d0f-9d55-6f0f1f0e0a02',
@@ -72,7 +71,6 @@ const ITAUSA: TaxWorkbookAssetDto = {
       netAmount: null,
       calculationStatus: 'Incomplete',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e02',
-      taxRuleLabel: null,
     },
   ],
 }
@@ -102,7 +100,6 @@ const PETR4: TaxWorkbookAssetDto = {
       netAmount: 18,
       calculationStatus: 'RequiresReview',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e03',
-      taxRuleLabel: null,
     },
   ],
 }

@@ -26,7 +26,6 @@ function buildEntry(overrides: Partial<TaxWorkbookEntryDto> = {}): TaxWorkbookEn
     netAmount: 10,
     calculationStatus: 'Final',
     evidenceReference: 'ev-1',
-    taxRuleLabel: null,
     ...overrides,
   }
 }
