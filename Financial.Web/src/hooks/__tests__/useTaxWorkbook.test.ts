@@ -69,7 +69,6 @@ function buildAsset(overrides: Partial<TaxWorkbookAssetDto> = {}): TaxWorkbookAs
         netAmount: 90,
         calculationStatus: 'Final',
         evidenceReference: 'evidence-1',
-        taxRuleLabel: null,
       },
     ],
     ...overrides,

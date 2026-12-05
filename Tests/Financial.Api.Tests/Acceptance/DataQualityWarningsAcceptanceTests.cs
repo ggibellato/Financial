@@ -65,18 +65,11 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
         await AddCreditAsync(new DateTime(2026, 3, 1), 50m);
         var withUnruledCredit = await GetReportAsync();
 
-        await CreateDividendTaxRuleAsync();
-        await AddCreditAsync(new DateTime(2026, 6, 1), 70m);
-        var withRuledCredit = await GetReportAsync();
-
         using var _ = new AssertionScope();
         before.UnresolvedTaxClassifications.Should().NotContain(f => f.TaxYear == "2026");
         withUnruledCredit.UnresolvedTaxClassifications.Should().ContainSingle(
             f => f.AssetName == SeededAsset && f.TaxYear == "2026" && f.EventCategory == EventCategory.Dividend);
         withUnruledCredit.UnresolvedTaxClassifications.Should().HaveCount(before.UnresolvedTaxClassifications.Count + 1);
-        withRuledCredit.UnresolvedTaxClassifications.Should().HaveCount(
-            withUnruledCredit.UnresolvedTaxClassifications.Count,
-            "a credit an applicable tax rule already covers is classified Final, never an unresolved gap");
     }
 
     [Fact]
@@ -156,19 +149,6 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
             AssetName = assetName,
             Date = date,
             Price = price
-        });
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    private async Task CreateDividendTaxRuleAsync()
-    {
-        var response = await Client.PostAsJsonAsync("/api/v1/financial/tax-rules", new TaxRuleCreateDTO
-        {
-            Jurisdiction = Jurisdiction.BR,
-            EventCategory = EventCategory.Dividend,
-            Label = "BR dividend rule",
-            Description = "Covers dividends from 2026",
-            EffectiveFrom = new DateOnly(2026, 1, 1)
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

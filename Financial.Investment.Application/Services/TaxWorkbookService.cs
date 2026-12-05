@@ -78,7 +78,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                     .Where(c => c.Status == TaxClassificationStatus.Active &&
                                 c.Jurisdiction == parsedJurisdiction &&
                                 c.TaxYear == requiredTaxYear)
-                    .Select(c => ToEntryDto(location.Asset, c, investments))
+                    .Select(c => ToEntryDto(location.Asset, c))
                     .ToList();
 
                 if (assetEntries.Count == 0)
@@ -122,15 +122,11 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
         }
     }
 
-    private static TaxWorkbookEntryDTO ToEntryDto(Asset asset, TaxClassification classification, Investments investments)
+    private static TaxWorkbookEntryDTO ToEntryDto(Asset asset, TaxClassification classification)
     {
         var date = classification.SourceType == SourceType.RealisedGain
             ? asset.RealisedGains.FirstOrDefault(r => r.Id == classification.SourceId)?.Date
             : asset.Credits.FirstOrDefault(c => c.Id == classification.SourceId)?.Date;
-
-        var ruleLabel = classification.TaxRuleId is Guid ruleId
-            ? investments.FindTaxRule(ruleId)?.Label
-            : null;
 
         return new TaxWorkbookEntryDTO
         {
@@ -144,8 +140,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
             WithheldAmount = classification.WithheldAmount,
             NetAmount = classification.NetAmount,
             CalculationStatus = classification.CalculationStatus,
-            EvidenceReference = classification.SourceId,
-            TaxRuleLabel = ruleLabel
+            EvidenceReference = classification.SourceId
         };
     }
 

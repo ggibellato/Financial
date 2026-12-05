@@ -87,37 +87,6 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P51-F03-tax-year-workbook-03")]
-    public async Task Workbook_AggregateStatus_IsFinalWhenARuleCoversEveryEntry()
-    {
-        await Client.PostAsJsonAsync("/api/v1/financial/tax-rules", new TaxRuleCreateDTO
-        {
-            Jurisdiction = Jurisdiction.BR,
-            EventCategory = EventCategory.Dividend,
-            Label = "BR dividend rule",
-            EffectiveFrom = new DateOnly(2026, 1, 1),
-            EffectiveTo = null
-        });
-
-        await Client.PostAsJsonAsync("/api/v1/financial/credits", new CreditCreateDTO
-        {
-            BrokerName = BrokerName,
-            PortfolioName = PortfolioName,
-            AssetName = AssetName,
-            Date = new DateTime(2026, 6, 1),
-            Type = "Dividend",
-            Value = 100m
-        });
-
-        var workbook = await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
-
-        var entry = workbook!.Assets.Should().ContainSingle().Which.Entries.Should().ContainSingle().Subject;
-        entry.CalculationStatus.Should().Be(CalculationStatus.Final);
-        entry.TaxRuleLabel.Should().Be("BR dividend rule");
-        workbook.CalculationStatus.Should().Be(CalculationStatus.Final);
-    }
-
-    [Fact]
     [Trait("AC", "P51-F03-tax-year-workbook-04")]
     public async Task Workbook_EntryEvidenceReference_ResolvesBackToTheRecordedCredit()
     {

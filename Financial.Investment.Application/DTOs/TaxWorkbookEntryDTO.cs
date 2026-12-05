@@ -29,6 +29,4 @@ public class TaxWorkbookEntryDTO
     public required CalculationStatus CalculationStatus { get; set; }
 
     public required Guid EvidenceReference { get; set; }
-
-    public string? TaxRuleLabel { get; set; }
 }
