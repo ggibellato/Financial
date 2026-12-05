@@ -36,7 +36,7 @@ public class TaxClassificationBackfillTests
         var broker = Broker.Create("XPI", "BRL");
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
         var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m);
-        AddUnclassifiedCredit(asset, credit);
+        asset.AddCredits([credit]);
         broker.AddPortfolio("Default").AddAsset(asset);
         investments.AddActiveBroker(broker);
 
@@ -57,7 +57,7 @@ public class TaxClassificationBackfillTests
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         asset.AddTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
-        AddUnclassifiedCredit(asset, Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m));
+        asset.AddCredits([Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m)]);
         broker.AddPortfolio("Default").AddAsset(asset);
         investments.AddActiveBroker(broker);
         RealisedGainBackfill.Apply(investments, TestClock.Default);
@@ -97,13 +97,13 @@ public class TaxClassificationBackfillTests
 
         var activeBroker = Broker.Create("Trading212", "GBP");
         var activeAsset = Asset.Create("Active Asset", "ISIN1", "LSE", "AAA");
-        AddUnclassifiedCredit(activeAsset, Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Coupon, 50m, 0m));
+        activeAsset.AddCredits([Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Coupon, 50m, 0m)]);
         activeBroker.AddPortfolio("ISA").AddAsset(activeAsset);
         investments.AddActiveBroker(activeBroker);
 
         var historicBroker = Broker.Create("OldBroker", "BRL");
         var historicAsset = Asset.Create("Historic Asset", "ISIN2", "BVMF", "BBB");
-        AddUnclassifiedCredit(historicAsset, Credit.Create(new DateTime(2019, 6, 1), Credit.CreditType.SecuritiesLendingIncome, 30m, 0m));
+        historicAsset.AddCredits([Credit.Create(new DateTime(2019, 6, 1), Credit.CreditType.SecuritiesLendingIncome, 30m, 0m)]);
         historicBroker.AddPortfolio("Closed").AddAsset(historicAsset);
         investments.AddHistoricBroker(historicBroker);
 
@@ -112,11 +112,5 @@ public class TaxClassificationBackfillTests
         failures.Should().BeEmpty();
         activeAsset.TaxClassifications.Should().ContainSingle();
         historicAsset.TaxClassifications.Should().ContainSingle();
-    }
-
-    private static void AddUnclassifiedCredit(Asset asset, Credit credit)
-    {
-        asset.AddCredit(credit);
-        asset.RemoveTaxClassificationBySource(SourceType.Credit, credit.Id);
     }
 }

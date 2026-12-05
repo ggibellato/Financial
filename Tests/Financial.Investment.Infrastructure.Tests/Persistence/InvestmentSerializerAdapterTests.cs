@@ -1,5 +1,4 @@
 using Financial.Investment.Domain.Entities;
-using Financial.Investment.Domain.Rules;
 using Financial.Investment.Infrastructure.Persistence;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
