@@ -1,3 +1,7 @@
+> **Superseded in part by P51-F06 (2026-12-05).** Corporate actions no longer carry a tax `CalculationStatus`: the
+> status column and the "Corporate action awaiting tax review" dashboard category were removed with tax rules
+> (`docs/prd/P51-prd-tax-reporting-support/features/P51-F06-remove-tax-rules-and-status/`). Text below about them is historical.
+
 ## 1. Technical Overview
 
 **What:** A new "Corporate Actions" tab on the asset detail view (`Financial.Web`'s `DetailPanel`), alongside the existing Transactions/Credits/Price History/Disposals tabs. It gives the user an inline "New Corporate Action" form with a Split/Merger/Spin-off type selector that swaps in only the fields relevant to the selected type, a history list of every corporate action recorded against the asset (reusing the app's standard grid conventions the way `DisposalsTab` does), and a shared target-asset search-or-create widget used by both the Merger and Spin-off forms. It also adds a fourth dashboard data-quality warning category ("Corporate action awaiting tax review") that click-through-navigates to the affected holding's Corporate Actions tab, scrolled and focused to the specific record.
