@@ -1,5 +1,7 @@
 import { TableCell } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import DataTableCell from './DataTableCell'
+import { EXPAND_COLUMN_LABEL } from './ExpandColumnHeader'
 import { IconAction } from './RowActionsCell'
 
 interface ExpandToggleCellProps {
@@ -11,17 +13,19 @@ interface ExpandToggleCellProps {
 }
 
 export default function ExpandToggleCell({ detailLabel, detailId, isExpanded, onToggle, hasDetail = true }: ExpandToggleCellProps) {
+  if (!hasDetail) {
+    return <TableCell className="data-table__col--expand data-table__cell--no-total" />
+  }
+
   return (
-    <TableCell className="data-table__col--expand">
-      {hasDetail && (
-        <IconAction
-          label={`${isExpanded ? 'Hide' : 'Show'} ${detailLabel}`}
-          icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-          aria-expanded={isExpanded}
-          aria-controls={detailId}
-          onClick={onToggle}
-        />
-      )}
-    </TableCell>
+    <DataTableCell label={EXPAND_COLUMN_LABEL} className="data-table__col--expand">
+      <IconAction
+        label={`${isExpanded ? 'Hide' : 'Show'} ${detailLabel}`}
+        icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
+        aria-expanded={isExpanded}
+        aria-controls={detailId}
+        onClick={onToggle}
+      />
+    </DataTableCell>
   )
 }
