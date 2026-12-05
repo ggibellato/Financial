@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '../../test/renderWithFluent'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import { ApiError } from '../../api/apiError'
 import type { AssetDetailsDto, CorporateActionDto, SelectedNode } from '../../api/types'
 import { formatN2 } from '../../utils/formatters'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
-import { deferred, never } from '../../test-utils/deferred'
+import { never } from '../../test-utils/deferred'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import CorporateActionsTab from '../CorporateActionsTab'
@@ -56,24 +56,18 @@ function split(overrides: Partial<CorporateActionDto>): CorporateActionDto {
 const asset = (corporateActions: CorporateActionDto[]) => ({ name: 'KLBN4', corporateActions }) as AssetDetailsDto
 const SPLIT_NAME = 'corporate action Split KLBN4, 01/07/2026'
 
-function renderTab(focusRecordId?: string) {
-  return renderWithSelectedNode(<CorporateActionsTab focusRecordId={focusRecordId} />, ASSET_NODE)
+function renderTab() {
+  return renderWithSelectedNode(<CorporateActionsTab />, ASSET_NODE)
 }
 
-async function renderLoaded(corporateActions: CorporateActionDto[], focusRecordId?: string) {
+async function renderLoaded(corporateActions: CorporateActionDto[]) {
   getAssetDetailsMock.mockResolvedValue(asset(corporateActions))
-  const rendered = renderTab(focusRecordId)
+  const rendered = renderTab()
   await act(async () => {})
   return rendered
 }
 
-const rowOf = (id: string) => document.querySelector(`[data-corporate-action-id="${id}"]`)
-
 describe('CorporateActionsTab', () => {
-  afterEach(() => {
-    delete (Element.prototype as Partial<Element>).scrollIntoView
-  })
-
   beforeEach(() => {
     getAssetDetailsMock.mockReset()
     deleteCorporateActionMock.mockReset()
@@ -274,63 +268,5 @@ describe('CorporateActionsTab', () => {
     await renderLoaded([split({ id: 'ca1', type: 'SpinOff', role: 'New', ratioFactor: null, convertedQuantity: null })])
 
     expect(screen.getByText('Units received from spin-off')).toBeInTheDocument()
-  })
-
-  it('focuses and highlights the row matching focusRecordId once the history has loaded', async () => {
-    Element.prototype.scrollIntoView = vi.fn()
-    await renderLoaded([split({ id: 'ca1' }), split({ id: 'ca2' })], 'ca2')
-
-    expect(rowOf('ca2')?.querySelector('button')).toHaveFocus()
-    expect(rowOf('ca2')).toHaveClass('corporate-actions-tab__row--highlighted')
-    expect(rowOf('ca2')).toHaveAttribute('tabindex', '-1')
-    expect(rowOf('ca1')).not.toHaveClass('corporate-actions-tab__row--highlighted')
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
-  })
-
-  it('focuses the record asked for once the history finishes loading', async () => {
-    Element.prototype.scrollIntoView = vi.fn()
-    const pending = deferred<AssetDetailsDto>()
-    getAssetDetailsMock.mockReturnValue(pending.promise)
-    renderTab('ca2')
-    expect(screen.getByText('Loading…')).toBeInTheDocument()
-
-    await act(async () => pending.resolve(asset([split({ id: 'ca1' }), split({ id: 'ca2' })])))
-
-    expect(rowOf('ca2')?.querySelector('button')).toHaveFocus()
-  })
-
-  describe('highlighting the record asked for', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-      Element.prototype.scrollIntoView = vi.fn()
-    })
-
-    it('clears the highlight after two seconds', async () => {
-      await renderLoaded([split({ id: 'ca1' }), split({ id: 'ca2' })], 'ca2')
-      act(() => vi.advanceTimersByTime(1999))
-      expect(rowOf('ca2')).toHaveClass('corporate-actions-tab__row--highlighted')
-
-      act(() => vi.advanceTimersByTime(1))
-
-      expect(rowOf('ca2')).not.toHaveClass('corporate-actions-tab__row--highlighted')
-    })
-
-    it('gives a record asked for next its own two seconds', async () => {
-      const { rerender } = await renderLoaded([split({ id: 'ca1' }), split({ id: 'ca2' })], 'ca1')
-      act(() => vi.advanceTimersByTime(1500))
-
-      rerender(<CorporateActionsTab focusRecordId="ca2" />)
-      act(() => vi.advanceTimersByTime(1000))
-
-      expect(rowOf('ca2')).toHaveClass('corporate-actions-tab__row--highlighted')
-    })
-  })
-
-  it('does not crash or change focus when focusRecordId matches no loaded record', async () => {
-    Element.prototype.scrollIntoView = vi.fn()
-    await renderLoaded([split({ id: 'ca1' })], 'not"loaded')
-
-    expect(rowOf('ca1')).not.toHaveFocus()
-    expect(document.body).toHaveFocus()
   })
 })

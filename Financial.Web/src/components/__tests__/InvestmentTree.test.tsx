@@ -104,7 +104,6 @@ function SelectedNodeDisplay() {
       <div data-testid="selected-asset-class">{selectedNode.assetClass ?? 'absent'}</div>
       <div data-testid="selected-tracked-by-balance">{String(selectedNode.isTrackedByBalance)}</div>
       <div data-testid="selected-asset-count">{selectedNode.assetCount ?? 'absent'}</div>
-      <div data-testid="selected-pending-corporate-action-id">{selectedNode.pendingCorporateActionId ?? 'absent'}</div>
       <div data-testid="selected-currency">{selectedNode.currency ?? 'absent'}</div>
     </>
   )
@@ -120,16 +119,13 @@ function renderTree(tree: TreeNodeDto = stubTree) {
   )
 }
 
-function renderWithPendingSelection(
-  pendingSelection: { brokerName: string; portfolioName: string; assetName: string },
-  pendingCorporateActionId?: string,
-) {
+function renderWithPendingSelection(pendingSelection: { brokerName: string; portfolioName: string; assetName: string }) {
   return rtlRender(
     <MemoryRouter
       initialEntries={[
         {
           pathname: '/investments/active-investments',
-          state: { pendingSelection, ...(pendingCorporateActionId ? { pendingCorporateActionId } : {}) },
+          state: { pendingSelection },
         },
       ]}
     >
@@ -738,15 +734,6 @@ describe('InvestmentTree', () => {
     await waitFor(() => expect(screen.getByTestId('selected')).toHaveTextContent('Asset:XPI:Acoes:KLBN4'))
     const portfolioItem = screen.getByText('Acoes (2 assets)').closest('[role="treeitem"]') as HTMLElement
     expect(portfolioItem).toHaveAttribute('aria-expanded', 'true')
-  })
-
-  it('a pendingCorporateActionId alongside pendingSelection carries through to the resolved SelectedNode', async () => {
-    getNavigationTreeMock.mockResolvedValue(stubTree)
-    renderWithPendingSelection({ brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'KLBN4' }, 'ca-123')
-
-    await waitFor(() =>
-      expect(screen.getByTestId('selected-pending-corporate-action-id')).toHaveTextContent('ca-123'),
-    )
   })
 
   it('moves focus to the selected treeitem, not just scrolling it into view', async () => {

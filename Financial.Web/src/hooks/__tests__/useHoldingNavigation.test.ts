@@ -40,20 +40,6 @@ describe('useHoldingNavigation', () => {
     })
   })
 
-  it('carries_the_corporate_action_id_in_the_router_state_when_given', async () => {
-    getNavigationTreeMock.mockResolvedValue(treeWithAsset('Trading212', 'ISA', 'VUSA'))
-    const { result } = renderNavigation()
-
-    await act(async () => {
-      await result.current.navigation.navigateToHolding('Trading212', 'ISA', 'VUSA', 'ca-123')
-    })
-
-    expect(result.current.location.state).toStrictEqual({
-      pendingSelection: { brokerName: 'Trading212', portfolioName: 'ISA', assetName: 'VUSA' },
-      pendingCorporateActionId: 'ca-123',
-    })
-  })
-
   it('reports_failure_without_navigating_when_the_holding_cannot_be_resolved', async () => {
     getNavigationTreeMock.mockResolvedValue(EMPTY_TREE)
     const { result } = renderNavigation()

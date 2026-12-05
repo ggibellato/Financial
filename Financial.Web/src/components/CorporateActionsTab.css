@@ -12,8 +12,3 @@
 .corporate-actions-tab__table-wrapper {
   overflow: auto;
 }
-
-.data-table tbody tr.corporate-actions-tab__row.corporate-actions-tab__row--highlighted {
-  background-color: var(--colorBrandBackground2);
-  transition: background-color 1s ease-out;
-}

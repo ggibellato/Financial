@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Button, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import { AddRegular } from '@fluentui/react-icons'
 import EmptyState from './EmptyState'
@@ -68,19 +68,14 @@ const SORT_ACCESSORS: Record<string, SortAccessor<CorporateActionDto>> = {
 interface CorporateActionRowProps {
   record: CorporateActionDto
   affectedAssetName: string
-  isHighlighted: boolean
   deleteState: RowDeleteState
   onEdit: (record: CorporateActionDto) => void
   onDelete: (record: CorporateActionDto) => void
 }
 
-function CorporateActionRow({ record, affectedAssetName, isHighlighted, deleteState, onEdit, onDelete }: CorporateActionRowProps) {
+function CorporateActionRow({ record, affectedAssetName, deleteState, onEdit, onDelete }: CorporateActionRowProps) {
   return (
-    <TableRow
-      data-corporate-action-id={record.id}
-      tabIndex={-1}
-      className={isHighlighted ? 'corporate-actions-tab__row corporate-actions-tab__row--highlighted' : undefined}
-    >
+    <TableRow>
       <DataTableCell label="Date">{formatShortDate(record.effectiveDate)}</DataTableCell>
       <DataTableCell label="Type">{corporateActionTypeLabel(record.type)}</DataTableCell>
       <DataTableCell label="Affected/linked asset"><TruncatedText text={record.linkedAssetName ?? affectedAssetName} /></DataTableCell>
@@ -95,11 +90,7 @@ function CorporateActionRow({ record, affectedAssetName, isHighlighted, deleteSt
   )
 }
 
-interface CorporateActionsTabProps {
-  focusRecordId?: string | null
-}
-
-export default function CorporateActionsTab({ focusRecordId }: CorporateActionsTabProps) {
+export default function CorporateActionsTab() {
   const {
     asset,
     corporateActions,
@@ -139,23 +130,6 @@ export default function CorporateActionsTab({ focusRecordId }: CorporateActionsT
 
   const { sortedRows, sortState, requestSort } = useSortableRows(corporateActions, SORT_ACCESSORS, DATE_DESC_SORT)
 
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [highlightedId, setHighlightedId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!focusRecordId || isLoading) return
-    if (!corporateActions.some((record) => record.id === focusRecordId)) return
-    const row = containerRef.current?.querySelector<HTMLElement>(
-      `[data-corporate-action-id="${focusRecordId}"]`,
-    )
-    if (!row) return
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    ;(row.querySelector<HTMLElement>('button') ?? row).focus()
-    setHighlightedId(focusRecordId)
-    const timer = setTimeout(() => setHighlightedId(null), 2000)
-    return () => clearTimeout(timer)
-  }, [focusRecordId, isLoading, corporateActions])
-
   const deletion = usePendingDelete((row: CorporateActionDto) => deleteCorporateAction(row.id))
   const regionRef = useRef<HTMLDivElement | null>(null)
   const newCorporateActionRef = useRef<HTMLButtonElement | null>(null)
@@ -172,7 +146,7 @@ export default function CorporateActionsTab({ focusRecordId }: CorporateActionsT
   const affectedAssetName = asset?.name ?? ''
 
   return (
-    <div className="corporate-actions-tab" ref={containerRef}>
+    <div className="corporate-actions-tab">
       <div className="corporate-actions-tab__toolbar">
         <Button ref={newCorporateActionRef} appearance="primary" icon={<AddRegular />} onClick={showNewForm}>
           New corporate action
@@ -242,7 +216,6 @@ export default function CorporateActionsTab({ focusRecordId }: CorporateActionsT
                   key={record.id}
                   record={record}
                   affectedAssetName={affectedAssetName}
-                  isHighlighted={record.id === highlightedId}
                   deleteState={rowDeleteState(deletingId, record.id)}
                   onEdit={showEditForm}
                   onDelete={deletion.request}
