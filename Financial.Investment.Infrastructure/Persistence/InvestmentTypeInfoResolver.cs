@@ -18,7 +18,6 @@ public class InvestmentTypeInfoResolver : DefaultJsonTypeInfoResolver
         typeof(AssetPriceSnapshot),
         typeof(FxRateSnapshot),
         typeof(RealisedGain),
-        typeof(TaxRule),
         typeof(TaxClassification),
         typeof(CorporateAction)
     };

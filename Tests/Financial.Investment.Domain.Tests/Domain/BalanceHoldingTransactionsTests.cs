@@ -213,10 +213,9 @@ public class BalanceHoldingTransactionsTests
     }
 
     [Fact]
-    public void RecordTransaction_WithdrawalWithTaxRules_IsClassifiedWithNoRule()
+    public void RecordTransaction_Withdrawal_IsClassifiedAsIncomplete()
     {
         var investments = Investments.Create();
-        investments.CreateTaxRule(Jurisdiction.BR, EventCategory.CapitalGain, "BR capital gains", "desc", new DateOnly(2026, 1, 1), null);
         var asset = BalanceHolding();
         asset.RecordTransaction(Deposit(November1, 1000m), investments: investments);
 
@@ -226,7 +225,6 @@ public class BalanceHoldingTransactionsTests
         using (new AssertionScope())
         {
             classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-            classification.TaxRuleId.Should().BeNull();
         }
     }
 

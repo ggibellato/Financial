@@ -113,7 +113,7 @@ public static class RealisedGainRegenerator
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
             if (investments is not null)
             {
-                var newClassification = plan.Asset.ClassifyRealisedGain(newRecord, investments, createdAt);
+                var newClassification = TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt);
                 plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, existing.Id, newClassification.Id);
                 plan.Asset.AppendTaxClassification(newClassification);
             }
@@ -124,7 +124,7 @@ public static class RealisedGainRegenerator
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
             if (investments is not null)
             {
-                plan.Asset.AppendTaxClassification(plan.Asset.ClassifyRealisedGain(newRecord, investments, createdAt));
+                plan.Asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt));
             }
         }
 

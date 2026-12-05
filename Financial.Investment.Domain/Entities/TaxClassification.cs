@@ -17,7 +17,6 @@ public sealed class TaxClassification
     public decimal? WithheldAmount { get; private set; }
     public decimal? NetAmount { get; private set; }
     public CalculationStatus CalculationStatus { get; private set; }
-    public Guid? TaxRuleId { get; private set; }
     public TaxClassificationStatus Status { get; private set; } = TaxClassificationStatus.Active;
     public Guid? SupersededByClassificationId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -38,7 +37,6 @@ public sealed class TaxClassification
         decimal? withheldAmount,
         decimal? netAmount,
         CalculationStatus calculationStatus,
-        Guid? taxRuleId,
         DateTimeOffset createdAt)
         : this()
     {
@@ -55,7 +53,6 @@ public sealed class TaxClassification
         WithheldAmount = withheldAmount;
         NetAmount = netAmount;
         CalculationStatus = calculationStatus;
-        TaxRuleId = taxRuleId;
         CreatedAt = createdAt;
     }
 
@@ -67,11 +64,10 @@ public sealed class TaxClassification
         decimal costBasis,
         decimal gainLoss,
         CalculationStatus calculationStatus,
-        Guid? taxRuleId,
         DateTimeOffset createdAt) =>
         new(
             Guid.NewGuid(), SourceType.RealisedGain, realisedGainId, jurisdiction, taxYear, EventCategory.CapitalGain,
-            proceeds, costBasis, gainLoss, null, null, null, calculationStatus, taxRuleId, createdAt);
+            proceeds, costBasis, gainLoss, null, null, null, calculationStatus, createdAt);
 
     public static TaxClassification CreateForCredit(
         Guid creditId,
@@ -82,11 +78,10 @@ public sealed class TaxClassification
         decimal withheldAmount,
         decimal netAmount,
         CalculationStatus calculationStatus,
-        Guid? taxRuleId,
         DateTimeOffset createdAt) =>
         new(
             Guid.NewGuid(), SourceType.Credit, creditId, jurisdiction, taxYear, eventCategory,
-            null, null, null, grossAmount, withheldAmount, netAmount, calculationStatus, taxRuleId, createdAt);
+            null, null, null, grossAmount, withheldAmount, netAmount, calculationStatus, createdAt);
 
     public static TaxClassification CreateForCorporateAction(
         Guid corporateActionId,
@@ -94,11 +89,10 @@ public sealed class TaxClassification
         string taxYear,
         decimal costBasis,
         CalculationStatus calculationStatus,
-        Guid? taxRuleId,
         DateTimeOffset createdAt) =>
         new(
             Guid.NewGuid(), SourceType.CorporateAction, corporateActionId, jurisdiction, taxYear, EventCategory.CorporateAction,
-            null, costBasis, null, null, null, null, calculationStatus, taxRuleId, createdAt);
+            null, costBasis, null, null, null, null, calculationStatus, createdAt);
 
     public void Supersede(Guid? supersededByClassificationId)
     {

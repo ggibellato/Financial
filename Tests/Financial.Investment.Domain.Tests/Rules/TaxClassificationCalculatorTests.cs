@@ -25,9 +25,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForRealisedGain_DerivesJurisdictionFromCurrency_Brl()
     {
         var record = CreateRealisedGain(Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, TestClock.Default);
 
         classification.Jurisdiction.Should().Be(Jurisdiction.BR);
     }
@@ -39,61 +38,22 @@ public class TaxClassificationCalculatorTests
     public void CalculateForRealisedGain_DerivesJurisdictionFromCurrency_NonBrlIsUk(Currency currency)
     {
         var record = CreateRealisedGain(currency);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, TestClock.Default);
 
         classification.Jurisdiction.Should().Be(Jurisdiction.UK);
     }
 
     [Fact]
-    public void CalculateForRealisedGain_NoApplicableRule_IsIncomplete()
+    public void CalculateForRealisedGain_IsIncomplete()
     {
         var record = CreateRealisedGain();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, TestClock.Default);
 
         using (new AssertionScope())
         {
             classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-            classification.TaxRuleId.Should().BeNull();
-        }
-    }
-
-    [Fact]
-    [Trait("AC", "P69-F02-deposits-and-withdrawals-18")]
-    public void CalculateUnclassifiedRealisedGain_IgnoresAMatchingRule()
-    {
-        var record = CreateRealisedGain(date: new DateTime(2026, 6, 1));
-        var investments = Investments.Create();
-        investments.CreateTaxRule(Jurisdiction.BR, EventCategory.CapitalGain, "BR capital gains", "desc", new DateOnly(2026, 1, 1), null);
-
-        var classification = TaxClassificationCalculator.CalculateUnclassifiedRealisedGain(record, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.EventCategory.Should().Be(EventCategory.CapitalGain);
-            classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-            classification.TaxRuleId.Should().BeNull();
-            classification.GainLoss.Should().Be(record.GainLoss);
-        }
-    }
-
-    [Fact]
-    public void CalculateForRealisedGain_ApplicableRule_IsFinalAndReferencesTheRule()
-    {
-        var record = CreateRealisedGain(date: new DateTime(2026, 6, 1));
-        var investments = Investments.Create();
-        var rule = investments.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.CapitalGain, "BR capital gains", "desc", new DateOnly(2026, 1, 1), null);
-
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, investments, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.Final);
-            classification.TaxRuleId.Should().Be(rule.Id);
         }
     }
 
@@ -101,9 +61,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForRealisedGain_CopiesFieldsFromTheRecordUnchanged()
     {
         var record = CreateRealisedGain();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -126,9 +85,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCredit_MapsEveryKnownCreditTypeToItsCategory(Credit.CreditType type, EventCategory expected)
     {
         var credit = Credit.Create(new DateTime(2026, 6, 1), type, 100m, 10m, Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         classification.EventCategory.Should().Be(expected);
     }
@@ -137,9 +95,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCredit_CopiesAmountsFromTheCredit()
     {
         var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 10m, Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -151,32 +108,13 @@ public class TaxClassificationCalculatorTests
 
     [Fact]
     [Trait("AC", "P51-F02-tax-profile-and-classification-05")]
-    public void CalculateForCredit_NoApplicableRule_IsIncomplete()
+    public void CalculateForCredit_RecognisedType_IsIncomplete()
     {
         var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-    }
-
-    [Fact]
-    [Trait("AC", "P51-F02-tax-profile-and-classification-05")]
-    public void CalculateForCredit_ApplicableRule_IsFinalAndReferencesTheRule()
-    {
-        var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL);
-        var investments = Investments.Create();
-        var rule = investments.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend", "desc", new DateOnly(2026, 1, 1), null);
-
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.Final);
-            classification.TaxRuleId.Should().Be(rule.Id);
-        }
     }
 
     [Fact]
@@ -184,9 +122,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCredit_NonBrlUsesUkTaxYear()
     {
         var credit = Credit.Create(new DateTime(2026, 3, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.GBP);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         classification.TaxYear.Should().Be("2025/26");
     }
@@ -196,9 +133,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCredit_BrlUsesTheCalendarYear()
     {
         var credit = Credit.Create(new DateTime(2026, 3, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         classification.TaxYear.Should().Be("2026");
     }
@@ -208,9 +144,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCredit_UnrecognizedCreditType_RequiresReview()
     {
         var credit = Credit.Create(new DateTime(2026, 6, 1), (Credit.CreditType)99, 100m, 0m, Currency.BRL);
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -227,9 +162,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_DerivesJurisdictionFromCurrency_Brl()
     {
         var target = CreateMergerTargetRecord();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, TestClock.Default);
 
         classification.Jurisdiction.Should().Be(Jurisdiction.BR);
     }
@@ -240,42 +174,22 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_DerivesJurisdictionFromCurrency_NonBrlIsUk(Currency currency)
     {
         var target = CreateMergerTargetRecord();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, currency, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, currency, TestClock.Default);
 
         classification.Jurisdiction.Should().Be(Jurisdiction.UK);
     }
 
     [Fact]
-    public void CalculateForCorporateAction_NoApplicableRule_RequiresReview()
+    public void CalculateForCorporateAction_RequiresReview()
     {
         var target = CreateMergerTargetRecord();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, TestClock.Default);
 
         using (new AssertionScope())
         {
             classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
-            classification.TaxRuleId.Should().BeNull();
-        }
-    }
-
-    [Fact]
-    public void CalculateForCorporateAction_ApplicableRule_IsFinalAndReferencesTheRule()
-    {
-        var target = CreateMergerTargetRecord(new DateTime(2026, 6, 1));
-        var investments = Investments.Create();
-        var rule = investments.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.CorporateAction, "BR corporate actions", "desc", new DateOnly(2026, 1, 1), null);
-
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, investments, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.Final);
-            classification.TaxRuleId.Should().Be(rule.Id);
         }
     }
 
@@ -283,9 +197,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_CopiesFieldsFromTheTargetRecord()
     {
         var target = CreateMergerTargetRecord();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -300,9 +213,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_NonBrlUsesUkTaxYear()
     {
         var target = CreateMergerTargetRecord(new DateTime(2026, 3, 1));
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.GBP, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.GBP, TestClock.Default);
 
         classification.TaxYear.Should().Be("2025/26");
     }
@@ -315,9 +227,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_SpinOffNew_IsAccepted()
     {
         var spinOffNew = CreateSpinOffNewRecord();
-        var investments = Investments.Create();
 
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(spinOffNew, Currency.BRL, investments, TestClock.Default);
+        var classification = TaxClassificationCalculator.CalculateForCorporateAction(spinOffNew, Currency.BRL, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -334,9 +245,8 @@ public class TaxClassificationCalculatorTests
     {
         var spinOffParent = CorporateAction.CreateSpinOffParent(
             new DateTime(2026, 6, 1), 15m, null, Guid.NewGuid(), "SPINCO", 5m, 150m);
-        var investments = Investments.Create();
 
-        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(spinOffParent, Currency.BRL, investments, TestClock.Default);
+        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(spinOffParent, Currency.BRL, TestClock.Default);
 
         act.Should().Throw<InvalidOperationException>();
     }
@@ -345,9 +255,8 @@ public class TaxClassificationCalculatorTests
     public void CalculateForCorporateAction_Split_ThrowsInvalidOperationException()
     {
         var split = CorporateAction.CreateSplit(new DateTime(2026, 6, 1), 2.0m);
-        var investments = Investments.Create();
 
-        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(split, Currency.BRL, investments, TestClock.Default);
+        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(split, Currency.BRL, TestClock.Default);
 
         act.Should().Throw<InvalidOperationException>();
     }
@@ -357,9 +266,8 @@ public class TaxClassificationCalculatorTests
     {
         var mergerSource = CorporateAction.CreateMergerSource(
             new DateTime(2026, 6, 1), 0.5m, null, null, Guid.NewGuid(), "XCORP", 40m, 1000m);
-        var investments = Investments.Create();
 
-        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(mergerSource, Currency.BRL, investments, TestClock.Default);
+        Action act = () => TaxClassificationCalculator.CalculateForCorporateAction(mergerSource, Currency.BRL, TestClock.Default);
 
         act.Should().Throw<InvalidOperationException>();
     }

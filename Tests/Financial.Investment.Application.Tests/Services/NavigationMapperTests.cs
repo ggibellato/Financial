@@ -203,22 +203,6 @@ public class NavigationMapperTests
     }
 
     [Fact]
-    public void MapCorporateAction_SpinOffNewWithMatchingTaxRule_CalculationStatusIsFinal()
-    {
-        var asset = Asset.Create("SPINCO", "ISIN1", "B3", "SPINCO");
-        var investments = Investments.Create();
-        investments.CreateTaxRule(Jurisdiction.BR, EventCategory.CorporateAction, "BR corporate action rule", "desc", new DateOnly(2026, 1, 1), null);
-        var correlationId = Guid.NewGuid();
-        var newAssetRecord = CorporateAction.CreateSpinOffNew(
-            new DateTime(2026, 4, 1), "Spin-off", correlationId, "PARENT", 5m, 120m);
-        asset.RecordCorporateAction(newAssetRecord, CostBasisMethod.AverageCost, investments, Currency.BRL);
-
-        var dto = NavigationMapper.MapCorporateAction(newAssetRecord, asset);
-
-        dto.CalculationStatus.Should().Be(CalculationStatus.Final);
-    }
-
-    [Fact]
     public void MapCorporateAction_LinkedClassificationSuperseded_CalculationStatusIsNull()
     {
         var asset = Asset.Create("XCORP", "ISIN1", "B3", "XCORP");

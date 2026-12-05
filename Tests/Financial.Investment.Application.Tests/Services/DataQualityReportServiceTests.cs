@@ -330,20 +330,6 @@ public class DataQualityReportServiceTests
     }
 
     [Fact]
-    public void GenerateReport_TaxClassification_FinalStatus_NotReported()
-    {
-        var asset = Asset.Create("DIVIDENDPAYER", "ISIN1", "BVMF", "DVP");
-        SeedActive(asset);
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.Dividend, "BR dividend rule", "desc", new DateOnly(2026, 1, 1), null);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-
-        var report = CreateService().GenerateReport();
-
-        report.UnresolvedTaxClassifications.Should().BeEmpty();
-    }
-
-    [Fact]
     public void GenerateReport_SupersededTaxClassification_NeverReported()
     {
         var asset = Asset.Create("DISPOSED", "ISIN1", "BVMF", "DSP");
@@ -411,22 +397,6 @@ public class DataQualityReportServiceTests
     }
 
     [Fact]
-    public void GenerateReport_SpinOffNewWithMatchingTaxRule_NotReported()
-    {
-        var asset = Asset.Create("SPINCO", "ISIN1", "BVMF", "SPINCO");
-        SeedActive(asset);
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.CorporateAction, "BR corporate action rule", "desc", new DateOnly(2026, 1, 1), null);
-        var newAssetRecord = CorporateAction.CreateSpinOffNew(
-            new DateTime(2026, 4, 1), null, Guid.NewGuid(), "PARENT", 5m, 120m);
-        asset.RecordCorporateAction(newAssetRecord, CostBasisMethod.AverageCost, _repository.Investments, Currency.BRL);
-
-        var report = CreateService().GenerateReport();
-
-        report.CorporateActionsAwaitingTaxReview.Should().BeEmpty();
-    }
-
-    [Fact]
     public void GenerateReport_Split_NeverReportedAsAwaitingTaxReview()
     {
         var asset = Asset.Create("PETR4", "ISIN1", "BVMF", "PETR4");
@@ -438,35 +408,6 @@ public class DataQualityReportServiceTests
         var report = CreateService().GenerateReport();
 
         report.CorporateActionsAwaitingTaxReview.Should().BeEmpty("a split never has a linked TaxClassification");
-    }
-
-    [Fact]
-    public void GenerateReport_CorporateActionRevisedAfterMatchingTaxRuleAdded_NoLongerReported()
-    {
-        var asset = Asset.Create("XCORP", "ISIN1", "BVMF", "XCORP");
-        SeedActive(asset);
-        var correlationId = Guid.NewGuid();
-        var target = CorporateAction.CreateMergerTarget(
-            new DateTime(2026, 4, 1), null, correlationId, "BCIA11", 150m, 2000m);
-        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, _repository.Investments, Currency.BRL);
-
-        var beforeRuleAndRevision = CreateService().GenerateReport();
-
-        _repository.Investments!.CreateTaxRule(
-            Jurisdiction.BR, EventCategory.CorporateAction, "BR corporate action rule", "desc", new DateOnly(2026, 1, 1), null);
-        var afterRuleAddedOnly = CreateService().GenerateReport();
-
-        var revisedTarget = CorporateAction.CreateMergerTargetWithId(
-            target.Id, new DateTime(2026, 4, 1), null, correlationId, "BCIA11", 150m, 2000m);
-        asset.ReviseCorporateAction(revisedTarget, CostBasisMethod.AverageCost, _repository.Investments, Currency.BRL);
-        var afterRevision = CreateService().GenerateReport();
-
-        using var _ = new AssertionScope();
-        beforeRuleAndRevision.CorporateActionsAwaitingTaxReview.Should().ContainSingle();
-        afterRuleAddedOnly.CorporateActionsAwaitingTaxReview.Should().ContainSingle(
-            "adding a TaxRule alone never retroactively recomputes an already-created TaxClassification's status");
-        afterRevision.CorporateActionsAwaitingTaxReview.Should().BeEmpty(
-            "revising the corporate action re-runs the calculator against the now-existing TaxRule");
     }
 
     [Fact]

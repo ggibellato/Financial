@@ -29,10 +29,6 @@ public class Investments
     /// </summary>
     public bool ReportingCurrencyEnabled { get; private set; } = true;
 
-    private List<TaxRule> _taxRules = new List<TaxRule>();
-    public IReadOnlyCollection<TaxRule> TaxRules { get => _taxRules.AsReadOnly(); private set => SetTaxRules(value); }
-    private void SetTaxRules(IReadOnlyCollection<TaxRule> data) => EntityGuard.ReplaceAll(_taxRules, data);
-
     private Investments() { }
 
     public static Investments Create() => new();
@@ -234,91 +230,5 @@ public class Investments
 
         // A broker created this instant holds nothing, so there is no name to clash with.
         return historicBroker.AddPortfolio(destinationName);
-    }
-
-    public TaxRule CreateTaxRule(
-        Jurisdiction jurisdiction,
-        EventCategory eventCategory,
-        string label,
-        string description,
-        DateOnly effectiveFrom,
-        DateOnly? effectiveTo)
-    {
-        EnsureNoOverlap(jurisdiction, eventCategory, effectiveFrom, effectiveTo, excluding: null);
-
-        var rule = TaxRule.Create(jurisdiction, eventCategory, label, description, effectiveFrom, effectiveTo);
-        _taxRules.Add(rule);
-        return rule;
-    }
-
-    public TaxRule UpdateTaxRule(Guid id, string label, string description, DateOnly effectiveFrom, DateOnly? effectiveTo)
-    {
-        var rule = FindTaxRule(id) ?? throw new KeyNotFoundException($"Tax rule \"{id}\" was not found.");
-
-        EnsureNoOverlap(rule.Jurisdiction, rule.EventCategory, effectiveFrom, effectiveTo, excluding: rule);
-        rule.Update(label, description, effectiveFrom, effectiveTo);
-        return rule;
-    }
-
-    public void DeleteTaxRule(Guid id)
-    {
-        var rule = FindTaxRule(id) ?? throw new KeyNotFoundException($"Tax rule \"{id}\" was not found.");
-
-        var affectedTaxYears = FinalClassificationTaxYearsForRule(id);
-        if (affectedTaxYears.Count > 0)
-        {
-            throw new InvestmentRuleViolationException(
-                $"Cannot delete tax rule \"{rule.Label}\" while a final classification still depends on it, " +
-                $"for tax year(s): {string.Join(", ", affectedTaxYears)}.");
-        }
-
-        _taxRules.Remove(rule);
-    }
-
-    public TaxRule? FindTaxRule(Guid id) => _taxRules.FirstOrDefault(rule => rule.Id == id);
-
-    private IReadOnlyList<string> FinalClassificationTaxYearsForRule(Guid taxRuleId) =>
-        ActiveBrokers.Concat(HistoricBrokers)
-            .SelectMany(broker => broker.Portfolios)
-            .SelectMany(portfolio => portfolio.Assets)
-            .SelectMany(asset => asset.TaxClassifications)
-            .Where(classification =>
-                classification.Status == TaxClassificationStatus.Active &&
-                classification.CalculationStatus == CalculationStatus.Final &&
-                classification.TaxRuleId == taxRuleId)
-            .Select(classification => classification.TaxYear)
-            .Distinct()
-            .OrderBy(taxYear => taxYear, StringComparer.Ordinal)
-            .ToList();
-
-    public TaxRule? FindApplicableTaxRule(Jurisdiction jurisdiction, EventCategory eventCategory, DateOnly date) =>
-        _taxRules.FirstOrDefault(rule =>
-            rule.Jurisdiction == jurisdiction && rule.EventCategory == eventCategory && rule.Applies(date));
-
-    private void EnsureNoOverlap(
-        Jurisdiction jurisdiction,
-        EventCategory eventCategory,
-        DateOnly effectiveFrom,
-        DateOnly? effectiveTo,
-        TaxRule? excluding)
-    {
-        var overlapping = _taxRules.FirstOrDefault(rule =>
-            !ReferenceEquals(rule, excluding) &&
-            rule.Jurisdiction == jurisdiction &&
-            rule.EventCategory == eventCategory &&
-            RangesOverlap(effectiveFrom, effectiveTo, rule.EffectiveFrom, rule.EffectiveTo));
-
-        if (overlapping is not null)
-        {
-            throw new InvestmentRuleViolationException(
-                $"This range overlaps existing rule \"{overlapping.Label}\" ({overlapping.EffectiveFrom:yyyy-MM-dd}–{(overlapping.EffectiveTo?.ToString("yyyy-MM-dd") ?? "present")}).");
-        }
-    }
-
-    private static bool RangesOverlap(DateOnly aFrom, DateOnly? aTo, DateOnly bFrom, DateOnly? bTo)
-    {
-        var aEnd = aTo ?? DateOnly.MaxValue;
-        var bEnd = bTo ?? DateOnly.MaxValue;
-        return aFrom < bEnd && bFrom < aEnd;
     }
 }
