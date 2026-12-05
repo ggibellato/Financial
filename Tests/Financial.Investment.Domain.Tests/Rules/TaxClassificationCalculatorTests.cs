@@ -123,10 +123,7 @@ public class TaxClassificationCalculatorTests
 
         var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
-        using (new AssertionScope())
-        {
-            classification.EventCategory.Should().Be(EventCategory.Unrecognized);
-        }
+        classification.EventCategory.Should().Be(EventCategory.Unrecognized);
     }
 
     private static CorporateAction CreateMergerTargetRecord(DateTime? effectiveDate = null) =>
