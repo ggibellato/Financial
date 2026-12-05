@@ -8227,8 +8227,6 @@ export interface components {
             currency: string;
             name: string;
         };
-        /** @enum {unknown} */
-        CalculationStatus: "RequiresReview" | "Incomplete" | "Final";
         CalendarConnectionStatusDTO: {
             accountEmail?: null | string;
             calendarId?: null | string;
@@ -9745,13 +9743,11 @@ export interface components {
         };
         TaxWorkbookDTO: {
             assets: components["schemas"]["TaxWorkbookAssetDTO"][];
-            calculationStatus?: null | components["schemas"]["CalculationStatus"];
             categoryTotals: components["schemas"]["TaxCategoryTotalDTO"][];
             jurisdiction: components["schemas"]["Jurisdiction"];
             taxYear: string;
         };
         TaxWorkbookEntryDTO: {
-            calculationStatus: components["schemas"]["CalculationStatus"];
             /** Format: double */
             costBasis?: null | number;
             /** Format: date-time */

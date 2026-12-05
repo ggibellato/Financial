@@ -213,7 +213,7 @@ public class BalanceHoldingTransactionsTests
     }
 
     [Fact]
-    public void RecordTransaction_Withdrawal_IsClassifiedAsIncomplete()
+    public void RecordTransaction_Withdrawal_IsClassifiedAsACapitalGain()
     {
         var investments = Investments.Create();
         var asset = BalanceHolding();
@@ -221,11 +221,7 @@ public class BalanceHoldingTransactionsTests
 
         asset.RecordTransaction(Withdrawal(November5, 500m, balanceBefore: 1000m), investments: investments);
 
-        var classification = asset.TaxClassifications.Should().ContainSingle().Subject;
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-        }
+        asset.TaxClassifications.Should().ContainSingle().Which.EventCategory.Should().Be(EventCategory.CapitalGain);
     }
 
     [Fact]

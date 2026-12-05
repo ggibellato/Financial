@@ -13,13 +13,6 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
 {
     private const string EntityType = "TaxWorkbook";
 
-    private static readonly IReadOnlyDictionary<CalculationStatus, int> StatusRank = new Dictionary<CalculationStatus, int>
-    {
-        [CalculationStatus.RequiresReview] = 0,
-        [CalculationStatus.Incomplete] = 1,
-        [CalculationStatus.Final] = 2
-    };
-
     private readonly IInvestmentRepository _repository;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<TaxWorkbookService> _logger;
@@ -105,10 +98,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
                     .OrderBy(a => a.AssetName, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(a => a.BrokerName, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(a => a.PortfolioName, StringComparer.CurrentCultureIgnoreCase)
-                    .ToList(),
-                CalculationStatus = entries.Count == 0
-                    ? null
-                    : entries.Select(e => e.CalculationStatus).MinBy(status => StatusRank[status])
+                    .ToList()
             };
 
             span.MarkSuccess();
@@ -139,7 +129,6 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
             GrossAmount = classification.GrossAmount,
             WithheldAmount = classification.WithheldAmount,
             NetAmount = classification.NetAmount,
-            CalculationStatus = classification.CalculationStatus,
             EvidenceReference = classification.SourceId
         };
     }

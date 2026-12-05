@@ -45,19 +45,6 @@ public class TaxClassificationCalculatorTests
     }
 
     [Fact]
-    public void CalculateForRealisedGain_IsIncomplete()
-    {
-        var record = CreateRealisedGain();
-
-        var classification = TaxClassificationCalculator.CalculateForRealisedGain(record, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-        }
-    }
-
-    [Fact]
     public void CalculateForRealisedGain_CopiesFieldsFromTheRecordUnchanged()
     {
         var record = CreateRealisedGain();
@@ -107,17 +94,6 @@ public class TaxClassificationCalculatorTests
     }
 
     [Fact]
-    [Trait("AC", "P51-F02-tax-profile-and-classification-05")]
-    public void CalculateForCredit_RecognisedType_IsIncomplete()
-    {
-        var credit = Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL);
-
-        var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
-
-        classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-    }
-
-    [Fact]
     [Trait("AC", "P51-F02-tax-profile-and-classification-04")]
     public void CalculateForCredit_NonBrlUsesUkTaxYear()
     {
@@ -141,17 +117,13 @@ public class TaxClassificationCalculatorTests
 
     [Fact]
     [Trait("AC", "P51-F02-tax-profile-and-classification-05")]
-    public void CalculateForCredit_UnrecognizedCreditType_RequiresReview()
+    public void CalculateForCredit_UnrecognizedCreditType_IsUnrecognized()
     {
         var credit = Credit.Create(new DateTime(2026, 6, 1), (Credit.CreditType)99, 100m, 0m, Currency.BRL);
 
         var classification = TaxClassificationCalculator.CalculateForCredit(credit, TestClock.Default);
 
-        using (new AssertionScope())
-        {
-            classification.EventCategory.Should().Be(EventCategory.Unrecognized);
-            classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
-        }
+        classification.EventCategory.Should().Be(EventCategory.Unrecognized);
     }
 
     private static CorporateAction CreateMergerTargetRecord(DateTime? effectiveDate = null) =>
@@ -178,19 +150,6 @@ public class TaxClassificationCalculatorTests
         var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, currency, TestClock.Default);
 
         classification.Jurisdiction.Should().Be(Jurisdiction.UK);
-    }
-
-    [Fact]
-    public void CalculateForCorporateAction_RequiresReview()
-    {
-        var target = CreateMergerTargetRecord();
-
-        var classification = TaxClassificationCalculator.CalculateForCorporateAction(target, Currency.BRL, TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
-        }
     }
 
     [Fact]
@@ -236,7 +195,6 @@ public class TaxClassificationCalculatorTests
             classification.SourceId.Should().Be(spinOffNew.Id);
             classification.EventCategory.Should().Be(EventCategory.CorporateAction);
             classification.CostBasis.Should().Be(spinOffNew.CarriedCostBasis);
-            classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
         }
     }
 

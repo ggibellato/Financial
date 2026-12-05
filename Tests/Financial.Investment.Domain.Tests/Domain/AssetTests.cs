@@ -998,7 +998,7 @@ public class AssetTests
     {
         var asset = Asset.Create("Asset A", "ISIN123", "NYSE", "AAA");
         var classification = TaxClassification.CreateForCredit(
-            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Incomplete, TestClock.Default);
+            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
 
         asset.AppendTaxClassification(classification);
 
@@ -1011,7 +1011,7 @@ public class AssetTests
         var asset = Asset.Create("Asset A", "ISIN123", "NYSE", "AAA");
         var sourceId = Guid.NewGuid();
         var classification = TaxClassification.CreateForCredit(
-            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Incomplete, TestClock.Default);
+            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
         asset.AppendTaxClassification(classification);
 
         var found = asset.FindTaxClassificationBySource(SourceType.Credit, sourceId);
@@ -1035,7 +1035,7 @@ public class AssetTests
         var asset = Asset.Create("Asset A", "ISIN123", "NYSE", "AAA");
         var sourceId = Guid.NewGuid();
         var classification = TaxClassification.CreateForCredit(
-            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Incomplete, TestClock.Default);
+            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
         asset.AppendTaxClassification(classification);
         var replacementId = Guid.NewGuid();
 
@@ -1064,7 +1064,7 @@ public class AssetTests
         var asset = Asset.Create("Asset A", "ISIN123", "NYSE", "AAA");
         var sourceId = Guid.NewGuid();
         asset.AppendTaxClassification(TaxClassification.CreateForCredit(
-            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Incomplete, TestClock.Default));
+            sourceId, Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default));
 
         var removed = asset.RemoveTaxClassificationBySource(SourceType.Credit, sourceId);
 
@@ -1086,7 +1086,7 @@ public class AssetTests
     }
 
     [Fact]
-    public void RecordTransaction_WithInvestments_ClassifiesTheSaleAsIncomplete()
+    public void RecordTransaction_WithInvestments_ClassifiesTheSaleAsACapitalGain()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
         var investments = Investments.Create();
@@ -1094,7 +1094,7 @@ public class AssetTests
 
         asset.RecordTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m), investments: investments);
 
-        asset.TaxClassifications.Should().ContainSingle().Which.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
+        asset.TaxClassifications.Should().ContainSingle().Which.EventCategory.Should().Be(EventCategory.CapitalGain);
     }
 
     [Fact]
@@ -1265,9 +1265,9 @@ public class AssetTests
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
         var first = TaxClassification.CreateForCredit(
-            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Final, TestClock.Default);
+            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
         var second = TaxClassification.CreateForCredit(
-            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 50m, 0m, 50m, CalculationStatus.Final, TestClock.Default);
+            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 50m, 0m, 50m, TestClock.Default);
         asset.AppendTaxClassification(first);
         asset.AppendTaxClassification(second);
 

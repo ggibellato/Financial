@@ -8,7 +8,6 @@ function buildWorkbook(overrides: Partial<TaxWorkbookDto> = {}): TaxWorkbookDto 
     taxYear: '2026',
     categoryTotals: [],
     assets: [],
-    calculationStatus: null,
     ...overrides,
   }
 }
@@ -24,7 +23,6 @@ function buildEntry(overrides: Partial<TaxWorkbookEntryDto> = {}): TaxWorkbookEn
     grossAmount: 10,
     withheldAmount: 0,
     netAmount: 10,
-    calculationStatus: 'Final',
     evidenceReference: 'ev-1',
     ...overrides,
   }

@@ -2479,13 +2479,6 @@
         ],
         "type": "object"
       },
-      "CalculationStatus": {
-        "enum": [
-          "RequiresReview",
-          "Incomplete",
-          "Final"
-        ]
-      },
       "CalendarConnectionStatusDTO": {
         "properties": {
           "accountEmail": {
@@ -7592,16 +7585,6 @@
             },
             "type": "array"
           },
-          "calculationStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CalculationStatus"
-              }
-            ]
-          },
           "categoryTotals": {
             "items": {
               "$ref": "#/components/schemas/TaxCategoryTotalDTO"
@@ -7625,9 +7608,6 @@
       },
       "TaxWorkbookEntryDTO": {
         "properties": {
-          "calculationStatus": {
-            "$ref": "#/components/schemas/CalculationStatus"
-          },
           "costBasis": {
             "format": "double",
             "type": [
@@ -7690,7 +7670,6 @@
           "id",
           "date",
           "eventCategory",
-          "calculationStatus",
           "evidenceReference"
         ],
         "type": "object"

@@ -5,7 +5,8 @@
 > entry read "Incomplete". The Tax page is now a plain per-jurisdiction, per-tax-year summary of
 > gains, income and withholding. The Tax rules admin screen and the status column/indicator went
 > first (Web); the backend `TaxRule` entity, endpoints and `CalculationStatus` on
-> `TaxClassification` follow in later PRs, planned in
+> `TaxClassification` were removed by 2026-12-05 (P51-F06, data file version 8); an unrecognised credit type is
+> still classified `Unrecognized` and is what the dashboard's unresolved warning lists. See
 > `features/P51-F06-remove-tax-rules-and-status/`. Sections below describing rules and statuses are historical.
 
 ## 1. Executive Summary
@@ -474,7 +475,8 @@ graph TD
       produced this wave — its PRD-stated trigger (P49's `IsPartial`/`IsReportingCurrencyUnavailable`)
       is a batch-level, read-time concept with no per-event Domain equivalent today; confirmed with the
       user rather than inventing an approximate proxy. Reserved for a future feature that tracks
-      per-event data quality.
+      per-event data quality. **[superseded 2026-12-05, P51-F06]** There is no status any more; an
+      unrecognized event type is classified `Unrecognized`, which the dashboard warning lists.
 - [x] **P51-F02-tax-profile-and-classification-06** Every existing `DisposalRecord` and qualifying
       credit gains an `Active` `TaxClassification` the first time the app loads after this ships, with
       no separate tool run, and re-running the load is a no-op
@@ -489,8 +491,8 @@ graph TD
       `Active` classification matching both, across every asset
 - [x] **P51-F03-tax-year-workbook-02** Workbook entries are correctly grouped and totalled by event
       category
-- [x] **P51-F03-tax-year-workbook-03** The workbook's overall `CalculationStatus` equals the least-ready
-      status among its entries (RequiresReview > Incomplete > Estimated > Final)
+- [x] ~~**P51-F03-tax-year-workbook-03** The workbook's overall `CalculationStatus` equals the least-ready
+      status among its entries (RequiresReview > Incomplete > Estimated > Final)~~ Retired with the calculation status (P51-F06, 2026-12-05).
 - [x] **P51-F03-tax-year-workbook-04** Every entry carries an evidence reference resolving back to its
       source `DisposalRecord` or `Credit`
 - [x] **P51-F03-tax-year-workbook-05** The selectable jurisdiction/tax-year list contains exactly the

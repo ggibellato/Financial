@@ -13,7 +13,7 @@ public class TaxClassificationTests
         var realisedGainId = Guid.NewGuid();
 
         var classification = TaxClassification.CreateForRealisedGain(
-            realisedGainId, Jurisdiction.BR, "2026", 1000m, 600m, 400m, CalculationStatus.Final, TestClock.Default);
+            realisedGainId, Jurisdiction.BR, "2026", 1000m, 600m, 400m, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -29,7 +29,6 @@ public class TaxClassificationTests
             classification.GrossAmount.Should().BeNull();
             classification.WithheldAmount.Should().BeNull();
             classification.NetAmount.Should().BeNull();
-            classification.CalculationStatus.Should().Be(CalculationStatus.Final);
             classification.Status.Should().Be(TaxClassificationStatus.Active);
             classification.SupersededByClassificationId.Should().BeNull();
         }
@@ -41,7 +40,7 @@ public class TaxClassificationTests
         var creditId = Guid.NewGuid();
 
         var classification = TaxClassification.CreateForCredit(
-            creditId, Jurisdiction.UK, "2025/26", EventCategory.Interest, 100m, 20m, 80m, CalculationStatus.Incomplete, TestClock.Default);
+            creditId, Jurisdiction.UK, "2025/26", EventCategory.Interest, 100m, 20m, 80m, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -54,7 +53,6 @@ public class TaxClassificationTests
             classification.Proceeds.Should().BeNull();
             classification.CostBasis.Should().BeNull();
             classification.GainLoss.Should().BeNull();
-            classification.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
         }
     }
 
@@ -64,7 +62,7 @@ public class TaxClassificationTests
         var corporateActionId = Guid.NewGuid();
 
         var classification = TaxClassification.CreateForCorporateAction(
-            corporateActionId, Jurisdiction.UK, "2025/26", 1000m, CalculationStatus.Final, TestClock.Default);
+            corporateActionId, Jurisdiction.UK, "2025/26", 1000m, TestClock.Default);
 
         using (new AssertionScope())
         {
@@ -80,7 +78,6 @@ public class TaxClassificationTests
             classification.GrossAmount.Should().BeNull();
             classification.WithheldAmount.Should().BeNull();
             classification.NetAmount.Should().BeNull();
-            classification.CalculationStatus.Should().Be(CalculationStatus.Final);
             classification.Status.Should().Be(TaxClassificationStatus.Active);
             classification.SupersededByClassificationId.Should().BeNull();
         }
@@ -90,7 +87,7 @@ public class TaxClassificationTests
     public void Supersede_SetsStatusAndReplacementId()
     {
         var classification = TaxClassification.CreateForCredit(
-            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Final, TestClock.Default);
+            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
         var replacementId = Guid.NewGuid();
 
         classification.Supersede(replacementId);
@@ -106,7 +103,7 @@ public class TaxClassificationTests
     public void Supersede_AlreadySuperseded_Throws()
     {
         var classification = TaxClassification.CreateForCredit(
-            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, CalculationStatus.Final, TestClock.Default);
+            Guid.NewGuid(), Jurisdiction.BR, "2026", EventCategory.Dividend, 100m, 0m, 100m, TestClock.Default);
         classification.Supersede(null);
 
         Action act = () => classification.Supersede(Guid.NewGuid());

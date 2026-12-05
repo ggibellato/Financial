@@ -136,7 +136,7 @@ public class CorporateActionMergerAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P53-F02-merger-06")]
-    public async Task ATaxClassificationIsCreatedForTheMerger_WithStatusRequiresReview_WhenNoMatchingTaxRuleExists()
+    public async Task ATaxClassificationIsCreatedForTheMerger()
     {
         var response = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/merger", new CorporateActionMergerCreateDTO
         {
@@ -154,7 +154,6 @@ public class CorporateActionMergerAcceptanceTests : ApiEndpointTests
         var repository = Services.GetRequiredService<IInvestmentRepository>();
         var target = repository.GetAsset("XPI", "Default", "XCORP");
         var classification = target!.TaxClassifications.Should().ContainSingle().Subject;
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
         classification.SourceType.Should().Be(SourceType.CorporateAction);
     }
 

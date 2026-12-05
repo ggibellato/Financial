@@ -298,7 +298,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Investments.Create());
 
-        json.Should().Contain("\"Version\": 7");
+        json.Should().Contain("\"Version\": 8");
     }
 
     [Theory]
@@ -306,7 +306,7 @@ public class InvestmentSerializerAdapterTests
     [InlineData("HistoricBrokers")]
     public void Migrate_FromVersion6_RemovesTaxRulesAndEachClassificationsTaxRuleId(string brokerGroup)
     {
-        var root = TaxRuleDocument(brokerGroup);
+        var root = TaxClassificationDocument(brokerGroup);
 
         InvestmentDataMigrations.Apply(root, fromVersion: 6);
 
@@ -316,18 +316,32 @@ public class InvestmentSerializerAdapterTests
         classification["EventCategory"]!.GetValue<string>().Should().Be("Dividend");
     }
 
-    [Fact]
-    public void Migrate_FromVersion7_LeavesTheDocumentUntouched()
+    [Theory]
+    [InlineData("ActiveBrokers")]
+    [InlineData("HistoricBrokers")]
+    public void Migrate_FromVersion7_RemovesEachClassificationsCalculationStatus(string brokerGroup)
     {
-        var root = TaxRuleDocument("ActiveBrokers");
-        var before = root.ToJsonString();
+        var root = TaxClassificationDocument(brokerGroup);
 
         InvestmentDataMigrations.Apply(root, fromVersion: 7);
+
+        var classification = root[brokerGroup]![0]!["Portfolios"]![0]!["Assets"]![0]!["TaxClassifications"]![0]!.AsObject();
+        classification.ContainsKey("CalculationStatus").Should().BeFalse();
+        classification["EventCategory"]!.GetValue<string>().Should().Be("Dividend");
+    }
+
+    [Fact]
+    public void Migrate_FromVersion8_LeavesTheDocumentUntouched()
+    {
+        var root = TaxClassificationDocument("ActiveBrokers");
+        var before = root.ToJsonString();
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 8);
 
         root.ToJsonString().Should().Be(before);
     }
 
-    private static JsonObject TaxRuleDocument(string brokerGroup) =>
+    private static JsonObject TaxClassificationDocument(string brokerGroup) =>
         JsonNode.Parse($$"""
             {
               "TaxRules": [ { "Id": "{{Guid.NewGuid()}}", "Label": "BR dividend" } ],
@@ -341,7 +355,7 @@ public class InvestmentSerializerAdapterTests
                         {
                           "Name": "Asset A",
                           "TaxClassifications": [
-                            { "Id": "{{Guid.NewGuid()}}", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}" }
+                            { "Id": "{{Guid.NewGuid()}}", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}", "CalculationStatus": "Incomplete" }
                           ]
                         }
                       ]
@@ -388,11 +402,11 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Serializer.Deserialize(Version5RealisedGainDocument.Build()));
 
-        json.Should().Contain("\"Version\": 7")
+        json.Should().Contain("\"Version\": 8")
             .And.Contain("\"RealisedGains\"")
             .And.Contain("\"QuantitySold\": 4")
             .And.Contain("\"SourceType\": \"RealisedGain\"");
-        json.Should().NotContainAny("DisposalRecords", "QuantityDisposed", "\"Disposal\"", "GainLossSharesOnly");
+        json.Should().NotContainAny("DisposalRecords", "QuantityDisposed", "\"Disposal\"", "GainLossSharesOnly", "CalculationStatus");
         Serializer.Deserialize(json).ActiveBrokers.Single().Portfolios.Single().Assets.Single().RealisedGains.Select(r => r.Id).Should().BeEquivalentTo(new[]
         {
             Version5RealisedGainDocument.SupersededRecordId, Version5RealisedGainDocument.ActiveRecordId,

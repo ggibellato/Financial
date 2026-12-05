@@ -312,60 +312,58 @@ public class DataQualityReportServiceTests
     }
 
     [Fact]
-    public void GenerateReport_UnresolvedTaxClassification_IncompleteStatus_IsNamed()
+    public void GenerateReport_UnrecognizedCredit_IsNamed()
     {
-        var asset = Asset.Create("DIVIDENDPAYER", "ISIN1", "BVMF", "DVP");
+        var asset = Asset.Create("ODDPAYER", "ISIN1", "BVMF", "ODP");
         SeedActive(asset);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments!);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments!);
 
         var report = CreateService().GenerateReport();
 
         var finding = report.UnresolvedTaxClassifications.Should().ContainSingle().Subject;
         using var _ = new AssertionScope();
-        finding.AssetName.Should().Be("DIVIDENDPAYER");
+        finding.AssetName.Should().Be("ODDPAYER");
         finding.BrokerName.Should().Be("XPI");
         finding.PortfolioName.Should().Be("Default");
         finding.TaxYear.Should().Be("2026");
-        finding.EventCategory.Should().Be(EventCategory.Dividend);
+        finding.EventCategory.Should().Be(EventCategory.Unrecognized);
     }
 
     [Fact]
-    public void GenerateReport_SupersededTaxClassification_NeverReported()
+    public void GenerateReport_RecognisedCreditsAndSales_NeverReported()
     {
-        var asset = Asset.Create("DISPOSED", "ISIN1", "BVMF", "DSP");
+        var asset = Asset.Create("DIVIDENDPAYER", "ISIN1", "BVMF", "DVP");
         SeedActive(asset);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments!);
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
-        var sell = Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m);
-        asset.RecordTransaction(sell, investments: _repository.Investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m), investments: _repository.Investments);
 
-        var beforeRetraction = CreateService().GenerateReport();
-        asset.RetractTransaction(sell.Id, investments: _repository.Investments);
-        var afterRetraction = CreateService().GenerateReport();
+        var report = CreateService().GenerateReport();
 
         using var _ = new AssertionScope();
-        beforeRetraction.UnresolvedTaxClassifications.Should().ContainSingle(f => f.EventCategory == EventCategory.CapitalGain);
-        afterRetraction.UnresolvedTaxClassifications.Should().BeEmpty();
+        asset.TaxClassifications.Should().HaveCount(2);
+        report.UnresolvedTaxClassifications.Should().BeEmpty();
     }
 
     [Fact]
     public void GenerateReport_UnresolvedTaxClassification_HistoricHolding_StillReported()
     {
-        var asset = Asset.Create("CLOSEDDIVIDENDPAYER", "ISIN1", "BVMF", "CDP");
+        var asset = Asset.Create("CLOSEDODDPAYER", "ISIN1", "BVMF", "COP");
         SeedHistoric(asset);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments!);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments!);
 
         var report = CreateService().GenerateReport();
 
-        report.UnresolvedTaxClassifications.Should().ContainSingle(f => f.AssetName == "CLOSEDDIVIDENDPAYER");
+        report.UnresolvedTaxClassifications.Should().ContainSingle(f => f.AssetName == "CLOSEDODDPAYER");
     }
 
     [Fact]
     public void GenerateReport_AssetWithTwoUnresolvedClassifications_EmitsTwoFindings()
     {
-        var asset = Asset.Create("DIVIDENDPAYER", "ISIN1", "BVMF", "DVP");
+        var asset = Asset.Create("ODDPAYER", "ISIN1", "BVMF", "ODP");
         SeedActive(asset);
-        asset.AddCredit(Credit.Create(new DateTime(2025, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments!);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 120m, 0m, Currency.BRL), _repository.Investments);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2025, 6, 1)), _repository.Investments!);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments);
 
         var report = CreateService().GenerateReport();
 
@@ -489,10 +487,13 @@ public class DataQualityReportServiceTests
                 asset.SetPrice(TodayDate, 1200m, isManual: false);
                 break;
             case nameof(DataQualityReportDTO.UnresolvedTaxClassifications):
-                asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), investments);
+                asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), investments);
                 break;
         }
     }
+
+    private static Credit UnrecognizedCredit(DateTime date) =>
+        Credit.Create(date, (Credit.CreditType)99, 100m, 0m, Currency.BRL);
 
     private static IEnumerable<(string Broker, string Portfolio, string Asset)> FindingKeys(DataQualityReportDTO report, string findingKind) =>
         findingKind switch
