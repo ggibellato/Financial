@@ -79,11 +79,11 @@ public class CorporateActionServiceQueryTests
     {
         var assetA = Asset.Create("AAAA", "ISIN1", "B3", "AAAA");
         assetA.AddTransaction(Transaction.Create(new DateTime(2025, 1, 1), Transaction.TransactionType.Buy, 10m, 5m, 0m));
-        assetA.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 3, 1), 2.0m), CostBasisMethod.AverageCost, Investments.Create());
+        assetA.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 3, 1), 2.0m), CostBasisMethod.AverageCost);
 
         var assetB = Asset.Create("BBBB", "ISIN2", "B3", "BBBB");
         assetB.AddTransaction(Transaction.Create(new DateTime(2025, 1, 1), Transaction.TransactionType.Buy, 10m, 5m, 0m));
-        assetB.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 1, 1), 2.0m), CostBasisMethod.AverageCost, Investments.Create());
+        assetB.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 1, 1), 2.0m), CostBasisMethod.AverageCost);
 
         _repository.AssetsByBrokerPortfolio = [assetA, assetB];
 
@@ -98,10 +98,9 @@ public class CorporateActionServiceQueryTests
     public void GetCorporateActionsByPortfolio_MergerTarget_MapsTypeRoleAndLinkedAsset()
     {
         var asset = Asset.Create("XCORP", "ISIN1", "B3", "XCORP");
-        var investments = Investments.Create();
         var target = CorporateAction.CreateMergerTarget(
             new DateTime(2026, 4, 1), "Acquired by BigCo", Guid.NewGuid(), "BCIA11", 150m, 2000m);
-        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, investments, Currency.BRL);
+        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, Currency.BRL);
         _repository.AssetsByBrokerPortfolio = [asset];
 
         var result = CreateService().GetCorporateActionsByPortfolio("XPI", "Default");
@@ -118,7 +117,7 @@ public class CorporateActionServiceQueryTests
     {
         var asset = Asset.Create(name, "ISIN", "BVMF", name);
         asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 1), Transaction.TransactionType.Buy, 10m, 5m, 0m));
-        asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 3, 1), 2.0m), CostBasisMethod.AverageCost, Investments.Create());
+        asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 3, 1), 2.0m), CostBasisMethod.AverageCost);
         return asset;
     }
 }

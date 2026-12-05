@@ -184,11 +184,10 @@ public class NavigationMapperTests
     public void MapCorporateAction_MergerTarget_MapsMergerFields()
     {
         var asset = Asset.Create("XCORP", "ISIN1", "B3", "XCORP");
-        var investments = Investments.Create();
         var correlationId = Guid.NewGuid();
         var target = CorporateAction.CreateMergerTarget(
             new DateTime(2026, 4, 1), "Acquired by BigCo", correlationId, "BCIA11", 150m, 2000m);
-        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, investments, Currency.BRL);
+        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, Currency.BRL);
 
         var dto = NavigationMapper.MapCorporateAction(target);
 

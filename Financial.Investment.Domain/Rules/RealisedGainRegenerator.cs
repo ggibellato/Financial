@@ -19,12 +19,11 @@ public static class RealisedGainRegenerator
         DateTime anchor,
         DateTimeOffset createdAt,
         Guid? seedTransactionId = null,
-        IReadOnlyList<SpecificLotAllocation>? seedAllocation = null,
-        Investments? investments = null) =>
-        Commit(ComputePlan(asset, method, anchor, createdAt, seedTransactionId, seedAllocation), createdAt, investments);
+        IReadOnlyList<SpecificLotAllocation>? seedAllocation = null) =>
+        Commit(ComputePlan(asset, method, anchor, createdAt, seedTransactionId, seedAllocation), createdAt);
 
     // Every asset's plan is computed before any is committed, so a throw for any one asset leaves every asset untouched.
-    public static void RegenerateBroker(Broker broker, DateTimeOffset createdAt, Investments? investments = null)
+    public static void RegenerateBroker(Broker broker, DateTimeOffset createdAt)
     {
         var plans = broker.Portfolios
             .SelectMany(portfolio => portfolio.Assets)
@@ -33,7 +32,7 @@ public static class RealisedGainRegenerator
 
         foreach (var plan in plans)
         {
-            Commit(plan, createdAt, investments);
+            Commit(plan, createdAt);
         }
     }
 
@@ -96,36 +95,27 @@ public static class RealisedGainRegenerator
         return new RegenerationPlan(asset, toRetire, replacements, newOnly);
     }
 
-    private static void Commit(RegenerationPlan plan, DateTimeOffset createdAt, Investments? investments)
+    private static void Commit(RegenerationPlan plan, DateTimeOffset createdAt)
     {
         foreach (var record in plan.ToRetire)
         {
             record.Supersede(null);
-            if (investments is not null)
-            {
-                plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, record.Id, null);
-            }
+            plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, record.Id, null);
         }
 
         foreach (var (existing, newRecord) in plan.Replacements)
         {
             existing.Supersede(newRecord.Id);
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
-            if (investments is not null)
-            {
-                var newClassification = TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt);
-                plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, existing.Id, newClassification.Id);
-                plan.Asset.AppendTaxClassification(newClassification);
-            }
+            var newClassification = TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt);
+            plan.Asset.SupersedeTaxClassificationBySource(SourceType.RealisedGain, existing.Id, newClassification.Id);
+            plan.Asset.AppendTaxClassification(newClassification);
         }
 
         foreach (var newRecord in plan.NewOnly)
         {
             plan.Asset.AppendBackfilledRealisedGain(newRecord);
-            if (investments is not null)
-            {
-                plan.Asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt));
-            }
+            plan.Asset.AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(newRecord, createdAt));
         }
 
         plan.Asset.RefreshRealisedCapitalGain();

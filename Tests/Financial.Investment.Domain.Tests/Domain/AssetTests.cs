@@ -1086,35 +1086,22 @@ public class AssetTests
     }
 
     [Fact]
-    public void RecordTransaction_WithInvestments_ClassifiesTheSaleAsACapitalGain()
-    {
-        var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
-        asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-
-        asset.RecordTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m), investments: investments);
-
-        asset.TaxClassifications.Should().ContainSingle().Which.EventCategory.Should().Be(EventCategory.CapitalGain);
-    }
-
-    [Fact]
-    public void RecordTransaction_WithoutInvestments_CreatesNoClassification()
+    public void RecordTransaction_Sale_IsClassifiedAsACapitalGain()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
 
         asset.RecordTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
 
-        asset.TaxClassifications.Should().BeEmpty();
+        asset.TaxClassifications.Should().ContainSingle().Which.EventCategory.Should().Be(EventCategory.CapitalGain);
     }
 
     [Fact]
-    public void AddCredit_WithInvestments_ClassifiesTheCredit()
+    public void AddCredit_ClassifiesTheCredit()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
 
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m), investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m));
 
         var classification = asset.TaxClassifications.Should().ContainSingle().Subject;
         classification.SourceType.Should().Be(SourceType.Credit);
@@ -1122,25 +1109,14 @@ public class AssetTests
     }
 
     [Fact]
-    public void AddCredit_WithoutInvestments_CreatesNoClassification()
+    public void UpdateCredit_ReplacesTheExistingClassification()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m));
-
-        asset.TaxClassifications.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void UpdateCredit_WithInvestments_ReplacesTheExistingClassification()
-    {
-        var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
         var creditId = Guid.NewGuid();
-        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m), investments);
+        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m));
         var originalClassification = asset.TaxClassifications.Single();
 
-        asset.UpdateCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Coupon, 200m), investments);
+        asset.UpdateCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Coupon, 200m));
 
         using (new AssertionScope())
         {
@@ -1153,25 +1129,11 @@ public class AssetTests
     }
 
     [Fact]
-    public void UpdateCredit_WithoutInvestments_RemovesTheStaleClassificationButCreatesNoNewOne()
-    {
-        var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
-        var creditId = Guid.NewGuid();
-        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m), investments);
-
-        asset.UpdateCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Coupon, 200m));
-
-        asset.TaxClassifications.Should().BeEmpty();
-    }
-
-    [Fact]
     public void RemoveCredit_RemovesItsMatchingClassification()
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA");
-        var investments = Investments.Create();
         var creditId = Guid.NewGuid();
-        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m), investments);
+        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m));
 
         asset.RemoveCredit(creditId);
 

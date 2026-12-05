@@ -77,7 +77,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                     var allocation = request.SpecificLotAllocations?
                         .Select(entry => new SpecificLotAllocation(entry.SourceTransactionId, entry.Quantity))
                         .ToList();
-                    asset.RecordTransaction(transaction, _timeProvider.GetUtcNow(), method, allocation, _repository.GetInvestments());
+                    asset.RecordTransaction(transaction, _timeProvider.GetUtcNow(), method, allocation);
                     return true;
                 }).ConfigureAwait(false);
 
@@ -122,7 +122,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                         request.Id, request.Date, transactionType, request.Quantity, request.UnitPrice, request.Fees, request.Withheld,
                         request.Amount, request.BalanceBefore, existing?.Currency ?? default, existing?.FxRateSnapshot);
                     var method = ResolveCostBasisMethod(scope, request.BrokerName);
-                    return asset.ReviseTransaction(updatedTransaction, _timeProvider.GetUtcNow(), method, _repository.GetInvestments());
+                    return asset.ReviseTransaction(updatedTransaction, _timeProvider.GetUtcNow(), method);
                 }).ConfigureAwait(false);
 
             span.MarkSuccess();
@@ -157,7 +157,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 request.BrokerName,
                 request.PortfolioName,
                 request.AssetName,
-                asset => asset.RetractTransaction(request.Id, _timeProvider.GetUtcNow(), ResolveCostBasisMethod(scope, request.BrokerName), _repository.GetInvestments())).ConfigureAwait(false);
+                asset => asset.RetractTransaction(request.Id, _timeProvider.GetUtcNow(), ResolveCostBasisMethod(scope, request.BrokerName))).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "DeleteTransaction");

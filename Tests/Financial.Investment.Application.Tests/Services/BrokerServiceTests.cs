@@ -209,7 +209,7 @@ public class BrokerServiceTests
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         portfolio.AddAsset(asset);
         _repository.Investments!.AddActiveBroker(broker);
-        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 10m, 200m, 0m), investments: _repository.Investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 10m, 200m, 0m));
         var originalClassification = asset.TaxClassifications.Single();
 
         await CreateService().SetCostBasisMethodAsync("Trading 212", CostBasisMethod.FIFO);

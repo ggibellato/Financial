@@ -316,7 +316,7 @@ public class DataQualityReportServiceTests
     {
         var asset = Asset.Create("ODDPAYER", "ISIN1", "BVMF", "ODP");
         SeedActive(asset);
-        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments!);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)));
 
         var report = CreateService().GenerateReport();
 
@@ -334,9 +334,9 @@ public class DataQualityReportServiceTests
     {
         var asset = Asset.Create("DIVIDENDPAYER", "ISIN1", "BVMF", "DVP");
         SeedActive(asset);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments!);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL));
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 50m, 0m));
-        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m), investments: _repository.Investments);
+        asset.RecordTransaction(Transaction.Create(new DateTime(2026, 6, 1), Transaction.TransactionType.Sell, 5m, 100m, 0m));
 
         var report = CreateService().GenerateReport();
 
@@ -350,7 +350,7 @@ public class DataQualityReportServiceTests
     {
         var asset = Asset.Create("CLOSEDODDPAYER", "ISIN1", "BVMF", "COP");
         SeedHistoric(asset);
-        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments!);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)));
 
         var report = CreateService().GenerateReport();
 
@@ -362,8 +362,8 @@ public class DataQualityReportServiceTests
     {
         var asset = Asset.Create("ODDPAYER", "ISIN1", "BVMF", "ODP");
         SeedActive(asset);
-        asset.AddCredit(UnrecognizedCredit(new DateTime(2025, 6, 1)), _repository.Investments!);
-        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), _repository.Investments);
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2025, 6, 1)));
+        asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)));
 
         var report = CreateService().GenerateReport();
 
@@ -487,7 +487,7 @@ public class DataQualityReportServiceTests
                 asset.SetPrice(TodayDate, 1200m, isManual: false);
                 break;
             case nameof(DataQualityReportDTO.UnresolvedTaxClassifications):
-                asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)), investments);
+                asset.AddCredit(UnrecognizedCredit(new DateTime(2026, 6, 1)));
                 break;
         }
     }

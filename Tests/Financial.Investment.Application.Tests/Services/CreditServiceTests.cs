@@ -545,7 +545,7 @@ public class CreditServiceTests
     {
         var asset = MakeAsset();
         var creditId = Guid.NewGuid();
-        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2024, 1, 1), Credit.CreditType.Dividend, 5m), Investments.Create());
+        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2024, 1, 1), Credit.CreditType.Dividend, 5m));
         var originalClassification = asset.TaxClassifications.Single();
         _repository.Asset = asset;
 
@@ -570,7 +570,7 @@ public class CreditServiceTests
     {
         var asset = MakeAsset();
         var creditId = Guid.NewGuid();
-        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2024, 1, 1), Credit.CreditType.Dividend, 5m), Investments.Create());
+        asset.AddCredit(Credit.CreateWithId(creditId, new DateTime(2024, 1, 1), Credit.CreditType.Dividend, 5m));
         _repository.Asset = asset;
 
         await CreateService().DeleteCreditAsync(new CreditDeleteDTO

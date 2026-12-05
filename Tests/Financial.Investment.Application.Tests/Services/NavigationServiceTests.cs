@@ -225,9 +225,8 @@ public class NavigationServiceTests
         var broker = Broker.Create("Broker", "BRL");
         var portfolio = broker.AddPortfolio("Portfolio");
         var asset = BuildAssetWithQuantity("ASSET1", 0m);
-        var investments = Investments.Create();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 50m, currency: Currency.GBP), investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, currency: Currency.BRL), investments);
+        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 50m, currency: Currency.GBP));
+        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, currency: Currency.BRL));
         portfolio.AddAsset(asset);
         _repository.Broker = broker;
 
@@ -524,13 +523,12 @@ public class NavigationServiceTests
         var broker = Broker.Create("Broker", "BRL");
         var portfolio = broker.AddPortfolio("Portfolio");
         var asset = Asset.Create("ASSET1", "ISIN", "BVMF", "ASSET1", CountryCode.BR, "FII", GlobalAssetClass.Equity);
-        var investments = Investments.Create();
         asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         var merger = CorporateAction.CreateMergerSource(
             new DateTime(2026, 4, 1), 2.0m, null, null, Guid.NewGuid(), "TARGET", 20m, 1000m);
         var split = CorporateAction.CreateSplit(new DateTime(2026, 2, 1), 2.0m);
-        asset.RecordCorporateAction(split, CostBasisMethod.AverageCost, investments);
-        asset.RecordCorporateAction(merger, CostBasisMethod.AverageCost, investments, Currency.BRL);
+        asset.RecordCorporateAction(split, CostBasisMethod.AverageCost);
+        asset.RecordCorporateAction(merger, CostBasisMethod.AverageCost, Currency.BRL);
         portfolio.AddAsset(asset);
         _repository.Broker = broker;
 
