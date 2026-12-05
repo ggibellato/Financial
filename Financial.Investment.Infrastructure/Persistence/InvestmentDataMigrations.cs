@@ -47,14 +47,18 @@ internal static class InvestmentDataMigrations
     private static void RemoveTaxRules(JsonObject root)
     {
         root.Remove("TaxRules");
+        RemoveTaxClassificationProperty(root, "TaxRuleId");
+    }
 
+    private static void RemoveTaxClassificationProperty(JsonObject root, string propertyName)
+    {
         foreach (var brokerGroupName in BrokerGroupNames)
         {
             foreach (var asset in EnumerateAssets(root, brokerGroupName))
             {
                 foreach (var classification in EnumerateObjects(asset, "TaxClassifications"))
                 {
-                    classification.Remove("TaxRuleId");
+                    classification.Remove(propertyName);
                 }
             }
         }

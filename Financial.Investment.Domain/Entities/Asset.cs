@@ -417,7 +417,6 @@ public class Asset
 
     internal void AppendTaxClassification(TaxClassification classification) => _taxClassifications.Add(classification);
 
-
     public TaxClassification? FindTaxClassificationBySource(SourceType sourceType, Guid sourceId) =>
         _taxClassifications.FirstOrDefault(c => c.SourceType == sourceType && c.SourceId == sourceId && c.Status == TaxClassificationStatus.Active);
 
