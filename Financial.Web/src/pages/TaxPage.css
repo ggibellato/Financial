@@ -42,13 +42,6 @@
   padding-left: 40px;
 }
 
-@media (min-width: 600px) {
-  .data-table.tax-page__events-table {
-    table-layout: auto;
-    width: max-content;
-  }
-}
-
 @media (max-width: 599px) {
   .tax-page__events-panel {
     padding-left: 0;

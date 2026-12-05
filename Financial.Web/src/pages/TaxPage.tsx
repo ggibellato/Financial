@@ -95,7 +95,7 @@ function AssetEventsTable({ entries, titleId }: { entries: TaxWorkbookEntryDto[]
   const { sortedRows, sortState, requestSort } = useSortableRows(entries, EVENT_SORT_ACCESSORS, DATE_DESC_SORT)
 
   return (
-    <Table className="data-table tax-page__events-table" aria-labelledby={titleId}>
+    <Table className="data-table" aria-labelledby={titleId}>
       <TableHeader>
         <TableRow>
           <SortableColumnHeader
