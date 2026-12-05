@@ -14,7 +14,7 @@ interface ExpandToggleCellProps {
 
 export default function ExpandToggleCell({ detailLabel, detailId, isExpanded, onToggle, hasDetail = true }: ExpandToggleCellProps) {
   if (!hasDetail) {
-    return <TableCell className="data-table__col--expand" />
+    return <TableCell className="data-table__col--expand data-table__cell--no-total" />
   }
 
   return (

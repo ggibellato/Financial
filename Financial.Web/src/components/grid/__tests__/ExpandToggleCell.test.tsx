@@ -54,11 +54,11 @@ describe('ExpandToggleCell', () => {
     expect(screen.getByRole('cell')).toHaveTextContent(/^Details:$/)
   })
 
-  it('leaves the cell empty, so the stacked mobile card hides it, when the row has no detail', () => {
+  it('leaves the cell empty and hides it in the stacked mobile card when the row has no detail', () => {
     renderCell({ isExpanded: false, hasDetail: false })
 
     const cell = screen.getByRole('cell')
     expect(cell).toBeEmptyDOMElement()
-    expect(cell).toHaveClass('data-table__col--expand')
+    expect(cell).toHaveClass('data-table__col--expand', 'data-table__cell--no-total')
   })
 })
