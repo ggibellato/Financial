@@ -70,7 +70,7 @@ public sealed class DataQualityReportService : IDataQualityReportService
             var unresolvedTaxClassifications = allHoldings
                 .SelectMany(h => h.Asset.TaxClassifications
                     .Where(c => c.Status == TaxClassificationStatus.Active
-                        && c.CalculationStatus is CalculationStatus.Incomplete or CalculationStatus.RequiresReview)
+                        && c.EventCategory == EventCategory.Unrecognized)
                     .Select(c => new UnresolvedTaxClassificationFinding(
                         h.BrokerName, h.PortfolioName, h.Asset.Name, c.TaxYear, c.EventCategory)))
                 .OrderBy(f => f.BrokerName).ThenBy(f => f.PortfolioName).ThenBy(f => f.AssetName)

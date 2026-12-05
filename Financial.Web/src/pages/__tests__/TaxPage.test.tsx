@@ -56,7 +56,6 @@ const ITAUSA: TaxWorkbookAssetDto = {
       grossAmount: 100,
       withheldAmount: 10,
       netAmount: 90,
-      calculationStatus: 'Final',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e01',
     },
     {
@@ -69,7 +68,6 @@ const ITAUSA: TaxWorkbookAssetDto = {
       grossAmount: null,
       withheldAmount: null,
       netAmount: null,
-      calculationStatus: 'Incomplete',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e02',
     },
   ],
@@ -98,7 +96,6 @@ const PETR4: TaxWorkbookAssetDto = {
       grossAmount: 20,
       withheldAmount: 2,
       netAmount: 18,
-      calculationStatus: 'RequiresReview',
       evidenceReference: '6b1f4c1e-2a3b-4c5d-8e9f-0a1b2c3d4e03',
     },
   ],
@@ -128,7 +125,6 @@ const WORKBOOK: TaxWorkbookDto = {
       totalNetAmount: null,
     },
   ],
-  calculationStatus: 'RequiresReview',
 }
 
 const EMPTY_WORKBOOK: TaxWorkbookDto = { ...WORKBOOK, assets: [], categoryTotals: [] }

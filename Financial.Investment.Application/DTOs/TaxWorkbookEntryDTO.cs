@@ -25,8 +25,5 @@ public class TaxWorkbookEntryDTO
 
     public decimal? NetAmount { get; set; }
 
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public required CalculationStatus CalculationStatus { get; set; }
-
     public required Guid EvidenceReference { get; set; }
 }

@@ -58,18 +58,14 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P52-F03-data-quality-warnings-01")]
-    public async Task UnresolvedTaxClassificationCategory_NamesEveryClassificationWithNoApplicableRule()
+    public async Task UnresolvedTaxClassificationCategory_LeavesARecognisedCreditOut()
     {
         var before = await GetReportAsync();
 
         await AddCreditAsync(new DateTime(2026, 3, 1), 50m);
-        var withUnruledCredit = await GetReportAsync();
+        var withDividend = await GetReportAsync();
 
-        using var _ = new AssertionScope();
-        before.UnresolvedTaxClassifications.Should().NotContain(f => f.TaxYear == "2026");
-        withUnruledCredit.UnresolvedTaxClassifications.Should().ContainSingle(
-            f => f.AssetName == SeededAsset && f.TaxYear == "2026" && f.EventCategory == EventCategory.Dividend);
-        withUnruledCredit.UnresolvedTaxClassifications.Should().HaveCount(before.UnresolvedTaxClassifications.Count + 1);
+        withDividend.UnresolvedTaxClassifications.Should().BeEquivalentTo(before.UnresolvedTaxClassifications);
     }
 
     [Fact]

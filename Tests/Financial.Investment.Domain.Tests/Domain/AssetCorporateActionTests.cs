@@ -318,7 +318,6 @@ public class AssetCorporateActionTests
         classification.SourceType.Should().Be(SourceType.CorporateAction);
         classification.SourceId.Should().Be(mergerTarget.Id);
         classification.EventCategory.Should().Be(EventCategory.CorporateAction);
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
     }
 
     [Fact]
@@ -468,7 +467,6 @@ public class AssetCorporateActionTests
         classification.SourceType.Should().Be(SourceType.CorporateAction);
         classification.SourceId.Should().Be(spinOffNew.Id);
         classification.EventCategory.Should().Be(EventCategory.CorporateAction);
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
     }
 
     [Fact]

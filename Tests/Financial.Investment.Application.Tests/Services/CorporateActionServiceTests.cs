@@ -288,7 +288,6 @@ public class CorporateActionServiceTests
         targetAsset.LocalTypeCode.Should().BeEmpty();
         targetAsset.Country.Should().Be(CountryCode.Unknown);
         var classification = targetAsset.TaxClassifications.Should().ContainSingle().Subject;
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview, "no TaxRule is configured in this fixture");
         classification.SourceType.Should().Be(SourceType.CorporateAction);
 
         source.CorporateActions.Should().ContainSingle().Which.Role.Should().Be(CorporateAction.CorporateActionRole.Source);
@@ -579,7 +578,6 @@ public class CorporateActionServiceTests
         var newAsset = portfolio.FindAsset("NEWCO");
         newAsset.Should().NotBeNull();
         var classification = newAsset!.TaxClassifications.Should().ContainSingle().Subject;
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview, "no TaxRule is configured in this fixture");
         classification.SourceType.Should().Be(SourceType.CorporateAction);
 
         parent.CorporateActions.Should().ContainSingle().Which.Role.Should().Be(CorporateAction.CorporateActionRole.Parent);

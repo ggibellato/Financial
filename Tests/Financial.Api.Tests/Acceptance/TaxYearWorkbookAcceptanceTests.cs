@@ -68,25 +68,6 @@ public class TaxYearWorkbookAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P51-F03-tax-year-workbook-03")]
-    public async Task Workbook_AggregateStatus_IsIncompleteWhenNoRuleCoversTheEvent()
-    {
-        await Client.PostAsJsonAsync("/api/v1/financial/credits", new CreditCreateDTO
-        {
-            BrokerName = BrokerName,
-            PortfolioName = PortfolioName,
-            AssetName = AssetName,
-            Date = new DateTime(2026, 6, 1),
-            Type = "Dividend",
-            Value = 100m
-        });
-
-        var workbook = await Client.GetFromJsonAsync<TaxWorkbookDTO>("/api/v1/financial/tax-workbook?jurisdiction=BR&taxYear=2026");
-
-        workbook!.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-    }
-
-    [Fact]
     [Trait("AC", "P51-F03-tax-year-workbook-04")]
     public async Task Workbook_EntryEvidenceReference_ResolvesBackToTheRecordedCredit()
     {

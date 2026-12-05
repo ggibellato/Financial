@@ -84,19 +84,7 @@ public class TaxWorkbookServiceTests
     }
 
     [Fact]
-    public void GetWorkbook_AggregateStatus_IncompleteWhenNoRuleAppliesToAnyEntry()
-    {
-        var asset = SeedAsset();
-        asset.AddCredit(Credit.Create(new DateTime(2026, 1, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), _repository.Investments);
-        asset.AddCredit(Credit.Create(new DateTime(2026, 2, 1), Credit.CreditType.Coupon, 50m, 0m, Currency.BRL), _repository.Investments);
-
-        var result = CreateService().GetWorkbook("BR", "2026");
-
-        result.CalculationStatus.Should().Be(CalculationStatus.Incomplete);
-    }
-
-    [Fact]
-    public void GetWorkbook_NoMatchingClassifications_ReturnsNoAssetsAndNullStatus()
+    public void GetWorkbook_NoMatchingClassifications_ReturnsNoTotalsOrAssets()
     {
         SeedAsset();
 
@@ -106,7 +94,6 @@ public class TaxWorkbookServiceTests
         {
             result.CategoryTotals.Should().BeEmpty();
             result.Assets.Should().BeEmpty();
-            result.CalculationStatus.Should().BeNull();
         }
     }
 

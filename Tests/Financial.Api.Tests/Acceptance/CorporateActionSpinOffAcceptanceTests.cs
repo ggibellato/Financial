@@ -143,7 +143,7 @@ public class CorporateActionSpinOffAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P53-F03-spinoff-06")]
-    public async Task ATaxClassificationIsCreatedForTheNewAsset_WithStatusRequiresReview_WhenNoMatchingTaxRuleExists()
+    public async Task ATaxClassificationIsCreatedForTheNewAsset()
     {
         var response = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/spin-off", new CorporateActionSpinOffCreateDTO
         {
@@ -162,7 +162,6 @@ public class CorporateActionSpinOffAcceptanceTests : ApiEndpointTests
         var repository = Services.GetRequiredService<IInvestmentRepository>();
         var newAsset = repository.GetAsset("XPI", "Default", "SPINCO");
         var classification = newAsset!.TaxClassifications.Should().ContainSingle().Subject;
-        classification.CalculationStatus.Should().Be(CalculationStatus.RequiresReview);
         classification.SourceType.Should().Be(SourceType.CorporateAction);
     }
 
