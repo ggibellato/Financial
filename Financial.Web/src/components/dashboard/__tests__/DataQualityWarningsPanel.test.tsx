@@ -41,7 +41,7 @@ const FULL_REPORT: DataQualityReportDto = {
   unpricedOpenHoldings: [{ brokerName: 'Trading212', portfolioName: 'ISA', assetName: 'VUSA' }],
   openHoldingsMissingCostBasis: [{ brokerName: 'Chase', portfolioName: 'GIA', assetName: 'VWRL' }],
   unresolvedTaxClassifications: [
-    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'PETR4', taxYear: '2024/25', eventCategory: 'Dividend' },
+    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'PETR4', taxYear: '2024/25', eventCategory: 'CapitalGain' },
   ],
   staleValuationCount: 3,
 }
@@ -177,7 +177,7 @@ describe('DataQualityWarningsPanel', () => {
 
     fireEvent.click(screen.getByText('Unresolved tax classification (1)'))
 
-    expect(screen.getByText(/Dividend, tax year 2024\/25/)).toBeInTheDocument()
+    expect(screen.getByText(/Capital gain, tax year 2024\/25/)).toBeInTheDocument()
   })
 
   it('expandCategory_opens_the_missing_price_item_and_scrolls_the_panel_into_view', async () => {

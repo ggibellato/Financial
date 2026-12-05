@@ -241,7 +241,10 @@ describe('TaxPage', () => {
     const totalsTable = screen.getByRole('table', { name: 'Category totals' })
 
     expect(totalsTable.compareDocumentPosition(assetsTable()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(totalsTable).getAllByRole('row')).toHaveLength(3)
+    expect(within(totalsTable).getAllByRole('cell', { name: /^Category:/ }).map((cell) => cell.textContent)).toEqual([
+      'Category:Dividend',
+      'Category:Capital gain',
+    ])
   })
 
   it('[AC P72-F02-tax-page-by-asset-03] assets_table_has_one_row_per_group_with_totals_and_event_count', async () => {
@@ -250,7 +253,7 @@ describe('TaxPage', () => {
     const itausa = within(assetRow('Itaúsa'))
     expect(itausa.getByRole('cell', { name: 'Asset:Itaúsa (ITSA4)' })).toBeInTheDocument()
     expect(itausa.getByRole('cell', { name: 'Broker:XPI' })).toBeInTheDocument()
-    expect(itausa.getByRole('cell', { name: 'Categories:Dividend, CapitalGain' })).toBeInTheDocument()
+    expect(itausa.getByRole('cell', { name: 'Categories:Dividend, Capital gain' })).toBeInTheDocument()
     expect(itausa.getByRole('cell', { name: 'Proceeds:500.00' })).toBeInTheDocument()
     expect(itausa.getByRole('cell', { name: 'Gain/loss:100.00' })).toBeInTheDocument()
     expect(itausa.getByRole('cell', { name: 'Net:90.00' })).toBeInTheDocument()
@@ -278,6 +281,10 @@ describe('TaxPage', () => {
       'Date:01/06/2025',
     ])
     expect(within(events).getByRole('columnheader', { name: 'Date' })).toHaveAttribute('aria-sort', 'descending')
+    expect(within(events).getAllByRole('cell', { name: /^Category:/ }).map((cell) => cell.textContent)).toEqual([
+      'Category:Capital gain',
+      'Category:Dividend',
+    ])
 
     fireEvent.click(hideButton)
 

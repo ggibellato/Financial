@@ -22,6 +22,7 @@ import SortableColumnHeader from '../components/grid/SortableColumnHeader'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { assetGroupKey, useTaxWorkbook } from '../hooks/useTaxWorkbook'
 import type { TaxCategoryTotalDto, TaxWorkbookAssetDto, TaxWorkbookEntryDto } from '../api/types'
+import { EVENT_CATEGORY_LABELS } from '../utils/eventCategory'
 import { formatN2, formatShortDateUtc } from '../utils/formatters'
 import { holdingRouteForScope } from '../utils/holdingNavigation'
 import { orMissing } from '../utils/orMissing'
@@ -75,14 +76,14 @@ function assetLabel(group: TaxWorkbookAssetDto): string {
 }
 
 function distinctCategories(entries: TaxWorkbookEntryDto[]): string {
-  return [...new Set(entries.map((entry) => entry.eventCategory))].join(', ')
+  return [...new Set(entries.map((entry) => EVENT_CATEGORY_LABELS[entry.eventCategory]))].join(', ')
 }
 
 function EntryRow({ entry }: { entry: TaxWorkbookEntryDto }) {
   return (
     <TableRow>
       <DataTableCell label="Date">{formatShortDateUtc(entry.date)}</DataTableCell>
-      <DataTableCell label="Category">{entry.eventCategory}</DataTableCell>
+      <DataTableCell label="Category">{EVENT_CATEGORY_LABELS[entry.eventCategory]}</DataTableCell>
       <AmountCells values={entryAmounts(entry)} />
     </TableRow>
   )
@@ -117,7 +118,7 @@ function AssetEventsTable({ entries, titleId }: { entries: TaxWorkbookEntryDto[]
 function CategoryTotalRow({ total }: { total: TaxCategoryTotalDto }) {
   return (
     <TableRow>
-      <DataTableCell label="Category">{total.eventCategory}</DataTableCell>
+      <DataTableCell label="Category">{EVENT_CATEGORY_LABELS[total.eventCategory]}</DataTableCell>
       <AmountCells values={totalAmounts(total)} />
     </TableRow>
   )

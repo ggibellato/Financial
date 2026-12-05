@@ -225,6 +225,7 @@ export type CalendarConnectionStatusDto = Schema<'CalendarConnectionStatusDTO'>
 export type CalendarDisconnectResultDto = Schema<'CalendarDisconnectResultDTO'>
 export type CreditCardCalendarSyncStatusDto = Schema<'CreditCardCalendarSyncStatusDTO'>
 export type TaxWorkbookOptionDto = Schema<'TaxWorkbookOptionDTO'>
+export type EventCategory = Schema<'EventCategory'>
 export type TaxWorkbookEntryDto = Schema<'TaxWorkbookEntryDTO'>
 export type TaxWorkbookAssetDto = Schema<'TaxWorkbookAssetDTO'>
 export type TaxCategoryTotalDto = Schema<'TaxCategoryTotalDTO'>
