@@ -1,5 +1,6 @@
-import { Button, TableCell, Tooltip } from '@fluentui/react-components'
+import { TableCell } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { IconAction } from './RowActionsCell'
 
 interface ExpandToggleCellProps {
   detailLabel: string
@@ -10,22 +11,16 @@ interface ExpandToggleCellProps {
 }
 
 export default function ExpandToggleCell({ detailLabel, detailId, isExpanded, onToggle, hasDetail = true }: ExpandToggleCellProps) {
-  const label = `${isExpanded ? 'Hide' : 'Show'} ${detailLabel}`
-
   return (
     <TableCell className="data-table__col--expand">
       {hasDetail && (
-        <Tooltip content={label} relationship="inaccessible" withArrow>
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-            aria-label={label}
-            aria-expanded={isExpanded}
-            aria-controls={detailId}
-            onClick={onToggle}
-          />
-        </Tooltip>
+        <IconAction
+          label={`${isExpanded ? 'Hide' : 'Show'} ${detailLabel}`}
+          icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
+          aria-expanded={isExpanded}
+          aria-controls={detailId}
+          onClick={onToggle}
+        />
       )}
     </TableCell>
   )

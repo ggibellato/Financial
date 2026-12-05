@@ -10,10 +10,21 @@ interface IconActionProps {
   blockedReason?: string
   disabled?: boolean
   disabledFocusable?: boolean
+  'aria-expanded'?: boolean
+  'aria-controls'?: string
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-export function IconAction({ label, icon, blockedReason, disabled, disabledFocusable, onClick }: IconActionProps) {
+export function IconAction({
+  label,
+  icon,
+  blockedReason,
+  disabled,
+  disabledFocusable,
+  'aria-expanded': ariaExpanded,
+  'aria-controls': ariaControls,
+  onClick,
+}: IconActionProps) {
   return (
     <Tooltip
       content={blockedReason ?? label}
@@ -25,6 +36,8 @@ export function IconAction({ label, icon, blockedReason, disabled, disabledFocus
         size="small"
         icon={icon}
         aria-label={label}
+        aria-expanded={ariaExpanded}
+        aria-controls={ariaControls}
         disabled={disabled}
         disabledFocusable={disabledFocusable}
         onClick={onClick}
