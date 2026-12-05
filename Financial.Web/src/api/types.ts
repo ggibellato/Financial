@@ -42,8 +42,6 @@ export interface SelectedNode {
   isTrackedByBalance?: boolean
   /** For a portfolio: how many assets it holds, so an empty one can be offered for deletion. */
   assetCount?: number
-  /** Set only when this selection came from a dashboard deep-link to a specific corporate action; read once by DetailPanel, then not needed again. */
-  pendingCorporateActionId?: string
 }
 
 export interface SelectedNodeContextValue {

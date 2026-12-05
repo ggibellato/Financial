@@ -44,9 +44,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 vi.mock('../CorporateActionsTab', () => ({
-  default: ({ focusRecordId }: { focusRecordId?: string | null }) => (
-    <div data-testid="corporate-actions-tab-stub">focusRecordId:{focusRecordId ?? 'none'}</div>
-  ),
+  default: () => null,
 }))
 
 vi.mock('../BalanceTransactionsTab', () => ({
@@ -182,7 +180,6 @@ function assetDetails(realisedGains: RealisedGainDto[]): AssetDetailsDto {
 
 const flatAssetNode: SelectedNode = { ...activeAssetNode, positionType: 'Flat' }
 const shortAssetNode: SelectedNode = { ...activeAssetNode, positionType: 'Short' }
-const deepLinkedAssetNode: SelectedNode = { ...activeAssetNode, pendingCorporateActionId: 'ca-123' }
 
 // DetailPanel lazy-loads every tab; resolving those chunks for the first time is what is slow, so do it
 // before the tests rather than giving each waitFor a larger budget.
@@ -466,23 +463,6 @@ describe('DetailPanel', () => {
     act(() => screen.getByTestId('setter').click())
     fireEvent.click(screen.getByRole('tab', { name: 'Corporate actions' }))
     expect(screen.getByRole('tab', { name: 'Corporate actions' })).toHaveAttribute('aria-selected', 'true')
-  })
-
-  it('selects the Corporate actions tab instead of Summary when selectedNode carries pendingCorporateActionId', async () => {
-    renderPanel(deepLinkedAssetNode)
-    act(() => screen.getByTestId('setter').click())
-
-    expect(screen.getByRole('tab', { name: 'Corporate actions' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'false')
-  })
-
-  it('passes the pendingCorporateActionId down to CorporateActionsTab as focusRecordId', async () => {
-    renderPanel(deepLinkedAssetNode)
-    act(() => screen.getByTestId('setter').click())
-
-    await waitFor(() =>
-      expect(screen.getByTestId('corporate-actions-tab-stub')).toHaveTextContent('focusRecordId:ca-123'),
-    )
   })
 
   it('Summary tab is active by default', () => {

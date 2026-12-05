@@ -1,5 +1,6 @@
 > **Superseded in part by P51-F06 (2026-12-05).** Corporate actions no longer carry a tax `CalculationStatus`: the
-> status column and the "Corporate action awaiting tax review" dashboard category were removed with tax rules
+> status column and the "Corporate action awaiting tax review" dashboard category were removed with tax rules, and with
+> them the deep link that opened a holding at a focused, highlighted corporate action
 > (`docs/prd/P51-prd-tax-reporting-support/features/P51-F06-remove-tax-rules-and-status/`). Text below about them is historical.
 
 ## 1. Technical Overview

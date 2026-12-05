@@ -65,9 +65,8 @@ export default function DetailPanel() {
   const currentKey = nodeKey(selectedNode)
   if (currentKey !== prevKey) {
     setPrevKey(currentKey)
-    setActiveTab(selectedNode?.pendingCorporateActionId ? 'corporateActions' : 'summary')
+    setActiveTab('summary')
   }
-  const focusRecordId = selectedNode?.pendingCorporateActionId ?? null
 
   const handleCopy = useCallback(() => {
     if (selectedNode?.assetName) {
@@ -201,7 +200,7 @@ export default function DetailPanel() {
           {shownTab === 'credits' && <CreditsTab />}
           {shownTab === 'priceHistory' && isAsset && <PriceHistoryTab />}
           {shownTab === 'realisedGains' && isAsset && <RealisedGainsTab />}
-          {shownTab === 'corporateActions' && isAsset && <CorporateActionsTab focusRecordId={focusRecordId} />}
+          {shownTab === 'corporateActions' && isAsset && <CorporateActionsTab />}
         </Suspense>
       </div>
     </div>
