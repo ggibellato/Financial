@@ -3,7 +3,7 @@ using Financial.Investment.Domain.Entities;
 
 namespace Financial.Investment.Application.DTOs;
 
-public class TaxCategoryTotalDTO
+public class TaxCategoryTotalDTO : ITaxAmountTotals
 {
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public required EventCategory EventCategory { get; set; }

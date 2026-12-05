@@ -92,16 +92,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
             var entries = assets.SelectMany(a => a.Entries).ToList();
             var categoryTotals = entries
                 .GroupBy(e => e.EventCategory)
-                .Select(group => new TaxCategoryTotalDTO
-                {
-                    EventCategory = group.Key,
-                    TotalProceeds = SumOrNull(group, e => e.Proceeds),
-                    TotalCostBasis = SumOrNull(group, e => e.CostBasis),
-                    TotalGainLoss = SumOrNull(group, e => e.GainLoss),
-                    TotalGrossAmount = SumOrNull(group, e => e.GrossAmount),
-                    TotalWithheldAmount = SumOrNull(group, e => e.WithheldAmount),
-                    TotalNetAmount = SumOrNull(group, e => e.NetAmount)
-                })
+                .Select(group => WithTotals(new TaxCategoryTotalDTO { EventCategory = group.Key }, group))
                 .OrderBy(total => total.EventCategory)
                 .ToList();
 
@@ -158,21 +149,29 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
         };
     }
 
-    private static TaxWorkbookAssetDTO ToAssetDto(AssetLocation location, IReadOnlyList<TaxWorkbookEntryDTO> entries) => new()
+    private static TaxWorkbookAssetDTO ToAssetDto(AssetLocation location, IReadOnlyList<TaxWorkbookEntryDTO> entries) => WithTotals(
+        new TaxWorkbookAssetDTO
+        {
+            AssetName = location.Asset.Name,
+            Ticker = location.Asset.Ticker,
+            BrokerName = location.Broker.Name,
+            PortfolioName = location.Portfolio.Name,
+            Scope = location.Scope,
+            Entries = entries.OrderBy(e => e.Date).ThenBy(e => e.EventCategory).ToList()
+        },
+        entries);
+
+    private static T WithTotals<T>(T totals, IEnumerable<TaxWorkbookEntryDTO> entries) where T : ITaxAmountTotals
     {
-        AssetName = location.Asset.Name,
-        Ticker = location.Asset.Ticker,
-        BrokerName = location.Broker.Name,
-        PortfolioName = location.Portfolio.Name,
-        Scope = location.Scope,
-        TotalProceeds = SumOrNull(entries, e => e.Proceeds),
-        TotalCostBasis = SumOrNull(entries, e => e.CostBasis),
-        TotalGainLoss = SumOrNull(entries, e => e.GainLoss),
-        TotalGrossAmount = SumOrNull(entries, e => e.GrossAmount),
-        TotalWithheldAmount = SumOrNull(entries, e => e.WithheldAmount),
-        TotalNetAmount = SumOrNull(entries, e => e.NetAmount),
-        Entries = entries.OrderBy(e => e.Date).ThenBy(e => e.EventCategory).ToList()
-    };
+        var entryList = entries.ToList();
+        totals.TotalProceeds = SumOrNull(entryList, e => e.Proceeds);
+        totals.TotalCostBasis = SumOrNull(entryList, e => e.CostBasis);
+        totals.TotalGainLoss = SumOrNull(entryList, e => e.GainLoss);
+        totals.TotalGrossAmount = SumOrNull(entryList, e => e.GrossAmount);
+        totals.TotalWithheldAmount = SumOrNull(entryList, e => e.WithheldAmount);
+        totals.TotalNetAmount = SumOrNull(entryList, e => e.NetAmount);
+        return totals;
+    }
 
     private static decimal? SumOrNull(IEnumerable<TaxWorkbookEntryDTO> entries, Func<TaxWorkbookEntryDTO, decimal?> selector)
     {
