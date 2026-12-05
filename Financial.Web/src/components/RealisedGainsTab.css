@@ -14,21 +14,6 @@
   overflow: auto;
 }
 
-.realised-gains-tab__col--expand {
-  width: 40px;
-}
-
-.realised-gains-tab__history-row td {
-  background: var(--colorNeutralBackground2);
-}
-
-.realised-gains-tab__history-title {
-  font-size: 12px;
-  font-weight: 600;
-  margin: 0 0 4px;
-  color: var(--colorNeutralForeground3);
-}
-
 .realised-gains-tab__history-table {
   font-size: 12px;
 }
