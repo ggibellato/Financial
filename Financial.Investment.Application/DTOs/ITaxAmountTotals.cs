@@ -1,6 +1,6 @@
 namespace Financial.Investment.Application.DTOs;
 
-public interface ITaxAmountTotals
+internal interface ITaxAmountTotals
 {
     decimal? TotalProceeds { get; set; }
     decimal? TotalCostBasis { get; set; }
