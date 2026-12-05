@@ -180,7 +180,8 @@
     box-sizing: border-box;
   }
 
-  .data-table td.data-table__cell--no-total {
+  .data-table td.data-table__cell--no-total,
+  .data-table td.data-table__col--expand:empty {
     display: none;
   }
 

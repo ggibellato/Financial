@@ -48,10 +48,17 @@ describe('ExpandToggleCell', () => {
     expect(onToggle).toHaveBeenCalledOnce()
   })
 
-  it('keeps the cell but shows no button when the row has no detail', () => {
+  it('labels the cell for the stacked mobile card', () => {
+    renderCell({ isExpanded: false })
+
+    expect(screen.getByRole('cell')).toHaveTextContent(/^Details:$/)
+  })
+
+  it('leaves the cell empty, so the stacked mobile card hides it, when the row has no detail', () => {
     renderCell({ isExpanded: false, hasDetail: false })
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.getByRole('cell')).toHaveClass('data-table__col--expand')
+    const cell = screen.getByRole('cell')
+    expect(cell).toBeEmptyDOMElement()
+    expect(cell).toHaveClass('data-table__col--expand')
   })
 })
