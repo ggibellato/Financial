@@ -2,7 +2,7 @@
 
 **Prerequisites:**
 - P72 complete and merged (#1535–#1542).
-- Five PRs, each on its own branch off `origin/main`; each starts after the previous one merges.
+- Six PRs, each on its own branch off `origin/main`; each starts after the previous one merges.
 
 ### Stage 1: Tax rules API surface (PR 1)
 
@@ -25,6 +25,10 @@
 **7. Backend** - Remove the corporate-action status from both DTOs and their mappers, and the awaiting-review query and DTO from the data-quality report.
 
 **8. Web** - Remove the status column from the Corporate actions tab, delete `StatusBadge`, and remove the corporate-action section from the dashboard warnings; regenerate the contract; run the UI checklist and reviewer.
+
+### Stage 3b: Corporate-action deep link (PR 3b)
+
+**8b. Web navigation** - Remove the unused corporate-action argument from holding navigation, the pending corporate-action router state, and the Detail panel's jump to a focused corporate action, with their tests (spec §4).
 
 ### Stage 4: Calculation status (PR 4)
 

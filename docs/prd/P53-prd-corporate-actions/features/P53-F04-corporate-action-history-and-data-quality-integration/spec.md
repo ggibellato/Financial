@@ -1,3 +1,7 @@
+> **Superseded in part by P51-F06 (2026-12-05).** Corporate actions no longer carry a tax `CalculationStatus`: the
+> status column and the "Corporate action awaiting tax review" dashboard category were removed with tax rules
+> (`docs/prd/P51-prd-tax-reporting-support/features/P51-F06-remove-tax-rules-and-status/`). Text below about them is historical.
+
 ## 1. Technical Overview
 
 **What:** F04 adds no new mutation logic at all — recording, revising and retracting a `CorporateAction` (Split/Merger/SpinOff) is fully shipped (F01-F03), and `Asset.RetractCorporateAction` already never directly rewrites a `DisposalRecord`/`TaxClassification`, only triggers the existing supersede policy. F04's entire job is two read-side additions on top of that already-shipped state: (1) surface every `CorporateAction` recorded against an asset — per-asset and portfolio-wide — each entry carrying its type-specific fields and, for a Merger/SpinOff record in the "receiving" role, its linked `TaxClassification`'s current `CalculationStatus`; (2) add a new finding category to the existing P52 dashboard data-quality report for any such record still `RequiresReview`, reusing the exact `DataQualityReportService`/`DataQualityReportDTO` mechanism the dashboard already renders.

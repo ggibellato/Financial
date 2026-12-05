@@ -375,42 +375,6 @@ public class DataQualityReportServiceTests
     }
 
     [Fact]
-    public void GenerateReport_MergerTargetWithNoMatchingTaxRule_IsReportedAsAwaitingTaxReview()
-    {
-        var asset = Asset.Create("XCORP", "ISIN1", "BVMF", "XCORP");
-        SeedActive(asset);
-        var target = CorporateAction.CreateMergerTarget(
-            new DateTime(2026, 4, 1), null, Guid.NewGuid(), "BCIA11", 150m, 2000m);
-        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, _repository.Investments, Currency.BRL);
-
-        var report = CreateService().GenerateReport();
-
-        var finding = report.CorporateActionsAwaitingTaxReview.Should().ContainSingle().Subject;
-        using var _ = new AssertionScope();
-        finding.AssetName.Should().Be("XCORP");
-        finding.BrokerName.Should().Be("XPI");
-        finding.PortfolioName.Should().Be("Default");
-        finding.CorporateActionId.Should().Be(target.Id);
-        finding.Type.Should().Be(CorporateAction.CorporateActionType.Merger);
-        finding.EffectiveDate.Should().Be(new DateTime(2026, 4, 1));
-        finding.TaxYear.Should().Be("2026");
-    }
-
-    [Fact]
-    public void GenerateReport_Split_NeverReportedAsAwaitingTaxReview()
-    {
-        var asset = Asset.Create("PETR4", "ISIN1", "BVMF", "PETR4");
-        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
-        SeedActive(asset);
-        var split = CorporateAction.CreateSplit(new DateTime(2026, 2, 1), 2.0m);
-        asset.RecordCorporateAction(split, CostBasisMethod.AverageCost, _repository.Investments);
-
-        var report = CreateService().GenerateReport();
-
-        report.CorporateActionsAwaitingTaxReview.Should().BeEmpty("a split never has a linked TaxClassification");
-    }
-
-    [Fact]
     public void GenerateReport_ExistingFiveFields_UnaffectedByNewDependency()
     {
         var oversold = Asset.Create("OVERSOLD", "ISIN1", "BVMF", "OVS");
@@ -471,7 +435,6 @@ public class DataQualityReportServiceTests
     [InlineData(nameof(DataQualityReportDTO.OpenHoldingsMissingCostBasis))]
     [InlineData(nameof(DataQualityReportDTO.UnresolvedTaxClassifications))]
     [InlineData(nameof(DataQualityReportDTO.UnclassifiedHoldings))]
-    [InlineData(nameof(DataQualityReportDTO.CorporateActionsAwaitingTaxReview))]
     [InlineData(nameof(DataQualityReportDTO.HistoricHoldingsStillOpen))]
     public void GenerateReport_FindingsOfEachKind_AreOrderedByBrokerThenPortfolioThenAsset(string findingKind)
     {
@@ -528,10 +491,6 @@ public class DataQualityReportServiceTests
             case nameof(DataQualityReportDTO.UnresolvedTaxClassifications):
                 asset.AddCredit(Credit.Create(new DateTime(2026, 6, 1), Credit.CreditType.Dividend, 100m, 0m, Currency.BRL), investments);
                 break;
-            case nameof(DataQualityReportDTO.CorporateActionsAwaitingTaxReview):
-                var target = CorporateAction.CreateMergerTarget(new DateTime(2026, 4, 1), null, Guid.NewGuid(), "BCIA11", 150m, 2000m);
-                asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, investments, Currency.BRL);
-                break;
         }
     }
 
@@ -543,7 +502,6 @@ public class DataQualityReportServiceTests
             nameof(DataQualityReportDTO.OpenHoldingsMissingCostBasis) => report.OpenHoldingsMissingCostBasis.Select(f => (f.BrokerName, f.PortfolioName, f.AssetName)),
             nameof(DataQualityReportDTO.UnresolvedTaxClassifications) => report.UnresolvedTaxClassifications.Select(f => (f.BrokerName, f.PortfolioName, f.AssetName)),
             nameof(DataQualityReportDTO.UnclassifiedHoldings) => report.UnclassifiedHoldings.Select(f => (f.BrokerName, f.PortfolioName, f.AssetName)),
-            nameof(DataQualityReportDTO.CorporateActionsAwaitingTaxReview) => report.CorporateActionsAwaitingTaxReview.Select(f => (f.BrokerName, f.PortfolioName, f.AssetName)),
             nameof(DataQualityReportDTO.HistoricHoldingsStillOpen) => report.HistoricHoldingsStillOpen.Select(f => (f.BrokerName, f.PortfolioName, f.AssetName)),
             _ => throw new ArgumentOutOfRangeException(nameof(findingKind), findingKind, null)
         };

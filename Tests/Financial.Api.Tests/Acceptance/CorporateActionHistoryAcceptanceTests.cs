@@ -98,61 +98,6 @@ public class CorporateActionHistoryAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P53-F04-history-02")]
-    public async Task MergerWithNoMatchingTaxRule_AppearsInDataQualityWarningsList_NamingTheAffectedHolding()
-    {
-        var merger = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/merger", new CorporateActionMergerCreateDTO
-        {
-            BrokerName = "XPI",
-            PortfolioName = "Default",
-            SourceAssetName = "BCIA11",
-            EffectiveDate = new DateTime(2024, 7, 1),
-            ExchangeRatio = 2.0m,
-            TargetAssetName = "MWARNTARGET",
-            CreateTargetAssetInline = true
-        });
-        merger.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await merger.Content.ReadFromJsonAsync<CorporateActionMergerResultDTO>();
-        var targetActionId = result!.Target!.CorporateActions.Should().ContainSingle().Subject.Id;
-
-        var report = await Client.GetFromJsonAsync<DataQualityReportDTO>("/api/v1/financial/data-quality-report");
-
-        var finding = report!.CorporateActionsAwaitingTaxReview.Should()
-            .ContainSingle(f => f.CorporateActionId == targetActionId).Subject;
-        using var _ = new AssertionScope();
-        finding.BrokerName.Should().Be("XPI");
-        finding.PortfolioName.Should().Be("Default");
-        finding.AssetName.Should().Be("MWARNTARGET");
-        finding.Type.Should().Be(CorporateAction.CorporateActionType.Merger);
-        finding.EffectiveDate.Should().Be(new DateTime(2024, 7, 1));
-    }
-
-    [Fact]
-    [Trait("AC", "P53-F04-history-02")]
-    public async Task SpinOffWithNoMatchingTaxRule_AppearsInDataQualityWarningsList()
-    {
-        var spinOff = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/spin-off", new CorporateActionSpinOffCreateDTO
-        {
-            BrokerName = "XPI",
-            PortfolioName = "Default",
-            ParentAssetName = "BCIA11",
-            EffectiveDate = new DateTime(2024, 7, 1),
-            QuantityReceived = 5m,
-            AllocationPercentage = 15m,
-            NewAssetName = "SWARNNEW",
-            CreateNewAssetInline = true
-        });
-        spinOff.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await spinOff.Content.ReadFromJsonAsync<CorporateActionSpinOffResultDTO>();
-        var newAssetActionId = result!.New!.CorporateActions.Should().ContainSingle().Subject.Id;
-
-        var report = await Client.GetFromJsonAsync<DataQualityReportDTO>("/api/v1/financial/data-quality-report");
-
-        report!.CorporateActionsAwaitingTaxReview.Should().ContainSingle(f =>
-            f.CorporateActionId == newAssetActionId && f.AssetName == "SWARNNEW" && f.Type == CorporateAction.CorporateActionType.SpinOff);
-    }
-
-    [Fact]
     [Trait("AC", "P53-F04-history-05")]
     public async Task DeletingACorporateAction_RetriggersReplay_AndOnlySupersedesTheLinkedTaxClassification_NeverRewritingItDirectly()
     {

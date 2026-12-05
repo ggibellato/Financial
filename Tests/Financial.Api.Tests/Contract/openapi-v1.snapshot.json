@@ -2483,8 +2483,7 @@
         "enum": [
           "RequiresReview",
           "Incomplete",
-          "Final",
-          null
+          "Final"
         ]
       },
       "CalendarConnectionStatusDTO": {
@@ -2833,43 +2832,6 @@
         ],
         "type": "object"
       },
-      "CorporateActionAwaitingTaxReviewFinding": {
-        "properties": {
-          "assetName": {
-            "type": "string"
-          },
-          "brokerName": {
-            "type": "string"
-          },
-          "corporateActionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "effectiveDate": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "portfolioName": {
-            "type": "string"
-          },
-          "taxYear": {
-            "type": "string"
-          },
-          "type": {
-            "$ref": "#/components/schemas/CorporateActionType"
-          }
-        },
-        "required": [
-          "brokerName",
-          "portfolioName",
-          "assetName",
-          "corporateActionId",
-          "type",
-          "effectiveDate",
-          "taxYear"
-        ],
-        "type": "object"
-      },
       "CorporateActionDTO": {
         "properties": {
           "allocationPercentage": {
@@ -2877,16 +2839,6 @@
             "type": [
               "null",
               "number"
-            ]
-          },
-          "calculationStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CalculationStatus"
-              }
             ]
           },
           "carriedCostBasis": {
@@ -3388,16 +3340,6 @@
           "assetName": {
             "type": "string"
           },
-          "calculationStatus": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CalculationStatus"
-              }
-            ]
-          },
           "effectiveDate": {
             "format": "date-time",
             "type": "string"
@@ -3811,12 +3753,6 @@
       },
       "DataQualityReportDTO": {
         "properties": {
-          "corporateActionsAwaitingTaxReview": {
-            "items": {
-              "$ref": "#/components/schemas/CorporateActionAwaitingTaxReviewFinding"
-            },
-            "type": "array"
-          },
           "historicHoldingsStillOpen": {
             "items": {
               "$ref": "#/components/schemas/HistoricHoldingStillOpenFinding"

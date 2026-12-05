@@ -8,7 +8,6 @@ import ConfirmDeleteDialog from './ConfirmDeleteDialog'
 import CorporateActionForm from './CorporateActionForm'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
-import StatusBadge from './StatusBadge'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { usePendingDelete } from '../hooks/usePendingDelete'
@@ -86,9 +85,6 @@ function CorporateActionRow({ record, affectedAssetName, isHighlighted, deleteSt
       <DataTableCell label="Type">{corporateActionTypeLabel(record.type)}</DataTableCell>
       <DataTableCell label="Affected/linked asset"><TruncatedText text={record.linkedAssetName ?? affectedAssetName} /></DataTableCell>
       <DataTableCell label="Resulting change">{resultingChange(record)}</DataTableCell>
-      <DataTableCell label="Tax status">
-        {record.calculationStatus ? <StatusBadge status={record.calculationStatus} /> : <MissingValue label="None" />}
-      </DataTableCell>
       <RowActionsCell
         itemName={corporateActionName(record, affectedAssetName)}
         {...deleteState}
@@ -220,7 +216,7 @@ export default function CorporateActionsTab({ focusRecordId }: CorporateActionsT
         </EmptyState>
       ) : (
         <div ref={regionRef} className="corporate-actions-tab__table-wrapper" onFocus={recordRowFocus}>
-          <Table className="corporate-actions-tab__table data-table" aria-label="Corporate actions">
+          <Table className="corporate-actions-tab__table data-table data-table--fit-content" aria-label="Corporate actions">
             <TableHeader>
               <TableRow>
                 <SortableColumnHeader
@@ -237,7 +233,6 @@ export default function CorporateActionsTab({ focusRecordId }: CorporateActionsT
                 />
                 <TableHeaderCell>Affected/linked asset</TableHeaderCell>
                 <TableHeaderCell>Resulting change</TableHeaderCell>
-                <TableHeaderCell>Tax status</TableHeaderCell>
                 <ActionsColumnHeader />
               </TableRow>
             </TableHeader>

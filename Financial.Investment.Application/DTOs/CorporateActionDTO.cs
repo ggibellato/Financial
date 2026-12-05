@@ -32,7 +32,4 @@ public class CorporateActionDTO
     public decimal? CarriedCostBasis { get; set; }
 
     public decimal? AllocationPercentage { get; set; }
-
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public CalculationStatus? CalculationStatus { get; set; }
 }

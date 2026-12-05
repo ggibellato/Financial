@@ -16,7 +16,7 @@ rules, every capital gain and income event is permanently "Incomplete" and every
 nothing can change. For a single user who files both declarations elsewhere, a rule was only a label.
 
 **Scope:**
-- Included: everything listed in §4, in five PRs; a version 7 data migration that drops the removed fields from
+- Included: everything listed in §4, in six PRs; a version 7 data migration that drops the removed fields from
   `data-investment.json` on load; the P51 PRD note.
 - Excluded: `TaxClassification` itself (jurisdiction, tax year, category and amounts stay: the Tax page and its CSV read
   them); `EventCategory.Unrecognized`; the `Jurisdiction` enum; P51-F05 (WPF, removed by ADR-002).
@@ -42,7 +42,7 @@ longer needs the aggregate, which is what lets PR 5 remove the `Investments?` th
 | `CalculationStatus` enum | Deleted in PR 4, once neither `TaxClassification` nor the corporate-action DTOs use it | Keep it for a future data-quality feature | P51-F02 kept `Estimated` "for a future feature"; that value is already gone and nothing is planned |
 | Unresolved warning | `EventCategory == Unrecognized` on active classifications | Remove the warning | User decision: an unrecognised credit type is the one case that still needs a look |
 | `Investments?` parameter | Removed in its own PR 5; classification then always runs | Leave it as a "classify or not" switch | Without rules the parameter only gates whether a credit or corporate action gets classified, which no caller means to decide. Its own PR because it changes behaviour for callers that passed `null` (see §7) |
-| PR order | API surface first, then Domain, then corporate actions, then the status, then the parameter | One PR | `docs/rules/design.md` limits a PR to 8 non-test code files; deletions of whole files count as one mechanical change |
+| PR order | API surface first, then Domain, then corporate actions (and the deep link they used), then the status, then the parameter | One PR | `docs/rules/design.md` limits a PR to 8 non-test code files; deletions of whole files count as one mechanical change |
 
 ## 4. Component Overview
 
@@ -73,6 +73,13 @@ longer needs the aggregate, which is what lets PR 5 remove the `Investments?` th
   and `DataQualityReportDTO.CorporateActionsAwaitingTaxReview` removed.
 - Web: the Corporate actions tab loses its status column; `StatusBadge` (used only there) is deleted; the dashboard
   warnings panel loses its corporate-action section. Snapshot and `openapi.ts` regenerated.
+
+**PR 3b — Corporate-action deep link** (found while building PR 3)
+- The dashboard's corporate-action rows were the only caller of the "open the holding at this corporate action" link.
+  With them gone, `useHoldingNavigation`'s `corporateActionId` argument, the `pendingCorporateActionId` router state
+  (`holdingNavigation.readPendingCorporateActionId`, `InvestmentTree`, `SelectedNode`) and `DetailPanel`'s jump to the
+  Corporate actions tab with a focused row have no caller. They are removed with their tests. Web only; the
+  `focusRecordId` highlight inside `CorporateActionsTab` goes only if nothing else sets it.
 
 **PR 4 — Calculation status**
 - `TaxClassification.CalculationStatus` and the factory parameters removed; `TaxClassificationCalculator` sets none.

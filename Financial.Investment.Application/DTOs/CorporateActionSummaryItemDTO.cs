@@ -16,7 +16,4 @@ public class CorporateActionSummaryItemDTO
     public DateTime EffectiveDate { get; set; }
 
     public string? LinkedAssetName { get; set; }
-
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public CalculationStatus? CalculationStatus { get; set; }
 }
