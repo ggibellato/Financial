@@ -1,11 +1,13 @@
-import { Button, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
-import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import EmptyState from './EmptyState'
 import type { RealisedGainDto } from '../api/types'
 import ErrorState from './ErrorState'
 import FilterTabList from './FilterTabList'
 import LoadingState from './LoadingState'
 import DataTableCell from './grid/DataTableCell'
+import ExpandColumnHeader from './grid/ExpandColumnHeader'
+import ExpandedDetailRow from './grid/ExpandedDetailRow'
+import ExpandToggleCell from './grid/ExpandToggleCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
 import { ALL_TAX_YEARS, useRealisedGains, type RealisedGainChain } from '../hooks/useRealisedGains'
@@ -57,26 +59,19 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
   const { active, history } = chain
   const hasHistory = history.length > 0
   const historyPanelId = `realised-gain-history-${active.id}`
-  const historyTitleId = `${historyPanelId}-title`
   const dateLabel = formatShortDate(active.date)
   const eventLabel = `${dateLabel} ${active.method === 'ProportionalCost' ? 'withdrawal' : 'sale'}`
 
   return (
     <>
       <TableRow>
-        <TableCell className="realised-gains-tab__col--expand">
-          {hasHistory && (
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-              aria-label={`${isExpanded ? 'Hide' : 'Show'} audit trail for the ${eventLabel}`}
-              aria-expanded={isExpanded}
-              aria-controls={historyPanelId}
-              onClick={() => onToggleExpand(active.id)}
-            />
-          )}
-        </TableCell>
+        <ExpandToggleCell
+          detailLabel={`audit trail for the ${eventLabel}`}
+          detailId={historyPanelId}
+          isExpanded={isExpanded}
+          onToggle={() => onToggleExpand(active.id)}
+          hasDetail={hasHistory}
+        />
         <DataTableCell label="Date">{dateLabel}</DataTableCell>
         <DataTableCell label="Quantity" className="data-table__col--numeric">
           {active.method === 'ProportionalCost' ? <MissingValue label={NOT_APPLICABLE_TRACKED_BY_BALANCE} /> : formatN8(active.quantitySold)}
@@ -93,31 +88,26 @@ function RealisedGainRow({ chain, isExpanded, onToggleExpand }: RealisedGainRowP
         <DataTableCell label="Tax year">{active.taxYear}</DataTableCell>
       </TableRow>
       {hasHistory && isExpanded && (
-        <TableRow className="realised-gains-tab__history-row">
-          <TableCell className="data-table__cell--message" colSpan={8}>
-            <div id={historyPanelId}>
-              <p id={historyTitleId} className="realised-gains-tab__history-title">
-                Audit trail for the {eventLabel}
-              </p>
-              <Table className="realised-gains-tab__history-table data-table" aria-labelledby={historyTitleId}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHeaderCell>Computed on</TableHeaderCell>
-                    <TableHeaderCell>Method</TableHeaderCell>
-                    <TableHeaderCell className="data-table__col--numeric">Proceeds</TableHeaderCell>
-                    <TableHeaderCell className="data-table__col--numeric">Cost basis</TableHeaderCell>
-                    <TableHeaderCell className="data-table__col--numeric">Gain/loss</TableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {history.map((record) => (
-                    <HistoryRow key={record.id} record={record} />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </TableCell>
-        </TableRow>
+        <ExpandedDetailRow detailId={historyPanelId} title={`Audit trail for the ${eventLabel}`} colSpan={8}>
+          {(titleId) => (
+            <Table className="realised-gains-tab__history-table data-table" aria-labelledby={titleId}>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>Computed on</TableHeaderCell>
+                  <TableHeaderCell>Method</TableHeaderCell>
+                  <TableHeaderCell className="data-table__col--numeric">Proceeds</TableHeaderCell>
+                  <TableHeaderCell className="data-table__col--numeric">Cost basis</TableHeaderCell>
+                  <TableHeaderCell className="data-table__col--numeric">Gain/loss</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {history.map((record) => (
+                  <HistoryRow key={record.id} record={record} />
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </ExpandedDetailRow>
       )}
     </>
   )
@@ -174,7 +164,7 @@ export default function RealisedGainsTab() {
           <Table className="realised-gains-tab__table data-table data-table--fit-content" aria-label="Realised gains">
             <TableHeader>
               <TableRow>
-                <TableHeaderCell className="realised-gains-tab__col--expand" />
+                <ExpandColumnHeader />
                 <SortableColumnHeader
                   label="Date"
                   columnKey="date"

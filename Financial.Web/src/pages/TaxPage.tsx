@@ -4,12 +4,11 @@ import {
   Select,
   Table,
   TableBody,
-  TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
 } from '@fluentui/react-components'
-import { ChevronDownRegular, ChevronRightRegular, DocumentArrowDownRegular, OpenRegular } from '@fluentui/react-icons'
+import { DocumentArrowDownRegular, OpenRegular } from '@fluentui/react-icons'
 import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
@@ -17,6 +16,9 @@ import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import DataTableCell from '../components/grid/DataTableCell'
+import ExpandColumnHeader from '../components/grid/ExpandColumnHeader'
+import ExpandedDetailRow from '../components/grid/ExpandedDetailRow'
+import ExpandToggleCell from '../components/grid/ExpandToggleCell'
 import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
 import SortableColumnHeader from '../components/grid/SortableColumnHeader'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
@@ -135,7 +137,6 @@ interface AssetRowProps {
 const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle }: AssetRowProps) {
   const navigate = useNavigate()
   const label = assetLabel(group)
-  const titleId = `${panelId}-title`
 
   const openHolding = () =>
     navigate(holdingRouteForScope(group.scope), {
@@ -151,17 +152,12 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
   return (
     <>
       <TableRow>
-        <TableCell className="tax-page__col--expand">
-          <Button
-            appearance="subtle"
-            size="small"
-            icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
-            aria-label={`${isExpanded ? 'Hide' : 'Show'} events for ${label}`}
-            aria-expanded={isExpanded}
-            aria-controls={panelId}
-            onClick={() => onToggle(groupKey)}
-          />
-        </TableCell>
+        <ExpandToggleCell
+          detailLabel={`events for ${label}`}
+          detailId={panelId}
+          isExpanded={isExpanded}
+          onToggle={() => onToggle(groupKey)}
+        />
         <DataTableCell label="Asset">{label}</DataTableCell>
         <DataTableCell label="Broker">{group.brokerName}</DataTableCell>
         <DataTableCell label="Categories">{distinctCategories(group.entries)}</DataTableCell>
@@ -174,16 +170,14 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
         </RowActionsCell>
       </TableRow>
       {isExpanded && (
-        <TableRow className="tax-page__events-row">
-          <TableCell className="data-table__cell--message" colSpan={ASSET_TABLE_COLUMN_COUNT}>
-            <div id={panelId} className="tax-page__events-panel">
-              <p id={titleId} className="tax-page__events-title">
-                Events for {label}
-              </p>
-              <AssetEventsTable entries={group.entries} titleId={titleId} />
-            </div>
-          </TableCell>
-        </TableRow>
+        <ExpandedDetailRow
+          detailId={panelId}
+          title={`Events for ${label}`}
+          colSpan={ASSET_TABLE_COLUMN_COUNT}
+          className="tax-page__events-panel"
+        >
+          {(titleId) => <AssetEventsTable entries={group.entries} titleId={titleId} />}
+        </ExpandedDetailRow>
       )}
     </>
   )
@@ -301,7 +295,7 @@ export default function TaxPage() {
                 <Table aria-labelledby="tax-assets-title" className="data-table data-table--fit-content">
                   <TableHeader>
                     <TableRow>
-                      <TableHeaderCell className="tax-page__col--expand" aria-label="Details" />
+                      <ExpandColumnHeader />
                       <TableHeaderCell>Asset</TableHeaderCell>
                       <TableHeaderCell>Broker</TableHeaderCell>
                       <TableHeaderCell>Categories</TableHeaderCell>
