@@ -3,7 +3,7 @@ using Financial.Investment.Application.Enums;
 
 namespace Financial.Investment.Application.DTOs;
 
-public class TaxWorkbookAssetDTO
+public class TaxWorkbookAssetDTO : ITaxAmountTotals
 {
     public required string AssetName { get; set; }
     public required string Ticker { get; set; }
