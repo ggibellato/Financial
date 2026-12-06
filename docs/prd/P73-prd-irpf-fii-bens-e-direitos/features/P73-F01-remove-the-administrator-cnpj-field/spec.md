@@ -14,7 +14,7 @@ the same fact, and the stored one goes stale when a fund changes administrator.
 
 **Scope:**
 - Included: everything in §4, in three PRs; data migration version 11; P69's PRD update (criterion `-02` superseded,
-  `-03` and `-07` reduced to the fund CNPJ, a description note); the P73 PRD's F01 stage text corrected to match.
+  `-03`, `-05`, `-06`, `-07` and `-08` reduced to the fund CNPJ, a description note); the P73 PRD's F01 stage text corrected to match.
 - Excluded: the fund `Cnpj` field, its validation and CVM quota pricing (P69-F07) are unchanged; P69's feature folders
   stay as the record of what was built; the IRPF text itself (F05).
 
@@ -39,9 +39,10 @@ graph TD
     S2 --> S3["Stage 3: Domain Asset, InvestmentDataMigrations v11"]
 ```
 
-**Interim behaviour:** after stage 1 the web sends no `administratorCnpj`, so the update endpoint normalises the
-missing value to none and clears the stored value of any asset that is edited. This is accepted: the field is being
-removed and nothing reads it. After stage 2 the endpoint no longer knows the field; after stage 3 the stored key goes.
+**Interim behaviour:** the generated request types require `administratorCnpj` until stage 2, so after stage 1 the web
+sends null when creating an asset and sends the stored value back unchanged when updating one. Stored values survive
+until the version 11 migration removes them all at once. After stage 2 the endpoint no longer knows the field; after
+stage 3 the stored key goes.
 
 ## 3. Technical Decisions
 
@@ -53,7 +54,7 @@ removed and nothing reads it. After stage 2 the endpoint no longer knows the fie
 | Web fixtures | Stage 2 deletes `administratorCnpj: null` from the web test fixtures in the same PR that regenerates the types | Earlier, in stage 1 | Object literals typed with the generated DTOs fail type-checking with an unknown property only once the type loses it; before that the line is valid |
 | Application tests that set the field through the Domain | Removed in stage 2 together with their DTO assertions | Keep the setup lines until stage 3 | A setup without an assertion tests nothing |
 | P69 criterion `-02` | Stage 1 rewrites its line as `~~P69-F06-brazilian-cnpj-identifiers-02~~ Superseded by P73-F01: …` (no bold ID) | Keep the ID and add a note | `.github/scripts/ac-traceability.ps1` counts a criterion only when its line starts with a bold ID; its one tagged test (`AssetFormDialog.test.tsx`) goes in stage 1 |
-| P69 criteria `-03`, `-07` | Reworded in stage 1 to the fund CNPJ only; their tests keep the fund-CNPJ part and drop the administrator part when the field goes (stages 1 and 2) | Supersede them too | The fund-CNPJ behaviour they describe is still live |
+| P69 criteria `-03`, `-05`, `-06`, `-07`, `-08` | Reworded in stage 1 to the fund CNPJ only; their tests keep the fund-CNPJ part and drop the administrator part when the field goes (stages 1 and 2) | Supersede them too | The fund-CNPJ behaviour they describe is still live |
 | Proving the contract change (`-05`) | A new `OpenApiContractTests` test asserts no schema in the generated document has an `administratorCnpj` property | Rely on the snapshot diff alone | The snapshot test passes after any regeneration; an explicit assertion is traceable |
 
 ## 4. Component Overview
@@ -63,10 +64,10 @@ removed and nothing reads it. After stage 2 the endpoint no longer knows the fie
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
 | `Financial.Web/src/components/AssetFormDialog.tsx` | Modified | Asset create/edit dialog | Remove the Administrator CNPJ field, its hint, state, validation and "will be removed" message; the country/class change message covers the fund CNPJ only; submitted values no longer carry the field |
-| `Financial.Web/src/pages/AssetsPage.tsx` | Modified | Create/update requests | Stop sending `administratorCnpj` in the create and update requests |
+| `Financial.Web/src/pages/AssetsPage.tsx` | Modified | Create/update requests | Send `administratorCnpj` as null on create and as the stored value on update; stage 2 drops the property |
 | `Financial.Web/src/components/AssetSummaryTab.tsx` | Modified | Asset summary | Remove the "Administrator CNPJ" field; "CNPJ" stays for BR assets |
 | `Financial.Web/src/utils/cnpj.ts` | Modified | CNPJ helpers | Remove `acceptsAdministratorCnpj` and its class list |
-| `docs/prd/P69-prd-investments-without-quantity/prd-investments-without-quantity.md` | Modified | P69 record | `-02` superseded by P73-F01 without a bold ID; `-03` and `-07` reworded to the fund CNPJ; one-line note in the F06 description that P73-F01 removed the Administrator CNPJ |
+| `docs/prd/P69-prd-investments-without-quantity/prd-investments-without-quantity.md` | Modified | P69 record | `-02` superseded by P73-F01 without a bold ID; `-03`, `-05`, `-06`, `-07` and `-08` reworded to the fund CNPJ; one-line note in the F06 description that P73-F01 removed the Administrator CNPJ |
 
 Tests: `AssetFormDialog.test.tsx`, `AssetSummaryTab.test.tsx`, `AssetsPage.test.tsx`, `utils/__tests__/cnpj.test.ts`
 (see §7).
@@ -90,8 +91,8 @@ the web test files and test utilities whose fixtures set `administratorCnpj` (to
 `TransactionsTab.test.tsx`, `useAssetSummary.test.ts`, `useAssets.test.ts`, `useCredits.test.ts`,
 `usePriceHistory.test.ts`, `useRealisedGains.test.ts`, `useTransactions.test.ts`, `test-utils/cvmFund.ts`, plus any
 fixture line stage 1 left in `AssetFormDialog.test.tsx`, `AssetSummaryTab.test.tsx` or `AssetsPage.test.tsx`).
-`useEntityForm.test.ts` uses `administratorCnpj` only as an arbitrary key of the generic hook and is not tied to the
-type; it stays as it is.
+`useEntityForm.test.ts` used `administratorCnpj` only as an arbitrary key of the generic hook; stage 1 renames it to
+`isin`.
 
 **Stage 3 — Domain and data** (branch `refactor/p73-f01-remove-administrator-cnpj-domain`)
 
@@ -162,7 +163,7 @@ taken, as for versions 7 to 10.
 | `AssetFormDialog`: `[AC P73-F01-remove-the-administrator-cnpj-field-01] shows only the CNPJ field for a BR FII, fund or ETF` (replaces the `P69-F06-…-02` test) | 1 | Open the form for a BR FII, a BR fund and a BR ETF | A "CNPJ" textbox; no textbox named "Administrator CNPJ" |
 | `AssetFormDialog`: existing CNPJ validation, masking and "will be removed" tests | 1 | Kept for the fund CNPJ; the administrator variants and the class-change administrator message are removed | Unchanged for the fund CNPJ |
 | `AssetSummaryTab`: `[AC P73-F01-remove-the-administrator-cnpj-field-01] shows the CNPJ and no Administrator CNPJ for a brazilian fii` (the `P69-F06-…-03` test keeps its tag for the masked fund CNPJ) | 1 | Render a BR FII with a CNPJ | "CNPJ" shows the masked value; no "Administrator CNPJ" label |
-| `AssetsPage`: create and update request tests | 1 | Submit the form | Request bodies have no `administratorCnpj` key |
+| `AssetsPage`: create and update request tests | 1 | Submit the form | Create carries `administratorCnpj: null`; update carries the stored value unchanged |
 | `cnpj.test`: `acceptsAdministratorCnpj` cases | 1 | Deleted with the helper | — |
 | `BrazilianCnpjAcceptanceTests.UpdateAsset_WithAnAdministratorCnpjField_SucceedsAndIgnoresIt` `[Trait AC P73-F01-…-04]` | 2 | PUT an update with `administratorCnpj` set | 200; response has the fund CNPJ and no `administratorCnpj`; a GET of the asset details has none |
 | `BrazilianCnpjAcceptanceTests.CreateAsset_WithAnAdministratorCnpjField_SucceedsAndIgnoresIt` `[Trait AC P73-F01-…-04]` | 2 | POST a create with `administratorCnpj` set | 201 (or the existing create status); no `administratorCnpj` in the response |

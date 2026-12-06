@@ -98,7 +98,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - The investment data version moves to 11. Its migration step removes `AdministratorCnpj` from every asset, active and historic, when a file of version 10 or older is loaded, the same pattern version 10 used to remove `CorporateActions`. The key leaves the stored file at the next save; the 16 values written on 2026-12-06 are discarded.
 - The OpenAPI snapshot and generated Web types are regenerated in the same change; this is an intended wire-format change.
 - The fund `Cnpj` field, its validation and CVM quota pricing (P69-F07) are unchanged.
-- P69's PRD is updated with the change: criterion `P69-F06-brazilian-cnpj-identifiers-02` (the Administrator CNPJ field) is marked superseded by P73-F01, criteria `-03` and `-07` are reduced to the fund CNPJ, and its description notes that P73 removed the field.
+- P69's PRD is updated with the change: criterion `P69-F06-brazilian-cnpj-identifiers-02` (the Administrator CNPJ field) is marked superseded by P73-F01, criteria `-03`, `-05`, `-06`, `-07` and `-08` are reduced to the fund CNPJ, and its description notes that P73 removed the field.
 - Delivered in three stages, each leaving `main` deployable: the web pages stop showing and sending the field and P69's PRD is updated; the API contract drops it (DTOs, services, contract snapshot, generated Web types); the Domain drops it and the data version moves to 11.
 
 **Experience:**
