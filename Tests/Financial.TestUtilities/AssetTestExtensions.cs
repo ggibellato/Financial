@@ -1,6 +1,5 @@
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
-using Financial.Shared.Abstractions.Currencies;
 
 namespace Financial.TestUtilities;
 
@@ -28,9 +27,8 @@ public static class AssetTestExtensions
     public static void RecordCorporateAction(
         this Asset asset,
         CorporateAction corporateAction,
-        CostBasisMethod method = CostBasisMethod.AverageCost,
-        Currency? brokerCurrency = null) =>
-        asset.RecordCorporateAction(corporateAction, TestClock.Default, method, brokerCurrency);
+        CostBasisMethod method = CostBasisMethod.AverageCost) =>
+        asset.RecordCorporateAction(corporateAction, TestClock.Default, method);
 
     public static bool ReviseSplit(
         this Asset asset,

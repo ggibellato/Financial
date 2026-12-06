@@ -78,16 +78,6 @@ public sealed class TaxClassification
             Guid.NewGuid(), SourceType.Credit, creditId, jurisdiction, taxYear, eventCategory,
             null, null, null, grossAmount, withheldAmount, netAmount, createdAt);
 
-    public static TaxClassification CreateForCorporateAction(
-        Guid corporateActionId,
-        Jurisdiction jurisdiction,
-        string taxYear,
-        decimal costBasis,
-        DateTimeOffset createdAt) =>
-        new(
-            Guid.NewGuid(), SourceType.CorporateAction, corporateActionId, jurisdiction, taxYear, EventCategory.CorporateAction,
-            null, costBasis, null, null, null, null, createdAt);
-
     public void Supersede(Guid? supersededByClassificationId)
     {
         if (Status == TaxClassificationStatus.Superseded)

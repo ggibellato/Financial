@@ -33,7 +33,8 @@ the endpoints go, then the Domain loses the entity nothing reaches any more.
 | Stored data | A migration step removes `CorporateActions` from each asset and every `TaxClassifications` item whose `SourceType` is `CorporateAction` | Rely on System.Text.Json ignoring unknown properties until the next save | Matches versions 7 and 8 (P51-F06): explicit and testable. The classification step is needed because the enum value disappears and an unknown enum string fails deserialization |
 | Replay rules | `OpenLotTracker`, `SaleCoverageRule`, `RealisedGainCalculator`, `RealisedGainRegenerator`, `ValuationRules` and `Transactions` go back to replaying transactions only | Keep the corporate-action parameter with an always-empty list | The parameter exists only for the removed entity |
 | `EventCategory.CorporateAction`, `SourceType.CorporateAction` | Deleted with the classification path | Keep for history | No classification uses them in the live file |
-| PR order | Web, API surface, asset-details field, Domain write side and tax classification, then entity, replay and persistence | One PR | `docs/rules/design.md` limits a PR to 8 non-test code files; whole-file deletions count as one mechanical change |
+| PR order | Web, API surface, asset-details field, tax classification, then write path, entity, replay and persistence | One PR | `docs/rules/design.md` limits a PR to 8 non-test code files; whole-file deletions count as one mechanical change |
+| Write path with the replay | `Asset.RecordCorporateAction`, `ReviseSplit` and `RetractCorporateAction` go in PR 5, not PR 4 | Remove them with the tax classification | Every replay test records a corporate action to set up its scenario; removing recording first would delete tests for replay behaviour that is still live until PR 5 |
 
 ## 4. Component Overview
 
@@ -57,13 +58,16 @@ the endpoints go, then the Domain loses the entity nothing reaches any more.
 - Remove `AssetDetailsDTO.CorporateActions`, `CorporateActionDTO`, `NavigationMapper.MapCorporateAction` and its use in
   `NavigationService`, with their tests. Regenerate the contract; web fixtures drop `corporateActions: []`.
 
-**PR 4 — Domain write side and tax classification**
-- Remove `Asset.RecordCorporateAction`, `ReviseSplit`, `RetractCorporateAction` and their guards and classification
-  helpers; `TaxClassification.CreateForCorporateAction`, `TaxClassificationCalculator.CalculateForCorporateAction`,
-  `EventCategory.CorporateAction` and `SourceType.CorporateAction`; the web event-category label.
+**PR 4 — Tax classification**
+- Recording a merger target or spin-off new holding no longer creates a classification, and retracting one no longer
+  supersedes it: `Asset.RecordCorporateAction` loses its broker-currency parameter, and
+  `CorporateAction.IsReceivingRole`, `TaxClassification.CreateForCorporateAction`,
+  `TaxClassificationCalculator.CalculateForCorporateAction`, `EventCategory.CorporateAction` and
+  `SourceType.CorporateAction` are removed, with the web event-category label.
 - Migration version 9 removes classifications sourced from a corporate action.
 
-**PR 5 — Entity, replay and persistence**
+**PR 5 — Write path, entity, replay and persistence**
+- Remove `Asset.RecordCorporateAction`, `ReviseSplit` and `RetractCorporateAction` with their guards.
 - Delete `CorporateAction` and `CorporateActionReplay`; remove `Asset.CorporateActions` and the corporate-action input
   from `Transactions`, `OpenLotTracker`, `SaleCoverageRule`, `RealisedGainCalculator`, `RealisedGainRegenerator`,
   `ValuationRules` and `BalanceHoldingConversion`; unregister the type from `InvestmentTypeInfoResolver`.

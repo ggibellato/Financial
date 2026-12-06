@@ -6,5 +6,4 @@ export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = {
   Interest: 'Interest',
   SecuritiesLendingIncome: 'Securities lending income',
   Unrecognized: 'Unrecognized',
-  CorporateAction: 'Corporate action',
 }

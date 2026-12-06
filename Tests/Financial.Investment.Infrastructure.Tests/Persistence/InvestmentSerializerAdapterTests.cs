@@ -296,7 +296,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Investments.Create());
 
-        json.Should().Contain("\"Version\": 8");
+        json.Should().Contain("\"Version\": 9");
     }
 
     [Theory]
@@ -328,13 +328,26 @@ public class InvestmentSerializerAdapterTests
         classification["EventCategory"]!.GetValue<string>().Should().Be("Dividend");
     }
 
+    [Theory]
+    [InlineData("ActiveBrokers")]
+    [InlineData("HistoricBrokers")]
+    public void Migrate_FromVersion8_RemovesClassificationsSourcedFromACorporateAction(string brokerGroup)
+    {
+        var root = TaxClassificationDocument(brokerGroup);
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 8);
+
+        var classifications = root[brokerGroup]![0]!["Portfolios"]![0]!["Assets"]![0]!["TaxClassifications"]!.AsArray();
+        classifications.Select(c => c!["SourceType"]!.GetValue<string>()).Should().Equal("Credit");
+    }
+
     [Fact]
-    public void Migrate_FromVersion8_LeavesTheDocumentUntouched()
+    public void Migrate_FromVersion9_LeavesTheDocumentUntouched()
     {
         var root = TaxClassificationDocument("ActiveBrokers");
         var before = root.ToJsonString();
 
-        InvestmentDataMigrations.Apply(root, fromVersion: 8);
+        InvestmentDataMigrations.Apply(root, fromVersion: 9);
 
         root.ToJsonString().Should().Be(before);
     }
@@ -353,7 +366,8 @@ public class InvestmentSerializerAdapterTests
                         {
                           "Name": "Asset A",
                           "TaxClassifications": [
-                            { "Id": "{{Guid.NewGuid()}}", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}", "CalculationStatus": "Incomplete" }
+                            { "Id": "{{Guid.NewGuid()}}", "SourceType": "Credit", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}", "CalculationStatus": "Incomplete" },
+                            { "Id": "{{Guid.NewGuid()}}", "SourceType": "CorporateAction", "EventCategory": "CorporateAction" }
                           ]
                         }
                       ]
@@ -400,7 +414,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Serializer.Deserialize(Version5RealisedGainDocument.Build()));
 
-        json.Should().Contain("\"Version\": 8")
+        json.Should().Contain("\"Version\": 9")
             .And.Contain("\"RealisedGains\"")
             .And.Contain("\"QuantitySold\": 4")
             .And.Contain("\"SourceType\": \"RealisedGain\"");

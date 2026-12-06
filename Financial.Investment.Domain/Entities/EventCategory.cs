@@ -6,6 +6,5 @@ public enum EventCategory
     Dividend,
     Interest,
     SecuritiesLendingIncome,
-    Unrecognized,
-    CorporateAction
+    Unrecognized
 }
