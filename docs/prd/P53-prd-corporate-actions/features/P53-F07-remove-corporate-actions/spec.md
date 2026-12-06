@@ -14,7 +14,7 @@ every quantity, lot, realised-gain, coverage and valuation calculation for an ev
 
 **Scope:**
 - Included: everything in §4, in five PRs; a data migration that drops the stored `CorporateActions` arrays and any
-  classification sourced from a corporate action; the P53 PRD note; README, `context.md` and `docs/ui` mentions.
+  classification sourced from a corporate action; the P53 PRD withdrawal note; README, `context.md` and `docs/ui` mentions.
 - Excluded: the P53 feature folders F01–F06 stay as the record of what was built; mutation reports and other generated
   reports are not edited by hand.
 
@@ -44,7 +44,7 @@ the endpoints go, then the Domain loses the entity nothing reaches any more.
   their tests: the merger and spin-off form was their only user.
 - Remove the seven corporate-action methods from `financialApiClient.ts` and its tests; drop the two components from
   `stryker.components.config.json`.
-- `docs/ui/forms-data-and-visualisations.md` stops listing the tab. This spec and plan.
+- `docs/ui/forms-data-and-visualisations.md` stops listing the tab; the P53 PRD gets a withdrawal note. This spec and plan.
 
 **PR 2 — API surface**
 - Delete `CorporateActionsController`, `CorporateActionService`, `ICorporateActionService`,
@@ -67,7 +67,7 @@ the endpoints go, then the Domain loses the entity nothing reaches any more.
 - Delete `CorporateAction` and `CorporateActionReplay`; remove `Asset.CorporateActions` and the corporate-action input
   from `Transactions`, `OpenLotTracker`, `SaleCoverageRule`, `RealisedGainCalculator`, `RealisedGainRegenerator`,
   `ValuationRules` and `BalanceHoldingConversion`; unregister the type from `InvestmentTypeInfoResolver`.
-- Migration version 10 removes `CorporateActions` from each asset. README, `context.md` and the P53 PRD note.
+- Migration version 10 removes `CorporateActions` from each asset. README and `context.md`.
 
 ## 5. Tests
 

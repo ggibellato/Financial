@@ -1,5 +1,8 @@
 # Corporate Actions
 
+> **Withdrawn 2026-12-06.** No holding ever recorded a corporate action, so the feature is being removed in five PRs
+> (P53-F07, `features/P53-F07-remove-corporate-actions/`). The rest of this document records what was built.
+
 ## 1. Executive Summary
 
 Corporate Actions closes the last open gap in the Investment bounded context's calculation core: splits, reverse splits, mergers and spin-offs currently have no representation at all, so any of them happening on a real holding would silently corrupt quantity, average cost and every downstream figure (market value, unrealised gain, XIRR, tax classification) derived from it.

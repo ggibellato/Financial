@@ -10,7 +10,7 @@
 
 **2. Client** - Remove the corporate-action methods from the API client and its tests, and the two components from the Stryker components config.
 
-**3. Docs** - This spec and plan; the UI document stops listing the tab.
+**3. Docs** - This spec and plan, the P53 PRD withdrawal note; the UI document stops listing the tab.
 
 ### Stage 2: API surface (PR 2)
 
@@ -32,4 +32,4 @@
 
 **9. Domain** - Delete the entity and replay; the replay rules, `Transactions`, `ValuationRules` and `BalanceHoldingConversion` replay transactions only.
 
-**10. Persistence and docs** - Unregister the type, add migration version 10 with its test, and update README, `context.md` and the P53 PRD note.
+**10. Persistence and docs** - Unregister the type, add migration version 10 with its test, and update README and `context.md`.
