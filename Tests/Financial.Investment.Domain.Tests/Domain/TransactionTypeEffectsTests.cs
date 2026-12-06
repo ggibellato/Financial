@@ -60,4 +60,16 @@ public class TransactionTypeEffectsTests
         effect.RealisesGain.Should().Be(realisesGain);
         effect.ReducesPosition.Should().Be(reducesPosition);
     }
+
+    [Theory]
+    [InlineData(Transaction.TransactionType.Buy, 4)]
+    [InlineData(Transaction.TransactionType.TransferIn, 4)]
+    [InlineData(Transaction.TransactionType.Sell, -4)]
+    [InlineData(Transaction.TransactionType.TransferOut, -4)]
+    public void SignedQuantity_FollowsTheQuantityEffect(Transaction.TransactionType type, int expected)
+    {
+        var transaction = Transaction.Create(new DateTime(2026, 1, 1), type, 4m, 10m, 0m);
+
+        TransactionTypeEffects.SignedQuantity(transaction).Should().Be(expected);
+    }
 }

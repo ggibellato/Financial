@@ -1,6 +1,6 @@
 # Corporate Actions
 
-> **Withdrawn 2026-12-06.** No holding ever recorded a corporate action, so the feature is being removed in five PRs
+> **Withdrawn 2026-12-06.** No holding ever recorded a corporate action, so the feature was removed in five PRs
 > (P53-F07, `features/P53-F07-remove-corporate-actions/`). The rest of this document records what was built.
 
 ## 1. Executive Summary

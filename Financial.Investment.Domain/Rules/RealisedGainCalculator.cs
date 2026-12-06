@@ -14,17 +14,15 @@ public static class RealisedGainCalculator
         CostBasisMethod method,
         string brokerCurrency,
         DateTimeOffset createdAt,
-        IReadOnlyList<SpecificLotAllocation>? allocation = null,
-        IEnumerable<CorporateAction>? precedingCorporateActions = null)
+        IReadOnlyList<SpecificLotAllocation>? allocation = null)
     {
         var preceding = precedingTransactions as IReadOnlyList<Transaction> ?? precedingTransactions.ToList();
-        var precedingActions = precedingCorporateActions?.ToList() ?? new List<CorporateAction>();
 
         var lotsConsumed = method switch
         {
-            CostBasisMethod.AverageCost => BuildAverageCostLot(sellingTransaction, preceding, precedingActions),
-            CostBasisMethod.FIFO => BuildAutoConsumedLots(sellingTransaction, preceding, precedingActions),
-            CostBasisMethod.SpecificId => BuildSpecificIdLots(sellingTransaction, preceding, allocation, precedingActions),
+            CostBasisMethod.AverageCost => BuildAverageCostLot(sellingTransaction, preceding),
+            CostBasisMethod.FIFO => BuildAutoConsumedLots(sellingTransaction, preceding),
+            CostBasisMethod.SpecificId => BuildSpecificIdLots(sellingTransaction, preceding, allocation),
             _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Unknown cost basis method.")
         };
 
@@ -43,17 +41,17 @@ public static class RealisedGainCalculator
     }
 
     private static IReadOnlyList<RealisedGainLot> BuildAverageCostLot(
-        Transaction sellingTransaction, IReadOnlyList<Transaction> preceding, IReadOnlyList<CorporateAction> precedingCorporateActions)
+        Transaction sellingTransaction, IReadOnlyList<Transaction> preceding)
     {
-        var (_, averagePrice) = CorporateActionReplay.ReplayAveragePosition(preceding, precedingCorporateActions);
+        var averagePrice = AverageCostReplay.AveragePriceOf(preceding);
 
         return new[] { new RealisedGainLot(null, sellingTransaction.Quantity, averagePrice) };
     }
 
     private static IReadOnlyList<RealisedGainLot> BuildAutoConsumedLots(
-        Transaction sellingTransaction, IReadOnlyList<Transaction> preceding, IReadOnlyList<CorporateAction> precedingCorporateActions)
+        Transaction sellingTransaction, IReadOnlyList<Transaction> preceding)
     {
-        var openLots = OpenLotTracker.GetOpenLots(preceding, precedingCorporateActions);
+        var openLots = OpenLotTracker.GetOpenLots(preceding);
         var remaining = sellingTransaction.Quantity;
         var consumed = new List<RealisedGainLot>();
 
@@ -75,8 +73,7 @@ public static class RealisedGainCalculator
     private static IReadOnlyList<RealisedGainLot> BuildSpecificIdLots(
         Transaction sellingTransaction,
         IReadOnlyList<Transaction> preceding,
-        IReadOnlyList<SpecificLotAllocation>? allocation,
-        IReadOnlyList<CorporateAction> precedingCorporateActions)
+        IReadOnlyList<SpecificLotAllocation>? allocation)
     {
         if (allocation is null || allocation.Count == 0)
         {
@@ -90,7 +87,7 @@ public static class RealisedGainCalculator
                 $"Allocated lot quantity ({allocatedQuantity}) does not match the sale quantity ({sellingTransaction.Quantity}).");
         }
 
-        var openLots = OpenLotTracker.GetOpenLots(preceding, precedingCorporateActions).ToDictionary(lot => lot.SourceTransactionId);
+        var openLots = OpenLotTracker.GetOpenLots(preceding).ToDictionary(lot => lot.SourceTransactionId);
         var consumed = new List<RealisedGainLot>();
 
         foreach (var entry in allocation)

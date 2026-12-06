@@ -36,14 +36,13 @@ public class BalanceHoldingConversionTests
         asset.AddTransaction(Transaction.Create(new DateTime(2026, 9, 4), Transaction.TransactionType.Fee, 0m, 0m, 2m));
         asset.AddTransaction(Transaction.Create(new DateTime(2026, 9, 5), Transaction.TransactionType.Buy, 1m, 100m, 0m, 1m));
         asset.AddCredit(Credit.Create(new DateTime(2026, 9, 6), Credit.CreditType.Dividend, 5m), TestClock.Default);
-        asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 9, 7), 2m));
 
         var plan = BalanceHoldingConversion.Plan(asset, null, Today, London);
 
         using (new AssertionScope())
         {
             plan.Blockers.Any.Should().BeTrue();
-            plan.Blockers.Describe().Should().Be("2 sells, 1 other transaction, 1 purchase with tax withheld, 1 credit, 1 corporate action");
+            plan.Blockers.Describe().Should().Be("2 sells, 1 other transaction, 1 purchase with tax withheld, 1 credit");
             plan.Deposits.Should().BeEmpty();
             plan.Entries.Should().BeEmpty();
         }

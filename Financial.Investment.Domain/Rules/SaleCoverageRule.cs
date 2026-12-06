@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Financial.Investment.Domain.Entities;
 
@@ -8,30 +7,18 @@ public sealed record SaleCoverageViolation(Transaction OffendingSale, decimal Qu
 
 public static class SaleCoverageRule
 {
-    public static SaleCoverageViolation? FindFirstUncoveredSale(IEnumerable<Transaction> transactions) =>
-        FindFirstUncoveredSale(transactions, Array.Empty<CorporateAction>());
-
-    public static SaleCoverageViolation? FindFirstUncoveredSale(IEnumerable<Transaction> transactions, IEnumerable<CorporateAction> corporateActions)
+    public static SaleCoverageViolation? FindFirstUncoveredSale(IEnumerable<Transaction> transactions)
     {
         var quantity = 0m;
 
-        foreach (var step in CorporateActionReplay.Merge(transactions, corporateActions))
+        foreach (var transaction in TransactionReplayOrder.Sort(transactions))
         {
-            switch (step)
+            if (TransactionTypeEffects.For(transaction.Type).Quantity == QuantityEffect.Decrease && transaction.Quantity > quantity)
             {
-                case CorporateActionReplayStep(var corporateAction):
-                    quantity = CorporateActionReplay.ApplyToPosition(quantity, 0m, corporateAction).Quantity;
-                    break;
-
-                case TransactionReplayStep(var transaction):
-                    if (TransactionTypeEffects.For(transaction.Type).Quantity == QuantityEffect.Decrease && transaction.Quantity > quantity)
-                    {
-                        return new SaleCoverageViolation(transaction, quantity, transaction.Quantity - quantity);
-                    }
-
-                    quantity = CorporateActionReplay.ApplyTransactionToQuantity(quantity, transaction);
-                    break;
+                return new SaleCoverageViolation(transaction, quantity, transaction.Quantity - quantity);
             }
+
+            quantity += TransactionTypeEffects.SignedQuantity(transaction);
         }
 
         return null;

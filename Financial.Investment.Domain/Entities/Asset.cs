@@ -53,8 +53,7 @@ public class Asset
 
     private bool HasNoSalesOrIncome =>
         Transactions.All(transaction => transaction.Type == Transaction.TransactionType.Buy)
-        && _credits.Count == 0
-        && _corporateActions.Count == 0;
+        && _credits.Count == 0;
 
     public const string TrackingModeLockedMessage = "This holding now has transactions or prices, so how it is tracked can't be changed.";
 
@@ -64,7 +63,7 @@ public class Asset
 
     public const string TrackedByQuantityMessage = "Deposits and withdrawals are only for holdings tracked by balance.";
 
-    public bool HasRecords => Transactions.Count > 0 || _credits.Count > 0 || _corporateActions.Count > 0 || _priceSnapshots.Count > 0;
+    public bool HasRecords => Transactions.Count > 0 || _credits.Count > 0 || _priceSnapshots.Count > 0;
 
     public const int MaxSegmentLength = 40;
 
@@ -109,22 +108,6 @@ public class Asset
         get => _realisedGains.AsReadOnly();
         private set => EntityGuard.ReplaceAll(_realisedGains, value);
     }
-
-    private List<CorporateAction> _corporateActions = new List<CorporateAction>();
-    public IReadOnlyCollection<CorporateAction> CorporateActions
-    {
-        get => _corporateActions.AsReadOnly();
-        // Relinks Transactions' own corporate-action awareness on every set, not just the mutation
-        // methods below - otherwise a JSON reload (Transactions deserializes as a sibling property,
-        // never told about them) would replay position/quantity as if no split had ever happened.
-        private set
-        {
-            EntityGuard.ReplaceAll(_corporateActions, value);
-            SyncCorporateActionsWithTransactions();
-        }
-    }
-
-    private void SyncCorporateActionsWithTransactions() => Transactions.SetCorporateActions(_corporateActions.ToList());
 
     private List<Credit> _credits = new List<Credit>();
     public IReadOnlyCollection<Credit> Credits { get => _credits.AsReadOnly(); private set => SetCredits(value); }
@@ -362,7 +345,7 @@ public class Asset
         IReadOnlyList<SpecificLotAllocation>? allocation = null)
     {
         EnsureAccepts(transaction);
-        EnsureNoUncoveredSale([.. Transactions, transaction], transaction.Id, _corporateActions);
+        EnsureNoUncoveredSale([.. Transactions, transaction], transaction.Id);
         var ledger = EnsureEveryWithdrawalHasADeposit([.. Transactions, transaction], transaction.Id);
 
         if (transaction.Date <= LatestActiveRealisedGainDate())
@@ -383,9 +366,8 @@ public class Asset
         var realisesGain = TransactionTypeEffects.For(transaction.Type).RealisesGain;
         if (realisesGain)
         {
-            var precedingCorporateActions = _corporateActions.Where(ca => ca.EffectiveDate <= transaction.Date);
             var realisedGain = RealisedGainRegenerator.CalculateRealisedGain(
-                transaction, ledger, Transactions, method, createdAt, allocation, precedingCorporateActions);
+                transaction, ledger, Transactions, method, createdAt, allocation);
             _realisedGains.Add(realisedGain);
             AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
         }
@@ -442,7 +424,7 @@ public class Asset
 
         EnsureAccepts(updatedTransaction);
         var candidate = Transactions.Select(t => t.Id == updatedTransaction.Id ? updatedTransaction : t).ToList();
-        EnsureNoUncoveredSale(candidate, updatedTransaction.Id, _corporateActions);
+        EnsureNoUncoveredSale(candidate, updatedTransaction.Id);
         EnsureEveryWithdrawalHasADeposit(candidate, updatedTransaction.Id);
 
         if (!UpdateTransaction(updatedTransaction))
@@ -476,7 +458,7 @@ public class Asset
         }
 
         var candidate = Transactions.Where(t => t.Id != transactionId).ToList();
-        EnsureNoUncoveredSale(candidate, subjectTransactionId: null, _corporateActions);
+        EnsureNoUncoveredSale(candidate, subjectTransactionId: null);
         EnsureEveryWithdrawalHasADeposit(candidate, subjectTransactionId: null);
 
         if (!RemoveTransaction(transactionId))
@@ -583,9 +565,9 @@ public class Asset
             : $"The withdrawal on {date} would have no deposit before it. Adjust that withdrawal first.");
     }
 
-    private static void EnsureNoUncoveredSale(IEnumerable<Transaction> candidate, Guid? subjectTransactionId, IEnumerable<CorporateAction> corporateActions)
+    private static void EnsureNoUncoveredSale(IEnumerable<Transaction> candidate, Guid? subjectTransactionId)
     {
-        var violation = SaleCoverageRule.FindFirstUncoveredSale(candidate, corporateActions);
+        var violation = SaleCoverageRule.FindFirstUncoveredSale(candidate);
         if (violation is null)
         {
             return;
@@ -599,159 +581,8 @@ public class Asset
         throw new InvestmentRuleViolationException(message);
     }
 
-    public void RecordCorporateAction(
-        CorporateAction corporateAction,
-        DateTimeOffset createdAt,
-        CostBasisMethod method = CostBasisMethod.AverageCost)
-    {
-        if (corporateAction == null)
-        {
-            throw new ArgumentNullException(nameof(corporateAction));
-        }
-
-        EnsureTrackedByQuantity();
-
-        EnsureNonZeroPositionAt(corporateAction, _corporateActions);
-
-        _corporateActions.Add(corporateAction);
-        SyncCorporateActionsWithTransactions();
-
-        try
-        {
-            RealisedGainRegenerator.RegenerateAsset(this, method, corporateAction.EffectiveDate, createdAt);
-        }
-        catch
-        {
-            _corporateActions.Remove(corporateAction);
-            SyncCorporateActionsWithTransactions();
-            throw;
-        }
-    }
-
-    public bool ReviseSplit(
-        CorporateAction updatedCorporateAction,
-        DateTimeOffset createdAt,
-        CostBasisMethod method = CostBasisMethod.AverageCost)
-    {
-        if (updatedCorporateAction == null)
-        {
-            throw new ArgumentNullException(nameof(updatedCorporateAction));
-        }
-
-        EnsureSplit(updatedCorporateAction, nameof(updatedCorporateAction));
-
-        var index = _corporateActions.FindIndex(ca => ca.Id == updatedCorporateAction.Id);
-        if (index < 0)
-        {
-            return false;
-        }
-
-        var previous = _corporateActions[index];
-        EnsureSplit(previous, nameof(updatedCorporateAction));
-
-        var otherCorporateActions = _corporateActions.Where(ca => ca.Id != updatedCorporateAction.Id);
-        EnsureNonZeroPositionAt(updatedCorporateAction, otherCorporateActions);
-
-        _corporateActions[index] = updatedCorporateAction;
-        SyncCorporateActionsWithTransactions();
-
-        var anchor = previous.EffectiveDate <= updatedCorporateAction.EffectiveDate ? previous.EffectiveDate : updatedCorporateAction.EffectiveDate;
-
-        try
-        {
-            RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt);
-        }
-        catch
-        {
-            _corporateActions[index] = previous;
-            SyncCorporateActionsWithTransactions();
-            throw;
-        }
-
-        return true;
-    }
-
-    public bool RetractCorporateAction(Guid corporateActionId, DateTimeOffset createdAt, CostBasisMethod method = CostBasisMethod.AverageCost)
-    {
-        var index = _corporateActions.FindIndex(ca => ca.Id == corporateActionId);
-        if (index < 0)
-        {
-            return false;
-        }
-
-        var removed = _corporateActions[index];
-        _corporateActions.RemoveAt(index);
-        SyncCorporateActionsWithTransactions();
-
-        try
-        {
-            RealisedGainRegenerator.RegenerateAsset(this, method, removed.EffectiveDate, createdAt);
-        }
-        catch (Exception ex)
-        {
-            _corporateActions.Insert(index, removed);
-            SyncCorporateActionsWithTransactions();
-
-            if (ex is InvestmentRuleViolationException)
-            {
-                var message = removed.Type switch
-                {
-                    CorporateAction.CorporateActionType.Split => "Cannot delete: a later sale depends on lots created by this split.",
-                    CorporateAction.CorporateActionType.Merger => "Cannot delete: a later sale depends on lots created by this merger.",
-                    CorporateAction.CorporateActionType.SpinOff => "Cannot delete: a later sale depends on lots created by this spin-off.",
-                    _ => throw new ArgumentOutOfRangeException(nameof(removed), removed.Type, "Unsupported corporate action type."),
-                };
-                throw new InvestmentRuleViolationException(message);
-            }
-
-            throw;
-        }
-
-        return true;
-    }
-
-    private static bool IsMergerSource(CorporateAction corporateAction) =>
-        corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
-
-    private static void EnsureSplit(CorporateAction corporateAction, string paramName)
-    {
-        if (corporateAction.Type != CorporateAction.CorporateActionType.Split)
-        {
-            throw new ArgumentException(
-                $"Only a split can be revised; a {corporateAction.Type} is edited by retracting and recording it again.",
-                paramName);
-        }
-    }
-
-    public (decimal Quantity, decimal AveragePrice) PositionAsOf(DateTime effectiveDate) =>
-        PositionAsOf(effectiveDate, _corporateActions);
-
     public decimal QuantityHeldOn(DateOnly date) =>
-        CorporateActionReplay.ReplayAveragePosition(
-            Transactions, _corporateActions,
-            stopBefore: step => DateOnly.FromDateTime(step.Date) > date).Quantity;
-
-    private (decimal Quantity, decimal AveragePrice) PositionAsOf(DateTime effectiveDate, IEnumerable<CorporateAction> corporateActions) =>
-        CorporateActionReplay.ReplayAveragePosition(
-            Transactions, corporateActions,
-            stopBefore: step => step.Date > effectiveDate || (step.Date == effectiveDate && step is TransactionReplayStep));
-
-    private void EnsureNonZeroPositionAt(CorporateAction corporateAction, IEnumerable<CorporateAction> otherCorporateActions)
-    {
-        if (corporateAction.Type != CorporateAction.CorporateActionType.Split && !IsMergerSource(corporateAction))
-        {
-            return;
-        }
-
-        var (quantity, _) = PositionAsOf(corporateAction.EffectiveDate, otherCorporateActions);
-        if (quantity == 0)
-        {
-            var message = corporateAction.Type == CorporateAction.CorporateActionType.Merger
-                ? "This holding has no open position to convert."
-                : "This holding has no open position to split.";
-            throw new InvestmentRuleViolationException(message);
-        }
-    }
+        Transactions.Where(transaction => DateOnly.FromDateTime(transaction.Date) <= date).Sum(TransactionTypeEffects.SignedQuantity);
 
     public void AddCredit(Credit credit, DateTimeOffset createdAt)
     {

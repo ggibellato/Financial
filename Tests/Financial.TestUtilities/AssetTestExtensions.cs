@@ -24,24 +24,6 @@ public static class AssetTestExtensions
         CostBasisMethod method = CostBasisMethod.AverageCost) =>
         asset.RetractTransaction(transactionId, TestClock.Default, method);
 
-    public static void RecordCorporateAction(
-        this Asset asset,
-        CorporateAction corporateAction,
-        CostBasisMethod method = CostBasisMethod.AverageCost) =>
-        asset.RecordCorporateAction(corporateAction, TestClock.Default, method);
-
-    public static bool ReviseSplit(
-        this Asset asset,
-        CorporateAction corporateAction,
-        CostBasisMethod method = CostBasisMethod.AverageCost) =>
-        asset.ReviseSplit(corporateAction, TestClock.Default, method);
-
-    public static bool RetractCorporateAction(
-        this Asset asset,
-        Guid corporateActionId,
-        CostBasisMethod method = CostBasisMethod.AverageCost) =>
-        asset.RetractCorporateAction(corporateActionId, TestClock.Default, method);
-
     public static void AddCredit(this Asset asset, Credit credit) =>
         asset.AddCredit(credit, TestClock.Default);
 

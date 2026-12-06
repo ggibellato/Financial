@@ -1378,7 +1378,7 @@ public class AssetTests
         asset.IsPricedFromCvm.Should().BeFalse();
     }
 
-    public enum QuotaRecalculationBlocker { None, Sell, Fee, TransferIn, Credit, Split, NoTransactions, NoCnpj, TrackedByBalance }
+    public enum QuotaRecalculationBlocker { None, Sell, Fee, TransferIn, Credit, NoTransactions, NoCnpj, TrackedByBalance }
 
     [Theory]
     [InlineData(QuotaRecalculationBlocker.None, true)]
@@ -1386,11 +1386,10 @@ public class AssetTests
     [InlineData(QuotaRecalculationBlocker.Fee, false)]
     [InlineData(QuotaRecalculationBlocker.TransferIn, false)]
     [InlineData(QuotaRecalculationBlocker.Credit, false)]
-    [InlineData(QuotaRecalculationBlocker.Split, false)]
     [InlineData(QuotaRecalculationBlocker.NoTransactions, false)]
     [InlineData(QuotaRecalculationBlocker.NoCnpj, false)]
     [InlineData(QuotaRecalculationBlocker.TrackedByBalance, false)]
-    public void CanRecalculateQuotasFromCvm_RequiresCvmPricingOnlyBuysNoCreditsNoCorporateActions(QuotaRecalculationBlocker blocker, bool expected)
+    public void CanRecalculateQuotasFromCvm_RequiresCvmPricingOnlyBuysAndNoCredits(QuotaRecalculationBlocker blocker, bool expected)
     {
         var asset = CvmFund();
         if (blocker == QuotaRecalculationBlocker.TrackedByBalance)
@@ -1449,7 +1448,6 @@ public class AssetTests
     [Theory]
     [InlineData(QuotaRecalculationBlocker.Sell)]
     [InlineData(QuotaRecalculationBlocker.Credit)]
-    [InlineData(QuotaRecalculationBlocker.Split)]
     public void RecalculateBuyQuotas_WithASaleOrIncome_Throws(QuotaRecalculationBlocker blocker)
     {
         var asset = CvmFund();
@@ -1539,9 +1537,6 @@ public class AssetTests
                 break;
             case QuotaRecalculationBlocker.Credit:
                 asset.AddCredit(Credit.CreateWithId(Guid.NewGuid(), new DateTime(2024, 4, 1), Credit.CreditType.Dividend, 10m));
-                break;
-            case QuotaRecalculationBlocker.Split:
-                asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2024, 4, 1), 2m));
                 break;
         }
     }
