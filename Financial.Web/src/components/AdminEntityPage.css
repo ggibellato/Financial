@@ -17,12 +17,8 @@
   overflow: auto;
 }
 
-.admin-entity-page > * {
+.admin-entity-page > :not(.admin-entity-page__body) {
   flex-shrink: 0;
-}
-
-.admin-entity-page > .admin-entity-page__body {
-  flex-shrink: 1;
 }
 
 .admin-entity-page__header {

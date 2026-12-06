@@ -71,14 +71,12 @@
   }
 
   .dashboard-page__panels {
-    flex: none;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
     gap: 16px;
   }
 }
 
-@media (max-height: 599px) {
+@media (max-width: 1024px), (max-height: 599px) {
   .dashboard-page__panels {
     flex: none;
     grid-template-rows: none;
