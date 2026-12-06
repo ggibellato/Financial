@@ -1,0 +1,321 @@
+# IRPF Bens e Direitos Text for FIIs
+
+## 1. Executive Summary
+
+IRPF Bens e Direitos Text for FIIs adds a "Bens e Direitos" button to every Brazilian real-estate fund (FII) row on the Tax page's Brazil grid. The button opens a dialog with the "Discriminação" text the user types into the IRPF program every year for that fund, the fund CNPJ, the ticker, and the "Situação em 31/12" values for the previous year and for the selected tax year, each with a Copy button.
+
+The user is the single owner of the install, who files the Brazilian IRPF for a portfolio of 17 FIIs held at one broker (XP). Today each text is retyped by hand from the previous declaration, and the 2026 declaration shows the cost: 7 FIIs carry a mistyped administrator CNPJ (`59.281.252/0001-23` instead of `59.281.253/0001-23`), one names an administrator without a CNPJ, one carries another fund's name, and the decimal separator is mixed (`R$ 9.20` and `R$ 9,92`).
+
+The text is built from three sources. Quantity and average cost on 31/12 come from the app's own transactions, combined over every asset with the same fund CNPJ at the same broker. The fund's registered name and its administrator's name and CNPJ come from CVM's public fund register, downloaded at most once a day and cached on disk. The broker's legal name and CNPJ come from two new fields on the broker. Because CVM now decides who the administrator is, the stored `AdministratorCnpj` field on assets is removed. The change touches the Investment Domain (broker fields, field removal), Application (position on 31/12, text builder, register lookup interface), Infrastructure (CVM register download and cache), the API contract, and `Financial.Web` (broker form, asset form and summary, Tax page dialog).
+
+## 2. Problem and Opportunity
+
+### The Problem
+
+**Retyping the same text every year**
+- 17 FII items in the 2026 declaration (calendar year 2025), each 3 to 5 lines of text.
+- Each line holds two numbers that change every year: average cost and quota count on 31/12.
+- The user copies last year's text and edits the numbers by hand, item by item.
+
+**Typos survive from year to year**
+- 7 of 17 FII texts carry `59.281.252/0001-23` for BTG Pactual Serviços Financeiros DTVM, which fails the CNPJ check digits; the correct CNPJ is `59.281.253/0001-23`.
+- HGLG11's text names "CSHG RENDA URBANA", copied from HGRU11.
+- BCIA11 names its administrator ("BANCO BRADESCO S.A") without a CNPJ.
+- Decimal separators are mixed: `R$ 9.20`, `R$ 92.94` next to `R$ 9,92`, `R$ 10,26`.
+
+**The data is already in the app but cannot be reused**
+- The app holds every FII transaction; recomputing quantity and average cost on 31/12/2025 matches the declaration for all FIIs checked except RBFM11 (see Out of Scope).
+- The app has no fund names (FII assets are named by ticker), no administrator names, and no broker legal name or CNPJ.
+- `AdministratorCnpj` was added to assets in P69-F06, but no calculation uses it and it goes stale when a fund changes administrator.
+
+### The Opportunity
+
+- **Retyping → one click:** the button builds the full text and both 31/12 values from transactions, so the yearly work becomes copy and paste.
+- **Typos → official data:** fund and administrator names and the administrator CNPJ come from CVM's register, so a mistyped or missing administrator CNPJ cannot recur, and BCIA11 gets its administrator CNPJ.
+- **Missing data → three small sources:** CVM supplies fund and administrator names, the broker gains a legal name and CNPJ, and the stale `AdministratorCnpj` field is removed in favour of CVM.
+
+## 3. Target Audience
+
+### Primary Users
+
+**Investor filing the Brazilian IRPF (single user)**
+- Holds FIIs at a Brazilian broker and declares them under Grupo 07, código 03 of Bens e Direitos every year between March and May
+- Already uses the Tax page's Brazil grid as the filing reference for income and gains
+- Wants text that can be pasted into the IRPF program without editing, and values that match the declaration's "Situação em 31/12" columns
+
+## 4. Objectives
+
+### Product Objectives
+
+1. **Generate** the Discriminação text for every FII on the Brazil grid of a tax year from data the app holds.
+2. **Source** fund and administrator names and the administrator CNPJ from CVM instead of hand-typed values.
+3. **Produce** the two "Situação em 31/12" values from transactions, matching the declaration's quantity × average cost.
+4. **Remove** the unused `AdministratorCnpj` field so there is one source for the administrator.
+
+### Success Metrics
+
+1. For tax year 2025, all 17 FIIs on the Brazil grid show a text; for each, the generated quantity equals the quantity in the 2026 declaration, with RBFM11 as the one known exception.
+2. 100% of generated administrator CNPJs pass the check digits; BTCI11's text contains `59.281.253/0001-23`; BCIA11's text contains an administrator CNPJ.
+3. The "Situação em 31/12/2025" value equals the declaration's value to the cent for every FII whose quantity matches (for example BTCI11 3.744,90).
+4. After F01, `AdministratorCnpj` appears in no Domain, Application, API contract or Web file, and the data file has no `AdministratorCnpj` key.
+
+## 5. User Stories
+
+### F01. Remove the Administrator CNPJ Field
+- As a user, I want the asset form and asset summary to stop asking for and showing an administrator CNPJ so that I don't maintain a value CVM already provides
+- As the system, I want existing data files to load after the field is removed so that no data is lost and no error is shown
+
+### F02. Broker Legal Name and CNPJ
+- As a user, I want to enter my broker's legal name and CNPJ in the broker form so that they appear in the IRPF text
+- As a user, I want an invalid broker CNPJ to be rejected with a message so that the text never carries a wrong CNPJ
+- As a user, I want these fields offered only for BRL brokers so that UK brokers are not cluttered with Brazilian fields
+
+### F03. CVM Fund Register
+- As the system, I want to download CVM's fund register at most once a day and keep the last copy on disk so that names are available without a download on every click
+- As the system, I want to look up a fund by its CNPJ and return its registered name and its administrator's name and CNPJ so that the text uses official data
+- As the system, I want a failed download to keep using the last copy so that the text still has names when CVM is unreachable
+
+### F04. Fund Position on 31/12
+- As the system, I want the quantity and average cost of a fund on 31/12 of a year, combined over every asset with the same fund CNPJ at the same broker, so that HGLG11 and HGLG11-2 are declared as one item
+- As the system, I want the situation value as quantity × average cost so that it matches the declaration's value column
+
+### F05. Discriminação Text Generator
+- As a user, I want a text in the declaration's format for a fund in a tax year so that I can paste it into the IRPF program
+- As a user, I want the administrator part included when CVM lists an administrator and replaced by the fund CNPJ when it does not so that every FII gets a valid text
+- As a user, I want to be told what is missing (CVM names, broker name or CNPJ, fund CNPJ) so that I know whether the text is complete
+
+### F06. Tax Page Bens e Direitos Dialog
+- As a user, I want a "Bens e Direitos" button on each FII row of the Brazil grid so that I can get the text without leaving the Tax page
+- As a user, I want the dialog to show the text, ticker, fund CNPJ and both 31/12 values with a Copy button each so that I can fill in the declaration field by field
+- As a user, I want a confirmation after copying so that I know the clipboard holds the right value
+
+## 6. Functionalities
+
+### F01. Remove the Administrator CNPJ Field
+
+**Capabilities:**
+- Remove `AdministratorCnpj` from the Asset entity, its accept rule, the asset admin create, update and read DTOs, the asset details DTO, the navigation projection, the asset form dialog, the asset summary tab and the Web CNPJ helpers.
+- Existing data files (version 10) that contain `AdministratorCnpj` keys still load: the key is ignored on read and is not written back on the next save. The 16 values written on 2026-12-06 are discarded.
+- The OpenAPI snapshot and generated Web types are regenerated in the same change; this is an intended wire-format change.
+- The fund `Cnpj` field, its validation and CVM quota pricing (P69-F07) are unchanged.
+
+**Experience:**
+- The asset form for a Brazilian fund, FII or ETF shows "CNPJ" only; the "Administrator CNPJ" field is gone.
+- The asset summary tab shows "CNPJ" only.
+
+**Error Handling:**
+- A data file that still has `AdministratorCnpj` loads without error and without a warning; the next save omits the key.
+- An API client that still sends `administratorCnpj` on create or update gets the same result as without it; the value is ignored.
+- A Tax, Assets or Dashboard page that loaded before the change keeps working after a reload; nothing reads the removed field.
+
+### F02. Broker Legal Name and CNPJ
+
+**Provides:**
+- Broker legal name and broker CNPJ (14 digits) (used by F05)
+
+**Capabilities:**
+- Two optional broker fields: "Legal name" (up to 120 characters, trimmed) and "CNPJ" (stored as 14 digits, validated with the same rule as the asset CNPJ: 14 digits, check digits, not all digits equal).
+- Offered and accepted only for brokers whose currency is BRL; for other currencies both are cleared on save.
+- Available on active and historic brokers.
+
+**Experience:**
+- The broker form (create and edit) on the Brokers page shows "Legal name" and "CNPJ" when the currency is BRL, below the existing fields.
+- The CNPJ input accepts the masked (`02.332.886/0001-04`) or digits-only form and displays it masked.
+- An invalid CNPJ shows the inline message "Enter a valid 14-digit CNPJ." and blocks saving; other fields keep their values.
+- Saving shows the existing success feedback of the Brokers page; a save failure shows the existing error message and keeps the form open with the entered values.
+
+**Error Handling:**
+- Invalid CNPJ: inline "Enter a valid 14-digit CNPJ.", save blocked.
+- Legal name over 120 characters: inline "Use 120 characters or fewer.", save blocked.
+- Server rejects the save: form stays open, values kept, the page's standard error message shown.
+- Currency changed from BRL to another currency: both fields are hidden and cleared on save; the form says so before saving.
+
+### F03. CVM Fund Register
+
+**Provides:**
+- For a fund CNPJ: registered fund name, administrator name and administrator CNPJ, or "not listed" (used by F05)
+- Register status: date of the cached copy, or "no copy available" (used by F05)
+
+**Capabilities:**
+- Source: CVM open data `https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip`, published daily, covering funds both adapted and not adapted to CVM Resolution 175. Fields used from `registro_fundo`: `CNPJ_Fundo`, `Denominacao_Social`, `Administrador`, `CNPJ_Administrador`; from `registro_classe`: `CNPJ_Classe`, `Denominacao_Social`, to resolve a class CNPJ to its fund.
+- Download at most once per calendar day (Brasília time), on first use that day; the file is stored in the existing CVM files folder and replaces the previous copy only after a complete, readable download.
+- Lookup matches the asset's 14-digit fund CNPJ against `CNPJ_Fundo`, then `CNPJ_Classe`, after stripping the mask.
+- An administrator CNPJ that fails the check digits is treated as "no administrator".
+- The vendor download and parsing live in an Integrations project; the Application layer declares the lookup interface.
+
+**Experience:**
+- No user interface of its own; its status is reported in the F06 dialog.
+
+**Error Handling:**
+- Download fails (network, HTTP error, timeout of 60 seconds): the last cached copy is used and its date is reported.
+- No cached copy and download fails: lookups return "no copy available".
+- Downloaded file is incomplete or its layout lacks a required column: it is discarded, the previous copy is kept, and the failure is logged.
+
+### F04. Fund Position on 31/12
+
+**Provides:**
+- For a fund CNPJ, broker and year: quantity and average cost on 31/12 of the year and of the previous year, and the situation value (quantity × average cost) for both dates (used by F05)
+- The list of assets combined into the position (used by F05)
+
+**Capabilities:**
+- Combines every asset, active and historic, with the same fund CNPJ at the same broker.
+- Quantity: sum of signed quantities of transactions dated on or before 31/12 of the year.
+- Average cost: the broker's cost-basis method (average cost) replayed over the combined transactions up to 31/12, fees included, reset to zero when the quantity reaches zero.
+- Situation value: quantity × average cost, rounded to 2 decimals; 0,00 when the quantity is 0.
+- Works for any year with transactions; a fund sold during the year has quantity 0 and value 0,00 on 31/12 of that year and keeps its previous-year value.
+
+**Experience:**
+- No user interface of its own; its figures appear in the F06 dialog.
+
+### F05. Discriminação Text Generator
+
+**Consumes:**
+- F02: broker legal name, broker CNPJ
+- F03: registered fund name, administrator name, administrator CNPJ, or "not listed"; register status
+- F04: quantity and average cost on 31/12 of the tax year; situation values for 31/12 of the previous year and of the tax year; the list of combined assets
+
+**Provides:**
+- For an FII asset and a tax year: Discriminação text, variation (A or C), ticker, fund CNPJ, situation values for both dates, combined assets, and a list of warnings (used by F06)
+
+**Capabilities:**
+- Applies to Brazilian assets of class RealEstate (FIIs) in a BR tax year, active or historic.
+- Variation A when CVM lists an administrator with a valid CNPJ:
+  `{TICKER}, {FUND NAME}, {ADMINISTRATOR NAME} {ADMINISTRATOR CNPJ}, {BROKER LEGAL NAME} {BROKER CNPJ}. CUSTO MEDIO: R$ {AVERAGE COST} TOTAL DE COTAS: {QUANTITY}`
+- Variation C when CVM lists no administrator, does not list the fund, or no register copy is available:
+  `{TICKER}, {FUND NAME} {FUND CNPJ}, {BROKER LEGAL NAME} {BROKER CNPJ}. CUSTO MEDIO: R$ {AVERAGE COST} TOTAL DE COTAS: {QUANTITY}`
+- Ticker: the base ticker shared by the combined assets (HGLG11 for HGLG11 and HGLG11-2).
+- Fund name: CVM's registered name; the asset name when CVM does not list the fund or no copy is available.
+- Broker part: omitted together with its leading comma when the broker has no legal name or no CNPJ.
+- Formatting: text in uppercase with accents removed; CNPJs masked as `00.000.000/0000-00`; average cost with 2 decimals and a decimal comma (`10,26`) and a dot for thousands (`1.234,56`); quantity without decimals when whole, otherwise with a decimal comma.
+- Warnings, one per case: "CVM register unavailable: fund name and administrator are missing."; "Using CVM register from {dd/MM/yyyy}." when the copy is older than today; "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} is not in the CVM register."
+- An FII with no fund CNPJ gets no text, only the message "Set the fund CNPJ in the asset form to generate this text."
+- Exposed through one read-only endpoint of the Tax API for an asset and a BR tax year.
+
+**Experience:**
+- No user interface of its own; its output is shown by F06.
+
+### F06. Tax Page Bens e Direitos Dialog
+
+**Consumes:**
+- F05: Discriminação text, variation, ticker, fund CNPJ, situation values for both dates, combined assets, warnings
+
+**Capabilities:**
+- The button appears only on FII rows (Brazilian, class RealEstate) when the selected jurisdiction is BR; no other row or jurisdiction shows it.
+- The dialog content is fetched when it opens; nothing is fetched for rows that are not opened.
+- Values shown: "Situação em 31/12/{year − 1}" and "Situação em 31/12/{year}" in `R$ 1.234,56` form.
+- Copy places exactly the shown text or value on the clipboard (values without the `R$ ` prefix, as the IRPF field expects).
+
+**Experience:**
+- Each FII row has a "Bens e Direitos" button in its row actions, with an accessible name that includes the ticker ("Bens e Direitos for BTCI11").
+- Loading: the dialog opens at once with a spinner and "Building the text…".
+- Success: the dialog shows, top to bottom: title "Bens e Direitos – {TICKER}"; "Grupo 07 – Código 03"; fund CNPJ (masked) with Copy; the Discriminação text in a read-only multi-line field with Copy; the two situation values with Copy each; when more than one asset was combined, the line "Combined: HGLG11, HGLG11-2"; any warnings as a Fluent warning message bar above the text.
+- Copy: the button's label changes to "Copied" for 2 seconds and a polite live-region announcement says "Copied".
+- No fund CNPJ: the dialog shows the F05 message and no text or Copy buttons.
+- Server error: the dialog shows "Couldn't build the text. Try again." with a Retry button; the grid stays as it was.
+- Closing: Escape, the Close button, or clicking outside closes the dialog and returns focus to the row's button.
+- The dialog is keyboard operable, with focus moved to the dialog title on open and visible focus on every control.
+
+## 7. Out of Scope
+
+**Other declaration items**
+- Shares (Grupo 03), ETFs (Grupo 07, código 06), FIC FIA funds without a ticker (Guepardo), Tesouro Direto bonds, pension plans, P2P loans and other Bens e Direitos groups.
+- Items not on the Brazil grid of the tax year (assets with no tax events in that year).
+
+**Other data sources**
+- Looking up broker or company names in a CNPJ service; the broker's legal name and CNPJ are typed by the user.
+- Fetching administrator history from CVM; the register's current administrator is used for every year.
+
+**Data corrections**
+- The RBFM11 quantity mismatch (the app holds 365 quotas on 31/12/2025 where the declaration has 73, a 1-to-5 split held in post-split units since corporate actions were removed).
+- Correcting other asset data; the text reflects the transactions as they are.
+
+**Output and workflow**
+- Generating all texts at once, exporting them to a file, or filling the IRPF program directly.
+- Storing generated texts or a history of what was declared.
+
+## 8. Dependency Graph
+
+| # | Feature | Priority | Dependencies |
+|---|---------|----------|--------------|
+| F01 | Remove the Administrator CNPJ Field | 2 | None |
+| F02 | Broker Legal Name and CNPJ | 1 | None |
+| F03 | CVM Fund Register | 1 | None |
+| F04 | Fund Position on 31/12 | 1 | None |
+| F05 | Discriminação Text Generator | 1 | F02, F03, F04 |
+| F06 | Tax Page Bens e Direitos Dialog | 1 | F05 |
+
+### Execution Waves
+Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
+
+- **Wave 1**: F02, F03, F04, F01
+- **Wave 2**: F05
+- **Wave 3**: F06
+
+### Priority levels
+- **1** = Essential — product does not work without it
+- **2** = Important — significant value addition
+- **3** = Desirable — incremental improvement
+
+```mermaid
+graph TD
+  F01[Remove AdminCnpj]
+  F02[Broker fields] --> F05[Text generator]
+  F03[CVM register] --> F05
+  F04[Position 31/12] --> F05
+  F05 --> F06[Tax dialog]
+```
+
+## 9. Acceptance Criteria
+
+### F01. Remove the Administrator CNPJ Field
+- [ ] The asset form and asset summary tab for a Brazilian FII show "CNPJ" and no "Administrator CNPJ"
+- [ ] The live data file (version 10, 16 `AdministratorCnpj` values) loads without error, and after the next save it contains no `AdministratorCnpj` key
+- [ ] Every asset's `Cnpj` value is unchanged after that save
+- [ ] A create or update request that includes `administratorCnpj` succeeds and ignores it
+- [ ] The OpenAPI snapshot and generated Web types no longer contain `administratorCnpj`
+
+### F02. Broker Legal Name and CNPJ
+- [ ] A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
+- [ ] The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
+- [ ] A legal name of 121 characters is rejected with "Use 120 characters or fewer."
+- [ ] A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
+- [ ] Both fields can be set on a historic broker
+
+### F03. CVM Fund Register
+- [ ] Looking up `09.552.812/0001-14` (BTCI11) returns a registered name and an administrator CNPJ that passes the check digits
+- [ ] Two lookups on the same day make one download
+- [ ] With the network off and a cached copy, lookups succeed and report the copy's date
+- [ ] With the network off and no cached copy, lookups report "no copy available"
+- [ ] A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
+
+### F04. Fund Position on 31/12
+- [ ] BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
+- [ ] HGLG11 on 31/12/2025, combining HGLG11 and HGLG11-2 at XPI: quantity 13, average cost 163,89
+- [ ] A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
+- [ ] Two assets with the same fund CNPJ at different brokers produce two separate positions
+
+### F05. Discriminação Text Generator
+- [ ] For BTCI11, tax year 2025, with a cached register and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
+- [ ] For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
+- [ ] For a fund the register lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
+- [ ] With no register copy, the text is variation C, uses the asset name, and the warnings include "CVM register unavailable: fund name and administrator are missing."
+- [ ] With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
+- [ ] The text contains no lowercase letters and no accented characters
+- [ ] An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
+- [ ] A non-FII asset or a UK tax year is rejected by the endpoint
+
+### F06. Tax Page Bens e Direitos Dialog
+- [ ] On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
+- [ ] On a UK grid, no row has the button
+- [ ] Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
+- [ ] Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
+- [ ] Copy on a value puts the value without `R$ ` on the clipboard
+- [ ] A server error shows "Couldn't build the text. Try again." and Retry loads the content
+- [ ] Escape closes the dialog and focus returns to the row's button
+- [ ] The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
+
+### Cross-Feature Integration
+- [ ] The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
+- [ ] The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's register status produces the matching F05 warning
+- [ ] The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
+- [ ] The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows
