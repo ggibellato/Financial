@@ -44,6 +44,14 @@ New-File 'prd/P91-prd-beta/prd-beta.md' @'
 - [ ] first criterion without an id
 - [x] second criterion without an id
 '@
+New-File 'prd/P92-prd-gamma/prd-gamma.md' @'
+# Gamma
+
+> **Withdrawn 2026-12-06.** The feature was removed.
+
+- [x] **P92-F01-gamma-01** withdrawn, untraced
+- [ ] **P92-F01-gamma-02** withdrawn, untraced
+'@
 New-File 'Tests/Acceptance/AlphaTests.cs' @'
 [Trait("AC", "P90-F01-alpha-01")]
 public void Works() { }
@@ -51,6 +59,8 @@ public void Works() { }
 public void Ghost() { }
 [Trait("AC", "P90-CF-cross-feature-01")]
 public void Across() { }
+[Trait("AC", "P92-F01-gamma-01")]
+public void Withdrawn() { }
 '@
 New-File 'Tests/bin/Debug/Stale.cs' '[Trait("AC", "P90-F01-alpha-03")]'
 New-File 'web/components/Alpha.test.tsx' "it('[AC P90-F01-alpha-02] shows the value', () => {})"
@@ -67,6 +77,8 @@ Check 'tags under bin are ignored' ($result.Summary -match 'P90-F01-alpha-03') $
 Check 'a PRD without ids yields one line with its criteria count' ($result.Summary -match 'P91-prd-beta: 2 criteria, no ids' -and $result.Summary -match '1 PRDs have no criterion ids') $result
 Check 'a tag naming an unknown id is an orphan' ($result.Summary -match 'Orphan tags[^\n]*: 1' -and $result.Summary -match 'P99-F01-ghost-01') $result
 Check 'the totals count ticked and unticked criteria' ($result.Summary -match '1 PRDs carry criterion ids: 1 of 4 criteria') $result
+Check 'a withdrawn PRD is left out of the counts and untraced list' ($result.Summary -notmatch 'P92-F01-gamma' -and $result.Summary -notmatch 'P92-prd-gamma\*\*') $result
+Check 'a withdrawn PRD is listed by name in its own section' ($result.Summary -match '1 withdrawn PRDs are not traced' -and $result.Summary -match '- P92-prd-gamma') $result
 Check 'the run exits 0 when criteria are untraced' ($result.Exit -eq 0) $result
 
 Remove-Item -Recurse -Force $work
