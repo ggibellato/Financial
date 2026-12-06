@@ -12,13 +12,18 @@ $dotnetTag = [regex]'Trait\("AC",\s*"(?<id>[^"]+)"\)'
 $webTag = [regex]'\[AC (?<id>[^\]\s]+)\]'
 $anyTag = [regex]'Trait\("AC",\s*"[^"]+"\)|\[AC [^\]\s]+\]'
 $bareId = [regex]'P\d{2}-(?:F\d{2}|CF)-[a-z0-9-]+-\d{2}'
+$withdrawnMarker = [regex]'^> \*\*Withdrawn'
 
 $prds = foreach ($file in Get-ChildItem -Path $PrdRoot -Recurse -File -Filter 'prd-*.md') {
     $ids = [System.Collections.Generic.List[string]]::new()
     $withoutId = 0
     $unreadable = $false
+    $withdrawn = $false
     try {
-        foreach ($line in [IO.File]::ReadAllLines($file.FullName)) {
+        $content = [IO.File]::ReadAllLines($file.FullName)
+        $afterTitle = $content | Where-Object { $_.Trim() } | Select-Object -Skip 1 -First 1
+        $withdrawn = $null -ne $afterTitle -and $withdrawnMarker.IsMatch($afterTitle)
+        foreach ($line in $content) {
             $criterion = $criterionLine.Match($line)
             if (-not $criterion.Success) { continue }
             $match = $criterionId.Match($criterion.Groups['text'].Value)
@@ -27,7 +32,7 @@ $prds = foreach ($file in Get-ChildItem -Path $PrdRoot -Recurse -File -Filter 'p
     } catch {
         $unreadable = $true
     }
-    [pscustomobject]@{ Name = $file.Directory.Name; Ids = $ids; WithoutId = $withoutId; Unreadable = $unreadable }
+    [pscustomobject]@{ Name = $file.Directory.Name; Ids = $ids; WithoutId = $withoutId; Unreadable = $unreadable; Withdrawn = $withdrawn }
 }
 
 $tagged = [System.Collections.Generic.HashSet[string]]::new()
@@ -47,10 +52,12 @@ foreach ($root in $TestRoots) {
     }
 }
 
-$withIds = @($prds | Where-Object { $_.Ids.Count -gt 0 })
-$withoutIds = @($prds | Where-Object { $_.Ids.Count -eq 0 -and -not $_.Unreadable })
-$unreadable = @($prds | Where-Object { $_.Unreadable })
-$knownIds = [System.Collections.Generic.HashSet[string]]::new([string[]]@($withIds | ForEach-Object { $_.Ids }))
+$withdrawn = @($prds | Where-Object { $_.Withdrawn })
+$current = @($prds | Where-Object { -not $_.Withdrawn })
+$withIds = @($current | Where-Object { $_.Ids.Count -gt 0 })
+$withoutIds = @($current | Where-Object { $_.Ids.Count -eq 0 -and -not $_.Unreadable })
+$unreadable = @($current | Where-Object { $_.Unreadable })
+$knownIds = [System.Collections.Generic.HashSet[string]]::new([string[]]@($prds | ForEach-Object { $_.Ids }))
 $orphans = @($tagged | Where-Object { -not $knownIds.Contains($_) } | Sort-Object)
 $criteriaTotal = ($withIds | ForEach-Object { $_.Ids.Count } | Measure-Object -Sum).Sum
 $untracedTotal = @($withIds | ForEach-Object { $_.Ids } | Where-Object { -not $tagged.Contains($_) }).Count
@@ -85,7 +92,15 @@ if ($withoutIds.Count -gt 0 -or $unreadable.Count -gt 0) {
     $lines.Add('')
     $lines.Add('</details>')
 }
+if ($withdrawn.Count -gt 0) {
+    $lines.Add('')
+    $lines.Add('<details><summary>' + "$($withdrawn.Count) withdrawn PRDs are not traced" + '</summary>')
+    $lines.Add('')
+    foreach ($prd in $withdrawn) { $lines.Add("- $($prd.Name)") }
+    $lines.Add('')
+    $lines.Add('</details>')
+}
 
 if ($SummaryPath) { Add-Content $SummaryPath $lines }
 
-Write-Host "ac-traceability: $untracedTotal of $criteriaTotal criteria untraced across $($withIds.Count) PRDs, $($orphans.Count) orphan tags, $($malformed.Count) malformed tags, $($withoutIds.Count) PRDs without ids"
+Write-Host "ac-traceability: $untracedTotal of $criteriaTotal criteria untraced across $($withIds.Count) PRDs, $($orphans.Count) orphan tags, $($malformed.Count) malformed tags, $($withoutIds.Count) PRDs without ids, $($withdrawn.Count) withdrawn PRDs skipped"
