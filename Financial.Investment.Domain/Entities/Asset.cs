@@ -635,16 +635,17 @@ public class Asset
         }
     }
 
-    public bool ReviseCorporateAction(
+    public bool ReviseSplit(
         CorporateAction updatedCorporateAction,
         DateTimeOffset createdAt,
-        CostBasisMethod method = CostBasisMethod.AverageCost,
-        Currency? brokerCurrency = null)
+        CostBasisMethod method = CostBasisMethod.AverageCost)
     {
         if (updatedCorporateAction == null)
         {
             throw new ArgumentNullException(nameof(updatedCorporateAction));
         }
+
+        EnsureSplit(updatedCorporateAction, nameof(updatedCorporateAction));
 
         var index = _corporateActions.FindIndex(ca => ca.Id == updatedCorporateAction.Id);
         if (index < 0)
@@ -652,9 +653,9 @@ public class Asset
             return false;
         }
 
-        var taxClassification = ClassifyCorporateAction(updatedCorporateAction, brokerCurrency, createdAt);
-
         var previous = _corporateActions[index];
+        EnsureSplit(previous, nameof(updatedCorporateAction));
+
         var otherCorporateActions = _corporateActions.Where(ca => ca.Id != updatedCorporateAction.Id);
         EnsureNonZeroPositionAt(updatedCorporateAction, otherCorporateActions);
 
@@ -666,11 +667,6 @@ public class Asset
         try
         {
             RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt);
-            if (taxClassification is not null)
-            {
-                SupersedeTaxClassificationBySource(SourceType.CorporateAction, updatedCorporateAction.Id, taxClassification.Id);
-                AppendTaxClassification(taxClassification);
-            }
         }
         catch
         {
@@ -724,6 +720,16 @@ public class Asset
 
     private static bool IsMergerSource(CorporateAction corporateAction) =>
         corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
+
+    private static void EnsureSplit(CorporateAction corporateAction, string paramName)
+    {
+        if (corporateAction.Type != CorporateAction.CorporateActionType.Split)
+        {
+            throw new ArgumentException(
+                $"Only a split can be revised; a {corporateAction.Type} is edited by retracting and recording it again.",
+                paramName);
+        }
+    }
 
     private static TaxClassification? ClassifyCorporateAction(CorporateAction corporateAction, Currency? brokerCurrency, DateTimeOffset createdAt)
     {

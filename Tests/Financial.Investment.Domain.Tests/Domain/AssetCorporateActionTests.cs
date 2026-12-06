@@ -155,17 +155,17 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void ReviseCorporateAction_UnknownId_ReturnsFalse()
+    public void ReviseSplit_UnknownId_ReturnsFalse()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
 
-        var result = asset.ReviseCorporateAction(CorporateAction.CreateSplitWithId(Guid.NewGuid(), new DateTime(2021, 6, 1), 2.0m));
+        var result = asset.ReviseSplit(CorporateAction.CreateSplitWithId(Guid.NewGuid(), new DateTime(2021, 6, 1), 2.0m));
 
         result.Should().BeFalse();
     }
 
     [Fact]
-    public void ReviseCorporateAction_ChangedRatio_RecomputesPositionUnderTheNewRatio()
+    public void ReviseSplit_ChangedRatio_RecomputesPositionUnderTheNewRatio()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
@@ -174,7 +174,7 @@ public class AssetCorporateActionTests
         asset.Quantity.Should().Be(20m);
 
         var revised = CorporateAction.CreateSplitWithId(split.Id, split.EffectiveDate, 4.0m);
-        var result = asset.ReviseCorporateAction(revised);
+        var result = asset.ReviseSplit(revised);
 
         result.Should().BeTrue();
         asset.Quantity.Should().Be(40m);
@@ -182,7 +182,7 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void ReviseCorporateAction_SmallerRatioLeavesALaterSpecificIdSaleShort_RestoresTheSplitAndRethrows()
+    public void ReviseSplit_SmallerRatioLeavesALaterSpecificIdSaleShort_RestoresTheSplitAndRethrows()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         var buy = Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m);
@@ -195,7 +195,7 @@ public class AssetCorporateActionTests
             new[] { new SpecificLotAllocation(buy.Id, 15m) });
 
         var smaller = CorporateAction.CreateSplitWithId(split.Id, split.EffectiveDate, 1.2m);
-        Action act = () => asset.ReviseCorporateAction(smaller, CostBasisMethod.SpecificId);
+        Action act = () => asset.ReviseSplit(smaller, CostBasisMethod.SpecificId);
 
         act.Should().Throw<InvestmentRuleViolationException>();
         asset.CorporateActions.Should().ContainSingle().Which.RatioFactor.Should().Be(2.0m);
@@ -348,42 +348,35 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void ReviseCorporateAction_MergerTarget_SupersedesOldClassificationAndAppendsANewOne()
+    public void ReviseSplit_MergerTarget_ThrowsAndKeepsTheRecordedAction()
     {
         var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
         var correlationId = Guid.NewGuid();
         var mergerTarget = CorporateAction.CreateMergerTarget(
             new DateTime(2021, 6, 1), null, correlationId, "Asset A", 20m, 1000m);
         target.RecordCorporateAction(mergerTarget, brokerCurrency: Currency.GBP);
-        var originalClassificationId = target.TaxClassifications.Single().Id;
 
         var revised = CorporateAction.CreateMergerTargetWithId(
             mergerTarget.Id, mergerTarget.EffectiveDate, null, correlationId, "Asset A", 25m, 1200m);
-        target.ReviseCorporateAction(revised, brokerCurrency: Currency.GBP);
+        Action act = () => target.ReviseSplit(revised);
 
-        target.TaxClassifications.Should().HaveCount(2);
-        var original = target.TaxClassifications.Single(c => c.Id == originalClassificationId);
-        original.Status.Should().Be(TaxClassificationStatus.Superseded);
-        var current = target.TaxClassifications.Single(c => c.Id != originalClassificationId);
-        current.Status.Should().Be(TaxClassificationStatus.Active);
-        current.CostBasis.Should().Be(1200m);
-        target.Quantity.Should().Be(25m);
+        act.Should().Throw<ArgumentException>();
+        target.CorporateActions.Should().ContainSingle().Which.Should().BeSameAs(mergerTarget);
+        target.TaxClassifications.Should().ContainSingle().Which.Status.Should().Be(TaxClassificationStatus.Active);
     }
 
     [Fact]
-    public void ReviseCorporateAction_MergerTargetWithoutBrokerCurrency_ThrowsAndKeepsTheRecordedAction()
+    public void ReviseSplit_SplitCarryingAMergerTargetsId_ThrowsAndKeepsTheMergerTarget()
     {
         var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
-        var correlationId = Guid.NewGuid();
         var mergerTarget = CorporateAction.CreateMergerTarget(
-            new DateTime(2021, 6, 1), null, correlationId, "Asset A", 20m, 1000m);
+            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m);
         target.RecordCorporateAction(mergerTarget, brokerCurrency: Currency.GBP);
 
-        var revised = CorporateAction.CreateMergerTargetWithId(
-            mergerTarget.Id, mergerTarget.EffectiveDate, null, correlationId, "Asset A", 25m, 1200m);
-        Action act = () => target.ReviseCorporateAction(revised);
+        Action act = () => target.ReviseSplit(
+            CorporateAction.CreateSplitWithId(mergerTarget.Id, mergerTarget.EffectiveDate, 2.0m));
 
-        act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("brokerCurrency");
+        act.Should().Throw<ArgumentException>();
         target.CorporateActions.Should().ContainSingle().Which.Should().BeSameAs(mergerTarget);
         target.TaxClassifications.Should().ContainSingle().Which.Status.Should().Be(TaxClassificationStatus.Active);
     }
@@ -524,7 +517,7 @@ public class AssetCorporateActionTests
     [Theory]
     [InlineData(2021, 6, 1, 2021, 2, 1)]
     [InlineData(2021, 2, 1, 2021, 6, 1)]
-    public void ReviseCorporateAction_MovingASplitAcrossASale_RegeneratesIt(int fromYear, int fromMonth, int fromDay, int toYear, int toMonth, int toDay)
+    public void ReviseSplit_MovingASplitAcrossASale_RegeneratesIt(int fromYear, int fromMonth, int fromDay, int toYear, int toMonth, int toDay)
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
@@ -533,31 +526,31 @@ public class AssetCorporateActionTests
         asset.RecordTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Sell, 5m, 150m, 0m));
         var original = asset.RealisedGains.Single();
 
-        asset.ReviseCorporateAction(CorporateAction.CreateSplitWithId(split.Id, new DateTime(toYear, toMonth, toDay), 2.0m));
+        asset.ReviseSplit(CorporateAction.CreateSplitWithId(split.Id, new DateTime(toYear, toMonth, toDay), 2.0m));
 
         original.Status.Should().Be(RealisedGainStatus.Superseded);
     }
 
     [Fact]
-    public void ReviseCorporateAction_MovedToADateWithNoPosition_ThrowsAndKeepsTheOriginal()
+    public void ReviseSplit_MovedToADateWithNoPosition_ThrowsAndKeepsTheOriginal()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 6, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         var split = CorporateAction.CreateSplit(new DateTime(2021, 7, 1), 2.0m);
         asset.RecordCorporateAction(split);
 
-        Action act = () => asset.ReviseCorporateAction(CorporateAction.CreateSplitWithId(split.Id, new DateTime(2021, 1, 1), 2.0m));
+        Action act = () => asset.ReviseSplit(CorporateAction.CreateSplitWithId(split.Id, new DateTime(2021, 1, 1), 2.0m));
 
         act.Should().Throw<InvestmentRuleViolationException>();
         asset.CorporateActions.Should().ContainSingle().Which.EffectiveDate.Should().Be(new DateTime(2021, 7, 1));
     }
 
     [Fact]
-    public void ReviseCorporateAction_Null_ThrowsArgumentNullException()
+    public void ReviseSplit_Null_ThrowsArgumentNullException()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
 
-        Action act = () => asset.ReviseCorporateAction(null!);
+        Action act = () => asset.ReviseSplit(null!);
 
         act.Should().Throw<ArgumentNullException>();
     }
@@ -628,7 +621,7 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void ReviseCorporateAction_SplitMovedAfterAMergerThatClosedThePosition_IsRefused()
+    public void ReviseSplit_SplitMovedAfterAMergerThatClosedThePosition_IsRefused()
     {
         var asset = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 1, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
@@ -637,7 +630,7 @@ public class AssetCorporateActionTests
         asset.RecordCorporateAction(CorporateAction.CreateMergerSource(
             new DateTime(2021, 6, 1), 0.5m, null, null, Guid.NewGuid(), "Asset B", 20m, 1000m));
 
-        Action act = () => asset.ReviseCorporateAction(CorporateAction.CreateSplitWithId(split.Id, new DateTime(2021, 9, 1), 2.0m));
+        Action act = () => asset.ReviseSplit(CorporateAction.CreateSplitWithId(split.Id, new DateTime(2021, 9, 1), 2.0m));
 
         act.Should().Throw<InvestmentRuleViolationException>();
         asset.CorporateActions.Single(ca => ca.Id == split.Id).EffectiveDate.Should().Be(new DateTime(2021, 2, 1));

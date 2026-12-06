@@ -32,12 +32,11 @@ public static class AssetTestExtensions
         Currency? brokerCurrency = null) =>
         asset.RecordCorporateAction(corporateAction, TestClock.Default, method, brokerCurrency);
 
-    public static bool ReviseCorporateAction(
+    public static bool ReviseSplit(
         this Asset asset,
         CorporateAction corporateAction,
-        CostBasisMethod method = CostBasisMethod.AverageCost,
-        Currency? brokerCurrency = null) =>
-        asset.ReviseCorporateAction(corporateAction, TestClock.Default, method, brokerCurrency);
+        CostBasisMethod method = CostBasisMethod.AverageCost) =>
+        asset.ReviseSplit(corporateAction, TestClock.Default, method);
 
     public static bool RetractCorporateAction(
         this Asset asset,
