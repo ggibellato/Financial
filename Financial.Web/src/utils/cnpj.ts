@@ -1,7 +1,5 @@
 const INVALID_CNPJ_MESSAGE = 'Enter a valid 14-digit CNPJ.'
 
-const ADMINISTRATOR_CNPJ_CLASSES: readonly string[] = ['Fund', 'RealEstate', 'ETF']
-
 const CNPJ_LENGTH = 14
 const FIRST_CHECK_DIGIT_WEIGHTS = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
 const SECOND_CHECK_DIGIT_WEIGHTS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
@@ -37,8 +35,4 @@ export function cnpjError(digits: string): string {
 
 export function acceptsCnpj(country: string): boolean {
   return country === 'BR'
-}
-
-export function acceptsAdministratorCnpj(country: string, assetClass: string): boolean {
-  return acceptsCnpj(country) && ADMINISTRATOR_CNPJ_CLASSES.includes(assetClass)
 }

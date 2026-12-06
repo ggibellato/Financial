@@ -21,7 +21,7 @@ import {
   inCurrency,
 } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
-import { acceptsAdministratorCnpj, acceptsCnpj, formatCnpj } from '../utils/cnpj'
+import { acceptsCnpj, formatCnpj } from '../utils/cnpj'
 import {
   CVM_PRICE_MEANING,
   isLiveCvmPrice,
@@ -97,9 +97,6 @@ function IdentityFields({ asset }: { asset: AssetDetailsDto }) {
     <>
       <Field label="ISIN">{asset.isin || <MissingValue label="None" />}</Field>
       {acceptsCnpj(asset.country) && <Field label="CNPJ">{orMissing(asset.cnpj, formatCnpj, 'None')}</Field>}
-      {acceptsAdministratorCnpj(asset.country, asset.class) && (
-        <Field label="Administrator CNPJ">{orMissing(asset.administratorCnpj, formatCnpj, 'None')}</Field>
-      )}
       <Field label="Country">{asset.country}</Field>
       <Field label="Tax jurisdiction">
         {asset.taxJurisdictions.length > 0 ? asset.taxJurisdictions.join(', ') : <MissingValue label="None" />}
