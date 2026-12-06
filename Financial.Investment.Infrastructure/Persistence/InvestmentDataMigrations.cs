@@ -60,14 +60,9 @@ internal static class InvestmentDataMigrations
         {
             foreach (var asset in EnumerateAssets(root, brokerGroupName))
             {
-                if (asset["TaxClassifications"] is not JsonArray classifications)
+                if (asset["TaxClassifications"] is JsonArray classifications)
                 {
-                    continue;
-                }
-
-                foreach (var classification in classifications.OfType<JsonObject>().Where(c => c["SourceType"]?.GetValue<string>() == sourceType).ToList())
-                {
-                    classifications.Remove(classification);
+                    classifications.RemoveAll(classification => classification?["SourceType"]?.GetValue<string>() == sourceType);
                 }
             }
         }

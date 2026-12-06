@@ -5,7 +5,6 @@ using System.Linq;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Investment.Domain.Rules;
 using Financial.Investment.Domain.ValueObjects;
-using Financial.Shared.Abstractions.Currencies;
 
 namespace Financial.Investment.Domain.Entities;
 
