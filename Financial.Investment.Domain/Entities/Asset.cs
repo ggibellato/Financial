@@ -582,7 +582,7 @@ public class Asset
     }
 
     public decimal QuantityHeldOn(DateOnly date) =>
-        PositionReplay.ReplayAveragePosition(Transactions, stopBefore: transaction => DateOnly.FromDateTime(transaction.Date) > date).Quantity;
+        Transactions.Where(transaction => DateOnly.FromDateTime(transaction.Date) <= date).Sum(TransactionTypeEffects.SignedQuantity);
 
     public void AddCredit(Credit credit, DateTimeOffset createdAt)
     {

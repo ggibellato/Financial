@@ -18,7 +18,7 @@ public static class SaleCoverageRule
                 return new SaleCoverageViolation(transaction, quantity, transaction.Quantity - quantity);
             }
 
-            quantity = PositionReplay.ApplyTransactionToQuantity(quantity, transaction);
+            quantity += TransactionTypeEffects.SignedQuantity(transaction);
         }
 
         return null;

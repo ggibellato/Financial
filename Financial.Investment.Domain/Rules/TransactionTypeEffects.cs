@@ -38,4 +38,11 @@ public static class TransactionTypeEffects
         Transaction.TransactionType.Withdrawal => new(QuantityEffect.None, CashEffect.In, CarriesAmount: true),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown transaction type.")
     };
+
+    public static decimal SignedQuantity(Transaction transaction) => For(transaction.Type).Quantity switch
+    {
+        QuantityEffect.Increase => transaction.Quantity,
+        QuantityEffect.Decrease => -transaction.Quantity,
+        _ => 0m
+    };
 }

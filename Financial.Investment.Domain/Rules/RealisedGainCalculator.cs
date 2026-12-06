@@ -43,7 +43,7 @@ public static class RealisedGainCalculator
     private static IReadOnlyList<RealisedGainLot> BuildAverageCostLot(
         Transaction sellingTransaction, IReadOnlyList<Transaction> preceding)
     {
-        var (_, averagePrice) = PositionReplay.ReplayAveragePosition(preceding);
+        var averagePrice = AverageCostReplay.AveragePriceOf(preceding);
 
         return new[] { new RealisedGainLot(null, sellingTransaction.Quantity, averagePrice) };
     }
