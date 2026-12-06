@@ -51,7 +51,7 @@ export default function UpcomingIncomePanel({ entries, isLoading, error, retry }
       {visibleEntries.length === 0 ? (
         <p className="upcoming-income__empty">No upcoming payments detected in the next {windowDays} days</p>
       ) : (
-        <div className="upcoming-income__table-wrapper">
+        <div className="upcoming-income__table-wrapper" role="region" aria-label="Upcoming income payments" tabIndex={0}>
           <Table className="data-table" aria-label="Upcoming income">
             <TableHeader>
               <TableRow>

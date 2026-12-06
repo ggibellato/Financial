@@ -3,10 +3,21 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  flex: 1;
+  min-height: 0;
 }
 
 .upcoming-income__table-wrapper {
-  overflow-x: auto;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (max-width: 1024px), (max-height: 599px) {
+  .upcoming-income__table-wrapper {
+    overflow-x: auto;
+    overflow-y: visible;
+  }
 }
 
 .upcoming-income__empty {
