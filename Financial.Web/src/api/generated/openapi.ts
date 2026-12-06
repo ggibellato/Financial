@@ -9921,7 +9921,6 @@ export interface components {
         UnresolvedTaxClassificationFinding: {
             assetName: string;
             brokerName: string;
-            eventCategory: components["schemas"]["EventCategory"];
             portfolioName: string;
             taxYear: string;
         };

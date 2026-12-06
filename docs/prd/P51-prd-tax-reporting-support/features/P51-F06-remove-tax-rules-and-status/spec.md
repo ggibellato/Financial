@@ -109,7 +109,7 @@ All removals; no field is added or renamed.
 | 3 | `CorporateActionDTO.calculationStatus`, `CorporateActionSummaryItemDTO.calculationStatus`, `DataQualityReportDTO.corporateActionsAwaitingTaxReview` |
 | 4 | `TaxWorkbookEntryDTO.calculationStatus`, `TaxWorkbookDTO.calculationStatus`; the `CalculationStatus` schema |
 
-`DataQualityReportDTO.unresolvedTaxClassifications` keeps its shape; only what qualifies changes (PR 4).
+`DataQualityReportDTO.unresolvedTaxClassifications` keeps its shape in PR 4; only what qualifies changes. A follow-up after PR 5 drops `UnresolvedTaxClassificationFinding.eventCategory`, which is always `Unrecognized` once PR 4 lands.
 
 ## 6. Data Model
 

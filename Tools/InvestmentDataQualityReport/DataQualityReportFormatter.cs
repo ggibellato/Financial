@@ -87,7 +87,7 @@ public static class DataQualityReportFormatter
 
         foreach (var f in findings)
         {
-            sb.AppendLine($"  {f.BrokerName} / {f.PortfolioName} / {f.AssetName}: {f.TaxYear} {f.EventCategory}");
+            sb.AppendLine($"  {f.BrokerName} / {f.PortfolioName} / {f.AssetName}: unrecognized category, tax year {f.TaxYear}");
         }
     }
 
