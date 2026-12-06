@@ -22,14 +22,14 @@
 
 **6. DTO and mapper** - Remove `CorporateActions` from asset details, the DTO and its mapping; regenerate the contract and drop the field from web fixtures.
 
-### Stage 4: Domain write side and tax classification (PR 4)
+### Stage 4: Tax classification (PR 4)
 
-**7. Asset methods** - Remove record, revise and retract with their guards and classification helpers.
+**7. Asset** - Recording and retracting stop classifying; drop the broker-currency parameter and the classification helpers.
 
 **8. Classification** - Remove the corporate-action factory, calculator method and enum values, the web label, and add migration version 9 (spec §3) with its test.
 
-### Stage 5: Entity, replay and persistence (PR 5)
+### Stage 5: Write path, entity, replay and persistence (PR 5)
 
-**9. Domain** - Delete the entity and replay; the replay rules, `Transactions`, `ValuationRules` and `BalanceHoldingConversion` replay transactions only.
+**9. Domain** - Remove record, revise and retract with their guards; delete the entity and replay; the replay rules, `Transactions`, `ValuationRules` and `BalanceHoldingConversion` replay transactions only.
 
 **10. Persistence and docs** - Unregister the type, add migration version 10 with its test, and update README and `context.md`.
