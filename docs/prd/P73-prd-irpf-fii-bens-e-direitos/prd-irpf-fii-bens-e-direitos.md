@@ -99,7 +99,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - The OpenAPI snapshot and generated Web types are regenerated in the same change; this is an intended wire-format change.
 - The fund `Cnpj` field, its validation and CVM quota pricing (P69-F07) are unchanged.
 - P69's PRD is updated with the change: criterion `P69-F06-brazilian-cnpj-identifiers-02` (the Administrator CNPJ field) is marked superseded by P73-F01, criteria `-03` and `-07` are reduced to the fund CNPJ, and its description notes that P73 removed the field.
-- Delivered in three stages, each leaving `main` deployable: the web pages stop showing and sending the field; the API contract drops it (DTOs, services, contract snapshot, generated Web types, P69 PRD update); the Domain drops it and the data version moves to 11.
+- Delivered in three stages, each leaving `main` deployable: the web pages stop showing and sending the field and P69's PRD is updated; the API contract drops it (DTOs, services, contract snapshot, generated Web types); the Domain drops it and the data version moves to 11.
 
 **Experience:**
 - The asset form for a Brazilian fund, FII or ETF shows "CNPJ" only; the "Administrator CNPJ" field is gone.
