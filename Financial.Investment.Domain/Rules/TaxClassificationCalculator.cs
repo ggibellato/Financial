@@ -19,22 +19,6 @@ public static class TaxClassificationCalculator
             credit.Value, credit.Withheld, credit.NetAmount, createdAt);
     }
 
-    public static TaxClassification CalculateForCorporateAction(CorporateAction record, Currency currency, DateTimeOffset createdAt)
-    {
-        if (!record.IsReceivingRole)
-        {
-            throw new InvalidOperationException(
-                $"CalculateForCorporateAction requires a {CorporateAction.CorporateActionType.Merger}/{CorporateAction.CorporateActionRole.Target} " +
-                $"or {CorporateAction.CorporateActionType.SpinOff}/{CorporateAction.CorporateActionRole.New} record; " +
-                $"corporate action {record.Id} is {record.Type}/{record.Role?.ToString() ?? "none"}.");
-        }
-
-        var jurisdiction = ForCurrency(currency);
-        var taxYear = TaxYearCalculator.Calculate(record.EffectiveDate, currency.ToString());
-        return TaxClassification.CreateForCorporateAction(
-            record.Id, jurisdiction, taxYear, record.CarriedCostBasis!.Value, createdAt);
-    }
-
     private static Jurisdiction ForCurrency(Currency currency) =>
         currency == Currency.BRL ? Jurisdiction.BR : Jurisdiction.UK;
 

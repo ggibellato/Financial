@@ -603,15 +603,13 @@ public class Asset
     public void RecordCorporateAction(
         CorporateAction corporateAction,
         DateTimeOffset createdAt,
-        CostBasisMethod method = CostBasisMethod.AverageCost,
-        Currency? brokerCurrency = null)
+        CostBasisMethod method = CostBasisMethod.AverageCost)
     {
         if (corporateAction == null)
         {
             throw new ArgumentNullException(nameof(corporateAction));
         }
 
-        var taxClassification = ClassifyCorporateAction(corporateAction, brokerCurrency, createdAt);
         EnsureTrackedByQuantity();
 
         EnsureNonZeroPositionAt(corporateAction, _corporateActions);
@@ -622,10 +620,6 @@ public class Asset
         try
         {
             RealisedGainRegenerator.RegenerateAsset(this, method, corporateAction.EffectiveDate, createdAt);
-            if (taxClassification is not null)
-            {
-                AppendTaxClassification(taxClassification);
-            }
         }
         catch
         {
@@ -693,7 +687,6 @@ public class Asset
         try
         {
             RealisedGainRegenerator.RegenerateAsset(this, method, removed.EffectiveDate, createdAt);
-            SupersedeCorporateActionTaxClassification(removed);
         }
         catch (Exception ex)
         {
@@ -728,31 +721,6 @@ public class Asset
             throw new ArgumentException(
                 $"Only a split can be revised; a {corporateAction.Type} is edited by retracting and recording it again.",
                 paramName);
-        }
-    }
-
-    private static TaxClassification? ClassifyCorporateAction(CorporateAction corporateAction, Currency? brokerCurrency, DateTimeOffset createdAt)
-    {
-        if (!corporateAction.IsReceivingRole)
-        {
-            return null;
-        }
-
-        if (brokerCurrency is not { } currency)
-        {
-            throw new ArgumentException(
-                $"A {corporateAction.Type} {corporateAction.Role} record needs the broker currency to be tax-classified.",
-                nameof(brokerCurrency));
-        }
-
-        return TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, currency, createdAt);
-    }
-
-    private void SupersedeCorporateActionTaxClassification(CorporateAction removed)
-    {
-        if (removed.IsReceivingRole)
-        {
-            SupersedeTaxClassificationBySource(SourceType.CorporateAction, removed.Id, null);
         }
     }
 

@@ -3372,8 +3372,7 @@
           "Dividend",
           "Interest",
           "SecuritiesLendingIncome",
-          "Unrecognized",
-          "CorporateAction"
+          "Unrecognized"
         ]
       },
       "ExpenseCreateDTO": {

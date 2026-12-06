@@ -8131,7 +8131,7 @@ export interface components {
             year: number;
         };
         /** @enum {unknown} */
-        EventCategory: "CapitalGain" | "Dividend" | "Interest" | "SecuritiesLendingIncome" | "Unrecognized" | "CorporateAction";
+        EventCategory: "CapitalGain" | "Dividend" | "Interest" | "SecuritiesLendingIncome" | "Unrecognized";
         ExpenseCreateDTO: {
             /** Format: double */
             cashbackAmount?: null | number;

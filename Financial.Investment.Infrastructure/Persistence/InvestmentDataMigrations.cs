@@ -12,7 +12,7 @@ internal static class InvestmentDataMigrations
 {
     // Version 5's step (SharesForDividend backfill) needs domain-level lot tracking, not raw JSON,
     // so InvestmentSerializerAdapter applies it after deserialization instead of adding a step here.
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     private static readonly string[] BrokerGroupNames = ["ActiveBrokers", "HistoricBrokers"];
 
@@ -46,6 +46,30 @@ internal static class InvestmentDataMigrations
         if (fromVersion < 8)
         {
             RemoveTaxClassificationProperty(root, "CalculationStatus");
+        }
+
+        if (fromVersion < 9)
+        {
+            RemoveTaxClassificationsSourcedFrom(root, "CorporateAction");
+        }
+    }
+
+    private static void RemoveTaxClassificationsSourcedFrom(JsonObject root, string sourceType)
+    {
+        foreach (var brokerGroupName in BrokerGroupNames)
+        {
+            foreach (var asset in EnumerateAssets(root, brokerGroupName))
+            {
+                if (asset["TaxClassifications"] is not JsonArray classifications)
+                {
+                    continue;
+                }
+
+                foreach (var classification in classifications.OfType<JsonObject>().Where(c => c["SourceType"]?.GetValue<string>() == sourceType).ToList())
+                {
+                    classifications.Remove(classification);
+                }
+            }
         }
     }
 
