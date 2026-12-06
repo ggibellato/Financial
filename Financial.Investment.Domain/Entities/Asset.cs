@@ -635,7 +635,7 @@ public class Asset
         }
     }
 
-    public bool ReviseCorporateAction(
+    public bool ReviseSplit(
         CorporateAction updatedCorporateAction,
         DateTimeOffset createdAt,
         CostBasisMethod method = CostBasisMethod.AverageCost)
@@ -645,7 +645,7 @@ public class Asset
             throw new ArgumentNullException(nameof(updatedCorporateAction));
         }
 
-        EnsureSplit(updatedCorporateAction);
+        EnsureSplit(updatedCorporateAction, nameof(updatedCorporateAction));
 
         var index = _corporateActions.FindIndex(ca => ca.Id == updatedCorporateAction.Id);
         if (index < 0)
@@ -654,7 +654,7 @@ public class Asset
         }
 
         var previous = _corporateActions[index];
-        EnsureSplit(previous);
+        EnsureSplit(previous, nameof(updatedCorporateAction));
 
         var otherCorporateActions = _corporateActions.Where(ca => ca.Id != updatedCorporateAction.Id);
         EnsureNonZeroPositionAt(updatedCorporateAction, otherCorporateActions);
@@ -721,13 +721,13 @@ public class Asset
     private static bool IsMergerSource(CorporateAction corporateAction) =>
         corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
 
-    private static void EnsureSplit(CorporateAction corporateAction)
+    private static void EnsureSplit(CorporateAction corporateAction, string paramName)
     {
         if (corporateAction.Type != CorporateAction.CorporateActionType.Split)
         {
             throw new ArgumentException(
                 $"Only a split can be revised; a {corporateAction.Type} is edited by retracting and recording it again.",
-                nameof(corporateAction));
+                paramName);
         }
     }
 

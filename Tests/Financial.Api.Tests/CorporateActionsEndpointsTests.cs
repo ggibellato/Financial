@@ -94,6 +94,40 @@ public class CorporateActionsEndpointsTests : ApiEndpointTests
     }
 
     [Fact]
+    public async Task UpdateSplit_WithAMergerTargetsId_ReturnsBadRequestAndKeepsTheMergerTarget()
+    {
+        var added = await Client.PostAsJsonAsync("/api/v1/financial/corporate-actions/merger", new CorporateActionMergerCreateDTO
+        {
+            BrokerName = "XPI",
+            PortfolioName = "Default",
+            SourceAssetName = "BCIA11",
+            EffectiveDate = new DateTime(2024, 7, 1),
+            ExchangeRatio = 2.0m,
+            TargetAssetName = "XCORP",
+            CreateTargetAssetInline = true
+        });
+        added.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var repository = Services.GetRequiredService<IInvestmentRepository>();
+        var mergerTargetId = repository.GetAsset("XPI", "Default", "XCORP")!.CorporateActions.Single().Id;
+
+        var response = await Client.PutAsJsonAsync("/api/v1/financial/corporate-actions/split", new CorporateActionSplitUpdateDTO
+        {
+            BrokerName = "XPI",
+            PortfolioName = "Default",
+            AssetName = "XCORP",
+            Id = mergerTargetId,
+            EffectiveDate = new DateTime(2024, 7, 1),
+            RatioFactor = 2.0m
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var target = repository.GetAsset("XPI", "Default", "XCORP")!;
+        target.CorporateActions.Should().ContainSingle()
+            .Which.Type.Should().Be(CorporateAction.CorporateActionType.Merger);
+    }
+
+    [Fact]
     public async Task DeleteCorporateAction_UnknownId_ReturnsBadRequest()
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/financial/corporate-actions")

@@ -90,7 +90,7 @@ public sealed class CorporateActionService : ICorporateActionService, ICorporate
                 {
                     var updatedCorporateAction = CorporateAction.CreateSplitWithId(request.Id, request.EffectiveDate, request.RatioFactor, request.Note);
                     var method = ResolveCostBasisMethod(request.BrokerName);
-                    return asset.ReviseCorporateAction(updatedCorporateAction, _timeProvider.GetUtcNow(), method);
+                    return asset.ReviseSplit(updatedCorporateAction, _timeProvider.GetUtcNow(), method);
                 }).ConfigureAwait(false);
 
             span.MarkSuccess();
