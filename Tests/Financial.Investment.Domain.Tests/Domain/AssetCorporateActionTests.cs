@@ -348,30 +348,7 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void ReviseCorporateAction_MergerTarget_SupersedesOldClassificationAndAppendsANewOne()
-    {
-        var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
-        var correlationId = Guid.NewGuid();
-        var mergerTarget = CorporateAction.CreateMergerTarget(
-            new DateTime(2021, 6, 1), null, correlationId, "Asset A", 20m, 1000m);
-        target.RecordCorporateAction(mergerTarget, brokerCurrency: Currency.GBP);
-        var originalClassificationId = target.TaxClassifications.Single().Id;
-
-        var revised = CorporateAction.CreateMergerTargetWithId(
-            mergerTarget.Id, mergerTarget.EffectiveDate, null, correlationId, "Asset A", 25m, 1200m);
-        target.ReviseCorporateAction(revised, brokerCurrency: Currency.GBP);
-
-        target.TaxClassifications.Should().HaveCount(2);
-        var original = target.TaxClassifications.Single(c => c.Id == originalClassificationId);
-        original.Status.Should().Be(TaxClassificationStatus.Superseded);
-        var current = target.TaxClassifications.Single(c => c.Id != originalClassificationId);
-        current.Status.Should().Be(TaxClassificationStatus.Active);
-        current.CostBasis.Should().Be(1200m);
-        target.Quantity.Should().Be(25m);
-    }
-
-    [Fact]
-    public void ReviseCorporateAction_MergerTargetWithoutBrokerCurrency_ThrowsAndKeepsTheRecordedAction()
+    public void ReviseCorporateAction_MergerTarget_ThrowsAndKeepsTheRecordedAction()
     {
         var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
         var correlationId = Guid.NewGuid();
@@ -383,7 +360,23 @@ public class AssetCorporateActionTests
             mergerTarget.Id, mergerTarget.EffectiveDate, null, correlationId, "Asset A", 25m, 1200m);
         Action act = () => target.ReviseCorporateAction(revised);
 
-        act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("brokerCurrency");
+        act.Should().Throw<ArgumentException>();
+        target.CorporateActions.Should().ContainSingle().Which.Should().BeSameAs(mergerTarget);
+        target.TaxClassifications.Should().ContainSingle().Which.Status.Should().Be(TaxClassificationStatus.Active);
+    }
+
+    [Fact]
+    public void ReviseCorporateAction_SplitCarryingAMergerTargetsId_ThrowsAndKeepsTheMergerTarget()
+    {
+        var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
+        var mergerTarget = CorporateAction.CreateMergerTarget(
+            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m);
+        target.RecordCorporateAction(mergerTarget, brokerCurrency: Currency.GBP);
+
+        Action act = () => target.ReviseCorporateAction(
+            CorporateAction.CreateSplitWithId(mergerTarget.Id, mergerTarget.EffectiveDate, 2.0m));
+
+        act.Should().Throw<ArgumentException>();
         target.CorporateActions.Should().ContainSingle().Which.Should().BeSameAs(mergerTarget);
         target.TaxClassifications.Should().ContainSingle().Which.Status.Should().Be(TaxClassificationStatus.Active);
     }

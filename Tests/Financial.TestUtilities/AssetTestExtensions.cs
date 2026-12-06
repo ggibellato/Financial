@@ -35,9 +35,8 @@ public static class AssetTestExtensions
     public static bool ReviseCorporateAction(
         this Asset asset,
         CorporateAction corporateAction,
-        CostBasisMethod method = CostBasisMethod.AverageCost,
-        Currency? brokerCurrency = null) =>
-        asset.ReviseCorporateAction(corporateAction, TestClock.Default, method, brokerCurrency);
+        CostBasisMethod method = CostBasisMethod.AverageCost) =>
+        asset.ReviseCorporateAction(corporateAction, TestClock.Default, method);
 
     public static bool RetractCorporateAction(
         this Asset asset,
