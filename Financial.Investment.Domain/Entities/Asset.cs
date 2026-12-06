@@ -611,6 +611,7 @@ public class Asset
             throw new ArgumentNullException(nameof(corporateAction));
         }
 
+        EnsureBrokerCurrencyForReceivingRole(corporateAction, brokerCurrency);
         EnsureTrackedByQuantity();
 
         EnsureNonZeroPositionAt(corporateAction, _corporateActions);
@@ -641,6 +642,8 @@ public class Asset
         {
             throw new ArgumentNullException(nameof(updatedCorporateAction));
         }
+
+        EnsureBrokerCurrencyForReceivingRole(updatedCorporateAction, brokerCurrency);
 
         var index = _corporateActions.FindIndex(ca => ca.Id == updatedCorporateAction.Id);
         if (index < 0)
@@ -715,12 +718,19 @@ public class Asset
     private static bool IsMergerSource(CorporateAction corporateAction) =>
         corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
 
-    private static bool CanClassifyCorporateAction(CorporateAction corporateAction, Currency? brokerCurrency) =>
-        brokerCurrency is not null && corporateAction.IsReceivingRole;
+    private static void EnsureBrokerCurrencyForReceivingRole(CorporateAction corporateAction, Currency? brokerCurrency)
+    {
+        if (corporateAction.IsReceivingRole && brokerCurrency is null)
+        {
+            throw new ArgumentException(
+                $"A {corporateAction.Type} {corporateAction.Role} record needs the broker currency to be tax-classified.",
+                nameof(brokerCurrency));
+        }
+    }
 
     private void AppendCorporateActionTaxClassification(CorporateAction corporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
     {
-        if (!CanClassifyCorporateAction(corporateAction, brokerCurrency))
+        if (!corporateAction.IsReceivingRole)
         {
             return;
         }
@@ -730,7 +740,7 @@ public class Asset
 
     private void ReviseCorporateActionTaxClassification(CorporateAction updatedCorporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
     {
-        if (!CanClassifyCorporateAction(updatedCorporateAction, brokerCurrency))
+        if (!updatedCorporateAction.IsReceivingRole)
         {
             return;
         }

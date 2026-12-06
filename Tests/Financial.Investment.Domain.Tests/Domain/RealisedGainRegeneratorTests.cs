@@ -3,6 +3,7 @@ using System.Linq;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Investment.Domain.Rules;
+using Financial.Shared.Abstractions.Currencies;
 using FluentAssertions;
 
 namespace Financial.Investment.Domain.Tests;
@@ -309,7 +310,7 @@ public class RealisedGainRegeneratorTests
         var target = Asset.Create("Asset B", "ISIN-B", "LSE", "BBB");
         var mergerTarget = CorporateAction.CreateMergerTarget(
             new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m);
-        target.RecordCorporateAction(mergerTarget, CostBasisMethod.SpecificId);
+        target.RecordCorporateAction(mergerTarget, CostBasisMethod.SpecificId, Currency.GBP);
 
         var sell = Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 15m, 60m, 0m);
         target.RecordTransaction(sell, CostBasisMethod.SpecificId, new[] { new SpecificLotAllocation(mergerTarget.Id, 15m) });
@@ -327,7 +328,7 @@ public class RealisedGainRegeneratorTests
         var newAsset = Asset.Create("Asset B", "ISIN-B", "LSE", "BBB");
         var spinOffNew = CorporateAction.CreateSpinOffNew(
             new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 5m, 150m);
-        newAsset.RecordCorporateAction(spinOffNew, CostBasisMethod.SpecificId);
+        newAsset.RecordCorporateAction(spinOffNew, CostBasisMethod.SpecificId, Currency.GBP);
 
         var sell = Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 60m, 0m);
         newAsset.RecordTransaction(sell, CostBasisMethod.SpecificId, new[] { new SpecificLotAllocation(spinOffNew.Id, 5m) });
