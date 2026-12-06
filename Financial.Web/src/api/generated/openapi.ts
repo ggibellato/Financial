@@ -7671,7 +7671,6 @@ export interface components {
             canRecalculateQuotas?: boolean;
             class?: components["schemas"]["GlobalAssetClass"];
             cnpj?: null | string;
-            corporateActions?: components["schemas"]["CorporateActionDTO"][];
             costBasisMethod?: components["schemas"]["CostBasisMethod"];
             /** Format: double */
             costOfUnitsHeld?: number;
@@ -7962,34 +7961,6 @@ export interface components {
             isTithe: boolean;
             name: string;
         };
-        CorporateActionDTO: {
-            /** Format: double */
-            allocationPercentage: null | number;
-            /** Format: double */
-            carriedCostBasis: null | number;
-            /** Format: double */
-            cashInLieu: null | number;
-            /** Format: double */
-            convertedQuantity: null | number;
-            /** Format: uuid */
-            correlationId: null | string;
-            /** Format: date-time */
-            effectiveDate: string;
-            /** Format: double */
-            exchangeRatio: null | number;
-            /** Format: uuid */
-            id: string;
-            linkedAssetName: null | string;
-            note: null | string;
-            /** Format: double */
-            ratioFactor: null | number;
-            role: null | components["schemas"]["CorporateActionRole"];
-            type: components["schemas"]["CorporateActionType"];
-        };
-        /** @enum {unknown} */
-        CorporateActionRole: "Source" | "Target" | "Parent" | "New" | null;
-        /** @enum {unknown} */
-        CorporateActionType: "Split" | "Merger" | "SpinOff";
         /** @enum {unknown} */
         CostBasisMethod: "AverageCost" | "FIFO" | "SpecificId" | "ProportionalCost";
         CountryAllocationEntryDTO: {

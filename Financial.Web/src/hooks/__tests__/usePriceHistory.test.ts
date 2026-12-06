@@ -106,7 +106,6 @@ const ASSET_DETAILS: AssetDetailsDto = {
   credits: [],
   priceSnapshots: [ENTRY_A, ENTRY_B],
   realisedGains: [],
-  corporateActions: [],
   costBasisMethod: 'AverageCost',
   taxJurisdictions: [],
   realisedGainGross: null,

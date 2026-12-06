@@ -74,7 +74,6 @@ export type AssetDetailsDto = Schema<'AssetDetailsDTO'>
 export type CostBasisMethod = Schema<'CostBasisMethod'>
 export type RealisedGainDto = Schema<'RealisedGainDTO'>
 export type OpenLotDto = Schema<'OpenLotDTO'>
-export type CorporateActionDto = Schema<'CorporateActionDTO'>
 export type ArchiveAssetRequestDto = Schema<'ArchiveAssetRequestDTO'>
 export type MoveAssetRequestDto = Schema<'MoveAssetRequestDTO'>
 export type AssetAdminDto = Schema<'AssetAdminDTO'>
