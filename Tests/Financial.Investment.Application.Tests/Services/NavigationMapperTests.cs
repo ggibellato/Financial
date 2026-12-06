@@ -164,42 +164,6 @@ public class NavigationMapperTests
     }
 
     [Fact]
-    public void MapCorporateAction_Split_MapsFields()
-    {
-        var asset = Asset.Create("PETR4", "ISIN1", "B3", "PETR4");
-        var split = CorporateAction.CreateSplit(new DateTime(2026, 3, 1), 2.0m, "2-for-1 split");
-
-        var dto = NavigationMapper.MapCorporateAction(split);
-
-        using var _ = new AssertionScope();
-        dto.Id.Should().Be(split.Id);
-        dto.Type.Should().Be(CorporateAction.CorporateActionType.Split);
-        dto.EffectiveDate.Should().Be(new DateTime(2026, 3, 1));
-        dto.RatioFactor.Should().Be(2.0m);
-        dto.Note.Should().Be("2-for-1 split");
-        dto.Role.Should().BeNull();
-    }
-
-    [Fact]
-    public void MapCorporateAction_MergerTarget_MapsMergerFields()
-    {
-        var asset = Asset.Create("XCORP", "ISIN1", "B3", "XCORP");
-        var correlationId = Guid.NewGuid();
-        var target = CorporateAction.CreateMergerTarget(
-            new DateTime(2026, 4, 1), "Acquired by BigCo", correlationId, "BCIA11", 150m, 2000m);
-        asset.RecordCorporateAction(target, CostBasisMethod.AverageCost, Currency.BRL);
-
-        var dto = NavigationMapper.MapCorporateAction(target);
-
-        using var _ = new AssertionScope();
-        dto.Type.Should().Be(CorporateAction.CorporateActionType.Merger);
-        dto.Role.Should().Be(CorporateAction.CorporateActionRole.Target);
-        dto.LinkedAssetName.Should().Be("BCIA11");
-        dto.ConvertedQuantity.Should().Be(150m);
-        dto.CarriedCostBasis.Should().Be(2000m);
-    }
-
-    [Fact]
     public void BuildBrokerTreeNode_NamesTheBrokerAndPortfolioNodesWithCurrencyAndAssetCount()
     {
         var broker = new BrokerNodeDTO

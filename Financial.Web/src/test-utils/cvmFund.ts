@@ -76,7 +76,6 @@ export function recalculableFund(overrides: Partial<AssetDetailsDto> = {}): Asse
     credits: [],
     priceSnapshots: [manualPrice('2026-09-27', 9), manualPrice('2026-09-30', 9), manualPrice('2026-11-27', 9)],
     realisedGains: [],
-    corporateActions: [],
     costBasisMethod: 'AverageCost',
     taxJurisdictions: [],
     realisedGainGross: null,

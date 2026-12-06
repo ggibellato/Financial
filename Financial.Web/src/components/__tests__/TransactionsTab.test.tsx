@@ -211,7 +211,6 @@ function assetWith(
     credits: [],
     priceSnapshots: [],
     realisedGains: [],
-    corporateActions: [],
     costBasisMethod,
     taxJurisdictions: [],
     realisedGainGross: null,

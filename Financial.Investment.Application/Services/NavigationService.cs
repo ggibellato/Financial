@@ -105,11 +105,6 @@ public sealed class NavigationService : INavigationService
                 .Select(NavigationMapper.MapRealisedGain)
                 .ToList();
 
-            var corporateActions = asset.CorporateActions
-                .OrderBy(ca => ca.EffectiveDate)
-                .Select(NavigationMapper.MapCorporateAction)
-                .ToList();
-
             var taxJurisdictions = asset.TaxClassifications
                 .Where(c => c.Status == TaxClassificationStatus.Active)
                 .Select(c => c.Jurisdiction)
@@ -171,7 +166,6 @@ public sealed class NavigationService : INavigationService
                 Credits = credits,
                 PriceSnapshots = priceSnapshots,
                 RealisedGains = realisedGains,
-                CorporateActions = corporateActions,
                 CostBasisMethod = costBasisMethod,
                 TaxJurisdictions = taxJurisdictions
             };

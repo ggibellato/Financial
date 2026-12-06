@@ -1809,12 +1809,6 @@
               "string"
             ]
           },
-          "corporateActions": {
-            "items": {
-              "$ref": "#/components/schemas/CorporateActionDTO"
-            },
-            "type": "array"
-          },
           "costBasisMethod": {
             "$ref": "#/components/schemas/CostBasisMethod"
           },
@@ -2824,109 +2818,6 @@
           "isTithe"
         ],
         "type": "object"
-      },
-      "CorporateActionDTO": {
-        "properties": {
-          "allocationPercentage": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "carriedCostBasis": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "cashInLieu": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "convertedQuantity": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "correlationId": {
-            "format": "uuid",
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "effectiveDate": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "exchangeRatio": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "linkedAssetName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "note": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "ratioFactor": {
-            "format": "double",
-            "type": [
-              "null",
-              "number"
-            ]
-          },
-          "role": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CorporateActionRole"
-              }
-            ]
-          },
-          "type": {
-            "$ref": "#/components/schemas/CorporateActionType"
-          }
-        },
-        "type": "object"
-      },
-      "CorporateActionRole": {
-        "enum": [
-          "Source",
-          "Target",
-          "Parent",
-          "New",
-          null
-        ]
-      },
-      "CorporateActionType": {
-        "enum": [
-          "Split",
-          "Merger",
-          "SpinOff"
-        ]
       },
       "CostBasisMethod": {
         "enum": [
