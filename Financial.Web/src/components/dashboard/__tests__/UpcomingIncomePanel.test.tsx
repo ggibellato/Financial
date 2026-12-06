@@ -56,6 +56,14 @@ describe('UpcomingIncomePanel', () => {
     expect(cells[3]).toBe('Projected amount:42.50')
   })
 
+  it('puts_the_table_in_a_keyboard_reachable_scroll_region', () => {
+    renderPanel()
+
+    const region = screen.getByRole('region', { name: 'Upcoming income payments' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(within(region).getByRole('table', { name: 'Upcoming income' })).toBeInTheDocument()
+  })
+
   it('re_filters_the_already_held_list_when_the_window_changes_keeping_the_backend_order', () => {
     renderPanel()
 
