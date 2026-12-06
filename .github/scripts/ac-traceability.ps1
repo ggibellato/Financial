@@ -12,17 +12,16 @@ $dotnetTag = [regex]'Trait\("AC",\s*"(?<id>[^"]+)"\)'
 $webTag = [regex]'\[AC (?<id>[^\]\s]+)\]'
 $anyTag = [regex]'Trait\("AC",\s*"[^"]+"\)|\[AC [^\]\s]+\]'
 $bareId = [regex]'P\d{2}-(?:F\d{2}|CF)-[a-z0-9-]+-\d{2}'
-$withdrawnMarker = [regex]'^> \*\*Withdrawn'
 
 $prds = foreach ($file in Get-ChildItem -Path $PrdRoot -Recurse -File -Filter 'prd-*.md') {
     $ids = [System.Collections.Generic.List[string]]::new()
     $withoutId = 0
     $unreadable = $false
-    $withdrawn = $false
+    $isWithdrawn = $false
     try {
         $content = [IO.File]::ReadAllLines($file.FullName)
         $afterTitle = $content | Where-Object { $_.Trim() } | Select-Object -Skip 1 -First 1
-        $withdrawn = $null -ne $afterTitle -and $withdrawnMarker.IsMatch($afterTitle)
+        $isWithdrawn = $afterTitle -match '^> \*\*Withdrawn'
         foreach ($line in $content) {
             $criterion = $criterionLine.Match($line)
             if (-not $criterion.Success) { continue }
@@ -32,7 +31,7 @@ $prds = foreach ($file in Get-ChildItem -Path $PrdRoot -Recurse -File -Filter 'p
     } catch {
         $unreadable = $true
     }
-    [pscustomobject]@{ Name = $file.Directory.Name; Ids = $ids; WithoutId = $withoutId; Unreadable = $unreadable; Withdrawn = $withdrawn }
+    [pscustomobject]@{ Name = $file.Directory.Name; Ids = $ids; WithoutId = $withoutId; Unreadable = $unreadable; Withdrawn = $isWithdrawn }
 }
 
 $tagged = [System.Collections.Generic.HashSet[string]]::new()

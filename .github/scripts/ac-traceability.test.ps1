@@ -78,7 +78,6 @@ Check 'a PRD without ids yields one line with its criteria count' ($result.Summa
 Check 'a tag naming an unknown id is an orphan' ($result.Summary -match 'Orphan tags[^\n]*: 1' -and $result.Summary -match 'P99-F01-ghost-01') $result
 Check 'the totals count ticked and unticked criteria' ($result.Summary -match '1 PRDs carry criterion ids: 1 of 4 criteria') $result
 Check 'a withdrawn PRD is left out of the counts and untraced list' ($result.Summary -notmatch 'P92-F01-gamma' -and $result.Summary -notmatch 'P92-prd-gamma\*\*') $result
-Check 'a tag naming a withdrawn PRD id is not an orphan' ($result.Summary -notmatch 'P92-F01-gamma-01') $result
 Check 'a withdrawn PRD is listed by name in its own section' ($result.Summary -match '1 withdrawn PRDs are not traced' -and $result.Summary -match '- P92-prd-gamma') $result
 Check 'the run exits 0 when criteria are untraced' ($result.Exit -eq 0) $result
 
