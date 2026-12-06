@@ -274,7 +274,7 @@ public class AssetCorporateActionTests
         var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
 
         target.RecordCorporateAction(CorporateAction.CreateMergerTarget(
-            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m));
+            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m), brokerCurrency: Currency.GBP);
 
         target.Quantity.Should().Be(20m);
         target.AveragePrice.Should().Be(50m);
@@ -297,7 +297,7 @@ public class AssetCorporateActionTests
         source.RecordCorporateAction(CorporateAction.CreateMergerSource(
             effectiveDate, 2.0m, null, null, correlationId, "Asset B", convertedQuantity, carriedCostBasis));
         target.RecordCorporateAction(CorporateAction.CreateMergerTarget(
-            effectiveDate, null, correlationId, "Asset A", convertedQuantity, carriedCostBasis));
+            effectiveDate, null, correlationId, "Asset A", convertedQuantity, carriedCostBasis), brokerCurrency: Currency.GBP);
 
         source.Quantity.Should().Be(0m);
         target.Quantity.Should().Be(25m, "5 existing units plus 20 received units");
@@ -371,6 +371,24 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
+    public void ReviseCorporateAction_MergerTargetWithoutBrokerCurrency_ThrowsAndKeepsTheRecordedAction()
+    {
+        var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
+        var correlationId = Guid.NewGuid();
+        var mergerTarget = CorporateAction.CreateMergerTarget(
+            new DateTime(2021, 6, 1), null, correlationId, "Asset A", 20m, 1000m);
+        target.RecordCorporateAction(mergerTarget, brokerCurrency: Currency.GBP);
+
+        var revised = CorporateAction.CreateMergerTargetWithId(
+            mergerTarget.Id, mergerTarget.EffectiveDate, null, correlationId, "Asset A", 25m, 1200m);
+        Action act = () => target.ReviseCorporateAction(revised);
+
+        act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("brokerCurrency");
+        target.CorporateActions.Should().ContainSingle().Which.Should().BeSameAs(mergerTarget);
+        target.TaxClassifications.Should().ContainSingle().Which.Status.Should().Be(TaxClassificationStatus.Active);
+    }
+
+    [Fact]
     public void RecordCorporateAction_SpinOffParent_QuantityUnchangedCostBasisReducedByAllocation()
     {
         var parent = Asset.Create("Asset A", "ISIN-A", "LSE", "AAA");
@@ -419,7 +437,7 @@ public class AssetCorporateActionTests
         var newAsset = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
 
         newAsset.RecordCorporateAction(CorporateAction.CreateSpinOffNew(
-            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 5m, 150m));
+            new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 5m, 150m), brokerCurrency: Currency.GBP);
 
         newAsset.Quantity.Should().Be(5m);
         newAsset.AveragePrice.Should().Be(30m);
@@ -440,7 +458,7 @@ public class AssetCorporateActionTests
         parent.RecordCorporateAction(CorporateAction.CreateSpinOffParent(
             effectiveDate, 15m, null, correlationId, "Asset B", 5m, carriedCostBasis));
         newAsset.RecordCorporateAction(CorporateAction.CreateSpinOffNew(
-            effectiveDate, null, correlationId, "Asset A", 5m, carriedCostBasis));
+            effectiveDate, null, correlationId, "Asset A", 5m, carriedCostBasis), brokerCurrency: Currency.GBP);
 
         parent.Quantity.Should().Be(10m);
         parent.AveragePrice.Should().Be(85m);
@@ -626,13 +644,15 @@ public class AssetCorporateActionTests
     }
 
     [Fact]
-    public void RecordCorporateAction_MergerTargetWithoutBrokerCurrency_CreatesNoTaxClassification()
+    public void RecordCorporateAction_MergerTargetWithoutBrokerCurrency_ThrowsAndRecordsNothing()
     {
         var target = Asset.Create("Asset B", "ISIN-B", "NASDAQ", "BBB");
 
-        target.RecordCorporateAction(
+        Action act = () => target.RecordCorporateAction(
             CorporateAction.CreateMergerTarget(new DateTime(2021, 6, 1), null, Guid.NewGuid(), "Asset A", 20m, 1000m));
 
+        act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("brokerCurrency");
+        target.CorporateActions.Should().BeEmpty();
         target.TaxClassifications.Should().BeEmpty();
     }
 
