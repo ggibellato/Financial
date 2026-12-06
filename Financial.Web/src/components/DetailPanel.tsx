@@ -22,9 +22,8 @@ const TransactionsTab = lazy(() => import('./TransactionsTab'))
 const BalanceTransactionsTab = lazy(() => import('./BalanceTransactionsTab'))
 const PriceHistoryTab = lazy(() => import('./PriceHistoryTab'))
 const RealisedGainsTab = lazy(() => import('./RealisedGainsTab'))
-const CorporateActionsTab = lazy(() => import('./CorporateActionsTab'))
 
-type TabId = 'summary' | 'holdings' | 'transactions' | 'credits' | 'priceHistory' | 'realisedGains' | 'corporateActions'
+type TabId = 'summary' | 'holdings' | 'transactions' | 'credits' | 'priceHistory' | 'realisedGains'
 
 const BASE_TABS: { id: TabId; label: string }[] = [
   { id: 'summary', label: 'Summary' },
@@ -34,7 +33,6 @@ const BASE_TABS: { id: TabId; label: string }[] = [
 
 const HOLDINGS_TAB: { id: TabId; label: string } = { id: 'holdings', label: 'Holdings' }
 const REALISED_GAINS_TAB: { id: TabId; label: string } = { id: 'realisedGains', label: 'Realised gains' }
-const CORPORATE_ACTIONS_TAB: { id: TabId; label: string } = { id: 'corporateActions', label: 'Corporate actions' }
 
 function nodeKey(n: ReturnType<typeof useSelectedNode>['selectedNode']): string {
   if (!n) return ''
@@ -52,7 +50,6 @@ export default function DetailPanel() {
         ...(isBalanceAsset ? BASE_TABS.filter((tab) => tab.id !== 'credits') : BASE_TABS),
         { id: 'priceHistory' as const, label: HISTORY_COPY[historyModeOf(selectedNode.isTrackedByBalance)].tabTitle },
         REALISED_GAINS_TAB,
-        ...(isBalanceAsset ? [] : [CORPORATE_ACTIONS_TAB]),
       ]
     : selectedNode?.nodeType === 'Portfolio' || hasBrokerHoldings
       ? [BASE_TABS[0], HOLDINGS_TAB, ...BASE_TABS.slice(1)]
@@ -200,7 +197,6 @@ export default function DetailPanel() {
           {shownTab === 'credits' && <CreditsTab />}
           {shownTab === 'priceHistory' && isAsset && <PriceHistoryTab />}
           {shownTab === 'realisedGains' && isAsset && <RealisedGainsTab />}
-          {shownTab === 'corporateActions' && isAsset && <CorporateActionsTab />}
         </Suspense>
       </div>
     </div>

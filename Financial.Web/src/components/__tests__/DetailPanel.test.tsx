@@ -43,10 +43,6 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-vi.mock('../CorporateActionsTab', () => ({
-  default: () => null,
-}))
-
 vi.mock('../BalanceTransactionsTab', () => ({
   default: () => <div data-testid="balance-transactions-tab-stub" />,
 }))
@@ -192,7 +188,6 @@ beforeAll(async () => {
     import('../TransactionsTab'),
     import('../PriceHistoryTab'),
     import('../RealisedGainsTab'),
-    import('../CorporateActionsTab'),
   ])
 })
 
@@ -239,8 +234,8 @@ describe('DetailPanel', () => {
 
   it.each([
     [true, ['Summary', 'Transactions', 'Balance history', 'Realised gains']],
-    [false, ['Summary', 'Transactions', 'Credits', 'Price history', 'Realised gains', 'Corporate actions']],
-  ])('offers no Credits or Corporate actions tab for a balance holding (balance: %s)', (isTrackedByBalance, expected) => {
+    [false, ['Summary', 'Transactions', 'Credits', 'Price history', 'Realised gains']],
+  ])('offers no Credits tab for a balance holding (balance: %s)', (isTrackedByBalance, expected) => {
     renderPanel({ ...activeAssetNode, isTrackedByBalance })
     act(() => screen.getByTestId('setter').click())
 
@@ -438,31 +433,11 @@ describe('DetailPanel', () => {
     expect(screen.getByRole('tab', { name: 'Price history' })).toBeInTheDocument()
   })
 
-  it('shows Realised gains then Corporate actions as the last tabs for an asset node', () => {
+  it('shows Realised gains as the last tab for an asset node', () => {
     renderPanel(activeAssetNode)
     act(() => screen.getByTestId('setter').click())
     const tabs = screen.getAllByRole('tab')
-    expect(tabs[tabs.length - 2]).toHaveAccessibleName('Realised gains')
-    expect(tabs[tabs.length - 1]).toHaveAccessibleName('Corporate actions')
-  })
-
-  it('does not show Corporate actions tab for a broker node', () => {
-    renderPanel(brokerNode)
-    act(() => screen.getByTestId('setter').click())
-    expect(screen.queryByRole('tab', { name: 'Corporate actions' })).not.toBeInTheDocument()
-  })
-
-  it('does not show Corporate actions tab for a portfolio node', () => {
-    renderPanel(portfolioNode)
-    act(() => screen.getByTestId('setter').click())
-    expect(screen.queryByRole('tab', { name: 'Corporate actions' })).not.toBeInTheDocument()
-  })
-
-  it('clicking Corporate actions tab activates it', () => {
-    renderPanel(activeAssetNode)
-    act(() => screen.getByTestId('setter').click())
-    fireEvent.click(screen.getByRole('tab', { name: 'Corporate actions' }))
-    expect(screen.getByRole('tab', { name: 'Corporate actions' })).toHaveAttribute('aria-selected', 'true')
+    expect(tabs[tabs.length - 1]).toHaveAccessibleName('Realised gains')
   })
 
   it('Summary tab is active by default', () => {
