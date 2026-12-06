@@ -118,36 +118,39 @@ export default function AssetsPage() {
       createLabel="New asset"
       onCreate={() => setIsCreating(true)}
       belowHeader={
-        <div className="admin-entity-page__filters">
-          <Select aria-label="Filter by broker" value={brokerFilter} onChange={(e) => setBrokerFilter(e.target.value)}>
-            <option value="">All brokers</option>
-            {Array.from(new Set(assets.map((a) => a.brokerName))).sort().map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filter by portfolio"
-            value={portfolioFilter}
-            onChange={(e) => setPortfolioFilter(e.target.value)}
-          >
-            <option value="">All portfolios</option>
-            {Array.from(new Set(assets.map((a) => a.portfolioName))).sort().map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label="Filter by class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
-            <option value="">All classes</option>
-            {assetClasses.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <>
+          <div className="admin-entity-page__filters">
+            <Select aria-label="Filter by broker" value={brokerFilter} onChange={(e) => setBrokerFilter(e.target.value)}>
+              <option value="">All brokers</option>
+              {Array.from(new Set(assets.map((a) => a.brokerName))).sort().map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Filter by portfolio"
+              value={portfolioFilter}
+              onChange={(e) => setPortfolioFilter(e.target.value)}
+            >
+              <option value="">All portfolios</option>
+              {Array.from(new Set(assets.map((a) => a.portfolioName))).sort().map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select aria-label="Filter by class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+              <option value="">All classes</option>
+              {assetClasses.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {assets.some((asset) => asset.isTrackedByBalance) && <NotApplicableLegend />}
+        </>
       }
       actionError={deleteError}
       isLoading={isLoading}
@@ -179,7 +182,6 @@ export default function AssetsPage() {
         </>
       }
     >
-      {assets?.some((asset) => asset.isTrackedByBalance) && <NotApplicableLegend />}
       <Table aria-label="Assets" className="data-table">
         <TableHeader>
           <TableRow>

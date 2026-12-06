@@ -20,10 +20,21 @@
   margin: 0;
 }
 
+.dashboard-page__header {
+  flex-shrink: 0;
+}
+
 .dashboard-page__panels {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(240px, 1fr);
   gap: 24px;
+}
+
+.dashboard-page__panel--upcoming-income {
+  min-height: 0;
 }
 
 .dashboard-page__panel--kpis,
@@ -62,5 +73,12 @@
   .dashboard-page__panels {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+}
+
+@media (max-width: 1024px), (max-height: 599px) {
+  .dashboard-page__panels {
+    flex: none;
+    grid-template-rows: none;
   }
 }
