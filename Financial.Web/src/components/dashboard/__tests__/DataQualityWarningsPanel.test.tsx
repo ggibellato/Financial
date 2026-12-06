@@ -40,7 +40,7 @@ const FULL_REPORT: DataQualityReportDto = {
   unpricedOpenHoldings: [{ brokerName: 'Trading212', portfolioName: 'ISA', assetName: 'VUSA' }],
   openHoldingsMissingCostBasis: [{ brokerName: 'Chase', portfolioName: 'GIA', assetName: 'VWRL' }],
   unresolvedTaxClassifications: [
-    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'PETR4', taxYear: '2024/25', eventCategory: 'CapitalGain' },
+    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'PETR4', taxYear: '2024/25' },
   ],
   staleValuationCount: 3,
 }
@@ -156,12 +156,12 @@ describe('DataQualityWarningsPanel', () => {
     expect(screen.getByText(/sold 4.00 more than held/)).toBeInTheDocument()
   })
 
-  it('shows_the_tax_year_and_event_category_on_a_tax_classification_row', () => {
+  it('shows_the_tax_year_of_an_unrecognized_tax_classification_row', () => {
     renderPanel(FULL_REPORT)
 
     fireEvent.click(screen.getByText('Unresolved tax classification (1)'))
 
-    expect(screen.getByText(/Capital gain, tax year 2024\/25/)).toBeInTheDocument()
+    expect(screen.getByText(/unrecognized category, tax year 2024\/25/)).toBeInTheDocument()
   })
 
   it('expandCategory_opens_the_missing_price_item_and_scrolls_the_panel_into_view', async () => {

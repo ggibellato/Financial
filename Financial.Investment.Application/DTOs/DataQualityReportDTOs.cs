@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using Financial.Investment.Application.Enums;
-using Financial.Investment.Domain.Entities;
 
 namespace Financial.Investment.Application.DTOs;
 
@@ -13,8 +12,7 @@ public sealed record UnpricedOpenHoldingFinding(string BrokerName, string Portfo
 public sealed record OpenHoldingMissingCostBasisFinding(string BrokerName, string PortfolioName, string AssetName);
 
 public sealed record UnresolvedTaxClassificationFinding(
-    string BrokerName, string PortfolioName, string AssetName, string TaxYear,
-    [property: JsonConverter(typeof(JsonStringEnumConverter))] EventCategory EventCategory);
+    string BrokerName, string PortfolioName, string AssetName, string TaxYear);
 
 public sealed record UnclassifiedHoldingFinding(
     string BrokerName, string PortfolioName, string AssetName,

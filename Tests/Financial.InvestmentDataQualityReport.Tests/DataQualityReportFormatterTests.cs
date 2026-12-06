@@ -1,7 +1,6 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
 using Financial.Investment.DataQualityReport;
-using Financial.Investment.Domain.Entities;
 using FluentAssertions;
 
 namespace Financial.InvestmentDataQualityReport.Tests;
@@ -82,20 +81,20 @@ public class DataQualityReportFormatterTests
     }
 
     [Fact]
-    public void Format_UnresolvedTaxClassifications_NamesTaxYearAndEventCategory()
+    public void Format_UnresolvedTaxClassifications_NamesTheTaxYear()
     {
         var report = new DataQualityReportDTO
         {
             UnresolvedTaxClassifications =
             [
-                new UnresolvedTaxClassificationFinding("XPI", "Default", "OVERSOLD", "2024", EventCategory.CapitalGain),
+                new UnresolvedTaxClassificationFinding("XPI", "Default", "ODDPAYER", "2024"),
             ],
         };
 
         var output = DataQualityReportFormatter.Format(report);
 
         output.Should().Contain("Unresolved tax classifications (1)");
-        output.Should().Contain("XPI / Default / OVERSOLD: 2024 CapitalGain");
+        output.Should().Contain("XPI / Default / ODDPAYER: unrecognized category, tax year 2024");
     }
 
     [Fact]

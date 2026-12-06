@@ -8169,9 +8169,6 @@
           "brokerName": {
             "type": "string"
           },
-          "eventCategory": {
-            "$ref": "#/components/schemas/EventCategory"
-          },
           "portfolioName": {
             "type": "string"
           },
@@ -8183,8 +8180,7 @@
           "brokerName",
           "portfolioName",
           "assetName",
-          "taxYear",
-          "eventCategory"
+          "taxYear"
         ],
         "type": "object"
       },

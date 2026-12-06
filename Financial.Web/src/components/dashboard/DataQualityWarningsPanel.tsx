@@ -14,7 +14,6 @@ import { DismissRegular } from '@fluentui/react-icons'
 import ErrorState from '../ErrorState'
 import LoadingState from '../LoadingState'
 import { useHoldingNavigation } from '../../hooks/useHoldingNavigation'
-import { EVENT_CATEGORY_LABELS } from '../../utils/eventCategory'
 import { formatN2, formatShortDate } from '../../utils/formatters'
 import type { DataQualityReportDto } from '../../api/types'
 import './DataQualityWarningsPanel.css'
@@ -93,9 +92,7 @@ const TAX_CATEGORY: WarningCategory = {
       brokerName: finding.brokerName,
       portfolioName: finding.portfolioName,
       assetName: finding.assetName,
-      secondary: `${holdingLocationText(finding.brokerName, finding.portfolioName)} — ${EVENT_CATEGORY_LABELS[finding.eventCategory]}, tax year ${
-        finding.taxYear
-      }`,
+      secondary: `${holdingLocationText(finding.brokerName, finding.portfolioName)} — unrecognized category, tax year ${finding.taxYear}`,
     })),
 }
 

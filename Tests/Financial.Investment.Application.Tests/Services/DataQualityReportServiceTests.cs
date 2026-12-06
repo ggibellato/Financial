@@ -326,7 +326,6 @@ public class DataQualityReportServiceTests
         finding.BrokerName.Should().Be("XPI");
         finding.PortfolioName.Should().Be("Default");
         finding.TaxYear.Should().Be("2026");
-        finding.EventCategory.Should().Be(EventCategory.Unrecognized);
     }
 
     [Fact]

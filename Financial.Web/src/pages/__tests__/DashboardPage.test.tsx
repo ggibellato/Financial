@@ -94,7 +94,7 @@ const REPORT: DataQualityReportDto = {
   unpricedOpenHoldings: [{ brokerName: 'Trading212', portfolioName: 'ISA', assetName: 'VUSA' }],
   openHoldingsMissingCostBasis: [],
   unresolvedTaxClassifications: [
-    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'KLBN4', taxYear: '2024/25', eventCategory: 'Dividend' },
+    { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'KLBN4', taxYear: '2024/25' },
   ],
   staleValuationCount: 0,
   historicHoldingsStillOpen: [],
