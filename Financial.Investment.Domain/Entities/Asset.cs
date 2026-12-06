@@ -611,7 +611,7 @@ public class Asset
             throw new ArgumentNullException(nameof(corporateAction));
         }
 
-        EnsureBrokerCurrencyForReceivingRole(corporateAction, brokerCurrency);
+        var taxClassification = ClassifyCorporateAction(corporateAction, brokerCurrency, createdAt);
         EnsureTrackedByQuantity();
 
         EnsureNonZeroPositionAt(corporateAction, _corporateActions);
@@ -622,7 +622,10 @@ public class Asset
         try
         {
             RealisedGainRegenerator.RegenerateAsset(this, method, corporateAction.EffectiveDate, createdAt);
-            AppendCorporateActionTaxClassification(corporateAction, createdAt, brokerCurrency);
+            if (taxClassification is not null)
+            {
+                AppendTaxClassification(taxClassification);
+            }
         }
         catch
         {
@@ -643,13 +646,13 @@ public class Asset
             throw new ArgumentNullException(nameof(updatedCorporateAction));
         }
 
-        EnsureBrokerCurrencyForReceivingRole(updatedCorporateAction, brokerCurrency);
-
         var index = _corporateActions.FindIndex(ca => ca.Id == updatedCorporateAction.Id);
         if (index < 0)
         {
             return false;
         }
+
+        var taxClassification = ClassifyCorporateAction(updatedCorporateAction, brokerCurrency, createdAt);
 
         var previous = _corporateActions[index];
         var otherCorporateActions = _corporateActions.Where(ca => ca.Id != updatedCorporateAction.Id);
@@ -663,7 +666,11 @@ public class Asset
         try
         {
             RealisedGainRegenerator.RegenerateAsset(this, method, anchor, createdAt);
-            ReviseCorporateActionTaxClassification(updatedCorporateAction, createdAt, brokerCurrency);
+            if (taxClassification is not null)
+            {
+                SupersedeTaxClassificationBySource(SourceType.CorporateAction, updatedCorporateAction.Id, taxClassification.Id);
+                AppendTaxClassification(taxClassification);
+            }
         }
         catch
         {
@@ -718,36 +725,21 @@ public class Asset
     private static bool IsMergerSource(CorporateAction corporateAction) =>
         corporateAction.Type == CorporateAction.CorporateActionType.Merger && corporateAction.Role == CorporateAction.CorporateActionRole.Source;
 
-    private static void EnsureBrokerCurrencyForReceivingRole(CorporateAction corporateAction, Currency? brokerCurrency)
+    private static TaxClassification? ClassifyCorporateAction(CorporateAction corporateAction, Currency? brokerCurrency, DateTimeOffset createdAt)
     {
-        if (corporateAction.IsReceivingRole && brokerCurrency is null)
+        if (!corporateAction.IsReceivingRole)
+        {
+            return null;
+        }
+
+        if (brokerCurrency is not { } currency)
         {
             throw new ArgumentException(
                 $"A {corporateAction.Type} {corporateAction.Role} record needs the broker currency to be tax-classified.",
                 nameof(brokerCurrency));
         }
-    }
 
-    private void AppendCorporateActionTaxClassification(CorporateAction corporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
-    {
-        if (!corporateAction.IsReceivingRole)
-        {
-            return;
-        }
-
-        AppendTaxClassification(TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, brokerCurrency!.Value, createdAt));
-    }
-
-    private void ReviseCorporateActionTaxClassification(CorporateAction updatedCorporateAction, DateTimeOffset createdAt, Currency? brokerCurrency)
-    {
-        if (!updatedCorporateAction.IsReceivingRole)
-        {
-            return;
-        }
-
-        var newClassification = TaxClassificationCalculator.CalculateForCorporateAction(updatedCorporateAction, brokerCurrency!.Value, createdAt);
-        SupersedeTaxClassificationBySource(SourceType.CorporateAction, updatedCorporateAction.Id, newClassification.Id);
-        AppendTaxClassification(newClassification);
+        return TaxClassificationCalculator.CalculateForCorporateAction(corporateAction, currency, createdAt);
     }
 
     private void SupersedeCorporateActionTaxClassification(CorporateAction removed)
