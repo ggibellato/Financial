@@ -18,7 +18,6 @@ public sealed record ConversionBlockers(
     int OtherTransactions,
     int PurchasesWithTaxWithheld,
     int Credits,
-    int CorporateActions,
     int RealisedGains,
     IReadOnlyList<DateOnly> PurchasesWorthLessThanACent)
 {
@@ -32,7 +31,6 @@ public sealed record ConversionBlockers(
         if (OtherTransactions > 0) yield return Counted(OtherTransactions, "other transaction", "other transactions");
         if (PurchasesWithTaxWithheld > 0) yield return Counted(PurchasesWithTaxWithheld, "purchase with tax withheld", "purchases with tax withheld");
         if (Credits > 0) yield return Counted(Credits, "credit", "credits");
-        if (CorporateActions > 0) yield return Counted(CorporateActions, "corporate action", "corporate actions");
         if (RealisedGains > 0) yield return Counted(RealisedGains, "realised gain", "realised gains");
         foreach (var date in PurchasesWorthLessThanACent)
         {
@@ -98,7 +96,6 @@ public static class BalanceHoldingConversion
             asset.Transactions.Count(transaction => transaction.Type is not (Transaction.TransactionType.Buy or Transaction.TransactionType.Sell)),
             buys.Count(buy => buy.Withheld > 0m),
             asset.Credits.Count,
-            asset.CorporateActions.Count,
             asset.RealisedGains.Count,
             buys.Where(buy => AmountOf(buy) == 0m).Select(buy => DateOnly.FromDateTime(buy.Date)).ToList());
     }

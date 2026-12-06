@@ -216,19 +216,6 @@ public class MonthStartValueCalculatorTests
         result.PriceDate.Should().Be(new DateOnly(2026, 11, 3));
     }
 
-    [Theory]
-    [InlineData(10, 30, 100, 11, 1)]
-    [InlineData(11, 3, 50, 11, 2)]
-    [InlineData(11, 2, 50, 11, 2)]
-    [InlineData(11, 1, 50, 10, 1)]
-    public void Calculate_Split_ValuesTheQuantityOnTheSameSideOfTheSplitAsThePrice(int priceMonth, int priceDay, int price, int splitMonth, int splitDay)
-    {
-        var asset = MarketPricedAsset(10m, (new DateOnly(2026, priceMonth, priceDay), price));
-        asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, splitMonth, splitDay), 2m), DateTimeOffset.UnixEpoch);
-
-        MonthStartValueCalculator.Calculate(asset, FirstOfNovember, "BRL").Value.Should().Be(1000m);
-    }
-
     private static Asset MarketPricedAsset(decimal units, params (DateOnly Date, decimal Price)[] prices)
     {
         var asset = Asset.Create("AAAA11", "ISIN", "BVMF", "AAAA11");

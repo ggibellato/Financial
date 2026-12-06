@@ -21,7 +21,6 @@ public class InvestmentSerializerAdapterTests
         asset.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 10m, 100m, 0m));
         asset.RecordTransaction(Transaction.Create(new DateTime(2022, 1, 1), Transaction.TransactionType.Sell, 5m, 110m, 0m));
         asset.AddCredit(Credit.Create(new DateTime(2021, 6, 1), Credit.CreditType.Dividend, 12m));
-        asset.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2022, 6, 1), 2.0m, "2-for-1 split"));
         asset.SetPrice(new DateOnly(2026, 8, 15), 105m, isManual: true);
         broker.AddPortfolio("Default").AddAsset(asset);
         investments.AddActiveBroker(broker);
@@ -296,7 +295,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Investments.Create());
 
-        json.Should().Contain("\"Version\": 9");
+        json.Should().Contain("\"Version\": 10");
     }
 
     [Theory]
@@ -341,13 +340,27 @@ public class InvestmentSerializerAdapterTests
         classifications.Select(c => c!["SourceType"]!.GetValue<string>()).Should().Equal("Credit");
     }
 
+    [Theory]
+    [InlineData("ActiveBrokers")]
+    [InlineData("HistoricBrokers")]
+    public void Migrate_FromVersion9_RemovesEachAssetsCorporateActions(string brokerGroup)
+    {
+        var root = TaxClassificationDocument(brokerGroup);
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 9);
+
+        var asset = root[brokerGroup]![0]!["Portfolios"]![0]!["Assets"]![0]!.AsObject();
+        asset.ContainsKey("CorporateActions").Should().BeFalse();
+        asset["Name"]!.GetValue<string>().Should().Be("Asset A");
+    }
+
     [Fact]
-    public void Migrate_FromVersion9_LeavesTheDocumentUntouched()
+    public void Migrate_FromVersion10_LeavesTheDocumentUntouched()
     {
         var root = TaxClassificationDocument("ActiveBrokers");
         var before = root.ToJsonString();
 
-        InvestmentDataMigrations.Apply(root, fromVersion: 9);
+        InvestmentDataMigrations.Apply(root, fromVersion: 10);
 
         root.ToJsonString().Should().Be(before);
     }
@@ -365,6 +378,7 @@ public class InvestmentSerializerAdapterTests
                       "Assets": [
                         {
                           "Name": "Asset A",
+                          "CorporateActions": [],
                           "TaxClassifications": [
                             { "Id": "{{Guid.NewGuid()}}", "SourceType": "Credit", "EventCategory": "Dividend", "TaxRuleId": "{{Guid.NewGuid()}}", "CalculationStatus": "Incomplete" },
                             { "Id": "{{Guid.NewGuid()}}", "SourceType": "CorporateAction", "EventCategory": "CorporateAction" }
@@ -414,7 +428,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Serializer.Deserialize(Version5RealisedGainDocument.Build()));
 
-        json.Should().Contain("\"Version\": 9")
+        json.Should().Contain("\"Version\": 10")
             .And.Contain("\"RealisedGains\"")
             .And.Contain("\"QuantitySold\": 4")
             .And.Contain("\"SourceType\": \"RealisedGain\"");

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Financial.Investment.Domain.Entities;
 
 namespace Financial.Investment.Domain.Rules;
@@ -52,7 +51,7 @@ public abstract class ValuationRules
         public override PriceSource ManualEntrySource => PriceSource.Manual;
 
         public override decimal ValueOn(Asset asset, AssetPriceSnapshot price, DateOnly date, Guid? excludingTransactionId = null) =>
-            QuantityInPriceBasis(asset, date, price.Date) * price.Price;
+            asset.QuantityHeldOn(date) * price.Price;
 
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) => asset.Quantity * price.Price;
 
@@ -64,17 +63,6 @@ public abstract class ValuationRules
             MarketStatusCalculator.For(asOfDate, valuationDate);
 
         public override decimal ValueOfPortion(decimal shares, decimal quantityHeld, AssetPriceSnapshot price) => shares * price.Price;
-
-
-        private static decimal QuantityInPriceBasis(Asset asset, DateOnly date, DateOnly priceDate) =>
-            asset.QuantityHeldOn(date) * SplitFactorBetween(asset, date, priceDate) / SplitFactorBetween(asset, priceDate, date);
-
-        private static decimal SplitFactorBetween(Asset asset, DateOnly after, DateOnly upTo) =>
-            asset.CorporateActions
-                .Where(action => action.Type == CorporateAction.CorporateActionType.Split
-                    && DateOnly.FromDateTime(action.EffectiveDate) > after
-                    && DateOnly.FromDateTime(action.EffectiveDate) <= upTo)
-                .Aggregate(1m, (factor, split) => factor * CorporateActionReplay.RequireRatioFactor(split));
     }
 
     private sealed class PositionTotalRules : ValuationRules

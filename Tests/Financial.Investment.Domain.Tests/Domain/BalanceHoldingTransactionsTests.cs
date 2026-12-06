@@ -78,20 +78,6 @@ public class BalanceHoldingTransactionsTests
     }
 
     [Fact]
-    public void RecordCorporateAction_OnBalanceHolding_Throws()
-    {
-        var asset = BalanceHolding();
-
-        var act = () => asset.RecordCorporateAction(CorporateAction.CreateSplit(November1, 2m), TestClock.Default);
-
-        using (new AssertionScope())
-        {
-            act.Should().Throw<InvestmentRuleViolationException>().WithMessage(Asset.TrackedByBalanceMessage);
-            asset.CorporateActions.Should().BeEmpty();
-        }
-    }
-
-    [Fact]
     public void RecordTransaction_WithdrawalBeforeAnyDeposit_ThrowsSubjectMessage()
     {
         var asset = BalanceHolding();

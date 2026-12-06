@@ -18,8 +18,7 @@ public class InvestmentTypeInfoResolver : DefaultJsonTypeInfoResolver
         typeof(AssetPriceSnapshot),
         typeof(FxRateSnapshot),
         typeof(RealisedGain),
-        typeof(TaxClassification),
-        typeof(CorporateAction)
+        typeof(TaxClassification)
     };
 
     public override JsonTypeInfo GetTypeInfo(Type type, JsonSerializerOptions options)

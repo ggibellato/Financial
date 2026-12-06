@@ -122,7 +122,6 @@ public sealed class BalanceHoldingMigrationCommandTests : IDisposable
     [Trait("AC", "P69-F05-balance-holding-migration-tool-07")]
     [InlineData("sell", "Can't migrate 'BLOCK69': it has 1 sell, 1 realised gain.")]
     [InlineData("credit", "Can't migrate 'BLOCK69': it has 1 credit.")]
-    [InlineData("split", "Can't migrate 'BLOCK69': it has 1 corporate action.")]
     public async Task Run_HoldingThatCannotBeMigrated_ExitsOneAndWritesNothing(string blocker, string expectedLine)
     {
         var blocked = Workaround("BLOCK69", [(new DateTime(2026, 8, 1), 1000m)]);
@@ -131,11 +130,8 @@ public sealed class BalanceHoldingMigrationCommandTests : IDisposable
             case "sell":
                 blocked.AddTransaction(Transaction.Create(new DateTime(2026, 9, 1), Transaction.TransactionType.Sell, 1m, 1100m, 0m));
                 break;
-            case "credit":
-                blocked.AddCredits([Credit.Create(new DateTime(2026, 9, 1), Credit.CreditType.Dividend, 5m)]);
-                break;
             default:
-                blocked.RecordCorporateAction(CorporateAction.CreateSplit(new DateTime(2026, 9, 1), 2m));
+                blocked.AddCredits([Credit.Create(new DateTime(2026, 9, 1), Credit.CreditType.Dividend, 5m)]);
                 break;
         }
 

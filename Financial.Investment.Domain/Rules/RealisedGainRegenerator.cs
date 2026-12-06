@@ -55,41 +55,30 @@ public static class RealisedGainRegenerator
         var replacements = new List<(RealisedGain Existing, RealisedGain New)>();
         var newOnly = new List<RealisedGain>();
         var preceding = new List<Transaction>();
-        var precedingCorporateActions = new List<CorporateAction>();
         var ledger = asset.Transactions.Any(t => TransactionTypeEffects.For(t.Type).CarriesAmount)
             ? ProportionalCostCalculator.Replay(asset.Transactions)
             : null;
 
-        foreach (var step in CorporateActionReplay.Merge(asset.Transactions, asset.CorporateActions))
+        foreach (var transaction in TransactionReplayOrder.Sort(asset.Transactions))
         {
-            switch (step)
+            if (TransactionTypeEffects.For(transaction.Type).RealisesGain && transaction.Date >= anchor)
             {
-                case CorporateActionReplayStep(var corporateAction):
-                    precedingCorporateActions.Add(corporateAction);
-                    break;
+                var existing = existingByTransactionId.GetValueOrDefault(transaction.Id);
+                var allocation = transaction.Id == seedTransactionId ? seedAllocation : ReconstructAllocation(existing);
 
-                case TransactionReplayStep(var transaction):
-                    if (TransactionTypeEffects.For(transaction.Type).RealisesGain && transaction.Date >= anchor)
-                    {
-                        var existing = existingByTransactionId.GetValueOrDefault(transaction.Id);
-                        var allocation = transaction.Id == seedTransactionId ? seedAllocation : ReconstructAllocation(existing);
+                var newRecord = CalculateRealisedGain(transaction, ledger, preceding, method, createdAt, allocation);
 
-                        var newRecord = CalculateRealisedGain(
-                            transaction, ledger, preceding, method, createdAt, allocation, precedingCorporateActions);
-
-                        if (existing is not null)
-                        {
-                            replacements.Add((existing, newRecord));
-                        }
-                        else
-                        {
-                            newOnly.Add(newRecord);
-                        }
-                    }
-
-                    preceding.Add(transaction);
-                    break;
+                if (existing is not null)
+                {
+                    replacements.Add((existing, newRecord));
+                }
+                else
+                {
+                    newOnly.Add(newRecord);
+                }
             }
+
+            preceding.Add(transaction);
         }
 
         return new RegenerationPlan(asset, toRetire, replacements, newOnly);
@@ -127,11 +116,10 @@ public static class RealisedGainRegenerator
         IEnumerable<Transaction> preceding,
         CostBasisMethod method,
         DateTimeOffset createdAt,
-        IReadOnlyList<SpecificLotAllocation>? allocation,
-        IEnumerable<CorporateAction> precedingCorporateActions) =>
+        IReadOnlyList<SpecificLotAllocation>? allocation) =>
         TransactionTypeEffects.For(transaction.Type).CarriesAmount
             ? ProportionalCostCalculator.RealisedGainFor(transaction, ledger!.Withdrawals[transaction.Id], createdAt)
-            : RealisedGainCalculator.Calculate(transaction, preceding, method, transaction.Currency.ToString(), createdAt, allocation, precedingCorporateActions);
+            : RealisedGainCalculator.Calculate(transaction, preceding, method, transaction.Currency.ToString(), createdAt, allocation);
 
     private static IReadOnlyList<SpecificLotAllocation>? ReconstructAllocation(RealisedGain? record)
     {
