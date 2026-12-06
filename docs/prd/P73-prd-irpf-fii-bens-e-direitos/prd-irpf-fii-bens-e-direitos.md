@@ -95,16 +95,18 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Capabilities:**
 - Remove `AdministratorCnpj` from the Asset entity, its accept rule, the asset admin create, update and read DTOs, the asset details DTO, the navigation projection, the asset form dialog, the asset summary tab and the Web CNPJ helpers.
-- Existing data files (version 10) that contain `AdministratorCnpj` keys still load: the key is ignored on read and is not written back on the next save. The 16 values written on 2026-12-06 are discarded.
+- The investment data version moves to 11. Its migration step removes `AdministratorCnpj` from every asset, active and historic, when a file of version 10 or older is loaded, the same pattern version 10 used to remove `CorporateActions`. The key leaves the stored file at the next save; the 16 values written on 2026-12-06 are discarded.
 - The OpenAPI snapshot and generated Web types are regenerated in the same change; this is an intended wire-format change.
 - The fund `Cnpj` field, its validation and CVM quota pricing (P69-F07) are unchanged.
+- P69's PRD is updated with the change: criterion `P69-F06-brazilian-cnpj-identifiers-02` (the Administrator CNPJ field) is marked superseded by P73-F01, criteria `-03` and `-07` are reduced to the fund CNPJ, and its description notes that P73 removed the field.
+- Delivered in three stages, each leaving `main` deployable: the web pages stop showing and sending the field; the API contract drops it (DTOs, services, contract snapshot, generated Web types, P69 PRD update); the Domain drops it and the data version moves to 11.
 
 **Experience:**
 - The asset form for a Brazilian fund, FII or ETF shows "CNPJ" only; the "Administrator CNPJ" field is gone.
 - The asset summary tab shows "CNPJ" only.
 
 **Error Handling:**
-- A data file that still has `AdministratorCnpj` loads without error and without a warning; the next save omits the key.
+- A data file of version 10 or older that still has `AdministratorCnpj` loads without error and without a warning; the migration step removes the key and the next save writes version 11 without it.
 - An API client that still sends `administratorCnpj` on create or update gets the same result as without it; the value is ignored.
 - A Tax, Assets or Dashboard page that loaded before the change keeps working after a reload; nothing reads the removed field.
 
@@ -268,54 +270,55 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Remove the Administrator CNPJ Field
-- [ ] The asset form and asset summary tab for a Brazilian FII show "CNPJ" and no "Administrator CNPJ"
-- [ ] The live data file (version 10, 16 `AdministratorCnpj` values) loads without error, and after the next save it contains no `AdministratorCnpj` key
-- [ ] Every asset's `Cnpj` value is unchanged after that save
-- [ ] A create or update request that includes `administratorCnpj` succeeds and ignores it
-- [ ] The OpenAPI snapshot and generated Web types no longer contain `administratorCnpj`
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-01** The asset form and asset summary tab for a Brazilian FII show "CNPJ" and no "Administrator CNPJ"
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-02** A version 10 data file with `AdministratorCnpj` on active and historic assets loads without error, and serialising it gives version 11 with no `AdministratorCnpj` key
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-03** Every asset's `Cnpj` value is unchanged after the version 11 migration
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-04** A create or update request that includes `administratorCnpj` succeeds and ignores it
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-05** The OpenAPI snapshot and generated Web types no longer contain `administratorCnpj`
+- [ ] **P73-F01-remove-the-administrator-cnpj-field-06** P69's PRD marks `P69-F06-brazilian-cnpj-identifiers-02` superseded by P73-F01, and no test is tagged with it
 
 ### F02. Broker Legal Name and CNPJ
-- [ ] A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
-- [ ] The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
-- [ ] A legal name of 121 characters is rejected with "Use 120 characters or fewer."
-- [ ] A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
-- [ ] Both fields can be set on a historic broker
+- [ ] **P73-F02-broker-legal-name-and-cnpj-01** A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
+- [ ] **P73-F02-broker-legal-name-and-cnpj-02** The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
+- [ ] **P73-F02-broker-legal-name-and-cnpj-03** A legal name of 121 characters is rejected with "Use 120 characters or fewer."
+- [ ] **P73-F02-broker-legal-name-and-cnpj-04** A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
+- [ ] **P73-F02-broker-legal-name-and-cnpj-05** Both fields can be set on a historic broker
 
 ### F03. CVM Fund Register
-- [ ] Looking up `09.552.812/0001-14` (BTCI11) returns a registered name and an administrator CNPJ that passes the check digits
-- [ ] Two lookups on the same day make one download
-- [ ] With the network off and a cached copy, lookups succeed and report the copy's date
-- [ ] With the network off and no cached copy, lookups report "no copy available"
-- [ ] A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
+- [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) returns a registered name and an administrator CNPJ that passes the check digits
+- [ ] **P73-F03-cvm-fund-register-02** Two lookups on the same day make one download
+- [ ] **P73-F03-cvm-fund-register-03** With the network off and a cached copy, lookups succeed and report the copy's date
+- [ ] **P73-F03-cvm-fund-register-04** With the network off and no cached copy, lookups report "no copy available"
+- [ ] **P73-F03-cvm-fund-register-05** A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
 
 ### F04. Fund Position on 31/12
-- [ ] BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
-- [ ] HGLG11 on 31/12/2025, combining HGLG11 and HGLG11-2 at XPI: quantity 13, average cost 163,89
-- [ ] A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
-- [ ] Two assets with the same fund CNPJ at different brokers produce two separate positions
+- [ ] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
+- [ ] **P73-F04-fund-position-on-31-12-02** HGLG11 on 31/12/2025, combining HGLG11 and HGLG11-2 at XPI: quantity 13, average cost 163,89
+- [ ] **P73-F04-fund-position-on-31-12-03** A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
+- [ ] **P73-F04-fund-position-on-31-12-04** Two assets with the same fund CNPJ at different brokers produce two separate positions
 
 ### F05. Discriminação Text Generator
-- [ ] For BTCI11, tax year 2025, with a cached register and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
-- [ ] For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
-- [ ] For a fund the register lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
-- [ ] With no register copy, the text is variation C, uses the asset name, and the warnings include "CVM register unavailable: fund name and administrator are missing."
-- [ ] With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
-- [ ] The text contains no lowercase letters and no accented characters
-- [ ] An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
-- [ ] A non-FII asset or a UK tax year is rejected by the endpoint
+- [ ] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached register and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
+- [ ] **P73-F05-discriminacao-text-generator-02** For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
+- [ ] **P73-F05-discriminacao-text-generator-03** For a fund the register lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
+- [ ] **P73-F05-discriminacao-text-generator-04** With no register copy, the text is variation C, uses the asset name, and the warnings include "CVM register unavailable: fund name and administrator are missing."
+- [ ] **P73-F05-discriminacao-text-generator-05** With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
+- [ ] **P73-F05-discriminacao-text-generator-06** The text contains no lowercase letters and no accented characters
+- [ ] **P73-F05-discriminacao-text-generator-07** An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
+- [ ] **P73-F05-discriminacao-text-generator-08** A non-FII asset or a UK tax year is rejected by the endpoint
 
 ### F06. Tax Page Bens e Direitos Dialog
-- [ ] On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
-- [ ] On a UK grid, no row has the button
-- [ ] Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
-- [ ] Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
-- [ ] Copy on a value puts the value without `R$ ` on the clipboard
-- [ ] A server error shows "Couldn't build the text. Try again." and Retry loads the content
-- [ ] Escape closes the dialog and focus returns to the row's button
-- [ ] The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-02** On a UK grid, no row has the button
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-03** Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-04** Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-05** Copy on a value puts the value without `R$ ` on the clipboard
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-06** A server error shows "Couldn't build the text. Try again." and Retry loads the content
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-07** Escape closes the dialog and focus returns to the row's button
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
 
 ### Cross-Feature Integration
-- [ ] The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
-- [ ] The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's register status produces the matching F05 warning
-- [ ] The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
-- [ ] The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows
+- [ ] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
+- [ ] **P73-CF-cross-feature-02** The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's register status produces the matching F05 warning
+- [ ] **P73-CF-cross-feature-03** The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
+- [ ] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows
