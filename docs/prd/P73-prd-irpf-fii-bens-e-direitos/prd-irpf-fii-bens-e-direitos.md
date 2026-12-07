@@ -270,12 +270,12 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Remove the Administrator CNPJ Field
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-01** The asset form and asset summary tab for a Brazilian FII show "CNPJ" and no "Administrator CNPJ"
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-02** A version 10 data file with `AdministratorCnpj` on active and historic assets loads without error, and serialising it gives version 11 with no `AdministratorCnpj` key
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-03** Every asset's `Cnpj` value is unchanged after the version 11 migration
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-04** A create or update request that includes `administratorCnpj` succeeds and ignores it
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-05** The OpenAPI snapshot and generated Web types no longer contain `administratorCnpj`
-- [ ] **P73-F01-remove-the-administrator-cnpj-field-06** P69's PRD marks `P69-F06-brazilian-cnpj-identifiers-02` superseded by P73-F01, and no test is tagged with it
+- [x] **P73-F01-remove-the-administrator-cnpj-field-01** The asset form and asset summary tab for a Brazilian FII show "CNPJ" and no "Administrator CNPJ"
+- [x] **P73-F01-remove-the-administrator-cnpj-field-02** A version 10 data file with `AdministratorCnpj` on active and historic assets loads without error, and serialising it gives version 11 with no `AdministratorCnpj` key
+- [x] **P73-F01-remove-the-administrator-cnpj-field-03** Every asset's `Cnpj` value is unchanged after the version 11 migration
+- [x] **P73-F01-remove-the-administrator-cnpj-field-04** A create or update request that includes `administratorCnpj` succeeds and ignores it
+- [x] **P73-F01-remove-the-administrator-cnpj-field-05** The OpenAPI snapshot and generated Web types no longer contain `administratorCnpj`
+- [x] **P73-F01-remove-the-administrator-cnpj-field-06** P69's PRD marks `P69-F06-brazilian-cnpj-identifiers-02` superseded by P73-F01, and no test is tagged with it
 
 ### F02. Broker Legal Name and CNPJ
 - [ ] **P73-F02-broker-legal-name-and-cnpj-01** A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
