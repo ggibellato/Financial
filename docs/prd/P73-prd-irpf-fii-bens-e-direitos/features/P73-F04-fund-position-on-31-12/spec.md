@@ -47,11 +47,11 @@ graph TD
 | Cost of an increase | `UnitPrice × Quantity` of every transaction whose type increases the quantity (`Buy`, `TransferIn`); fees never added | Include fees | User decision; matches the declarations (BTCI11 3.744,90) |
 | Quantity | Sum of `TransactionTypeEffects.SignedQuantity` of the combined transactions dated on or before 31/12, in `TransactionReplayOrder` (date, increases before decreases on the same day) | Sum per asset | One rule for every quantity-changing type (`Sell`, `Redemption`, `TransferOut`); the same order the app uses everywhere |
 | Decreases | Reduce the quantity and keep the average cost | Recompute the average | Average cost is unchanged by a sale |
-| Quantity 0 | Average cost and situation value are 0; the next increase starts a new average from its own cost | Keep the last average | User decision; PRD §6 |
+| Quantity 0 | Average cost and situation value are 0; the next increase starts a new average from its own cost. A sale larger than the holding (bad data) also resets to 0 instead of going negative | Keep the last average | User decision; PRD §6 |
 | Types with no quantity effect | `Fee`, `CapitalCall`, `ReturnOfCapital`, `Deposit`, `Withdrawal` are ignored | Adjust the cost for `ReturnOfCapital` | Same as the existing average-cost replay; FII amortisation adjustments are not asked for |
 | Rounding | `AverageCost` is returned unrounded; `SituationValue` = `Math.Round(Quantity × AverageCost, 2, MidpointRounding.AwayFromZero)`; F05 formats the average to 2 decimals | Round the average first | The value then matches `quantity × unit prices` to the cent; rounding the average first can drift a cent on mixed prices |
 | Cost-basis method | Ignored: always the average cost | Follow `Broker.CostBasisMethod` | User decision; IRPF uses the average cost |
-| One broker | Every broker record, active and historic, whose name equals the given name ignoring case (`StringComparison.OrdinalIgnoreCase`, as the twin rule of F02) | Only the given scope | User decision; BTCI11, HGLG11 and HGLG11-2 sit in the historic XPI |
+| One broker | Every broker record, active and historic, whose name equals the given name ignoring case (`StringComparison.OrdinalIgnoreCase`, as the twin rule of F02), read through the scoped `GetBrokerList(Active)` and `GetBrokerList(Historic)` | Only the given scope | User decision; BTCI11, HGLG11 and HGLG11-2 sit in the historic XPI |
 | Which assets | Every asset of those brokers' portfolios whose `Cnpj` equals the normalised fund CNPJ | Match by ticker | The CNPJ is what F03 and the declaration use; HGLG11-2 has its own ticker |
 | Combined assets | The tickers of the matching assets with at least one transaction dated on or before 31/12 of the tax year, ordered ordinally | Every matching asset | User decision; HGLG11-2 (first bought 2026) is not combined for 2025 |
 | Service shape | `IFundPositionService.GetPosition(string fundCnpj, string brokerName, int taxYear)`, synchronous like the other read services; returns `FundPositionDTO` | Async | The repository's reads are synchronous; F05 can call it from an async method |
@@ -68,11 +68,12 @@ graph TD
 | `Financial.Investment.Application/DTOs/FundPositionDTO.cs` | New | Result | Records `FundPositionDTO(FundPositionOnDateDTO YearEnd, FundPositionOnDateDTO PreviousYearEnd, IReadOnlyList<string> CombinedAssets)` and `FundPositionOnDateDTO(DateOnly Date, decimal Quantity, decimal AverageCost, decimal SituationValue)` |
 | `Financial.Investment.Application/Services/FundPositionService.cs` | New | Service | Finds the brokers by name in both scopes, the matching assets, their transactions; calls the calculator for 31/12 of the year and of the previous year; builds the combined list; span and log as §3 |
 | `Financial.Investment.Application/DependencyInjection/InvestmentApplicationServiceCollectionExtensions.cs` | Modified | Registration | `IFundPositionService` → `FundPositionService`, singleton |
+| `Financial.Investment.Domain/Entities/Transaction.cs` | Modified | Transaction | `IsOnOrBefore(DateOnly)`: the one cut-off check used by the replay and by the combined-assets rule |
 
 Tests: `Tests/Financial.Investment.Domain.Tests/Rules/FundPositionCalculatorTests.cs`,
 `Tests/Financial.Investment.Application.Tests/Services/FundPositionServiceTests.cs`,
 `Tests/Financial.Api.Tests/Acceptance/FundPositionAcceptanceTests.cs` (which also proves the registration: it resolves
-the service from the host's container; the Application layer has no DI test class). Five code files, three test files.
+the service from the host's container; the Application layer has no DI test class). Six code files, three test files.
 
 ## 5. API Contracts
 
@@ -115,15 +116,17 @@ from both broker scopes of `data-investment.json`.
 | `FundPositionCalculatorTests.On_PartialSale_KeepsTheAverage` | Buy 10 × 100, sell 4 | Quantity 6, average 100, value 600,00 |
 | `FundPositionCalculatorTests.On_FullSale_ReturnsZeros` | Buy then sell all before the date | All zero |
 | `FundPositionCalculatorTests.On_BuyAfterAFullSale_StartsANewAverage` | Buy 10 × 100, sell 10, buy 5 × 80 | Average 80 |
+| `FundPositionCalculatorTests.On_SaleLargerThanTheHolding_ResetsAndALaterPurchaseStartsAfresh` | Buy 10, sell 12, then buy 5 × 80 | Empty after the oversell; 5 at 80 after the rebuy |
 | `FundPositionCalculatorTests.On_TransactionsAfterTheDate_AreIgnored` | Buy before, sell after 31/12 | Holds the pre-date position |
 | `FundPositionCalculatorTests.On_SameDayBuyAndSell_AppliesTheBuyFirst` | Sell listed before buy on one day | Average from the buy; quantity net |
-| `FundPositionCalculatorTests.On_TransferOutAndNonQuantityTypes` (theory) | `TransferOut` reduces; `Fee`, `ReturnOfCapital` change nothing | Quantity and average as expected |
-| `FundPositionCalculatorTests.On_ValueRoundsAwayFromZero` | Average with more than 2 decimals | Value rounded half away from zero |
-| `FundPositionServiceTests.GetPosition_ActiveAndHistoricRecordsOfOneBroker_Combine` | Same CNPJ in active and historic `xpi` / `XPI` | Summed quantity, weighted average, both tickers |
+| `FundPositionCalculatorTests.On_OtherDecreases_ReduceTheQuantityAndKeepTheAverage` (theory) | `TransferOut`, `Redemption` | Quantity reduced, average kept |
+| `FundPositionCalculatorTests.On_TypesWithoutQuantity_ChangeNothing` (theory) | `Fee`, `ReturnOfCapital` | Nothing changes |
+| `FundPositionCalculatorTests.On_TransferIn_CountsAsAPurchaseAtItsUnitPrice` | Buy 10 × 100, transfer in 10 × 80 | Average 90 |
+| `FundPositionCalculatorTests.On_ValueAtHalfACent_RoundsAwayFromZero` | Average with more than 2 decimals | Value rounded half away from zero |
+| `FundPositionServiceTests.GetPosition_ActiveAndHistoricRecordsOfOneBroker_Combine` | Same CNPJ in active and historic `xpi` / `XPI`, purchases in two years | Summed quantity, weighted average, both tickers; the year end and the previous year end |
 | `FundPositionServiceTests.GetPosition_AssetWithNoTransactionUpToTheYearEnd_IsNotCombined` | Second asset first bought next year | Combined list has the first only |
 | `FundPositionServiceTests.GetPosition_OtherBrokerOrOtherCnpj_IsLeftOut` | Same CNPJ at another broker; other CNPJ at the broker | Not counted |
 | `FundPositionServiceTests.GetPosition_FifoBroker_StillUsesTheAverageCost` | Broker set to FIFO | Average cost |
-| `FundPositionServiceTests.GetPosition_ReturnsTheYearEndAndThePreviousYearEnd` | Purchases in two years | Two dates and positions |
 | `FundPositionServiceTests.GetPosition_NoMatchingAsset_ReturnsZeros` | Unknown CNPJ | Zeros, empty list |
 | `FundPositionServiceTests.GetPosition_InvalidInput_ThrowsAndFailsTheSpan` (theory) | Bad CNPJ, blank broker | `ArgumentException`; `ShouldHaveFailedSpan<ArgumentException>("Investment.FundPositionService.GetPosition")` |
 | `FundPositionAcceptanceTests.Btci11_2025` `[Trait AC -01]` | BTCI11 bought 06/03/2024 365 × 10,26 + 1,11 | 365, 10,26, 3.744,90 |

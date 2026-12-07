@@ -310,12 +310,12 @@ graph TD
 - [x] **P73-F03-cvm-fund-register-08** A fund the register does not list, or a lookup with no register copy, returns the monthly report's name and says the name did not come from the register
 
 ### F04. Fund Position on 31/12
-- [ ] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
-- [ ] **P73-F04-fund-position-on-31-12-02** HGLG11 on 31/12/2025 at XPI: quantity 13, average cost 163,89, combined assets HGLG11 only (HGLG11-2 was first bought in 2026)
-- [ ] **P73-F04-fund-position-on-31-12-03** A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
-- [ ] **P73-F04-fund-position-on-31-12-04** Two assets with the same fund CNPJ at different brokers produce two separate positions
-- [ ] **P73-F04-fund-position-on-31-12-05** Two assets with the same fund CNPJ held at the same time at one broker, one in its active record and one in its historic record, produce one position: quantity the sum, average cost the weighted average of both, both listed as combined
-- [ ] **P73-F04-fund-position-on-31-12-06** A purchase with fees has the average cost of its unit price, and a broker set to FIFO still gets the average cost
+- [x] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
+- [x] **P73-F04-fund-position-on-31-12-02** HGLG11 on 31/12/2025 at XPI: quantity 13, average cost 163,89, combined assets HGLG11 only (HGLG11-2 was first bought in 2026)
+- [x] **P73-F04-fund-position-on-31-12-03** A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
+- [x] **P73-F04-fund-position-on-31-12-04** Two assets with the same fund CNPJ at different brokers produce two separate positions
+- [x] **P73-F04-fund-position-on-31-12-05** Two assets with the same fund CNPJ held at the same time at one broker, one in its active record and one in its historic record, produce one position: quantity the sum, average cost the weighted average of both, both listed as combined
+- [x] **P73-F04-fund-position-on-31-12-06** A purchase with fees has the average cost of its unit price, and a broker set to FIFO still gets the average cost
 
 ### F05. Discriminação Text Generator
 - [ ] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached December 2025 report and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`

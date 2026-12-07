@@ -12,6 +12,7 @@ public static class InvestmentApplicationServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IReportingCurrencyProvider, ReportingCurrencySettingService>();
         services.AddSingleton<IHoldingValuationService, HoldingValuationService>();
+        services.AddSingleton<IFundPositionService, FundPositionService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<CreditService>();
         services.AddSingleton<ICreditService>(sp => sp.GetRequiredService<CreditService>());
