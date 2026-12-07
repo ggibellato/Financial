@@ -6,7 +6,7 @@ IRPF Bens e Direitos Text for FIIs adds a "Bens e Direitos" button to every Braz
 
 The user is the single owner of the install, who files the Brazilian IRPF for a portfolio of 17 FIIs held at one broker (XP). Today each text is retyped by hand from the previous declaration, and the 2026 declaration shows the cost: 7 FIIs carry a mistyped administrator CNPJ (`59.281.252/0001-23` instead of `59.281.253/0001-23`), one names an administrator without a CNPJ, one carries another fund's name, and the decimal separator is mixed (`R$ 9.20` and `R$ 9,92`).
 
-The text is built from three sources. Quantity and average cost on 31/12 come from the app's own transactions, combined over every asset with the same fund CNPJ at the same broker. The administrator's name and CNPJ come from CVM's FII monthly report for December of the tax year, so they are as of 31/12 even when the declaration is filled in March or April; the fund's full legal name comes from CVM's fund register, because the monthly report holds only an abbreviated name. Both files are cached on disk and checked for a newer copy at most every 12 hours. The broker's legal name and CNPJ come from two new fields on the broker. Because CVM now decides who the administrator is, the stored `AdministratorCnpj` field on assets is removed. The change touches the Investment Domain (broker fields, field removal), Application (position on 31/12, text builder, monthly report lookup interface), Integrations (CVM monthly report and fund register download and cache), Infrastructure (the lookup adapter), the API contract, and `Financial.Web` (broker form, asset form and summary, Tax page dialog).
+The text is built from three sources. Quantity and average cost on 31/12 come from the app's own transactions, combined over every asset with the same fund CNPJ at the same broker, with the average cost worked out without fees, as the past declarations do. The administrator's name and CNPJ come from CVM's FII monthly report for December of the tax year, so they are as of 31/12 even when the declaration is filled in March or April; the fund's full legal name comes from CVM's fund register, because the monthly report holds only an abbreviated name. Both files are cached on disk and checked for a newer copy at most every 12 hours. The broker's legal name and CNPJ come from two new fields on the broker. Because CVM now decides who the administrator is, the stored `AdministratorCnpj` field on assets is removed. The change touches the Investment Domain (broker fields, field removal), Application (position on 31/12, text builder, monthly report lookup interface), Integrations (CVM monthly report and fund register download and cache), Infrastructure (the lookup adapter), the API contract, and `Financial.Web` (broker form, asset form and summary, Tax page dialog).
 
 ## 2. Problem and Opportunity
 
@@ -168,13 +168,14 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Provides:**
 - For a fund CNPJ, broker and year: quantity and average cost on 31/12 of the year and of the previous year, and the situation value (quantity × average cost) for both dates (used by F05)
-- The list of assets combined into the position (used by F05)
+- The list of assets combined into the position: those with a transaction on or before 31/12 of the year (used by F05)
 
 **Capabilities:**
-- Combines every asset, active and historic, with the same fund CNPJ at the same broker.
-- Quantity: sum of signed quantities of transactions dated on or before 31/12 of the year.
-- Average cost: the broker's cost-basis method (average cost) replayed over the combined transactions up to 31/12, fees included, reset to zero when the quantity reaches zero.
-- Situation value: quantity × average cost, rounded to 2 decimals; 0,00 when the quantity is 0.
+- Combines every asset, active and historic, with the same fund CNPJ at the same broker. The active and historic records of one broker (same name, ignoring case) count as one broker.
+- Quantity: sum of the signed quantities of the combined transactions dated on or before 31/12 of the year, every transaction type that changes the quantity included (for example a transfer out).
+- Average cost: always the average cost, whatever cost-basis method the broker is set to, because IRPF uses it. It is replayed over the combined transactions up to 31/12 using the unit price only: fees are left out, as the past declarations do (BTCI11: 365 × 10,26 plus R$ 1,11 of fees is declared as 3.744,90).
+- When the quantity is 0, the average cost and the situation value are both 0,00; a later purchase starts a new average.
+- Situation value: quantity × average cost, rounded to 2 decimals.
 - Works for any year with transactions; a fund sold during the year has quantity 0 and value 0,00 on 31/12 of that year and keeps its previous-year value.
 
 **Experience:**
@@ -237,6 +238,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 **Other data sources**
 - Looking up broker or company names in a CNPJ service; the broker's legal name and CNPJ are typed by the user.
 - Administrator changes after 31/12 of the tax year: the December report of the tax year is used, whatever CVM shows later.
+- Fees in the cost of a fund: left out to match the past declarations, although the Receita's rule allows brokerage and fees in the purchase cost.
 - A fund name as of 31/12: CVM's register has only the current name, so a fund renamed after 31/12 shows its new name.
 
 **Data corrections**
@@ -309,9 +311,11 @@ graph TD
 
 ### F04. Fund Position on 31/12
 - [ ] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
-- [ ] **P73-F04-fund-position-on-31-12-02** HGLG11 on 31/12/2025, combining HGLG11 and HGLG11-2 at XPI: quantity 13, average cost 163,89
+- [ ] **P73-F04-fund-position-on-31-12-02** HGLG11 on 31/12/2025 at XPI: quantity 13, average cost 163,89, combined assets HGLG11 only (HGLG11-2 was first bought in 2026)
 - [ ] **P73-F04-fund-position-on-31-12-03** A fund fully sold during the year has quantity 0 and value 0,00 on 31/12 of that year and a non-zero value on 31/12 of the previous year
 - [ ] **P73-F04-fund-position-on-31-12-04** Two assets with the same fund CNPJ at different brokers produce two separate positions
+- [ ] **P73-F04-fund-position-on-31-12-05** Two assets with the same fund CNPJ held at the same time at one broker, one in its active record and one in its historic record, produce one position: quantity the sum, average cost the weighted average of both, both listed as combined
+- [ ] **P73-F04-fund-position-on-31-12-06** A purchase with fees has the average cost of its unit price, and a broker set to FIFO still gets the average cost
 
 ### F05. Discriminação Text Generator
 - [ ] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached December 2025 report and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
