@@ -60,6 +60,23 @@ public class FundPositionCalculatorTests
     }
 
     [Fact]
+    public void On_SaleLargerThanTheHolding_ResetsAndALaterPurchaseStartsAfresh()
+    {
+        var oversold = FundPositionCalculator.On(
+            [Trade(2024, 1, 10, TransactionType.Buy, 10m, 100m), Trade(2024, 6, 10, TransactionType.Sell, 12m, 130m)], YearEnd);
+        var rebought = FundPositionCalculator.On(
+            [
+                Trade(2024, 1, 10, TransactionType.Buy, 10m, 100m),
+                Trade(2024, 6, 10, TransactionType.Sell, 12m, 130m),
+                Trade(2025, 3, 10, TransactionType.Buy, 5m, 80m),
+            ],
+            YearEnd);
+
+        oversold.Should().Be(FundPosition.Empty);
+        rebought.Should().Be(new FundPosition(5m, 80m, 400m));
+    }
+
+    [Fact]
     public void On_TransactionsAfterTheDate_AreIgnored()
     {
         var position = FundPositionCalculator.On(

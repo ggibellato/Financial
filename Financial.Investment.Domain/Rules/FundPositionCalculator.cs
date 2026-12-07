@@ -26,8 +26,9 @@ public static class FundPositionCalculator
             }
 
             quantity += TransactionTypeEffects.SignedQuantity(transaction);
-            if (quantity == 0m)
+            if (quantity <= 0m)
             {
+                quantity = 0m;
                 averageCost = 0m;
             }
         }

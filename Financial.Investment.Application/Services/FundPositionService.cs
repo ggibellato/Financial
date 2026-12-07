@@ -1,4 +1,5 @@
 using Financial.Investment.Application.DTOs;
+using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
@@ -54,9 +55,8 @@ public sealed class FundPositionService : IFundPositionService
 
     private List<Asset> AssetsOf(string cnpj, string brokerName)
     {
-        var investments = _repository.GetInvestments();
-        return investments.ActiveBrokers
-            .Concat(investments.HistoricBrokers)
+        return _repository.GetBrokerList(InvestmentScope.Active)
+            .Concat(_repository.GetBrokerList(InvestmentScope.Historic))
             .Where(broker => string.Equals(broker.Name, brokerName, StringComparison.OrdinalIgnoreCase))
             .SelectMany(broker => broker.Portfolios)
             .SelectMany(portfolio => portfolio.Assets)
