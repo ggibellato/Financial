@@ -106,6 +106,28 @@ describe('BrokersPage', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New broker' })).not.toBeInTheDocument())
   })
 
+  it('[AC P73-F02-broker-legal-name-and-cnpj-01] creates a BRL broker with its legal name and CNPJ', async () => {
+    createBrokerMock.mockResolvedValue({ ...BROKERS[0], name: 'Inter', portfolioCount: 0 })
+    render(<BrokersPage />)
+    await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'New broker' }))
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Inter' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: ' XP INVESTIMENTOS CCTVM S/A ' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '02.332.886/0001-04' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add broker' }))
+
+    await waitFor(() =>
+      expect(createBrokerMock).toHaveBeenCalledWith({
+        name: 'Inter',
+        currency: 'BRL',
+        costBasisMethod: 'AverageCost',
+        legalName: 'XP INVESTIMENTOS CCTVM S/A',
+        cnpj: '02332886000104',
+      }),
+    )
+  })
+
   it('edits a broker through its row action', async () => {
     updateBrokerMock.mockResolvedValue({
       name: 'XPI Renamed',
@@ -130,20 +152,38 @@ describe('BrokersPage', () => {
     expect(setCostBasisMethodMock).not.toHaveBeenCalled()
   })
 
-  it('sends back the stored legal name and CNPJ when editing a broker', async () => {
-    const stored = { legalName: 'XP INVESTIMENTOS CCTVM S/A', cnpj: '02332886000104' }
-    getAdminBrokersMock.mockResolvedValue([{ ...BROKERS[0], ...stored }])
-    updateBrokerMock.mockResolvedValue({ ...BROKERS[0], ...stored, name: 'XPI Renamed' })
+  it('[AC P73-F02-broker-legal-name-and-cnpj-05] saves the legal name and CNPJ typed for a historic broker, forwarding scope=historic', async () => {
+    const historic: BrokerDto = { ...BROKERS[0], status: 'Historic', portfolioCount: 0 }
+    const typed = { legalName: 'XP INVESTIMENTOS CCTVM S/A', cnpj: '02332886000104' }
+    getAdminBrokersMock.mockResolvedValue([historic])
+    updateBrokerMock.mockResolvedValue({ ...historic, ...typed })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit XPI' }))
-    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'XPI Renamed' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: typed.legalName } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '02.332.886/0001-04' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL', ...stored }, 'active'),
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI', currency: 'BRL', ...typed }, 'historic'),
     )
+  })
+
+  it('keeps the dialog open with the typed legal name and CNPJ when the save fails', async () => {
+    updateBrokerMock.mockRejectedValue(new Error('Server unavailable'))
+    render(<BrokersPage />)
+    await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit XPI' }))
+    fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: 'XP INVESTIMENTOS CCTVM S/A' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '02.332.886/0001-04' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Server unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit broker' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Legal name/ })).toHaveValue('XP INVESTIMENTOS CCTVM S/A')
+    expect(screen.getByRole('textbox', { name: /^CNPJ/ })).toHaveValue('02.332.886/0001-04')
   })
 
   it('edits a historic broker through its row action, forwarding scope=historic', async () => {
