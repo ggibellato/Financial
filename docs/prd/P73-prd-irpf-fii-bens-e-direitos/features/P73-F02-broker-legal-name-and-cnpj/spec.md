@@ -37,18 +37,20 @@ graph TD
     S1["Stage 1: Domain Broker and Investments, Application DTOs and BrokerService, OpenAPI snapshot, generated types"] --> S2["Stage 2: Financial.Web CnpjField, BrokerFormDialog, BrokersPage, AssetFormDialog"]
 ```
 
-**Interim behaviour:** the new DTO properties are nullable and not `required`, so the generated web types mark them
-optional and the web keeps compiling after stage 1 without change. Until stage 2 the web sends neither field, so a
-broker created or edited from the web stores none; nothing can have set them yet, so nothing is lost.
+**Interim behaviour:** the generated web types mark the new properties optional, but `src/api/types.ts` aliases every
+DTO through `DeepRequired`, so the web sees them as required and stage 1 changes it too: creating a broker sends both
+as null, and updating one sends back the stored values unchanged, so an edit from the web never clears them. Web test
+fixtures typed with the broker DTOs gain `legalName: null, cnpj: null`. Stage 2 replaces the interim requests with the
+form's values.
 
 ## 3. Technical Decisions
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Where the rules live | `Broker` owns them: `MaxLegalNameLength = 120`, the "Legal name must be 120 characters or fewer." message, `NormalizeLegalName` (trim, blank to null, over 120 throws `ArgumentException`) and `SetLegalIdentity(legalName, cnpj)`, which normalises both with `NormalizeLegalName` and `CnpjRules.Normalize` before assigning either | Validate in the service only | Same as the asset's `SetCnpj` and segment rule; the Domain cannot be put in an invalid state by another caller |
-| BRL only | `Broker.AcceptsLegalIdentity` is true when `Currency` is `BRL` (ordinal, ignoring case, as `TaxYearCalculator` compares it). `SetLegalIdentity` stores both as null when it is false, and `Update(name, currency)` clears both when the new currency is not BRL | Reject the request with 400 | PRD: "for other currencies both are cleared on save"; criterion `-04` says a GBP request "stores neither", not that it fails |
-| Validate before changing anything | `BrokerService` normalises the legal name and CNPJ before `ApplyAndSaveAsync`, as `AssetAdminService` does for the asset CNPJ, so an invalid value throws before the in-memory graph changes. `CreateActiveBroker` and `RenameBroker` also take the values and apply them only after their own checks pass | Normalise inside the apply callback | The in-memory graph is the process's only copy: a half-applied save would be written by the next unrelated save |
-| Twin on save | `RenameBroker` (renamed signature, same method) sets the legal name and CNPJ on the broker and, when it keeps its name (ignoring case), on its same-named twin, the condition under which it already keeps the twin's name in step. A twin whose currency is not BRL stores neither | Set them on the twin whatever the new name | A rename to a different name already ends the pairing (`RenameBroker_OneRecordOfANameSharedByActiveAndHistoric_ToADifferentName_LeavesTheOtherRecord`); the record left behind is another broker |
+| Where the rules live | `Broker` owns them: `MaxLegalNameLength = 120`, the "Legal name must be 120 characters or fewer." message, and `Update(name, currency, legalName, cnpj)`, which normalises the legal name (trim, blank to null, over 120 throws `ArgumentException`) and the CNPJ (`CnpjRules.Normalize`) before assigning any field; `SetLegalIdentity(legalName, cnpj)` is the same update keeping the name and currency | Validate in the service only | Same as the asset's `SetCnpj` and segment rule; the Domain cannot be put in an invalid state by another caller |
+| BRL only | `Broker.AcceptsLegalIdentity` is true when `Currency` is `BRL` (ordinal, ignoring case, as `TaxYearCalculator` compares it). `Update` stores both as null when it is false, so a currency change away from BRL clears them | Reject the request with 400 | PRD: "for other currencies both are cleared on save"; criterion `-04` says a GBP request "stores neither", not that it fails |
+| Validate before changing anything | The Domain validates first: `Broker.Update` normalises both values before it assigns any field, and `CreateActiveBroker` sets them before it adds the broker, so an invalid value throws before the in-memory graph changes. `BrokerService` passes the request values through | Normalise in `BrokerService` before `ApplyAndSaveAsync` as well | One place for the rule, and no other caller can skip it. The in-memory graph is the process's only copy: a half-applied save would be written by the next unrelated save |
+| Twin on save | `RenameBroker` (renamed signature, same method) sets the legal name and CNPJ on the broker and, when it keeps its name (ignoring case), on its same-named twin, the condition under which it already keeps the twin's name in step. A twin whose currency is not BRL stores neither, and a save that leaves the broker itself outside BRL leaves the twin's values as they are | Set them on the twin whatever the new name | A rename to a different name already ends the pairing (`RenameBroker_OneRecordOfANameSharedByActiveAndHistoric_ToADifferentName_LeavesTheOtherRecord`); the record left behind is another broker |
 | Twin created by archiving | `ResolveHistoricDestination` copies the active broker's legal name and CNPJ to the historic record it creates, as it copies the name and currency | Leave the new historic record empty | Otherwise archiving an FII from the active XPI creates a historic XPI without the broker part, and criterion `-06` (one entry covers both records) would break silently |
 | Clearing | A null or blank value clears the field; the web form always sends what it shows | Keep the stored value when a field is missing | The form is the only writer; "missing means keep" would need a separate clear action |
 | Request contract | `LegalName` and `Cnpj` added to `BrokerCreateDTO`, `BrokerUpdateDTO` and `BrokerDTO` as `string?`, not `required` | A separate endpoint for the two fields | They are broker attributes edited in the broker form; one save keeps the twin rule in one place |
@@ -62,18 +64,22 @@ broker created or edited from the web stores none; nothing can have set them yet
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
-| `Financial.Investment.Domain/Entities/Broker.cs` | Modified | Broker entity | `LegalName` and `Cnpj` (private setters); `MaxLegalNameLength`, `LegalNameTooLongMessage`, `NormalizeLegalName`, `AcceptsLegalIdentity`, `SetLegalIdentity`; `Update` clears both when the currency is not BRL |
+| `Financial.Investment.Domain/Entities/Broker.cs` | Modified | Broker entity | `LegalName` and `Cnpj` (private setters); `MaxLegalNameLength`, `LegalNameTooLongMessage`, `AcceptsLegalIdentity`; `Update(name, currency, legalName, cnpj)` validates both before changing anything and stores them only for BRL; `SetLegalIdentity` |
 | `Financial.Investment.Domain/Entities/Investments.cs` | Modified | Broker aggregate root | `CreateActiveBroker(name, currency, legalName, cnpj)` and `RenameBroker(currentName, newName, newCurrency, legalName, cnpj, preferHistoric)` set the fields, the latter on the same-named twin too; `ResolveHistoricDestination` copies them to the historic record it creates |
 | `Financial.Investment.Application/DTOs/BrokerCreateDTO.cs` | Modified | Create request | `LegalName`, `Cnpj` (`string?`) |
 | `Financial.Investment.Application/DTOs/BrokerUpdateDTO.cs` | Modified | Update request | `LegalName`, `Cnpj` (`string?`) |
 | `Financial.Investment.Application/DTOs/BrokerDTO.cs` | Modified | Broker read model | `LegalName`, `Cnpj` (`string?`, 14 digits) |
-| `Financial.Investment.Application/Services/BrokerService.cs` | Modified | Broker create/update | Normalise both values before the save; pass them to `CreateActiveBroker` and `RenameBroker`; map them in `ToDto` |
+| `Financial.Investment.Application/Services/BrokerService.cs` | Modified | Broker create/update | Pass both values to `CreateActiveBroker` and `RenameBroker`; map them in `ToDto` |
+| `Financial.Api/Controllers/BrokersController.cs` | Modified | Broker endpoints | XML docs of create and update name the legal name and CNPJ (they feed the OpenAPI document) |
+| `Financial.Web/src/pages/BrokersPage.tsx` | Modified | Brokers page | Interim requests: create sends both as null, update sends back the stored values |
 | `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json` | Regenerated | Contract snapshot | Three schemas gain `legalName` and `cnpj` |
 | `Financial.Web/src/api/generated/openapi.ts` | Regenerated | Web types | Same |
 
-Tests: `BrokerTests`, `InvestmentsTests`, `BrokerServiceTests`, and a new
-`Tests/Financial.Api.Tests/Acceptance/BrokerLegalIdentityAcceptanceTests.cs` (see §7). Six code files, two generated,
-four test files.
+Tests: `BrokerTests`, `InvestmentsTests` and a new
+`Tests/Financial.Api.Tests/Acceptance/BrokerLegalIdentityAcceptanceTests.cs` (see §7), plus the web test files whose
+broker fixtures gain the two keys (`financialApiClient`, `AssetFormDialog`, `BrokerFormDialog`, `formDialogContract`,
+`PortfolioFormDialog`, `useBrokers`, `AssetsPage`, `BrokersPage`, `PortfoliosPage`). Eight code files, two generated,
+twelve test files.
 
 **Stage 2 — Web** (branch `feat/p73-f02-broker-legal-name-web`)
 
@@ -148,7 +154,6 @@ them. Same-named twins hold their own copies; the twin rule keeps them equal on 
 |---|---|---|---|
 | `Tests/Financial.Investment.Domain.Tests/Domain/BrokerTests.cs` | Unit | 1 | Normalisation, BRL rule, clearing |
 | `Tests/Financial.Investment.Domain.Tests/Domain/InvestmentsTests.cs` | Unit | 1 | Twin rule, archive copy, validate-first |
-| `Tests/Financial.Investment.Application.Tests/Services/BrokerServiceTests.cs` | Unit | 1 | Mapping, failure span |
 | `Tests/Financial.Api.Tests/Acceptance/BrokerLegalIdentityAcceptanceTests.cs` | Integration (AC) | 1 | Criteria `-01` to `-06` through the host |
 | `Financial.Web/src/components/__tests__/CnpjField.test.tsx` | Unit (Vitest) | 2 | Accessible name, hint, validation display |
 | `Financial.Web/src/components/__tests__/BrokerFormDialog.test.tsx` | Unit | 2 | Fields, validation, warning, submitted values |
@@ -162,13 +167,11 @@ them. Same-named twins hold their own copies; the twin rule keeps them equal on 
 | `BrokerTests.SetLegalIdentity_WithALegalNameOf121Characters_ThrowsAndKeepsTheStoredValues` (theory 120 accepted / 121 rejected) | 1 | Boundary | 120 stored; 121 throws `ArgumentException` with the message; prior values unchanged |
 | `BrokerTests.SetLegalIdentity_WithAnInvalidCnpj_ThrowsAndKeepsTheStoredValues` | 1 | `02.332.886/0001-05` | Throws "Enter a valid 14-digit CNPJ."; legal name not changed either |
 | `BrokerTests.SetLegalIdentity_WithBlankValues_ClearsBoth` | 1 | `"  "`, null | Both null |
-| `BrokerTests.Update_ToANonBrlCurrency_ClearsBoth` | 1 | BRL to USD | Both null |
 | `InvestmentsTests.RenameBroker_KeepingTheName_SetsTheLegalIdentityOnTheSameNamedTwin(preferHistoric)` | 1 | Active and historic XPI, save on either | Both records hold the values |
 | `InvestmentsTests.RenameBroker_ToADifferentName_LeavesTheOtherRecordsLegalIdentity` | 1 | Rename active XPI to Clear | Historic XPI keeps its own values |
 | `InvestmentsTests.RenameBroker_WithANonBrlTwin_SetsNeitherOnTheTwin` | 1 | Twin in GBP | Twin's fields null |
 | `InvestmentsTests.CreateActiveBroker_WithAnInvalidCnpj_ThrowsAndAddsNoBroker` | 1 | Validate first | Broker count unchanged |
 | `InvestmentsTests.ArchiveAsset_CreatingTheHistoricBroker_CopiesTheLegalIdentity` | 1 | Archive from an active BRL broker with values and no historic record | New historic broker has the same legal name and CNPJ |
-| `BrokerServiceTests`: create/update map `LegalName` and `Cnpj`; invalid CNPJ marks the span failed with `ArgumentException` and saves nothing | 1 | Stub repository | DTO values; `ShouldHaveFailedSpan<ArgumentException>`; no save |
 | `BrokerLegalIdentityAcceptanceTests.UpdateBroker_OnABrlBroker_ReturnsTheLegalNameAndCnpjDigits` `[Trait AC -01]` | 1 | PUT with the masked CNPJ; GET brokers | 200; `cnpj` `02332886000104`; GET agrees |
 | `BrokerLegalIdentityAcceptanceTests.CreateBroker_WithTheLegalNameAndCnpj_ReturnsBoth` `[Trait AC -01]` | 1 | POST a BRL broker with both | 200; both returned |
 | `BrokerLegalIdentityAcceptanceTests.UpdateBroker_WithAnInvalidCnpj_Returns400AndSavesNothing` `[Trait AC -02]` | 1 | `02.332.886/0001-05` | 400 "Enter a valid 14-digit CNPJ."; GET shows the previous values |
