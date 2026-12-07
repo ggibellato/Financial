@@ -42,7 +42,6 @@ const ASSET: AssetDetailsDto = {
   ticker: 'KLBN4',
   isin: 'BRKLBN',
   cnpj: null,
-  administratorCnpj: null,
   exchange: 'BVMF',
   currency: '',
   country: 'BR',
@@ -148,11 +147,10 @@ describe('AssetSummaryTab', () => {
   })
 
   it('[AC P73-F01-remove-the-administrator-cnpj-field-01] shows_no_administrator_cnpj_for_a_brazilian_fii', () => {
-    setMock({ asset: { ...ASSET, class: 'RealEstate', cnpj: '11222333000181', administratorCnpj: '11444777000161' } })
+    setMock({ asset: { ...ASSET, class: 'RealEstate', cnpj: '11222333000181' } })
     renderAssetSummaryTab()
     expect(screen.getByText('CNPJ')).toBeInTheDocument()
     expect(screen.queryByText('Administrator CNPJ')).not.toBeInTheDocument()
-    expect(screen.queryByText('11.444.777/0001-61')).not.toBeInTheDocument()
   })
 
   it('renders_none_for_a_brazilian_asset_without_a_cnpj', () => {

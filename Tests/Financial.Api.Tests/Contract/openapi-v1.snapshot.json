@@ -1479,12 +1479,6 @@
       },
       "AssetAdminCreateDTO": {
         "properties": {
-          "administratorCnpj": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "brokerName": {
             "type": "string"
           },
@@ -1567,12 +1561,6 @@
       },
       "AssetAdminDTO": {
         "properties": {
-          "administratorCnpj": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "brokerName": {
             "type": "string"
           },
@@ -1655,12 +1643,6 @@
       },
       "AssetAdminUpdateDTO": {
         "properties": {
-          "administratorCnpj": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "class": {
             "oneOf": [
               {
@@ -1774,12 +1756,6 @@
       },
       "AssetDetailsDTO": {
         "properties": {
-          "administratorCnpj": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "averagePrice": {
             "format": "double",
             "type": [

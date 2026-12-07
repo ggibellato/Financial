@@ -61,7 +61,6 @@ public sealed class AssetAdminService : IAssetAdminService
             ValidateIsin(request.ISIN);
             var segment = Asset.NormalizeSegment(request.Segment);
             var cnpj = CnpjRules.Normalize(request.Cnpj);
-            var administratorCnpj = CnpjRules.Normalize(request.AdministratorCnpj);
             var pickSource = EnumParser.ParseOptionalDefinedName<PickSource>(request.PickSource, UnknownPickSource);
 
             var assetClass = request.Class ?? GlobalAssetClassMapping.Resolve(request.Country, request.LocalTypeCode);
@@ -80,7 +79,6 @@ public sealed class AssetAdminService : IAssetAdminService
                 created.SetSegment(segment);
                 created.SetPickSource(pickSource);
                 created.SetCnpj(cnpj);
-                created.SetAdministratorCnpj(administratorCnpj);
                 portfolio.RegisterAsset(created);
                 return true;
             }).ConfigureAwait(false);
@@ -109,7 +107,6 @@ public sealed class AssetAdminService : IAssetAdminService
             ValidateIsin(request.ISIN);
             var segment = Asset.NormalizeSegment(request.Segment);
             var cnpj = CnpjRules.Normalize(request.Cnpj);
-            var administratorCnpj = CnpjRules.Normalize(request.AdministratorCnpj);
             var pickSource = EnumParser.ParseOptionalDefinedName<PickSource>(request.PickSource, UnknownPickSource);
             var assetClass = request.Class ?? GlobalAssetClassMapping.Resolve(request.Country, request.LocalTypeCode);
 
@@ -129,7 +126,6 @@ public sealed class AssetAdminService : IAssetAdminService
                 updated.SetSegment(segment);
                 updated.SetPickSource(pickSource);
                 updated.SetCnpj(cnpj);
-                updated.SetAdministratorCnpj(administratorCnpj);
                 return true;
             }).ConfigureAwait(false);
 
@@ -179,7 +175,6 @@ public sealed class AssetAdminService : IAssetAdminService
         Segment = asset.Segment,
         PickSource = asset.PickSource,
         Cnpj = asset.Cnpj,
-        AdministratorCnpj = asset.AdministratorCnpj,
         Quantity = asset.Quantity,
         PositionType = asset.PositionType
     };

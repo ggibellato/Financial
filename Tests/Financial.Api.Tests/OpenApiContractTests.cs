@@ -101,6 +101,21 @@ public class OpenApiContractTests
         offending.Should().BeEmpty("every numeric property should describe only its real wire type");
     }
 
+    [Fact]
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-05")]
+    public async Task OpenApiDocument_HasNoAdministratorCnpjProperty()
+    {
+        using var document = JsonDocument.Parse(await FetchDocumentAsync());
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+
+        var offending = schemas.EnumerateObject()
+            .Where(schema => schema.Value.TryGetProperty("properties", out var properties) && properties.TryGetProperty("administratorCnpj", out _))
+            .Select(schema => schema.Name)
+            .ToList();
+
+        offending.Should().BeEmpty("P73-F01 removed the administrator CNPJ from every asset schema");
+    }
+
     /// <summary>
     /// Both documents are canonicalized - property names sorted, one token per line - so a contract
     /// change shows up as whole lines appearing or disappearing. Reporting those lines is enough to

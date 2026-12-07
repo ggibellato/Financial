@@ -40,6 +40,4 @@ public class AssetAdminUpdateDTO
     public string? PickSource { get; set; }
 
     public string? Cnpj { get; set; }
-
-    public string? AdministratorCnpj { get; set; }
 }

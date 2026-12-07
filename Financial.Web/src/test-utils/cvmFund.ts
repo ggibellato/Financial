@@ -43,7 +43,6 @@ export function recalculableFund(overrides: Partial<AssetDetailsDto> = {}): Asse
     ticker: 'GUEP',
     isin: '',
     cnpj: '11222333000181',
-    administratorCnpj: null,
     exchange: 'BVMF',
     currency: 'BRL',
     country: 'BR',
