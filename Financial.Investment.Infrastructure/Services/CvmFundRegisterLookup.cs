@@ -34,29 +34,27 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
         var report = await pendingReport.ConfigureAwait(false);
         var register = await pendingRegister.ConfigureAwait(false);
 
-        if (report is null || !TryRead(_entries, report, cnpj, path => CvmFiiMonthlyReport.ReadFund(path, cnpj, taxYear), out var entry))
+        if (report is null || Read(_entries, report, cnpj, path => CvmFiiMonthlyReport.ReadFund(path, cnpj, taxYear)) is not (true, var entry))
         {
             return FundRegisterEntryDTO.NoCopy;
         }
 
-        var registerName = register is not null && TryRead(_names, register, cnpj, path => CvmFundRegister.ReadName(path, cnpj), out var name)
-            ? name
-            : null;
+        var registerName = register is null ? null : Read(_names, register, cnpj, path => CvmFundRegister.ReadName(path, cnpj)).Value;
         var copyDate = LocalDate(report.CheckedAt);
         if (entry is null)
         {
             return new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, copyDate, registerName, registerName is not null, null, null);
         }
 
-        var hasAdministrator = entry.AdministratorCnpjDigits is { } administratorCnpj && CnpjRules.IsValid(administratorCnpj);
+        var administrator = entry.AdministratorCnpjDigits is { } administratorCnpj && CnpjRules.IsValid(administratorCnpj) ? entry : null;
         return new FundRegisterEntryDTO(
             FundRegisterStatus.Found,
             entry.ReferenceMonth,
             copyDate,
             registerName ?? entry.FundName,
             registerName is not null,
-            hasAdministrator ? entry.AdministratorName : null,
-            hasAdministrator ? entry.AdministratorCnpjDigits : null);
+            administrator?.AdministratorName,
+            administrator?.AdministratorCnpjDigits);
     }
 
     private async Task<CvmCachedFile?> CopyOf(CvmRemoteFile file)
@@ -73,17 +71,23 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
         }
     }
 
-    private bool TryRead<T>(ConcurrentDictionary<ReadKey, T> memo, CvmCachedFile file, string cnpj, Func<string, T> read, out T value)
+    private (bool IsRead, T? Value) Read<T>(ConcurrentDictionary<ReadKey, T?> memo, CvmCachedFile file, string cnpj, Func<string, T?> read)
     {
         var key = new ReadKey(file.FileName, file.Version, cnpj);
-        if (memo.TryGetValue(key, out value!))
+        if (memo.TryGetValue(key, out var cached))
         {
-            return true;
+            return (true, cached);
         }
 
         try
         {
-            value = read(file.LocalPath!);
+            var value = read(file.LocalPath!);
+            foreach (var older in memo.Keys.Where(old => old.FileName == key.FileName && old.Cnpj == cnpj))
+            {
+                memo.TryRemove(older, out _);
+            }
+
+            return (true, memo.GetOrAdd(key, value));
         }
         catch (Exception ex) when (ex is CvmReportException or IOException)
         {
@@ -92,21 +96,12 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
                 _logger.LogError("{Operation} could not read {CvmFile} after {ErrorType}", Operation, file.FileName, ex.GetType().Name);
             }
 
-            value = default!;
-            return false;
+            return (false, default);
         }
-
-        foreach (var older in memo.Keys.Where(cached => cached.FileName == key.FileName && cached.Cnpj == cnpj && cached != key))
-        {
-            memo.TryRemove(older, out _);
-        }
-
-        memo[key] = value;
-        return true;
     }
 
     private DateOnly LocalDate(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _timeProvider.LocalTimeZone));
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, _timeProvider.LocalTimeZone));
 
     private sealed record ReadKey(string FileName, DateTime Version, string Cnpj);
 }

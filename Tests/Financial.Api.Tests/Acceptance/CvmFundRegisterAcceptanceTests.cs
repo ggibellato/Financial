@@ -141,11 +141,11 @@ public class CvmFundRegisterAcceptanceTests : ApiEndpointTests
 
     [Theory]
     [Trait("AC", "P73-F03-cvm-fund-register-08")]
-    [InlineData("register without the fund")]
-    [InlineData("register not published")]
-    public async Task RegisterMissingTheFundOrUnavailable_ReturnsTheMonthlyName(string register)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RegisterMissingTheFundOrUnavailable_ReturnsTheMonthlyName(bool registerPublishedWithoutTheFund)
     {
-        if (register == "register without the fund")
+        if (registerPublishedWithoutTheFund)
         {
             _cvm.Serve(RegisterFile, CvmFundRegisterZip.Build([CvmFundRegisterZip.ClassRow("11222333000181", "OTHER FUND")], []));
         }
