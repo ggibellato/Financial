@@ -298,14 +298,14 @@ graph TD
 - [x] **P73-F02-broker-legal-name-and-cnpj-06** Saving the legal name and CNPJ on the active XPI also sets them on the historic XPI, and saving them on the historic XPI also sets them on the active one
 
 ### F03. CVM Fund Register
-- [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) for 2025 returns the register's name "BTG PACTUAL CRÉDITO IMOBILIÁRIO - FUNDO DE CRI - FI IMOBILIÁRIO RESPONSABILIDADE LIMITADA" and an administrator CNPJ that passes the check digits, from its December 2025 report
-- [ ] **P73-F03-cvm-fund-register-02** Two lookups for the same year within 12 hours make one download of each file
-- [ ] **P73-F03-cvm-fund-register-03** With the network off and a cached copy, lookups succeed and report the copy's date
-- [ ] **P73-F03-cvm-fund-register-04** With the network off and no cached copy, lookups report "no copy available"
-- [ ] **P73-F03-cvm-fund-register-05** A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
-- [ ] **P73-F03-cvm-fund-register-06** A fund whose latest report in the year is for October returns the October values and reports October as the reference month
-- [ ] **P73-F03-cvm-fund-register-07** A fund whose administrator changed in January of the next year still returns the December administrator for the tax year
-- [ ] **P73-F03-cvm-fund-register-08** A fund the register does not list, or a lookup with no register copy, returns the monthly report's name and says the name did not come from the register
+- [x] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) for 2025 returns the register's name "BTG PACTUAL CRÉDITO IMOBILIÁRIO - FUNDO DE CRI - FI IMOBILIÁRIO RESPONSABILIDADE LIMITADA" and an administrator CNPJ that passes the check digits, from its December 2025 report
+- [x] **P73-F03-cvm-fund-register-02** Two lookups for the same year within 12 hours make one download of each file
+- [x] **P73-F03-cvm-fund-register-03** With the network off and a cached copy, lookups succeed and report the copy's date
+- [x] **P73-F03-cvm-fund-register-04** With the network off and no cached copy, lookups report "no copy available"
+- [x] **P73-F03-cvm-fund-register-05** A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
+- [x] **P73-F03-cvm-fund-register-06** A fund whose latest report in the year is for October returns the October values and reports October as the reference month
+- [x] **P73-F03-cvm-fund-register-07** A fund whose administrator changed in January of the next year still returns the December administrator for the tax year
+- [x] **P73-F03-cvm-fund-register-08** A fund the register does not list, or a lookup with no register copy, returns the monthly report's name and says the name did not come from the register
 
 ### F04. Fund Position on 31/12
 - [ ] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
