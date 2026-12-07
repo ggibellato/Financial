@@ -68,7 +68,7 @@ public sealed class CvmFileStore
                 return Task.FromResult(NotPublished(fileName));
             }
 
-            return Task.FromException<CvmCachedFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
+            return Task.FromException<CvmCachedFile>(new CvmReportException(failure.Failure!.Value, fileName));
         }
 
         if (!isCached)
@@ -120,7 +120,7 @@ public sealed class CvmFileStore
                     TouchRevalidationClock(path);
                     return CachedFile(fileName, path);
                 case HttpStatusCode.NotFound:
-                    Remember(fileName, isNotPublished: true);
+                    Remember(fileName, failure: null);
                     return isCached ? CachedFile(fileName, path) : NotPublished(fileName);
             }
 
@@ -145,7 +145,7 @@ public sealed class CvmFileStore
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
             DeleteQuietly(stagedPath);
-            Remember(fileName, isNotPublished: false);
+            Remember(fileName, CvmReportFailure.Unavailable);
             _logger.LogWarning("{Operation} could not download {CvmFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
             return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.Unavailable, fileName);
         }
@@ -154,7 +154,7 @@ public sealed class CvmFileStore
     private CvmCachedFile Discard(string fileName, string path, string stagedPath, bool isCached)
     {
         DeleteQuietly(stagedPath);
-        Remember(fileName, isNotPublished: false);
+        Remember(fileName, CvmReportFailure.FormatNotRecognised);
         _logger.LogWarning("{Operation} discarded {CvmFile}: format not recognised", Operation, fileName);
         return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.FormatNotRecognised, fileName);
     }
@@ -199,8 +199,8 @@ public sealed class CvmFileStore
     private void TouchRevalidationClock(string path) =>
         File.SetLastWriteTimeUtc(path, _timeProvider.GetUtcNow().UtcDateTime);
 
-    private void Remember(string fileName, bool isNotPublished) =>
-        _failures[fileName] = new RememberedFailure(_timeProvider.GetUtcNow() + _settings.FailureRetryDelay, isNotPublished);
+    private void Remember(string fileName, CvmReportFailure? failure) =>
+        _failures[fileName] = new RememberedFailure(_timeProvider.GetUtcNow() + _settings.FailureRetryDelay, failure);
 
     private static void DeleteQuietly(string path)
     {
@@ -213,5 +213,8 @@ public sealed class CvmFileStore
         }
     }
 
-    private sealed record RememberedFailure(DateTimeOffset RetryAfter, bool IsNotPublished);
+    private sealed record RememberedFailure(DateTimeOffset RetryAfter, CvmReportFailure? Failure)
+    {
+        public bool IsNotPublished => Failure is null;
+    }
 }

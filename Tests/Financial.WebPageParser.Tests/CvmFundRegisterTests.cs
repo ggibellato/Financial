@@ -87,6 +87,18 @@ public sealed class CvmFundRegisterTests : IDisposable
         name.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("11.222.333/0001-81")]
+    [InlineData("")]
+    public void ReadName_CnpjNotFourteenDigits_Throws(string cnpj)
+    {
+        var path = Save(CvmFundRegisterZip.Build([CvmFundRegisterZip.ClassRow(Fund, "CLASS NAME")], []));
+
+        var act = () => CvmFundRegister.ReadName(path, cnpj);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
     [Fact]
     public void ReadName_MissingColumn_ThrowsFormatNotRecognised()
     {

@@ -108,6 +108,26 @@ public sealed class CvmFiiMonthlyReportTests : IDisposable
     }
 
     [Fact]
+    public void ReadFund_BlankFundName_ReturnsNoName()
+    {
+        var entry = Read(CvmFiiMonthlyReportZip.Row(MaskedFund, "2025-12-01", " ", "ADMIN", "59281253000123"));
+
+        entry!.FundName.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(MaskedFund)]
+    [InlineData("")]
+    public void ReadFund_CnpjNotFourteenDigits_Throws(string cnpj)
+    {
+        var path = Save(CvmFiiMonthlyReportZip.Build(Year, Row("2025-12-01", "ADMIN")));
+
+        var act = () => CvmFiiMonthlyReport.ReadFund(path, cnpj, Year);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public void ReadFund_FundAbsent_ReturnsNull()
     {
         var entry = Read(CvmFiiMonthlyReportZip.Row(OtherFund, "2025-12-01", "OUTRO FII", "ADMIN", "59281253000123"));

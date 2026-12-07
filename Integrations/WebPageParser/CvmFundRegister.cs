@@ -36,6 +36,7 @@ public static class CvmFundRegister
 
     public static string? ReadName(string zipPath, string cnpjDigits)
     {
+        DelimitedText.RequireCnpjDigits(cnpjDigits);
         var fileName = Path.GetFileName(zipPath);
         try
         {

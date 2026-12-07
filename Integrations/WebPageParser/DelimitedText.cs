@@ -4,6 +4,8 @@ namespace Financial.Integrations.WebPageParser;
 
 internal static class DelimitedText
 {
+    private const int CnpjDigitCount = 14;
+
     public static int? FindColumn(string[] header, string column)
     {
         var index = Array.FindIndex(header, name => string.Equals(name.Trim(), column, StringComparison.OrdinalIgnoreCase));
@@ -15,6 +17,14 @@ internal static class DelimitedText
 
     public static bool HasColumns(string[] header, IEnumerable<string> columns) =>
         columns.All(column => FindColumn(header, column) is not null);
+
+    public static void RequireCnpjDigits(string cnpjDigits)
+    {
+        if (cnpjDigits.Length != CnpjDigitCount || !cnpjDigits.All(char.IsAsciiDigit))
+        {
+            throw new ArgumentException($"A CNPJ is {CnpjDigitCount} digits with no punctuation.", nameof(cnpjDigits));
+        }
+    }
 
     public static bool TryParseDate(string cell, string format, out DateOnly date) =>
         DateOnly.TryParseExact(cell, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);

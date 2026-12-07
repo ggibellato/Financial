@@ -35,7 +35,6 @@ public static class CvmDailyReport
     private const int ReadBufferSize = 64 * 1024;
 
     private const char Separator = ';';
-    private const int CnpjDigitCount = 14;
     private const string CompetenceDateFormat = "yyyy-MM-dd";
     private static readonly Encoding FileEncoding = Encoding.Latin1;
 
@@ -54,10 +53,7 @@ public static class CvmDailyReport
 
     public static CvmMonthQuotes ReadQuotes(string zipPath, string cnpjDigits)
     {
-        if (cnpjDigits.Length != CnpjDigitCount || !cnpjDigits.All(char.IsAsciiDigit))
-        {
-            throw new ArgumentException($"A CNPJ is {CnpjDigitCount} digits with no punctuation.", nameof(cnpjDigits));
-        }
+        DelimitedText.RequireCnpjDigits(cnpjDigits);
 
         var monthFile = Path.GetFileName(zipPath);
         try

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Financial.Integrations.WebPageParser;
 
-public sealed record CvmFiiMonthlyEntry(DateOnly ReferenceMonth, string FundName, string? AdministratorName, string? AdministratorCnpjDigits);
+public sealed record CvmFiiMonthlyEntry(DateOnly ReferenceMonth, string? FundName, string? AdministratorName, string? AdministratorCnpjDigits);
 
 public static class CvmFiiMonthlyReport
 {
@@ -54,6 +54,7 @@ public static class CvmFiiMonthlyReport
 
     public static CvmFiiMonthlyEntry? ReadFund(string zipPath, string cnpjDigits, int year)
     {
+        DelimitedText.RequireCnpjDigits(cnpjDigits);
         var fileName = Path.GetFileName(zipPath);
         try
         {
@@ -105,7 +106,7 @@ public static class CvmFiiMonthlyReport
 
             var entry = new CvmFiiMonthlyEntry(
                 month,
-                cells[nameIndex].Trim(),
+                NullIfBlank(cells[nameIndex]),
                 NullIfBlank(cells[administratorNameIndex]),
                 NullIfBlank(new string(cells[administratorCnpjIndex].Where(char.IsAsciiDigit).ToArray())));
             latest = (entry, version);
