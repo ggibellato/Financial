@@ -6,7 +6,7 @@ IRPF Bens e Direitos Text for FIIs adds a "Bens e Direitos" button to every Braz
 
 The user is the single owner of the install, who files the Brazilian IRPF for a portfolio of 17 FIIs held at one broker (XP). Today each text is retyped by hand from the previous declaration, and the 2026 declaration shows the cost: 7 FIIs carry a mistyped administrator CNPJ (`59.281.252/0001-23` instead of `59.281.253/0001-23`), one names an administrator without a CNPJ, one carries another fund's name, and the decimal separator is mixed (`R$ 9.20` and `R$ 9,92`).
 
-The text is built from three sources. Quantity and average cost on 31/12 come from the app's own transactions, combined over every asset with the same fund CNPJ at the same broker. The fund's name and its administrator's name and CNPJ come from CVM's FII monthly report for December of the tax year, so they are as of 31/12 even when the declaration is filled in March or April; the report is downloaded at most once a day and cached on disk. The broker's legal name and CNPJ come from two new fields on the broker. Because CVM now decides who the administrator is, the stored `AdministratorCnpj` field on assets is removed. The change touches the Investment Domain (broker fields, field removal), Application (position on 31/12, text builder, monthly report lookup interface), Infrastructure (CVM monthly report download and cache), the API contract, and `Financial.Web` (broker form, asset form and summary, Tax page dialog).
+The text is built from three sources. Quantity and average cost on 31/12 come from the app's own transactions, combined over every asset with the same fund CNPJ at the same broker. The administrator's name and CNPJ come from CVM's FII monthly report for December of the tax year, so they are as of 31/12 even when the declaration is filled in March or April; the fund's full legal name comes from CVM's fund register, because the monthly report holds only an abbreviated name. Both files are cached on disk and checked for a newer copy at most every 12 hours. The broker's legal name and CNPJ come from two new fields on the broker. Because CVM now decides who the administrator is, the stored `AdministratorCnpj` field on assets is removed. The change touches the Investment Domain (broker fields, field removal), Application (position on 31/12, text builder, monthly report lookup interface), Integrations (CVM monthly report and fund register download and cache), Infrastructure (the lookup adapter), the API contract, and `Financial.Web` (broker form, asset form and summary, Tax page dialog).
 
 ## 2. Problem and Opportunity
 
@@ -31,7 +31,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 ### The Opportunity
 
 - **Retyping → one click:** the button builds the full text and both 31/12 values from transactions, so the yearly work becomes copy and paste.
-- **Typos → official data:** fund and administrator names and the administrator CNPJ come from CVM's FII monthly report for December of the tax year, so a mistyped or missing administrator CNPJ cannot recur, and BCIA11 gets its administrator CNPJ.
+- **Typos → official data:** the administrator's name and CNPJ come from CVM's FII monthly report for December of the tax year and the fund name from CVM's fund register, so a mistyped or missing administrator CNPJ cannot recur, and BCIA11 gets its administrator CNPJ.
 - **Missing data → three small sources:** CVM supplies fund and administrator names, the broker gains a legal name and CNPJ, and the stale `AdministratorCnpj` field is removed in favour of CVM.
 
 ## 3. Target Audience
@@ -72,8 +72,9 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - As a user, I want to enter them once for a broker that has both an active and a historic record (XPI) so that every FII held there, active or historic, gets the broker part
 
 ### F03. CVM Fund Register
-- As the system, I want to download CVM's FII monthly report for a year at most once a day and keep the last copy on disk so that names are available without a download on every click
-- As the system, I want to look up a fund by its CNPJ for a tax year and return its name and its administrator's name and CNPJ as reported for December of that year so that the text describes the fund as it was on 31/12, even when I file in March or April
+- As the system, I want to keep the last copy of CVM's FII monthly report for a year and of CVM's fund register on disk, checking CVM for a newer copy at most every 12 hours, so that names are available without a download on every click
+- As the system, I want to look up a fund by its CNPJ for a tax year and return its administrator's name and CNPJ as reported for December of that year so that the text describes the fund as it was on 31/12, even when I file in March or April
+- As the system, I want the fund's full legal name from CVM's fund register so that the text names the fund as its registration does, not by the monthly report's abbreviation
 - As the system, I want to fall back to the latest month of the year that has a report when December is not available so that the text can still be built
 - As the system, I want a failed download to keep using the last copy so that the text still has names when CVM is unreachable
 
@@ -140,24 +141,27 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 ### F03. CVM Fund Register
 
 **Provides:**
-- For a fund CNPJ and a tax year: fund name, administrator name and administrator CNPJ as reported for the reference month, or "not listed" (used by F05)
-- Report status: the reference month used (December of the tax year, or an earlier month of that year), the date of the cached copy, or "no copy available" (used by F05)
+- For a fund CNPJ and a tax year: fund name (the register's legal name, else the monthly report's name), administrator name and administrator CNPJ as reported for the reference month, or "not listed" (used by F05)
+- Report status: the reference month used (December of the tax year, or an earlier month of that year), the date of the cached copy, or "no copy available"; and whether the fund name came from the register (used by F05)
 
 **Capabilities:**
-- Source: CVM open data, FII monthly report (Informe Mensal de FII), one compressed file per year at `https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_<year>.zip`, refreshed weekly. Fields used from its general file (`inf_mensal_fii_geral_<year>.csv`): `CNPJ_Fundo_Classe`, `Data_Referencia`, `Versao`, `Nome_Fundo_Classe`, `Nome_Administrador`, `CNPJ_Administrador`.
+- Source of the administrator: CVM open data, FII monthly report (Informe Mensal de FII), one compressed file per year at `https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_<year>.zip`, refreshed weekly. Fields used from its general file (`inf_mensal_fii_geral_<year>.csv`, `;`-separated, Latin-1): `CNPJ_Fundo_Classe` (masked), `Data_Referencia` (first day of the month), `Versao`, `Nome_Fundo_Classe`, `Nome_Administrador`, `CNPJ_Administrador`.
+- Source of the fund name: CVM's fund register, `https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip` (about 7 MB), field `Denominacao_Social` of the class record (`registro_classe.csv`, matched on `CNPJ_Classe`), else of the fund record (`registro_fundo.csv`, matched on `CNPJ_Fundo`). The register holds only the current name, so a fund renamed after 31/12 shows its new name; the monthly report's name fields are abbreviated and capped at 60 characters (BTCI11 is "BTG CRÉDITO IMOB FII" there), so its name is used only when the register does not list the fund or has no copy.
 - Everything is as of 31/12 of the tax year: the reference month is December of the tax year. When the fund has no December report yet, the latest month of that year with a report is used and reported. A fund with no report in that year is "not listed".
 - When a month has more than one report for a fund (resubmissions), the highest `Versao` is used.
 - Lookup matches the asset's 14-digit fund CNPJ against `CNPJ_Fundo_Classe` after stripping the mask.
-- Download at most once per calendar day (Brasília time) per year file, on first use that day; the file is stored in the existing CVM files folder and replaces the previous copy only after a complete, readable download.
+- Both files use the existing CVM file cache of the daily quota source (P69-F07): stored in its folder, checked for a newer copy at most every 12 hours on first use (asking CVM only for a copy newer than the cached one), and replaced only after a complete download that opens and has every required column.
 - An administrator CNPJ that fails the check digits is treated as "no administrator".
-- The vendor download and parsing live in an Integrations project; the Application layer declares the lookup interface.
+- The vendor download and parsing live in an Integrations project; the Application layer declares the lookup interface, because F05's text builder is an Application service.
+- Delivered in two stages, each leaving `main` deployable: the CVM file parsing and cache (Integrations), then the lookup interface, its adapter and its registration.
 
 **Experience:**
 - No user interface of its own; its status is reported in the F06 dialog.
 
 **Error Handling:**
-- Download fails (network, HTTP error, timeout of 60 seconds): the last cached copy of that year's file is used and its date is reported.
-- No cached copy and download fails: lookups return "no copy available".
+- Download fails (network, HTTP error, timeout of 60 seconds): the last cached copy of that file is used and the monthly report's copy date is reported.
+- No cached monthly report and download fails: lookups return "no copy available".
+- No cached register and download fails: the fund name comes from the monthly report, and the lookup says so.
 - Downloaded file is incomplete or its layout lacks a required column: it is discarded, the previous copy is kept, and the failure is logged.
 
 ### F04. Fund Position on 31/12
@@ -193,10 +197,10 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - Variation C when CVM lists no administrator, does not list the fund, or no report copy is available:
   `{TICKER}, {FUND NAME} {FUND CNPJ}, {BROKER LEGAL NAME} {BROKER CNPJ}. CUSTO MEDIO: R$ {AVERAGE COST} TOTAL DE COTAS: {QUANTITY}`
 - Ticker: the base ticker shared by the combined assets (HGLG11 for HGLG11 and HGLG11-2).
-- Fund name: the name in CVM's monthly report; the asset name when CVM does not list the fund or no copy is available.
+- Fund name: the register's legal name; the monthly report's name when the register does not list the fund or has no copy; the asset name when neither lists the fund or no copy is available.
 - Broker part: omitted together with its leading comma when the broker has no legal name or no CNPJ.
 - Formatting: text in uppercase with accents removed; CNPJs masked as `00.000.000/0000-00`; average cost with 2 decimals and a decimal comma (`10,26`) and a dot for thousands (`1.234,56`); quantity without decimals when whole, otherwise with a decimal comma.
-- Warnings, one per case: "CVM report unavailable: fund name and administrator are missing."; "Using CVM's {MM/yyyy} report: December {year} is not available for this fund." when an earlier month is used; "Using a CVM copy from {dd/MM/yyyy}." when the cached copy is older than today; "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} has no CVM monthly report for {year}."
+- Warnings, one per case: "CVM report unavailable: fund name and administrator are missing."; "Using CVM's {MM/yyyy} report: December {year} is not available for this fund." when an earlier month is used; "Using a CVM copy from {dd/MM/yyyy}." when the cached copy is older than today; "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} has no CVM monthly report for {year}."; "Using CVM's short fund name: the fund register is not available."
 - An FII with no fund CNPJ gets no text, only the message "Set the fund CNPJ in the asset form to generate this text."
 - Exposed through one read-only endpoint of the Tax API for an asset and a BR tax year.
 
@@ -232,7 +236,8 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Other data sources**
 - Looking up broker or company names in a CNPJ service; the broker's legal name and CNPJ are typed by the user.
-- Fund or administrator changes after 31/12 of the tax year: the December report of the tax year is used, whatever CVM shows later.
+- Administrator changes after 31/12 of the tax year: the December report of the tax year is used, whatever CVM shows later.
+- A fund name as of 31/12: CVM's register has only the current name, so a fund renamed after 31/12 shows its new name.
 
 **Data corrections**
 - The RBFM11 quantity mismatch (the app holds 365 quotas on 31/12/2025 where the declaration has 73, a 1-to-5 split held in post-split units since corporate actions were removed).
@@ -293,13 +298,14 @@ graph TD
 - [x] **P73-F02-broker-legal-name-and-cnpj-06** Saving the legal name and CNPJ on the active XPI also sets them on the historic XPI, and saving them on the historic XPI also sets them on the active one
 
 ### F03. CVM Fund Register
-- [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) for 2025 returns the fund name and an administrator CNPJ that passes the check digits, from its December 2025 report
-- [ ] **P73-F03-cvm-fund-register-02** Two lookups for the same year on the same day make one download
+- [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) for 2025 returns the register's name "BTG PACTUAL CRÉDITO IMOBILIÁRIO - FUNDO DE CRI - FI IMOBILIÁRIO RESPONSABILIDADE LIMITADA" and an administrator CNPJ that passes the check digits, from its December 2025 report
+- [ ] **P73-F03-cvm-fund-register-02** Two lookups for the same year within 12 hours make one download of each file
 - [ ] **P73-F03-cvm-fund-register-03** With the network off and a cached copy, lookups succeed and report the copy's date
 - [ ] **P73-F03-cvm-fund-register-04** With the network off and no cached copy, lookups report "no copy available"
 - [ ] **P73-F03-cvm-fund-register-05** A downloaded file missing `CNPJ_Administrador` is discarded and the previous copy stays in use
 - [ ] **P73-F03-cvm-fund-register-06** A fund whose latest report in the year is for October returns the October values and reports October as the reference month
 - [ ] **P73-F03-cvm-fund-register-07** A fund whose administrator changed in January of the next year still returns the December administrator for the tax year
+- [ ] **P73-F03-cvm-fund-register-08** A fund the register does not list, or a lookup with no register copy, returns the monthly report's name and says the name did not come from the register
 
 ### F04. Fund Position on 31/12
 - [ ] **P73-F04-fund-position-on-31-12-01** BTCI11 on 31/12/2025: quantity 365, average cost 10,26, value 3.744,90
@@ -316,6 +322,7 @@ graph TD
 - [ ] **P73-F05-discriminacao-text-generator-06** The text contains no lowercase letters and no accented characters
 - [ ] **P73-F05-discriminacao-text-generator-07** An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
 - [ ] **P73-F05-discriminacao-text-generator-08** A non-FII asset or a UK tax year is rejected by the endpoint
+- [ ] **P73-F05-discriminacao-text-generator-09** With no register copy, the text uses the monthly report's fund name and the warnings include "Using CVM's short fund name: the fund register is not available."
 
 ### F06. Tax Page Bens e Direitos Dialog
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
