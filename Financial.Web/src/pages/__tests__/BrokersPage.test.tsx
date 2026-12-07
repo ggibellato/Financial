@@ -28,8 +28,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost' },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost' },
+  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
+  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
 ]
 
 describe('BrokersPage', () => {
@@ -84,6 +84,8 @@ describe('BrokersPage', () => {
       status: 'Active',
       portfolioCount: 0,
       costBasisMethod: 'AverageCost',
+      legalName: null,
+      cnpj: null,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -97,6 +99,8 @@ describe('BrokersPage', () => {
         name: 'New Broker',
         currency: 'BRL',
         costBasisMethod: 'AverageCost',
+        legalName: null,
+        cnpj: null,
       }),
     )
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New broker' })).not.toBeInTheDocument())
@@ -109,6 +113,8 @@ describe('BrokersPage', () => {
       status: 'Active',
       portfolioCount: 2,
       costBasisMethod: 'AverageCost',
+      legalName: null,
+      cnpj: null,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -119,9 +125,25 @@ describe('BrokersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL' }, 'active'),
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL', legalName: null, cnpj: null }, 'active'),
     )
     expect(setCostBasisMethodMock).not.toHaveBeenCalled()
+  })
+
+  it('sends back the stored legal name and CNPJ when editing a broker', async () => {
+    const stored = { legalName: 'XP INVESTIMENTOS CCTVM S/A', cnpj: '02332886000104' }
+    getAdminBrokersMock.mockResolvedValue([{ ...BROKERS[0], ...stored }])
+    updateBrokerMock.mockResolvedValue({ ...BROKERS[0], ...stored, name: 'XPI Renamed' })
+    render(<BrokersPage />)
+    await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit XPI' }))
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'XPI Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL', ...stored }, 'active'),
+    )
   })
 
   it('edits a historic broker through its row action, forwarding scope=historic', async () => {
@@ -129,7 +151,7 @@ describe('BrokersPage', () => {
     // forwarding the row's own status as the scope, this would resolve to the wrong (Active) one.
     getAdminBrokersMock.mockResolvedValue([
       ...BROKERS,
-      { name: 'Closed Broker', currency: 'GBP', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost' },
+      { name: 'Closed Broker', currency: 'GBP', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
     ])
     updateBrokerMock.mockResolvedValue({
       name: 'Closed Broker Renamed',
@@ -137,6 +159,8 @@ describe('BrokersPage', () => {
       status: 'Historic',
       portfolioCount: 0,
       costBasisMethod: 'AverageCost',
+      legalName: null,
+      cnpj: null,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('Closed Broker')).toBeInTheDocument())
@@ -148,7 +172,7 @@ describe('BrokersPage', () => {
     await waitFor(() =>
       expect(updateBrokerMock).toHaveBeenCalledWith(
         'Closed Broker',
-        { name: 'Closed Broker Renamed', currency: 'GBP' },
+        { name: 'Closed Broker Renamed', currency: 'GBP', legalName: null, cnpj: null },
         'historic',
       ),
     )
@@ -161,6 +185,8 @@ describe('BrokersPage', () => {
       status: 'Active',
       portfolioCount: 2,
       costBasisMethod: 'AverageCost',
+      legalName: null,
+      cnpj: null,
     })
     setCostBasisMethodMock.mockResolvedValue({
       name: 'XPI',
@@ -168,6 +194,8 @@ describe('BrokersPage', () => {
       status: 'Active',
       portfolioCount: 2,
       costBasisMethod: 'FIFO',
+      legalName: null,
+      cnpj: null,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -187,6 +215,8 @@ describe('BrokersPage', () => {
       status: 'Active',
       portfolioCount: 2,
       costBasisMethod: 'AverageCost',
+      legalName: null,
+      cnpj: null,
     })
     setCostBasisMethodMock.mockRejectedValue(new Error('Regeneration failed'))
     render(<BrokersPage />)
@@ -268,4 +298,4 @@ describe('BrokersPage', () => {
   })
 })
 
-const INTER: BrokerDto = { name: 'Inter', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost' }
+const INTER: BrokerDto = { name: 'Inter', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null }

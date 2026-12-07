@@ -2,13 +2,22 @@
 using System.Collections.Generic;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
+using Financial.Investment.Domain.Rules;
 
 namespace Financial.Investment.Domain.Entities;
 
 public class Broker
 {
+    public const int MaxLegalNameLength = 120;
+    public static readonly string LegalNameTooLongMessage = $"Legal name must be {MaxLegalNameLength} characters or fewer.";
+    private const string LegalIdentityCurrency = nameof(Financial.Shared.Abstractions.Currencies.Currency.BRL);
+
     public string Name { get; private set; } = string.Empty;
     public string Currency { get; private set; } = string.Empty;
+    public string? LegalName { get; private set; }
+    public string? Cnpj { get; private set; }
+
+    public bool AcceptsLegalIdentity => string.Equals(Currency, LegalIdentityCurrency, StringComparison.OrdinalIgnoreCase);
 
     public CostBasisMethod CostBasisMethod { get; private set; } = CostBasisMethod.AverageCost;
 
@@ -28,10 +37,27 @@ public class Broker
 
     /// <summary>Updates this broker's identity fields. Callers own uniqueness checks, since only the
     /// aggregate root can see across both the Active and Historic collections.</summary>
-    public void Update(string name, string currency)
+    public void Update(string name, string currency, string? legalName, string? cnpj)
     {
+        var normalizedLegalName = NormalizeLegalName(legalName);
+        var normalizedCnpj = CnpjRules.Normalize(cnpj);
         Name = name;
         Currency = currency;
+        LegalName = AcceptsLegalIdentity ? normalizedLegalName : null;
+        Cnpj = AcceptsLegalIdentity ? normalizedCnpj : null;
+    }
+
+    public void SetLegalIdentity(string? legalName, string? cnpj) => Update(Name, Currency, legalName, cnpj);
+
+    private static string? NormalizeLegalName(string? legalName)
+    {
+        if (string.IsNullOrWhiteSpace(legalName))
+        {
+            return null;
+        }
+
+        var trimmed = legalName.Trim();
+        return trimmed.Length > MaxLegalNameLength ? throw new ArgumentException(LegalNameTooLongMessage) : trimmed;
     }
 
     public const string ProportionalCostNotSelectableMessage = "Proportional cost applies only to holdings tracked by balance.";

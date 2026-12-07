@@ -59,7 +59,7 @@ public sealed class BrokerService : IBrokerService
             Broker? created = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
-                created = _repository.GetInvestments().CreateActiveBroker(name, currency);
+                created = _repository.GetInvestments().CreateActiveBroker(name, currency, request.LegalName, request.Cnpj);
                 created.SetCostBasisMethod(request.CostBasisMethod ?? CostBasisMethod.AverageCost);
                 return true;
             }).ConfigureAwait(false);
@@ -90,7 +90,8 @@ public sealed class BrokerService : IBrokerService
             await _repository.ApplyAndSaveAsync(() =>
             {
                 var investments = _repository.GetInvestments();
-                updated = investments.RenameBroker(currentName, newName, newCurrency, preferHistoric: scope == InvestmentScope.Historic);
+                updated = investments.RenameBroker(
+                    currentName, newName, newCurrency, request.LegalName, request.Cnpj, preferHistoric: scope == InvestmentScope.Historic);
                 status = AssetMutationHelper.BrokerStatus(investments, updated);
                 return true;
             }).ConfigureAwait(false);
@@ -180,6 +181,8 @@ public sealed class BrokerService : IBrokerService
         Currency = broker.Currency,
         Status = status,
         PortfolioCount = broker.Portfolios.Count,
-        CostBasisMethod = broker.CostBasisMethod
+        CostBasisMethod = broker.CostBasisMethod,
+        LegalName = broker.LegalName,
+        Cnpj = broker.Cnpj
     };
 }

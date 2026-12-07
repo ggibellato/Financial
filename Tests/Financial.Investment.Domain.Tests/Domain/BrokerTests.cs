@@ -8,6 +8,9 @@ namespace Financial.Investment.Domain.Tests;
 [Trait("Category", "Unit")]
 public class BrokerTests
 {
+    private const string XpLegalName = "XP INVESTIMENTOS CCTVM S/A";
+    private const string XpCnpj = "02332886000104";
+    private const string XpMaskedCnpj = "02.332.886/0001-04";
     [Fact]
     [Trait("AC", "P50-F01-cost-basis-method-strategy-01")]
     public void CostBasisMethod_DefaultsToAverageCost()
@@ -22,12 +25,90 @@ public class BrokerTests
     {
         var broker = Broker.Create("Broker A", "USD");
 
-        broker.Update("Broker A Renamed", "BRL");
+        broker.Update("Broker A Renamed", "BRL", null, null);
 
         using (new AssertionScope())
         {
             broker.Name.Should().Be("Broker A Renamed");
             broker.Currency.Should().Be("BRL");
+        }
+    }
+
+    [Fact]
+    public void SetLegalIdentity_OnABrlBroker_StoresTheTrimmedNameAndTheCnpjDigits()
+    {
+        var broker = Broker.Create("XPI", "BRL");
+
+        broker.SetLegalIdentity("  XP INVESTIMENTOS CCTVM S/A ", XpMaskedCnpj);
+
+        using (new AssertionScope())
+        {
+            broker.LegalName.Should().Be(XpLegalName);
+            broker.Cnpj.Should().Be(XpCnpj);
+        }
+    }
+
+    [Fact]
+    public void SetLegalIdentity_OnANonBrlBroker_StoresNeither()
+    {
+        var broker = Broker.Create("Trading212", "GBP");
+
+        broker.SetLegalIdentity(XpLegalName, XpCnpj);
+
+        using (new AssertionScope())
+        {
+            broker.LegalName.Should().BeNull();
+            broker.Cnpj.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void SetLegalIdentity_WithALegalNameOf120Characters_StoresIt()
+    {
+        var broker = Broker.Create("XPI", "BRL");
+
+        broker.SetLegalIdentity(new string('X', 120), XpCnpj);
+
+        broker.LegalName.Should().HaveLength(120);
+    }
+
+    [Fact]
+    public void SetLegalIdentity_WithALegalNameOf121Characters_ThrowsAndKeepsTheStoredValues()
+    {
+        var broker = CreateBrokerWithLegalIdentity();
+
+        var act = () => broker.SetLegalIdentity(new string('X', 121), XpCnpj);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Legal name must be 120 characters or fewer.");
+        broker.LegalName.Should().Be(XpLegalName);
+    }
+
+    [Fact]
+    public void SetLegalIdentity_WithAnInvalidCnpj_ThrowsAndKeepsTheStoredValues()
+    {
+        var broker = CreateBrokerWithLegalIdentity();
+
+        var act = () => broker.SetLegalIdentity("ANOTHER NAME", "02.332.886/0001-05");
+
+        act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
+        using (new AssertionScope())
+        {
+            broker.LegalName.Should().Be(XpLegalName);
+            broker.Cnpj.Should().Be(XpCnpj);
+        }
+    }
+
+    [Fact]
+    public void SetLegalIdentity_WithBlankValues_ClearsBoth()
+    {
+        var broker = CreateBrokerWithLegalIdentity();
+
+        broker.SetLegalIdentity("   ", null);
+
+        using (new AssertionScope())
+        {
+            broker.LegalName.Should().BeNull();
+            broker.Cnpj.Should().BeNull();
         }
     }
 
@@ -483,6 +564,13 @@ public class BrokerTests
         asset.SetPrice(new DateOnly(2024, 3, 1), 9m, isManual: true);
 
         portfolio.AddAsset(asset);
+        return broker;
+    }
+
+    private static Broker CreateBrokerWithLegalIdentity()
+    {
+        var broker = Broker.Create("XPI", "BRL");
+        broker.SetLegalIdentity(XpLegalName, XpCnpj);
         return broker;
     }
 }

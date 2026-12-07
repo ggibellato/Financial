@@ -689,7 +689,7 @@ describe('financialApiClient', () => {
 
   it('gets the admin brokers list', async () => {
     const responseBody: BrokerDto[] = [
-      { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost' },
+      { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
     ]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -701,7 +701,7 @@ describe('financialApiClient', () => {
   })
 
   it('posts a broker create request', async () => {
-    const requestBody: BrokerCreateDto = { name: 'XPI', currency: 'BRL', costBasisMethod: null }
+    const requestBody: BrokerCreateDto = { name: 'XPI', currency: 'BRL', costBasisMethod: null, legalName: null, cnpj: null }
     const responseBody: BrokerDto = { ...requestBody, status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost' }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -715,7 +715,7 @@ describe('financialApiClient', () => {
   })
 
   it('puts a broker update, defaulting to scope=active', async () => {
-    const requestBody: BrokerUpdateDto = { name: 'XP Investimentos', currency: 'USD' }
+    const requestBody: BrokerUpdateDto = { name: 'XP Investimentos', currency: 'USD', legalName: null, cnpj: null }
     const responseBody: BrokerDto = { ...requestBody, status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost' }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -729,7 +729,7 @@ describe('financialApiClient', () => {
   })
 
   it('puts a broker update, scoped to historic', async () => {
-    const requestBody: BrokerUpdateDto = { name: 'XP Investimentos (old)', currency: 'USD' }
+    const requestBody: BrokerUpdateDto = { name: 'XP Investimentos (old)', currency: 'USD', legalName: null, cnpj: null }
     const responseBody: BrokerDto = { ...requestBody, status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost' }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -742,7 +742,7 @@ describe('financialApiClient', () => {
 
   it('puts a broker cost basis method change, defaulting to scope=active', async () => {
     const requestBody: SetCostBasisMethodRequestDto = { method: 'FIFO' }
-    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'FIFO' }
+    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'FIFO', legalName: null, cnpj: null }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
@@ -756,7 +756,7 @@ describe('financialApiClient', () => {
 
   it('puts a broker cost basis method change, scoped to historic', async () => {
     const requestBody: SetCostBasisMethodRequestDto = { method: 'FIFO' }
-    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Historic', portfolioCount: 0, costBasisMethod: 'FIFO' }
+    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Historic', portfolioCount: 0, costBasisMethod: 'FIFO', legalName: null, cnpj: null }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

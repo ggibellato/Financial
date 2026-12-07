@@ -30,7 +30,7 @@ public sealed class BrokersController : ControllerBase
     }
 
     /// <summary>Registers a new Active broker.</summary>
-    /// <param name="request">The broker's name and currency.</param>
+    /// <param name="request">The broker's name and currency, and for a BRL broker its legal name and CNPJ.</param>
     /// <returns>200 OK with the created broker, 400 Bad Request if invalid, or 409 Conflict if the name is already in use.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(BrokerDTO), StatusCodes.Status200OK)]
@@ -47,9 +47,9 @@ public sealed class BrokersController : ControllerBase
         return Ok(broker);
     }
 
-    /// <summary>Renames and/or re-currencies an existing broker.</summary>
+    /// <summary>Renames and/or re-currencies an existing broker and sets its legal name and CNPJ, also on its same-named Active or Historic record.</summary>
     /// <param name="name">The broker's current name.</param>
-    /// <param name="request">The broker's new name and currency.</param>
+    /// <param name="request">The broker's new name and currency, and for a BRL broker its legal name and CNPJ.</param>
     /// <param name="scope">Which record (Active or Historic) to resolve <paramref name="name"/> against; defaults to Active.</param>
     /// <returns>200 OK with the updated broker, 400 Bad Request if invalid, 404 Not Found if the broker doesn't exist, or 409 Conflict if the new name is already in use.</returns>
     [HttpPut("{name}")]

@@ -20,7 +20,7 @@ describe('BrokerFormDialog', () => {
   it('renders in edit mode pre-filled with the broker being edited', () => {
     render(
       <BrokerFormDialog
-        broker={{ name: 'XPI', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'FIFO' }}
+        broker={{ name: 'XPI', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'FIFO', legalName: null, cnpj: null }}
         onCancel={vi.fn()}
         onSubmit={vi.fn()}
       />,
@@ -47,7 +47,7 @@ describe('BrokerFormDialog', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(
       <BrokerFormDialog
-        broker={{ name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost' }}
+        broker={{ name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null }}
         onCancel={vi.fn()}
         onSubmit={onSubmit}
       />,

@@ -2320,6 +2320,12 @@
       },
       "BrokerCreateDTO": {
         "properties": {
+          "cnpj": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "costBasisMethod": {
             "oneOf": [
               {
@@ -2333,6 +2339,12 @@
           "currency": {
             "type": "string"
           },
+          "legalName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "name": {
             "type": "string"
           }
@@ -2345,11 +2357,23 @@
       },
       "BrokerDTO": {
         "properties": {
+          "cnpj": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "costBasisMethod": {
             "$ref": "#/components/schemas/CostBasisMethod"
           },
           "currency": {
             "type": "string"
+          },
+          "legalName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "type": "string"
@@ -2436,8 +2460,20 @@
       },
       "BrokerUpdateDTO": {
         "properties": {
+          "cnpj": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "currency": {
             "type": "string"
+          },
+          "legalName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "type": "string"
@@ -11443,7 +11479,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Renames and/or re-currencies an existing broker.",
+        "summary": "Renames and/or re-currencies an existing broker and sets its legal name and CNPJ, also on its same-named Active or Historic record.",
         "tags": [
           "Brokers"
         ]

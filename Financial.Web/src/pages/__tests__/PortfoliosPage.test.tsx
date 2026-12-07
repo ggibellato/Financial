@@ -36,7 +36,7 @@ const PORTFOLIOS: PortfolioDto[] = [
 ]
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost' },
+  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
 ]
 
 describe('PortfoliosPage', () => {

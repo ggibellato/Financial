@@ -9,6 +9,10 @@ namespace Financial.Investment.Domain.Tests;
 [Trait("Category", "Unit")]
 public class InvestmentsTests
 {
+    private const string XpLegalName = "XP INVESTIMENTOS CCTVM S/A";
+    private const string XpCnpj = "02332886000104";
+    private const string XpMaskedCnpj = "02.332.886/0001-04";
+
     [Fact]
     public void Create_DefaultsReportingCurrencyToGbp()
     {
@@ -391,7 +395,7 @@ public class InvestmentsTests
         var investments = Investments.Create();
         investments.AddActiveBroker(Broker.Create("XPI", "BRL"));
 
-        var broker = investments.RenameBroker("XPI", "XP Investimentos", "USD");
+        var broker = investments.RenameBroker("XPI", "XP Investimentos", "USD", null, null);
 
         using (new AssertionScope())
         {
@@ -407,7 +411,7 @@ public class InvestmentsTests
         var investments = Investments.Create();
         investments.AddActiveBroker(Broker.Create("XPI", "BRL"));
 
-        var broker = investments.RenameBroker("XPI", "XPI", "USD");
+        var broker = investments.RenameBroker("XPI", "XPI", "USD", null, null);
 
         broker.Currency.Should().Be("USD");
     }
@@ -418,7 +422,7 @@ public class InvestmentsTests
         var investments = Investments.Create();
         investments.AddActiveBroker(Broker.Create("xpi", "BRL"));
 
-        var broker = investments.RenameBroker("xpi", "XPI", "BRL");
+        var broker = investments.RenameBroker("xpi", "XPI", "BRL", null, null);
 
         broker.Name.Should().Be("XPI");
     }
@@ -430,7 +434,7 @@ public class InvestmentsTests
     {
         var investments = CreateInvestmentsWithSharedBrokerName(historicCurrency: "USD");
 
-        investments.RenameBroker("XPI", "Xpi", "GBP", preferHistoric);
+        investments.RenameBroker("XPI", "Xpi", "GBP", null, null, preferHistoric);
 
         using (new AssertionScope())
         {
@@ -446,7 +450,7 @@ public class InvestmentsTests
     {
         var investments = CreateInvestmentsWithSharedBrokerName();
 
-        investments.RenameBroker("XPI", "Clear", "BRL");
+        investments.RenameBroker("XPI", "Clear", "BRL", null, null);
 
         using (new AssertionScope())
         {
@@ -459,7 +463,7 @@ public class InvestmentsTests
     public void ArchiveAsset_AfterACaseOnlyRenameOfABrokerWithAHistoricRecord_ReusesThatHistoricRecord()
     {
         var investments = CreateInvestmentsWithClosedAsset(withHistoricCounterpart: true);
-        investments.RenameBroker("XPI", "Xpi", "BRL");
+        investments.RenameBroker("XPI", "Xpi", "BRL", null, null);
 
         investments.ArchiveAsset("Xpi", "Default", "VOD", "Closed");
 
@@ -471,13 +475,107 @@ public class InvestmentsTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RenameBroker_KeepingTheName_SetsTheLegalIdentityOnTheSameNamedTwin(bool preferHistoric)
+    {
+        var investments = CreateInvestmentsWithSharedBrokerName();
+
+        investments.RenameBroker("XPI", "XPI", "BRL", XpLegalName, XpMaskedCnpj, preferHistoric);
+
+        using (new AssertionScope())
+        {
+            investments.ActiveBrokers.Should().ContainSingle().Which.Should()
+                .BeEquivalentTo(new { LegalName = XpLegalName, Cnpj = XpCnpj });
+            investments.HistoricBrokers.Should().ContainSingle().Which.Should()
+                .BeEquivalentTo(new { LegalName = XpLegalName, Cnpj = XpCnpj });
+        }
+    }
+
+    [Fact]
+    public void RenameBroker_ToADifferentName_LeavesTheOtherRecordsLegalIdentity()
+    {
+        var investments = CreateInvestmentsWithSharedBrokerName();
+        investments.HistoricBrokers.Single().SetLegalIdentity("OLD NAME", XpCnpj);
+
+        investments.RenameBroker("XPI", "Clear", "BRL", XpLegalName, null);
+
+        investments.HistoricBrokers.Single().Should().BeEquivalentTo(new { Name = "XPI", LegalName = "OLD NAME", Cnpj = XpCnpj });
+    }
+
+    [Fact]
+    public void RenameBroker_WithANonBrlTwin_SetsNeitherOnTheTwin()
+    {
+        var investments = CreateInvestmentsWithSharedBrokerName(historicCurrency: "GBP");
+
+        investments.RenameBroker("XPI", "XPI", "BRL", XpLegalName, XpCnpj);
+
+        investments.HistoricBrokers.Single().Should().BeEquivalentTo(new { LegalName = (string?)null, Cnpj = (string?)null });
+    }
+
+    [Fact]
+    public void RenameBroker_ToANonBrlCurrency_LeavesTheTwinsLegalIdentity()
+    {
+        var investments = CreateInvestmentsWithSharedBrokerName();
+        investments.HistoricBrokers.Single().SetLegalIdentity(XpLegalName, XpCnpj);
+
+        investments.RenameBroker("XPI", "XPI", "USD", null, null);
+
+        investments.HistoricBrokers.Single().Should().BeEquivalentTo(new { LegalName = XpLegalName, Cnpj = XpCnpj });
+    }
+
+    [Fact]
+    public void RenameBroker_WithAnInvalidCnpj_ThrowsAndChangesNothing()
+    {
+        var investments = CreateInvestmentsWithSharedBrokerName();
+
+        var act = () => investments.RenameBroker("XPI", "Clear", "USD", XpLegalName, "02.332.886/0001-05");
+
+        act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
+        investments.ActiveBrokers.Single().Should().BeEquivalentTo(new { Name = "XPI", Currency = "BRL", LegalName = (string?)null });
+    }
+
+    [Fact]
+    public void CreateActiveBroker_WithTheLegalIdentity_StoresIt()
+    {
+        var investments = Investments.Create();
+
+        var broker = investments.CreateActiveBroker("XPI", "BRL", XpLegalName, XpMaskedCnpj);
+
+        broker.Should().BeEquivalentTo(new { LegalName = XpLegalName, Cnpj = XpCnpj });
+    }
+
+    [Fact]
+    public void CreateActiveBroker_WithAnInvalidCnpj_ThrowsAndAddsNoBroker()
+    {
+        var investments = Investments.Create();
+
+        var act = () => investments.CreateActiveBroker("XPI", "BRL", XpLegalName, "02.332.886/0001-05");
+
+        act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
+        investments.ActiveBrokers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ArchiveAsset_CreatingTheHistoricBroker_CopiesTheLegalIdentity()
+    {
+        var investments = CreateInvestmentsWithClosedAsset(withHistoricCounterpart: false);
+        investments.ActiveBrokers.Single().SetLegalIdentity(XpLegalName, XpCnpj);
+
+        investments.ArchiveAsset("XPI", "Default", "VOD", "Closed");
+
+        investments.HistoricBrokers.Should().ContainSingle().Which.Should()
+            .BeEquivalentTo(new { Name = "XPI", LegalName = XpLegalName, Cnpj = XpCnpj });
+    }
+
     [Fact]
     public void RenameBroker_ToACaseVariantOfANameSharedByActiveAndHistoric_Throws()
     {
         var investments = CreateInvestmentsWithSharedBrokerName();
         investments.AddActiveBroker(Broker.Create("Avenue", "USD"));
 
-        var act = () => investments.RenameBroker("Avenue", "xpi", "USD");
+        var act = () => investments.RenameBroker("Avenue", "xpi", "USD", null, null);
 
         act.Should().Throw<InvestmentDuplicateNameException>().WithMessage("A broker named \"xpi\" already exists.");
         investments.FindActiveBroker("Avenue").Should().NotBeNull();
@@ -502,7 +600,7 @@ public class InvestmentsTests
         var investments = CreateInvestmentsWithSharedBrokerName();
         investments.AddActiveBroker(Broker.Create("Avenue", "USD"));
 
-        var act = () => investments.RenameBroker("XPI", "avenue", "BRL", preferHistoric);
+        var act = () => investments.RenameBroker("XPI", "avenue", "BRL", null, null, preferHistoric);
 
         act.Should().Throw<InvestmentDuplicateNameException>().WithMessage("A broker named \"avenue\" already exists.");
     }
@@ -517,7 +615,7 @@ public class InvestmentsTests
         investments.AddActiveBroker(Broker.Create("XPI", "BRL"));
         investments.AddActiveBroker(Broker.Create("Avenue", "USD"));
 
-        var act = () => investments.RenameBroker("XPI", newName, "BRL");
+        var act = () => investments.RenameBroker("XPI", newName, "BRL", null, null);
 
         act.Should().Throw<InvestmentDuplicateNameException>().WithMessage($"A broker named \"{newName}\" already exists.");
         investments.FindActiveBroker("XPI").Should().NotBeNull();
@@ -528,7 +626,7 @@ public class InvestmentsTests
     {
         var investments = Investments.Create();
 
-        var act = () => investments.RenameBroker("Nope", "New Name", "BRL");
+        var act = () => investments.RenameBroker("Nope", "New Name", "BRL", null, null);
 
         act.Should().Throw<KeyNotFoundException>();
     }
@@ -542,7 +640,7 @@ public class InvestmentsTests
         var historicBroker = Broker.Create("XPI", "BRL");
         investments.AddHistoricBroker(historicBroker);
 
-        var renamed = investments.RenameBroker("XPI", "XP Investimentos", "USD");
+        var renamed = investments.RenameBroker("XPI", "XP Investimentos", "USD", null, null);
 
         using (new AssertionScope())
         {
@@ -561,7 +659,7 @@ public class InvestmentsTests
         var historicBroker = Broker.Create("XPI", "BRL");
         investments.AddHistoricBroker(historicBroker);
 
-        var renamed = investments.RenameBroker("XPI", "XP Investimentos (old)", "USD", preferHistoric: true);
+        var renamed = investments.RenameBroker("XPI", "XP Investimentos (old)", "USD", null, null, preferHistoric: true);
 
         using (new AssertionScope())
         {

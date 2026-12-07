@@ -9,6 +9,10 @@ public class BrokerCreateDTO
 
     public required string Currency { get; set; }
 
+    public string? LegalName { get; set; }
+
+    public string? Cnpj { get; set; }
+
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CostBasisMethod? CostBasisMethod { get; set; }
 }

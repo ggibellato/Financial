@@ -7,8 +7,8 @@ import { duplicateNameRejection, expectDuplicateUnderName, saveFromTheSaveButton
 import { optionNames } from '../../test-utils/optionNames'
 
 const ACTIVE_BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost' },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost' },
+  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
+  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
 ]
 
 const PORTFOLIOS: PortfolioDto[] = [
