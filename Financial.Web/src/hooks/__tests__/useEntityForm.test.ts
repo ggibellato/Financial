@@ -24,12 +24,12 @@ describe('useEntityForm', () => {
   })
 
   it('shows one revealed field message while the others wait for validation', () => {
-    const { result } = renderHook(() => useEntityForm({ name: '', cnpj: '', administratorCnpj: '' }))
+    const { result } = renderHook(() => useEntityForm({ name: '', cnpj: '', isin: '' }))
 
     act(() => result.current.revealField('cnpj'))
 
     expect(result.current.fieldValidation('Bad CNPJ.', 'cnpj')).toEqual({ validationState: 'error', validationMessage: 'Bad CNPJ.' })
-    expect(result.current.fieldValidation('Bad other.', 'administratorCnpj')).toEqual({ validationState: 'none', validationMessage: '' })
+    expect(result.current.fieldValidation('Bad ISIN.', 'isin')).toEqual({ validationState: 'none', validationMessage: '' })
     expect(result.current.fieldValidation('Name is required.')).toEqual({ validationState: 'none', validationMessage: '' })
   })
 })

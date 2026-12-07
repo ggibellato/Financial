@@ -256,7 +256,7 @@ describe('AssetsPage', () => {
     )
   })
 
-  it('sends both CNPJs, and null when cleared', async () => {
+  it('sends null for a cleared CNPJ and keeps the stored administrator CNPJ', async () => {
     const stored = { ...ASSETS[0], country: 'BR' as const, class: 'Fund' as const, cnpj: '11222333000181', administratorCnpj: '11444777000161' }
     getAdminAssetsMock.mockResolvedValue([stored, ASSETS[1]])
     updateAssetMock.mockResolvedValue(stored)
@@ -264,17 +264,11 @@ describe('AssetsPage', () => {
     await waitFor(() => expect(screen.getByText('BCIA11')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit BCIA11' }))
-    fireEvent.change(screen.getByRole('textbox', { name: /^Administrator CNPJ/ }), { target: { value: '' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateAssetMock).toHaveBeenCalledWith(
-        'XPI',
-        'Default',
-        'BCIA11',
-        expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: null }),
-        'active',
-      ),
+      expect(updateAssetMock).toHaveBeenCalledWith('XPI', 'Default', 'BCIA11', expect.objectContaining({ cnpj: null, administratorCnpj: '11444777000161' }), 'active'),
     )
   })
 

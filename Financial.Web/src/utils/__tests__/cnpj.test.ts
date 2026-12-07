@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptsAdministratorCnpj, acceptsCnpj, cnpjDigits, formatCnpj, isValidCnpj } from '../cnpj'
+import { acceptsCnpj, cnpjDigits, formatCnpj, isValidCnpj } from '../cnpj'
 
 describe('cnpj', () => {
   it('accepts the masked and bare forms', () => {
@@ -26,14 +26,8 @@ describe('cnpj', () => {
     expect(cnpjDigits(' 11.222.333/0001-81 ')).toBe('11222333000181')
   })
 
-  it('applies the CNPJ to BR only and the Administrator CNPJ to BR funds, FIIs and ETFs only', () => {
+  it('applies the CNPJ to BR only', () => {
     expect(acceptsCnpj('BR')).toBe(true)
     expect(acceptsCnpj('UK')).toBe(false)
-    expect(acceptsAdministratorCnpj('BR', 'Fund')).toBe(true)
-    expect(acceptsAdministratorCnpj('BR', 'RealEstate')).toBe(true)
-    expect(acceptsAdministratorCnpj('BR', 'ETF')).toBe(true)
-    expect(acceptsAdministratorCnpj('BR', 'Equity')).toBe(false)
-    expect(acceptsAdministratorCnpj('BR', 'Pension')).toBe(false)
-    expect(acceptsAdministratorCnpj('UK', 'Fund')).toBe(false)
   })
 })

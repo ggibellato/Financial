@@ -141,32 +141,30 @@ describe('AssetSummaryTab', () => {
     expect(screen.getByText('Equity')).toBeInTheDocument()
   })
 
-  it('[AC P69-F06-brazilian-cnpj-identifiers-03] renders_the_cnpjs_masked_for_a_brazilian_fii', () => {
-    setMock({ asset: { ...ASSET, class: 'RealEstate', cnpj: '11222333000181', administratorCnpj: '11444777000161' } })
+  it('[AC P69-F06-brazilian-cnpj-identifiers-03] renders_the_cnpj_masked_for_a_brazilian_fii', () => {
+    setMock({ asset: { ...ASSET, class: 'RealEstate', cnpj: '11222333000181' } })
     renderAssetSummaryTab()
     expect(screen.getByText('CNPJ').nextElementSibling).toHaveTextContent('11.222.333/0001-81')
-    expect(screen.getByText('Administrator CNPJ').nextElementSibling).toHaveTextContent('11.444.777/0001-61')
+  })
+
+  it('[AC P73-F01-remove-the-administrator-cnpj-field-01] shows_no_administrator_cnpj_for_a_brazilian_fii', () => {
+    setMock({ asset: { ...ASSET, class: 'RealEstate', cnpj: '11222333000181', administratorCnpj: '11444777000161' } })
+    renderAssetSummaryTab()
+    expect(screen.getByText('CNPJ')).toBeInTheDocument()
+    expect(screen.queryByText('Administrator CNPJ')).not.toBeInTheDocument()
+    expect(screen.queryByText('11.444.777/0001-61')).not.toBeInTheDocument()
   })
 
   it('renders_none_for_a_brazilian_asset_without_a_cnpj', () => {
     setMock({ asset: { ...ASSET, class: 'Fund' } })
     renderAssetSummaryTab()
     expect(within(screen.getByText('CNPJ').nextElementSibling as HTMLElement).getByRole('img', { name: 'None' })).toBeInTheDocument()
-    expect(within(screen.getByText('Administrator CNPJ').nextElementSibling as HTMLElement).getByRole('img', { name: 'None' })).toBeInTheDocument()
   })
 
-  it('hides_the_administrator_cnpj_for_brazilian_shares', () => {
-    setMock({ asset: { ...ASSET, cnpj: '11222333000181' } })
-    renderAssetSummaryTab()
-    expect(screen.getByText('CNPJ')).toBeInTheDocument()
-    expect(screen.queryByText('Administrator CNPJ')).not.toBeInTheDocument()
-  })
-
-  it('hides_both_for_non_brazilian_assets', () => {
+  it('hides_the_cnpj_for_non_brazilian_assets', () => {
     setMock({ asset: { ...ASSET, country: 'UK', class: 'Fund' } })
     renderAssetSummaryTab()
     expect(screen.queryByText('CNPJ')).not.toBeInTheDocument()
-    expect(screen.queryByText('Administrator CNPJ')).not.toBeInTheDocument()
   })
 
   it('[AC P51-F04-react-tax-reporting-06] renders_tax_jurisdictions_joined_by_comma', () => {
