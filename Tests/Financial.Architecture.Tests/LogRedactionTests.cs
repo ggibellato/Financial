@@ -25,6 +25,7 @@ public partial class LogRedactionTests
         "RequestRoute",
         "StatusCode",
         "MonthFile",
+        "CvmFile",
     ];
 
     [GeneratedRegex(@"\.Log(?:Trace|Debug|Information|Warning|Error|Critical)?\(\s*(?<template>\$?@?""(?:[^""\\]|\\.)*""(?!""))?")]

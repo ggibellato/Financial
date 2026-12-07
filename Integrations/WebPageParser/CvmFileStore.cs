@@ -4,35 +4,42 @@ using Microsoft.Extensions.Logging;
 
 namespace Financial.Integrations.WebPageParser;
 
-public sealed record CvmMonthFileStoreSettings(string CacheDirectory, TimeSpan RevalidateAfter, TimeSpan FailureRetryDelay, int KeepMonths);
+public sealed record CvmFileStoreSettings(string CacheDirectory, TimeSpan RevalidateAfter, TimeSpan FailureRetryDelay, int KeepMonths);
 
-public sealed record CvmMonthFile(string FileName, string? LocalPath, DateTime Version)
+public sealed record CvmRemoteFile(Uri Source, Func<string, bool> IsReadable)
+{
+    public string FileName => Path.GetFileName(Source.AbsolutePath);
+
+    public static bool AcceptsAnyFile(string path) => true;
+}
+
+public sealed record CvmCachedFile(string FileName, string? LocalPath, DateTime Version, DateTime CheckedAt)
 {
     public bool IsPublished => LocalPath is not null;
 }
 
-public sealed class CvmMonthFileStore
+public sealed class CvmFileStore
 {
     public const string HttpClientName = "CvmDailyReport";
 
-    private const string Operation = "DownloadCvmMonthFile";
+    private const string Operation = "DownloadCvmFile";
     private const string StagingSuffix = ".download";
     private static readonly TimeSpan KeepOlderMonthsAfterUse = TimeSpan.FromDays(1);
 
     private readonly HttpClient _client;
-    private readonly CvmMonthFileStoreSettings _settings;
+    private readonly CvmFileStoreSettings _settings;
     private readonly TimeProvider _timeProvider;
-    private readonly ILogger<CvmMonthFileStore> _logger;
-    private readonly ConcurrentDictionary<string, Lazy<Task<CvmMonthFile>>> _downloads = new();
+    private readonly ILogger<CvmFileStore> _logger;
+    private readonly ConcurrentDictionary<string, Lazy<Task<CvmCachedFile>>> _downloads = new();
     private readonly ConcurrentDictionary<string, RememberedFailure> _failures = new();
     private readonly ConcurrentDictionary<string, DateTime> _versions = new();
     private readonly ConcurrentDictionary<string, DateTimeOffset> _lastUsed = new();
 
-    public CvmMonthFileStore(
+    public CvmFileStore(
         HttpClient client,
-        CvmMonthFileStoreSettings settings,
+        CvmFileStoreSettings settings,
         TimeProvider timeProvider,
-        ILogger<CvmMonthFileStore> logger)
+        ILogger<CvmFileStore> logger)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -40,9 +47,10 @@ public sealed class CvmMonthFileStore
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public Task<CvmMonthFile> GetAsync(int year, int month)
+    public Task<CvmCachedFile> GetAsync(CvmRemoteFile file)
     {
-        var fileName = CvmDailyReport.MonthFileName(year, month);
+        ArgumentNullException.ThrowIfNull(file);
+        var fileName = file.FileName;
         var path = Path.Combine(_settings.CacheDirectory, fileName);
         var now = _timeProvider.GetUtcNow();
         var isCached = File.Exists(path);
@@ -60,45 +68,46 @@ public sealed class CvmMonthFileStore
                 return Task.FromResult(NotPublished(fileName));
             }
 
-            return Task.FromException<CvmMonthFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
+            return Task.FromException<CvmCachedFile>(new CvmReportException(CvmReportFailure.Unavailable, fileName));
         }
 
         if (!isCached)
         {
-            return SharedDownload(fileName, path);
+            return SharedDownload(file, path);
         }
 
         if (now - File.GetLastWriteTimeUtc(path) >= _settings.RevalidateAfter)
         {
-            _ = SharedDownload(fileName, path);
+            _ = SharedDownload(file, path);
         }
 
         return Task.FromResult(CachedFile(fileName, path));
     }
 
-    private Task<CvmMonthFile> SharedDownload(string fileName, string path) =>
-        _downloads.GetOrAdd(fileName, _ => new Lazy<Task<CvmMonthFile>>(() => DownloadOnceAsync(fileName, path))).Value;
+    private Task<CvmCachedFile> SharedDownload(CvmRemoteFile file, string path) =>
+        _downloads.GetOrAdd(file.FileName, _ => new Lazy<Task<CvmCachedFile>>(() => DownloadOnceAsync(file, path))).Value;
 
-    private async Task<CvmMonthFile> DownloadOnceAsync(string fileName, string path)
+    private async Task<CvmCachedFile> DownloadOnceAsync(CvmRemoteFile file, string path)
     {
         await Task.Yield();
         try
         {
-            return await DownloadAsync(fileName, path).ConfigureAwait(false);
+            return await DownloadAsync(file, path).ConfigureAwait(false);
         }
         finally
         {
-            _downloads.TryRemove(fileName, out _);
+            _downloads.TryRemove(file.FileName, out _);
         }
     }
 
-    private async Task<CvmMonthFile> DownloadAsync(string fileName, string path)
+    private async Task<CvmCachedFile> DownloadAsync(CvmRemoteFile file, string path)
     {
+        var fileName = file.FileName;
         var isCached = File.Exists(path);
         var stagedPath = path + StagingSuffix;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, CvmDailyReport.BaseAddress + fileName);
+            using var request = new HttpRequestMessage(HttpMethod.Get, file.Source);
             if (isCached)
             {
                 request.Headers.IfModifiedSince = File.GetLastWriteTimeUtc(path);
@@ -122,6 +131,11 @@ public sealed class CvmMonthFileStore
                 await response.Content.CopyToAsync(staged).ConfigureAwait(false);
             }
 
+            if (!file.IsReadable(stagedPath))
+            {
+                return Discard(fileName, path, stagedPath, isCached);
+            }
+
             File.Move(stagedPath, path, overwrite: true);
             TouchRevalidationClock(path);
             _versions[fileName] = File.GetLastWriteTimeUtc(path);
@@ -132,9 +146,17 @@ public sealed class CvmMonthFileStore
         {
             DeleteQuietly(stagedPath);
             Remember(fileName, isNotPublished: false);
-            _logger.LogWarning("{Operation} could not download {MonthFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
+            _logger.LogWarning("{Operation} could not download {CvmFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
             return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.Unavailable, fileName);
         }
+    }
+
+    private CvmCachedFile Discard(string fileName, string path, string stagedPath, bool isCached)
+    {
+        DeleteQuietly(stagedPath);
+        Remember(fileName, isNotPublished: false);
+        _logger.LogWarning("{Operation} discarded {CvmFile}: format not recognised", Operation, fileName);
+        return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.FormatNotRecognised, fileName);
     }
 
     private void RemoveMonthsBeforeTheKeptWindow(string except)
@@ -166,10 +188,13 @@ public sealed class CvmMonthFileStore
     private bool WasUsedRecently(string fileName, DateTimeOffset now) =>
         _lastUsed.TryGetValue(fileName, out var usedAt) && now - usedAt < KeepOlderMonthsAfterUse;
 
-    private CvmMonthFile CachedFile(string fileName, string path) =>
-        new(fileName, path, _versions.GetOrAdd(fileName, _ => File.GetLastWriteTimeUtc(path)));
+    private CvmCachedFile CachedFile(string fileName, string path)
+    {
+        var checkedAt = File.GetLastWriteTimeUtc(path);
+        return new(fileName, path, _versions.GetOrAdd(fileName, checkedAt), checkedAt);
+    }
 
-    private static CvmMonthFile NotPublished(string fileName) => new(fileName, null, DateTime.MinValue);
+    private static CvmCachedFile NotPublished(string fileName) => new(fileName, null, DateTime.MinValue, DateTime.MinValue);
 
     private void TouchRevalidationClock(string path) =>
         File.SetLastWriteTimeUtc(path, _timeProvider.GetUtcNow().UtcDateTime);

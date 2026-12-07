@@ -354,11 +354,11 @@ public sealed class CvmQuotaPriceFetcherTests : IDisposable
 
     private CvmQuotaPriceFetcher CreateSut(HttpMessageHandler handler) =>
         new(
-            new CvmMonthFileStore(
+            new CvmFileStore(
                 new HttpClient(handler),
-                new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
+                new CvmFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
                 _clock,
-                NullLogger<CvmMonthFileStore>.Instance),
+                NullLogger<CvmFileStore>.Instance),
             _clock,
             _logger);
 

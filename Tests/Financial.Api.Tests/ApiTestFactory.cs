@@ -105,7 +105,7 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton(_timeProvider);
-            services.AddHttpClient(CvmMonthFileStore.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _cvmHandler);
+            services.AddHttpClient(CvmFileStore.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _cvmHandler);
         });
 
         if (_calendarProviderOverride is not null)

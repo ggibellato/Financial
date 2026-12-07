@@ -39,6 +39,9 @@ public static class CvmDailyReport
     private const string CompetenceDateFormat = "yyyy-MM-dd";
     private static readonly Encoding FileEncoding = Encoding.Latin1;
 
+    public static CvmRemoteFile MonthFile(int year, int month) =>
+        new(new Uri(BaseAddress + MonthFileName(year, month)), CvmRemoteFile.AcceptsAnyFile);
+
     public static string MonthFileName(int year, int month) =>
         MonthFilePrefix + new DateOnly(year, month, 1).ToString(MonthFormat, CultureInfo.InvariantCulture) + MonthFileExtension;
 
@@ -92,7 +95,7 @@ public static class CvmDailyReport
         var subclassRowDates = new HashSet<DateOnly>();
         while (csv.ReadLine() is { } line)
         {
-            if (!HasDigits(CellAt(line, identifierIndex), cnpjDigits))
+            if (!DelimitedText.HasDigits(DelimitedText.CellAt(line, identifierIndex, Separator), cnpjDigits))
             {
                 continue;
             }
@@ -140,44 +143,5 @@ public static class CvmDailyReport
 
         var hasSubclassRows = quotes.SubclassRowDates.Any(date => date >= from && date <= to);
         return new CvmQuoteResult(hasSubclassRows ? CvmQuoteOutcome.FundHasSubclasses : CvmQuoteOutcome.NotFound);
-    }
-
-    private static ReadOnlySpan<char> CellAt(string line, int index)
-    {
-        var rest = line.AsSpan();
-        for (var skipped = 0; skipped < index; skipped++)
-        {
-            var separator = rest.IndexOf(Separator);
-            if (separator < 0)
-            {
-                return [];
-            }
-
-            rest = rest[(separator + 1)..];
-        }
-
-        var end = rest.IndexOf(Separator);
-        return end < 0 ? rest : rest[..end];
-    }
-
-    private static bool HasDigits(ReadOnlySpan<char> cell, string digits)
-    {
-        var matched = 0;
-        foreach (var character in cell)
-        {
-            if (!char.IsAsciiDigit(character))
-            {
-                continue;
-            }
-
-            if (matched == digits.Length || character != digits[matched])
-            {
-                return false;
-            }
-
-            matched++;
-        }
-
-        return matched == digits.Length;
     }
 }

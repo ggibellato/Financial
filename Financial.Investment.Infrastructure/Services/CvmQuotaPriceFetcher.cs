@@ -19,13 +19,13 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
     private const int MaxMonthFilesInFlight = 4;
     private const int MaxMonthsPerSeries = 24;
 
-    private readonly CvmMonthFileStore _store;
+    private readonly CvmFileStore _store;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<CvmQuotaPriceFetcher> _logger;
     private readonly ConcurrentDictionary<ParsedKey, CvmMonthQuotes> _parsed = new();
     private readonly ConcurrentDictionary<(string FileName, DateTime Version), bool> _unrecognisedFiles = new();
 
-    public CvmQuotaPriceFetcher(CvmMonthFileStore store, TimeProvider timeProvider, ILogger<CvmQuotaPriceFetcher> logger)
+    public CvmQuotaPriceFetcher(CvmFileStore store, TimeProvider timeProvider, ILogger<CvmQuotaPriceFetcher> logger)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -163,9 +163,9 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
     private static string SourceReference(string cnpj, DateOnly competence) =>
         string.Create(CultureInfo.InvariantCulture, $"CNPJ {CnpjRules.Format(cnpj)} · competence {competence:dd/MM/yyyy}");
 
-    private Task<CvmMonthFile> MonthFile(DateOnly month) => _store.GetAsync(month.Year, month.Month);
+    private Task<CvmCachedFile> MonthFile(DateOnly month) => _store.GetAsync(CvmDailyReport.MonthFile(month.Year, month.Month));
 
-    private MonthAnswer AnswerIn(Task<CvmMonthFile> pendingFile, string cnpj, Func<CvmMonthQuotes, CvmQuoteResult> select)
+    private MonthAnswer AnswerIn(Task<CvmCachedFile> pendingFile, string cnpj, Func<CvmMonthQuotes, CvmQuoteResult> select)
     {
         try
         {
@@ -183,7 +183,7 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
         }
     }
 
-    private CvmMonthQuotes QuotesIn(CvmMonthFile file, string cnpj)
+    private CvmMonthQuotes QuotesIn(CvmCachedFile file, string cnpj)
     {
         var key = new ParsedKey(file.FileName, file.Version, cnpj);
         if (_parsed.TryGetValue(key, out var cached))
