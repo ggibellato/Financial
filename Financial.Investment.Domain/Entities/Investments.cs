@@ -72,17 +72,18 @@ public class Investments
     /// <exception cref="InvestmentRuleViolationException">
     /// A broker by this name already exists, Active or Historic.
     /// </exception>
-    public Broker CreateActiveBroker(string name, string currency)
+    public Broker CreateActiveBroker(string name, string currency, string? legalName = null, string? cnpj = null)
     {
         EnsureNameIsUnique(name, excluding: null);
 
         var broker = Broker.Create(name, currency);
+        broker.SetLegalIdentity(legalName, cnpj);
         _activeBrokers.Add(broker);
         return broker;
     }
 
     /// <summary>
-    /// Renames and/or re-currencies a broker, Active or Historic.
+    /// Renames and/or re-currencies a broker, Active or Historic, and sets its legal name and CNPJ.
     /// </summary>
     /// <param name="preferHistoric">
     /// Resolve the Historic record first when <paramref name="currentName"/> belongs to both - a
@@ -94,7 +95,8 @@ public class Investments
     /// <exception cref="InvestmentRuleViolationException">
     /// <paramref name="newName"/> already belongs to a different broker.
     /// </exception>
-    public Broker RenameBroker(string currentName, string newName, string newCurrency, bool preferHistoric = false)
+    public Broker RenameBroker(
+        string currentName, string newName, string newCurrency, string? legalName, string? cnpj, bool preferHistoric = false)
     {
         var broker = GetBroker(currentName, preferHistoric);
         var twin = IsActiveBroker(broker) ? FindHistoricBroker(currentName) : FindActiveBroker(currentName);
@@ -104,10 +106,11 @@ public class Investments
             EnsureNameIsUnique(newName, excluding: broker);
         }
 
-        broker.Update(newName, newCurrency);
+        broker.Update(newName, newCurrency, legalName, cnpj);
         if (twin is not null && string.Equals(newName, currentName, StringComparison.OrdinalIgnoreCase))
         {
-            twin.Update(newName, twin.Currency);
+            var (twinLegalName, twinCnpj) = broker.AcceptsLegalIdentity ? (broker.LegalName, broker.Cnpj) : (twin.LegalName, twin.Cnpj);
+            twin.Update(newName, twin.Currency, twinLegalName, twinCnpj);
         }
 
         return broker;
@@ -226,6 +229,7 @@ public class Investments
         }
 
         historicBroker = Broker.Create(activeBroker.Name, activeBroker.Currency);
+        historicBroker.SetLegalIdentity(activeBroker.LegalName, activeBroker.Cnpj);
         AddHistoricBroker(historicBroker);
 
         // A broker created this instant holds nothing, so there is no name to clash with.

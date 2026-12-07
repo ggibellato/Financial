@@ -15,4 +15,8 @@ public class BrokerDTO
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CostBasisMethod CostBasisMethod { get; set; } = CostBasisMethod.AverageCost;
+
+    public string? LegalName { get; set; }
+
+    public string? Cnpj { get; set; }
 }

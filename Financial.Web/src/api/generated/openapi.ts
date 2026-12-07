@@ -2724,7 +2724,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Renames and/or re-currencies an existing broker. */
+        /** Renames and/or re-currencies an existing broker and sets its legal name and CNPJ, also on its same-named Active or Historic record. */
         put: {
             parameters: {
                 query?: {
@@ -7827,13 +7827,17 @@ export interface components {
             currencies: string[];
         };
         BrokerCreateDTO: {
+            cnpj?: null | string;
             costBasisMethod?: null | components["schemas"]["CostBasisMethod"];
             currency: string;
+            legalName?: null | string;
             name: string;
         };
         BrokerDTO: {
+            cnpj?: null | string;
             costBasisMethod?: components["schemas"]["CostBasisMethod"];
             currency: string;
+            legalName?: null | string;
             name: string;
             /** Format: int32 */
             portfolioCount?: number;
@@ -7857,7 +7861,9 @@ export interface components {
             totalAssets?: number;
         };
         BrokerUpdateDTO: {
+            cnpj?: null | string;
             currency: string;
+            legalName?: null | string;
             name: string;
         };
         CalendarConnectionStatusDTO: {
