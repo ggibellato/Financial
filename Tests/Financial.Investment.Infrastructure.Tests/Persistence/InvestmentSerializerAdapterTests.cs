@@ -3,6 +3,7 @@ using Financial.Investment.Infrastructure.Persistence;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using System.Text.Json.Nodes;
 
 namespace Financial.Investment.Infrastructure.Tests.Persistence;
@@ -179,20 +180,18 @@ public class InvestmentSerializerAdapterTests
     }
 
     [Fact]
-    public void SerializeDeserialize_RoundTripPreservesBothCnpjs()
+    public void SerializeDeserialize_RoundTripPreservesTheCnpj()
     {
         var investments = Investments.Create();
         var broker = Broker.Create("XPI", "BRL");
         var asset = Asset.Create("AAAA11", "ISIN123", "BVMF", "AAAA11", CountryCode.BR, "", GlobalAssetClass.RealEstate);
         asset.SetCnpj("11222333000181");
-        asset.SetAdministratorCnpj("11444777000161");
         broker.AddPortfolio("FII").AddAsset(asset);
         investments.AddActiveBroker(broker);
 
         var loaded = Serializer.Deserialize(Serializer.Serialize(investments)).ActiveBrokers.Single().Portfolios.Single().Assets.Single();
 
         loaded.Cnpj.Should().Be("11222333000181");
-        loaded.AdministratorCnpj.Should().Be("11444777000161");
     }
 
     [Fact]
@@ -229,7 +228,7 @@ public class InvestmentSerializerAdapterTests
     }
 
     [Fact]
-    public void Deserialize_AssetWithoutCnpjs_LoadsThemAsNotSet()
+    public void Deserialize_AssetWithoutACnpj_LoadsItAsNotSet()
     {
         const string json = """
             { "ActiveBrokers": [ { "Name": "XPI", "Currency": "BRL", "Portfolios": [ { "Name": "FII", "Assets": [ { "Name": "AAAA11", "Country": "BR", "Class": "RealEstate" } ] } ] } ] }
@@ -238,7 +237,6 @@ public class InvestmentSerializerAdapterTests
         var asset = Serializer.Deserialize(json).ActiveBrokers.Single().Portfolios.Single().Assets.Single();
 
         asset.Cnpj.Should().BeNull();
-        asset.AdministratorCnpj.Should().BeNull();
     }
 
     [Fact]
@@ -295,7 +293,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Investments.Create());
 
-        json.Should().Contain("\"Version\": 10");
+        json.Should().Contain("\"Version\": 11");
     }
 
     [Theory]
@@ -354,16 +352,73 @@ public class InvestmentSerializerAdapterTests
         asset["Name"]!.GetValue<string>().Should().Be("Asset A");
     }
 
+    [Theory]
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-02")]
+    [InlineData("ActiveBrokers")]
+    [InlineData("HistoricBrokers")]
+    public void Migrate_FromVersion10_RemovesEachAssetsAdministratorCnpj(string brokerGroup)
+    {
+        var root = JsonNode.Parse(Version10DocumentWithAdministratorCnpj(brokerGroup))!.AsObject();
+
+        InvestmentDataMigrations.Apply(root, fromVersion: 10);
+
+        var asset = root[brokerGroup]![0]!["Portfolios"]![0]!["Assets"]![0]!.AsObject();
+        using (new AssertionScope())
+        {
+            asset.ContainsKey("AdministratorCnpj").Should().BeFalse();
+            asset["Cnpj"]!.GetValue<string>().Should().Be("11222333000181");
+        }
+    }
+
     [Fact]
-    public void Migrate_FromVersion10_LeavesTheDocumentUntouched()
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-02")]
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-03")]
+    public void Deserialize_Version10WithAdministratorCnpj_KeepsTheCnpjAndSavesVersion11WithoutTheKey()
+    {
+        var loaded = Serializer.Deserialize(Version10DocumentWithAdministratorCnpj("HistoricBrokers"));
+
+        var saved = JsonNode.Parse(Serializer.Serialize(loaded))!.AsObject();
+
+        var savedAsset = saved["HistoricBrokers"]![0]!["Portfolios"]![0]!["Assets"]![0]!.AsObject();
+        using (new AssertionScope())
+        {
+            loaded.HistoricBrokers.Single().Portfolios.Single().Assets.Single().Cnpj.Should().Be("11222333000181");
+            saved["Version"]!.GetValue<int>().Should().Be(11);
+            savedAsset.ContainsKey("AdministratorCnpj").Should().BeFalse();
+            savedAsset["Cnpj"]!.GetValue<string>().Should().Be("11222333000181");
+        }
+    }
+
+    [Fact]
+    public void Migrate_FromVersion11_LeavesTheDocumentUntouched()
     {
         var root = TaxClassificationDocument("ActiveBrokers");
         var before = root.ToJsonString();
 
-        InvestmentDataMigrations.Apply(root, fromVersion: 10);
+        InvestmentDataMigrations.Apply(root, fromVersion: 11);
 
         root.ToJsonString().Should().Be(before);
     }
+
+    private static string Version10DocumentWithAdministratorCnpj(string brokerGroup) => $$"""
+        {
+          "Version": 10,
+          "{{brokerGroup}}": [
+            {
+              "Name": "XPI",
+              "Currency": "BRL",
+              "Portfolios": [
+                {
+                  "Name": "FII",
+                  "Assets": [
+                    { "Name": "BTCI11", "Ticker": "BTCI11", "Country": "BR", "Class": "RealEstate", "Cnpj": "11222333000181", "AdministratorCnpj": "11444777000161" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """;
 
     private static JsonObject TaxClassificationDocument(string brokerGroup) =>
         JsonNode.Parse($$"""
@@ -428,7 +483,7 @@ public class InvestmentSerializerAdapterTests
     {
         var json = Serializer.Serialize(Serializer.Deserialize(Version5RealisedGainDocument.Build()));
 
-        json.Should().Contain("\"Version\": 10")
+        json.Should().Contain("\"Version\": 11")
             .And.Contain("\"RealisedGains\"")
             .And.Contain("\"QuantitySold\": 4")
             .And.Contain("\"SourceType\": \"RealisedGain\"");
