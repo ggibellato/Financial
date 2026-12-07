@@ -16,9 +16,8 @@ public static class FundPositionCalculator
     {
         var quantity = 0m;
         var averageCost = 0m;
-        var lastDay = date.ToDateTime(TimeOnly.MaxValue);
 
-        foreach (var transaction in TransactionReplayOrder.Sort(transactions.Where(t => t.Date <= lastDay)))
+        foreach (var transaction in TransactionReplayOrder.Sort(transactions.Where(t => t.IsOnOrBefore(date))))
         {
             if (TransactionTypeEffects.For(transaction.Type).Quantity == QuantityEffect.Increase)
             {
@@ -33,8 +32,6 @@ public static class FundPositionCalculator
             }
         }
 
-        return quantity == 0m
-            ? FundPosition.Empty
-            : new FundPosition(quantity, averageCost, Math.Round(quantity * averageCost, 2, MidpointRounding.AwayFromZero));
+        return new FundPosition(quantity, averageCost, Math.Round(quantity * averageCost, 2, MidpointRounding.AwayFromZero));
     }
 }

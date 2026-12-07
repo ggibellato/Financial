@@ -104,17 +104,14 @@ public class FundPositionServiceTests
         _tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.FundPositionService.GetPosition");
     }
 
-    private Broker Active(string name)
-    {
-        var broker = Broker.Create(name, "BRL");
-        _investments.AddActiveBroker(broker);
-        return broker;
-    }
+    private Broker Active(string name) => AddBroker(name, _investments.AddActiveBroker);
 
-    private Broker Historic(string name)
+    private Broker Historic(string name) => AddBroker(name, _investments.AddHistoricBroker);
+
+    private static Broker AddBroker(string name, Action<Broker> add)
     {
         var broker = Broker.Create(name, "BRL");
-        _investments.AddHistoricBroker(broker);
+        add(broker);
         return broker;
     }
 
@@ -123,7 +120,7 @@ public class FundPositionServiceTests
         var asset = Asset.Create(ticker, "ISIN", "BVMF", ticker, CountryCode.BR, "FII");
         asset.SetCnpj(cnpj);
         asset.AddTransactions(transactions);
-        (broker.FindPortfolio("FII") ?? broker.AddPortfolio("FII")).AddAsset(asset);
+        broker.AddPortfolio("FII").AddAsset(asset);
     }
 
     private static Transaction Buy(int year, decimal quantity, decimal unitPrice) =>

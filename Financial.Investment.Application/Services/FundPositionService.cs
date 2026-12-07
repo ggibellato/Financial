@@ -36,7 +36,7 @@ public sealed class FundPositionService : IFundPositionService
             var assets = AssetsOf(cnpj, brokerName);
             var transactions = assets.SelectMany(asset => asset.Transactions).ToList();
             var combined = assets
-                .Where(asset => asset.Transactions.Any(transaction => DateOnly.FromDateTime(transaction.Date) <= yearEnd))
+                .Where(asset => asset.Transactions.Any(transaction => transaction.IsOnOrBefore(yearEnd)))
                 .Select(asset => asset.Ticker)
                 .Order(StringComparer.Ordinal)
                 .ToList();

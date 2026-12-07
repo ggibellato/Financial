@@ -12,6 +12,7 @@ namespace Financial.Api.Tests.Acceptance;
 public class FundPositionAcceptanceTests : ApiEndpointTests
 {
     private const string Xpi = "XPI";
+    private const string Clear = "Clear";
     private const string Portfolio = "Default";
     private const string HistoricPortfolio = "Closed 2024";
     private const string Btci11Cnpj = "09552812000114";
@@ -67,14 +68,14 @@ public class FundPositionAcceptanceTests : ApiEndpointTests
     [Trait("AC", "P73-F04-fund-position-on-31-12-04")]
     public async Task SameCnpjAtTwoBrokers_GivesTwoPositions()
     {
-        await CreateBrokerAsync("Clear");
+        await CreateBrokerAsync(Clear);
         await CreateFundAsync(Xpi, "AAAA11", Fund);
         await TradeAsync(Xpi, "AAAA11", new DateTime(2025, 2, 3), "Buy", 10m, 100m);
-        await CreateFundAsync("Clear", "AAAA11", Fund);
-        await TradeAsync("Clear", "AAAA11", new DateTime(2025, 2, 3), "Buy", 4m, 90m);
+        await CreateFundAsync(Clear, "AAAA11", Fund);
+        await TradeAsync(Clear, "AAAA11", new DateTime(2025, 2, 3), "Buy", 4m, 90m);
 
         var atXpi = Positions.GetPosition(Fund, Xpi, 2025);
-        var atClear = Positions.GetPosition(Fund, "Clear", 2025);
+        var atClear = Positions.GetPosition(Fund, Clear, 2025);
 
         atXpi.YearEnd.Should().Be(new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 10m, 100m, 1000m));
         atClear.YearEnd.Should().Be(new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 4m, 90m, 360m));
@@ -101,30 +102,30 @@ public class FundPositionAcceptanceTests : ApiEndpointTests
     [Trait("AC", "P73-F04-fund-position-on-31-12-06")]
     public async Task PurchaseWithFeesAtAFifoBroker_GetsTheAverageOfTheUnitPrice()
     {
-        await CreateBrokerAsync("Clear");
-        var fifo = await Client.PutAsJsonAsync("/api/v1/financial/brokers/Clear/cost-basis-method", new SetCostBasisMethodRequestDTO { Method = CostBasisMethod.FIFO });
+        await CreateBrokerAsync(Clear);
+        var fifo = await Client.PutAsJsonAsync($"{Api}/brokers/{Clear}/cost-basis-method", new SetCostBasisMethodRequestDTO { Method = CostBasisMethod.FIFO });
         fifo.StatusCode.Should().Be(HttpStatusCode.OK);
-        await CreateFundAsync("Clear", "AAAA11", Fund);
-        await TradeAsync("Clear", "AAAA11", new DateTime(2025, 2, 3), "Buy", 10m, 100m, fees: 7m);
-        await TradeAsync("Clear", "AAAA11", new DateTime(2025, 4, 3), "Buy", 10m, 200m, fees: 3m);
-        await TradeAsync("Clear", "AAAA11", new DateTime(2025, 6, 3), "Sell", 10m, 250m);
+        await CreateFundAsync(Clear, "AAAA11", Fund);
+        await TradeAsync(Clear, "AAAA11", new DateTime(2025, 2, 3), "Buy", 10m, 100m, fees: 7m);
+        await TradeAsync(Clear, "AAAA11", new DateTime(2025, 4, 3), "Buy", 10m, 200m, fees: 3m);
+        await TradeAsync(Clear, "AAAA11", new DateTime(2025, 6, 3), "Sell", 10m, 250m);
 
-        var position = Positions.GetPosition(Fund, "Clear", 2025);
+        var position = Positions.GetPosition(Fund, Clear, 2025);
 
         position.YearEnd.Should().Be(new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 10m, 150m, 1500m));
     }
 
     private async Task CreateBrokerAsync(string name)
     {
-        var broker = await Client.PostAsJsonAsync("/api/v1/financial/brokers", new BrokerCreateDTO { Name = name, Currency = "BRL" });
+        var broker = await Client.PostAsJsonAsync($"{Api}/brokers", new BrokerCreateDTO { Name = name, Currency = "BRL" });
         broker.StatusCode.Should().Be(HttpStatusCode.OK);
-        var portfolio = await Client.PostAsJsonAsync("/api/v1/financial/portfolios", new PortfolioCreateDTO { BrokerName = name, Name = Portfolio });
+        var portfolio = await Client.PostAsJsonAsync($"{Api}/portfolios", new PortfolioCreateDTO { BrokerName = name, Name = Portfolio });
         portfolio.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private async Task CreateFundAsync(string broker, string ticker, string cnpj)
     {
-        var response = await Client.PostAsJsonAsync("/api/v1/financial/assets", new AssetAdminCreateDTO
+        var response = await Client.PostAsJsonAsync($"{Api}/assets", new AssetAdminCreateDTO
         {
             BrokerName = broker,
             PortfolioName = Portfolio,
@@ -140,7 +141,7 @@ public class FundPositionAcceptanceTests : ApiEndpointTests
 
     private async Task TradeAsync(string broker, string asset, DateTime date, string type, decimal quantity, decimal unitPrice, decimal fees = 0m)
     {
-        var response = await Client.PostAsJsonAsync("/api/v1/financial/transactions", new TransactionCreateDTO
+        var response = await Client.PostAsJsonAsync($"{Api}/transactions", new TransactionCreateDTO
         {
             BrokerName = broker,
             PortfolioName = Portfolio,
@@ -156,7 +157,7 @@ public class FundPositionAcceptanceTests : ApiEndpointTests
 
     private async Task ArchiveAsync(string asset)
     {
-        var response = await Client.PostAsJsonAsync("/api/v1/financial/assets/archive", new ArchiveAssetRequestDTO
+        var response = await Client.PostAsJsonAsync($"{Api}/assets/archive", new ArchiveAssetRequestDTO
         {
             BrokerName = Xpi,
             SourcePortfolioName = Portfolio,

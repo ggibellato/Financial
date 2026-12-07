@@ -33,6 +33,8 @@ public class Transaction
     public decimal? Amount { get; private set; }
     public decimal? BalanceBefore { get; private set; }
 
+    public bool IsOnOrBefore(DateOnly date) => DateOnly.FromDateTime(Date) <= date;
+
     /// <summary>
     /// The cash this transaction actually moves, keyed on its declared <see cref="CashEffect"/>
     /// rather than on <see cref="Type"/> directly: an outflow costs the gross amount plus fees and
