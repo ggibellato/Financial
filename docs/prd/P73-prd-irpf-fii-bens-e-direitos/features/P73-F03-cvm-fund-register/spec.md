@@ -108,9 +108,9 @@ files, eleven test files and three samples.
 Tests: new `Tests/Financial.Investment.Infrastructure.Tests/Services/CvmFundRegisterLookupTests.cs` and
 `Tests/Financial.Api.Tests/Acceptance/CvmFundRegisterAcceptanceTests.cs`; `CnpjRulesTests` for `IsValid`;
 `InvestmentInfrastructureServiceCollectionExtensionsTests` for the registration; `CvmDailyReportTests` for the exception rename. Seven code files,
-five test files. Deferred: the parsed-file memo and log-once set now exist in both `CvmQuotaPriceFetcher` and
-`CvmFundRegisterLookup`; sharing them, and one test factory for `CvmFileStore`, is a follow-up refactor (it would push
-this stage past the 8-code-file limit).
+five test files. Follow-up done after F04: the parsed-file memo and log-once set are shared by `CvmQuotaPriceFetcher` and
+`CvmFundRegisterLookup` through `CvmParsedFiles<T>`; a shared `CvmFileStore` test factory was dropped, since
+`Financial.TestUtilities` would need a WebPageParser reference to save five constructor calls.
 
 ## 5. API Contracts
 
