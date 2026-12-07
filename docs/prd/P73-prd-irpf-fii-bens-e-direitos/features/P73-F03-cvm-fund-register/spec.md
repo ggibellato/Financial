@@ -51,7 +51,7 @@ After stage 2 the lookup is resolvable from the container and used only by its t
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
 | One cache for every CVM file | `CvmMonthFileStore` becomes `CvmFileStore`; `GetAsync(CvmRemoteFile)` takes the file's address, its cache file name and a readability check. `CvmDailyReport.MonthFile(year, month)` returns the descriptor of a daily file; the tidy of months outside the kept window still applies only to `inf_diario_fi_*.zip` | A second store for the new files | User decision: one cache, one set of tests; the download, If-Modified-Since, staging, retry memory and single-flight logic stay in one place |
-| Readability check | After the staged `.download` file is complete and before it replaces the cached copy, the store calls the descriptor's check on it. A file that fails is deleted, the previous copy stays, the failure is remembered for the retry delay like any other failure, and a warning is logged (`{Operation} discarded {FileName}: format not recognised`) | Check only when reading | PRD Error Handling and criterion `-05`; checking at read time would already have overwritten the good copy |
+| Readability check | After the staged `.download` file is complete and before it replaces the cached copy, the store calls the descriptor's check on it. A file that fails is deleted, the previous copy stays, the failure is remembered for the retry delay with its kind (a later call with no copy rethrows `FormatNotRecognised`, not `Unavailable`), and a warning is logged (`{Operation} discarded {CvmFile}: format not recognised`, operation `DownloadCvmFile`; `CvmFile` joins the `LogRedactionTests` allow-list) | Check only when reading | PRD Error Handling and criterion `-05`; checking at read time would already have overwritten the good copy |
 | Daily files keep their behaviour | Their descriptor's check accepts any file | Apply the new check to daily files too | Not asked for; the quota fetcher already handles an unreadable month file when reading it |
 | Copy date | `CvmCachedFile.CheckedAt`: when the copy was last downloaded or confirmed current by CVM (the cached file's last-write time, which a 304 answer already moves forward). `Version` keeps its meaning (changes only when new content arrives), so parsed results stay memoised across 304s | Use `Version` as the copy date | A copy CVM has just confirmed is current is as good as a new download; `Version` does not move on a 304 |
 | Stale copy | Unchanged store behaviour: a copy older than 12 hours is returned at once and a background download refreshes it, so the first lookup after 12 hours reports the older copy date | Wait for the download | Keeps the dialog fast; the next lookup sees the new copy |
@@ -76,11 +76,11 @@ After stage 2 the lookup is resolvable from the container and used only by its t
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
-| `Integrations/WebPageParser/CvmFileStore.cs` | Renamed from `CvmMonthFileStore.cs`, modified | CVM file cache | `GetAsync(CvmRemoteFile)`; records `CvmRemoteFile(Uri Source, string FileName, Func<string, bool> IsReadable)` and `CvmCachedFile(FileName, LocalPath, Version, CheckedAt)` (renamed from `CvmMonthFile`); settings record renamed `CvmFileStoreSettings`; readability check before the staged file replaces the cached one; daily-month tidy unchanged |
-| `Integrations/WebPageParser/CvmDailyReport.cs` | Modified | Daily report reader | `MonthFile(year, month)` returns the daily descriptor (check accepts any file); `CellAt`/`HasDigits` move to `DelimitedText` |
-| `Integrations/WebPageParser/DelimitedText.cs` | Modified | Shared CSV helpers | `CellAt(line, index, separator)` and `HasDigits(cell, digits)` |
-| `Integrations/WebPageParser/CvmFiiMonthlyReport.cs` | New | FII monthly report reader | `FileFor(year)` descriptor; `IsReadable(path)`; `ReadFund(zipPath, cnpjDigits, year)` returning `CvmFiiMonthlyEntry(DateOnly ReferenceMonth, string FundName, string? AdministratorName, string? AdministratorCnpjDigits)` or null |
-| `Integrations/WebPageParser/CvmFundRegister.cs` | New | Fund register reader | `File` descriptor; `IsReadable(path)`; `ReadName(zipPath, cnpjDigits)` returning the legal name or null |
+| `Integrations/WebPageParser/CvmFileStore.cs` | Renamed from `CvmMonthFileStore.cs`, modified | CVM file cache | `GetAsync(CvmRemoteFile)`; records `CvmRemoteFile(Uri Source, Func<string, bool> IsReadable)` (its `FileName` is the last segment of `Source`) and `CvmCachedFile(FileName, LocalPath, Version, CheckedAt)` (renamed from `CvmMonthFile`); settings record renamed `CvmFileStoreSettings`; readability check before the staged file replaces the cached one; daily-month tidy unchanged |
+| `Integrations/WebPageParser/CvmDailyReport.cs` | Modified | Daily report reader | `MonthFile(year, month)` returns the daily descriptor (check accepts any file); uses the shared helpers in `DelimitedText` |
+| `Integrations/WebPageParser/DelimitedText.cs` | Modified | Shared CSV helpers | `CellHasDigits(line, index, separator, digits)` (the daily reader's `CellAt`/`HasDigits`), `FindColumns(header, columns)` (one column resolution for each reader's readability check and parse), `OpenLatin1(entry)`, `RequireCnpjDigits(cnpj)` |
+| `Integrations/WebPageParser/CvmFiiMonthlyReport.cs` | New | FII monthly report reader | `FileFor(year)` descriptor; `IsReadable(path)`; `ReadFund(zipPath, cnpjDigits, year)` returning `CvmFiiMonthlyEntry(DateOnly ReferenceMonth, string? FundName, string? AdministratorName, string? AdministratorCnpjDigits)` (blank values null) or null; rejects a CNPJ that is not 14 digits |
+| `Integrations/WebPageParser/CvmFundRegister.cs` | New | Fund register reader | `RemoteFile` descriptor; `IsReadable(path)`; `ReadName(zipPath, cnpjDigits)` returning the legal name or null; rejects a CNPJ that is not 14 digits |
 | `Financial.Investment.Infrastructure/Services/CvmQuotaPriceFetcher.cs` | Modified | Daily quota source | Uses `CvmFileStore` and `CvmDailyReport.MonthFile`; behaviour unchanged |
 | `Financial.Investment.Infrastructure/Configuration/PriceQuoteOptions.cs` | Modified | CVM settings | `CvmStoreSettings()` returns `CvmFileStoreSettings` |
 | `Financial.Investment.Infrastructure/DependencyInjection/InvestmentInfrastructureServiceCollectionExtensions.cs` | Modified | Registration | Registers `CvmFileStore` under the same named client |
@@ -88,8 +88,10 @@ After stage 2 the lookup is resolvable from the container and used only by its t
 Tests: `CvmFileStoreTests` (renamed from `CvmMonthFileStoreTests`, plus the readability cases), new
 `CvmFiiMonthlyReportTests`, `CvmFundRegisterTests` and `CvmFiiFilesVerificationTests` (Live) in
 `Tests/Financial.WebPageParser.Tests`; new zip builders `CvmFiiMonthlyReportZip` and `CvmFundRegisterZip` in
-`Tests/Financial.TestUtilities`; `CvmQuotaPriceFetcherTests` and `ApiTestFactory` follow the rename. Eight code files,
-eight test files.
+`Tests/Financial.TestUtilities`; `CvmQuotaPriceFetcherTests`, `CvmDailyReportVerificationTests` and `ApiTestFactory` follow the rename;
+`LogRedactionTests` allows `CvmFile`; three real-data samples in `Tests/Financial.WebPageParser.Tests/TestData`
+(`inf_mensal_fii_geral_sample.csv`, `registro_classe_sample.csv`, `registro_fundo_sample.csv`) pin the layouts. Eight code
+files, eleven test files and three samples.
 
 **Stage 2 — Lookup** (branch `feat/p73-f03-fund-register-lookup`)
 
@@ -172,7 +174,7 @@ replaced in place through its `.download` staging file. Nothing removes them.
 | `CvmFileStoreTests.GetAsync_DownloadFailsTheReadabilityCheck_KeepsThePreviousCopyAndLogs` `[Trait AC -05]` | 1 | Cached copy older than 12 h; CVM serves a file the check rejects | Cached bytes unchanged; no `.download` left; warning logged with the file name; next call within the retry delay makes no request |
 | `CvmFileStoreTests.GetAsync_NoCopyAndTheDownloadFailsTheCheck_ThrowsFormatNotRecognised` | 1 | Nothing cached | `CvmReportException` `FormatNotRecognised`; nothing cached |
 | `CvmFileStoreTests.GetAsync_NotModified_MovesCheckedAtAndKeepsTheVersion` | 1 | 304 answer | `CheckedAt` = now; `Version` unchanged |
-| `CvmFileStoreTests.GetAsync_RequestsTheDescriptorsAddress` (theory: daily, monthly, register) | 1 | Each descriptor | Request URI per §3 |
+| `CvmFileStoreTests.GetAsync_AnyDescriptor_RequestsItsAddressAndCachesUnderItsFileName` | 1 | A register descriptor | Request URI is the descriptor's; cached under its file name (each reader's address is pinned in its own tests) |
 | `CvmFileStoreTests.TidyAfterADownload_LeavesYearlyAndRegisterFilesAlone` | 1 | Old daily months plus `inf_mensal_fii_2024.zip` and the register | Only daily months outside the window removed |
 | `CvmFiiMonthlyReportTests.ReadFund_DecemberPresent_ReturnsDecember` | 1 | Jan–Dec rows | December values |
 | `CvmFiiMonthlyReportTests.ReadFund_LatestIsOctober_ReturnsOctober` | 1 | Jan–Oct rows | `ReferenceMonth` 2025-10-01 |
