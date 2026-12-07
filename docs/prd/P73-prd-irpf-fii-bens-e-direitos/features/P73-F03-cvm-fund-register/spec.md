@@ -67,8 +67,8 @@ After stage 2 the lookup is resolvable from the container and used only by its t
 | Fund name per status | `Found`: the register's name, else the monthly report's. `NotListed`: the register's name, else null. `NoCopy`: null, whatever the register holds | Use the register's name with no monthly copy too | F05 criterion `-04`: with no report copy the text uses the asset name and warns that the fund name and administrator are missing |
 | Administrator CNPJ check | The adapter checks the reported digits with `CnpjRules.IsValid` (made public in stage 2); a failing or blank CNPJ makes both administrator fields null | Check in Integrations | Integrations holds no Investment rules; PRD: "treated as no administrator" |
 | Both files at once | The adapter starts both cache reads together and awaits both | One after the other | First use downloads up to 8 MB; neither depends on the other |
-| Unreadable cached copy | A reader's `FormatNotRecognised` on a cached file counts as no copy of that file, logged once per file version at error level (as the quota fetcher does) | Throw | The lookup never fails F05; the status says what is missing |
-| Input | `fundCnpj` must be 14 digits after removing the mask, else `ArgumentException` | Accept anything | F05 passes the stored, already-valid asset CNPJ; a wrong call is a bug |
+| Unreadable cached copy | A reader's `FormatNotRecognised` (or an `IOException`) on a cached file counts as no copy of that file, logged once per file version at error level (as the quota fetcher does); a file the cache cannot supply (`CvmReportException`) is logged as a warning (`{Operation} has no copy of {CvmFile} after {ErrorType}`, operation `ReadCvmFundFile`) | Throw | The lookup never fails F05; the status says what is missing |
+| Input | `fundCnpj` goes through `CnpjRules.Normalize`: 14 digits after removing the mask with valid check digits, else `ArgumentException` | Accept anything | F05 passes the stored, already-valid asset CNPJ; a wrong call is a bug |
 
 ## 4. Component Overview
 
@@ -99,14 +99,18 @@ files, eleven test files and three samples.
 |---|---|---|---|
 | `Financial.Investment.Domain/Rules/CnpjRules.cs` | Modified | CNPJ rules | `IsValid(digits)` becomes public |
 | `Financial.Investment.Application/Interfaces/IFundRegisterLookup.cs` | New | Port | `Task<FundRegisterEntryDTO> FindAsync(string fundCnpj, int taxYear)` |
-| `Financial.Investment.Application/DTOs/FundRegisterEntryDTO.cs` | New | Lookup result | See §5 |
+| `Financial.Investment.Application/DTOs/FundRegisterEntryDTO.cs` | New | Lookup result | See §5; a sealed record with a static `NoCopy` value |
 | `Financial.Investment.Application/Enums/FundRegisterStatus.cs` | New | Lookup status | `Found`, `NotListed`, `NoCopy` |
 | `Financial.Investment.Infrastructure/Services/CvmFundRegisterLookup.cs` | New | Adapter | Reads both files through `CvmFileStore`, applies §3's rules, memoises per file version and CNPJ, converts `CheckedAt` to a local date through `TimeProvider` |
 | `Financial.Investment.Infrastructure/DependencyInjection/InvestmentInfrastructureServiceCollectionExtensions.cs` | Modified | Registration | `IFundRegisterLookup` → `CvmFundRegisterLookup`, singleton |
+| `Integrations/WebPageParser/CvmReportException.cs` | Modified | CVM failure | Deferred from stage 1: neutral messages ("CVM file format not recognised.", "The CVM file could not be downloaded.") and `MonthFile` renamed `FileName` |
 
 Tests: new `Tests/Financial.Investment.Infrastructure.Tests/Services/CvmFundRegisterLookupTests.cs` and
 `Tests/Financial.Api.Tests/Acceptance/CvmFundRegisterAcceptanceTests.cs`; `CnpjRulesTests` for `IsValid`;
-`InvestmentInfrastructureServiceCollectionExtensionsTests` for the registration. Six code files, four test files.
+`InvestmentInfrastructureServiceCollectionExtensionsTests` for the registration; `CvmDailyReportTests` for the exception rename. Seven code files,
+five test files. Deferred: the parsed-file memo and log-once set now exist in both `CvmQuotaPriceFetcher` and
+`CvmFundRegisterLookup`; sharing them, and one test factory for `CvmFileStore`, is a follow-up refactor (it would push
+this stage past the 8-code-file limit).
 
 ## 5. API Contracts
 
@@ -188,12 +192,14 @@ replaced in place through its `.download` staging file. Nothing removes them.
 | `CvmFundRegisterTests.ReadName_NotListed_ReturnsNull` | 1 | — | Null |
 | `CvmFundRegisterTests.IsReadable` (theory: good, missing `registro_fundo.csv`, missing `Denominacao_Social`) | 1 | Each file | True only for the good one |
 | `CvmFiiFilesVerificationTests.Btci11_2025_HasTheRegisterNameAndADecemberAdministrator` `[Category Live]` `[Trait AC -01]` | 1 | Real CVM files | Both readable; register name as in criterion `-01`; December 2025 row with an administrator CNPJ that passes the check digits |
-| `CvmFundRegisterLookupTests.FindAsync_InvalidAdministratorCnpj_ReturnsNoAdministrator` | 2 | Check digits fail | Both administrator fields null; status `Found` |
-| `CvmFundRegisterLookupTests.FindAsync_NotListed_ReturnsTheRegisterName` | 2 | Register lists, report does not | `NotListed`; register name |
-| `CvmFundRegisterLookupTests.FindAsync_NoCopy_ReturnsNoNames` | 2 | Register cached, report 404 | `NoCopy`; all names null |
+| `CvmFundRegisterLookupTests.FindAsync_AdministratorCnpjMissingOrFailingTheCheckDigits_ReturnsNoAdministrator` | 2 | Check digits fail | Both administrator fields null; status `Found` |
+| `CvmFundRegisterLookupTests.FindAsync_ReportDoesNotListTheFund_ReturnsNotListedWithTheRegisterName` | 2 | Register lists, report does not | `NotListed`; register name |
+| `CvmFundRegisterLookupTests.FindAsync_ReportNotPublished_ReturnsNoCopyEvenWithTheRegister` | 2 | Register cached, report 404 | `NoCopy`; all names null |
 | `CvmFundRegisterLookupTests.FindAsync_UnreadableCachedReport_ReturnsNoCopyAndLogsOnce` | 2 | Corrupt cached file, two calls | `NoCopy`; one error log |
 | `InvestmentInfrastructureServiceCollectionExtensionsTests.AddInvestmentInfrastructure_ResolvesTheFundRegisterLookup` | 2 | Real container | `IFundRegisterLookup` resolves to `CvmFundRegisterLookup`, one instance |
-| `CvmFundRegisterLookupTests.FindAsync_MaskedOrShortCnpj` | 2 | Masked accepted; 13 digits | Masked works; short throws `ArgumentException` |
+| `CvmFundRegisterLookupTests.FindAsync_InvalidFundCnpj_Throws` (theory) and the masked input of `FindAsync_ReportAndRegisterListTheFund_ReturnsBothAndTheLocalCopyDate` | 2 | 13 digits, bad check digit, blank; masked | Invalid throws `ArgumentException` with no request; masked works; copy date is the local (London) date |
+| `CvmFundRegisterLookupTests.FindAsync_CvmUnreachableWithNoCopy_ReturnsNoCopyAndLogsEachFile` | 2 | CVM down, nothing cached | `NoCopy`; one warning per file |
+| `CvmFundRegisterLookupTests.FindAsync_RegisterUnavailable_ReturnsTheMonthlyName` | 2 | Register 404 | Monthly name, not from the register |
 | `CvmFundRegisterAcceptanceTests.FindAsync_Btci11For2025_ReturnsTheRegisterNameAndTheDecemberAdministrator` `[Trait AC -01]` | 2 | Fixture files with BTCI11's real names and administrator CNPJ `59281253000123` | `Found`, 2025-12-01, register name, `IsFundNameFromRegister`, administrator CNPJ valid |
 | `CvmFundRegisterAcceptanceTests.TwoLookupsWithin12Hours_DownloadEachFileOnce` `[Trait AC -02]` | 2 | Lookup, advance 11 h, lookup | `FakeCvmServer.Requests` holds each file once |
 | `CvmFundRegisterAcceptanceTests.CvmDownWithACachedCopy_SucceedsAndReportsTheCopyDate` `[Trait AC -03]` | 2 | Lookup, server down, advance 13 h, lookup | Same values; `CopyDate` = first lookup's date |
@@ -201,7 +207,7 @@ replaced in place through its `.download` staging file. Nothing removes them.
 | `CvmFundRegisterAcceptanceTests.DownloadWithoutCnpjAdministrador_KeepsThePreviousCopy` `[Trait AC -05]` | 2 | Cached copy; advance 13 h; server serves a report without the column; lookup, let the refresh finish, lookup | Second lookup returns the first copy's administrator |
 | `CvmFundRegisterAcceptanceTests.LatestReportIsOctober_ReturnsOctober` `[Trait AC -06]` | 2 | 2025 file with Jan–Oct rows | `Found`, 2025-10-01 |
 | `CvmFundRegisterAcceptanceTests.AdministratorChangedInJanuary_ReturnsTheDecemberOne` `[Trait AC -07]` | 2 | December 2025 row administrator A; 2026 file January row administrator B | 2025 lookup returns A |
-| `CvmFundRegisterAcceptanceTests.RegisterMissingTheFundOrUnavailable_ReturnsTheMonthlyName(case)` `[Trait AC -08]` | 2 | Register without the fund; register 404 with no copy | Monthly name; `IsFundNameFromRegister` false |
+| `CvmFundRegisterAcceptanceTests.RegisterMissingTheFundOrUnavailable_ReturnsTheMonthlyName(registerPublishedWithoutTheFund)` `[Trait AC -08]` | 2 | Register without the fund; register 404 with no copy | Monthly name; `IsFundNameFromRegister` false |
 | `CnpjRulesTests.IsValid` (theory) | 2 | Valid, wrong check digit, 13 digits, all equal | True only for the valid one |
 
 `-NN` above abbreviates `P73-F03-cvm-fund-register-NN`; every tag uses the full ID. The acceptance tests swap only the
