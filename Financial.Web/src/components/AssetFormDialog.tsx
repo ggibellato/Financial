@@ -3,6 +3,7 @@ import { Combobox, Field, InfoLabel, Input, Option, Radio, RadioGroup, Select, t
 import type { AssetAdminDto, BrokerDto, PortfolioDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import ReadOnlyInput from './ReadOnlyInput'
+import CnpjField from './CnpjField'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
@@ -211,25 +212,13 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
       </Field>
 
       {showsCnpj && (
-        <Field
-          label={{
-            children: (_: unknown, props: LabelProps) => (
-              <InfoLabel {...props} info={CNPJ_HINT}>
-                CNPJ
-              </InfoLabel>
-            ),
-          }}
+        <CnpjField
+          value={cnpj}
+          info={CNPJ_HINT}
           {...form.fieldValidation(cnpjValidationMessage, 'cnpj')}
-        >
-          <Input
-            value={cnpj}
-            inputMode="numeric"
-            autoComplete="off"
-            input={{ size: 18 }}
-            onChange={(e) => setCnpj(e.target.value)}
-            onBlur={() => form.revealField('cnpj')}
-          />
-        </Field>
+          onChange={setCnpj}
+          onBlur={() => form.revealField('cnpj')}
+        />
       )}
 
       <Field label="Exchange">

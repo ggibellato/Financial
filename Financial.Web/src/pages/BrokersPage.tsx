@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import AdminEntityPage from '../components/AdminEntityPage'
-import BrokerFormDialog from '../components/BrokerFormDialog'
+import BrokerFormDialog, { type BrokerFormValues } from '../components/BrokerFormDialog'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell from '../components/grid/RowActionsCell'
 import { rowDeleteState } from '../components/grid/rowDeleteState'
 import { useBrokers } from '../hooks/useBrokers'
 import { usePendingDelete } from '../hooks/usePendingDelete'
-import type { BrokerDto, CostBasisMethod } from '../api/types'
+import type { BrokerDto } from '../api/types'
 import { getErrorMessage } from '../utils/formatters'
 import TruncatedText from '../components/TruncatedText'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
@@ -54,19 +54,15 @@ export default function BrokersPage() {
     setIsCreating(false)
   }
 
-  const handleFormSubmit = async (name: string, currency: string, costBasisMethod: CostBasisMethod) => {
+  const handleFormSubmit = async ({ name, currency, costBasisMethod, legalName, cnpj }: BrokerFormValues) => {
     if (!editingBroker) {
-      const created = await createBroker({ name, currency, costBasisMethod, legalName: null, cnpj: null })
+      const created = await createBroker({ name, currency, costBasisMethod, legalName, cnpj })
       closeFormDialog()
       return created
     }
 
     const editingScope = editingBroker.status === 'Active' ? 'active' : 'historic'
-    const renamed = await updateBroker(
-      editingBroker.name,
-      { name, currency, legalName: editingBroker.legalName, cnpj: editingBroker.cnpj },
-      editingScope,
-    )
+    const renamed = await updateBroker(editingBroker.name, { name, currency, legalName, cnpj }, editingScope)
     // The rename already committed server-side by this point, so a thrown error from here on
     // must not be reported as if nothing was saved - and a resubmit must target the new name,
     // not the one that no longer exists.
