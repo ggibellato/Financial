@@ -285,12 +285,12 @@ graph TD
 - [x] **P73-F01-remove-the-administrator-cnpj-field-06** P69's PRD marks `P69-F06-brazilian-cnpj-identifiers-02` superseded by P73-F01, and no test is tagged with it
 
 ### F02. Broker Legal Name and CNPJ
-- [ ] **P73-F02-broker-legal-name-and-cnpj-01** A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
-- [ ] **P73-F02-broker-legal-name-and-cnpj-02** The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
-- [ ] **P73-F02-broker-legal-name-and-cnpj-03** A legal name of 121 characters is rejected with "Legal name must be 120 characters or fewer."
-- [ ] **P73-F02-broker-legal-name-and-cnpj-04** A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
-- [ ] **P73-F02-broker-legal-name-and-cnpj-05** Both fields can be set on a historic broker
-- [ ] **P73-F02-broker-legal-name-and-cnpj-06** Saving the legal name and CNPJ on the active XPI also sets them on the historic XPI, and saving them on the historic XPI also sets them on the active one
+- [x] **P73-F02-broker-legal-name-and-cnpj-01** A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
+- [x] **P73-F02-broker-legal-name-and-cnpj-02** The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
+- [x] **P73-F02-broker-legal-name-and-cnpj-03** A legal name of 121 characters is rejected with "Legal name must be 120 characters or fewer."
+- [x] **P73-F02-broker-legal-name-and-cnpj-04** A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
+- [x] **P73-F02-broker-legal-name-and-cnpj-05** Both fields can be set on a historic broker
+- [x] **P73-F02-broker-legal-name-and-cnpj-06** Saving the legal name and CNPJ on the active XPI also sets them on the historic XPI, and saving them on the historic XPI also sets them on the active one
 
 ### F03. CVM Fund Register
 - [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) for 2025 returns the fund name and an administrator CNPJ that passes the check digits, from its December 2025 report
