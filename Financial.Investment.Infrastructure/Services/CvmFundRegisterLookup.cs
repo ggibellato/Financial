@@ -66,8 +66,9 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
             var cached = await _store.GetAsync(file).ConfigureAwait(false);
             return cached.IsPublished ? cached : null;
         }
-        catch (CvmReportException)
+        catch (CvmReportException ex)
         {
+            _logger.LogWarning("{Operation} has no copy of {CvmFile} after {ErrorType}", Operation, file.FileName, ex.GetType().Name);
             return null;
         }
     }
