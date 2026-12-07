@@ -43,6 +43,7 @@ public static class InvestmentInfrastructureServiceCollectionExtensions
             sp.GetRequiredService<IOptions<PriceQuoteOptions>>().Value.CvmStoreSettings(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<CvmFileStore>>()));
+        services.AddSingleton<IFundRegisterLookup, CvmFundRegisterLookup>();
         services.AddSingleton<IAssetPriceFetcher, CvmQuotaPriceFetcher>();
         services.AddSingleton<IAssetPriceFetcher, StandardAssetPriceFetcher>();
         services.AddSingleton<IAssetPriceFetcher, CryptocurrencyAssetPriceFetcher>();

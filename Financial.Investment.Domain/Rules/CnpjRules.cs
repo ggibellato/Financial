@@ -41,7 +41,7 @@ public static class CnpjRules
 
     private static bool IsFourteenDigits(string digits) => digits.Length == Length && digits.All(char.IsAsciiDigit);
 
-    private static bool IsValid(string digits) =>
+    public static bool IsValid(string digits) =>
         IsFourteenDigits(digits)
         && digits.Distinct().Count() > 1
         && digits[12] - '0' == CheckDigit(digits, FirstCheckDigitWeights)

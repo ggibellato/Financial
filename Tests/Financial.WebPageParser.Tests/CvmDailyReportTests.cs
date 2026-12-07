@@ -144,8 +144,8 @@ public sealed class CvmDailyReportTests : IDisposable
         var act = () => Read(zip);
 
         act.Should().Throw<CvmReportException>(layout)
-            .Where(ex => ex.Failure == CvmReportFailure.FormatNotRecognised && ex.MonthFile == "inf_diario_fi_202611.zip")
-            .WithMessage("CVM daily report format not recognised.");
+            .Where(ex => ex.Failure == CvmReportFailure.FormatNotRecognised && ex.FileName == "inf_diario_fi_202611.zip")
+            .WithMessage("CVM file format not recognised.");
     }
 
     [Theory]
