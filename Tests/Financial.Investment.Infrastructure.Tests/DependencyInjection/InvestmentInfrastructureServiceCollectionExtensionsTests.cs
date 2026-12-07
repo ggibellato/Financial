@@ -147,7 +147,7 @@ public class InvestmentInfrastructureServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddFinancialInfrastructure_RegistersThePriceServiceAndTheDividendAndSnapshotSources()
+    public void AddFinancialInfrastructure_RegistersThePriceServiceTheDividendAndSnapshotSourcesAndTheFundRegisterLookup()
     {
         var provider = BuildServiceProvider(new Dictionary<string, string?>
         {
@@ -158,6 +158,8 @@ public class InvestmentInfrastructureServiceCollectionExtensionsTests
         provider.GetRequiredService<IAssetPriceService>().Should().BeOfType<AssetPriceService>();
         provider.GetRequiredService<IDividendDataSource>().Should().BeOfType<DividendDataSourceAdapter>();
         provider.GetRequiredService<IAssetSnapshotSource>().Should().BeOfType<AssetSnapshotSourceAdapter>();
+        provider.GetRequiredService<IFundRegisterLookup>().Should().BeOfType<CvmFundRegisterLookup>()
+            .And.BeSameAs(provider.GetRequiredService<IFundRegisterLookup>());
     }
 
     [Fact]

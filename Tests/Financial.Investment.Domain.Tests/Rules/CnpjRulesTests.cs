@@ -56,4 +56,16 @@ public class CnpjRulesTests
 
         act.Should().Throw<ArgumentException>().WithMessage("Enter a valid 14-digit CNPJ.");
     }
+
+    [Theory]
+    [InlineData("11222333000181", true)]
+    [InlineData("59281253000123", true)]
+    [InlineData("59281252000123", false)]
+    [InlineData("1122233300018", false)]
+    [InlineData("11.222.333/0001-81", false)]
+    [InlineData("11111111111111", false)]
+    public void IsValid_ChecksDigitsLengthAndCheckDigits(string digits, bool expected)
+    {
+        CnpjRules.IsValid(digits).Should().Be(expected);
+    }
 }
