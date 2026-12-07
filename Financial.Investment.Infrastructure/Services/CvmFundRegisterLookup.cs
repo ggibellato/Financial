@@ -77,7 +77,7 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
         }
         catch (Exception ex) when (ex is CvmReportException or IOException)
         {
-            if (files.IsFirstFailureOf(file))
+            if (files.TryMarkUnreadable(file))
             {
                 _logger.LogError("{Operation} could not read {CvmFile} after {ErrorType}", Operation, file.FileName, ex.GetType().Name);
             }

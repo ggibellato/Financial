@@ -189,7 +189,7 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
         }
         catch (CvmReportException ex) when (ex.Failure == CvmReportFailure.FormatNotRecognised)
         {
-            if (_months.IsFirstFailureOf(file))
+            if (_months.TryMarkUnreadable(file))
             {
                 _logger.LogError("{Operation} could not read {MonthFile}: CVM daily report format not recognised.", Operation, file.FileName);
             }

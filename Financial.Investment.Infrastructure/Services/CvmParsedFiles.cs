@@ -25,7 +25,7 @@ internal sealed class CvmParsedFiles<T>
         return _parsed.GetOrAdd(key, value);
     }
 
-    public bool IsFirstFailureOf(CvmCachedFile file) => _unreadable.TryAdd((file.FileName, file.Version), true);
+    public bool TryMarkUnreadable(CvmCachedFile file) => _unreadable.TryAdd((file.FileName, file.Version), true);
 
     private sealed record ParsedKey(string FileName, DateTime Version, string Cnpj);
 }
