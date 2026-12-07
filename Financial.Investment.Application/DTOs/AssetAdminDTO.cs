@@ -44,8 +44,6 @@ public class AssetAdminDTO
 
     public string? Cnpj { get; set; }
 
-    public string? AdministratorCnpj { get; set; }
-
     public decimal Quantity { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]

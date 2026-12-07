@@ -7594,7 +7594,6 @@ export interface components {
             sourcePortfolioName: string;
         };
         AssetAdminCreateDTO: {
-            administratorCnpj?: null | string;
             brokerName: string;
             class?: null | components["schemas"]["GlobalAssetClass"];
             cnpj?: null | string;
@@ -7611,7 +7610,6 @@ export interface components {
             valuationMethod?: null | components["schemas"]["ValuationMethod"];
         };
         AssetAdminDTO: {
-            administratorCnpj?: null | string;
             brokerName: string;
             brokerStatus: string;
             class?: components["schemas"]["GlobalAssetClass"];
@@ -7634,7 +7632,6 @@ export interface components {
             valuationMethod?: components["schemas"]["ValuationMethod"];
         };
         AssetAdminUpdateDTO: {
-            administratorCnpj?: null | string;
             class?: null | components["schemas"]["GlobalAssetClass"];
             cnpj?: null | string;
             country?: components["schemas"]["CountryCode"];
@@ -7662,7 +7659,6 @@ export interface components {
             percentage: number;
         };
         AssetDetailsDTO: {
-            administratorCnpj?: null | string;
             /** Format: double */
             averagePrice?: null | number;
             /** Format: double */

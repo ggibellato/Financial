@@ -15,87 +15,66 @@ public class BrazilianCnpjAcceptanceTests : ApiEndpointTests
     private const string Portfolio = "Default";
     private const string FundName = "CNPJFUND";
     private const string FundCnpj = "11222333000181";
-    private const string AdministratorCnpj = "11444777000161";
+    private const string RemovedFieldName = "administratorCnpj";
+    private const string RemovedFieldValue = "11444777000161";
 
     [Fact]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-03")]
-    public async Task CreateAsset_WithMaskedCnpjs_StoresTheFourteenDigits()
+    public async Task CreateAsset_WithAMaskedCnpj_StoresTheFourteenDigits()
     {
-        await CreateFundAsync("11.222.333/0001-81", "11.444.777/0001-61");
+        await CreateFundAsync("11.222.333/0001-81");
 
         var stored = await GetStoredAsync(FundName);
 
-        using (new AssertionScope())
-        {
-            stored.Cnpj.Should().Be(FundCnpj);
-            stored.AdministratorCnpj.Should().Be(AdministratorCnpj);
-        }
+        stored.Cnpj.Should().Be(FundCnpj);
     }
 
     [Fact]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-05")]
-    public async Task CreateAsset_BrazilianAssetWithoutCnpjs_Succeeds()
+    public async Task CreateAsset_BrazilianAssetWithoutACnpj_Succeeds()
     {
-        var response = await Client.PostAsJsonAsync(AssetsRoute, FundRequest(cnpj: null, administratorCnpj: null));
+        var response = await Client.PostAsJsonAsync(AssetsRoute, FundRequest(cnpj: null));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = await GetStoredAsync(FundName);
         stored.Cnpj.Should().BeNull();
-        stored.AdministratorCnpj.Should().BeNull();
     }
 
-    [Theory]
+    [Fact]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-04")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UpdateAsset_WithAnInvalidCnpj_Returns400AndKeepsTheStoredValue(bool administrator)
+    public async Task UpdateAsset_WithAnInvalidCnpj_Returns400AndKeepsTheStoredValue()
     {
-        await CreateFundAsync(FundCnpj, AdministratorCnpj);
-        var request = UpdateRequest(
-            administrator ? FundCnpj : "11222333000182",
-            administrator ? "11444777000162" : AdministratorCnpj);
+        await CreateFundAsync(FundCnpj);
 
-        var response = await Client.PutAsJsonAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}", request);
+        var response = await Client.PutAsJsonAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}", UpdateRequest("11222333000182"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("Enter a valid 14-digit CNPJ.");
         var stored = await GetStoredAsync(FundName);
         stored.Cnpj.Should().Be(FundCnpj);
-        stored.AdministratorCnpj.Should().Be(AdministratorCnpj);
     }
 
-    [Theory]
+    [Fact]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-06")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UpdateAsset_WithABlankCnpjField_RemovesIt(bool administrator)
+    public async Task UpdateAsset_WithABlankCnpj_RemovesIt()
     {
-        await CreateFundAsync(FundCnpj, AdministratorCnpj);
-        var request = UpdateRequest(administrator ? FundCnpj : "  ", administrator ? "" : AdministratorCnpj);
+        await CreateFundAsync(FundCnpj);
 
-        var response = await Client.PutAsJsonAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}", request);
+        var response = await Client.PutAsJsonAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}", UpdateRequest("  "));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = await GetStoredAsync(FundName);
-        using (new AssertionScope())
-        {
-            stored.Cnpj.Should().Be(administrator ? FundCnpj : null);
-            stored.AdministratorCnpj.Should().Be(administrator ? null : AdministratorCnpj);
-        }
+        stored.Cnpj.Should().BeNull();
     }
 
     [Theory]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-07")]
-    [InlineData(GlobalAssetClass.Fund, CountryCode.UK, GlobalAssetClass.Fund, null, null)]
-    [InlineData(GlobalAssetClass.Fund, CountryCode.BR, GlobalAssetClass.Equity, FundCnpj, null)]
-    [InlineData(GlobalAssetClass.ETF, CountryCode.BR, GlobalAssetClass.Equity, FundCnpj, null)]
-    public async Task UpdateAsset_Reclassified_ClearsInapplicableCnpjs(
-        GlobalAssetClass createdClass, CountryCode country, GlobalAssetClass assetClass, string? expectedCnpj, string? expectedAdministratorCnpj)
+    [InlineData(CountryCode.UK, GlobalAssetClass.Fund, null)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Equity, FundCnpj)]
+    public async Task UpdateAsset_Reclassified_KeepsTheCnpjOnlyInBrazil(CountryCode country, GlobalAssetClass assetClass, string? expectedCnpj)
     {
-        var create = FundRequest(FundCnpj, AdministratorCnpj);
-        create.Class = createdClass;
-        (await Client.PostAsJsonAsync(AssetsRoute, create)).StatusCode.Should().Be(HttpStatusCode.OK);
-        var request = UpdateRequest(FundCnpj, AdministratorCnpj);
+        await CreateFundAsync(FundCnpj);
+        var request = UpdateRequest(FundCnpj);
         request.Country = country;
         request.Class = assetClass;
 
@@ -103,48 +82,79 @@ public class BrazilianCnpjAcceptanceTests : ApiEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = await GetStoredAsync(FundName);
+        stored.Cnpj.Should().Be(expectedCnpj);
+    }
+
+    [Fact]
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-04")]
+    public async Task CreateAsset_WithAnAdministratorCnpjField_SucceedsAndIgnoresIt()
+    {
+        var response = await Client.PostAsJsonAsync(AssetsRoute, new Dictionary<string, object?>
+        {
+            ["brokerName"] = Broker,
+            ["portfolioName"] = Portfolio,
+            ["name"] = FundName,
+            ["country"] = "BR",
+            ["class"] = "Fund",
+            ["cnpj"] = FundCnpj,
+            [RemovedFieldName] = RemovedFieldValue
+        });
+
         using (new AssertionScope())
         {
-            stored.Cnpj.Should().Be(expectedCnpj);
-            stored.AdministratorCnpj.Should().Be(expectedAdministratorCnpj);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await response.Content.ReadAsStringAsync()).Should().NotContainEquivalentOf(RemovedFieldName);
+            (await GetStoredAsync(FundName)).Cnpj.Should().Be(FundCnpj);
         }
     }
 
     [Fact]
-    public async Task GetAssetDetails_ReturnsBothCnpjs()
+    [Trait("AC", "P73-F01-remove-the-administrator-cnpj-field-04")]
+    public async Task UpdateAsset_WithAnAdministratorCnpjField_SucceedsAndIgnoresIt()
     {
-        await CreateFundAsync(FundCnpj, AdministratorCnpj);
+        await CreateFundAsync(FundCnpj);
 
-        var details = await Client.GetFromJsonAsync<AssetDetailsDTO>($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}");
+        var response = await Client.PutAsJsonAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}", new Dictionary<string, object?>
+        {
+            ["name"] = FundName,
+            ["country"] = "BR",
+            ["class"] = "Fund",
+            ["cnpj"] = FundCnpj,
+            [RemovedFieldName] = RemovedFieldValue
+        });
 
-        details!.Cnpj.Should().Be(FundCnpj);
-        details.AdministratorCnpj.Should().Be(AdministratorCnpj);
+        var details = await Client.GetStringAsync($"{AssetsRoute}/{Broker}/{Portfolio}/{FundName}");
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await response.Content.ReadAsStringAsync()).Should().NotContainEquivalentOf(RemovedFieldName);
+            details.Should().NotContainEquivalentOf(RemovedFieldName);
+            details.Should().Contain(FundCnpj);
+        }
     }
 
-    private async Task CreateFundAsync(string? cnpj, string? administratorCnpj)
+    private async Task CreateFundAsync(string? cnpj)
     {
-        var response = await Client.PostAsJsonAsync(AssetsRoute, FundRequest(cnpj, administratorCnpj));
+        var response = await Client.PostAsJsonAsync(AssetsRoute, FundRequest(cnpj));
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private static AssetAdminCreateDTO FundRequest(string? cnpj, string? administratorCnpj) => new()
+    private static AssetAdminCreateDTO FundRequest(string? cnpj) => new()
     {
         BrokerName = Broker,
         PortfolioName = Portfolio,
         Name = FundName,
         Country = CountryCode.BR,
         Class = GlobalAssetClass.Fund,
-        Cnpj = cnpj,
-        AdministratorCnpj = administratorCnpj
+        Cnpj = cnpj
     };
 
-    private static AssetAdminUpdateDTO UpdateRequest(string? cnpj, string? administratorCnpj) => new()
+    private static AssetAdminUpdateDTO UpdateRequest(string? cnpj) => new()
     {
         Name = FundName,
         Country = CountryCode.BR,
         Class = GlobalAssetClass.Fund,
-        Cnpj = cnpj,
-        AdministratorCnpj = administratorCnpj
+        Cnpj = cnpj
     };
 
     private async Task<AssetAdminDTO> GetStoredAsync(string name)

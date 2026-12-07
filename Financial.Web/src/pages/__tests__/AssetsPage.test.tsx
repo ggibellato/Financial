@@ -42,7 +42,6 @@ const ASSETS: AssetAdminDto[] = [
     brokerStatus: 'Active',
     isin: 'BR0000000001',
     cnpj: null,
-    administratorCnpj: null,
     exchange: 'BVMF',
     ticker: 'BCIA11T',
     country: 'BR',
@@ -64,7 +63,6 @@ const ASSETS: AssetAdminDto[] = [
     brokerStatus: 'Historic',
     isin: '',
     cnpj: null,
-    administratorCnpj: null,
     exchange: '',
     ticker: 'CLOSEDT',
     country: 'Unknown',
@@ -256,8 +254,8 @@ describe('AssetsPage', () => {
     )
   })
 
-  it('sends null for a cleared CNPJ and keeps the stored administrator CNPJ', async () => {
-    const stored = { ...ASSETS[0], country: 'BR' as const, class: 'Fund' as const, cnpj: '11222333000181', administratorCnpj: '11444777000161' }
+  it('sends null for a cleared CNPJ', async () => {
+    const stored = { ...ASSETS[0], country: 'BR' as const, class: 'Fund' as const, cnpj: '11222333000181' }
     getAdminAssetsMock.mockResolvedValue([stored, ASSETS[1]])
     updateAssetMock.mockResolvedValue(stored)
     render(<AssetsPage />)
@@ -268,7 +266,7 @@ describe('AssetsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateAssetMock).toHaveBeenCalledWith('XPI', 'Default', 'BCIA11', expect.objectContaining({ cnpj: null, administratorCnpj: '11444777000161' }), 'active'),
+      expect(updateAssetMock).toHaveBeenCalledWith('XPI', 'Default', 'BCIA11', expect.objectContaining({ cnpj: null }), 'active'),
     )
   })
 
@@ -284,9 +282,7 @@ describe('AssetsPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '11.222.333/0001-81' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add asset' }))
 
-    await waitFor(() =>
-      expect(createAssetMock).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '11222333000181', administratorCnpj: null })),
-    )
+    await waitFor(() => expect(createAssetMock).toHaveBeenCalledWith(expect.objectContaining({ cnpj: '11222333000181' })))
   })
 
   it('sends the segment and pick source, and null for a pick source left as Not set', async () => {

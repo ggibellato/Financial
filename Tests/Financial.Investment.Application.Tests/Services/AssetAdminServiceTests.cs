@@ -552,29 +552,22 @@ public class AssetAdminServiceTests
 
     [Fact]
     [Trait("AC", "P69-F06-brazilian-cnpj-identifiers-08")]
-    public void GetAssets_MapsBothCnpjs()
+    public void GetAssets_MapsTheCnpj()
     {
         _repository.Investments = Investments.Create();
         var broker = Broker.Create("XPI", "BRL");
         var asset = Asset.Create("AAAA11", "ISIN123", "BVMF", "AAAA11", CountryCode.BR, "", GlobalAssetClass.RealEstate);
         asset.SetCnpj("11222333000181");
-        asset.SetAdministratorCnpj("11444777000161");
         broker.CreatePortfolio("Default").RegisterAsset(asset);
         _repository.Investments.AddActiveBroker(broker);
 
         var result = CreateService().GetAssets().Single();
 
-        using (new AssertionScope())
-        {
-            result.Cnpj.Should().Be("11222333000181");
-            result.AdministratorCnpj.Should().Be("11444777000161");
-        }
+        result.Cnpj.Should().Be("11222333000181");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UpdateAssetAsync_InvalidCnpj_ThrowsAndWritesNothing(bool administrator)
+    [Fact]
+    public async Task UpdateAssetAsync_InvalidCnpj_ThrowsAndWritesNothing()
     {
         SeedBrokerWithAsset("AAAA");
         var request = new AssetAdminUpdateDTO
@@ -582,8 +575,7 @@ public class AssetAdminServiceTests
             Name = "AAAA",
             Country = CountryCode.BR,
             Class = GlobalAssetClass.Fund,
-            Cnpj = administrator ? null : "11222333000182",
-            AdministratorCnpj = administrator ? "11444777000162" : null
+            Cnpj = "11222333000182"
         };
 
         var act = async () => await CreateService().UpdateAssetAsync("XPI", "Default", "AAAA", request);

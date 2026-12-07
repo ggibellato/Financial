@@ -74,7 +74,6 @@ export default function AssetsPage() {
             segment: values.segment || null,
             pickSource: values.pickSource || null,
             cnpj: values.cnpj || null,
-            administratorCnpj: editingAsset.administratorCnpj,
           },
           editingAsset.brokerStatus === 'Active' ? 'active' : 'historic',
         )
@@ -96,7 +95,6 @@ export default function AssetsPage() {
           segment: values.segment || null,
           pickSource: values.pickSource || null,
           cnpj: values.cnpj || null,
-          administratorCnpj: null,
         })
     closeFormDialog()
     return result

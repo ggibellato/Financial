@@ -178,7 +178,6 @@ function assetWith(
     ticker: 'KLBN4',
     isin: 'BRKLBN',
     cnpj: null,
-    administratorCnpj: null,
     exchange: 'BVMF',
     currency: 'BRL',
     country: 'BR',
