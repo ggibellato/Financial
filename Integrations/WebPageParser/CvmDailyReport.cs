@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO.Compression;
-using System.Text;
 
 namespace Financial.Integrations.WebPageParser;
 
@@ -32,11 +31,9 @@ public static class CvmDailyReport
     private const string SubclassColumn = "ID_SUBCLASSE";
     private const string CompetenceDateColumn = "DT_COMPTC";
     private const string QuotaColumn = "VL_QUOTA";
-    private const int ReadBufferSize = 64 * 1024;
 
     private const char Separator = ';';
     private const string CompetenceDateFormat = "yyyy-MM-dd";
-    private static readonly Encoding FileEncoding = Encoding.Latin1;
 
     public static CvmRemoteFile MonthFile(int year, int month) =>
         new(new Uri(BaseAddress + MonthFileName(year, month)), CvmRemoteFile.AcceptsAnyFile);
@@ -65,7 +62,7 @@ public static class CvmDailyReport
                 throw new CvmReportException(CvmReportFailure.FormatNotRecognised, monthFile);
             }
 
-            using var reader = new StreamReader(csvEntries[0].Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
+            using var reader = DelimitedText.OpenLatin1(csvEntries[0]);
             return ParseQuotes(reader, cnpjDigits, monthFile);
         }
         catch (InvalidDataException)
@@ -91,7 +88,7 @@ public static class CvmDailyReport
         var subclassRowDates = new HashSet<DateOnly>();
         while (csv.ReadLine() is { } line)
         {
-            if (!DelimitedText.HasDigits(DelimitedText.CellAt(line, identifierIndex, Separator), cnpjDigits))
+            if (!DelimitedText.CellHasDigits(line, identifierIndex, Separator, cnpjDigits))
             {
                 continue;
             }

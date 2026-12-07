@@ -1,10 +1,13 @@
 using System.Globalization;
+using System.IO.Compression;
+using System.Text;
 
 namespace Financial.Integrations.WebPageParser;
 
 internal static class DelimitedText
 {
     private const int CnpjDigitCount = 14;
+    private const int ReadBufferSize = 64 * 1024;
 
     public static int? FindColumn(string[] header, string column)
     {
@@ -15,8 +18,19 @@ internal static class DelimitedText
     public static int RequireColumn(string[] header, string column, Func<string, Exception> missingColumn) =>
         FindColumn(header, column) ?? throw missingColumn(column);
 
-    public static bool HasColumns(string[] header, IEnumerable<string> columns) =>
-        columns.All(column => FindColumn(header, column) is not null);
+    public static int[]? FindColumns(string[]? header, IReadOnlyList<string> columns)
+    {
+        if (header is null)
+        {
+            return null;
+        }
+
+        var indexes = columns.Select(column => FindColumn(header, column)).ToList();
+        return indexes.All(index => index is not null) ? [.. indexes.Select(index => index!.Value)] : null;
+    }
+
+    public static StreamReader OpenLatin1(ZipArchiveEntry entry) =>
+        new(entry.Open(), Encoding.Latin1, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
 
     public static void RequireCnpjDigits(string cnpjDigits)
     {
@@ -32,7 +46,10 @@ internal static class DelimitedText
     public static bool TryParseDecimal(string cell, out decimal value) =>
         decimal.TryParse(cell, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
 
-    public static ReadOnlySpan<char> CellAt(string line, int index, char separator)
+    public static bool CellHasDigits(string line, int index, char separator, string digits) =>
+        HasDigits(CellAt(line, index, separator), digits);
+
+    private static ReadOnlySpan<char> CellAt(string line, int index, char separator)
     {
         var rest = line.AsSpan();
         for (var skipped = 0; skipped < index; skipped++)
@@ -50,7 +67,7 @@ internal static class DelimitedText
         return end < 0 ? rest : rest[..end];
     }
 
-    public static bool HasDigits(ReadOnlySpan<char> cell, string digits)
+    private static bool HasDigits(ReadOnlySpan<char> cell, string digits)
     {
         var matched = 0;
         foreach (var character in cell)

@@ -14,7 +14,10 @@ public static class CvmDailyReportZip
     public static byte[] Build(params string[] rows) => BuildCsv(Header, rows);
 
     public static byte[] BuildCsv(string header, params string[] rows) =>
-        BuildEntries(("inf_diario_fi.csv", Encoding.Latin1.GetBytes(string.Join("\r\n", rows.Prepend(header)) + "\r\n")));
+        BuildEntries(("inf_diario_fi.csv", Latin1Csv(header, rows)));
+
+    public static byte[] Latin1Csv(string header, IEnumerable<string> rows) =>
+        Encoding.Latin1.GetBytes(string.Join("\r\n", rows.Prepend(header)) + "\r\n");
 
     public static byte[] BuildEntries(params (string Name, byte[] Content)[] entries)
     {

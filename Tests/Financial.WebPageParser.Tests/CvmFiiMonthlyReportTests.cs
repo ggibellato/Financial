@@ -158,7 +158,7 @@ public sealed class CvmFiiMonthlyReportTests : IDisposable
     [MemberData(nameof(Files))]
     public void IsReadable_AcceptsOnlyACompleteReport(string file, bool expected)
     {
-        var good = CvmFiiMonthlyReportZip.Latin1Csv(CvmFiiMonthlyReportZip.Header, []);
+        var good = CvmDailyReportZip.Latin1Csv(CvmFiiMonthlyReportZip.Header, []);
         var path = Save(file switch
         {
             "complete" => CvmFiiMonthlyReportZip.Build(Year),

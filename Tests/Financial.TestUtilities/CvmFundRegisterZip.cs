@@ -18,6 +18,6 @@ public static class CvmFundRegisterZip
 
     public static byte[] BuildCsvs(string classHeader, IEnumerable<string> classRows, string fundHeader, IEnumerable<string> fundRows) =>
         CvmDailyReportZip.BuildEntries(
-            (ClassEntryName, CvmFiiMonthlyReportZip.Latin1Csv(classHeader, classRows)),
-            (FundEntryName, CvmFiiMonthlyReportZip.Latin1Csv(fundHeader, fundRows)));
+            (ClassEntryName, CvmDailyReportZip.Latin1Csv(classHeader, classRows)),
+            (FundEntryName, CvmDailyReportZip.Latin1Csv(fundHeader, fundRows)));
 }

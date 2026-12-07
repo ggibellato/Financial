@@ -125,7 +125,7 @@ public sealed class CvmFundRegisterTests : IDisposable
         {
             "complete" => CvmFundRegisterZip.Build([], []),
             "missing registro_fundo.csv" => CvmDailyReportZip.BuildEntries(
-                (CvmFundRegisterZip.ClassEntryName, CvmFiiMonthlyReportZip.Latin1Csv(CvmFundRegisterZip.ClassHeader, []))),
+                (CvmFundRegisterZip.ClassEntryName, CvmDailyReportZip.Latin1Csv(CvmFundRegisterZip.ClassHeader, []))),
             "missing Denominacao_Social" => CvmFundRegisterZip.BuildCsvs(
                 CvmFundRegisterZip.ClassHeader, [], CvmFundRegisterZip.FundHeader.Replace(";Denominacao_Social", ""), []),
             _ => "not a zip"u8.ToArray(),

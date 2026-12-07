@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO.Compression;
-using System.Text;
 
 namespace Financial.Integrations.WebPageParser;
 
@@ -14,20 +13,12 @@ public static class CvmFiiMonthlyReport
     private const string FileExtension = ".zip";
     private const string GeneralEntryPrefix = "inf_mensal_fii_geral_";
     private const string CsvExtension = ".csv";
-    private const string FundCnpjColumn = "CNPJ_Fundo_Classe";
-    private const string ReferenceDateColumn = "Data_Referencia";
-    private const string VersionColumn = "Versao";
-    private const string FundNameColumn = "Nome_Fundo_Classe";
-    private const string AdministratorNameColumn = "Nome_Administrador";
-    private const string AdministratorCnpjColumn = "CNPJ_Administrador";
     private const string ReferenceDateFormat = "yyyy-MM-dd";
     private const char Separator = ';';
-    private const int ReadBufferSize = 64 * 1024;
-    private static readonly Encoding FileEncoding = Encoding.Latin1;
 
     private static readonly string[] RequiredColumns =
     [
-        FundCnpjColumn, ReferenceDateColumn, VersionColumn, FundNameColumn, AdministratorNameColumn, AdministratorCnpjColumn,
+        "CNPJ_Fundo_Classe", "Data_Referencia", "Versao", "Nome_Fundo_Classe", "Nome_Administrador", "CNPJ_Administrador",
     ];
 
     public static CvmRemoteFile FileFor(int year) =>
@@ -43,8 +34,8 @@ public static class CvmFiiMonthlyReport
                 return false;
             }
 
-            using var reader = Open(entry);
-            return reader.ReadLine()?.Split(Separator) is { } header && DelimitedText.HasColumns(header, RequiredColumns);
+            using var reader = DelimitedText.OpenLatin1(entry);
+            return Columns(reader) is not null;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {
@@ -60,7 +51,7 @@ public static class CvmFiiMonthlyReport
         {
             using var zip = ZipFile.OpenRead(zipPath);
             var entry = GeneralEntry(zip) ?? throw Unrecognised(fileName);
-            using var reader = Open(entry);
+            using var reader = DelimitedText.OpenLatin1(entry);
             return ParseFund(reader, cnpjDigits, year, fileName);
         }
         catch (InvalidDataException)
@@ -71,20 +62,15 @@ public static class CvmFiiMonthlyReport
 
     internal static CvmFiiMonthlyEntry? ParseFund(TextReader csv, string cnpjDigits, int year, string fileName)
     {
-        var header = csv.ReadLine()?.Split(Separator) ?? throw Unrecognised(fileName);
-        Func<string, Exception> missingColumn = _ => Unrecognised(fileName);
-        var cnpjIndex = DelimitedText.RequireColumn(header, FundCnpjColumn, missingColumn);
-        var dateIndex = DelimitedText.RequireColumn(header, ReferenceDateColumn, missingColumn);
-        var versionIndex = DelimitedText.RequireColumn(header, VersionColumn, missingColumn);
-        var nameIndex = DelimitedText.RequireColumn(header, FundNameColumn, missingColumn);
-        var administratorNameIndex = DelimitedText.RequireColumn(header, AdministratorNameColumn, missingColumn);
-        var administratorCnpjIndex = DelimitedText.RequireColumn(header, AdministratorCnpjColumn, missingColumn);
-        var lastIndex = new[] { cnpjIndex, dateIndex, versionIndex, nameIndex, administratorNameIndex, administratorCnpjIndex }.Max();
+        var columns = Columns(csv) ?? throw Unrecognised(fileName);
+        var (cnpjIndex, dateIndex, versionIndex, nameIndex, administratorNameIndex, administratorCnpjIndex) =
+            (columns[0], columns[1], columns[2], columns[3], columns[4], columns[5]);
+        var lastIndex = columns.Max();
 
         (CvmFiiMonthlyEntry Entry, int Version)? latest = null;
         while (csv.ReadLine() is { } line)
         {
-            if (!DelimitedText.HasDigits(DelimitedText.CellAt(line, cnpjIndex, Separator), cnpjDigits))
+            if (!DelimitedText.CellHasDigits(line, cnpjIndex, Separator, cnpjDigits))
             {
                 continue;
             }
@@ -99,7 +85,7 @@ public static class CvmFiiMonthlyReport
             }
 
             var month = new DateOnly(date.Year, date.Month, 1);
-            if (latest is { } current && (month < current.Entry.ReferenceMonth || (month == current.Entry.ReferenceMonth && version <= current.Version)))
+            if (latest is { } current && (month, version).CompareTo((current.Entry.ReferenceMonth, current.Version)) <= 0)
             {
                 continue;
             }
@@ -115,6 +101,8 @@ public static class CvmFiiMonthlyReport
         return latest?.Entry;
     }
 
+    private static int[]? Columns(TextReader csv) => DelimitedText.FindColumns(csv.ReadLine()?.Split(Separator), RequiredColumns);
+
     private static ZipArchiveEntry? GeneralEntry(ZipArchive zip)
     {
         var entries = zip.Entries
@@ -123,9 +111,6 @@ public static class CvmFiiMonthlyReport
             .ToList();
         return entries.Count == 1 ? entries[0] : null;
     }
-
-    private static StreamReader Open(ZipArchiveEntry entry) =>
-        new(entry.Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
 
     private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

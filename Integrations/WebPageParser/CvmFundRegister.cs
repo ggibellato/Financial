@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Text;
 
 namespace Financial.Integrations.WebPageParser;
 
@@ -16,8 +15,6 @@ public static class CvmFundRegister
     private const string StatusColumn = "Situacao";
     private const string CancelledStatus = "Cancelado";
     private const char Separator = ';';
-    private const int ReadBufferSize = 64 * 1024;
-    private static readonly Encoding FileEncoding = Encoding.Latin1;
 
     public static CvmRemoteFile RemoteFile { get; } = new(new Uri(BaseAddress + FileName), IsReadable);
 
@@ -52,18 +49,15 @@ public static class CvmFundRegister
 
     internal static string? ParseName(TextReader csv, string cnpjColumn, string cnpjDigits, string fileName)
     {
-        var header = csv.ReadLine()?.Split(Separator) ?? throw Unrecognised(fileName);
-        Func<string, Exception> missingColumn = _ => Unrecognised(fileName);
-        var cnpjIndex = DelimitedText.RequireColumn(header, cnpjColumn, missingColumn);
-        var nameIndex = DelimitedText.RequireColumn(header, NameColumn, missingColumn);
-        var statusIndex = DelimitedText.RequireColumn(header, StatusColumn, missingColumn);
-        var lastIndex = Math.Max(cnpjIndex, Math.Max(nameIndex, statusIndex));
+        var columns = Columns(csv, cnpjColumn) ?? throw Unrecognised(fileName);
+        var (cnpjIndex, nameIndex, statusIndex) = (columns[0], columns[1], columns[2]);
+        var lastIndex = columns.Max();
 
         string? lastName = null;
         string? lastActiveName = null;
         while (csv.ReadLine() is { } line)
         {
-            if (!DelimitedText.HasDigits(DelimitedText.CellAt(line, cnpjIndex, Separator), cnpjDigits))
+            if (!DelimitedText.CellHasDigits(line, cnpjIndex, Separator, cnpjDigits))
             {
                 continue;
             }
@@ -87,7 +81,7 @@ public static class CvmFundRegister
     private static string? NameIn(ZipArchive zip, string entryName, string cnpjColumn, string cnpjDigits, string fileName)
     {
         var entry = Entry(zip, entryName) ?? throw Unrecognised(fileName);
-        using var reader = Open(entry);
+        using var reader = DelimitedText.OpenLatin1(entry);
         return ParseName(reader, cnpjColumn, cnpjDigits, fileName);
     }
 
@@ -98,16 +92,15 @@ public static class CvmFundRegister
             return false;
         }
 
-        using var reader = Open(entry);
-        return reader.ReadLine()?.Split(Separator) is { } header
-            && DelimitedText.HasColumns(header, [cnpjColumn, NameColumn, StatusColumn]);
+        using var reader = DelimitedText.OpenLatin1(entry);
+        return Columns(reader, cnpjColumn) is not null;
     }
+
+    private static int[]? Columns(TextReader csv, string cnpjColumn) =>
+        DelimitedText.FindColumns(csv.ReadLine()?.Split(Separator), [cnpjColumn, NameColumn, StatusColumn]);
 
     private static ZipArchiveEntry? Entry(ZipArchive zip, string entryName) =>
         zip.Entries.FirstOrDefault(entry => string.Equals(entry.FullName, entryName, StringComparison.OrdinalIgnoreCase));
-
-    private static StreamReader Open(ZipArchiveEntry entry) =>
-        new(entry.Open(), FileEncoding, detectEncodingFromByteOrderMarks: false, ReadBufferSize);
 
     private static CvmReportException Unrecognised(string fileName) => new(CvmReportFailure.FormatNotRecognised, fileName);
 }

@@ -110,9 +110,7 @@ public sealed class CvmFileStoreTests : IDisposable
         var report = CvmFiiMonthlyReport.FileFor(2025);
         var cachedPath = Path.Combine(_folder, report.FileName);
         var previous = CvmFiiMonthlyReportZip.Build(2025);
-        Directory.CreateDirectory(_folder);
-        File.WriteAllBytes(cachedPath, previous);
-        File.SetLastWriteTimeUtc(cachedPath, (_clock.GetUtcNow() - RevalidateAfter).UtcDateTime);
+        Cache(previous, age: RevalidateAfter, report.FileName);
         var withoutAdministratorCnpj = CvmFiiMonthlyReportZip.BuildCsv(2025, CvmFiiMonthlyReportZip.Header.Replace(";CNPJ_Administrador", ""));
         _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(withoutAdministratorCnpj) });
         var store = CreateStore();
@@ -139,30 +137,16 @@ public sealed class CvmFileStoreTests : IDisposable
         Directory.EnumerateFiles(_folder).Should().BeEmpty();
     }
 
-    public static TheoryData<string, string> Descriptors => new()
+    [Fact]
+    public async Task GetAsync_AnyDescriptor_RequestsItsAddressAndCachesUnderItsFileName()
     {
-        { "daily", "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_202611.zip" },
-        { "monthly", "https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_2025.zip" },
-        { "register", "https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip" },
-    };
-
-    [Theory]
-    [MemberData(nameof(Descriptors))]
-    public async Task GetAsync_RequestsTheDescriptorsAddressAndCachesUnderItsName(string descriptor, string address)
-    {
-        var file = descriptor switch
-        {
-            "daily" => CvmDailyReport.MonthFile(2026, 11),
-            "monthly" => new CvmRemoteFile(CvmFiiMonthlyReport.FileFor(2025).Source, CvmRemoteFile.AcceptsAnyFile),
-            _ => new CvmRemoteFile(CvmFundRegister.RemoteFile.Source, CvmRemoteFile.AcceptsAnyFile),
-        };
+        var file = new CvmRemoteFile(new Uri("https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip"), CvmRemoteFile.AcceptsAnyFile);
 
         var cached = await CreateStore().GetAsync(file);
 
-        _requests.Single().RequestUri.Should().Be(new Uri(address));
-        cached.LocalPath.Should().Be(Path.Combine(_folder, address[(address.LastIndexOf('/') + 1)..]));
+        _requests.Single().RequestUri.Should().Be(file.Source);
+        cached.LocalPath.Should().Be(Path.Combine(_folder, "registro_fundo_classe.zip"));
     }
-
     [Fact]
     public async Task GetAsync_Download_LeavesYearlyReportsAndTheRegisterAlone()
     {
@@ -392,12 +376,15 @@ public sealed class CvmFileStoreTests : IDisposable
             _logger);
     }
 
-    private DateTime Cache(string content, TimeSpan age)
+    private DateTime Cache(string content, TimeSpan age) => Cache(System.Text.Encoding.UTF8.GetBytes(content), age, MonthFile);
+
+    private DateTime Cache(byte[] content, TimeSpan age, string fileName)
     {
+        var path = Path.Combine(_folder, fileName);
         Directory.CreateDirectory(_folder);
-        File.WriteAllText(CachedPath, content);
+        File.WriteAllBytes(path, content);
         var lastWrite = (_clock.GetUtcNow() - age).UtcDateTime;
-        File.SetLastWriteTimeUtc(CachedPath, lastWrite);
+        File.SetLastWriteTimeUtc(path, lastWrite);
         return lastWrite;
     }
 

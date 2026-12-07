@@ -63,12 +63,9 @@ public sealed class CvmFileStore
                 return Task.FromResult(CachedFile(fileName, path));
             }
 
-            if (failure.IsNotPublished)
-            {
-                return Task.FromResult(NotPublished(fileName));
-            }
-
-            return Task.FromException<CvmCachedFile>(new CvmReportException(failure.Failure!.Value, fileName));
+            return failure.Failure is { } reason
+                ? Task.FromException<CvmCachedFile>(new CvmReportException(reason, fileName))
+                : Task.FromResult(NotPublished(fileName));
         }
 
         if (!isCached)
@@ -133,7 +130,8 @@ public sealed class CvmFileStore
 
             if (!file.IsReadable(stagedPath))
             {
-                return Discard(fileName, path, stagedPath, isCached);
+                _logger.LogWarning("{Operation} discarded {CvmFile}: format not recognised", Operation, fileName);
+                return Fail(fileName, path, stagedPath, isCached, CvmReportFailure.FormatNotRecognised);
             }
 
             File.Move(stagedPath, path, overwrite: true);
@@ -144,19 +142,16 @@ public sealed class CvmFileStore
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
-            DeleteQuietly(stagedPath);
-            Remember(fileName, CvmReportFailure.Unavailable);
             _logger.LogWarning("{Operation} could not download {CvmFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
-            return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.Unavailable, fileName);
+            return Fail(fileName, path, stagedPath, isCached, CvmReportFailure.Unavailable);
         }
     }
 
-    private CvmCachedFile Discard(string fileName, string path, string stagedPath, bool isCached)
+    private CvmCachedFile Fail(string fileName, string path, string stagedPath, bool isCached, CvmReportFailure reason)
     {
         DeleteQuietly(stagedPath);
-        Remember(fileName, CvmReportFailure.FormatNotRecognised);
-        _logger.LogWarning("{Operation} discarded {CvmFile}: format not recognised", Operation, fileName);
-        return isCached ? CachedFile(fileName, path) : throw new CvmReportException(CvmReportFailure.FormatNotRecognised, fileName);
+        Remember(fileName, reason);
+        return isCached ? CachedFile(fileName, path) : throw new CvmReportException(reason, fileName);
     }
 
     private void RemoveMonthsBeforeTheKeptWindow(string except)
@@ -213,8 +208,5 @@ public sealed class CvmFileStore
         }
     }
 
-    private sealed record RememberedFailure(DateTimeOffset RetryAfter, CvmReportFailure? Failure)
-    {
-        public bool IsNotPublished => Failure is null;
-    }
+    private sealed record RememberedFailure(DateTimeOffset RetryAfter, CvmReportFailure? Failure);
 }
