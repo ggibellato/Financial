@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Financial.WebPageParser.Tests;
 
 [Trait("Category", "Integration")]
-public sealed class CvmMonthFileStoreTests : IDisposable
+public sealed class CvmFileStoreTests : IDisposable
 {
     private const string MonthFile = "inf_diario_fi_202611.zip";
     private static readonly TimeSpan RevalidateAfter = TimeSpan.FromHours(12);
@@ -17,7 +17,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "cvm-store-tests-" + Guid.NewGuid().ToString("N"));
     private readonly FakeTimeProvider _clock = TestClock.At(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
-    private readonly RecordingLogger<CvmMonthFileStore> _logger = new();
+    private readonly RecordingLogger<CvmFileStore> _logger = new();
     private readonly List<HttpRequestMessage> _requests = [];
     private Func<HttpRequestMessage, Task<HttpResponseMessage>> _respond = _ => Task.FromResult(Ok("new"));
 
@@ -34,7 +34,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     [Fact]
     public async Task GetAsync_NoCache_DownloadsAndStoresTheFile()
     {
-        var file = await CreateStore().GetAsync(2026, 11);
+        var file = await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.LocalPath.Should().Be(CachedPath);
         File.ReadAllText(CachedPath).Should().Be("new");
@@ -49,7 +49,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     {
         Cache("old", age: RevalidateAfter - TimeSpan.FromMinutes(1));
 
-        var file = await CreateStore().GetAsync(2026, 11);
+        var file = await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.LocalPath.Should().Be(CachedPath);
         _requests.Should().BeEmpty();
@@ -59,10 +59,10 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     [Trait("AC", "P69-F07-cvm-daily-quota-price-source-08")]
     public async Task GetAsync_NewStoreInstance_ReusesTheCachedFile()
     {
-        await CreateStore().GetAsync(2026, 11);
+        await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
         _clock.Advance(TimeSpan.FromHours(1));
 
-        var file = await CreateStore().GetAsync(2026, 11);
+        var file = await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.LocalPath.Should().Be(CachedPath);
         _requests.Should().ContainSingle();
@@ -76,7 +76,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         var answer = new TaskCompletionSource<HttpResponseMessage>();
         _respond = _ => answer.Task;
 
-        var file = await CreateStore().GetAsync(2026, 11);
+        var file = await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.LocalPath.Should().Be(CachedPath);
         await Eventually.HoldsAsync(() => _requests.Count == 1);
@@ -92,13 +92,74 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotModified));
         var store = CreateStore();
 
-        var before = await store.GetAsync(2026, 11);
+        var before = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
         await Eventually.HoldsAsync(() => File.GetLastWriteTimeUtc(CachedPath) == _clock.GetUtcNow().UtcDateTime);
-        var after = await store.GetAsync(2026, 11);
+        var after = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         File.ReadAllText(CachedPath).Should().Be("old");
         after.Version.Should().Be(before.Version);
+        before.CheckedAt.Should().Be(before.Version);
+        after.CheckedAt.Should().Be(_clock.GetUtcNow().UtcDateTime);
         _requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    [Trait("AC", "P73-F03-cvm-fund-register-05")]
+    public async Task GetAsync_DownloadFailsTheReadabilityCheck_KeepsThePreviousCopyAndLogs()
+    {
+        var report = CvmFiiMonthlyReport.FileFor(2025);
+        var cachedPath = Path.Combine(_folder, report.FileName);
+        var previous = CvmFiiMonthlyReportZip.Build(2025);
+        Cache(previous, age: RevalidateAfter, report.FileName);
+        var withoutAdministratorCnpj = CvmFiiMonthlyReportZip.BuildCsv(2025, CvmFiiMonthlyReportZip.Header.Replace(";CNPJ_Administrador", ""));
+        _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(withoutAdministratorCnpj) });
+        var store = CreateStore();
+
+        await store.GetAsync(report);
+        await Eventually.HoldsAsync(() => _logger.Entries.Count == 1);
+        var again = await store.GetAsync(report);
+
+        File.ReadAllBytes(cachedPath).Should().Equal(previous);
+        File.Exists(cachedPath + ".download").Should().BeFalse();
+        again.LocalPath.Should().Be(cachedPath);
+        _logger.Entries.Single().Message.Should().Be("DownloadCvmFile discarded inf_mensal_fii_2025.zip: format not recognised");
+        _requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task GetAsync_NoCopyAndTheDownloadFailsTheCheck_ThrowsFormatNotRecognisedAndCachesNothing()
+    {
+        var file = new CvmRemoteFile(new Uri(CvmFiiMonthlyReport.BaseAddress + "inf_mensal_fii_2025.zip"), _ => false);
+
+        var act = () => CreateStore().GetAsync(file);
+
+        (await act.Should().ThrowAsync<CvmReportException>()).Which.Failure.Should().Be(CvmReportFailure.FormatNotRecognised);
+        Directory.EnumerateFiles(_folder).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAsync_AnyDescriptor_RequestsItsAddressAndCachesUnderItsFileName()
+    {
+        var file = new CvmRemoteFile(new Uri("https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip"), CvmRemoteFile.AcceptsAnyFile);
+
+        var cached = await CreateStore().GetAsync(file);
+
+        _requests.Single().RequestUri.Should().Be(file.Source);
+        cached.LocalPath.Should().Be(Path.Combine(_folder, "registro_fundo_classe.zip"));
+    }
+    [Fact]
+    public async Task GetAsync_Download_LeavesYearlyReportsAndTheRegisterAlone()
+    {
+        string[] cached = ["inf_diario_fi_202601.zip", "inf_mensal_fii_2023.zip", "registro_fundo_classe.zip"];
+        foreach (var name in cached)
+        {
+            WriteCached(name);
+        }
+
+        await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
+
+        Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo(
+            "inf_mensal_fii_2023.zip", "registro_fundo_classe.zip", MonthFile);
     }
 
     [Fact]
@@ -109,9 +170,9 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         _respond = _ => answer.Task;
         var store = CreateStore();
 
-        var before = await store.GetAsync(2026, 11);
+        var before = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
         answer.SetResult(Ok("new"));
-        await Eventually.HoldsAsync(async () => (await store.GetAsync(2026, 11)).Version != before.Version);
+        await Eventually.HoldsAsync(async () => (await store.GetAsync(CvmDailyReport.MonthFile(2026, 11))).Version != before.Version);
 
         before.Version.Should().Be(lastWrite);
         File.ReadAllText(CachedPath).Should().Be("new");
@@ -126,8 +187,8 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         _respond = _ => answer.Task;
         var store = CreateStore();
 
-        var first = store.GetAsync(2026, 11);
-        var second = store.GetAsync(2026, 11);
+        var first = store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
+        var second = store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
         await Eventually.HoldsAsync(() => _requests.Count == 1);
         answer.SetResult(Ok("new"));
 
@@ -166,7 +227,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
 
         var entry = _logger.Entries.Should().ContainSingle().Subject;
         entry.Level.Should().Be(LogLevel.Warning);
-        entry.Message.Should().Be("DownloadCvmMonthFile could not download inf_diario_fi_202611.zip after HttpRequestException");
+        entry.Message.Should().Be("DownloadCvmFile could not download inf_diario_fi_202611.zip after HttpRequestException");
     }
 
     [Fact]
@@ -176,9 +237,9 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
         var store = CreateStore();
 
-        var file = await store.GetAsync(2026, 11);
+        var file = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
         await Eventually.HoldsAsync(() => _logger.Entries.Count == 1);
-        var again = await store.GetAsync(2026, 11);
+        var again = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.LocalPath.Should().Be(CachedPath);
         again.LocalPath.Should().Be(CachedPath);
@@ -192,8 +253,8 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         var store = CreateStore();
 
-        var file = await store.GetAsync(2026, 11);
-        var again = await store.GetAsync(2026, 11);
+        var file = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
+        var again = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         file.IsPublished.Should().BeFalse();
         again.IsPublished.Should().BeFalse();
@@ -208,7 +269,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         Cache("old", age: RevalidateAfter);
         _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) });
 
-        await CreateStore().GetAsync(2026, 11);
+        await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
         await Eventually.HoldsAsync(() => _logger.Entries.Count == 1);
 
         File.ReadAllText(CachedPath).Should().Be("old");
@@ -235,7 +296,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
             WriteCached(name);
         }
 
-        await CreateStore().GetAsync(2026, 11);
+        await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo(
             "inf_diario_fi_202609.zip", "inf_diario_fi_202610.zip", "inf_diario_fi_202611.zip", "notes.txt");
@@ -247,7 +308,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         WriteCached("inf_diario_fi_202610.zip");
         WriteCached(MonthFile);
 
-        var file = await CreateStore().GetAsync(2021, 1);
+        var file = await CreateStore().GetAsync(CvmDailyReport.MonthFile(2021, 1));
 
         using (new FluentAssertions.Execution.AssertionScope())
         {
@@ -261,10 +322,10 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     public async Task GetAsync_OlderMonthsReadWithinADay_SurviveOtherDownloads()
     {
         var store = CreateStore();
-        await store.GetAsync(2021, 1);
+        await store.GetAsync(CvmDailyReport.MonthFile(2021, 1));
         _clock.Advance(TimeSpan.FromHours(23));
 
-        await store.GetAsync(2021, 2);
+        await store.GetAsync(CvmDailyReport.MonthFile(2021, 2));
 
         Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo("inf_diario_fi_202101.zip", "inf_diario_fi_202102.zip");
     }
@@ -273,10 +334,10 @@ public sealed class CvmMonthFileStoreTests : IDisposable
     public async Task GetAsync_OlderMonthUnusedForADay_IsRemovedByTheNextDownload()
     {
         var store = CreateStore();
-        await store.GetAsync(2021, 1);
+        await store.GetAsync(CvmDailyReport.MonthFile(2021, 1));
         _clock.Advance(TimeSpan.FromDays(1));
 
-        await store.GetAsync(2021, 2);
+        await store.GetAsync(CvmDailyReport.MonthFile(2021, 2));
 
         Directory.EnumerateFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo("inf_diario_fi_202102.zip");
     }
@@ -297,7 +358,7 @@ public sealed class CvmMonthFileStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, fileName), "old");
     }
 
-    private CvmMonthFileStore CreateStore()
+    private CvmFileStore CreateStore()
     {
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
@@ -308,25 +369,28 @@ public sealed class CvmMonthFileStoreTests : IDisposable
 
             return _respond(request);
         });
-        return new CvmMonthFileStore(
+        return new CvmFileStore(
             new HttpClient(handler),
-            new CvmMonthFileStoreSettings(_folder, RevalidateAfter, RetryDelay, KeepMonths),
+            new CvmFileStoreSettings(_folder, RevalidateAfter, RetryDelay, KeepMonths),
             _clock,
             _logger);
     }
 
-    private DateTime Cache(string content, TimeSpan age)
+    private DateTime Cache(string content, TimeSpan age) => Cache(System.Text.Encoding.UTF8.GetBytes(content), age, MonthFile);
+
+    private DateTime Cache(byte[] content, TimeSpan age, string fileName)
     {
+        var path = Path.Combine(_folder, fileName);
         Directory.CreateDirectory(_folder);
-        File.WriteAllText(CachedPath, content);
+        File.WriteAllBytes(path, content);
         var lastWrite = (_clock.GetUtcNow() - age).UtcDateTime;
-        File.SetLastWriteTimeUtc(CachedPath, lastWrite);
+        File.SetLastWriteTimeUtc(path, lastWrite);
         return lastWrite;
     }
 
-    private static async Task ShouldBeUnavailable(CvmMonthFileStore store)
+    private static async Task ShouldBeUnavailable(CvmFileStore store)
     {
-        var act = () => store.GetAsync(2026, 11);
+        var act = () => store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         (await act.Should().ThrowAsync<CvmReportException>()).Which.Failure.Should().Be(CvmReportFailure.Unavailable);
     }

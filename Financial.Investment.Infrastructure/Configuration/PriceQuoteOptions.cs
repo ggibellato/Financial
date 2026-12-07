@@ -27,7 +27,7 @@ public sealed class PriceQuoteOptions
     public TimeSpan CvmRevalidateAfter { get; set; } = DefaultCvmRevalidateAfter;
     public int CvmKeepMonths { get; set; } = DefaultCvmKeepMonths;
 
-    public CvmMonthFileStoreSettings CvmStoreSettings() =>
+    public CvmFileStoreSettings CvmStoreSettings() =>
         new(ResolveRelativeToBaseDirectory(CvmCacheDirectory), CvmRevalidateAfter, ProviderFailureCooldown, CvmKeepMonths);
 
     public void Load(Func<string, string?> readValue)

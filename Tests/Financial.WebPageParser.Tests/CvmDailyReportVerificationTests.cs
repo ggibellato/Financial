@@ -30,13 +30,13 @@ public sealed class CvmDailyReportVerificationTests : IDisposable
     public async Task PreviousMonth_KnownPublicFund_HasAPositiveQuota()
     {
         var previousMonth = TimeProvider.System.GetUtcToday().AddMonths(-1);
-        var store = new CvmMonthFileStore(
+        var store = new CvmFileStore(
             new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
-            new CvmMonthFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
+            new CvmFileStoreSettings(_folder, TimeSpan.FromHours(12), TimeSpan.FromMinutes(30), KeepMonths: 3),
             TimeProvider.System,
-            NullLogger<CvmMonthFileStore>.Instance);
+            NullLogger<CvmFileStore>.Instance);
 
-        var file = await store.GetAsync(previousMonth.Year, previousMonth.Month);
+        var file = await store.GetAsync(CvmDailyReport.MonthFile(previousMonth.Year, previousMonth.Month));
         var quotes = CvmDailyReport.ReadQuotes(file.LocalPath!, LongRunningPublicFund);
         var latest = CvmDailyReport.LatestOnOrBefore(quotes, previousMonth.AddMonths(1));
 
