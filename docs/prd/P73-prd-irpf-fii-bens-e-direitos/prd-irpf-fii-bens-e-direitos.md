@@ -69,6 +69,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - As a user, I want to enter my broker's legal name and CNPJ in the broker form so that they appear in the IRPF text
 - As a user, I want an invalid broker CNPJ to be rejected with a message so that the text never carries a wrong CNPJ
 - As a user, I want these fields offered only for BRL brokers so that UK brokers are not cluttered with Brazilian fields
+- As a user, I want to enter them once for a broker that has both an active and a historic record (XPI) so that every FII held there, active or historic, gets the broker part
 
 ### F03. CVM Fund Register
 - As the system, I want to download CVM's fund register at most once a day and keep the last copy on disk so that names are available without a download on every click
@@ -119,6 +120,9 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - Two optional broker fields: "Legal name" (up to 120 characters, trimmed) and "CNPJ" (stored as 14 digits, validated with the same rule as the asset CNPJ: 14 digits, check digits, not all digits equal).
 - Offered and accepted only for brokers whose currency is BRL; for other currencies both are cleared on save.
 - Available on active and historic brokers.
+- A broker can have an active and a historic record with the same name (the live data has both an active and a historic XPI). Saving either field on one record also sets it on its same-named twin, as a rename already keeps the twin's name in step (`Investments.RenameBroker`).
+- The fields are stored as entered and used for every tax year; there is no per-year history.
+- Delivered in two stages, each leaving `main` deployable: the API (Domain, DTOs, service, contract), then the web (broker form and a CNPJ field component shared with the asset form).
 
 **Experience:**
 - The broker form (create and edit) on the Brokers page shows "Legal name" and "CNPJ" when the currency is BRL, below the existing fields.
@@ -128,7 +132,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Error Handling:**
 - Invalid CNPJ: inline "Enter a valid 14-digit CNPJ.", save blocked.
-- Legal name over 120 characters: inline "Use 120 characters or fewer.", save blocked.
+- Legal name over 120 characters: inline "Legal name must be 120 characters or fewer.", save blocked.
 - Server rejects the save: form stays open, values kept, the page's standard error message shown.
 - Currency changed from BRL to another currency: both fields are hidden and cleared on save; the form says so before saving.
 
@@ -280,9 +284,10 @@ graph TD
 ### F02. Broker Legal Name and CNPJ
 - [ ] **P73-F02-broker-legal-name-and-cnpj-01** A BRL broker saved with legal name "XP INVESTIMENTOS CCTVM S/A" and CNPJ `02.332.886/0001-04` returns both, the CNPJ as `02332886000104`
 - [ ] **P73-F02-broker-legal-name-and-cnpj-02** The CNPJ `02.332.886/0001-05` is rejected with "Enter a valid 14-digit CNPJ." and nothing is saved
-- [ ] **P73-F02-broker-legal-name-and-cnpj-03** A legal name of 121 characters is rejected with "Use 120 characters or fewer."
+- [ ] **P73-F02-broker-legal-name-and-cnpj-03** A legal name of 121 characters is rejected with "Legal name must be 120 characters or fewer."
 - [ ] **P73-F02-broker-legal-name-and-cnpj-04** A GBP broker's form shows neither field, and a request setting them on a GBP broker stores neither
 - [ ] **P73-F02-broker-legal-name-and-cnpj-05** Both fields can be set on a historic broker
+- [ ] **P73-F02-broker-legal-name-and-cnpj-06** Saving the legal name and CNPJ on the active XPI also sets them on the historic XPI, and saving them on the historic XPI also sets them on the active one
 
 ### F03. CVM Fund Register
 - [ ] **P73-F03-cvm-fund-register-01** Looking up `09.552.812/0001-14` (BTCI11) returns a registered name and an administrator CNPJ that passes the check digits
