@@ -6566,6 +6566,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tax-workbook/bens-e-direitos/{brokerName}/{portfolioName}/{assetName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Builds the IRPF Bens e Direitos Discriminação text and 31/12 values for one FII in a BR tax year. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The tax jurisdiction; only BR is accepted. */
+                    jurisdiction?: string;
+                    /** @description The BR tax year, for example 2025. */
+                    taxYear?: string;
+                    /** @description Which broker record (Active or Historic) holds the asset; defaults to Active. */
+                    scope?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description The asset's broker name. */
+                    brokerName: string;
+                    /** @description The asset's portfolio name. */
+                    portfolioName: string;
+                    /** @description The asset's name. */
+                    assetName: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BensEDireitosDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tax-workbook/options": {
         parameters: {
             query?: never;
@@ -7815,6 +7883,17 @@ export interface components {
             /** Format: double */
             targetBalance: number;
         };
+        BensEDireitosDTO: {
+            combinedAssets: string[];
+            fundCnpj: null | string;
+            message: null | string;
+            previousYearEnd: null | components["schemas"]["FundPositionOnDateDTO"];
+            text: null | string;
+            ticker: string;
+            variation: null | components["schemas"]["DiscriminacaoVariation"];
+            warnings: string[];
+            yearEnd: null | components["schemas"]["FundPositionOnDateDTO"];
+        };
         BrokerAllocationEntryDTO: {
             brokerName: string;
             /** Format: double */
@@ -8100,6 +8179,8 @@ export interface components {
             date?: string;
             portfolioName: string;
         };
+        /** @enum {unknown} */
+        DiscriminacaoVariation: "A" | "C" | null;
         DividendHistoryItemDTO: {
             /** Format: date-time */
             date?: string;
@@ -8233,6 +8314,16 @@ export interface components {
             /** Format: date */
             date: string;
             description: string;
+        };
+        FundPositionOnDateDTO: {
+            /** Format: double */
+            averageCost: number;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            situationValue: number;
         };
         FundQuotaPurchaseDTO: {
             /** Format: date */
