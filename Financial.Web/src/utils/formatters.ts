@@ -169,6 +169,17 @@ export function formatCurrency(value: number, currency: string): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
 }
 
+const brazilianCurrencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const brazilianNumberFormatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export function formatBrazilianCurrency(value: number): string {
+  return brazilianCurrencyFormatter.format(value)
+}
+
+export function formatBrazilianNumber(value: number): string {
+  return brazilianNumberFormatter.format(value)
+}
+
 export function formatAmount(value: number, currency: string | null | undefined): string {
   return currency ? formatCurrency(value, currency) : formatN2(value)
 }

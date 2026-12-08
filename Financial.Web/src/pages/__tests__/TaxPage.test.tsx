@@ -5,11 +5,13 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { TaxWorkbookAssetDto, TaxWorkbookDto, TaxWorkbookOptionDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { optionNames } from '../../test-utils/optionNames'
+import { bensEDireitos } from '../../test/bensEDireitos'
 import TaxPage from '../TaxPage'
 
-const { getTaxWorkbookOptionsMock, getTaxWorkbookMock, downloadCsvMock } = vi.hoisted(() => ({
+const { getTaxWorkbookOptionsMock, getTaxWorkbookMock, getBensEDireitosMock, downloadCsvMock } = vi.hoisted(() => ({
   getTaxWorkbookOptionsMock: vi.fn<FinancialApiClient['getTaxWorkbookOptions']>(),
   getTaxWorkbookMock: vi.fn<FinancialApiClient['getTaxWorkbook']>(),
+  getBensEDireitosMock: vi.fn<FinancialApiClient['getBensEDireitos']>(),
   downloadCsvMock: vi.fn(),
 }))
 
@@ -17,6 +19,7 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getTaxWorkbookOptions: getTaxWorkbookOptionsMock,
     getTaxWorkbook: getTaxWorkbookMock,
+    getBensEDireitos: getBensEDireitosMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -389,5 +392,76 @@ describe('TaxPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'Assets (2)' })).toBeInTheDocument()
+  })
+})
+
+describe('TaxPage Bens e Direitos', () => {
+  const fii = (assetName: string, isFii: boolean, scope: TaxWorkbookAssetDto['scope'] = 'Active'): TaxWorkbookAssetDto => ({
+    ...ITAUSA,
+    assetName,
+    ticker: assetName,
+    portfolioName: 'FII',
+    scope,
+    isFii,
+  })
+  const BR_WORKBOOK: TaxWorkbookDto = {
+    ...WORKBOOK,
+    assets: [fii('BTCI11', true, 'Historic'), fii('PETR4', false), fii('BOVA11', false), fii('GUEPARDO', false)],
+  }
+
+  beforeEach(() => {
+    getTaxWorkbookOptionsMock.mockReset().mockResolvedValue(OPTIONS)
+    getTaxWorkbookMock.mockReset().mockResolvedValue(BR_WORKBOOK)
+    getBensEDireitosMock.mockReset().mockResolvedValue(bensEDireitos())
+  })
+
+  async function renderBrazil() {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Assets (4)' })
+  }
+
+  it('[AC P73-F06-tax-page-bens-e-direitos-dialog-01] shows_bens_e_direitos_only_on_fii_rows_of_a_br_workbook', async () => {
+    await renderBrazil()
+
+    const buttons = screen.getAllByRole('button', { name: /^Bens e Direitos for / })
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Bens e Direitos for BTCI11'])
+    expect(screen.getAllByRole('button', { name: /^Open holding / })).toHaveLength(4)
+  })
+
+  it('[AC P73-F06-tax-page-bens-e-direitos-dialog-02] shows_no_bens_e_direitos_button_on_a_uk_workbook', async () => {
+    getTaxWorkbookMock.mockResolvedValue({ ...BR_WORKBOOK, jurisdiction: 'UK', taxYear: '2025/26' })
+
+    await renderBrazil()
+
+    expect(screen.queryByRole('button', { name: /^Bens e Direitos for / })).not.toBeInTheDocument()
+  })
+
+  it('[AC P73-F06-tax-page-bens-e-direitos-dialog-07] escape_closes_the_dialog_and_returns_focus_to_the_row_button', async () => {
+    await renderBrazil()
+    const rowButton = screen.getByRole('button', { name: 'Bens e Direitos for BTCI11' })
+    rowButton.focus()
+
+    fireEvent.click(rowButton)
+
+    const title = await screen.findByRole('heading', { name: 'Bens e Direitos – BTCI11' })
+    await waitFor(() => expect(title).toHaveFocus())
+    expect(getBensEDireitosMock).toHaveBeenCalledWith({
+      brokerName: 'XPI',
+      portfolioName: 'FII',
+      assetName: 'BTCI11',
+      scope: 'Historic',
+      jurisdiction: 'BR',
+      taxYear: '2025',
+    })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(rowButton).toHaveFocus()
+  })
+
+  it('[AC P73-F06-tax-page-bens-e-direitos-dialog-10] names_the_row_button_with_the_row_label', async () => {
+    await renderBrazil()
+
+    expect(screen.getByRole('button', { name: 'Bens e Direitos for BTCI11' })).toBeInTheDocument()
   })
 })

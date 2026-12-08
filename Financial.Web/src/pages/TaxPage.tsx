@@ -8,9 +8,10 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@fluentui/react-components'
-import { DocumentArrowDownRegular, OpenRegular } from '@fluentui/react-icons'
-import { memo } from 'react'
+import { DocumentArrowDownRegular, DocumentTextRegular, OpenRegular } from '@fluentui/react-icons'
+import { memo, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BensEDireitosDialog from '../components/BensEDireitosDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
@@ -23,6 +24,7 @@ import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
 import SortableColumnHeader from '../components/grid/SortableColumnHeader'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { assetGroupKey, useTaxWorkbook } from '../hooks/useTaxWorkbook'
+import type { BensEDireitosRequest } from '../api/financialApiClient'
 import type { TaxCategoryTotalDto, TaxWorkbookAssetDto, TaxWorkbookEntryDto } from '../api/types'
 import { EVENT_CATEGORY_LABELS } from '../utils/eventCategory'
 import { formatN2, formatShortDateUtc } from '../utils/formatters'
@@ -132,9 +134,15 @@ interface AssetRowProps {
   panelId: string
   isExpanded: boolean
   onToggle: (groupKey: string) => void
+  onOpenBensEDireitos?: (group: TaxWorkbookAssetDto) => void
 }
 
-const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle }: AssetRowProps) {
+interface BensEDireitosTarget {
+  request: BensEDireitosRequest
+  rowLabel: string
+}
+
+const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle, onOpenBensEDireitos }: AssetRowProps) {
   const navigate = useNavigate()
   const label = assetLabel(group)
 
@@ -167,6 +175,13 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
         </DataTableCell>
         <RowActionsCell itemName={label}>
           <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
+          {onOpenBensEDireitos && group.isFii && (
+            <IconAction
+              label={`Bens e Direitos for ${label}`}
+              icon={<DocumentTextRegular />}
+              onClick={() => onOpenBensEDireitos(group)}
+            />
+          )}
         </RowActionsCell>
       </TableRow>
       {isExpanded && (
@@ -205,6 +220,26 @@ export default function TaxPage() {
     expandAllAssets,
     collapseAllAssets,
   } = useTaxWorkbook()
+  const [bensEDireitosTarget, setBensEDireitosTarget] = useState<BensEDireitosTarget | null>(null)
+
+  const openBensEDireitos = useCallback(
+    (group: TaxWorkbookAssetDto) => {
+      if (!workbook) return
+      setBensEDireitosTarget({
+        request: {
+          brokerName: group.brokerName,
+          portfolioName: group.portfolioName,
+          assetName: group.assetName,
+          scope: group.scope,
+          jurisdiction: workbook.jurisdiction,
+          taxYear: workbook.taxYear,
+        },
+        rowLabel: assetLabel(group),
+      })
+    },
+    [workbook],
+  )
+  const closeBensEDireitos = useCallback(() => setBensEDireitosTarget(null), [])
 
   return (
     <section className="tax-page">
@@ -315,6 +350,7 @@ export default function TaxPage() {
                           panelId={`tax-asset-events-${index}`}
                           isExpanded={expandedAssetKeys.has(key)}
                           onToggle={toggleAsset}
+                          onOpenBensEDireitos={workbook.jurisdiction === 'BR' ? openBensEDireitos : undefined}
                         />
                       )
                     })}
@@ -324,6 +360,13 @@ export default function TaxPage() {
             </>
           ) : null}
         </>
+      )}
+      {bensEDireitosTarget && (
+        <BensEDireitosDialog
+          request={bensEDireitosTarget.request}
+          rowLabel={bensEDireitosTarget.rowLabel}
+          onClose={closeBensEDireitos}
+        />
       )}
     </section>
   )

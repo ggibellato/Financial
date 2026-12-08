@@ -101,6 +101,8 @@ import type {
   ReserveMovementDto,
   SetAssetPriceDto,
   SyncStatusResponseDto,
+  BensEDireitosDto,
+  TaxWorkbookAssetDto,
   TaxWorkbookDto,
   TaxWorkbookOptionDto,
   TitheCarryForwardUpdateDto,
@@ -293,6 +295,16 @@ export interface FinancialApiClient {
   buildCalendarConnectUrl: () => string
   getTaxWorkbookOptions: () => Promise<TaxWorkbookOptionDto[]>
   getTaxWorkbook: (jurisdiction: string, taxYear: string) => Promise<TaxWorkbookDto>
+  getBensEDireitos: (request: BensEDireitosRequest) => Promise<BensEDireitosDto>
+}
+
+export interface BensEDireitosRequest {
+  brokerName: string
+  portfolioName: string
+  assetName: string
+  scope: TaxWorkbookAssetDto['scope']
+  jurisdiction: string
+  taxYear: string
 }
 
 export interface FinancialApiClientOptions {
@@ -815,6 +827,11 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     getTaxWorkbookOptions: () => request<TaxWorkbookOptionDto[]>('/tax-workbook/options'),
     getTaxWorkbook: (jurisdiction, taxYear) =>
       request<TaxWorkbookDto>(`/tax-workbook?jurisdiction=${encodeURIComponent(jurisdiction)}&taxYear=${encodeURIComponent(taxYear)}`),
+    getBensEDireitos: ({ brokerName, portfolioName, assetName, scope, jurisdiction, taxYear }) =>
+      request<BensEDireitosDto>(
+        `/tax-workbook/bens-e-direitos/${encodeURIComponent(brokerName)}/${encodeURIComponent(portfolioName)}/${encodeURIComponent(assetName)}` +
+          `?jurisdiction=${encodeURIComponent(jurisdiction)}&taxYear=${encodeURIComponent(taxYear)}&scope=${encodeURIComponent(scope)}`,
+      ),
   }
 }
 

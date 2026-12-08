@@ -218,3 +218,6 @@ export type TaxWorkbookEntryDto = Schema<'TaxWorkbookEntryDTO'>
 export type TaxWorkbookAssetDto = Schema<'TaxWorkbookAssetDTO'>
 export type TaxCategoryTotalDto = Schema<'TaxCategoryTotalDTO'>
 export type TaxWorkbookDto = Schema<'TaxWorkbookDTO'>
+export type FundPositionOnDateDto = Schema<'FundPositionOnDateDTO'>
+export type DiscriminacaoVariation = components['schemas']['DiscriminacaoVariation']
+export type BensEDireitosDto = Schema<'BensEDireitosDTO'>
