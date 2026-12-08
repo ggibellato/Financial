@@ -131,7 +131,7 @@ Not in the original task list — required to make PR 4b's spans actually appear
 
 **Tests (not counted)**: 2 new integration-style cases (`InvestmentRepositoryFactoryTests`/`CashFlowRepositoryFactoryTests`) using `RecordingTelemetryTracer`, proving a real tracer passed into the factory constructor produces both a `"JsonStorage.Save"` and a `"GoogleDrive.Upload"` span after the debounced write eventually flushes — confirms the wiring is genuinely live end-to-end, not just compiling.
 
-**Checkpoint**: Storage spans (`JsonStorage.*`/`GoogleDrive.*`) now appear in real traces whenever `Observability:Enabled=true` and the `GoogleDriveJson` provider is configured, for both bounded contexts. `LocalJson`-provider deployments still produce no storage spans (out of scope per T025/T026's original design — only the debounced/cloud path is wrapped).
+**Checkpoint**: Storage spans (`JsonStorage.*`/`GoogleDrive.*`) now appear in real traces whenever `Observability:Enabled=true` and the `GoogleDriveJson` provider is configured, for both bounded contexts. `LocalJson`-provider deployments originally produced no storage spans (only the debounced/cloud path was wrapped); since 2026-12-08 `JsonStorageFactory.CreateLocal` wraps `LocalJsonStorage` in `TracedJsonStorage`, so they record `JsonStorage.Load`/`JsonStorage.Save` too, the save nested in the request that made it.
 
 ### Suggested PR 4c — Jaeger local overlay (1 file) [US1]
 
