@@ -95,9 +95,11 @@ graph TD
 | `Financial.Web/src/hooks/useBensEDireitos.ts` | New | Data | Fetch on open; loading, data, error, retry; superseded guard |
 | `Financial.Web/src/components/CopyButton.tsx` | New | Copy | States, 2-second reset, status announcement |
 | `Financial.Web/src/components/BensEDireitosDialog.tsx` | New | Dialog | Shell, focus in and out, every state of §6 |
-| `Financial.Web/src/pages/TaxPage.tsx` | Modified | Page | The row button on BR FII rows; `bensTarget` state; renders the dialog |
+| `Financial.Web/src/pages/TaxPage.tsx` | Modified | Page | The row button on BR FII rows; the chosen row in state and the request memoised from it and the workbook; renders the dialog |
+| `Financial.Web/src/hooks/useRestoreFocusOnUnmount.ts` | New | Focus | Captures the opener when a dialog mounts and refocuses it on unmount |
+| `Financial.Web/src/components/EntityFormDialog.tsx` | Modified | Shared dialog | Uses `useRestoreFocusOnUnmount` instead of its own copy |
 
-Seven code files.
+Nine code files: the review moved the dialog's focus restore into a hook shared with `EntityFormDialog` (one over the 8-file guide). `useBensEDireitos` is a thin wrapper over the shared `useAsyncResource`, rejecting with the fixed message so the server's text never shows.
 
 Tests:
 - `src/utils/__tests__/formatters.test.ts` (extended)
