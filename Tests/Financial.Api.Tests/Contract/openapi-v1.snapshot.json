@@ -6976,6 +6976,9 @@
             },
             "type": "array"
           },
+          "isFii": {
+            "type": "boolean"
+          },
           "portfolioName": {
             "type": "string"
           },
@@ -7034,6 +7037,7 @@
           "brokerName",
           "portfolioName",
           "scope",
+          "isFii",
           "entries"
         ],
         "type": "object"

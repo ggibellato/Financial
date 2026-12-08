@@ -41,6 +41,8 @@ public class Asset
 
     public bool IsPricedFromCvm => !IsTrackedByBalance && Class == GlobalAssetClass.Fund && Cnpj is not null;
 
+    public bool IsFii => Country == CountryCode.BR && Class == GlobalAssetClass.RealEstate;
+
     public const int QuotaQuantityDecimals = 8;
 
     public const string NotPricedFromCvmMessage = "This holding isn't priced from CVM, so its quotas can't be recalculated.";

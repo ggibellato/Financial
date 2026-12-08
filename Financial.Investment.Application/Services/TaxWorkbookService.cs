@@ -141,6 +141,7 @@ public sealed class TaxWorkbookService : ITaxWorkbookService
             BrokerName = location.Broker.Name,
             PortfolioName = location.Portfolio.Name,
             Scope = location.Scope,
+            IsFii = location.Asset.IsFii,
             Entries = entries.OrderBy(e => e.Date).ThenBy(e => e.EventCategory).ToList()
         },
         entries);
