@@ -458,4 +458,17 @@ describe('TaxPage Bens e Direitos', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(rowButton).toHaveFocus()
   })
+
+  it('returns focus to the row button even when the click did not focus it', async () => {
+    await renderLoadedWorkbook()
+    const rowButton = screen.getByRole('button', { name: 'Bens e Direitos for BTCI11' })
+    expect(rowButton).not.toHaveFocus()
+
+    fireEvent.click(rowButton)
+    await screen.findByRole('heading', { name: 'Bens e Direitos – BTCI11' })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(rowButton).toHaveFocus()
+  })
 })

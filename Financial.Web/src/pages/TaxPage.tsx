@@ -134,7 +134,12 @@ interface AssetRowProps {
   panelId: string
   isExpanded: boolean
   onToggle: (groupKey: string) => void
-  onOpenBensEDireitos?: (group: TaxWorkbookAssetDto) => void
+  onOpenBensEDireitos?: (opening: BensEDireitosOpening) => void
+}
+
+interface BensEDireitosOpening {
+  group: TaxWorkbookAssetDto
+  opener: HTMLElement
 }
 
 const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle, onOpenBensEDireitos }: AssetRowProps) {
@@ -174,7 +179,7 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
             <IconAction
               label={`Bens e Direitos for ${label}`}
               icon={<DocumentTextRegular />}
-              onClick={() => onOpenBensEDireitos(group)}
+              onClick={(event) => onOpenBensEDireitos({ group, opener: event.currentTarget })}
             />
           )}
         </RowActionsCell>
@@ -215,8 +220,9 @@ export default function TaxPage() {
     expandAllAssets,
     collapseAllAssets,
   } = useTaxWorkbook()
-  const [bensEDireitosGroup, setBensEDireitosGroup] = useState<TaxWorkbookAssetDto | null>(null)
-  const closeBensEDireitos = useCallback(() => setBensEDireitosGroup(null), [])
+  const [bensEDireitosOpening, setBensEDireitosOpening] = useState<BensEDireitosOpening | null>(null)
+  const bensEDireitosGroup = bensEDireitosOpening?.group ?? null
+  const closeBensEDireitos = useCallback(() => setBensEDireitosOpening(null), [])
   const bensEDireitosRequest = useMemo<BensEDireitosRequest | null>(
     () =>
       bensEDireitosGroup && workbook
@@ -341,7 +347,7 @@ export default function TaxPage() {
                           panelId={`tax-asset-events-${index}`}
                           isExpanded={expandedAssetKeys.has(key)}
                           onToggle={toggleAsset}
-                          onOpenBensEDireitos={workbook.jurisdiction === 'BR' ? setBensEDireitosGroup : undefined}
+                          onOpenBensEDireitos={workbook.jurisdiction === 'BR' ? setBensEDireitosOpening : undefined}
                         />
                       )
                     })}
@@ -352,10 +358,11 @@ export default function TaxPage() {
           ) : null}
         </>
       )}
-      {bensEDireitosGroup && bensEDireitosRequest && (
+      {bensEDireitosOpening && bensEDireitosRequest && (
         <BensEDireitosDialog
           request={bensEDireitosRequest}
-          rowLabel={assetLabel(bensEDireitosGroup)}
+          rowLabel={assetLabel(bensEDireitosOpening.group)}
+          opener={bensEDireitosOpening.opener}
           onClose={closeBensEDireitos}
         />
       )}

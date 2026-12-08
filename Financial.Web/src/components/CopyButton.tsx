@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@fluentui/react-components'
-import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
+import StatusAnnouncement from './StatusAnnouncement'
 
 export const COPY_RESET_MS = 2000
 
@@ -15,7 +15,6 @@ interface CopyButtonProps {
 }
 
 export default function CopyButton({ value, subject }: CopyButtonProps) {
-  const hidden = useVisuallyHiddenStyles()
   const [result, setResult] = useState<{ outcome: CopyOutcome }>({ outcome: 'idle' })
   const { outcome } = result
 
@@ -32,9 +31,7 @@ export default function CopyButton({ value, subject }: CopyButtonProps) {
       <Button appearance="primary" aria-label={`${LABELS[outcome]} ${subject}`} onClick={() => void copy()}>
         {LABELS[outcome]}
       </Button>
-      <span role="status" className={hidden.visuallyHidden}>
-        {ANNOUNCEMENTS[outcome]}
-      </span>
+      <StatusAnnouncement message={ANNOUNCEMENTS[outcome]} />
     </>
   )
 }
