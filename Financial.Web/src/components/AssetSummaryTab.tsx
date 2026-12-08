@@ -7,7 +7,7 @@ import LoadingState from './LoadingState'
 import PriceBadge from './PriceBadge'
 import { useAssetSummary } from '../hooks/useAssetSummary'
 import { useSelectedNode } from '../context/SelectedNodeContext'
-import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
+import StatusAnnouncement from './StatusAnnouncement'
 import {
   formatDateTime,
   formatN2,
@@ -196,7 +196,6 @@ function BalanceHoldingSummary({ asset, scope, showCurrentSection, portfolioWeig
 
 export default function AssetSummaryTab() {
   const { scope } = useSelectedNode()
-  const hidden = useVisuallyHiddenStyles()
   const {
     asset,
     isLoadingAsset,
@@ -282,9 +281,7 @@ export default function AssetSummaryTab() {
             </Button>
           }
         >
-          <p className={hidden.visuallyHidden} role="status">
-            {isLoadingPrice ? 'Loading the current price.' : (fetchIssueMessage ?? '')}
-          </p>
+          <StatusAnnouncement message={isLoadingPrice ? 'Loading the current price.' : (fetchIssueMessage ?? '')} />
           <dl className="asset-summary__grid">
             <Field label={withCurrency('Current price')}>
               {isLoadingPrice ? <MissingValue label="Loading" /> : orMissing(pricedValue, (current) => formatN2(current.price))}

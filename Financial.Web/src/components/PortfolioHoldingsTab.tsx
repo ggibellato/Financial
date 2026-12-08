@@ -14,7 +14,7 @@ import { useSortableRows, type SortAccessor, type SortDirection } from '../hooks
 import { usePortfolioAssetSummary } from '../hooks/usePortfolioAssetSummary'
 import type { RowPriceState } from '../hooks/usePortfolioAssetSummary'
 import { useAggregatedSummary } from '../hooks/useAggregatedSummary'
-import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
+import StatusAnnouncement from './StatusAnnouncement'
 import type { PortfolioAssetSummaryItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatMonthYear, formatN2, formatN8, formatPercentN2, formatShortDate, signClass } from '../utils/formatters'
@@ -274,7 +274,6 @@ function computeCurrentValueFooter(
 export default function PortfolioHoldingsTab() {
   const { scope } = useSelectedNode()
   const isHistoric = scope === 'historic'
-  const hidden = useVisuallyHiddenStyles()
   const { items, rowPrices, isLoading, error, retry } = usePortfolioAssetSummary()
   const { summary } = useAggregatedSummary()
 
@@ -338,9 +337,7 @@ export default function PortfolioHoldingsTab() {
 
   return (
     <div className="portfolio-holdings">
-      <p className={hidden.visuallyHidden} role="status">
-        {isHistoric ? '' : (footer?.cv.announcement ?? '')}
-      </p>
+      <StatusAnnouncement message={isHistoric ? '' : (footer?.cv.announcement ?? '')} />
       {isLoaded && items.some(item => item.isTrackedByBalance) && <NotApplicableLegend />}
       <div className="portfolio-holdings__table-section">
         {isLoading && <LoadingState />}

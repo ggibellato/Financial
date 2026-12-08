@@ -3,6 +3,7 @@ using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Domain.Rules;
+using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging;
 
 namespace Financial.Investment.Infrastructure.Services;
@@ -40,7 +41,7 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
 
         var registerName = register is null ? null : Read(_names, register, cnpj, path => CvmFundRegister.ReadName(path, cnpj)).Value;
         var copyDate = LocalDate(report.CheckedAt);
-        var isCopyOutdated = copyDate < LocalDate(_timeProvider.GetUtcNow().UtcDateTime).AddDays(-CurrentCopyMaxAgeDays);
+        var isCopyOutdated = copyDate < _timeProvider.GetLocalToday().AddDays(-CurrentCopyMaxAgeDays);
         if (entry is null)
         {
             return new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, copyDate, isCopyOutdated, registerName, registerName is not null, null, null);

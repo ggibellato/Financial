@@ -16,7 +16,7 @@ public class BensEDireitosServiceTests
     private const string Portfolio = "FII";
     private const string FundCnpj = "09552812000114";
     private const string SpanName = "Investment.BensEDireitosService.Get";
-    private static readonly DateOnly Today = new(2026, 3, 14);
+    private static readonly DateOnly CopyDate = new(2026, 3, 14);
 
     private static readonly FundPositionDTO Position = new(
         new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 365m, 10.26m, 3744.90m),
@@ -24,7 +24,7 @@ public class BensEDireitosServiceTests
         ["BTCI11"]);
 
     private static readonly FundRegisterEntryDTO FoundEntry = new(
-        FundRegisterStatus.Found, new DateOnly(2025, 12, 1), Today, false, "BTG Pactual Crédito Imobiliário", true, "BTG Pactual Serviços", "59281253000123");
+        FundRegisterStatus.Found, new DateOnly(2025, 12, 1), CopyDate, false, "BTG Pactual Crédito Imobiliário", true, "BTG Pactual Serviços", "59281253000123");
 
     private readonly Investments _investments = Investments.Create();
     private readonly RecordingTelemetryTracer _tracer = new();
@@ -90,7 +90,7 @@ public class BensEDireitosServiceTests
     public async Task GetAsync_NotListed_WarnsWithTheNameOrTheTicker(string? registerName, string expected)
     {
         AddFii("BTCI11", FundCnpj);
-        _fundRegister.Entry = new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, Today, false, registerName, registerName is not null, null, null);
+        _fundRegister.Entry = new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, CopyDate, false, registerName, registerName is not null, null, null);
 
         var result = await GetAsync("BTCI11");
 
@@ -134,11 +134,11 @@ public class BensEDireitosServiceTests
 
     [Theory]
     [InlineData(false, null)]
-    [InlineData(true, "Using a CVM copy from 12/03/2026.")]
+    [InlineData(true, "Using a CVM copy from 14/03/2026.")]
     public async Task GetAsync_OutdatedCopy_WarnsWithItsDate(bool isCopyOutdated, string? expected)
     {
         AddFii("BTCI11", FundCnpj);
-        _fundRegister.Entry = FoundEntry with { CopyDate = new DateOnly(2026, 3, 12), IsCopyOutdated = isCopyOutdated };
+        _fundRegister.Entry = FoundEntry with { IsCopyOutdated = isCopyOutdated };
 
         var result = await GetAsync("BTCI11");
 

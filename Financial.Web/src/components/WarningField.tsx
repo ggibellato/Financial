@@ -6,7 +6,6 @@ interface WarningFieldProps extends Omit<FieldProps, 'validationState' | 'valida
 }
 
 export default function WarningField({ warning, ...fieldProps }: WarningFieldProps) {
-
   return (
     <>
       <StatusAnnouncement message={warning} />

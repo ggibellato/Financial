@@ -28,7 +28,7 @@ function footerTotal(label: string) {
   return footerTotals().getByText(`${label}:`).parentElement!.textContent!.slice(`${label}:`.length)
 }
 
-const totalAnnouncement = () => screen.getAllByRole('status').find(region => region.tagName === 'P')!
+const totalAnnouncement = () => screen.getAllByRole('status').find(region => region.tagName === 'SPAN')!
 
 const mockAggregatedRetry = vi.fn()
 const mockPortfolioRetry = vi.fn()
