@@ -48,7 +48,7 @@ public class CvmFundRegisterAcceptanceTests : ApiEndpointTests
         var entry = await Lookup.FindAsync(MaskedBtci11, TaxYear);
 
         entry.Should().Be(new FundRegisterEntryDTO(
-            FundRegisterStatus.Found, new DateOnly(2025, 12, 1), new DateOnly(2026, 3, 14), RegisterName, true, Administrator, AdministratorCnpj));
+            FundRegisterStatus.Found, new DateOnly(2025, 12, 1), new DateOnly(2026, 3, 14), false, RegisterName, true, Administrator, AdministratorCnpj));
     }
 
     [Fact]
