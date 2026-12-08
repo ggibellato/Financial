@@ -301,6 +301,26 @@ public class DebouncedJsonStorageTests
     }
 
     [Fact]
+    public async Task FlushAsync_AfterAFailedSave_SavesTheDocumentThatFailedInTheTraceOfTheRequestThatWrote()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        _inner.FailNextWrites(1);
+        var storage = new DebouncedJsonStorage(
+            _inner, TimeSpan.FromMilliseconds(20), clock, maxRetries: 0, flushTimeout: TimeSpan.FromSeconds(8), tracer: _tracer);
+
+        var writeTraceId = await WriteInRequestAsync(storage, "{\"a\":1}");
+        await FireNextTimerAsync(clock, TimeSpan.FromMilliseconds(20));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Failed);
+
+        await storage.FlushAsync();
+
+        _inner.WrittenJson.Should().Equal("{\"a\":1}");
+        storage.GetStatus().State.Should().Be(SyncState.Idle);
+        _tracer.Spans.Where(s => s.Name == "JsonStorage.Save").Select(s => s.AmbientTraceId)
+            .Should().Equal(writeTraceId, writeTraceId);
+    }
+
+    [Fact]
     public async Task FlushAsync_WhenSaveExceedsTimeout_ReturnsWithoutWaitingFurther()
     {
         var clock = new ObservableFakeClock(TestClock.Default);

@@ -172,7 +172,6 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             _isSaveInFlight = true;
             _isDirty = false;
             jsonToSave = _pendingJson!;
-            _pendingWriteContext = null;
             _state = SyncState.Saving;
         }
 
@@ -223,6 +222,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             else
             {
                 _state = SyncState.Idle;
+                _pendingWriteContext = null;
             }
         }
     }
@@ -234,10 +234,11 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             _isSaveInFlight = false;
             _state = SyncState.Failed;
             _lastError = ex.Message;
+            _isDirty = true;
 
-            // Deliberately does not auto-start a follow-up cycle even if still dirty - only a
-            // subsequent WriteAsync or an explicit FlushAsync re-arms it, avoiding a retry storm
-            // against a persistently failing Drive.
+            // Deliberately does not auto-start a follow-up cycle - only a subsequent WriteAsync or
+            // an explicit FlushAsync re-arms it, avoiding a retry storm against a persistently
+            // failing Drive. Staying dirty is what lets the shutdown flush still save the document.
         }
     }
 }
