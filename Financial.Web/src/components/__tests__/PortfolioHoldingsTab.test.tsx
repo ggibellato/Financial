@@ -82,6 +82,7 @@ const ITEM_1: PortfolioAssetSummaryItemDto = {
   assetName: 'ALZR11',
   ticker: 'ALZR11',
   exchange: 'BVMF',
+  currencies: ['BRL'],
   class: 'RealEstate',
   segment: null,
   pickSource: null,
@@ -134,7 +135,7 @@ function setPortfolioMock(overrides: Partial<PortfolioAssetSummaryData>) {
 }
 
 const firstCellOf = (row: HTMLElement) => within(row).getAllByRole('cell')[0].textContent?.replace('Asset name:', '')
-const dataRowNames = () => within(screen.getByRole('table', { name: 'Holdings' }).querySelector('tbody')!).getAllByRole('row').map(firstCellOf)
+const dataRowNames = () => within(screen.getByRole('table', { name: 'Holdings, amounts in BRL' }).querySelector('tbody')!).getAllByRole('row').map(firstCellOf)
 
 const LATER: PortfolioAssetSummaryItemDto = {
   ...ITEM_1,
@@ -218,6 +219,33 @@ describe('PortfolioHoldingsTab', () => {
     setPortfolioMock({ isLoading: true })
     renderComponent()
     expect(screen.getByText('Loading…')).toBeInTheDocument()
+  })
+
+  it('names_the_grid_after_the_one_currency_its_holdings_are_in', () => {
+    setPortfolioMock({ items: [ITEM_1, { ...LATER, currencies: [] }], rowPrices: [IDLE_ROW_PRICE, IDLE_ROW_PRICE] })
+    renderComponent()
+
+    expect(screen.getByText('Holdings, amounts in BRL')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Holdings, amounts in BRL' })).toBeInTheDocument()
+  })
+
+  it('names_the_grid_without_a_currency_when_no_holding_has_a_transaction_yet', () => {
+    setPortfolioMock({ items: [{ ...ITEM_1, currencies: [] }], rowPrices: [IDLE_ROW_PRICE] })
+    renderComponent()
+
+    expect(screen.getByRole('table')).toHaveAccessibleName('Holdings')
+  })
+
+  it('says_the_amounts_are_unconverted_when_holdings_are_in_several_currencies', () => {
+    setPortfolioMock({
+      items: [{ ...ITEM_1, currencies: ['USD'] }, { ...LATER, currencies: ['GBP', 'USD'] }],
+      rowPrices: [IDLE_ROW_PRICE, IDLE_ROW_PRICE],
+    })
+    renderComponent()
+
+    expect(screen.getByRole('table')).toHaveAccessibleName(
+      "Holdings, amounts in each holding's own currency (GBP, USD); subtotals and totals add them without conversion",
+    )
   })
 
   it('renders_error_state_in_table_section_on_items_fetch_failure', () => {
@@ -1125,7 +1153,7 @@ describe('PortfolioHoldingsTab', () => {
     renderComponent(scope)
 
     expect(screen.getByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Holdings' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Holdings, amounts in BRL' })).not.toBeInTheDocument()
   })
 
   it('shows_a_missing_first_investment_date_as_no_purchase', () => {
@@ -1175,7 +1203,7 @@ describe('PortfolioHoldingsTab', () => {
     setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE] })
     renderComponent()
 
-    expect(screen.getByRole('table', { name: 'Holdings' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Holdings, amounts in BRL' })).toBeInTheDocument()
     expect(screen.queryByText('This portfolio has no holdings.')).not.toBeInTheDocument()
   })
 
@@ -1195,6 +1223,6 @@ describe('PortfolioHoldingsTab', () => {
     setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE], ...state })
     renderComponent()
 
-    expect(screen.queryByRole('table', { name: 'Holdings' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Holdings, amounts in BRL' })).not.toBeInTheDocument()
   })
 })

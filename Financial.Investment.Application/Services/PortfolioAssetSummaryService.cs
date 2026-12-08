@@ -117,14 +117,8 @@ public sealed class PortfolioAssetSummaryService : IPortfolioAssetSummaryService
 
     private static IReadOnlyList<string> HeldCurrencies(Broker broker)
     {
-        var currencies = broker.Portfolios
-            .SelectMany(p => p.Assets)
-            .Where(a => a.PositionType == PositionType.Long)
-            .SelectMany(a => a.Transactions)
-            .Select(t => t.Currency.ToString())
-            .Distinct()
-            .Order(StringComparer.Ordinal)
-            .ToList();
+        var currencies = PortfolioAssetSummaryBuilder.TransactionCurrencies(
+            broker.Portfolios.SelectMany(p => p.Assets).Where(a => a.PositionType == PositionType.Long));
         return currencies.Count == 0 ? [broker.Currency] : currencies;
     }
 
