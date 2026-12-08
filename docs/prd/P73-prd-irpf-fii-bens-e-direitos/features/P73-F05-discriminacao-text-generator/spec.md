@@ -225,8 +225,7 @@ No change. Reads:
 
 | Test Function | Description | Assertions |
 |---|---|---|
-| `IsFii_BrazilianRealEstate_IsTrue` | Country BR, class RealEstate | `true` |
-| `IsFii_OtherCountryOrClass_IsFalse` (theory) | UK REIT; BR share; BR ETF | `false` |
+| `IsFii_IsTrueOnlyForBrazilianRealEstate` (theory) | BR RealEstate; UK REIT; BR share; BR ETF | `true` for the first only |
 
 **DiscriminacaoTextTests**
 
