@@ -25,7 +25,7 @@
 
 .transactions-tab__chart-panel--compact {
   flex: none;
-  height: 260px;
+  height: var(--chart-panel-compact-height);
 }
 
 .transactions-tab__chart-title {

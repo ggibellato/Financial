@@ -170,6 +170,7 @@ function dataRows(table: HTMLElement) {
 }
 
 const priceInput = () => screen.getByRole('spinbutton', { name: /^Price/ })
+const showAllTime = () => fireEvent.click(screen.getByRole('tab', { name: 'All time' }))
 
 describe('PriceHistoryTab', () => {
   beforeEach(() => {
@@ -211,8 +212,61 @@ describe('PriceHistoryTab', () => {
 
   it('renders_table_and_chart', async () => {
     await renderLoaded(MANUAL_ENTRY)
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    showAllTime()
+    expect(screen.getByRole('table', { name: 'Price history' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Price over time (BRL)' })).toBeInTheDocument()
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument()
+  })
+
+  it('shows_the_chart_empty_state_when_no_price_falls_in_the_chart_period', async () => {
+    const table = await renderLoaded(MANUAL_ENTRY)
+
+    expect(screen.getByText('No prices in this period.')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /^Price over time/ })).not.toBeInTheDocument()
+    expect(within(table).getByText('15/03/2024')).toBeInTheDocument()
+  })
+
+  it('plots_a_trade_in_the_period_even_with_no_price_in_it', async () => {
+    getAssetDetailsMock.mockResolvedValue({
+      ...detailsWith(MANUAL_ENTRY),
+      transactions: [
+        {
+          id: 'tx-1',
+          date: '2026-06-01T00:00:00',
+          type: 'Buy',
+          quantity: 1,
+          unitPrice: 110,
+          fees: 0,
+          withheld: 0,
+          netCash: -110,
+          currency: 'BRL',
+          fxRateSnapshot: null,
+          amount: null,
+          balanceBefore: null,
+          realisedGain: null,
+        },
+      ],
+    })
+    renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
+    await screen.findByRole('table')
+
+    expect(screen.getByTestId('line-chart')).toHaveAttribute('data-points', '1')
+    expect(screen.queryByText('No prices in this period.')).not.toBeInTheDocument()
+  })
+
+  it('shows_the_chart_empty_state_when_there_is_no_price_at_all', async () => {
+    await renderEmpty()
+    showAllTime()
+
+    expect(screen.getByText('The chart appears once there is a price.')).toBeInTheDocument()
+    expect(screen.queryByTestId('line-chart')).not.toBeInTheDocument()
+  })
+
+  it('places_the_period_filter_in_the_chart_header_since_it_scopes_only_the_chart', async () => {
+    await renderEmpty()
+
+    const chartHeader = screen.getByText('Price over time (BRL)').parentElement as HTMLElement
+    expect(within(chartHeader).getByRole('tablist', { name: 'Period' })).toBeInTheDocument()
   })
 
   it('renders_table_columns_date_price_source', async () => {
@@ -519,7 +573,8 @@ describe('PriceHistoryTab', () => {
   })
 
   it('renders_chart_legend_for_all_four_series', async () => {
-    await renderEmpty()
+    await renderLoaded(MANUAL_ENTRY)
+    showAllTime()
     expect(screen.getByTestId('chart-legend')).toHaveTextContent('Automatic,Manual,Buy,Sell')
   })
 
@@ -574,12 +629,14 @@ describe('PriceHistoryTab', () => {
 
   it('keeps_the_recharts_keyboard_layer_off_so_the_chart_image_holds_no_focus_stop', async () => {
     await renderLoaded(MANUAL_ENTRY)
+    showAllTime()
 
     expect(screen.getByTestId('line-chart')).toHaveAttribute('data-accessibility-layer', 'false')
   })
 
   it('shows_the_hovered_points_kind_date_and_price_in_the_chart_tooltip', async () => {
     await renderLoaded(MANUAL_ENTRY)
+    showAllTime()
 
     expect(screen.getByTestId('chart-tooltip').textContent).toBe('Manual2024-01-0220.50')
   })
@@ -670,7 +727,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     expect(screen.getByText('For example, XP app 01/11.')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-08-20')
     expect(screen.getByTestId('chart-legend')).toBeInTheDocument()
-    expect(screen.getByText('Balance history', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /^Balance over time/ })).toBeInTheDocument()
   })
 
   it('[AC P69-F03-balance-entries-04] shows the change columns right-aligned, newest first', async () => {
@@ -769,10 +826,11 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     await renderBalance()
 
     expect(screen.getByText("No balance recorded yet. Add the balance XP shows to see this holding's value.")).toBeInTheDocument()
+    expect(screen.getByText('The chart appears once there is a balance.')).toBeInTheDocument()
     const buttons = screen.getAllByRole('button', { name: 'Add balance' })
-    expect(buttons).toHaveLength(2)
+    expect(buttons).toHaveLength(1)
 
-    fireEvent.click(buttons[1])
+    fireEvent.click(buttons[0])
 
     expect(screen.getByRole('heading', { name: 'New balance' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

@@ -34,7 +34,7 @@ import { useFieldError } from '../hooks/useFieldError'
 import type { PriceHistoryData, PriceHistoryFormField } from '../hooks/usePriceHistory'
 import { usePriceHistory } from '../hooks/usePriceHistory'
 import { useRowFocusRecovery } from '../hooks/useRowFocusRecovery'
-import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
+import { PERIOD_FILTER_OPTIONS, type PeriodFilterOption } from '../utils/periodFilter'
 import {
   formatN2,
   formatShortDate,
@@ -346,37 +346,48 @@ const TradeLegendContent = legendContent(TRADE_LEGEND)
 
 interface ChartPanelProps {
   copy: HistoryCopy
+  title: string
+  selectedFilter: PeriodFilterOption
+  onSelectFilter: (filter: PeriodFilterOption) => void
+  hasChartData: boolean
   entries: AssetPriceSnapshotDto[]
   trades?: TransactionDto[]
   compact?: boolean
 }
 
-function ChartPanel({ copy, entries, trades, compact = false }: ChartPanelProps) {
+function ChartPanel({ copy, title, selectedFilter, onSelectFilter, hasChartData, entries, trades, compact = false }: ChartPanelProps) {
   const chartTitleId = useId()
   const chartData = useMemo(() => buildChartData(entries, trades ?? []), [entries, trades])
 
   return (
     <div className={`price-history-tab__chart-panel${compact ? ' price-history-tab__chart-panel--compact' : ''}`}>
-      <p id={chartTitleId} className="price-history-tab__chart-title">{copy.tabTitle}</p>
-      <div className="price-history-tab__chart-container" role="img" aria-labelledby={chartTitleId}>
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart accessibilityLayer={false} data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tick={CHART_TEXT_STYLE} />
-            <YAxis tickFormatter={formatN2} tick={CHART_TEXT_STYLE} width="auto" />
-            <Tooltip content={<ChartTooltip />} />
-            <Legend content={trades ? TradeLegendContent : SourceLegendContent} />
-            <Line
-              type="monotone"
-              dataKey="value"
-              name={copy.valueLabel}
-              stroke={LINE_COLOR}
-              strokeWidth={2}
-              dot={(props: DotProps) => <ChartDot key={props.key} {...props} />}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+      <div className="price-history-tab__chart-header">
+        <p id={chartTitleId} className="price-history-tab__chart-title">{title}</p>
+        <FilterTabList aria-label="Period" options={PERIOD_FILTER_OPTIONS} selected={selectedFilter} onSelect={onSelectFilter} />
       </div>
+      {chartData.length === 0 ? (
+        <EmptyState>{hasChartData ? copy.chartEmptyPeriodText : copy.chartEmptyText}</EmptyState>
+      ) : (
+        <div className="price-history-tab__chart-container" role="img" aria-labelledby={chartTitleId}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart accessibilityLayer={false} data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="date" tick={CHART_TEXT_STYLE} />
+              <YAxis tickFormatter={formatN2} tick={CHART_TEXT_STYLE} width="auto" />
+              <Tooltip content={<ChartTooltip />} />
+              <Legend content={trades ? TradeLegendContent : SourceLegendContent} />
+              <Line
+                type="monotone"
+                dataKey="value"
+                name={copy.valueLabel}
+                stroke={LINE_COLOR}
+                strokeWidth={2}
+                dot={(props: DotProps) => <ChartDot key={props.key} {...props} />}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   )
 }
@@ -454,10 +465,17 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
     return <ErrorState message={error} onRetry={retry} />
   }
 
-  const toolbar = (
-    <div className="price-history-tab__controls">
-      <FilterTabList aria-label="Period" options={PERIOD_FILTER_OPTIONS} selected={selectedFilter} onSelect={setFilter} />
-    </div>
+  const chartPanel = (
+    <ChartPanel
+      copy={copy}
+      title={inCurrency(copy.chartTitle, currency)}
+      selectedFilter={selectedFilter}
+      onSelectFilter={setFilter}
+      hasChartData={entries.length > 0 || (mode === 'price' && hasTransactions)}
+      entries={filteredEntries}
+      trades={mode === 'price' ? filteredTransactions : undefined}
+      compact={mode === 'balance'}
+    />
   )
 
   const gridPanel = (
@@ -488,11 +506,6 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
       {entries.length === 0 ? (
         <div className="price-history-tab__empty">
           <EmptyState>{copy.emptyText}</EmptyState>
-          {mode === 'balance' && !isFormVisible && (
-            <Button appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
-              {copy.addButton}
-            </Button>
-          )}
         </div>
       ) : (
         <div ref={regionRef} className="price-history-tab__table-wrapper" onFocus={recordRowFocus}>
@@ -564,10 +577,9 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
 
   return (
     <div className={`price-history-tab${mode === 'balance' ? ' price-history-tab--stacked' : ''}`}>
-      {toolbar}
       {mode === 'balance' ? (
         <>
-          <ChartPanel copy={copy} entries={filteredEntries} compact />
+          {chartPanel}
           {gridPanel}
         </>
       ) : (
@@ -575,9 +587,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
           <SplitPanel
             left={gridPanel}
             right={
-              <div className="price-history-tab__right">
-                <ChartPanel copy={copy} entries={filteredEntries} trades={filteredTransactions} />
-              </div>
+              <div className="price-history-tab__right">{chartPanel}</div>
             }
             defaultWidth={Math.min(DEFAULT_LEFT_WIDTH, window.innerWidth / 2)}
             minWidth={MIN_LEFT_WIDTH}

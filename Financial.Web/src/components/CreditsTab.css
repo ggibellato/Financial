@@ -84,7 +84,7 @@
 
 .credits-tab__chart-panel--compact {
   flex: none;
-  height: 260px;
+  height: var(--chart-panel-compact-height);
 }
 
 .credits-tab__chart-title {

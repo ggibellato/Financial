@@ -1,3 +1,7 @@
+:root {
+  --chart-panel-compact-height: 260px;
+}
+
 .recharts-cartesian-axis-tick-value {
   fill: var(--colorNeutralForeground2);
 }
