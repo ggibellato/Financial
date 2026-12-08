@@ -49,7 +49,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                 _repository, _exchangeRateProvider, _reportingCurrencyProvider, _timeProvider, scope, request.BrokerName, request.Date).ConfigureAwait(false);
             if (captured is null)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "AddCredit");
                 return null;
             }
@@ -72,7 +72,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                     return true;
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "AddCredit");
             return result;
         }
@@ -92,7 +92,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "UpdateCredit");
                 return null;
             }
@@ -115,7 +115,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                     return asset.UpdateCredit(updatedCredit, _timeProvider.GetUtcNow());
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "UpdateCredit");
             return result;
         }
@@ -135,7 +135,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "DeleteCredit");
                 return null;
             }
@@ -149,7 +149,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                 request.AssetName,
                 asset => asset.RemoveCredit(request.Id)).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "DeleteCredit");
             return result;
         }

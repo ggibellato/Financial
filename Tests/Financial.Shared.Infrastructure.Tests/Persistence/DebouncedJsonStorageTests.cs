@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Resilience;
 using Financial.Shared.Infrastructure.Persistence;
@@ -395,6 +396,38 @@ public class DebouncedJsonStorageTests
     }
 
     [Fact]
+    public async Task WriteDuringInFlightSave_FollowUpSaveSpanJoinsTheTraceOfTheRequestThatWrote()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        _inner.HoldWritesUntilReleased();
+        var storage = new DebouncedJsonStorage(_inner, TimeSpan.FromMilliseconds(30), clock, tracer: _tracer);
+
+        var firstTraceId = await WriteInRequestAsync(storage, "{\"a\":1}");
+        await FireNextTimerAsync(clock, TimeSpan.FromMilliseconds(30));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Saving);
+        var secondTraceId = await WriteInRequestAsync(storage, "{\"a\":2}");
+
+        _inner.Release();
+        await FireNextTimerAsync(clock, TimeSpan.FromMilliseconds(30));
+        await WaitForAsync(() => _tracer.Spans.Count(s => s.Name == "JsonStorage.Save" && s.Disposed) == 2);
+
+        _tracer.Spans.Where(s => s.Name == "JsonStorage.Save").Select(s => s.AmbientTraceId)
+            .Should().Equal(firstTraceId, secondTraceId);
+    }
+
+    [Fact]
+    public async Task FlushAsync_OutsideAnyRequest_SaveSpanJoinsTheTraceOfTheRequestThatWrote()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        var storage = new DebouncedJsonStorage(_inner, TimeSpan.FromSeconds(10), clock, tracer: _tracer);
+        var writeTraceId = await WriteInRequestAsync(storage, "{\"a\":1}");
+
+        await storage.FlushAsync();
+
+        _tracer.ShouldHaveSucceededSpan("JsonStorage.Save").AmbientTraceId.Should().Be(writeTraceId);
+    }
+
+    [Fact]
     public async Task TransientWriteFailure_LogsAWarningForTheRetry_ThenSucceedsWithoutAnError()
     {
         var clock = new ObservableFakeClock(TestClock.Default);
@@ -431,6 +464,13 @@ public class DebouncedJsonStorageTests
         var error = logger.Entries.Should().ContainSingle(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error).Which;
         error.Message.Should().Contain(nameof(TransientStorageException));
         error.Message.Should().NotContain("{\"a\":1}", "document content must never reach the log stream");
+    }
+
+    private static async Task<string> WriteInRequestAsync(DebouncedJsonStorage storage, string json)
+    {
+        using var request = new Activity("request").Start();
+        await storage.WriteAsync(json);
+        return request.TraceId.ToString();
     }
 
     private static async Task FireNextTimerAsync(ObservableFakeClock clock, TimeSpan span)

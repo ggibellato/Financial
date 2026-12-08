@@ -52,7 +52,7 @@ public sealed class AssetPriceHistoryService : IAssetPriceHistoryService
                     return true;
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "SetPrice");
             return result;
         }
@@ -91,7 +91,7 @@ public sealed class AssetPriceHistoryService : IAssetPriceHistoryService
                     return asset.RemovePrice(request.Date);
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "DeletePrice");
             return result;
         }

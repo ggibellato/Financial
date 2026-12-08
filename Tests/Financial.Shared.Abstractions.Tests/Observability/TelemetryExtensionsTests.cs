@@ -37,6 +37,19 @@ public class TelemetryExtensionsTests
         span.RecordedException.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(true, TelemetryOperationResults.Rejected)]
+    [InlineData(false, TelemetryOperationResults.Success)]
+    public void MarkSuccessOrRejected_SetsTheResultTheRejectionCalls(bool rejected, string expectedResult)
+    {
+        _tracer.StartSpan("Operation").MarkSuccessOrRejected(rejected);
+
+        var span = _tracer.Spans.Single();
+        using var _ = new AssertionScope();
+        span.Attributes[TelemetryAttributeKeys.OperationResult].Should().Be(expectedResult);
+        span.RecordedException.Should().BeNull();
+    }
+
     [Fact]
     public void MarkFailed_SetsTheFailedResultAndRecordsTheException()
     {

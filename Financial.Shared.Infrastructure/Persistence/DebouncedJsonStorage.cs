@@ -22,6 +22,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
     private readonly object _lock = new();
 
     private string? _pendingJson;
+    private ExecutionContext? _pendingWriteContext;
     private bool _isDirty;
     private bool _isSaveInFlight;
     private long _generation;
@@ -79,13 +80,14 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
         lock (_lock)
         {
             _pendingJson = json;
+            _pendingWriteContext = ExecutionContext.Capture();
             _isDirty = true;
             var myGeneration = ++_generation;
 
             if (!_isSaveInFlight)
             {
                 _state = SyncState.Pending;
-                _currentCycleTask = Task.Run(() => RunDebounceThenSaveAsync(myGeneration));
+                _currentCycleTask = StartCycleInPendingWriteContext(() => RunDebounceThenSaveAsync(myGeneration));
             }
         }
 
@@ -114,7 +116,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             {
                 // Invalidate any outstanding debounce wait so it no-ops instead of double-saving.
                 _generation++;
-                _currentCycleTask = Task.Run(SaveNowAsync);
+                _currentCycleTask = StartCycleInPendingWriteContext(SaveNowAsync);
             }
 
             cycleToAwait = _currentCycleTask;
@@ -127,6 +129,21 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
         {
             await cycleToAwait.ConfigureAwait(false);
         }
+    }
+
+    // A cycle can be started by a flush at shutdown or by the end of an earlier save, and the save
+    // span would then join whichever trace happened to be current there. Running it in the context
+    // captured with the JSON it saves puts the save in the trace of the request that wrote it.
+    private Task StartCycleInPendingWriteContext(Func<Task> cycle)
+    {
+        if (_pendingWriteContext is null)
+        {
+            return Task.Run(cycle);
+        }
+
+        Task? started = null;
+        ExecutionContext.Run(_pendingWriteContext, _ => started = Task.Run(cycle), null);
+        return started!;
     }
 
     private async Task RunDebounceThenSaveAsync(long generation)
@@ -200,7 +217,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
                 // instead of going idle.
                 _state = SyncState.Pending;
                 var myGeneration = ++_generation;
-                _currentCycleTask = Task.Run(() => RunDebounceThenSaveAsync(myGeneration));
+                _currentCycleTask = StartCycleInPendingWriteContext(() => RunDebounceThenSaveAsync(myGeneration));
             }
             else
             {

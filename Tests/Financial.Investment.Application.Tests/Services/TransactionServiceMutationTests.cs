@@ -171,7 +171,7 @@ public class TransactionServiceMutationTests
 
         result.Should().BeNull();
         _repository.WriteCallCount.Should().Be(0);
-        _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.AddTransaction");
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.AddTransaction");
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class TransactionServiceMutationTests
         });
 
         result.Should().BeNull();
-        _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.UpdateTransaction");
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.UpdateTransaction");
     }
 
     [Fact]
@@ -283,7 +283,7 @@ public class TransactionServiceMutationTests
         });
 
         result.Should().BeNull();
-        _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.DeleteTransaction");
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.DeleteTransaction");
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public class TransactionServiceMutationTests
     }
 
     [Fact]
-    public async Task DeleteTransactionAsync_UnknownId_ReturnsNull()
+    public async Task DeleteTransactionAsync_UnknownId_ReturnsNullAndRecordsARejectedSpan()
     {
         _repository.Asset = MakeAsset();
 
@@ -322,6 +322,22 @@ public class TransactionServiceMutationTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.DeleteTransaction");
+    }
+
+    [Fact]
+    public async Task DeleteTransactionAsync_UnknownAsset_ReturnsNullAndRecordsARejectedSpan()
+    {
+        var result = await CreateService().DeleteTransactionAsync(new TransactionDeleteDTO
+        {
+            BrokerName = "XPI",
+            PortfolioName = "Default",
+            AssetName = "MISSING",
+            Id = Guid.NewGuid()
+        });
+
+        result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.DeleteTransaction");
     }
 
     [Fact]
