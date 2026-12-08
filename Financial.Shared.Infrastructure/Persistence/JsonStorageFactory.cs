@@ -23,7 +23,7 @@ public sealed class JsonStorageFactory : IJsonStorageFactory
     }
 
     public IJsonStorage CreateLocal(string? localDataPath, string defaultDataFileName) =>
-        new LocalJsonStorage(localDataPath, defaultDataFileName);
+        new TracedJsonStorage(new LocalJsonStorage(localDataPath, defaultDataFileName), _tracer);
 
     public IJsonStorage CreateRemote(
         string? credentialsPath,

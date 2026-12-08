@@ -29,11 +29,10 @@ public class EndToEndTraceTests
 
     private const string CashFlowDataFileName = "data-cashflow.json";
 
-    // The stock ApiTestFactory uses the LocalJson provider, whose bare LocalJsonStorage
-    // deliberately produces no storage spans (T025/T026 wrap only the debounced/cloud path).
-    // To exercise JsonStorage.Save the repository is rebuilt over a DebouncedJsonStorage
-    // wrapping the same local temp file - the exact composition the GoogleDriveJson provider
-    // uses in production, minus the Drive client.
+    // The stock ApiTestFactory uses the LocalJson provider, which saves inside the request.
+    // The repository is rebuilt over a DebouncedJsonStorage wrapping the same local temp file -
+    // the composition the GoogleDriveJson provider uses in production, minus the Drive client -
+    // because only that path saves on a background task, where trace correlation can be lost.
     private static readonly TimeSpan TestDebounceWindow = TimeSpan.FromMilliseconds(50);
 
     [Fact]
