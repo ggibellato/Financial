@@ -3,7 +3,7 @@ import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow 
 import ErrorState from './ErrorState'
 import EmptyState from './EmptyState'
 import MissingValue, { NOT_AVAILABLE } from './MissingValue'
-import { DashLegend, NOT_APPLICABLE_MEANING } from './NotApplicableLegend'
+import DashLegend, { NOT_APPLICABLE_MEANING } from './DashLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import LoadingState from './LoadingState'
 import TruncatedText from './TruncatedText'
@@ -85,12 +85,22 @@ const missingShareOfGroup = (context: TableContext) => (context.groupSize === 1 
 const holdingsIn = (group: HoldingsGroupDto) =>
   group.segments.length === 0 ? group.holdings.length : group.segments.reduce((count, segment) => count + segment.holdings.length, 0)
 
+const NOT_PART_OF_ARCA_MEANING = 'In % of ARCA: not part of ARCA.'
+const ONLY_HOLDING_MEANING = 'In % of group: the only holding in its portfolio.'
+
+const hasNoShareOfBase = (holding: HoldingRowDto) => holding.investedShareOfBase === null || holding.marketShareOfBase === null
+const hasNoShareOfGroup = (holding: HoldingRowDto) => holding.investedShareOfGroup === null || holding.marketShareOfGroup === null
+
 function dashMeanings(holdings: BrokerHoldingsDto, rows: GroupedRow[]): string[] {
-  return [
-    ...(rows.some(row => row.holding.asset.isTrackedByBalance) ? [NOT_APPLICABLE_MEANING] : []),
-    ...(holdings.arca && holdings.groups.some(group => group.arcaSection !== 'Arca') ? ['In % of ARCA: not part of ARCA.'] : []),
-    ...(holdings.groups.some(group => holdingsIn(group) === 1) ? ['In % of group: the only holding in its portfolio.'] : []),
+  const meanings: [boolean, string][] = [
+    [rows.some(row => row.holding.asset.isTrackedByBalance), NOT_APPLICABLE_MEANING],
+    [!!holdings.arca && rows.some(row => hasNoShareOfBase(row.holding)), NOT_PART_OF_ARCA_MEANING],
+    [
+      holdings.groups.some((group, index) => holdingsIn(group) === 1 && sectionRows(group, index).some(row => hasNoShareOfGroup(row.holding))),
+      ONLY_HOLDING_MEANING,
+    ],
   ]
+  return meanings.filter(([shows]) => shows).map(([, meaning]) => meaning)
 }
 
 const percent = (value: number | null | undefined) => orMissing(value, formatPercentN2)

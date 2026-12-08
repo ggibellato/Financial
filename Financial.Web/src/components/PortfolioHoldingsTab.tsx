@@ -4,7 +4,7 @@ import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import EmptyState from './EmptyState'
 import MissingValue from './MissingValue'
-import { DashLegend, NOT_APPLICABLE_MEANING } from './NotApplicableLegend'
+import DashLegend, { NOT_APPLICABLE_MEANING } from './DashLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import PriceBadge from './PriceBadge'
 import TruncatedText from './TruncatedText'
@@ -26,8 +26,16 @@ import './PortfolioHoldingsTab.css'
 
 const NO_CREDIT_YET_MEANING = 'In Last month credits and month: no credit received yet.'
 
-function getProfitClass(value: number): string {
-  return signClass(value, 'portfolio-holdings__profit')
+function dashMeanings(items: PortfolioAssetSummaryItemDto[]): string[] {
+  const meanings: [boolean, string][] = [
+    [items.some(item => item.isTrackedByBalance), NOT_APPLICABLE_MEANING],
+    [items.some(item => item.lastCreditMonth === null), NO_CREDIT_YET_MEANING],
+  ]
+  return meanings.filter(([shows]) => shows).map(([, meaning]) => meaning)
+}
+
+function getProfitClass(value: number, displayScale = 1): string {
+  return signClass(value, 'portfolio-holdings__profit', displayScale)
 }
 
 function computeCurrentValue(item: PortfolioAssetSummaryItemDto, isHistoric: boolean): number | null {
@@ -161,7 +169,7 @@ function AssetRow({ item, rowPrice, isHistoric }: AssetRowProps) {
       </DataTableCell>
       <DataTableCell label="XIRR">
         {renderGatedCell(cellLoading, false, xirrValue, v => (
-          <span className={getProfitClass(v)}>{formatPercentN2(v * 100)}</span>
+          <span className={getProfitClass(v, 100)}>{formatPercentN2(v * 100)}</span>
         ))}
       </DataTableCell>
       <DataTableCell label="Last month credits" className="portfolio-holdings__credits-separator">
@@ -340,14 +348,7 @@ export default function PortfolioHoldingsTab() {
   return (
     <div className="portfolio-holdings">
       <StatusAnnouncement message={isHistoric ? '' : (footer?.cv.announcement ?? '')} />
-      {isLoaded && (
-        <DashLegend
-          meanings={[
-            ...(items.some(item => item.isTrackedByBalance) ? [NOT_APPLICABLE_MEANING] : []),
-            ...(items.some(item => item.lastCreditMonth === null) ? [NO_CREDIT_YET_MEANING] : []),
-          ]}
-        />
-      )}
+      {isLoaded && <DashLegend meanings={dashMeanings(items)} />}
       <div className="portfolio-holdings__table-section">
         {isLoading && <LoadingState />}
         {error && <ErrorState message={error} onRetry={retry} />}

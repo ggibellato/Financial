@@ -91,11 +91,8 @@ export interface PortfolioAssetSummaryData {
 
 export function usePortfolioAssetSummary(): PortfolioAssetSummaryData {
   const { selectedNode, scope } = useSelectedNode()
-  const isPortfolio = selectedNode?.nodeType === 'Portfolio'
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({
-    ...initial,
-    isLoading: isPortfolio && !!selectedNode?.portfolioName,
-  }))
+  const isPortfolio = selectedNode?.nodeType === 'Portfolio' && !!selectedNode.portfolioName
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoading: isPortfolio }))
   const { beginSelection } = useSelectionGuard(dispatch)
 
   useEffect(() => {
