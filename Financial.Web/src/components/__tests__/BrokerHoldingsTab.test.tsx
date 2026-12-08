@@ -20,6 +20,7 @@ const ASSET: PortfolioAssetSummaryItemDto = {
   assetName: 'BBBB11',
   ticker: 'BBBB11',
   exchange: 'BVMF',
+  currencies: ['BRL'],
   class: 'RealEstate',
   segment: null,
   pickSource: null,

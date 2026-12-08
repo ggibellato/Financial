@@ -9,6 +9,7 @@ public sealed class PortfolioAssetSummaryItemDTO
     public string AssetName { get; init; } = string.Empty;
     public string Ticker { get; init; } = string.Empty;
     public string Exchange { get; init; } = string.Empty;
+    public IReadOnlyList<string> Currencies { get; init; } = [];
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public GlobalAssetClass Class { get; init; } = GlobalAssetClass.Unknown;
     public string? Segment { get; init; }

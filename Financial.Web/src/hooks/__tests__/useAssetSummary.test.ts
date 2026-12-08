@@ -192,6 +192,7 @@ describe('useAssetSummary', () => {
       assetName: 'KLBN4',
       ticker: 'KLBN4',
       exchange: 'BVMF',
+      currencies: ['BRL'],
       class: 'Equity',
       segment: null,
       pickSource: null,

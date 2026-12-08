@@ -1,5 +1,6 @@
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Services;
+using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Financial.Investment.Domain.Entities;
@@ -57,6 +58,22 @@ public class PortfolioAssetSummaryServiceTests
         item.RealisedGainLoss.Should().Be(50m);
         item.PortfolioWeight.Should().Be(100m);
         item.MarketStatus.Should().Be(Financial.Investment.Domain.Rules.MarketStatus.Current);
+    }
+
+    [Fact]
+    public void GetPortfolioAssetsSummary_ListsEachHoldingsTransactionCurrencies()
+    {
+        var mixed = MakeAsset("VUSA", "VUSA", "LSE");
+        mixed.AddTransaction(Transaction.Create(new DateTime(2021, 3, 1), Transaction.TransactionType.Buy, 1m, 50m, 0m, currency: Currency.USD));
+        mixed.AddTransaction(Transaction.Create(new DateTime(2021, 4, 1), Transaction.TransactionType.Buy, 1m, 40m, 0m, currency: Currency.GBP));
+        mixed.AddTransaction(Transaction.Create(new DateTime(2021, 5, 1), Transaction.TransactionType.Buy, 1m, 45m, 0m, currency: Currency.USD));
+        _repository.AssetsByBrokerPortfolio = [mixed, MakeAsset("EMPTY", "EMP", "LSE")];
+
+        var result = CreateService().GetPortfolioAssetsSummary("Trading 212", "ETF");
+
+        using var _ = new AssertionScope();
+        result.Single(i => i.AssetName == "VUSA").Currencies.Should().Equal("GBP", "USD");
+        result.Single(i => i.AssetName == "EMPTY").Currencies.Should().BeEmpty();
     }
 
     [Theory]

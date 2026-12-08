@@ -5373,6 +5373,12 @@
               "number"
             ]
           },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "currentMonthCredits": {
             "format": "double",
             "type": "number"

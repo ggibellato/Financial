@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
@@ -18,7 +18,7 @@ import StatusAnnouncement from './StatusAnnouncement'
 import type { PortfolioAssetSummaryItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatMonthYear, formatN2, formatN8, formatPercentN2, formatShortDate, signClass } from '../utils/formatters'
-import { incompleteTotalNotice } from '../utils/holdingsTotals'
+import { amountsCaption, heldCurrencies, incompleteTotalNotice } from '../utils/holdingsTotals'
 import { orMissing, orNotApplicable } from '../utils/orMissing'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
@@ -284,6 +284,7 @@ function computeCurrentValueFooter(
 export default function PortfolioHoldingsTab() {
   const { scope } = useSelectedNode()
   const isHistoric = scope === 'historic'
+  const captionId = useId()
   const { items, rowPrices, isLoading, error, retry } = usePortfolioAssetSummary()
   const { summary } = useAggregatedSummary()
 
@@ -348,6 +349,9 @@ export default function PortfolioHoldingsTab() {
   return (
     <div className="portfolio-holdings">
       <StatusAnnouncement message={isHistoric ? '' : (footer?.cv.announcement ?? '')} />
+      {isLoaded && items.length > 0 && (
+        <p id={captionId} className="portfolio-holdings__caption">{amountsCaption('Holdings', heldCurrencies(items))}</p>
+      )}
       {isLoaded && <DashLegend meanings={dashMeanings(items)} />}
       <div className="portfolio-holdings__table-section">
         {isLoading && <LoadingState />}
@@ -356,7 +360,7 @@ export default function PortfolioHoldingsTab() {
           <EmptyState>{isHistoric ? 'This portfolio has no closed holdings.' : 'This portfolio has no holdings.'}</EmptyState>
         )}
         {isLoaded && items.length > 0 && (
-          <Table className="portfolio-holdings__table data-table data-table--fit-content" aria-label="Holdings">
+          <Table className="portfolio-holdings__table data-table data-table--fit-content" aria-labelledby={captionId}>
             <TableHeader>
               <TableRow>
                 <SortableColumnHeader rowSpan={2} label="Asset name" columnKey="assetName" sortDirection={sortDirectionFor('assetName')} onSort={requestSort} />

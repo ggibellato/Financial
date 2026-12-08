@@ -8798,6 +8798,7 @@ export interface components {
             creditFrequencyPerYear: null | number;
             /** Format: double */
             creditsPercentOfInvested: null | number;
+            currencies: string[];
             /** Format: double */
             currentMonthCredits: number;
             /** Format: double */
