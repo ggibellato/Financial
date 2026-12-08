@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@fluentui/react-components'
 import { DocumentArrowDownRegular, DocumentTextRegular, OpenRegular } from '@fluentui/react-icons'
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BensEDireitosDialog from '../components/BensEDireitosDialog'
 import EmptyState from '../components/EmptyState'
@@ -137,11 +137,6 @@ interface AssetRowProps {
   onOpenBensEDireitos?: (group: TaxWorkbookAssetDto) => void
 }
 
-interface BensEDireitosTarget {
-  request: BensEDireitosRequest
-  rowLabel: string
-}
-
 const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, onToggle, onOpenBensEDireitos }: AssetRowProps) {
   const navigate = useNavigate()
   const label = assetLabel(group)
@@ -220,26 +215,22 @@ export default function TaxPage() {
     expandAllAssets,
     collapseAllAssets,
   } = useTaxWorkbook()
-  const [bensEDireitosTarget, setBensEDireitosTarget] = useState<BensEDireitosTarget | null>(null)
-
-  const openBensEDireitos = useCallback(
-    (group: TaxWorkbookAssetDto) => {
-      if (!workbook) return
-      setBensEDireitosTarget({
-        request: {
-          brokerName: group.brokerName,
-          portfolioName: group.portfolioName,
-          assetName: group.assetName,
-          scope: group.scope,
-          jurisdiction: workbook.jurisdiction,
-          taxYear: workbook.taxYear,
-        },
-        rowLabel: assetLabel(group),
-      })
-    },
-    [workbook],
+  const [bensEDireitosGroup, setBensEDireitosGroup] = useState<TaxWorkbookAssetDto | null>(null)
+  const closeBensEDireitos = useCallback(() => setBensEDireitosGroup(null), [])
+  const bensEDireitosRequest = useMemo<BensEDireitosRequest | null>(
+    () =>
+      bensEDireitosGroup && workbook
+        ? {
+            brokerName: bensEDireitosGroup.brokerName,
+            portfolioName: bensEDireitosGroup.portfolioName,
+            assetName: bensEDireitosGroup.assetName,
+            scope: bensEDireitosGroup.scope,
+            jurisdiction: workbook.jurisdiction,
+            taxYear: workbook.taxYear,
+          }
+        : null,
+    [bensEDireitosGroup, workbook],
   )
-  const closeBensEDireitos = useCallback(() => setBensEDireitosTarget(null), [])
 
   return (
     <section className="tax-page">
@@ -350,7 +341,7 @@ export default function TaxPage() {
                           panelId={`tax-asset-events-${index}`}
                           isExpanded={expandedAssetKeys.has(key)}
                           onToggle={toggleAsset}
-                          onOpenBensEDireitos={workbook.jurisdiction === 'BR' ? openBensEDireitos : undefined}
+                          onOpenBensEDireitos={workbook.jurisdiction === 'BR' ? setBensEDireitosGroup : undefined}
                         />
                       )
                     })}
@@ -361,10 +352,10 @@ export default function TaxPage() {
           ) : null}
         </>
       )}
-      {bensEDireitosTarget && (
+      {bensEDireitosGroup && bensEDireitosRequest && (
         <BensEDireitosDialog
-          request={bensEDireitosTarget.request}
-          rowLabel={bensEDireitosTarget.rowLabel}
+          request={bensEDireitosRequest}
+          rowLabel={assetLabel(bensEDireitosGroup)}
           onClose={closeBensEDireitos}
         />
       )}

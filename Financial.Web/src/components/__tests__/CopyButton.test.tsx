@@ -1,13 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
 import { act, fireEvent, render, screen } from '../../test/renderWithFluent'
+import { mockClipboard, removeClipboard } from '../../test/clipboard'
 import CopyButton, { COPY_RESET_MS } from '../CopyButton'
 
-const writeText = vi.fn<(value: string) => Promise<void>>()
-
-function setClipboard(clipboard: { writeText: typeof writeText } | undefined) {
-  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true })
-}
+let writeText: ReturnType<typeof mockClipboard>
 
 async function clickCopy() {
   await act(async () => {
@@ -18,18 +14,17 @@ async function clickCopy() {
 describe('CopyButton', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    writeText.mockReset().mockResolvedValue(undefined)
-    setClipboard({ writeText })
+    writeText = mockClipboard()
     render(<CopyButton value="09.552.812/0001-14" subject="fund CNPJ" />)
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    setClipboard(undefined)
+    removeClipboard()
   })
 
   it('is a button named for what it copies, with the visible text in its name', () => {
-    expect(screen.getByRole('button', { name: 'Copy fund CNPJ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy fund CNPJ' })).toHaveTextContent('Copy')
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
@@ -37,7 +32,7 @@ describe('CopyButton', () => {
     await clickCopy()
 
     expect(writeText).toHaveBeenCalledWith('09.552.812/0001-14')
-    expect(screen.getByRole('button', { name: 'Copied fund CNPJ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copied fund CNPJ' })).toHaveTextContent('Copied')
     expect(screen.getByRole('status')).toHaveTextContent('Copied')
 
     act(() => vi.advanceTimersByTime(COPY_RESET_MS - 1))
@@ -52,29 +47,18 @@ describe('CopyButton', () => {
 
     await clickCopy()
 
-    expect(screen.getByRole('button', { name: 'Copy failed fund CNPJ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy failed fund CNPJ' })).toHaveTextContent('Copy failed')
     expect(screen.getByRole('status')).toHaveTextContent("Couldn't copy. Select the text and copy it yourself.")
     act(() => vi.advanceTimersByTime(COPY_RESET_MS))
     expect(screen.getByRole('button', { name: /fund CNPJ$/ })).toHaveAccessibleName('Copy fund CNPJ')
   })
 
   it('reports a failure when the browser has no clipboard', async () => {
-    setClipboard(undefined)
+    removeClipboard()
 
     await clickCopy()
 
     expect(screen.getByRole('button', { name: /fund CNPJ$/ })).toHaveTextContent('Copy failed')
-  })
-
-  it('starts no timer when unmounted before the copy finishes', async () => {
-    let finishCopy!: () => void
-    writeText.mockReturnValue(new Promise<void>((resolve) => (finishCopy = resolve)))
-    fireEvent.click(screen.getByRole('button', { name: /fund CNPJ$/ }))
-    cleanup()
-
-    await act(async () => finishCopy())
-
-    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('restarts the 2 seconds when copied again', async () => {

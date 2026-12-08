@@ -19,13 +19,6 @@ describe('useBensEDireitos', () => {
     getBensEDireitosMock.mockReset().mockResolvedValue(bensEDireitos())
   })
 
-  it('does not fetch without a target', () => {
-    const { result } = renderHook(() => useBensEDireitos(null))
-
-    expect(getBensEDireitosMock).not.toHaveBeenCalled()
-    expect(result.current).toMatchObject({ isLoading: false, data: null, error: null })
-  })
-
   it('loads the content for the target', async () => {
     const target = bensEDireitosRequest()
     const pending = deferred<BensEDireitosDto>()
@@ -55,7 +48,7 @@ describe('useBensEDireitos', () => {
   it('ignores a response for a target that has since changed', async () => {
     const first = deferred<BensEDireitosDto>()
     getBensEDireitosMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce(bensEDireitos({ ticker: 'HGLG11' }))
-    const { result, rerender } = renderHook(({ target }: { target: BensEDireitosRequest | null }) => useBensEDireitos(target), {
+    const { result, rerender } = renderHook(({ target }: { target: BensEDireitosRequest }) => useBensEDireitos(target), {
       initialProps: { target: bensEDireitosRequest() },
     })
 

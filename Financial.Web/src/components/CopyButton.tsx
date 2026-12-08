@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@fluentui/react-components'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 
@@ -16,25 +16,16 @@ interface CopyButtonProps {
 
 export default function CopyButton({ value, subject }: CopyButtonProps) {
   const hidden = useVisuallyHiddenStyles()
-  const [outcome, setOutcome] = useState<CopyOutcome>('idle')
-  const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const isMounted = useRef(true)
+  const [result, setResult] = useState<{ outcome: CopyOutcome }>({ outcome: 'idle' })
+  const { outcome } = result
 
   useEffect(() => {
-    isMounted.current = true
-    return () => {
-      isMounted.current = false
-      clearTimeout(resetTimer.current)
-    }
-  }, [])
+    if (result.outcome === 'idle') return
+    const reset = setTimeout(() => setResult({ outcome: 'idle' }), COPY_RESET_MS)
+    return () => clearTimeout(reset)
+  }, [result])
 
-  const copy = async () => {
-    const next = await writeToClipboard(value)
-    if (!isMounted.current) return
-    clearTimeout(resetTimer.current)
-    setOutcome(next)
-    resetTimer.current = setTimeout(() => setOutcome('idle'), COPY_RESET_MS)
-  }
+  const copy = async () => setResult({ outcome: await writeToClipboard(value) })
 
   return (
     <>
@@ -50,7 +41,6 @@ export default function CopyButton({ value, subject }: CopyButtonProps) {
 
 async function writeToClipboard(value: string): Promise<CopyOutcome> {
   try {
-    if (!navigator.clipboard) return 'failed'
     await navigator.clipboard.writeText(value)
     return 'copied'
   } catch {

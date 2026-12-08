@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, type ReactElement } from 'react'
 import {
   Button,
   Dialog,
@@ -19,6 +19,7 @@ import type { BensEDireitosRequest } from '../api/financialApiClient'
 import type { BensEDireitosDto, FundPositionOnDateDto } from '../api/types'
 import { useBensEDireitos } from '../hooks/useBensEDireitos'
 import { useFocusReloadedContent } from '../hooks/useFocusReloadedContent'
+import { useRestoreFocusOnUnmount } from '../hooks/useRestoreFocusOnUnmount'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { formatCnpj } from '../utils/cnpj'
 import { formatBrazilianCurrency, formatBrazilianNumber } from '../utils/formatters'
@@ -72,16 +73,13 @@ export default function BensEDireitosDialog({ request, rowLabel, onClose }: Bens
   const hidden = useVisuallyHiddenStyles()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const [opener] = useState(() => document.activeElement as HTMLElement | null)
+  useRestoreFocusOnUnmount()
   const { isLoading, data, error, retry } = useBensEDireitos(request)
   useFocusReloadedContent(contentRef, isLoading)
 
   useEffect(() => {
     titleRef.current?.focus()
-    return () => {
-      if (opener?.isConnected) opener.focus()
-    }
-  }, [opener])
+  }, [])
 
   return (
     <Dialog open onOpenChange={(_, state) => { if (!state.open) onClose() }}>
@@ -136,6 +134,7 @@ function DialogBodyContent({ isLoading, data, error, retry, taxYear }: DialogBod
 function BensEDireitosValues({ data, taxYear }: { data: BensEDireitosDto; taxYear: string }) {
   const styles = useStyles()
   const fundCnpj = formatCnpj(data.fundCnpj ?? '')
+  const text = data.text ?? ''
 
   return (
     <>
@@ -153,8 +152,8 @@ function BensEDireitosValues({ data, taxYear }: { data: BensEDireitosDto; taxYea
       <CopyRow label="Fund CNPJ" value={fundCnpj} subject="fund CNPJ">
         <ReadOnlyInput value={fundCnpj} />
       </CopyRow>
-      <CopyRow label="Discriminação" value={data.text ?? ''} subject="Discriminação">
-        <Textarea readOnly appearance="filled-darker" resize="vertical" rows={5} value={data.text ?? ''} />
+      <CopyRow label="Discriminação" value={text} subject="Discriminação">
+        <Textarea readOnly appearance="filled-darker" resize="vertical" rows={5} value={text} />
       </CopyRow>
       <SituationRow position={data.previousYearEnd} year={Number(taxYear) - 1} />
       <SituationRow position={data.yearEnd} year={Number(taxYear)} />

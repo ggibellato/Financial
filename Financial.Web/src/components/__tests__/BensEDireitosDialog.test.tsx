@@ -4,6 +4,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BensEDireitosDto } from '../../api/types'
 import { BTCI11_TEXT, bensEDireitos, bensEDireitosRequest } from '../../test/bensEDireitos'
 import { deferred, never } from '../../test-utils/deferred'
+import { mockClipboard, removeClipboard } from '../../test/clipboard'
 import BensEDireitosDialog from '../BensEDireitosDialog'
 
 const { getBensEDireitosMock } = vi.hoisted(() => ({
@@ -14,7 +15,7 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: { getBensEDireitos: getBensEDireitosMock } as Partial<FinancialApiClient>,
 }))
 
-const writeText = vi.fn<(value: string) => Promise<void>>()
+let writeText: ReturnType<typeof mockClipboard>
 
 function renderDialog(taxYear = '2025', onClose = vi.fn()) {
   render(<BensEDireitosDialog request={bensEDireitosRequest({ taxYear })} rowLabel="BTCI11" onClose={onClose} />)
@@ -32,12 +33,11 @@ async function findLoadedDialog() {
 describe('BensEDireitosDialog', () => {
   beforeEach(() => {
     getBensEDireitosMock.mockReset().mockResolvedValue(bensEDireitos())
-    writeText.mockReset().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    writeText = mockClipboard()
   })
 
   afterEach(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    removeClipboard()
   })
 
   it('shows the spinner while loading and moves focus to the title', async () => {

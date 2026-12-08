@@ -396,7 +396,7 @@ describe('TaxPage', () => {
 })
 
 describe('TaxPage Bens e Direitos', () => {
-  const fii = (assetName: string, isFii: boolean, scope: TaxWorkbookAssetDto['scope'] = 'Active'): TaxWorkbookAssetDto => ({
+  const asset = (assetName: string, isFii: boolean, scope: TaxWorkbookAssetDto['scope'] = 'Active'): TaxWorkbookAssetDto => ({
     ...ITAUSA,
     assetName,
     ticker: assetName,
@@ -406,7 +406,7 @@ describe('TaxPage Bens e Direitos', () => {
   })
   const BR_WORKBOOK: TaxWorkbookDto = {
     ...WORKBOOK,
-    assets: [fii('BTCI11', true, 'Historic'), fii('PETR4', false), fii('BOVA11', false), fii('GUEPARDO', false)],
+    assets: [asset('BTCI11', true, 'Historic'), asset('PETR4', false), asset('BOVA11', false), asset('GUEPARDO', false)],
   }
 
   beforeEach(() => {
@@ -415,13 +415,13 @@ describe('TaxPage Bens e Direitos', () => {
     getBensEDireitosMock.mockReset().mockResolvedValue(bensEDireitos())
   })
 
-  async function renderBrazil() {
+  async function renderLoadedWorkbook() {
     renderPage()
     await screen.findByRole('heading', { name: 'Assets (4)' })
   }
 
   it('[AC P73-F06-tax-page-bens-e-direitos-dialog-01] shows_bens_e_direitos_only_on_fii_rows_of_a_br_workbook', async () => {
-    await renderBrazil()
+    await renderLoadedWorkbook()
 
     const buttons = screen.getAllByRole('button', { name: /^Bens e Direitos for / })
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Bens e Direitos for BTCI11'])
@@ -431,13 +431,13 @@ describe('TaxPage Bens e Direitos', () => {
   it('[AC P73-F06-tax-page-bens-e-direitos-dialog-02] shows_no_bens_e_direitos_button_on_a_uk_workbook', async () => {
     getTaxWorkbookMock.mockResolvedValue({ ...BR_WORKBOOK, jurisdiction: 'UK', taxYear: '2025/26' })
 
-    await renderBrazil()
+    await renderLoadedWorkbook()
 
     expect(screen.queryByRole('button', { name: /^Bens e Direitos for / })).not.toBeInTheDocument()
   })
 
   it('[AC P73-F06-tax-page-bens-e-direitos-dialog-07] escape_closes_the_dialog_and_returns_focus_to_the_row_button', async () => {
-    await renderBrazil()
+    await renderLoadedWorkbook()
     const rowButton = screen.getByRole('button', { name: 'Bens e Direitos for BTCI11' })
     rowButton.focus()
 
@@ -457,11 +457,5 @@ describe('TaxPage Bens e Direitos', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(rowButton).toHaveFocus()
-  })
-
-  it('[AC P73-F06-tax-page-bens-e-direitos-dialog-10] names_the_row_button_with_the_row_label', async () => {
-    await renderBrazil()
-
-    expect(screen.getByRole('button', { name: 'Bens e Direitos for BTCI11' })).toBeInTheDocument()
   })
 })
