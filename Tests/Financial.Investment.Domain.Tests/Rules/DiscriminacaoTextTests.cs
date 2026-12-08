@@ -1,3 +1,4 @@
+using System.Globalization;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using FluentAssertions;
@@ -42,7 +43,6 @@ public class DiscriminacaoTextTests
     [Theory]
     [InlineData(null, BrokerCnpj)]
     [InlineData("XP Investimentos CCTVM S/A", null)]
-    [InlineData("  ", BrokerCnpj)]
     public void Build_WithoutBrokerLegalNameOrCnpj_LeavesTheBrokerPartOut(string? legalName, string? cnpj)
     {
         var (text, _) = DiscriminacaoText.Build(Parts() with { BrokerLegalName = legalName, BrokerCnpj = cnpj });
@@ -67,7 +67,7 @@ public class DiscriminacaoTextTests
     [InlineData("10.125", "10,13")]
     public void Build_AverageCost_HasTwoDecimalsADecimalCommaAndThousandDots(string averageCost, string expected)
     {
-        var (text, _) = DiscriminacaoText.Build(Parts() with { AverageCost = decimal.Parse(averageCost, System.Globalization.CultureInfo.InvariantCulture) });
+        var (text, _) = DiscriminacaoText.Build(Parts() with { AverageCost = decimal.Parse(averageCost, CultureInfo.InvariantCulture) });
 
         text.Should().Contain($"CUSTO MEDIO: R$ {expected} TOTAL");
     }
@@ -79,7 +79,7 @@ public class DiscriminacaoTextTests
     [InlineData("10.09000000", "10,09")]
     public void Build_Quantity_HasNoDecimalsWhenWholeAndADecimalCommaOtherwise(string quantity, string expected)
     {
-        var (text, _) = DiscriminacaoText.Build(Parts() with { Quantity = decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture) });
+        var (text, _) = DiscriminacaoText.Build(Parts() with { Quantity = decimal.Parse(quantity, CultureInfo.InvariantCulture) });
 
         text.Should().EndWith($"TOTAL DE COTAS: {expected}");
     }

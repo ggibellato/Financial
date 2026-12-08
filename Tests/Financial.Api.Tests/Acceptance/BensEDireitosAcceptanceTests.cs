@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Domain.Entities;
+using Financial.Investment.Domain.Rules;
 using Financial.TestUtilities;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -331,7 +332,5 @@ public class BensEDireitosAcceptanceTests : ApiEndpointTests
     private void ServeReport(params string[] rows) => _cvm.Serve($"inf_mensal_fii_{TaxYear}.zip", CvmFiiMonthlyReportZip.Build(TaxYear, rows));
 
     private static string Row(string cnpj, string referenceDate, string administratorName, string administratorCnpj) =>
-        CvmFiiMonthlyReportZip.Row(Masked(cnpj), referenceDate, MonthlyName, administratorName, administratorCnpj);
-
-    private static string Masked(string digits) => $"{digits[..2]}.{digits[2..5]}.{digits[5..8]}/{digits[8..12]}-{digits[12..]}";
+        CvmFiiMonthlyReportZip.Row(CnpjRules.Format(cnpj), referenceDate, MonthlyName, administratorName, administratorCnpj);
 }

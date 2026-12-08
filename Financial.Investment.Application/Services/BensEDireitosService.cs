@@ -7,6 +7,7 @@ using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
 using Microsoft.Extensions.Logging;
+using static Financial.Investment.Application.Validation.RequiredValueValidator;
 
 namespace Financial.Investment.Application.Services;
 
@@ -22,6 +23,7 @@ public sealed class BensEDireitosService : IBensEDireitosService
     private const string EntityType = "BensEDireitos";
     private const string GetOperation = "Get";
     private const int EarliestTaxYear = 1900;
+    private const int CurrentCopyMaxAgeDays = 1;
 
     private readonly IInvestmentRepository _repository;
     private readonly IFundPositionService _positions;
@@ -51,9 +53,9 @@ public sealed class BensEDireitosService : IBensEDireitosService
         using var span = StartSpan(GetOperation);
         try
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(brokerName);
-            ArgumentException.ThrowIfNullOrWhiteSpace(portfolioName);
-            ArgumentException.ThrowIfNullOrWhiteSpace(assetName);
+            Required(brokerName, nameof(brokerName));
+            Required(portfolioName, nameof(portfolioName));
+            Required(assetName, nameof(assetName));
             var year = BrazilianTaxYear(jurisdiction, taxYear);
             var asset = _repository.GetAsset(brokerName, portfolioName, assetName, scope)
                 ?? throw new KeyNotFoundException($"Asset \"{assetName}\" was not found.");
@@ -62,9 +64,10 @@ public sealed class BensEDireitosService : IBensEDireitosService
                 throw new ArgumentException(NotAnFiiMessage, nameof(assetName));
             }
 
-            var result = asset.Cnpj is null
-                ? WithoutFundCnpj(DiscriminacaoText.BaseTicker(asset.Ticker))
-                : await BuildAsync(asset, BrokerRecord(brokerName, scope), year).ConfigureAwait(false);
+            var ticker = DiscriminacaoText.BaseTicker(asset.Ticker);
+            var result = asset.Cnpj is { } fundCnpj
+                ? await BuildAsync(ticker, fundCnpj, BrokerRecord(brokerName, scope), year).ConfigureAwait(false)
+                : WithoutFundCnpj(ticker);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", GetOperation);
@@ -77,23 +80,22 @@ public sealed class BensEDireitosService : IBensEDireitosService
         }
     }
 
-    private async Task<BensEDireitosDTO> BuildAsync(Asset asset, Broker broker, int year)
+    private async Task<BensEDireitosDTO> BuildAsync(string ticker, string fundCnpj, Broker broker, int year)
     {
-        var fundCnpj = asset.Cnpj!;
         var position = _positions.GetPosition(fundCnpj, broker.Name, year);
         var entry = await _fundRegister.FindAsync(fundCnpj, year).ConfigureAwait(false);
+        var hasLegalIdentity = broker.LegalName is not null && broker.Cnpj is not null;
         var parts = new DiscriminacaoParts(
-            asset.Ticker,
+            ticker,
             entry.FundName,
             fundCnpj,
             entry.AdministratorName,
             entry.AdministratorCnpj,
-            broker.LegalName,
-            broker.Cnpj,
+            hasLegalIdentity ? broker.LegalName : null,
+            hasLegalIdentity ? broker.Cnpj : null,
             position.YearEnd.AverageCost,
             position.YearEnd.Quantity);
         var (text, variation) = DiscriminacaoText.Build(parts);
-        var ticker = DiscriminacaoText.BaseTicker(asset.Ticker);
 
         return new BensEDireitosDTO(
             ticker,
@@ -104,53 +106,48 @@ public sealed class BensEDireitosService : IBensEDireitosService
             position.YearEnd,
             position.PreviousYearEnd,
             position.CombinedAssets,
-            Warnings(entry, broker, ticker, year));
+            Warnings(entry, hasLegalIdentity, ticker, year).ToList());
     }
 
-    private List<string> Warnings(FundRegisterEntryDTO entry, Broker broker, string ticker, int year)
+    private IEnumerable<string> Warnings(FundRegisterEntryDTO entry, bool hasLegalIdentity, string ticker, int year)
     {
-        var warnings = new List<string>();
-        switch (entry.Status)
+        if (entry.Status == FundRegisterStatus.NoCopy)
         {
-            case FundRegisterStatus.NoCopy:
-                warnings.Add(NoCvmCopyWarning);
-                break;
-            case FundRegisterStatus.NotListed:
-                var name = entry.FundName is null ? ticker : DiscriminacaoText.Plain(entry.FundName);
-                warnings.Add($"{name} has no CVM monthly report for {year}.");
-                break;
-            case FundRegisterStatus.Found:
-                if (entry.ReferenceMonth is { } month && month != new DateOnly(year, 12, 1))
-                {
-                    warnings.Add($"Using CVM's {month.ToString("MM/yyyy", CultureInfo.InvariantCulture)} report: December {year} is not available for this fund.");
-                }
-
-                if (entry.FundName is not null && !entry.IsFundNameFromRegister)
-                {
-                    warnings.Add(ShortFundNameWarning);
-                }
-
-                break;
+            yield return NoCvmCopyWarning;
         }
 
-        if (entry.CopyDate is { } copyDate && copyDate < Today().AddDays(-1))
+        if (entry.Status == FundRegisterStatus.NotListed)
         {
-            warnings.Add($"Using a CVM copy from {copyDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.");
+            yield return $"{(entry.FundName is null ? ticker : DiscriminacaoText.Plain(entry.FundName))} has no CVM monthly report for {year}.";
         }
 
-        if (string.IsNullOrWhiteSpace(broker.LegalName) || broker.Cnpj is null)
+        if (entry.ReferenceMonth is { } month && month != new DateOnly(year, 12, 1))
         {
-            warnings.Add(BrokerFieldsMissingWarning);
+            yield return $"Using CVM's {month.ToString("MM/yyyy", CultureInfo.InvariantCulture)} report: December {year} is not available for this fund.";
         }
 
-        return warnings;
+        if (entry.FundName is not null && !entry.IsFundNameFromRegister)
+        {
+            yield return ShortFundNameWarning;
+        }
+
+        if (entry.CopyDate is { } copyDate && copyDate < Today().AddDays(-CurrentCopyMaxAgeDays))
+        {
+            yield return $"Using a CVM copy from {copyDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+        }
+
+        if (!hasLegalIdentity)
+        {
+            yield return BrokerFieldsMissingWarning;
+        }
     }
 
     private static BensEDireitosDTO WithoutFundCnpj(string ticker) =>
         new(ticker, null, null, null, NoFundCnpjMessage, null, null, [], []);
 
     private Broker BrokerRecord(string brokerName, InvestmentScope scope) =>
-        _repository.GetBrokerList(scope).First(broker => string.Equals(broker.Name, brokerName, StringComparison.OrdinalIgnoreCase));
+        AssetMutationHelper.FindBroker(_repository, scope, brokerName)
+            ?? throw new KeyNotFoundException($"Broker \"{brokerName}\" was not found.");
 
     private static int BrazilianTaxYear(string jurisdiction, string taxYear)
     {

@@ -16,11 +16,12 @@ public class BensEDireitosServiceTests
     private const string Portfolio = "FII";
     private const string FundCnpj = "09552812000114";
     private const string SpanName = "Investment.BensEDireitosService.Get";
-    private static readonly DateOnly Today = new(2026, 3, 14);
+    private static readonly DateTimeOffset Now = new(2026, 3, 14, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
 
     private static readonly FundPositionDTO Position = new(
         new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 365m, 10.26m, 3744.90m),
-        new FundPositionOnDateDTO(new DateOnly(2024, 12, 31), 365m, 10.26m, 3744.90m),
+        new FundPositionOnDateDTO(new DateOnly(2024, 12, 31), 300m, 10.10m, 3030.00m),
         ["BTCI11"]);
 
     private static readonly FundRegisterEntryDTO FoundEntry = new(
@@ -32,17 +33,19 @@ public class BensEDireitosServiceTests
     private readonly StubFundRegisterLookup _fundRegister = new();
     private readonly BensEDireitosService _sut;
     private readonly Broker _broker;
+    private readonly Portfolio _portfolio;
 
     public BensEDireitosServiceTests()
     {
         _broker = Broker.Create(Xpi, "BRL");
         _broker.SetLegalIdentity("XP Investimentos CCTVM S/A", "02332886000104");
         _investments.AddHistoricBroker(_broker);
+        _portfolio = _broker.AddPortfolio(Portfolio);
         _sut = new BensEDireitosService(
             new StubInvestmentRepository { Investments = _investments },
             _positions,
             _fundRegister,
-            TestClock.At(new DateTimeOffset(2026, 3, 14, 12, 0, 0, TimeSpan.Zero)),
+            TestClock.At(Now),
             _tracer,
             NullLogger<BensEDireitosService>.Instance);
     }
@@ -181,9 +184,9 @@ public class BensEDireitosServiceTests
     public async Task GetAsync_InvalidRequest_ThrowsAndFailsTheSpan(string assetName, string jurisdiction, string taxYear)
     {
         AddFii("BTCI11", FundCnpj);
-        _broker.AddPortfolio("Shares").AddAsset(Asset.Create("PETR4", "ISIN", "BVMF", "PETR4", CountryCode.BR, "Acoes"));
+        _portfolio.AddAsset(Asset.Create("PETR4", "ISIN", "BVMF", "PETR4", CountryCode.BR, "Acoes"));
 
-        var act = () => _sut.GetAsync(Xpi, assetName == "PETR4" ? "Shares" : Portfolio, assetName, InvestmentScope.Historic, jurisdiction, taxYear);
+        var act = () => GetAsync(assetName, jurisdiction, taxYear);
 
         await act.Should().ThrowAsync<ArgumentException>();
         _tracer.ShouldHaveFailedSpan<ArgumentException>(SpanName);
@@ -198,15 +201,14 @@ public class BensEDireitosServiceTests
         _tracer.ShouldHaveFailedSpan<KeyNotFoundException>(SpanName);
     }
 
-    private Task<BensEDireitosDTO> GetAsync(string assetName) =>
-        _sut.GetAsync(Xpi, Portfolio, assetName, InvestmentScope.Historic, "BR", "2025");
+    private Task<BensEDireitosDTO> GetAsync(string assetName, string jurisdiction = "BR", string taxYear = "2025") =>
+        _sut.GetAsync(Xpi, Portfolio, assetName, InvestmentScope.Historic, jurisdiction, taxYear);
 
     private void AddFii(string ticker, string? cnpj)
     {
         var asset = Asset.Create(ticker, "ISIN", "BVMF", ticker, CountryCode.BR, "FII");
         asset.SetCnpj(cnpj);
-        var portfolio = _broker.Portfolios.FirstOrDefault(p => p.Name == Portfolio) ?? _broker.AddPortfolio(Portfolio);
-        portfolio.AddAsset(asset);
+        _portfolio.AddAsset(asset);
     }
 
     private sealed class StubFundPositionService : IFundPositionService
