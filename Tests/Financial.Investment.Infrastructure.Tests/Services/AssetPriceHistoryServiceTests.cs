@@ -86,7 +86,7 @@ public class AssetPriceHistoryServiceTests
     [Fact]
     public async Task SetPriceAsync_UnknownAsset_ReturnsNull()
     {
-        var (service, _, tempFile) = CreateService();
+        var (service, tracer, tempFile) = CreateService();
         try
         {
             var result = await service.SetPriceAsync(new SetAssetPriceDTO
@@ -99,6 +99,7 @@ public class AssetPriceHistoryServiceTests
             });
 
             result.Should().BeNull();
+            tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.SetPrice");
         }
         finally
         {
@@ -218,7 +219,7 @@ public class AssetPriceHistoryServiceTests
     [Fact]
     public async Task DeletePriceAsync_UnknownAsset_ReturnsNull()
     {
-        var (service, _, tempFile) = CreateService();
+        var (service, tracer, tempFile) = CreateService();
         try
         {
             var result = await service.DeletePriceAsync(new DeleteAssetPriceDTO
@@ -230,6 +231,7 @@ public class AssetPriceHistoryServiceTests
             });
 
             result.Should().BeNull();
+            tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.DeletePrice");
         }
         finally
         {

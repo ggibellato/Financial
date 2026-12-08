@@ -151,6 +151,7 @@ public class TransactionServiceMutationTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.AddTransaction");
     }
 
     [Fact]
@@ -266,6 +267,7 @@ public class TransactionServiceMutationTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.UpdateTransaction");
         _repository.WriteCallCount.Should().Be(0);
     }
 
