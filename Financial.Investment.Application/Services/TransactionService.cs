@@ -52,9 +52,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 _repository, _exchangeRateProvider, _reportingCurrencyProvider, _timeProvider, scope, request.BrokerName, request.Date).ConfigureAwait(false);
             if (captured is null)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "AddTransaction");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "AddTransaction");
             }
 
             var (currency, fxRateSnapshot) = captured.Value;
@@ -81,9 +79,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                     return true;
                 }).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "AddTransaction");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "AddTransaction", result);
         }
         catch (Exception ex)
         {
@@ -101,9 +97,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "UpdateTransaction");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "UpdateTransaction");
             }
 
             var result = await AssetMutationHelper.ExecuteParsedMutationAsync<Transaction.TransactionType>(
@@ -125,9 +119,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                     return asset.ReviseTransaction(updatedTransaction, _timeProvider.GetUtcNow(), method);
                 }).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "UpdateTransaction");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "UpdateTransaction", result);
         }
         catch (Exception ex)
         {
@@ -145,9 +137,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "DeleteTransaction");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "DeleteTransaction");
             }
 
             var result = await AssetMutationHelper.ExecuteAssetMutationAsync(
@@ -159,9 +149,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 request.AssetName,
                 asset => asset.RetractTransaction(request.Id, _timeProvider.GetUtcNow(), ResolveCostBasisMethod(scope, request.BrokerName))).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "DeleteTransaction");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "DeleteTransaction", result);
         }
         catch (Exception ex)
         {
