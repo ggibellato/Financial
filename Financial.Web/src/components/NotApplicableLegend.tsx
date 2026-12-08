@@ -1,6 +1,8 @@
 import { makeStyles, tokens } from '@fluentui/react-components'
 import { MISSING_VALUE_PLACEHOLDER } from '../utils/formatters'
 
+export const NOT_APPLICABLE_MEANING = 'Not applicable: a holding tracked by balance has no quantity or unit price.'
+
 const useStyles = makeStyles({
   legend: {
     margin: 0,
@@ -10,12 +12,16 @@ const useStyles = makeStyles({
   },
 })
 
-export default function NotApplicableLegend() {
+export function DashLegend({ meanings }: { meanings: readonly string[] }) {
   const styles = useStyles()
-  return (
-    <p className={styles.legend}>
+  return meanings.map((meaning) => (
+    <p key={meaning} className={styles.legend}>
       <span aria-hidden="true">{MISSING_VALUE_PLACEHOLDER} </span>
-      Not applicable: a holding tracked by balance has no quantity or unit price.
+      {meaning}
     </p>
-  )
+  ))
+}
+
+export default function NotApplicableLegend() {
+  return <DashLegend meanings={[NOT_APPLICABLE_MEANING]} />
 }

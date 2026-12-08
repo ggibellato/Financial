@@ -142,7 +142,9 @@ export function formatMonthKey(date: Date): string {
 }
 
 export function signClass(value: number, basePrefix: string): string {
-  return `${basePrefix}--${value >= 0 ? 'green' : 'red'}`
+  const cents = Math.sign(value) * Math.round(Math.abs(value) * 100)
+  if (cents === 0) return ''
+  return `${basePrefix}--${cents > 0 ? 'green' : 'red'}`
 }
 
 export function getErrorMessage(err: unknown, fallback: string): string {

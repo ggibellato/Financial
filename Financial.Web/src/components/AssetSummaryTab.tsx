@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Button } from '@fluentui/react-components'
 import { ArrowSyncRegular } from '@fluentui/react-icons'
 import type { AssetDetailsDto, AssetPriceDto, InvestmentScope } from '../api/types'
+import EmptyState from './EmptyState'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import PriceBadge from './PriceBadge'
@@ -52,7 +53,7 @@ function formatPercentPoints(percent: number): string {
 }
 
 function signedClass(value: number | null): string | undefined {
-  return value === null || value === 0 ? undefined : signClass(value, VALUE_CLASS)
+  return value === null ? undefined : signClass(value, VALUE_CLASS) || undefined
 }
 
 interface FieldProps {
@@ -219,7 +220,7 @@ export default function AssetSummaryTab() {
   }
 
   if (!asset) {
-    return null
+    return <EmptyState>Select an asset to see its summary.</EmptyState>
   }
 
   if (asset.isTrackedByBalance) {

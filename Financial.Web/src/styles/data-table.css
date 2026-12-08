@@ -3,6 +3,10 @@
    accessibility tree is inconsistent across browser/AT combinations, so a
    screen-reader user could otherwise hear an unlabelled list of values. Build
    cells with src/components/grid/DataTableCell.tsx. */
+:root {
+  --data-table-header-row-height: 43px;
+}
+
 .data-table {
   width: 100%;
   /* border-collapse: collapse breaks position: sticky on th in Chromium/WebKit */

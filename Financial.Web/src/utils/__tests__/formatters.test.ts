@@ -351,7 +351,11 @@ describe('formatMonthKey', () => {
 describe('signClass', () => {
   it.each([
     [1, 'amount--green'],
-    [0, 'amount--green'],
+    [0.005, 'amount--green'],
+    [0, ''],
+    [0.004, ''],
+    [-0.004, ''],
+    [-0.005, 'amount--red'],
     [-1, 'amount--red'],
   ])('marks %s as %s', (value, expected) => {
     expect(signClass(value, 'amount')).toBe(expected)

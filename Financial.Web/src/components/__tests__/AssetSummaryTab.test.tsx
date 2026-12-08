@@ -121,6 +121,12 @@ describe('AssetSummaryTab', () => {
     expect(screen.getByText('Loading…')).toBeInTheDocument()
   })
 
+  it('asks_for_an_asset_when_none_is_loaded', () => {
+    setMock({ asset: null })
+    renderAssetSummaryTab()
+    expect(screen.getByText('Select an asset to see its summary.')).toBeInTheDocument()
+  })
+
   it('renders_error_state_with_retry_on_asset_failure', () => {
     setMock({ assetError: 'Unable to load asset details.' })
     renderAssetSummaryTab()

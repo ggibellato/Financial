@@ -4,7 +4,7 @@ import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import EmptyState from './EmptyState'
 import MissingValue from './MissingValue'
-import NotApplicableLegend from './NotApplicableLegend'
+import { DashLegend, NOT_APPLICABLE_MEANING } from './NotApplicableLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import PriceBadge from './PriceBadge'
 import TruncatedText from './TruncatedText'
@@ -23,6 +23,8 @@ import { orMissing, orNotApplicable } from '../utils/orMissing'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import { formatCreditMonth, parseCreditMonth } from '../utils/creditMonth'
 import './PortfolioHoldingsTab.css'
+
+const NO_CREDIT_YET_MEANING = 'In Last month credits and month: no credit received yet.'
 
 function getProfitClass(value: number): string {
   return signClass(value, 'portfolio-holdings__profit')
@@ -338,7 +340,14 @@ export default function PortfolioHoldingsTab() {
   return (
     <div className="portfolio-holdings">
       <StatusAnnouncement message={isHistoric ? '' : (footer?.cv.announcement ?? '')} />
-      {isLoaded && items.some(item => item.isTrackedByBalance) && <NotApplicableLegend />}
+      {isLoaded && (
+        <DashLegend
+          meanings={[
+            ...(items.some(item => item.isTrackedByBalance) ? [NOT_APPLICABLE_MEANING] : []),
+            ...(items.some(item => item.lastCreditMonth === null) ? [NO_CREDIT_YET_MEANING] : []),
+          ]}
+        />
+      )}
       <div className="portfolio-holdings__table-section">
         {isLoading && <LoadingState />}
         {error && <ErrorState message={error} onRetry={retry} />}

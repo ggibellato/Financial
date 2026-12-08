@@ -185,6 +185,7 @@ describe('BrokerHoldingsTab', () => {
     expect(within(holding).getAllByRole('img', { name: 'Only holding in the portfolio' })).toHaveLength(2)
     expect(cellText(holding, 'Invested % of group')).toBe('—')
     expect(cellText(holding, 'Current value')).toBe('—')
+    expect(screen.getByText('In % of group: the only holding in its portfolio.')).toBeInTheDocument()
   })
 
   it('reads_a_missing_group_share_as_not_available_when_the_group_has_other_holdings', async () => {
@@ -195,6 +196,7 @@ describe('BrokerHoldingsTab', () => {
 
     expect(within(assetRow('ZERO11')).getAllByRole('img', { name: 'Not available' }).length).toBeGreaterThanOrEqual(2)
     expect(within(assetRow('ZERO11')).queryByRole('img', { name: 'Only holding in the portfolio' })).not.toBeInTheDocument()
+    expect(screen.queryByText('In % of group: the only holding in its portfolio.')).not.toBeInTheDocument()
   })
 
   it('names_the_unvalued_holdings_on_the_subtotal_and_the_broker_total', async () => {
@@ -464,6 +466,7 @@ describe('BrokerHoldingsTab', () => {
     expect(cellText(assetRow('RESV11'), 'Invested % of ARCA')).toBe('—')
     expect(within(assetRow('RESV11')).getAllByRole('img', { name: 'Not part of ARCA' })).toHaveLength(2)
     expect(cellText(assetRow('RESV11'), 'Invested % of group')).toBe('—')
+    expect(screen.getByText('In % of ARCA: not part of ARCA.')).toBeInTheDocument()
   })
 
   it('leaves_out_the_not_in_arca_section_when_every_portfolio_has_a_bucket', async () => {

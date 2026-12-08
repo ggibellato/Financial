@@ -165,12 +165,20 @@ describe('AggregatedSummaryTab', () => {
     expect(screen.getByRole('status')).toHaveTextContent('None of the 4 holdings could be valued; returns are withheld.')
   })
 
-  it('renders_total_invested_in_green_when_non_negative', () => {
-    setMock({ summary: { ...SUMMARY, totalInvested: 0 } })
+  it('renders_total_invested_in_green_when_positive', () => {
+    setMock({ summary: { ...SUMMARY, totalInvested: 0.01 } })
     renderComponent()
     const label = screen.getByText('Total invested')
     const valueEl = label.nextElementSibling
     expect(valueEl).toHaveClass('aggregated-summary__value--green')
+  })
+
+  it('renders_total_invested_uncoloured_when_it_rounds_to_zero', () => {
+    setMock({ summary: { ...SUMMARY, totalInvested: -0.004 } })
+    renderComponent()
+    const valueEl = screen.getByText('Total invested').nextElementSibling
+    expect(valueEl).not.toHaveClass('aggregated-summary__value--green')
+    expect(valueEl).not.toHaveClass('aggregated-summary__value--red')
   })
 
   it('renders_total_invested_in_red_when_negative', () => {

@@ -98,13 +98,12 @@ export interface AssetSummaryData {
 
 export function useAssetSummary(): AssetSummaryData {
   const { selectedNode, scope } = useSelectedNode()
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
-  const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
-
   const isAsset =
     selectedNode?.nodeType === 'Asset' &&
     !!selectedNode.portfolioName &&
     !!selectedNode.assetName
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoadingAsset: isAsset }))
+  const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
 
   // Fetching a price also records it into the asset's price history server-side, so once it
   // settles the just-fetched market value/return figures are re-read from the server rather
