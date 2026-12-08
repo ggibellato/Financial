@@ -360,6 +360,14 @@ describe('signClass', () => {
   ])('marks %s as %s', (value, expected) => {
     expect(signClass(value, 'amount')).toBe(expected)
   })
+
+  it.each([
+    [0.004, 'amount--green'],
+    [-0.004, 'amount--red'],
+    [0.00004, ''],
+  ])('marks the fraction %s shown as a percentage as %s', (value, expected) => {
+    expect(signClass(value, 'amount', 100)).toBe(expected)
+  })
 })
 
 describe('parseValidatedNumber', () => {

@@ -6,7 +6,7 @@ import { distinctSegments } from '../utils/assetSegments'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE, initialTrackingMode, valuationMethodForCreate, valuationMethodForUpdate } from '../utils/trackingMode'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import MissingValue from '../components/MissingValue'
-import NotApplicableLegend from '../components/NotApplicableLegend'
+import DashLegend, { NOT_APPLICABLE_MEANING } from '../components/DashLegend'
 import TruncatedText from '../components/TruncatedText'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell from '../components/grid/RowActionsCell'
@@ -149,7 +149,7 @@ export default function AssetsPage() {
               ))}
             </Select>
           </div>
-          {assets.some((asset) => asset.isTrackedByBalance) && <NotApplicableLegend />}
+          {assets.some((asset) => asset.isTrackedByBalance) && <DashLegend meanings={[NOT_APPLICABLE_MEANING]} />}
         </>
       }
       actionError={deleteError}

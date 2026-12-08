@@ -141,10 +141,9 @@ export function formatMonthKey(date: Date): string {
   return `${pad(date.getMonth() + 1)}/${date.getFullYear()}`
 }
 
-export function signClass(value: number, basePrefix: string): string {
-  const cents = Math.sign(value) * Math.round(Math.abs(value) * 100)
-  if (cents === 0) return ''
-  return `${basePrefix}--${cents > 0 ? 'green' : 'red'}`
+export function signClass(value: number, basePrefix: string, displayScale = 1): string {
+  if (toPence(Math.abs(value * displayScale)) === 0) return ''
+  return `${basePrefix}--${value > 0 ? 'green' : 'red'}`
 }
 
 export function getErrorMessage(err: unknown, fallback: string): string {

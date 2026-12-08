@@ -514,9 +514,11 @@ accessible name: its visible `label`, or an `aria-label` (for example
   "Loading" while the value loads.
 - A label reaches screen readers only. When a grid repeats a dash whose meaning
   is not "not available" (a holding tracked by balance has no quantity or unit
-  price), explain it once in visible text next to the grid
-  (`components/NotApplicableLegend`), shown only while a row uses it, rather
-  than making every dash a tab stop. A per-row status that carries its own
+  price, a holding outside ARCA, the only holding in a portfolio, no credit
+  yet), explain it once in visible text next to the grid with
+  `components/DashLegend`: one line per dash meaning the grid is showing, each
+  line shown only while a cell uses that dash, rather than making every dash a
+  tab stop. A per-row status that carries its own
   detail (a price badge's as-of date) is a focusable tooltip trigger instead:
   see `docs/ui/react.md` on `TruncatedText`.
 - Every data table has an accessible name: `aria-labelledby` its visible

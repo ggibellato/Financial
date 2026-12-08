@@ -14,7 +14,7 @@ import { ALL_TAX_YEARS, useRealisedGains, type RealisedGainChain } from '../hook
 import { COST_BASIS_METHOD_LABELS } from '../utils/costBasisMethod'
 import { formatDateTime, formatN2, formatN8, formatShortDate, signClass } from '../utils/formatters'
 import MissingValue from './MissingValue'
-import NotApplicableLegend from './NotApplicableLegend'
+import DashLegend, { NOT_APPLICABLE_MEANING } from './DashLegend'
 import { NOT_APPLICABLE_TRACKED_BY_BALANCE } from '../utils/trackingMode'
 import './RealisedGainsTab.css'
 
@@ -160,7 +160,7 @@ export default function RealisedGainsTab() {
         <EmptyState>No realised gains in {selectedTaxYear}.</EmptyState>
       ) : (
         <div className="realised-gains-tab__table-wrapper">
-          {filteredChains.some((chain) => chain.active.method === 'ProportionalCost') && <NotApplicableLegend />}
+          {filteredChains.some((chain) => chain.active.method === 'ProportionalCost') && <DashLegend meanings={[NOT_APPLICABLE_MEANING]} />}
           <Table className="realised-gains-tab__table data-table data-table--fit-content" aria-label="Realised gains">
             <TableHeader>
               <TableRow>

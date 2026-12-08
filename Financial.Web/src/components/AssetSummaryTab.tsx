@@ -52,9 +52,11 @@ function formatPercentPoints(percent: number): string {
   return formatPercentFraction(percent / 100)
 }
 
-function signedClass(value: number | null): string | undefined {
-  return value === null ? undefined : signClass(value, VALUE_CLASS) || undefined
+function signedClass(value: number | null, displayScale = 1): string | undefined {
+  return value === null ? undefined : signClass(value, VALUE_CLASS, displayScale) || undefined
 }
+
+const signedFractionClass = (value: number | null) => signedClass(value, 100)
 
 interface FieldProps {
   label: string
@@ -152,7 +154,7 @@ function BalanceHoldingSummary({ asset, scope, showCurrentSection, portfolioWeig
             {signedAmount(asset.realisedGainLossSharesOnly)}
           </Field>
           {!showsCurrent && (
-            <Field label="XIRR" valueClassName={signedClass(asset.totalReturn)}>
+            <Field label="XIRR" valueClassName={signedFractionClass(asset.totalReturn)}>
               {signedFraction(asset.totalReturn)}
             </Field>
           )}
@@ -185,7 +187,7 @@ function BalanceHoldingSummary({ asset, scope, showCurrentSection, portfolioWeig
             <Field label="Result %" valueClassName={signedClass(asset.resultPercent)}>
               {signedPercentPoints(asset.resultPercent)}
             </Field>
-            <Field label="XIRR" valueClassName={signedClass(asset.priceOnlyReturn)}>
+            <Field label="XIRR" valueClassName={signedFractionClass(asset.priceOnlyReturn)}>
               {signedFraction(asset.priceOnlyReturn)}
             </Field>
           </dl>
@@ -262,10 +264,10 @@ export default function AssetSummaryTab() {
             <Field label={withCurrency('Realised (shares only)')} valueClassName={signedClass(asset.realisedGainLossSharesOnly)}>
               {signedAmount(asset.realisedGainLossSharesOnly)}
             </Field>
-            <Field label="XIRR with credits" valueClassName={signedClass(xirrWithCredits)}>
+            <Field label="XIRR with credits" valueClassName={signedFractionClass(xirrWithCredits)}>
               {signedFraction(xirrWithCredits)}
             </Field>
-            <Field label="XIRR (shares only)" valueClassName={signedClass(xirr)}>
+            <Field label="XIRR (shares only)" valueClassName={signedFractionClass(xirr)}>
               {signedFraction(xirr)}
             </Field>
             <Field label="Portfolio weight">{orMissing(portfolioWeight, formatPercentPoints)}</Field>
@@ -320,10 +322,10 @@ export default function AssetSummaryTab() {
                 <Field label="Result % with credits" valueClassName={signedClass(resultWithCreditsPercent)}>
                   {signedPercentPoints(resultWithCreditsPercent)}
                 </Field>
-                <Field label="XIRR (shares only)" valueClassName={signedClass(xirr)}>
+                <Field label="XIRR (shares only)" valueClassName={signedFractionClass(xirr)}>
                   {signedFraction(xirr)}
                 </Field>
-                <Field label="XIRR with credits" valueClassName={signedClass(xirrWithCredits)}>
+                <Field label="XIRR with credits" valueClassName={signedFractionClass(xirrWithCredits)}>
                   {signedFraction(xirrWithCredits)}
                 </Field>
               </>

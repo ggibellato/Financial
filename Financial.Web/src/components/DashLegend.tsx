@@ -12,7 +12,7 @@ const useStyles = makeStyles({
   },
 })
 
-export function DashLegend({ meanings }: { meanings: readonly string[] }) {
+export default function DashLegend({ meanings }: { meanings: readonly string[] }) {
   const styles = useStyles()
   return meanings.map((meaning) => (
     <p key={meaning} className={styles.legend}>
@@ -20,8 +20,4 @@ export function DashLegend({ meanings }: { meanings: readonly string[] }) {
       {meaning}
     </p>
   ))
-}
-
-export default function NotApplicableLegend() {
-  return <DashLegend meanings={[NOT_APPLICABLE_MEANING]} />
 }

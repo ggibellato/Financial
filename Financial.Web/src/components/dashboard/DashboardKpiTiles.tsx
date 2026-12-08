@@ -72,9 +72,9 @@ function formatTileValue(value: number | null, isPercent: boolean): ReactNode {
   return isPercent ? orMissing(value, formatPercentFraction) : orMissing(value, formatN2)
 }
 
-function tileValueClass(value: number | null, isSigned: boolean): string {
+function tileValueClass(value: number | null, isSigned: boolean, isPercent: boolean): string {
   if (value === null || !isSigned) return VALUE_CLASS
-  return `${VALUE_CLASS} ${signClass(value, VALUE_CLASS)}`
+  return `${VALUE_CLASS} ${signClass(value, VALUE_CLASS, isPercent ? 100 : 1)}`
 }
 
 function unvaluedHoldingsMessage(summary: PortfolioDashboardDto): string | null {
@@ -102,7 +102,7 @@ function KpiTile({ label, value, isPercent, isSigned, isLoading }: KpiTileProps)
       {isLoading ? (
         <KpiTileSkeleton />
       ) : (
-        <span className={tileValueClass(value, isSigned)}>{formatTileValue(value, isPercent)}</span>
+        <span className={tileValueClass(value, isSigned, isPercent)}>{formatTileValue(value, isPercent)}</span>
       )}
     </div>
   )
