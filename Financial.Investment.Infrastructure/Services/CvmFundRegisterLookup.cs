@@ -10,6 +10,7 @@ namespace Financial.Investment.Infrastructure.Services;
 public sealed class CvmFundRegisterLookup : IFundRegisterLookup
 {
     private const string Operation = "ReadCvmFundFile";
+    private const int CurrentCopyMaxAgeDays = 1;
 
     private readonly CvmFileStore _store;
     private readonly TimeProvider _timeProvider;
@@ -39,9 +40,10 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
 
         var registerName = register is null ? null : Read(_names, register, cnpj, path => CvmFundRegister.ReadName(path, cnpj)).Value;
         var copyDate = LocalDate(report.CheckedAt);
+        var isCopyOutdated = copyDate < LocalDate(_timeProvider.GetUtcNow().UtcDateTime).AddDays(-CurrentCopyMaxAgeDays);
         if (entry is null)
         {
-            return new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, copyDate, registerName, registerName is not null, null, null);
+            return new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, copyDate, isCopyOutdated, registerName, registerName is not null, null, null);
         }
 
         var administrator = entry.AdministratorCnpjDigits is { } administratorCnpj && CnpjRules.IsValid(administratorCnpj) ? entry : null;
@@ -49,6 +51,7 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
             FundRegisterStatus.Found,
             entry.ReferenceMonth,
             copyDate,
+            isCopyOutdated,
             registerName ?? entry.FundName,
             registerName is not null,
             administrator?.AdministratorName,

@@ -16,8 +16,7 @@ public class BensEDireitosServiceTests
     private const string Portfolio = "FII";
     private const string FundCnpj = "09552812000114";
     private const string SpanName = "Investment.BensEDireitosService.Get";
-    private static readonly DateTimeOffset Now = new(2026, 3, 14, 12, 0, 0, TimeSpan.Zero);
-    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
+    private static readonly DateOnly Today = new(2026, 3, 14);
 
     private static readonly FundPositionDTO Position = new(
         new FundPositionOnDateDTO(new DateOnly(2025, 12, 31), 365m, 10.26m, 3744.90m),
@@ -25,7 +24,7 @@ public class BensEDireitosServiceTests
         ["BTCI11"]);
 
     private static readonly FundRegisterEntryDTO FoundEntry = new(
-        FundRegisterStatus.Found, new DateOnly(2025, 12, 1), Today, "BTG Pactual Crédito Imobiliário", true, "BTG Pactual Serviços", "59281253000123");
+        FundRegisterStatus.Found, new DateOnly(2025, 12, 1), Today, false, "BTG Pactual Crédito Imobiliário", true, "BTG Pactual Serviços", "59281253000123");
 
     private readonly Investments _investments = Investments.Create();
     private readonly RecordingTelemetryTracer _tracer = new();
@@ -45,7 +44,6 @@ public class BensEDireitosServiceTests
             new StubInvestmentRepository { Investments = _investments },
             _positions,
             _fundRegister,
-            TestClock.At(Now),
             _tracer,
             NullLogger<BensEDireitosService>.Instance);
     }
@@ -92,7 +90,7 @@ public class BensEDireitosServiceTests
     public async Task GetAsync_NotListed_WarnsWithTheNameOrTheTicker(string? registerName, string expected)
     {
         AddFii("BTCI11", FundCnpj);
-        _fundRegister.Entry = new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, Today, registerName, registerName is not null, null, null);
+        _fundRegister.Entry = new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, Today, false, registerName, registerName is not null, null, null);
 
         var result = await GetAsync("BTCI11");
 
@@ -135,13 +133,12 @@ public class BensEDireitosServiceTests
     }
 
     [Theory]
-    [InlineData(0, null)]
-    [InlineData(1, null)]
-    [InlineData(2, "Using a CVM copy from 12/03/2026.")]
-    public async Task GetAsync_CopyDate_WarnsOnlyBeforeYesterday(int daysOld, string? expected)
+    [InlineData(false, null)]
+    [InlineData(true, "Using a CVM copy from 12/03/2026.")]
+    public async Task GetAsync_OutdatedCopy_WarnsWithItsDate(bool isCopyOutdated, string? expected)
     {
         AddFii("BTCI11", FundCnpj);
-        _fundRegister.Entry = FoundEntry with { CopyDate = Today.AddDays(-daysOld) };
+        _fundRegister.Entry = FoundEntry with { CopyDate = new DateOnly(2026, 3, 12), IsCopyOutdated = isCopyOutdated };
 
         var result = await GetAsync("BTCI11");
 

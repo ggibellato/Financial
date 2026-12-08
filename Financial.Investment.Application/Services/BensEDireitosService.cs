@@ -23,12 +23,10 @@ public sealed class BensEDireitosService : IBensEDireitosService
     private const string EntityType = "BensEDireitos";
     private const string GetOperation = "Get";
     private const int EarliestTaxYear = 1900;
-    private const int CurrentCopyMaxAgeDays = 1;
 
     private readonly IInvestmentRepository _repository;
     private readonly IFundPositionService _positions;
     private readonly IFundRegisterLookup _fundRegister;
-    private readonly TimeProvider _timeProvider;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<BensEDireitosService> _logger;
 
@@ -36,14 +34,12 @@ public sealed class BensEDireitosService : IBensEDireitosService
         IInvestmentRepository repository,
         IFundPositionService positions,
         IFundRegisterLookup fundRegister,
-        TimeProvider timeProvider,
         ITelemetryTracer tracer,
         ILogger<BensEDireitosService> logger)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _positions = positions ?? throw new ArgumentNullException(nameof(positions));
         _fundRegister = fundRegister ?? throw new ArgumentNullException(nameof(fundRegister));
-        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -131,7 +127,7 @@ public sealed class BensEDireitosService : IBensEDireitosService
             yield return ShortFundNameWarning;
         }
 
-        if (entry.CopyDate is { } copyDate && copyDate < Today().AddDays(-CurrentCopyMaxAgeDays))
+        if (entry is { IsCopyOutdated: true, CopyDate: { } copyDate })
         {
             yield return $"Using a CVM copy from {copyDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
         }
@@ -163,7 +159,6 @@ public sealed class BensEDireitosService : IBensEDireitosService
         return year;
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 
     private ITelemetrySpan StartSpan(string operationName)
     {

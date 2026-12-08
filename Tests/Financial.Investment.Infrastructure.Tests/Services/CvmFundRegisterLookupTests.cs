@@ -56,7 +56,25 @@ public sealed class CvmFundRegisterLookupTests : IDisposable
         var entry = await _sut.FindAsync(MaskedFund, 2025);
 
         entry.Should().Be(new FundRegisterEntryDTO(
-            FundRegisterStatus.Found, new DateOnly(2025, 12, 1), new DateOnly(2026, 7, 2), RegisterName, true, Administrator, AdministratorCnpj));
+            FundRegisterStatus.Found, new DateOnly(2025, 12, 1), new DateOnly(2026, 7, 2), false, RegisterName, true, Administrator, AdministratorCnpj));
+    }
+
+    [Fact]
+    public async Task FindAsync_CopyCheckedBeforeYesterday_IsOutdated()
+    {
+        ServeRegister(RegisterName);
+        ServeReport(Row(AdministratorCnpj));
+        await _sut.FindAsync(Fund, 2025);
+        _cvm.IsDown = true;
+
+        _clock.Advance(TimeSpan.FromDays(1));
+        var checkedYesterday = await _sut.FindAsync(Fund, 2025);
+        _clock.Advance(TimeSpan.FromDays(1));
+        var checkedTwoDaysAgo = await _sut.FindAsync(Fund, 2025);
+
+        checkedYesterday.IsCopyOutdated.Should().BeFalse();
+        checkedTwoDaysAgo.IsCopyOutdated.Should().BeTrue();
+        checkedTwoDaysAgo.CopyDate.Should().Be(new DateOnly(2026, 7, 2));
     }
 
     [Theory]
@@ -82,7 +100,7 @@ public sealed class CvmFundRegisterLookupTests : IDisposable
 
         var entry = await _sut.FindAsync(Fund, 2025);
 
-        entry.Should().Be(new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, new DateOnly(2026, 7, 2), RegisterName, true, null, null));
+        entry.Should().Be(new FundRegisterEntryDTO(FundRegisterStatus.NotListed, null, new DateOnly(2026, 7, 2), false, RegisterName, true, null, null));
     }
 
     [Fact]
