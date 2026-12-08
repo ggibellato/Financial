@@ -217,6 +217,6 @@ describe('QuotaRecalculationDialog', () => {
   it('moves focus to the first quota date once the purchases are shown', async () => {
     await renderReady()
 
-    expect(screen.getByLabelText(SECOND_QUOTA_DATE)).toHaveFocus()
+    await waitFor(() => expect(screen.getByLabelText(SECOND_QUOTA_DATE)).toHaveFocus())
   })
 })
