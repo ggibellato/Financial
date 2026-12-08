@@ -111,23 +111,16 @@ public class AssetTests
         asset.Cnpj.Should().Be(expected);
     }
 
-    [Fact]
-    public void IsFii_BrazilianRealEstate_IsTrue()
-    {
-        var asset = Asset.Create("BTCI11", "ISIN123", "BVMF", "BTCI11", CountryCode.BR, "FII", GlobalAssetClass.RealEstate);
-
-        asset.IsFii.Should().BeTrue();
-    }
-
     [Theory]
-    [InlineData(CountryCode.UK, GlobalAssetClass.RealEstate)]
-    [InlineData(CountryCode.BR, GlobalAssetClass.Equity)]
-    [InlineData(CountryCode.BR, GlobalAssetClass.ETF)]
-    public void IsFii_OtherCountryOrClass_IsFalse(CountryCode country, GlobalAssetClass assetClass)
+    [InlineData(CountryCode.BR, GlobalAssetClass.RealEstate, true)]
+    [InlineData(CountryCode.UK, GlobalAssetClass.RealEstate, false)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.Equity, false)]
+    [InlineData(CountryCode.BR, GlobalAssetClass.ETF, false)]
+    public void IsFii_IsTrueOnlyForBrazilianRealEstate(CountryCode country, GlobalAssetClass assetClass, bool expected)
     {
         var asset = Asset.Create("Asset A", "ISIN123", "BVMF", "AAA", country, "", assetClass);
 
-        asset.IsFii.Should().BeFalse();
+        asset.IsFii.Should().Be(expected);
     }
 
     [Fact]

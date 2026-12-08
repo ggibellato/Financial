@@ -17,25 +17,19 @@ public class BensEDireitosAcceptanceTests : ApiEndpointTests
     [Trait("AC", "P73-F05-discriminacao-text-generator-12")]
     public async Task Workbook_MarksFiiRowsOnly()
     {
-        await CreateAssetAsync(Xpi, "BTCI11", CountryCode.BR, GlobalAssetClass.RealEstate);
-        await CreateAssetAsync(Xpi, "PETR4", CountryCode.BR, GlobalAssetClass.Equity);
-        await CreateAssetAsync(Xpi, "BOVA11", CountryCode.BR, GlobalAssetClass.ETF);
-        await CreateAssetAsync(Xpi, "GUEPARDO", CountryCode.BR, GlobalAssetClass.Fund);
+        await CreateAssetWithDividendAsync(Xpi, "BTCI11", CountryCode.BR, GlobalAssetClass.RealEstate);
+        await CreateAssetWithDividendAsync(Xpi, "PETR4", CountryCode.BR, GlobalAssetClass.Equity);
+        await CreateAssetWithDividendAsync(Xpi, "BOVA11", CountryCode.BR, GlobalAssetClass.ETF);
+        await CreateAssetWithDividendAsync(Xpi, "GUEPARDO", CountryCode.BR, GlobalAssetClass.Fund);
         await CreateBrokerAsync(Trading212, "GBP");
-        await CreateAssetAsync(Trading212, "LAND", CountryCode.UK, GlobalAssetClass.RealEstate);
-        foreach (var (broker, asset) in new[] { (Xpi, "BTCI11"), (Xpi, "PETR4"), (Xpi, "BOVA11"), (Xpi, "GUEPARDO"), (Trading212, "LAND") })
-        {
-            await PostDividendAsync(broker, asset);
-        }
+        await CreateAssetWithDividendAsync(Trading212, "LAND", CountryCode.UK, GlobalAssetClass.RealEstate);
 
         var brazil = await WorkbookAsync(Jurisdiction.BR, "2025");
-        var ukYear = (await Client.GetFromJsonAsync<List<TaxWorkbookOptionDTO>>($"{Api}/tax-workbook/options"))!
-            .Single(option => option.Jurisdiction == Jurisdiction.UK).TaxYear;
-        var uk = await WorkbookAsync(Jurisdiction.UK, ukYear);
+        var uk = await WorkbookAsync(Jurisdiction.UK, "2025/26");
 
-        brazil.Assets.Where(row => row.IsFii).Select(row => row.AssetName).Should().Equal("BTCI11");
-        brazil.Assets.Select(row => row.AssetName).Should().Contain(["PETR4", "BOVA11", "GUEPARDO"]);
-        uk.Assets.Should().ContainSingle(row => row.AssetName == "LAND").Which.IsFii.Should().BeFalse();
+        brazil.Assets.Select(row => (row.AssetName, row.IsFii)).Should()
+            .Contain([("BTCI11", true), ("PETR4", false), ("BOVA11", false), ("GUEPARDO", false)]);
+        uk.Assets.Select(row => (row.AssetName, row.IsFii)).Should().Contain(("LAND", false));
     }
 
     private async Task CreateBrokerAsync(string name, string currency)
@@ -44,6 +38,12 @@ public class BensEDireitosAcceptanceTests : ApiEndpointTests
         broker.StatusCode.Should().Be(HttpStatusCode.OK);
         var portfolio = await Client.PostAsJsonAsync($"{Api}/portfolios", new PortfolioCreateDTO { BrokerName = name, Name = Portfolio });
         portfolio.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task CreateAssetWithDividendAsync(string broker, string ticker, CountryCode country, GlobalAssetClass assetClass)
+    {
+        await CreateAssetAsync(broker, ticker, country, assetClass);
+        await PostDividendAsync(broker, ticker);
     }
 
     private async Task CreateAssetAsync(string broker, string ticker, CountryCode country, GlobalAssetClass assetClass)
