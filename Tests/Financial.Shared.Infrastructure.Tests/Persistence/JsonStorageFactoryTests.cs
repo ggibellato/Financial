@@ -9,41 +9,28 @@ namespace Financial.Shared.Infrastructure.Tests.Persistence;
 [Trait("Category", "Integration")]
 public class JsonStorageFactoryTests
 {
-    [Fact]
-    public async Task CreateLocal_ReturnsWorkingLocalJsonStorage()
+    private readonly RecordingTelemetryTracer _tracer = new();
+    private readonly JsonStorageFactory _factory;
+
+    public JsonStorageFactoryTests()
     {
-        var factory = new JsonStorageFactory(null, NoOpTelemetryTracer.Instance);
+        _factory = new JsonStorageFactory(null, _tracer);
+    }
+
+    [Fact]
+    public async Task CreateLocal_ReturnsWorkingStorage_ThatRecordsLoadAndSaveSpans()
+    {
         var tempFile = Path.Combine(Path.GetTempPath(), $"json-storage-factory-{Guid.NewGuid():N}.json");
         try
         {
-            var storage = factory.CreateLocal(tempFile, LocalJsonStorage.DefaultDataFileName);
+            var storage = _factory.CreateLocal(tempFile, LocalJsonStorage.DefaultDataFileName);
 
             await storage.WriteAsync("{\"written\":true}");
             var content = await storage.ReadAsync();
 
             content.Should().Be("{\"written\":true}");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
-    }
-
-    [Fact]
-    public async Task CreateLocal_WithATracer_RecordsTheLoadAndSaveSpans()
-    {
-        var tracer = new RecordingTelemetryTracer();
-        var factory = new JsonStorageFactory(null, tracer);
-        var tempFile = Path.Combine(Path.GetTempPath(), $"json-storage-factory-{Guid.NewGuid():N}.json");
-        try
-        {
-            var storage = factory.CreateLocal(tempFile, LocalJsonStorage.DefaultDataFileName);
-
-            await storage.WriteAsync("{\"written\":true}");
-            await storage.ReadAsync();
-
-            tracer.ShouldHaveSucceededSpan("JsonStorage.Save");
-            tracer.ShouldHaveSucceededSpan("JsonStorage.Load");
+            _tracer.ShouldHaveSucceededSpan("JsonStorage.Save");
+            _tracer.ShouldHaveSucceededSpan("JsonStorage.Load");
         }
         finally
         {
@@ -54,39 +41,34 @@ public class JsonStorageFactoryTests
     [Fact]
     public async Task CreateLocal_WhenTheWriteFails_RecordsAFailedSaveSpanAndRethrows()
     {
-        var tracer = new RecordingTelemetryTracer();
-        var factory = new JsonStorageFactory(null, tracer);
         var missingDirectoryFile = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "data.json");
-        var storage = factory.CreateLocal(missingDirectoryFile, LocalJsonStorage.DefaultDataFileName);
+        var storage = _factory.CreateLocal(missingDirectoryFile, LocalJsonStorage.DefaultDataFileName);
 
         var act = () => storage.WriteAsync("{}");
 
         await act.Should().ThrowAsync<DirectoryNotFoundException>();
-        tracer.ShouldHaveFailedSpan<DirectoryNotFoundException>("JsonStorage.Save");
+        _tracer.ShouldHaveFailedSpan<DirectoryNotFoundException>("JsonStorage.Save");
     }
 
     [Fact]
     public async Task CreateLocal_WhenTheFileIsMissing_RecordsAFailedLoadSpanAndRethrows()
     {
-        var tracer = new RecordingTelemetryTracer();
-        var factory = new JsonStorageFactory(null, tracer);
         var missingFile = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.json");
-        var storage = factory.CreateLocal(missingFile, LocalJsonStorage.DefaultDataFileName);
+        var storage = _factory.CreateLocal(missingFile, LocalJsonStorage.DefaultDataFileName);
 
         var act = () => storage.ReadAsync();
 
         await act.Should().ThrowAsync<FileNotFoundException>();
-        tracer.ShouldHaveFailedSpan<FileNotFoundException>("JsonStorage.Load");
+        _tracer.ShouldHaveFailedSpan<FileNotFoundException>("JsonStorage.Load");
     }
 
     [Fact]
     public void CreateRemote_WithoutRemoteFileClientFactory_ThrowsInvalidOperationException()
     {
-        var factory = new JsonStorageFactory(null, NoOpTelemetryTracer.Instance);
         var credentialsPath = Path.GetTempFileName();
         try
         {
-            Action act = () => factory.CreateRemote(
+            Action act = () => _factory.CreateRemote(
                 credentialsPath, "Pessoais/Gleison/Financeiros", "Test:CredentialsPath", "TestProvider");
 
             act.Should().Throw<InvalidOperationException>().WithMessage("*IRemoteFileClientFactory*");
