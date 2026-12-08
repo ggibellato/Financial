@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetPriceDto, PortfolioAssetSummaryItemDto, SelectedNode } from '../../api/types'
-import { createPreselectedNodeWrapper, createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { deferred, never } from '../../test-utils/deferred'
 import { usePortfolioAssetSummary } from '../usePortfolioAssetSummary'
 
@@ -198,19 +198,7 @@ describe('usePortfolioAssetSummary', () => {
 
   it('is_loading_from_the_first_render_when_mounted_on_a_selected_portfolio', () => {
     getPortfolioAssetsSummaryMock.mockReturnValue(never())
-    const wrapper = createPreselectedNodeWrapper(PORTFOLIO_NODE)
-    const loadingByRender: boolean[] = []
-
-    renderHook(
-      () => {
-        const summary = usePortfolioAssetSummary()
-        loadingByRender.push(summary.isLoading)
-        return summary
-      },
-      { wrapper },
-    )
-
-    expect(loadingByRender[0]).toBe(true)
+    expect(isLoadingOnFirstRender(() => usePortfolioAssetSummary(), PORTFOLIO_NODE)).toBe(true)
   })
 
   it('sets_isLoading_true_while_fetch_in_progress', async () => {

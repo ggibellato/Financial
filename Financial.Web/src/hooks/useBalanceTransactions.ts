@@ -226,7 +226,7 @@ export interface BalanceTransactionsHook {
 
 export function useBalanceTransactions(): BalanceTransactionsHook {
   const { selectedNode, scope } = useSelectedNode()
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoading: isAssetSelection(selectedNode) }))
   const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
   const { showSuccess } = useSuccessToast()
 

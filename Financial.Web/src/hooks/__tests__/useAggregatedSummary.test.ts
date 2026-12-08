@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AggregatedSummaryDto, SelectedNode } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { useAggregatedSummary } from '../useAggregatedSummary'
 import { never } from '../../test-utils/deferred'
 
@@ -66,6 +66,15 @@ describe('useAggregatedSummary', () => {
     getSummaryByBrokerMock.mockReset()
     getSummaryByPortfolioMock.mockReset()
   })
+
+  it.each([['broker', BROKER_NODE], ['portfolio', PORTFOLIO_NODE]])(
+    'is_loading_from_the_first_render_when_mounted_on_a_selected_%s',
+    (_, node) => {
+      getSummaryByBrokerMock.mockReturnValue(never())
+      getSummaryByPortfolioMock.mockReturnValue(never())
+      expect(isLoadingOnFirstRender(() => useAggregatedSummary(), node)).toBe(true)
+    },
+  )
 
   it('calls_getSummaryByBroker_on_broker_node_selection', async () => {
     getSummaryByBrokerMock.mockResolvedValue(SUMMARY_DTO)

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetDetailsDto, AssetPriceDto, PortfolioAssetSummaryItemDto, SelectedNode } from '../../api/types'
-import { createPreselectedNodeWrapper, createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { deferred, never } from '../../test-utils/deferred'
 import { useAssetSummary } from '../useAssetSummary'
 
@@ -120,18 +120,7 @@ describe('useAssetSummary', () => {
     getAssetDetailsMock.mockReturnValue(never())
     getCurrentPriceMock.mockReturnValue(never())
     getPortfolioAssetsSummaryMock.mockReturnValue(never())
-    const loadingByRender: boolean[] = []
-
-    renderHook(
-      () => {
-        const summary = useAssetSummary()
-        loadingByRender.push(summary.isLoadingAsset)
-        return summary
-      },
-      { wrapper: createPreselectedNodeWrapper(ASSET_NODE) },
-    )
-
-    expect(loadingByRender[0]).toBe(true)
+    expect(isLoadingOnFirstRender(() => ({ isLoading: useAssetSummary().isLoadingAsset }), ASSET_NODE)).toBe(true)
   })
 
   it('fetches_asset_details_on_asset_selection', async () => {

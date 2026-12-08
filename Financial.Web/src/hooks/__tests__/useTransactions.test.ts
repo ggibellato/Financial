@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetDetailsDto, SelectedNode, TransactionDto, TransactionSummaryItemDto } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { buildMonthlyNetInvested, useTransactions } from '../useTransactions'
 import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
@@ -161,6 +161,17 @@ describe('useTransactions', () => {
     getTransactionTypeEffectsMock.mockReset().mockResolvedValue([])
     sessionStorage.clear()
   })
+
+  it.each([['asset', ASSET_NODE], ['broker', BROKER_NODE], ['portfolio', PORTFOLIO_NODE]])(
+    'is_loading_from_the_first_render_when_mounted_on_a_selected_%s',
+    (_, node) => {
+      getAssetDetailsMock.mockReturnValue(never())
+      getTransactionsByBrokerMock.mockReturnValue(never())
+      getTransactionsByPortfolioMock.mockReturnValue(never())
+      getTransactionTypeEffectsMock.mockReturnValue(never())
+      expect(isLoadingOnFirstRender(() => useTransactions(), node)).toBe(true)
+    },
+  )
 
   it('returns_initial_empty_state', () => {
     const { wrapper } = createSelectedNodeWrapper()

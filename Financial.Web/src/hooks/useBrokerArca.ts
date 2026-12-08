@@ -19,6 +19,7 @@ export function useBrokerArca(): BrokerArcaData {
     () => (brokerName ? apiClient.getBrokerArca(brokerName) : null),
     [selectedNode, brokerName, apiClient],
     'The ARCA allocation could not be loaded.',
+    { initialLoading: brokerName !== null },
   )
 
   return { arca: data, isLoading, error, retry }

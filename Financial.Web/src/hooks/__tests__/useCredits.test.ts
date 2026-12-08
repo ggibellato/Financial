@@ -2,11 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetDetailsDto, CreditDto, SelectedNode } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { buildSelectionKey, useCredits } from '../useCredits'
 import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
-import { deferred } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 
 const {
   getAssetDetailsMock,
@@ -158,6 +158,16 @@ describe('useCredits', () => {
     deleteCreditMock.mockReset()
     sessionStorage.clear()
   })
+
+  it.each([['asset', ASSET_NODE], ['broker', BROKER_NODE], ['portfolio', PORTFOLIO_NODE]])(
+    'is_loading_from_the_first_render_when_mounted_on_a_selected_%s',
+    (_, node) => {
+      getAssetDetailsMock.mockReturnValue(never())
+      getCreditsByBrokerMock.mockReturnValue(never())
+      getCreditsByPortfolioMock.mockReturnValue(never())
+      expect(isLoadingOnFirstRender(() => useCredits(), node)).toBe(true)
+    },
+  )
 
   it('returns_initial_empty_state', () => {
     const { wrapper } = createSelectedNodeWrapper()

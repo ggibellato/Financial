@@ -27,7 +27,7 @@ export function useOpenLots(enabled: boolean): OpenLotsData {
     },
     [enabled, selectedNode, scope],
     'Unable to load open lots.',
-    { keepDataWhileLoading: true },
+    { initialLoading: enabled && isAssetSelection(selectedNode), keepDataWhileLoading: true },
   )
 
   return { openLots: data ?? NO_OPEN_LOTS, isLoading, error, retry }

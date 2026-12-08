@@ -243,7 +243,7 @@ export interface PriceHistoryData {
 // the selected node is an Asset.
 export function usePriceHistory(): PriceHistoryData {
   const { selectedNode, scope } = useSelectedNode()
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoading: isAssetSelection(selectedNode) }))
   const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
   const { showSuccess } = useSuccessToast()
   const mode = historyModeOf(state.isTrackedByBalance)

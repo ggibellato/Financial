@@ -19,6 +19,7 @@ export function useBrokerBreakdown(): BrokerBreakdownData {
     () => (isBroker && selectedNode ? apiClient.getBrokerBreakdown(selectedNode.brokerName, scope) : null),
     [selectedNode, isBroker, apiClient, scope],
     'Unable to load breakdown.',
+    { initialLoading: isBroker },
   )
 
   return { breakdown: data, isLoading, error, retry }

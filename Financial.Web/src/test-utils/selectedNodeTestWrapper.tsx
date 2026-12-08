@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { useEffect, type ReactNode } from 'react'
 import type { InvestmentScope, SelectedNode } from '../api/types'
 import { SelectedNodeProvider, useSelectedNode } from '../context/SelectedNodeContext'
@@ -41,4 +41,17 @@ export function createPreselectedNodeWrapper(node: SelectedNode) {
       </SelectedNodeProvider>
     )
   }
+}
+
+export function isLoadingOnFirstRender(useLoadingHook: () => { isLoading: boolean }, node: SelectedNode): boolean {
+  const loadingByRender: boolean[] = []
+  renderHook(
+    () => {
+      const result = useLoadingHook()
+      loadingByRender.push(result.isLoading)
+      return result
+    },
+    { wrapper: createPreselectedNodeWrapper(node) },
+  )
+  return loadingByRender[0]
 }
