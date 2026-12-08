@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { InvestmentScope, SelectedNode } from '../api/types'
 import { SelectedNodeProvider, useSelectedNode } from '../context/SelectedNodeContext'
 
@@ -24,5 +24,21 @@ export function createSelectedNodeWrapper(scope: InvestmentScope = 'active') {
   return {
     wrapper: Wrapper,
     setNode: (node: SelectedNode | null) => act(() => { setNodeRef?.(node) }),
+  }
+}
+
+export function createPreselectedNodeWrapper(node: SelectedNode) {
+  function MountWhenSelected({ children }: { children: ReactNode }) {
+    const { selectedNode, setSelectedNode } = useSelectedNode()
+    useEffect(() => setSelectedNode(node), [setSelectedNode])
+    return selectedNode ? children : null
+  }
+
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <SelectedNodeProvider>
+        <MountWhenSelected>{children}</MountWhenSelected>
+      </SelectedNodeProvider>
+    )
   }
 }

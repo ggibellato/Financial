@@ -487,6 +487,7 @@ describe('PortfolioHoldingsTab', () => {
     renderComponent()
     expect(within(firstRowCell('Last month credits')).getByRole('img', { name: 'None' })).toBeInTheDocument()
     expect(within(firstRowCell('Last credit month')).getByRole('img', { name: 'None' })).toBeInTheDocument()
+    expect(screen.getByText('In Last month credits and month: no credit received yet.')).toBeInTheDocument()
   })
 
   it('renders_current_value_when_price_resolves', () => {

@@ -52,7 +52,7 @@
   /* Second header row sits below the rowSpan=2 cells and group labels in the first row,
      so its sticky offset must clear the first row's height instead of also using top: 0. */
   .broker-holdings__table thead tr:nth-child(2) th {
-    top: 43px;
+    top: var(--data-table-header-row-height);
   }
 }
 

@@ -113,6 +113,18 @@ describe('AssetsPage', () => {
     expect(screen.getByText('Not applicable: a holding tracked by balance has no quantity or unit price.')).toBeInTheDocument()
   })
 
+  it('says no asset matches when only the filters hide every asset', async () => {
+    getAdminAssetsMock.mockResolvedValue([ASSETS[0], { ...ASSETS[1], brokerName: 'Clear' }])
+    render(<AssetsPage />)
+    await screen.findByRole('table', { name: 'Assets' })
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by broker' }), { target: { value: 'Clear' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by class' }), { target: { value: 'RealEstate' } })
+
+    expect(await screen.findByText('No assets match these filters.')).toBeInTheDocument()
+    expect(screen.queryByText('No assets yet — create one to get started.')).not.toBeInTheDocument()
+  })
+
   it('shows the empty state when there are no assets', async () => {
     getAdminAssetsMock.mockResolvedValue([])
     render(<AssetsPage />)
@@ -306,29 +318,35 @@ describe('AssetsPage', () => {
   })
 
   it.each([
-    ['a share holding with a position', {}, 'still holds a position of 100.00000000 and cannot be deleted. Close the position first.', false],
+    ['a share holding with a position', {}, 'Still holds a position of 100.00000000. Close the position first.'],
     [
       'a balance holding with money invested and zero quantity',
       { isTrackedByBalance: true, quantity: 0 },
-      'still has money invested and cannot be deleted. Withdraw the remaining balance first.',
-      false,
+      'Still has money invested. Withdraw the remaining balance first.',
     ],
-    [
-      'a fully withdrawn balance holding',
-      { isTrackedByBalance: true, quantity: 0, positionType: 'Flat' },
-      'has no money invested and will be archived into historic investments.',
-      true,
-    ],
-  ] as const)('keys the delete confirmation for %s off its position', async (_, overrides, message, canDelete) => {
+  ] as const)('blocks the delete of %s on the row and says why', async (_, overrides, reason) => {
     getAdminAssetsMock.mockResolvedValue([{ ...ASSETS[0], name: 'TARGET', ...overrides }])
+    render(<AssetsPage />)
+    await waitFor(() => expect(screen.getByText('TARGET')).toBeInTheDocument())
+
+    const deleteButton = screen.getByRole('button', { name: 'Delete TARGET' })
+    fireEvent.click(deleteButton)
+
+    expect(deleteButton).toHaveAttribute('aria-disabled', 'true')
+    expect(deleteButton).toHaveAccessibleDescription(reason)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('confirms the archive of a fully withdrawn balance holding', async () => {
+    getAdminAssetsMock.mockResolvedValue([{ ...ASSETS[0], name: 'TARGET', isTrackedByBalance: true, quantity: 0, positionType: 'Flat' }])
     render(<AssetsPage />)
     await waitFor(() => expect(screen.getByText('TARGET')).toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete TARGET' }))
 
-    expect(screen.getByText(`\u201cTARGET\u201d ${message}`)).toBeInTheDocument()
+    expect(screen.getByText('\u201cTARGET\u201d has no money invested and will be archived into historic investments.')).toBeInTheDocument()
     const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    expect(confirmButtons[confirmButtons.length - 1]).toHaveProperty('disabled', !canDelete)
+    expect(confirmButtons[confirmButtons.length - 1]).toBeEnabled()
   })
 
   it('deletes (archives) an asset with zero quantity', async () => {

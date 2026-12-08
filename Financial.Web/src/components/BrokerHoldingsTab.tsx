@@ -3,7 +3,7 @@ import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow 
 import ErrorState from './ErrorState'
 import EmptyState from './EmptyState'
 import MissingValue, { NOT_AVAILABLE } from './MissingValue'
-import NotApplicableLegend from './NotApplicableLegend'
+import { DashLegend, NOT_APPLICABLE_MEANING } from './NotApplicableLegend'
 import MarketStatusBadge from './MarketStatusBadge'
 import LoadingState from './LoadingState'
 import TruncatedText from './TruncatedText'
@@ -12,7 +12,7 @@ import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useBrokerHoldings } from '../hooks/useBrokerHoldings'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { useSortableRows, type SortAccessor, type SortDirection, type SortState } from '../hooks/useSortableRows'
-import type { ArcaAllocationDto, HoldingRowDto, HoldingsGroupDto, HoldingsSegmentDto, HoldingsTotalsDto, MonthStartColumnDto } from '../api/types'
+import type { ArcaAllocationDto, BrokerHoldingsDto, HoldingRowDto, HoldingsGroupDto, HoldingsSegmentDto, HoldingsTotalsDto, MonthStartColumnDto } from '../api/types'
 import { ARCA_BUCKET_LABELS, NOT_IN_ARCA } from '../utils/arcaBucket'
 import { amountsCaption, incompleteTotalNotice } from '../utils/holdingsTotals'
 import MonthStartValue from './MonthStartValue'
@@ -81,6 +81,17 @@ function lastCreditAmount(holding: HoldingRowDto): number | null {
 
 const ONLY_HOLDING = 'Only holding in the portfolio'
 const missingShareOfGroup = (context: TableContext) => (context.groupSize === 1 ? ONLY_HOLDING : NOT_AVAILABLE)
+
+const holdingsIn = (group: HoldingsGroupDto) =>
+  group.segments.length === 0 ? group.holdings.length : group.segments.reduce((count, segment) => count + segment.holdings.length, 0)
+
+function dashMeanings(holdings: BrokerHoldingsDto, rows: GroupedRow[]): string[] {
+  return [
+    ...(rows.some(row => row.holding.asset.isTrackedByBalance) ? [NOT_APPLICABLE_MEANING] : []),
+    ...(holdings.arca && holdings.groups.some(group => group.arcaSection !== 'Arca') ? ['In % of ARCA: not part of ARCA.'] : []),
+    ...(holdings.groups.some(group => holdingsIn(group) === 1) ? ['In % of group: the only holding in its portfolio.'] : []),
+  ]
+}
 
 const percent = (value: number | null | undefined) => orMissing(value, formatPercentN2)
 const amount = (value: number | null | undefined) => orMissing(value, formatN2)
@@ -415,7 +426,7 @@ interface PortfolioGroupProps {
 function PortfolioGroup({ group, groupIndex, rowsBySection, context }: PortfolioGroupProps) {
   const hidden = useVisuallyHiddenStyles()
   const bucketLabel = group.arcaSection === 'Arca' && group.arcaBucket ? ARCA_BUCKET_LABELS[group.arcaBucket] : null
-  const groupContext: TableContext = { ...context, groupSize: group.segments.length === 0 ? group.holdings.length : group.segments.reduce((count, segment) => count + segment.holdings.length, 0) }
+  const groupContext: TableContext = { ...context, groupSize: holdingsIn(group) }
   return (
     <TableBody>
       <TableRow className="broker-holdings__group-row">
@@ -511,7 +522,7 @@ export default function BrokerHoldingsTab() {
   return (
     <div className="broker-holdings">
       <p id={captionId} className="broker-holdings__caption">{amountsCaption('Holdings', holdings.currencies)}</p>
-      {rows.some(row => row.holding.asset.isTrackedByBalance) && <NotApplicableLegend />}
+      <DashLegend meanings={dashMeanings(holdings, rows)} />
       <div className="broker-holdings__table-section">
         <Table className="broker-holdings__table data-table data-table--fit-content" aria-labelledby={captionId}>
           <TableHeader>

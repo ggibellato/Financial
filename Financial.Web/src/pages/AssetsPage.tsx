@@ -20,14 +20,16 @@ import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import { formatN8 } from '../utils/formatters'
 
 function deleteMessage(asset: AssetAdminDto): string {
-  if (asset.positionType === 'Flat') {
-    return asset.isTrackedByBalance
-      ? 'has no money invested and will be archived into historic investments.'
-      : 'holds zero quantity and will be archived into historic investments.'
-  }
   return asset.isTrackedByBalance
-    ? 'still has money invested and cannot be deleted. Withdraw the remaining balance first.'
-    : `still holds a position of ${formatN8(asset.quantity)} and cannot be deleted. Close the position first.`
+    ? 'has no money invested and will be archived into historic investments.'
+    : 'holds zero quantity and will be archived into historic investments.'
+}
+
+function deleteBlockedReason(asset: AssetAdminDto): string | undefined {
+  if (asset.positionType === 'Flat') return undefined
+  return asset.isTrackedByBalance
+    ? 'Still has money invested. Withdraw the remaining balance first.'
+    : `Still holds a position of ${formatN8(asset.quantity)}. Close the position first.`
 }
 
 export default function AssetsPage() {
@@ -155,7 +157,9 @@ export default function AssetsPage() {
       loadError={error}
       onRetry={retry}
       isEmpty={filteredAssets.length === 0}
-      emptyMessage="No assets yet — create one to get started."
+      emptyMessage={
+        assets.length === 0 ? 'No assets yet — create one to get started.' : 'No assets match these filters.'
+      }
       dialogs={
         <>
           {(isCreating || editingAsset) && (
@@ -172,7 +176,6 @@ export default function AssetsPage() {
             <ConfirmDeleteDialog
               entityLabel="asset"
               message={<>&ldquo;{pendingDelete.name}&rdquo; {deleteMessage(pendingDelete)}</>}
-              confirmDisabled={pendingDelete.positionType !== 'Flat'}
               onConfirm={deletion.confirm}
               onCancel={deletion.cancel}
             />
@@ -210,6 +213,7 @@ export default function AssetsPage() {
                 <RowActionsCell
                   itemName={asset.name}
                   {...rowDeleteState(deletingKey, key)}
+                  deleteBlockedReason={deleteBlockedReason(asset)}
                   onEdit={() => setEditingAsset(asset)}
                   onDelete={() => deletion.request(asset)}
                 />
