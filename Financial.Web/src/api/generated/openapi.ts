@@ -9223,6 +9223,7 @@ export interface components {
             assetName: string;
             brokerName: string;
             entries: components["schemas"]["TaxWorkbookEntryDTO"][];
+            isFii: boolean;
             portfolioName: string;
             scope: components["schemas"]["InvestmentScope"];
             ticker: string;

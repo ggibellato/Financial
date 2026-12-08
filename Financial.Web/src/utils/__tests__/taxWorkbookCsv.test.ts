@@ -35,6 +35,7 @@ function buildAsset(overrides: Partial<TaxWorkbookAssetDto> = {}): TaxWorkbookAs
     brokerName: 'XPI',
     portfolioName: 'Default',
     scope: 'Active',
+    isFii: false,
     totalProceeds: null,
     totalCostBasis: null,
     totalGainLoss: null,
