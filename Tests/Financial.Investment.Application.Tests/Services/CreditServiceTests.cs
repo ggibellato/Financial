@@ -140,6 +140,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.AddCredit");
     }
 
     [Fact]
@@ -259,6 +260,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.UpdateCredit");
         _repository.WriteCallCount.Should().Be(0);
     }
 
@@ -315,6 +317,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.DeleteCredit");
     }
 
     [Fact]
