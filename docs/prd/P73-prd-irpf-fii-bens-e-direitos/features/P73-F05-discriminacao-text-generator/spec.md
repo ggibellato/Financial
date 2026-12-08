@@ -92,8 +92,8 @@ works, but no page calls it until F06.
 | No fund name | When F03 gives no name (`NoCopy`, or `NotListed` with no register name), the name and its comma are left out: `{TICKER}, {FUND CNPJ}{BROKER PART}. …` | Use the asset name | PRD review decision; FII assets are named by ticker |
 | Broker part | `, {BROKER LEGAL NAME} {BROKER CNPJ}` when the asset's broker record has both, else empty | — | PRD §6; F02 keeps the active and historic records in step |
 | Base ticker | The leading match of `^[A-Z0-9]{4}[0-9]{2}` in the asset's ticker after `ToUpperInvariant`; a ticker without one is used as it is | Strip after `-` | PRD §6: `HGLG11-2` → `HGLG11`, `VILG11-1` → `VILG11`, `RBRR11(OLD)` → `RBRR11` |
-| Upper case and accents | `ToUpperInvariant`, then Unicode `FormD` with non-spacing marks removed (`Ç` → `C`, `É` → `E`), then recomposed | A replacement table | Covers every accented letter CVM uses, including those not yet seen |
-| Numbers | Average cost: `Math.Round(value, 2, MidpointRounding.AwayFromZero)` with a fixed `NumberFormatInfo` (decimal `,`, group `.`), `N2` → `1.234,56`. Quantity: `N0` when whole, otherwise the shortest form with a decimal comma and no trailing zeros | `CultureInfo("pt-BR")` | The text must not depend on the server's culture (`docs/rules/implementation.md` item 8) |
+| Upper case and accents | Unicode `FormKD` with non-spacing marks removed (`Ç` → `C`, `É` → `E`, `ª` → `A`, `º` → `O`), recomposed, then `ToUpperInvariant` | A replacement table | Covers every accented letter CVM uses, including those not yet seen |
+| Numbers | Average cost: `Math.Round(value, 2, MidpointRounding.AwayFromZero)` with a fixed `NumberFormatInfo` (decimal `,`, group `.`), `N2` → `1.234,56`. Quantity: a count of quotas without a thousand separator (`365`, `1250`), with a decimal comma and no trailing zeros when fractional (`12,5`) | `CultureInfo("pt-BR")` | The text must not depend on the server's culture (`docs/rules/implementation.md` item 8) |
 | CNPJs | `CnpjRules.Format` (existing) for the administrator, fund and broker CNPJs | — | One mask rule in the app |
 
 ### Service, warnings and endpoint (PR 2)
@@ -236,23 +236,24 @@ No change. Reads:
 | `Build_WithoutFundName_LeavesTheNameOut` | No name, no administrator | `BTCI11, 09.552.812/0001-14, …` |
 | `Build_WithoutBrokerLegalNameOrCnpj_LeavesTheBrokerPartOut` (theory) | Name missing; CNPJ missing | No broker part and no comma before `.` |
 | `Build_RemovesAccentsAndUppercases` | `Crédito Imobiliário`, `Serviços` | `CREDITO IMOBILIARIO`, `SERVICOS`; no lowercase letter |
-| `Build_AverageCostAndQuantity_UseBrazilianFormat` (theory) | 10,26; 1234,5; 1234567,891; quantity 365; quantity 12,5 | `10,26`; `1.234,50`; `1.234.567,89`; `365`; `12,5` |
-| `Build_AverageCostAtHalfACent_RoundsAwayFromZero` | 10,125 | `10,13` |
-| `BaseTicker_StripsTheSuffix` (theory) | `HGLG11-2`, `VILG11-1`, `RBRR11(OLD)`, `hglg11`, `AB` | `HGLG11`, `VILG11`, `RBRR11`, `HGLG11`, `AB` |
+| `Build_AverageCost_HasTwoDecimalsADecimalCommaAndThousandDots` (theory) | 10,26; 1234,5; 1234567,891; 10,125 | `10,26`; `1.234,50`; `1.234.567,89`; `10,13` (half away from zero) |
+| `Build_Quantity_HasNoDecimalsWhenWholeAndADecimalCommaOtherwise` (theory) | 365; 1250; 12,5; 10,09000000 | `365`; `1250`; `12,5`; `10,09` |
+| `BaseTicker_IsTheLeadingB3Code` (theory) | `HGLG11-2`, `VILG11-1`, `RBRR11(OLD)`, `hglg11`, `AB` | `HGLG11`, `VILG11`, `RBRR11`, `HGLG11`, `AB` |
 
 **BensEDireitosServiceTests**
 
 | Test Function | Description | Assertions |
 |---|---|---|
 | `GetAsync_Found_PassesF03AndF04Through` | Stubs return a position and an entry | Text built from them; positions and combined assets unchanged; fund CNPJ digits |
-| `GetAsync_NoCopy_WarnsAndBuildsVariationC` | Lookup `NoCopy` | Variation C, no name, the unavailable warning only |
+| `GetAsync_NoCopy_WarnsAndBuildsVariationCWithoutAName` | Lookup `NoCopy` | Variation C, no name, the unavailable warning only |
 | `GetAsync_NotListed_WarnsWithTheNameOrTheTicker` (theory) | With and without a register name | `{NAME} has no CVM monthly report for 2025.`, `BTCI11 has no …` |
 | `GetAsync_EarlierReferenceMonth_Warns` | Reference month 10/2025 | `Using CVM's 10/2025 report: …` |
 | `GetAsync_ShortName_Warns` | `IsFundNameFromRegister` false | The short-name warning |
 | `GetAsync_CopyDate_WarnsOnlyBeforeYesterday` (theory) | Copy today; yesterday; two days ago | No warning; no warning; `Using a CVM copy from dd/MM/yyyy.` |
-| `GetAsync_BrokerWithoutLegalName_Warns` | Broker fields empty | Brokers page warning; no broker part |
+| `GetAsync_FoundWithoutAName_DoesNotWarnAboutTheShortName` | Found, no name at all | No short-name warning |
+| `GetAsync_BrokerWithoutLegalName_WarnsAndLeavesTheBrokerOut` | Broker fields empty | Brokers page warning; no broker part |
 | `GetAsync_NoFundCnpj_ReturnsTheMessageOnly` | Asset without `Cnpj` | Message, ticker, no text; F03 and F04 not called |
-| `GetAsync_InvalidRequest_ThrowsAndFailsTheSpan` (theory) | UK; `2025/26`; blank asset; non-FII | `ArgumentException`; `ShouldHaveFailedSpan<ArgumentException>("Investment.BensEDireitosService.Get")` |
+| `GetAsync_InvalidRequest_ThrowsAndFailsTheSpan` (theory) | UK; `2025/26`; `25`; `0001` (before 1900); blank asset; non-FII | `ArgumentException`; `ShouldHaveFailedSpan<ArgumentException>("Investment.BensEDireitosService.Get")` |
 | `GetAsync_UnknownAsset_ThrowsKeyNotFound` | No such asset | `KeyNotFoundException`; failed span |
 
 **BensEDireitosAcceptanceTests**
@@ -260,8 +261,8 @@ No change. Reads:
 | Test Function | Criterion | Setup → Assertions |
 |---|---|---|
 | `Workbook_MarksFiiRowsOnly` | `-12` | BR 2025 workbook with an FII, a share, an ETF, a fund; a UK REIT on a UK workbook → `isFii` true only for the FII |
-| `Btci11_2025_IsVariationAWithTheBrokerPart` | `-01`, CF `-01` | Broker fields saved through the Brokers API; December report and register served → variation A ending with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365` |
-| `Bcia11_2025_HasTheAdministratorCnpj` | `-02` | Report row with a Bradesco administrator and CNPJ → name followed by a masked CNPJ |
+| `Btci11_2025_IsVariationAWithTheBrokerPart` | `-01`, CF `-01`, CF `-02` | Broker fields saved through the Brokers API; December report and register served → variation A ending with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365` |
+| `Bcia11_2025_HasTheAdministratorCnpj` | `-02` | An asset `BCIA11-1` (the seeded data already has a `BCIA11`) with a report row naming a Bradesco administrator and CNPJ → name followed by a masked CNPJ |
 | `FundWithoutAdministrator_IsVariationCWithTheFundCnpj` | `-03` | Row with an empty administrator → variation C, fund CNPJ after the name |
 | `NoReportCopy_IsVariationCWithoutAName` | `-04` | CVM down, no cache → `BTCI11, 09.552.812/0001-14, …`; unavailable warning |
 | `BrokerWithoutLegalName_HasNoBrokerPart` | `-05` | Broker fields empty → no broker part; Brokers page warning |
@@ -270,9 +271,9 @@ No change. Reads:
 | `NonFiiOrUkYear_IsABadRequest` | `-08` | A share → 400; `jurisdiction=UK` → 400 |
 | `NoRegisterCopy_UsesTheShortNameAndWarns` | `-09` | Register not served → monthly report name; short-name warning |
 | `Hglg11Dash2_UsesTheBaseTicker` | `-10` | HGLG11-2 with the HGLG11 CNPJ → ticker `HGLG11` |
-| `CopyDate_WarnsOnlyAfterTwoDays` | `-11` | CVM down, clock advanced 1 day → no warning; 2 days → copy-date warning |
-| `F03ValuesAppearUnchangedUppercased` | CF `-02` | Register name, administrator name and CNPJ from the fixture appear uppercased without accents; `NoCopy` → the matching warning |
-| `F04ValuesAreReturned` | CF `-03` | Quantity, average, both situation values and `combinedAssets` equal `IFundPositionService.GetPosition` resolved from the host |
+| `CopyDate_WarnsOnlyWhenCheckedBeforeYesterday` | `-11` | CVM down, clock advanced 1 day → no warning; 2 days → copy-date warning |
+| (traits on `-01` and `-04`) | CF `-02` | `-01` asserts the register name, administrator name and CNPJ uppercased without accents; `-04` asserts the `NoCopy` warning |
+| `F04Values_AreReturned` | CF `-03` | Quantity, average, both situation values and `combinedAssets` equal `IFundPositionService.GetPosition` resolved from the host |
 
 `-NN` abbreviates `P73-F05-discriminacao-text-generator-NN` and `CF -NN` abbreviates `P73-CF-cross-feature-NN`; every
 tag uses the full ID. In PR 1 the acceptance class holds `-12` only; PR 2 adds the rest.
