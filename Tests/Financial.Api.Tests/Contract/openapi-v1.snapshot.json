@@ -2276,6 +2276,85 @@
         ],
         "type": "object"
       },
+      "BensEDireitosDTO": {
+        "properties": {
+          "combinedAssets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fundCnpj": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previousYearEnd": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FundPositionOnDateDTO"
+              }
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ticker": {
+            "type": "string"
+          },
+          "variation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DiscriminacaoVariation"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "yearEnd": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FundPositionOnDateDTO"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticker",
+          "fundCnpj",
+          "variation",
+          "text",
+          "message",
+          "yearEnd",
+          "previousYearEnd",
+          "combinedAssets",
+          "warnings"
+        ],
+        "type": "object"
+      },
       "BrokerAllocationEntryDTO": {
         "properties": {
           "brokerName": {
@@ -3280,6 +3359,13 @@
         ],
         "type": "object"
       },
+      "DiscriminacaoVariation": {
+        "enum": [
+          "A",
+          "C",
+          null
+        ]
+      },
       "DividendHistoryItemDTO": {
         "properties": {
           "date": {
@@ -3707,6 +3793,33 @@
           "date",
           "amount",
           "description"
+        ],
+        "type": "object"
+      },
+      "FundPositionOnDateDTO": {
+        "properties": {
+          "averageCost": {
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "situationValue": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "quantity",
+          "averageCost",
+          "situationValue"
         ],
         "type": "object"
       },
@@ -15844,6 +15957,99 @@
           }
         },
         "summary": "",
+        "tags": [
+          "TaxWorkbook"
+        ]
+      }
+    },
+    "/tax-workbook/bens-e-direitos/{brokerName}/{portfolioName}/{assetName}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The asset\u0027s broker name.",
+            "in": "path",
+            "name": "brokerName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The asset\u0027s portfolio name.",
+            "in": "path",
+            "name": "portfolioName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The asset\u0027s name.",
+            "in": "path",
+            "name": "assetName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The tax jurisdiction; only BR is accepted.",
+            "in": "query",
+            "name": "jurisdiction",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The BR tax year, for example 2025.",
+            "in": "query",
+            "name": "taxYear",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which broker record (Active or Historic) holds the asset; defaults to Active.",
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BensEDireitosDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Builds the IRPF Bens e Direitos Discrimina\u00E7\u00E3o text and 31/12 values for one FII in a BR tax year.",
         "tags": [
           "TaxWorkbook"
         ]

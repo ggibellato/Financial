@@ -322,18 +322,18 @@ graph TD
 - [x] **P73-F04-fund-position-on-31-12-06** A purchase with fees has the average cost of its unit price, and a broker set to FIFO still gets the average cost
 
 ### F05. Discriminação Text Generator
-- [ ] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached December 2025 report and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
-- [ ] **P73-F05-discriminacao-text-generator-02** For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
-- [ ] **P73-F05-discriminacao-text-generator-03** For a fund the report lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
-- [ ] **P73-F05-discriminacao-text-generator-04** With no report copy, the text is variation C, has no fund name (`{TICKER}, {FUND CNPJ}, …`), and the warnings include "CVM report unavailable: fund name and administrator are missing."
-- [ ] **P73-F05-discriminacao-text-generator-05** With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
-- [ ] **P73-F05-discriminacao-text-generator-06** The text contains no lowercase letters and no accented characters
-- [ ] **P73-F05-discriminacao-text-generator-07** An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
-- [ ] **P73-F05-discriminacao-text-generator-08** A non-FII asset or a UK tax year is rejected by the endpoint
-- [ ] **P73-F05-discriminacao-text-generator-09** With no register copy, the text uses the monthly report's fund name and the warnings include "Using CVM's short fund name from the monthly report."
-- [ ] **P73-F05-discriminacao-text-generator-10** For HGLG11-2 the ticker is `HGLG11`, for VILG11-1 it is `VILG11`, and a ticker without a B3 code is used as it is
-- [ ] **P73-F05-discriminacao-text-generator-11** A copy last checked yesterday gives no copy-date warning; a copy last checked two days ago gives "Using a CVM copy from {dd/MM/yyyy}."
-- [ ] **P73-F05-discriminacao-text-generator-12** The BR 2025 Tax workbook marks every FII row as an FII and no share, ETF, fund or UK REIT row
+- [x] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached December 2025 report and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
+- [x] **P73-F05-discriminacao-text-generator-02** For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
+- [x] **P73-F05-discriminacao-text-generator-03** For a fund the report lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
+- [x] **P73-F05-discriminacao-text-generator-04** With no report copy, the text is variation C, has no fund name (`{TICKER}, {FUND CNPJ}, …`), and the warnings include "CVM report unavailable: fund name and administrator are missing."
+- [x] **P73-F05-discriminacao-text-generator-05** With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
+- [x] **P73-F05-discriminacao-text-generator-06** The text contains no lowercase letters and no accented characters
+- [x] **P73-F05-discriminacao-text-generator-07** An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
+- [x] **P73-F05-discriminacao-text-generator-08** A non-FII asset or a UK tax year is rejected by the endpoint
+- [x] **P73-F05-discriminacao-text-generator-09** With no register copy, the text uses the monthly report's fund name and the warnings include "Using CVM's short fund name from the monthly report."
+- [x] **P73-F05-discriminacao-text-generator-10** For HGLG11-2 the ticker is `HGLG11`, for VILG11-1 it is `VILG11`, and a ticker without a B3 code is used as it is
+- [x] **P73-F05-discriminacao-text-generator-11** A copy last checked yesterday gives no copy-date warning; a copy last checked two days ago gives "Using a CVM copy from {dd/MM/yyyy}."
+- [x] **P73-F05-discriminacao-text-generator-12** The BR 2025 Tax workbook marks every FII row as an FII and no share, ETF, fund or UK REIT row
 
 ### F06. Tax Page Bens e Direitos Dialog
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
@@ -346,7 +346,7 @@ graph TD
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
 
 ### Cross-Feature Integration
-- [ ] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
-- [ ] **P73-CF-cross-feature-02** The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's report status produces the matching F05 warning
-- [ ] **P73-CF-cross-feature-03** The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
+- [x] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
+- [x] **P73-CF-cross-feature-02** The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's report status produces the matching F05 warning
+- [x] **P73-CF-cross-feature-03** The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
 - [ ] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows, and the rows F05 marks as FIIs are the rows that show the button
