@@ -350,7 +350,7 @@ graph TD
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-07** Escape closes the dialog and focus returns to the row's button
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-09** When the clipboard refuses, the button reads "Copy failed" for 2 seconds and the announcement says "Couldn't copy. Select the text and copy it yourself."
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-10** Each Copy button has its own accessible name ("Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/2024", "Copy value for 31/12/2025") and the row button is named "Bens e Direitos for BTCI11"
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-10** For BTCI11 in tax year 2025, each Copy button has its own accessible name ("Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/2024", "Copy value for 31/12/2025"), and the row button is named "Bens e Direitos for BTCI11"; in tax year 2026 the value buttons are named for 31/12/2025 and 31/12/2026
 
 ### Cross-Feature Integration
 - [x] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
