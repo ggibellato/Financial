@@ -244,13 +244,15 @@ detail panel's contextual Move/Delete action row, and a form's Save button.
   `size="small"` is reserved for compact icon-only row actions inside a
   grid (see "Grid row actions" below), not a page- or panel-level action.
 
-**The one sanctioned exception**: a confirmation dialog's own Cancel/dismiss
-button — the button that backs out of the Save/Delete/Confirm decision the
-dialog itself presents — stays `appearance="secondary"` (grey, not blue).
+**The one sanctioned exception**: a dialog's own dismiss button — a
+confirmation dialog's Cancel, the button that backs out of the
+Save/Delete/Confirm decision the dialog itself presents, or a read-only
+dialog's Close, which leaves without changing anything (the Tax page's Bens
+e Direitos dialog) — stays `appearance="secondary"` (grey, not blue).
 The dialog's whole action row (Confirm + Cancel together) still moves left
 as a group, matching this app's own inline-form action-row convention
 rather than Fluent's default right-aligned dialog-footer convention — only
-Cancel's *color* is exempt, never the row's *position*. Cancel being grey
+the dismiss button's *color* is exempt, never the row's *position*. A dismiss button being grey
 is the only sanctioned "lesser style" anywhere in this rule; nothing else
 earns it — a Refresh button, a Move button, a Delete-as-a-page-action
 button are not "cancel-shaped" just because they aren't the single most

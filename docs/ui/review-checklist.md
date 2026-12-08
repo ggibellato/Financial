@@ -19,7 +19,7 @@
 - [ ] Cards, borders, shadows, and surfaces are restrained.
 - [ ] Light and dark behavior is considered.
 - [ ] Every action button (create, refresh, move, delete-as-a-page-action,
-      submit — anything that isn't a confirmation dialog's own Cancel) is
+      submit — anything that isn't a dialog's own Cancel or read-only Close) is
       primary-appearance, standard size, and left-positioned per
       `forms-data-and-visualisations.md`'s "Action buttons" rule — checked
       for every action button in the file being touched, not only the one
