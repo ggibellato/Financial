@@ -64,7 +64,7 @@ graph TD
     S --> P["IFundPositionService (F04)"]
     S --> L["IFundRegisterLookup (F03)"]
     S --> T["Domain DiscriminacaoText (text + variation)"]
-    S --> K["TimeProvider (today, copy-date warning)"]
+    L --> K["IsCopyOutdated (copy last checked before yesterday)"]
     W["TaxWorkbookService"] --> A["Asset.IsFii"]
     S --> A
 ```
@@ -105,7 +105,7 @@ works, but no page calls it until F06.
 | No fund CNPJ | `200` with `message` "Set the fund CNPJ in the asset form to generate this text.", `ticker` set, every other field null or empty; F03 and F04 are not called | `400` | PRD §6 and criterion `-07` |
 | Position | `IFundPositionService.GetPosition(asset.Cnpj, brokerName, taxYear)` (F04): `yearEnd`, `previousYearEnd`, `combinedAssets` passed through unchanged | — | Cross-feature `-03` |
 | Lookup | `IFundRegisterLookup.FindAsync(asset.Cnpj, taxYear)` (F03) | — | Cross-feature `-02` |
-| Today | `DateOnly` of `TimeProvider.GetLocalNow()` | `DateTime.Now` | `ProductionClockReadsTests`; the copy date from F03 is a local date too |
+| Outdated copy | F03's lookup sets `IsCopyOutdated` when the copy was last checked before yesterday (`CvmFundRegisterLookup.CurrentCopyMaxAgeDays`, from its `TimeProvider`); the service only reads the flag | The service compares the copy date with today | The lookup owns the cache and its refresh policy, so the age rule lives next to it (moved after F05 shipped) |
 | Warnings | A list of strings, in this order, each added at most once (§5 table) | Codes for the web to translate | The web shows them as they are; no other language is planned |
 | Endpoint | `GET tax-workbook/bens-e-direitos/{brokerName}/{portfolioName}/{assetName}?jurisdiction=BR&taxYear=2025&scope=Historic` on `TaxWorkbookController`, individual `[FromQuery] string?` parameters, `scope` through `InvestmentScopeParser.ParseOrDefault` | Own controller | User decision; matches the workbook GET and the Assets routes |
 | Observability | `StartServiceSpan("Investment", nameof(BensEDireitosService), "Get", "BensEDireitos")`, `MarkSuccess` / `MarkFailed` and rethrow | — | `docs/rules/implementation.md` §Public service methods |
@@ -191,7 +191,7 @@ IReadOnlyList<string> Warnings)`
 | F03 `NotListed` | `{FUND NAME} has no CVM monthly report for {year}.` (the formatted name, or `{TICKER}` when no name is known) |
 | `Found` with a reference month other than December of the tax year | `Using CVM's {MM/yyyy} report: December {year} is not available for this fund.` |
 | `Found` with a fund name not from the register | `Using CVM's short fund name from the monthly report.` |
-| Copy date before today − 1 day | `Using a CVM copy from {dd/MM/yyyy}.` |
+| F03 says the copy is outdated (last checked before yesterday) | `Using a CVM copy from {dd/MM/yyyy}.` |
 | Broker record without a legal name or without a CNPJ | `The broker has no legal name or CNPJ. Add them on the Brokers page.` |
 
 **Status codes:**
@@ -218,7 +218,7 @@ No change. Reads:
 |---|---|---|
 | `Tests/Financial.Investment.Domain.Tests/Domain/AssetTests.cs` | Unit | `IsFii` |
 | `Tests/Financial.Investment.Domain.Tests/Rules/DiscriminacaoTextTests.cs` | Unit | Text, variation, formatting, base ticker |
-| `Tests/Financial.Investment.Application.Tests/Services/BensEDireitosServiceTests.cs` | Unit | Validation, warnings, wiring of F03 and F04. Uses `StubInvestmentRepository`, stub `IFundPositionService` and `IFundRegisterLookup` in the test class, `FakeTimeProvider` and `RecordingTelemetryTracer` |
+| `Tests/Financial.Investment.Application.Tests/Services/BensEDireitosServiceTests.cs` | Unit | Validation, warnings, wiring of F03 and F04. Uses `StubInvestmentRepository`, stub `IFundPositionService` and `IFundRegisterLookup` in the test class and `RecordingTelemetryTracer` |
 | `Tests/Financial.Api.Tests/Acceptance/BensEDireitosAcceptanceTests.cs` | Integration (AC, host) | Criteria `-01` to `-12` and cross-feature `-01` to `-03` through HTTP. Brokers, assets and transactions are created through the API on the seeded test data; CVM is served by `FakeCvmServer` with `CvmFiiMonthlyReportZip` and `CvmFundRegisterZip`; the clock is pinned with `TestClock.At` |
 
 **AssetTests**
@@ -249,7 +249,7 @@ No change. Reads:
 | `GetAsync_NotListed_WarnsWithTheNameOrTheTicker` (theory) | With and without a register name | `{NAME} has no CVM monthly report for 2025.`, `BTCI11 has no …` |
 | `GetAsync_EarlierReferenceMonth_Warns` | Reference month 10/2025 | `Using CVM's 10/2025 report: …` |
 | `GetAsync_ShortName_Warns` | `IsFundNameFromRegister` false | The short-name warning |
-| `GetAsync_CopyDate_WarnsOnlyBeforeYesterday` (theory) | Copy today; yesterday; two days ago | No warning; no warning; `Using a CVM copy from dd/MM/yyyy.` |
+| `GetAsync_OutdatedCopy_WarnsWithItsDate` (theory) | `IsCopyOutdated` false; true | No warning; `Using a CVM copy from dd/MM/yyyy.` (the day boundary is tested in `CvmFundRegisterLookupTests.FindAsync_CopyCheckedBeforeYesterday_IsOutdated`) |
 | `GetAsync_FoundWithoutAName_DoesNotWarnAboutTheShortName` | Found, no name at all | No short-name warning |
 | `GetAsync_BrokerWithoutLegalName_WarnsAndLeavesTheBrokerOut` | Broker fields empty | Brokers page warning; no broker part |
 | `GetAsync_NoFundCnpj_ReturnsTheMessageOnly` | Asset without `Cnpj` | Message, ticker, no text; F03 and F04 not called |
