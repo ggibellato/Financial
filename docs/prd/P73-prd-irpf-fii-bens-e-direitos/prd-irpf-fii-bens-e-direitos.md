@@ -222,14 +222,19 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - The dialog content is fetched when it opens; nothing is fetched for rows that are not opened.
 - Values shown: "Situação em 31/12/{year − 1}" and "Situação em 31/12/{year}" in `R$ 1.234,56` form.
 - Copy places exactly the shown text or value on the clipboard (values without the `R$ ` prefix, as the IRPF field expects).
+- A dialog, not a drawer: copying four values for one row is a short, self-contained task done while switching to the IRPF program, the grid does not need to stay usable meanwhile, and a modal stops the jurisdiction or year from changing under the open content.
+- Values are formatted the Brazilian way whatever the browser's language (`R$ 1.234,56`; `1.234,56` when copied).
+- Delivered in one web-only change; the API is unchanged.
 
 **Experience:**
-- Each FII row has a "Bens e Direitos" button in its row actions, with an accessible name that includes the ticker ("Bens e Direitos for BTCI11").
+- Each FII row has a "Bens e Direitos" icon button in its trailing Actions cell, next to "Open holding", following the grid row-action rule: icon only (a document icon), with a tooltip and an accessible name that includes the row's label ("Bens e Direitos for BTCI11"). Rows that are not FIIs keep only "Open holding".
 - Loading: the dialog opens at once with a spinner and "Building the text…".
 - Success: the dialog shows, top to bottom: title "Bens e Direitos – {TICKER}"; "Grupo 07 – Código 03"; fund CNPJ (masked) with Copy; the Discriminação text in a read-only multi-line field with Copy; the two situation values with Copy each; when more than one asset was combined, the line "Combined: HGLG11, HGLG11-2"; any warnings as a Fluent warning message bar above the text.
+- Copy buttons are primary, standard-size buttons with the visible label "Copy" and an accessible name that says what they copy: "Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/{year − 1}", "Copy value for 31/12/{year}".
 - Copy: the button's label changes to "Copied" for 2 seconds and a polite live-region announcement says "Copied".
+- Copy fails (the browser refuses clipboard access): the button's label changes to "Copy failed" for 2 seconds and a polite announcement says "Couldn't copy. Select the text and copy it yourself."; the text and values stay selectable.
 - No fund CNPJ: the dialog shows the F05 message and no text or Copy buttons.
-- Server error: the dialog shows "Couldn't build the text. Try again." with a Retry button; the grid stays as it was.
+- Server error: the dialog shows "Couldn't build the text." with the app's standard "Try again" button; the grid stays as it was.
 - Closing: Escape, the Close button, or clicking outside closes the dialog and returns focus to the row's button.
 - The dialog is keyboard operable, with focus moved to the dialog title on open and visible focus on every control.
 
@@ -341,9 +346,11 @@ graph TD
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-03** Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-04** Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-05** Copy on a value puts the value without `R$ ` on the clipboard
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-06** A server error shows "Couldn't build the text. Try again." and Retry loads the content
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-06** A server error shows "Couldn't build the text." and "Try again" loads the content
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-07** Escape closes the dialog and focus returns to the row's button
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-09** When the clipboard refuses, the button reads "Copy failed" for 2 seconds and the announcement says "Couldn't copy. Select the text and copy it yourself."
+- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-10** For BTCI11 in tax year 2025, each Copy button has its own accessible name ("Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/2024", "Copy value for 31/12/2025"), and the row button is named "Bens e Direitos for BTCI11"; in tax year 2026 the value buttons are named for 31/12/2025 and 31/12/2026
 
 ### Cross-Feature Integration
 - [x] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
