@@ -190,20 +190,23 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Provides:**
 - For an FII asset and a tax year: Discriminação text, variation (A or C), ticker, fund CNPJ, situation values for both dates, combined assets, and a list of warnings (used by F06)
+- For each asset row of the Tax workbook: whether the asset is an FII (used by F06)
 
 **Capabilities:**
 - Applies to Brazilian assets of class RealEstate (FIIs) in a BR tax year, active or historic.
+- Each asset row of the Tax workbook says whether the asset is an FII (country BR and class RealEstate), so the Tax page can tell which rows get the button.
 - Variation A when CVM lists an administrator with a valid CNPJ:
   `{TICKER}, {FUND NAME}, {ADMINISTRATOR NAME} {ADMINISTRATOR CNPJ}, {BROKER LEGAL NAME} {BROKER CNPJ}. CUSTO MEDIO: R$ {AVERAGE COST} TOTAL DE COTAS: {QUANTITY}`
 - Variation C when CVM lists no administrator, does not list the fund, or no report copy is available:
   `{TICKER}, {FUND NAME} {FUND CNPJ}, {BROKER LEGAL NAME} {BROKER CNPJ}. CUSTO MEDIO: R$ {AVERAGE COST} TOTAL DE COTAS: {QUANTITY}`
-- Ticker: the base ticker shared by the combined assets (HGLG11 for HGLG11 and HGLG11-2).
-- Fund name: the register's legal name; the monthly report's name when the register does not list the fund or has no copy; the asset name when neither lists the fund or no copy is available.
+- Ticker: the base ticker shared by the combined assets (HGLG11 for HGLG11 and HGLG11-2): the leading B3 code of the asset's ticker, four letters or digits followed by two digits (`HGLG11` from `HGLG11-2`, `VILG11` from `VILG11-1`); a ticker that does not start with such a code is used as it is.
+- Fund name: the register's legal name; the monthly report's name when the register does not list the fund or has no copy. When neither names the fund or no copy is available, the name is left out together with its comma (`BTCI11, 09.552.812/0001-14, …`), because FII assets are named by their ticker.
 - Broker part: omitted together with its leading comma when the broker has no legal name or no CNPJ.
-- Formatting: text in uppercase with accents removed; CNPJs masked as `00.000.000/0000-00`; average cost with 2 decimals and a decimal comma (`10,26`) and a dot for thousands (`1.234,56`); quantity without decimals when whole, otherwise with a decimal comma.
-- Warnings, one per case: "CVM report unavailable: fund name and administrator are missing."; "Using CVM's {MM/yyyy} report: December {year} is not available for this fund." when an earlier month is used; "Using a CVM copy from {dd/MM/yyyy}." when the cached copy is older than today; "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} has no CVM monthly report for {year}."; "Using CVM's short fund name: the fund register is not available."
+- Formatting: text in uppercase with accents removed; CNPJs masked as `00.000.000/0000-00`; average cost rounded half away from zero to 2 decimals, with a decimal comma (`10,26`) and a dot for thousands (`1.234,56`); quantity without decimals when whole, otherwise with a decimal comma.
+- Warnings, one per case: "CVM report unavailable: fund name and administrator are missing."; "Using CVM's {MM/yyyy} report: December {year} is not available for this fund." when an earlier month is used; "Using a CVM copy from {dd/MM/yyyy}." when the copy was last checked with CVM before yesterday (the cache checks at most every 12 hours, so a copy checked yesterday is current); "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} has no CVM monthly report for {year}." ({TICKER} when no name is known); "Using CVM's short fund name from the monthly report." when the register does not give the name.
 - An FII with no fund CNPJ gets no text, only the message "Set the fund CNPJ in the asset form to generate this text."
-- Exposed through one read-only endpoint of the Tax API for an asset and a BR tax year.
+- Exposed through one read-only endpoint of the Tax API that names the asset as the Assets API does (broker, portfolio, asset name, and the active or historic broker record) and a BR tax year. A non-FII asset or a UK tax year is rejected as a bad request; an FII without a fund CNPJ is a success with the message and no text.
+- Delivered in one change: the text builder, the endpoint, the FII flag on Tax rows, the contract snapshot and the generated Web types.
 
 **Experience:**
 - No user interface of its own; its output is shown by F06.
@@ -212,9 +215,10 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 
 **Consumes:**
 - F05: Discriminação text, variation, ticker, fund CNPJ, situation values for both dates, combined assets, warnings
+- F05: whether each Tax workbook row is an FII
 
 **Capabilities:**
-- The button appears only on FII rows (Brazilian, class RealEstate) when the selected jurisdiction is BR; no other row or jurisdiction shows it.
+- The button appears only on FII rows (Brazilian, class RealEstate, as F05's row flag says) when the selected jurisdiction is BR; no other row or jurisdiction shows it.
 - The dialog content is fetched when it opens; nothing is fetched for rows that are not opened.
 - Values shown: "Situação em 31/12/{year − 1}" and "Situação em 31/12/{year}" in `R$ 1.234,56` form.
 - Copy places exactly the shown text or value on the clipboard (values without the `R$ ` prefix, as the IRPF field expects).
@@ -321,12 +325,15 @@ graph TD
 - [ ] **P73-F05-discriminacao-text-generator-01** For BTCI11, tax year 2025, with a cached December 2025 report and the XPI broker fields set, the text is variation A and ends with `XP INVESTIMENTOS CCTVM S/A 02.332.886/0001-04. CUSTO MEDIO: R$ 10,26 TOTAL DE COTAS: 365`
 - [ ] **P73-F05-discriminacao-text-generator-02** For BCIA11, tax year 2025, the text contains an administrator name followed by a masked CNPJ
 - [ ] **P73-F05-discriminacao-text-generator-03** For a fund the report lists without an administrator, the text is variation C and contains the fund CNPJ after the fund name
-- [ ] **P73-F05-discriminacao-text-generator-04** With no report copy, the text is variation C, uses the asset name, and the warnings include "CVM report unavailable: fund name and administrator are missing."
+- [ ] **P73-F05-discriminacao-text-generator-04** With no report copy, the text is variation C, has no fund name (`{TICKER}, {FUND CNPJ}, …`), and the warnings include "CVM report unavailable: fund name and administrator are missing."
 - [ ] **P73-F05-discriminacao-text-generator-05** With a broker without a legal name, the text has no broker part and the warnings include the Brokers page message
 - [ ] **P73-F05-discriminacao-text-generator-06** The text contains no lowercase letters and no accented characters
 - [ ] **P73-F05-discriminacao-text-generator-07** An FII without a fund CNPJ returns no text and the message "Set the fund CNPJ in the asset form to generate this text."
 - [ ] **P73-F05-discriminacao-text-generator-08** A non-FII asset or a UK tax year is rejected by the endpoint
-- [ ] **P73-F05-discriminacao-text-generator-09** With no register copy, the text uses the monthly report's fund name and the warnings include "Using CVM's short fund name: the fund register is not available."
+- [ ] **P73-F05-discriminacao-text-generator-09** With no register copy, the text uses the monthly report's fund name and the warnings include "Using CVM's short fund name from the monthly report."
+- [ ] **P73-F05-discriminacao-text-generator-10** For HGLG11-2 the ticker is `HGLG11`, for VILG11-1 it is `VILG11`, and a ticker without a B3 code is used as it is
+- [ ] **P73-F05-discriminacao-text-generator-11** A copy last checked yesterday gives no copy-date warning; a copy last checked two days ago gives "Using a CVM copy from {dd/MM/yyyy}."
+- [ ] **P73-F05-discriminacao-text-generator-12** The BR 2025 Tax workbook marks every FII row as an FII and no share, ETF, fund or UK REIT row
 
 ### F06. Tax Page Bens e Direitos Dialog
 - [ ] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
@@ -342,4 +349,4 @@ graph TD
 - [ ] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
 - [ ] **P73-CF-cross-feature-02** The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's report status produces the matching F05 warning
 - [ ] **P73-CF-cross-feature-03** The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
-- [ ] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows
+- [ ] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows, and the rows F05 marks as FIIs are the rows that show the button
