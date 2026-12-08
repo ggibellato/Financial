@@ -84,6 +84,7 @@ import type {
 } from '../types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { account, accountDetail } from '../../test/account'
+import { bensEDireitosRequest } from '../../test/bensEDireitos'
 
 const okResponse = <T,>(payload: T) =>
   ({
@@ -2350,5 +2351,26 @@ describe('financialApiClient', () => {
     await client.getAllocationBreakdown('GBP', 'BRL')
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/allocation-breakdown?displayCurrency=GBP&brokerCurrency=BRL`)
+  })
+
+  describe('getBensEDireitos', () => {
+    const request = bensEDireitosRequest({ portfolioName: 'FII / 2024', assetName: 'HGLG11-2' })
+
+    it('encodes the asset path and sends jurisdiction, tax year and scope', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(okResponse({}))
+      const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+      await client.getBensEDireitos(request)
+
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        `${API_BASE_URL}/tax-workbook/bens-e-direitos/XPI/FII%20%2F%202024/HGLG11-2?jurisdiction=BR&taxYear=2025&scope=Historic`,
+      )
+    })
+
+    it('throws an ApiError when the server fails', async () => {
+      const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: vi.fn().mockResolvedValue(errorResponse()) })
+
+      await expect(client.getBensEDireitos(request)).rejects.toBeInstanceOf(ApiError)
+    })
   })
 })

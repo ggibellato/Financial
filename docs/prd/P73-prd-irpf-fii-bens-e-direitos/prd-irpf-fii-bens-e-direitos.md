@@ -341,19 +341,19 @@ graph TD
 - [x] **P73-F05-discriminacao-text-generator-12** The BR 2025 Tax workbook marks every FII row as an FII and no share, ETF, fund or UK REIT row
 
 ### F06. Tax Page Bens e Direitos Dialog
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-02** On a UK grid, no row has the button
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-03** Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-04** Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-05** Copy on a value puts the value without `R$ ` on the clipboard
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-06** A server error shows "Couldn't build the text." and "Try again" loads the content
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-07** Escape closes the dialog and focus returns to the row's button
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-09** When the clipboard refuses, the button reads "Copy failed" for 2 seconds and the announcement says "Couldn't copy. Select the text and copy it yourself."
-- [ ] **P73-F06-tax-page-bens-e-direitos-dialog-10** For BTCI11 in tax year 2025, each Copy button has its own accessible name ("Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/2024", "Copy value for 31/12/2025"), and the row button is named "Bens e Direitos for BTCI11"; in tax year 2026 the value buttons are named for 31/12/2025 and 31/12/2026
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-01** On the BR 2025 grid, every FII row has a "Bens e Direitos" button and no share, ETF or fund row has one
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-02** On a UK grid, no row has the button
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-03** Opening the dialog for BTCI11 shows the text, `09.552.812/0001-14`, and the values for 31/12/2024 and 31/12/2025
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-04** Copy on the text puts exactly the shown text on the clipboard and the button reads "Copied" for 2 seconds
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-05** Copy on a value puts the value without `R$ ` on the clipboard
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-06** A server error shows "Couldn't build the text." and "Try again" loads the content
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-07** Escape closes the dialog and focus returns to the row's button
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-08** The dialog passes the project's UI review checklist (keyboard, focus, accessible names, zoom)
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-09** When the clipboard refuses, the button reads "Copy failed" for 2 seconds and the announcement says "Couldn't copy. Select the text and copy it yourself."
+- [x] **P73-F06-tax-page-bens-e-direitos-dialog-10** For BTCI11 in tax year 2025, each Copy button has its own accessible name ("Copy fund CNPJ", "Copy Discriminação", "Copy value for 31/12/2024", "Copy value for 31/12/2025"), and the row button is named "Bens e Direitos for BTCI11"; in tax year 2026 the value buttons are named for 31/12/2025 and 31/12/2026
 
 ### Cross-Feature Integration
 - [x] **P73-CF-cross-feature-01** The broker legal name and CNPJ saved in F02 appear in the F05 text of an FII held at that broker
 - [x] **P73-CF-cross-feature-02** The fund name, administrator name and administrator CNPJ returned by F03 appear unchanged (uppercased, accents removed) in the F05 text, and F03's report status produces the matching F05 warning
 - [x] **P73-CF-cross-feature-03** The quantity, average cost and both situation values from F04 appear in the F05 output, and F04's combined-asset list is returned by F05
-- [ ] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows, and the rows F05 marks as FIIs are the rows that show the button
+- [x] **P73-CF-cross-feature-04** The text, ticker, fund CNPJ, situation values, combined assets and warnings returned by F05 are what the F06 dialog shows, and the rows F05 marks as FIIs are the rows that show the button

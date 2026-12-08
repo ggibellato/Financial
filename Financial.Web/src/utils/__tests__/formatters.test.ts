@@ -22,6 +22,8 @@ import {
   formatShortDate,
   formatSignedN2,
   formatStatementMonthLabel,
+  formatBrazilianCurrency,
+  formatBrazilianNumber,
   formatCurrency,
   getDeleteErrorMessage,
   getSaveErrorMessage,
@@ -373,5 +375,13 @@ describe('parseValidatedNumber', () => {
     ['100.01', null],
   ])('reads %s with a maximum of 100 as %s', (value, expected) => {
     expect(parseValidatedNumber(value, { max: 100 })).toBe(expected)
+  })
+})
+
+describe('Brazilian formatters', () => {
+  it('format the Brazilian way whatever the browser language', () => {
+    expect(formatBrazilianCurrency(1234.56)).toBe('R$\u00a01.234,56')
+    expect(formatBrazilianNumber(3744.9)).toBe('3.744,90')
+    expect(formatBrazilianNumber(0)).toBe('0,00')
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import {
   Dialog,
   DialogBody,
@@ -13,6 +13,7 @@ import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
+import { useRestoreFocusOnUnmount } from '../hooks/useRestoreFocusOnUnmount'
 import { EDITABLE_FIELD } from '../utils/focus'
 
 interface EntityFormDialogProps {
@@ -45,14 +46,7 @@ export default function EntityFormDialog({
   const discardPrompt = useDiscardPrompt(isDirty)
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(content)
 
-  const [opener] = useState(() => document.activeElement as HTMLElement | null)
-
-  useEffect(
-    () => () => {
-      if (opener?.isConnected) opener.focus()
-    },
-    [opener],
-  )
+  useRestoreFocusOnUnmount()
 
   useEffect(() => {
     content.current?.querySelector<HTMLElement>(EDITABLE_FIELD)?.focus()
