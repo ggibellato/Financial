@@ -206,7 +206,7 @@ The text is built from three sources. Quantity and average cost on 31/12 come fr
 - Warnings, one per case: "CVM report unavailable: fund name and administrator are missing."; "Using CVM's {MM/yyyy} report: December {year} is not available for this fund." when an earlier month is used; "Using a CVM copy from {dd/MM/yyyy}." when the copy was last checked with CVM before yesterday (the cache checks at most every 12 hours, so a copy checked yesterday is current); "The broker has no legal name or CNPJ. Add them on the Brokers page."; "{FUND NAME} has no CVM monthly report for {year}." ({TICKER} when no name is known); "Using CVM's short fund name from the monthly report." when the register does not give the name.
 - An FII with no fund CNPJ gets no text, only the message "Set the fund CNPJ in the asset form to generate this text."
 - Exposed through one read-only endpoint of the Tax API that names the asset as the Assets API does (broker, portfolio, asset name, and the active or historic broker record) and a BR tax year. A non-FII asset or a UK tax year is rejected as a bad request; an FII without a fund CNPJ is a success with the message and no text.
-- Delivered in one change: the text builder, the endpoint, the FII flag on Tax rows, the contract snapshot and the generated Web types.
+- Delivered in two stages, each leaving `main` deployable: the FII flag on Tax rows, then the text builder and its endpoint; each regenerates the contract snapshot and the generated Web types.
 
 **Experience:**
 - No user interface of its own; its output is shown by F06.
