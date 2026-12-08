@@ -87,7 +87,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             if (!_isSaveInFlight)
             {
                 _state = SyncState.Pending;
-                _currentCycleTask = StartCycleInPendingWriteContext(() => RunDebounceThenSaveAsync(myGeneration));
+                _currentCycleTask = Task.Run(() => RunDebounceThenSaveAsync(myGeneration));
             }
         }
 
@@ -172,6 +172,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             _isSaveInFlight = true;
             _isDirty = false;
             jsonToSave = _pendingJson!;
+            _pendingWriteContext = null;
             _state = SyncState.Saving;
         }
 
