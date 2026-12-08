@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { Button } from '@fluentui/react-components'
+import { Button, mergeClasses } from '@fluentui/react-components'
 import { ArrowSyncRegular } from '@fluentui/react-icons'
 import type { AssetDetailsDto, AssetPriceDto, InvestmentScope } from '../api/types'
 import EmptyState from './EmptyState'
@@ -66,15 +66,15 @@ interface FieldProps {
   startsRow?: boolean
 }
 
-function fieldClassName(full: boolean, startsRow: boolean): string {
-  if (full) return 'asset-summary__field asset-summary__field--full'
-  if (startsRow) return 'asset-summary__field asset-summary__field--row-start'
-  return 'asset-summary__field'
-}
-
 function Field({ label, children, valueClassName, full = false, startsRow = false }: FieldProps) {
   return (
-    <div className={fieldClassName(full, startsRow)}>
+    <div
+      className={mergeClasses(
+        'asset-summary__field',
+        full && 'asset-summary__field--full',
+        startsRow && 'asset-summary__field--row-start',
+      )}
+    >
       <dt className="asset-summary__label">{label}</dt>
       <dd className={valueClassName ? `${VALUE_CLASS} ${valueClassName}` : VALUE_CLASS}>{children}</dd>
     </div>
