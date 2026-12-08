@@ -122,7 +122,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
-        _tracer.ShouldHaveSucceededSpan("Investment.CreditService.AddCredit");
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.AddCredit");
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
-        _tracer.ShouldHaveSucceededSpan("Investment.CreditService.UpdateCredit");
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.UpdateCredit");
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public class CreditServiceTests
         });
 
         result.Should().BeNull();
-        _tracer.ShouldHaveSucceededSpan("Investment.CreditService.DeleteCredit");
+        _tracer.ShouldHaveRejectedSpan("Investment.CreditService.DeleteCredit");
     }
 
     [Fact]

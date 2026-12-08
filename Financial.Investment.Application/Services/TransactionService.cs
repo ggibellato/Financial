@@ -52,7 +52,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 _repository, _exchangeRateProvider, _reportingCurrencyProvider, _timeProvider, scope, request.BrokerName, request.Date).ConfigureAwait(false);
             if (captured is null)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "AddTransaction");
                 return null;
             }
@@ -81,7 +81,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                     return true;
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "AddTransaction");
             return result;
         }
@@ -101,7 +101,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "UpdateTransaction");
                 return null;
             }
@@ -125,7 +125,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                     return asset.ReviseTransaction(updatedTransaction, _timeProvider.GetUtcNow(), method);
                 }).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "UpdateTransaction");
             return result;
         }
@@ -145,7 +145,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkSuccess();
+                span.MarkRejected();
                 _logger.LogInformation("{Operation} completed", "DeleteTransaction");
                 return null;
             }
@@ -159,7 +159,7 @@ public sealed class TransactionService : ITransactionService, ITransactionQueryS
                 request.AssetName,
                 asset => asset.RetractTransaction(request.Id, _timeProvider.GetUtcNow(), ResolveCostBasisMethod(scope, request.BrokerName))).ConfigureAwait(false);
 
-            span.MarkSuccess();
+            span.MarkSuccessOrRejected(rejected: result is null);
             _logger.LogInformation("{Operation} completed", "DeleteTransaction");
             return result;
         }

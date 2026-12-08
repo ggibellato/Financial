@@ -78,6 +78,7 @@ catch (Exception ex)
 - **Swallowing? You must log.** Any `catch` that does not rethrow logs the exception **type** before continuing: `_logger.LogWarning("… {ErrorType}", ex.GetType().Name)`. See `Financial.Investment.Infrastructure/Services/FallbackFinanceService.cs:37,50` and `Financial.Shared.Infrastructure/Persistence/DebouncedJsonStorage.cs:180`.
 - **Never log an exception message, and never log a value.** Domain messages embed financial data — for example *"exceeds Ariana's balance of 654.27"*. Log the exception type, the operation name, and identifiers from the allow-list in `Financial.Shared.Abstractions/TelemetryAttributeKeys.cs`. Nothing else. `Tests/Financial.Architecture.Tests/LogRedactionTests.cs` fails on a log call that passes the exception, interpolates, or names a placeholder outside its allow-list.
 - Use `StartServiceSpan` / `MarkSuccess` / `MarkFailed` from `Financial.Shared.Abstractions`. Never re-inline the convention.
+- **Returning null for a request the method refuses** (the controller answers 400): mark the span `MarkRejected`, not `MarkSuccess`; `MarkSuccessOrRejected(rejected: result is null)` when one return covers both.
 
 Assert the failure path in tests with `RecordingLogger<T>` and `RecordingTelemetryTracer` — they exist to prove what *is not* logged as much as what is.
 

@@ -24,4 +24,13 @@ public static class TelemetryAssertions
         span.Disposed.Should().BeTrue();
         return span;
     }
+
+    public static void ShouldHaveRejectedSpan(this RecordingTelemetryTracer tracer, string spanName)
+    {
+        var span = tracer.Spans.Should().ContainSingle(s => s.Name == spanName).Which;
+
+        span.Attributes[TelemetryAttributeKeys.OperationResult].Should().Be(TelemetryOperationResults.Rejected);
+        span.RecordedException.Should().BeNull();
+        span.Disposed.Should().BeTrue();
+    }
 }
