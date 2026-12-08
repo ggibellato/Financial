@@ -49,9 +49,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                 _repository, _exchangeRateProvider, _reportingCurrencyProvider, _timeProvider, scope, request.BrokerName, request.Date).ConfigureAwait(false);
             if (captured is null)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "AddCredit");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "AddCredit");
             }
 
             var (currency, fxRateSnapshot) = captured.Value;
@@ -72,9 +70,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                     return true;
                 }).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "AddCredit");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "AddCredit", result);
         }
         catch (Exception ex)
         {
@@ -92,9 +88,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "UpdateCredit");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "UpdateCredit");
             }
 
             var result = await AssetMutationHelper.ExecuteParsedMutationAsync<Credit.CreditType>(
@@ -115,9 +109,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                     return asset.UpdateCredit(updatedCredit, _timeProvider.GetUtcNow());
                 }).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "UpdateCredit");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "UpdateCredit", result);
         }
         catch (Exception ex)
         {
@@ -135,9 +127,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
             var scope = InvestmentScopeParser.ParseOptional(request.Scope);
             if (request.Id == Guid.Empty)
             {
-                span.MarkRejected();
-                _logger.LogInformation("{Operation} completed", "DeleteCredit");
-                return null;
+                return AssetMutationOutcome.Reject(span, _logger, "DeleteCredit");
             }
 
             var result = await AssetMutationHelper.ExecuteAssetMutationAsync(
@@ -149,9 +139,7 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                 request.AssetName,
                 asset => asset.RemoveCredit(request.Id)).ConfigureAwait(false);
 
-            span.MarkSuccessOrRejected(rejected: result is null);
-            _logger.LogInformation("{Operation} completed", "DeleteCredit");
-            return result;
+            return AssetMutationOutcome.Complete(span, _logger, "DeleteCredit", result);
         }
         catch (Exception ex)
         {

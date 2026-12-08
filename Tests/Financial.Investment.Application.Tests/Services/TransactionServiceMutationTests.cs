@@ -8,6 +8,7 @@ using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Financial.Investment.Domain.Entities;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Financial.Investment.Application.Tests.Services;
@@ -16,6 +17,7 @@ namespace Financial.Investment.Application.Tests.Services;
 public class TransactionServiceMutationTests
 {
     private readonly RecordingTelemetryTracer _tracer = new();
+    private readonly RecordingLogger<TransactionService> _logger = new();
     private readonly IExchangeRateProvider _exchangeRateProvider = new StubExchangeRateProvider(0.15m);
     private readonly IReportingCurrencyProvider _reportingCurrencyProvider = new StubReportingCurrencyProvider();
 
@@ -286,6 +288,7 @@ public class TransactionServiceMutationTests
 
         result.Should().BeNull();
         _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.DeleteTransaction");
+        ShouldHaveLoggedLast(LogLevel.Warning, "DeleteTransaction rejected");
     }
 
     [Fact]
@@ -308,6 +311,7 @@ public class TransactionServiceMutationTests
         asset.Transactions.Should().BeEmpty();
         _tracer.ShouldHaveSucceededSpan("Investment.TransactionService.DeleteTransaction")
             .Attributes[TelemetryAttributeKeys.EntityId].Should().Be(txId.ToString());
+        ShouldHaveLoggedLast(LogLevel.Information, "DeleteTransaction completed");
     }
 
     [Fact]
@@ -340,6 +344,7 @@ public class TransactionServiceMutationTests
 
         result.Should().BeNull();
         _tracer.ShouldHaveRejectedSpan("Investment.TransactionService.DeleteTransaction");
+        ShouldHaveLoggedLast(LogLevel.Warning, "DeleteTransaction rejected");
     }
 
     [Fact]
@@ -626,7 +631,14 @@ public class TransactionServiceMutationTests
         Amount = amount
     };
 
-    private TransactionService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), _exchangeRateProvider, _reportingCurrencyProvider, TestClock.At(), _tracer, NullLogger<TransactionService>.Instance);
+    private void ShouldHaveLoggedLast(LogLevel level, string message)
+    {
+        var last = _logger.Entries.Last();
+        last.Level.Should().Be(level);
+        last.Message.Should().Be(message);
+    }
+
+    private TransactionService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), _exchangeRateProvider, _reportingCurrencyProvider, TestClock.At(), _tracer, _logger);
 
     private static Asset MakeAsset(string name = "AAAA") =>
         Asset.Create(name, "ISIN", "BVMF", name);
