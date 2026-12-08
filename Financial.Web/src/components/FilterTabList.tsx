@@ -36,6 +36,7 @@ export default function FilterTabList<T extends string | number>({
         </span>
       )}
       <TabList
+        className="filter-tab-list__tabs"
         selectedValue={selected}
         onTabSelect={handleTabSelect}
         size="small"
