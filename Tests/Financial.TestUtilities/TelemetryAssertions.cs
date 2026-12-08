@@ -15,22 +15,20 @@ public static class TelemetryAssertions
         span.Disposed.Should().BeTrue();
     }
 
-    public static RecordingTelemetryTracer.RecordedSpan ShouldHaveSucceededSpan(this RecordingTelemetryTracer tracer, string spanName)
+    public static RecordingTelemetryTracer.RecordedSpan ShouldHaveSucceededSpan(this RecordingTelemetryTracer tracer, string spanName) =>
+        tracer.ShouldHaveSpanWithResult(spanName, TelemetryOperationResults.Success);
+
+    public static RecordingTelemetryTracer.RecordedSpan ShouldHaveRejectedSpan(this RecordingTelemetryTracer tracer, string spanName) =>
+        tracer.ShouldHaveSpanWithResult(spanName, TelemetryOperationResults.Rejected);
+
+    private static RecordingTelemetryTracer.RecordedSpan ShouldHaveSpanWithResult(
+        this RecordingTelemetryTracer tracer, string spanName, string expectedResult)
     {
         var span = tracer.Spans.Should().ContainSingle(s => s.Name == spanName).Which;
 
-        span.Attributes[TelemetryAttributeKeys.OperationResult].Should().Be(TelemetryOperationResults.Success);
+        span.Attributes[TelemetryAttributeKeys.OperationResult].Should().Be(expectedResult);
         span.RecordedException.Should().BeNull();
         span.Disposed.Should().BeTrue();
         return span;
-    }
-
-    public static void ShouldHaveRejectedSpan(this RecordingTelemetryTracer tracer, string spanName)
-    {
-        var span = tracer.Spans.Should().ContainSingle(s => s.Name == spanName).Which;
-
-        span.Attributes[TelemetryAttributeKeys.OperationResult].Should().Be(TelemetryOperationResults.Rejected);
-        span.RecordedException.Should().BeNull();
-        span.Disposed.Should().BeTrue();
     }
 }
