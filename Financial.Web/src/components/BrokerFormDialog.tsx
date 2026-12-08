@@ -4,7 +4,7 @@ import type { LabelProps } from '@fluentui/react-components'
 import type { BrokerDto, CostBasisMethod } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import CnpjField from './CnpjField'
-import StatusAnnouncement from './StatusAnnouncement'
+import WarningField from './WarningField'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
@@ -55,8 +55,8 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
   const legalNameValidationMessage =
     legalNameValue.length > MAX_LEGAL_NAME_LENGTH ? `Legal name must be ${MAX_LEGAL_NAME_LENGTH} characters or fewer.` : ''
   const cnpjValidationMessage = cnpjError(cnpjValue)
-  const legalIdentityWillBeRemoved = !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0)
-  const currencyWarning = legalIdentityWillBeRemoved ? LEGAL_IDENTITY_REMOVAL_WARNING : undefined
+  const currencyWarning =
+    !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0) ? LEGAL_IDENTITY_REMOVAL_WARNING : undefined
   const canSubmit = validationMessage.length === 0 && legalNameValidationMessage.length === 0 && cnpjValidationMessage.length === 0
 
   const handleSubmit = () => {
@@ -92,13 +92,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
         <Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
-      <StatusAnnouncement message={currencyWarning} />
-      <Field
-        label="Currency"
-        required
-        validationState={currencyWarning ? 'warning' : 'none'}
-        validationMessage={currencyWarning}
-      >
+      <WarningField label="Currency" required warning={currencyWarning}>
         <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
@@ -106,7 +100,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
             </option>
           ))}
         </Select>
-      </Field>
+      </WarningField>
 
       <Field
         label={{

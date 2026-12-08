@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
-import { statusMessages } from '../../test/status'
+import { statusMessages } from '../../test-utils/status'
 import { describe, expect, it, vi } from 'vitest'
 import type { BrokerDto } from '../../api/types'
 import BrokerFormDialog from '../BrokerFormDialog'
@@ -127,13 +127,14 @@ describe('BrokerFormDialog', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: '02332886000104' })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
+    const warning = 'The legal name and CNPJ will be removed when you save.'
     const currencySelect = screen.getByLabelText(/^Currency/)
-    expect(statusMessages()).not.toContain('The legal name and CNPJ will be removed when you save.')
+    expect(statusMessages()).not.toContain(warning)
 
     fireEvent.change(currencySelect, { target: { value: 'USD' } })
 
-    expect(currencySelect).toHaveAccessibleDescription('The legal name and CNPJ will be removed when you save.')
-    expect(statusMessages()).toContain('The legal name and CNPJ will be removed when you save.')
+    expect(currencySelect).toHaveAccessibleDescription(warning)
+    expect(statusMessages()).toContain(warning)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'USD', legalName: null, cnpj: null })))
   })
