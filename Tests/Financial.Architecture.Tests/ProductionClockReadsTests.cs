@@ -1,80 +1,61 @@
-using System.IO;
-using System.Text.RegularExpressions;
+using Financial.Architecture.Tests.Fixtures;
 using Financial.Architecture.Tests.Infrastructure;
+using Financial.Shared.Infrastructure.Persistence;
 using FluentAssertions;
 
 namespace Financial.Architecture.Tests;
 
-[Trait("Category", "Unit")]
-public partial class ProductionClockReadsTests
+[Trait("Category", "Integration")]
+public class ProductionClockReadsTests
 {
-    // Composition roots register the system clock.
-    private static readonly string[] SystemClockAllowedPathFragments =
+    private const string SystemClockRead = "System.TimeProvider::get_System(";
+
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
+    private static readonly string[] WallClockReads =
     [
-        "/DependencyInjection/",
-        "/Persistence/DebouncedJsonStorage.cs",
+        "System.DateTime::get_Now(",
+        "System.DateTime::get_Today(",
+        "System.DateTime::get_UtcNow(",
+        "System.DateTimeOffset::get_Now(",
+        "System.DateTimeOffset::get_UtcNow(",
     ];
-
-    [GeneratedRegex(@"\bDateTime(Offset)?\.(Now|Today|UtcNow)\b")]
-    private static partial Regex WallClockRead();
-
-    [GeneratedRegex(@"\bTimeProvider\.System\b")]
-    private static partial Regex SystemClockRead();
 
     [Fact]
     public void Production_Code_Reads_Time_Only_Through_An_Injected_TimeProvider()
     {
-        var violations = ProductionSourceFiles.Backend()
-            .SelectMany(file => FindViolations(file.RelativePath, File.ReadAllText(file.FullPath)))
-            .ToList();
+        var readers = Query.TypesDependingOn(ProductionAssemblies.Backend, ReadsTheWallClock);
 
-        violations.Should().BeEmpty(
+        readers.Should().BeEmpty(
             "production time must come from an injected TimeProvider so tests can pin it (docs/rules/implementation.md §Tests)");
     }
 
-    [Theory]
-    [InlineData("var x = DateTime" + ".Now;", true)]
-    [InlineData("var x = DateTime" + ".UtcNow.Year;", true)]
-    [InlineData("var x = DateTimeOffset" + ".UtcNow;", true)]
-    [InlineData("var x = DateTime" + ".Today;", true)]
-    [InlineData("// DateTime" + ".Now is banned", false)]
-    [InlineData("var x = provider.GetUtcNow();", false)]
-    [InlineData("var x = new DateTime(2026, 1, 1);", false)]
-    public void Scanner_Flags_Wall_Clock_Reads(string line, bool flagged)
+    [Fact]
+    public void Only_The_Composition_Roots_Use_The_System_Clock()
     {
-        FindViolations("Financial.X/Service.cs", line).Any().Should().Be(flagged);
+        var readers = Query.TypesDependingOn(ProductionAssemblies.Backend, ReadsTheSystemClock);
+
+        using var _ = new FluentAssertions.Execution.AssertionScope();
+        readers.Should().Contain(typeof(DebouncedJsonStorage).FullName);
+        readers.Where(type => !IsCompositionRoot(type)).Should().BeEmpty(
+            "services take a TimeProvider; only the DI setup registers TimeProvider.System");
     }
 
-    [Theory]
-    [InlineData("Financial.X/Services/Foo.cs", "var t = timeProvider ?? TimeProvider.System;", true)]
-    [InlineData("Financial.X/DependencyInjection/Ext.cs", "services.TryAddSingleton(TimeProvider.System);", false)]
-    public void Scanner_Allows_The_System_Clock_Only_At_The_Composition_Roots(string path, string line, bool flagged)
+    [Fact]
+    public void ClockQuery_FindsPlantedReads()
     {
-        FindViolations(path, line).Any().Should().Be(flagged);
+        var assembly = typeof(PlantedWallClockReader).Assembly;
+
+        using var _ = new FluentAssertions.Execution.AssertionScope();
+        Query.TypesDependingOn([assembly], ReadsTheWallClock).Should().Contain(typeof(PlantedWallClockReader).FullName);
+        Query.TypesDependingOn([assembly], ReadsTheSystemClock).Should().Contain(typeof(PlantedSystemClockReader).FullName);
     }
 
-    private static IEnumerable<string> FindViolations(string relativePath, string source)
-    {
-        var normalized = relativePath.Replace(Path.DirectorySeparatorChar, '/');
-        var systemClockAllowed = SystemClockAllowedPathFragments.Any(fragment => normalized.Contains(fragment, StringComparison.Ordinal));
-        var lines = source.Split('\n');
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var code = lines[i].TrimStart();
-            if (code.StartsWith("//", StringComparison.Ordinal) || code.StartsWith('*'))
-            {
-                continue;
-            }
+    private static bool ReadsTheWallClock(string targetName) =>
+        WallClockReads.Any(read => targetName.Contains(read, StringComparison.Ordinal));
 
-            if (WallClockRead().IsMatch(code))
-            {
-                yield return $"{normalized}:{i + 1} reads the wall clock - inject TimeProvider";
-            }
+    private static bool ReadsTheSystemClock(string targetName) => targetName.Contains(SystemClockRead, StringComparison.Ordinal);
 
-            if (!systemClockAllowed && SystemClockRead().IsMatch(code))
-            {
-                yield return $"{normalized}:{i + 1} uses TimeProvider.System outside a composition root - take a TimeProvider";
-            }
-        }
-    }
+    private static bool IsCompositionRoot(string typeName) =>
+        typeName.Contains(".DependencyInjection.", StringComparison.Ordinal) || typeName == typeof(DebouncedJsonStorage).FullName;
 }

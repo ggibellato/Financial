@@ -1,4 +1,3 @@
-using System.Reflection;
 using Financial.Architecture.Tests.Infrastructure;
 using FluentAssertions;
 
@@ -14,6 +13,8 @@ namespace Financial.Architecture.Tests;
 [Trait("Category", "Unit")]
 public class PresentationDependencyRuleTests
 {
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
     private static readonly IReadOnlyCollection<string> ApiAllowedFinancialAssemblies = new[]
     {
         "Financial.CashFlow.Application",
@@ -31,7 +32,7 @@ public class PresentationDependencyRuleTests
     [Fact]
     public void Api_Should_Only_Reference_The_Allowed_Financial_Assemblies()
     {
-        var referencedAssemblyNames = ProjectAssembly.GetReferencedAssemblyNames(ProjectAssembly.Load("Financial.Api"));
+        var referencedAssemblyNames = Query.ReferencedAssemblies("Financial.Api");
 
         referencedAssemblyNames
             .Where(name => name.StartsWith("Financial.", StringComparison.Ordinal))
