@@ -4,6 +4,7 @@ import type { AssetAdminDto, BrokerDto, PortfolioDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import ReadOnlyInput from './ReadOnlyInput'
 import CnpjField from './CnpjField'
+import WarningField from './WarningField'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
@@ -14,6 +15,9 @@ import { PICK_SOURCE_LABELS, PICK_SOURCE_ORDER } from '../utils/pickSource'
 import { optionalChoiceOptions } from '../utils/selectOptions'
 import { acceptsCnpj, cnpjDigits, cnpjError, formatCnpj } from '../utils/cnpj'
 import { TRACKING_MODE_LABELS, TRACKING_MODE_ORDER, initialTrackingMode, type TrackingMode } from '../utils/trackingMode'
+
+const CNPJ_REMOVAL_WARNING = 'The CNPJ will be removed when you save.'
+const SEGMENT_REMOVAL_WARNING = 'The segment will be removed when you save.'
 
 const COUNTRY_OPTIONS = ['Unknown', 'BR', 'US', 'UK'] as const
 const CLASS_OPTIONS = [
@@ -100,10 +104,10 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
       ? 'ISIN must be 2 letters, 9 alphanumeric characters, and a check digit (e.g. US0378331005).'
       : ''
   const cnpjValidationMessage = cnpjError(cnpjValue)
-  const cnpjWillBeRemoved = !showsCnpj && cnpjDigits(cnpj).length > 0
+  const countryWarning = !showsCnpj && cnpjDigits(cnpj).length > 0 ? CNPJ_REMOVAL_WARNING : undefined
   const hasSegments = SEGMENT_CLASSES.includes(assetClass)
   const trimmedSegment = segment.trim()
-  const segmentWillBeRemoved = !hasSegments && trimmedSegment.length > 0
+  const classWarning = !hasSegments && trimmedSegment.length > 0 ? SEGMENT_REMOVAL_WARNING : undefined
   const segmentValidationMessage =
     hasSegments && trimmedSegment.length > MAX_SEGMENT_LENGTH ? `Segment must be ${MAX_SEGMENT_LENGTH} characters or fewer.` : ''
   const typedSegmentKey = segmentKey(segment)
@@ -229,11 +233,7 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
         <Input value={ticker} onChange={(e) => setTicker(e.target.value)} />
       </Field>
 
-      <Field
-        label="Country"
-        validationState={cnpjWillBeRemoved ? 'warning' : 'none'}
-        validationMessage={cnpjWillBeRemoved ? 'The CNPJ will be removed when you save.' : undefined}
-      >
+      <WarningField label="Country" warning={countryWarning}>
         <Select value={country} onChange={(e) => setCountry(e.target.value)}>
           {COUNTRY_OPTIONS.map((c) => (
             <option key={c} value={c}>
@@ -241,17 +241,13 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
             </option>
           ))}
         </Select>
-      </Field>
+      </WarningField>
 
       <Field label="Local type code">
         <Input value={localTypeCode} onChange={(e) => setLocalTypeCode(e.target.value)} />
       </Field>
 
-      <Field
-        label="Class"
-        validationState={segmentWillBeRemoved ? 'warning' : 'none'}
-        validationMessage={segmentWillBeRemoved ? 'The segment will be removed when you save.' : undefined}
-      >
+      <WarningField label="Class" warning={classWarning}>
         <Select value={assetClass} onChange={(e) => setAssetClass(e.target.value)}>
           {CLASS_OPTIONS.map((c) => (
             <option key={c} value={c}>
@@ -259,7 +255,7 @@ export default function AssetFormDialog({ asset, activeBrokers, portfolios, segm
             </option>
           ))}
         </Select>
-      </Field>
+      </WarningField>
 
       {hasSegments && (
         <Field label="Segment" {...form.fieldValidation(segmentValidationMessage)}>

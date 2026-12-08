@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
+import { statusMessages } from '../../test-utils/status'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import AssetFormDialog from '../AssetFormDialog'
@@ -237,9 +238,14 @@ describe('AssetFormDialog', () => {
   it('warns that the segment will be removed when Class changes to one without segments', () => {
     renderEditing()
 
-    fireEvent.change(screen.getByLabelText(/^Class/), { target: { value: 'ETF' } })
+    const warning = 'The segment will be removed when you save.'
+    const classSelect = screen.getByLabelText(/^Class/)
+    expect(statusMessages()).not.toContain(warning)
 
-    expect(screen.getByText('The segment will be removed when you save.')).toBeInTheDocument()
+    fireEvent.change(classSelect, { target: { value: 'ETF' } })
+
+    expect(classSelect).toHaveAccessibleDescription(warning)
+    expect(statusMessages()).toContain(warning)
   })
 
   it('offers Not set, Recommended and My choice as pick source and submits the choice', async () => {
@@ -432,9 +438,14 @@ describe('AssetFormDialog', () => {
   it('warns that the CNPJ will be removed when Country changes away from BR', () => {
     renderEditing({ class: 'Fund', cnpj: '11222333000181' })
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'UK' } })
+    const warning = 'The CNPJ will be removed when you save.'
+    const countrySelect = screen.getByRole('combobox', { name: 'Country' })
+    expect(statusMessages()).not.toContain(warning)
 
-    expect(screen.getByText('The CNPJ will be removed when you save.')).toBeInTheDocument()
+    fireEvent.change(countrySelect, { target: { value: 'UK' } })
+
+    expect(countrySelect).toHaveAccessibleDescription(warning)
+    expect(statusMessages()).toContain(warning)
   })
 
   it('keeps the CNPJ without a warning when Class changes on a BR asset', () => {

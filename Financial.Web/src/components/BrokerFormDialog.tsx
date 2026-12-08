@@ -4,12 +4,15 @@ import type { LabelProps } from '@fluentui/react-components'
 import type { BrokerDto, CostBasisMethod } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import CnpjField from './CnpjField'
+import WarningField from './WarningField'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
 import { COST_BASIS_METHODS, COST_BASIS_METHOD_LABELS } from '../utils/costBasisMethod'
 import { CURRENCIES } from '../utils/currency'
 import { cnpjDigits, cnpjError, formatCnpj } from '../utils/cnpj'
+
+const LEGAL_IDENTITY_REMOVAL_WARNING = 'The legal name and CNPJ will be removed when you save.'
 
 const LEGAL_IDENTITY_CURRENCY = 'BRL'
 const MAX_LEGAL_NAME_LENGTH = 120
@@ -52,7 +55,8 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
   const legalNameValidationMessage =
     legalNameValue.length > MAX_LEGAL_NAME_LENGTH ? `Legal name must be ${MAX_LEGAL_NAME_LENGTH} characters or fewer.` : ''
   const cnpjValidationMessage = cnpjError(cnpjValue)
-  const legalIdentityWillBeRemoved = !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0)
+  const currencyWarning =
+    !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0) ? LEGAL_IDENTITY_REMOVAL_WARNING : undefined
   const canSubmit = validationMessage.length === 0 && legalNameValidationMessage.length === 0 && cnpjValidationMessage.length === 0
 
   const handleSubmit = () => {
@@ -88,12 +92,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
         <Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
-      <Field
-        label="Currency"
-        required
-        validationState={legalIdentityWillBeRemoved ? 'warning' : 'none'}
-        validationMessage={legalIdentityWillBeRemoved ? 'The legal name and CNPJ will be removed when you save.' : undefined}
-      >
+      <WarningField label="Currency" required warning={currencyWarning}>
         <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
@@ -101,7 +100,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
             </option>
           ))}
         </Select>
-      </Field>
+      </WarningField>
 
       <Field
         label={{
