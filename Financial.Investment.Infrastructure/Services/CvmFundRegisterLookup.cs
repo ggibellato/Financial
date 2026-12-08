@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Enums;
@@ -15,9 +14,8 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
     private readonly CvmFileStore _store;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<CvmFundRegisterLookup> _logger;
-    private readonly ConcurrentDictionary<ReadKey, CvmFiiMonthlyEntry?> _entries = new();
-    private readonly ConcurrentDictionary<ReadKey, string?> _names = new();
-    private readonly ConcurrentDictionary<(string FileName, DateTime Version), bool> _unreadableFiles = new();
+    private readonly CvmParsedFiles<CvmFiiMonthlyEntry?> _entries = new();
+    private readonly CvmParsedFiles<string?> _names = new();
 
     public CvmFundRegisterLookup(CvmFileStore store, TimeProvider timeProvider, ILogger<CvmFundRegisterLookup> logger)
     {
@@ -71,27 +69,15 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
         }
     }
 
-    private (bool IsRead, T? Value) Read<T>(ConcurrentDictionary<ReadKey, T?> memo, CvmCachedFile file, string cnpj, Func<string, T?> read)
+    private (bool IsRead, T? Value) Read<T>(CvmParsedFiles<T?> files, CvmCachedFile file, string cnpj, Func<string, T?> read)
     {
-        var key = new ReadKey(file.FileName, file.Version, cnpj);
-        if (memo.TryGetValue(key, out var cached))
-        {
-            return (true, cached);
-        }
-
         try
         {
-            var value = read(file.LocalPath!);
-            foreach (var older in memo.Keys.Where(old => old.FileName == key.FileName && old.Cnpj == cnpj))
-            {
-                memo.TryRemove(older, out _);
-            }
-
-            return (true, memo.GetOrAdd(key, value));
+            return (true, files.Read(file, cnpj, read));
         }
         catch (Exception ex) when (ex is CvmReportException or IOException)
         {
-            if (_unreadableFiles.TryAdd((file.FileName, file.Version), true))
+            if (files.TryMarkUnreadable(file))
             {
                 _logger.LogError("{Operation} could not read {CvmFile} after {ErrorType}", Operation, file.FileName, ex.GetType().Name);
             }
@@ -102,6 +88,4 @@ public sealed class CvmFundRegisterLookup : IFundRegisterLookup
 
     private DateOnly LocalDate(DateTime utc) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, _timeProvider.LocalTimeZone));
-
-    private sealed record ReadKey(string FileName, DateTime Version, string Cnpj);
 }

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using Financial.Integrations.WebPageParser;
 using Financial.Investment.Application.DTOs;
@@ -22,8 +21,7 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
     private readonly CvmFileStore _store;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<CvmQuotaPriceFetcher> _logger;
-    private readonly ConcurrentDictionary<ParsedKey, CvmMonthQuotes> _parsed = new();
-    private readonly ConcurrentDictionary<(string FileName, DateTime Version), bool> _unrecognisedFiles = new();
+    private readonly CvmParsedFiles<CvmMonthQuotes> _months = new();
 
     public CvmQuotaPriceFetcher(CvmFileStore store, TimeProvider timeProvider, ILogger<CvmQuotaPriceFetcher> logger)
     {
@@ -185,25 +183,13 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
 
     private CvmMonthQuotes QuotesIn(CvmCachedFile file, string cnpj)
     {
-        var key = new ParsedKey(file.FileName, file.Version, cnpj);
-        if (_parsed.TryGetValue(key, out var cached))
-        {
-            return cached;
-        }
-
         try
         {
-            var quotes = CvmDailyReport.ReadQuotes(file.LocalPath!, cnpj);
-            foreach (var older in _parsed.Keys.Where(parsed => parsed.FileName == key.FileName && parsed.Cnpj == cnpj))
-            {
-                _parsed.TryRemove(older, out _);
-            }
-
-            return _parsed.GetOrAdd(key, quotes);
+            return _months.Read(file, cnpj, path => CvmDailyReport.ReadQuotes(path, cnpj));
         }
         catch (CvmReportException ex) when (ex.Failure == CvmReportFailure.FormatNotRecognised)
         {
-            if (_unrecognisedFiles.TryAdd((file.FileName, file.Version), true))
+            if (_months.TryMarkUnreadable(file))
             {
                 _logger.LogError("{Operation} could not read {MonthFile}: CVM daily report format not recognised.", Operation, file.FileName);
             }
@@ -224,8 +210,6 @@ public sealed class CvmQuotaPriceFetcher : IHistoricalAssetPriceFetcher
             ? new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.SourceUnreachable, failure)
             : new PriceSourceUnavailableException(PriceSource.Cvm, PriceLookupIssue.NotFound);
     }
-
-    private sealed record ParsedKey(string FileName, DateTime Version, string Cnpj);
 
     private sealed record MonthAnswer(CvmQuoteResult? Result, CvmReportException? Failure)
     {
