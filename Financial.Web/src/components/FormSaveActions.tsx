@@ -1,7 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Button, Spinner } from '@fluentui/react-components'
 import { useFormPanelStyles } from './formPanelStyles'
-import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
+import StatusAnnouncement from './StatusAnnouncement'
 import { SAVING_LABEL } from '../utils/formatters'
 
 interface FormSaveActionsProps {
@@ -23,7 +23,6 @@ function takeFocusOnSubmit(event: MouseEvent<HTMLButtonElement>) {
 
 export default function FormSaveActions({ saveLabel, isSaving, isSaveDisabled = false, isBusy = isSaving, onCancel, children }: FormSaveActionsProps) {
   const styles = useFormPanelStyles()
-  const hidden = useVisuallyHiddenStyles()
   const [isSaveFocused, setIsSaveFocused] = useState(false)
   // A focused button already announces its own "Saving…" name change, so the status region speaks only when focus is elsewhere.
   const announcesSaving = isSaving && !isSaveFocused
@@ -47,9 +46,7 @@ export default function FormSaveActions({ saveLabel, isSaving, isSaveDisabled = 
         Cancel
       </Button>
       {children}
-      <span role="status" className={hidden.visuallyHidden}>
-        {announcesSaving ? SAVING_LABEL : ''}
-      </span>
+      <StatusAnnouncement message={announcesSaving ? SAVING_LABEL : ''} />
     </div>
   )
 }

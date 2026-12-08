@@ -20,7 +20,7 @@ import type { BensEDireitosDto, FundPositionOnDateDto } from '../api/types'
 import { useBensEDireitos } from '../hooks/useBensEDireitos'
 import { useFocusReloadedContent } from '../hooks/useFocusReloadedContent'
 import { useRestoreFocusOnUnmount } from '../hooks/useRestoreFocusOnUnmount'
-import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
+import StatusAnnouncement from './StatusAnnouncement'
 import { formatCnpj } from '../utils/cnpj'
 import { formatBrazilianCurrency, formatBrazilianNumber } from '../utils/formatters'
 import CopyButton from './CopyButton'
@@ -64,16 +64,16 @@ const useStyles = makeStyles({
 interface BensEDireitosDialogProps {
   request: BensEDireitosRequest
   rowLabel: string
+  opener?: HTMLElement
   onClose: () => void
 }
 
-export default function BensEDireitosDialog({ request, rowLabel, onClose }: BensEDireitosDialogProps) {
+export default function BensEDireitosDialog({ request, rowLabel, opener, onClose }: BensEDireitosDialogProps) {
   const styles = useStyles()
   const formStyles = useFormPanelStyles()
-  const hidden = useVisuallyHiddenStyles()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  useRestoreFocusOnUnmount()
+  useRestoreFocusOnUnmount(opener)
   const { isLoading, data, error, retry } = useBensEDireitos(request)
   useFocusReloadedContent(contentRef, isLoading)
 
@@ -90,9 +90,7 @@ export default function BensEDireitosDialog({ request, rowLabel, onClose }: Bens
           </DialogTitle>
           <DialogContent ref={contentRef} className={styles.content}>
             <Text>{IRPF_GROUP}</Text>
-            <span role="status" className={hidden.visuallyHidden}>
-              {isLoading ? LOADING_LABEL : data ? LOADED_ANNOUNCEMENT : ''}
-            </span>
+            <StatusAnnouncement message={isLoading ? LOADING_LABEL : data ? LOADED_ANNOUNCEMENT : ''} />
             <DialogBodyContent isLoading={isLoading} data={data} error={error} retry={retry} taxYear={request.taxYear} />
           </DialogContent>
           <div className={formStyles.actions}>
