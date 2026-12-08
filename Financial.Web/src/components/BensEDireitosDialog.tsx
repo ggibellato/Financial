@@ -7,7 +7,6 @@ import {
   DialogSurface,
   DialogTitle,
   Field,
-  Input,
   MessageBar,
   MessageBarBody,
   Spinner,
@@ -19,14 +18,18 @@ import {
 import type { BensEDireitosRequest } from '../api/financialApiClient'
 import type { BensEDireitosDto, FundPositionOnDateDto } from '../api/types'
 import { useBensEDireitos } from '../hooks/useBensEDireitos'
+import { useFocusReloadedContent } from '../hooks/useFocusReloadedContent'
+import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { formatCnpj } from '../utils/cnpj'
 import { formatBrazilianCurrency, formatBrazilianNumber } from '../utils/formatters'
 import CopyButton from './CopyButton'
 import ErrorState from './ErrorState'
+import ReadOnlyInput from './ReadOnlyInput'
 import { useFormPanelStyles } from './formPanelStyles'
 
 const IRPF_GROUP = 'Grupo 07 – Código 03'
 const LOADING_LABEL = 'Building the text…'
+const LOADED_ANNOUNCEMENT = 'Text ready.'
 
 const useStyles = makeStyles({
   surface: {
@@ -66,9 +69,12 @@ interface BensEDireitosDialogProps {
 export default function BensEDireitosDialog({ request, rowLabel, onClose }: BensEDireitosDialogProps) {
   const styles = useStyles()
   const formStyles = useFormPanelStyles()
+  const hidden = useVisuallyHiddenStyles()
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
   const { isLoading, data, error, retry } = useBensEDireitos(request)
+  useFocusReloadedContent(contentRef, isLoading)
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -84,8 +90,11 @@ export default function BensEDireitosDialog({ request, rowLabel, onClose }: Bens
           <DialogTitle as="h2" ref={titleRef} tabIndex={-1}>
             Bens e Direitos – {data?.ticker ?? rowLabel}
           </DialogTitle>
-          <DialogContent className={styles.content}>
+          <DialogContent ref={contentRef} className={styles.content}>
             <Text>{IRPF_GROUP}</Text>
+            <span role="status" className={hidden.visuallyHidden}>
+              {isLoading ? LOADING_LABEL : data ? LOADED_ANNOUNCEMENT : ''}
+            </span>
             <DialogBodyContent isLoading={isLoading} data={data} error={error} retry={retry} taxYear={request.taxYear} />
           </DialogContent>
           <div className={formStyles.actions}>
@@ -110,11 +119,7 @@ interface DialogBodyContentProps {
 function DialogBodyContent({ isLoading, data, error, retry, taxYear }: DialogBodyContentProps) {
   if (error) return <ErrorState message={error} onRetry={retry} />
   if (isLoading || !data) {
-    return (
-      <div role="status">
-        <Spinner label={LOADING_LABEL} />
-      </div>
-    )
+    return <Spinner label={LOADING_LABEL} />
   }
 
   if (data.message) {
@@ -145,11 +150,11 @@ function BensEDireitosValues({ data, taxYear }: { data: BensEDireitosDto; taxYea
           </MessageBarBody>
         </MessageBar>
       )}
-      <CopyRow label="Fund CNPJ" value={fundCnpj} copyName="Copy fund CNPJ">
-        <Input readOnly value={fundCnpj} />
+      <CopyRow label="Fund CNPJ" value={fundCnpj} subject="fund CNPJ">
+        <ReadOnlyInput value={fundCnpj} />
       </CopyRow>
-      <CopyRow label="Discriminação" value={data.text ?? ''} copyName="Copy Discriminação">
-        <Textarea readOnly resize="vertical" rows={5} value={data.text ?? ''} />
+      <CopyRow label="Discriminação" value={data.text ?? ''} subject="Discriminação">
+        <Textarea readOnly appearance="filled-darker" resize="vertical" rows={5} value={data.text ?? ''} />
       </CopyRow>
       <SituationRow position={data.previousYearEnd} year={Number(taxYear) - 1} />
       <SituationRow position={data.yearEnd} year={Number(taxYear)} />
@@ -163,8 +168,8 @@ function SituationRow({ position, year }: { position: FundPositionOnDateDto | nu
   const date = `31/12/${year}`
 
   return (
-    <CopyRow label={`Situação em ${date}`} value={formatBrazilianNumber(situationValue)} copyName={`Copy value for ${date}`}>
-      <Input readOnly value={formatBrazilianCurrency(situationValue)} />
+    <CopyRow label={`Situação em ${date}`} value={formatBrazilianNumber(situationValue)} subject={`value for ${date}`}>
+      <ReadOnlyInput value={formatBrazilianCurrency(situationValue)} />
     </CopyRow>
   )
 }
@@ -172,17 +177,17 @@ function SituationRow({ position, year }: { position: FundPositionOnDateDto | nu
 interface CopyRowProps {
   label: string
   value: string
-  copyName: string
+  subject: string
   children: ReactElement
 }
 
-function CopyRow({ label, value, copyName, children }: CopyRowProps) {
+function CopyRow({ label, value, subject, children }: CopyRowProps) {
   const styles = useStyles()
 
   return (
     <div className={styles.copyRow}>
       <Field label={label}>{children}</Field>
-      <CopyButton value={value} accessibleName={copyName} />
+      <CopyButton value={value} subject={subject} />
     </div>
   )
 }

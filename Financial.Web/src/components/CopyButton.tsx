@@ -11,18 +11,26 @@ type CopyOutcome = keyof typeof LABELS
 
 interface CopyButtonProps {
   value: string
-  accessibleName: string
+  subject: string
 }
 
-export default function CopyButton({ value, accessibleName }: CopyButtonProps) {
+export default function CopyButton({ value, subject }: CopyButtonProps) {
   const hidden = useVisuallyHiddenStyles()
   const [outcome, setOutcome] = useState<CopyOutcome>('idle')
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const isMounted = useRef(true)
 
-  useEffect(() => () => clearTimeout(resetTimer.current), [])
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+      clearTimeout(resetTimer.current)
+    }
+  }, [])
 
   const copy = async () => {
     const next = await writeToClipboard(value)
+    if (!isMounted.current) return
     clearTimeout(resetTimer.current)
     setOutcome(next)
     resetTimer.current = setTimeout(() => setOutcome('idle'), COPY_RESET_MS)
@@ -30,7 +38,7 @@ export default function CopyButton({ value, accessibleName }: CopyButtonProps) {
 
   return (
     <>
-      <Button appearance="primary" aria-label={accessibleName} onClick={() => void copy()}>
+      <Button appearance="primary" aria-label={`${LABELS[outcome]} ${subject}`} onClick={() => void copy()}>
         {LABELS[outcome]}
       </Button>
       <span role="status" className={hidden.visuallyHidden}>

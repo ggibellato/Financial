@@ -106,9 +106,12 @@ describe('BensEDireitosDialog', () => {
 
     expect(await screen.findByText("Couldn't build the text.")).toBeInTheDocument()
     expect(screen.queryByText('Server failure')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    const tryAgain = screen.getByRole('button', { name: 'Try again' })
+    tryAgain.focus()
+    fireEvent.click(tryAgain)
     await act(async () => retried.resolve(bensEDireitos()))
     expect(await findLoadedDialog()).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Fund CNPJ')).toHaveFocus())
   })
 
   it('[AC P73-F06-tax-page-bens-e-direitos-dialog-08] reaches_every_control_in_reading_order', async () => {
