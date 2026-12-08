@@ -21,6 +21,7 @@ public sealed class BensEDireitosService : IBensEDireitosService
 
     private const string EntityType = "BensEDireitos";
     private const string GetOperation = "Get";
+    private const int EarliestTaxYear = 1900;
 
     private readonly IInvestmentRepository _repository;
     private readonly IFundPositionService _positions;
@@ -124,7 +125,7 @@ public sealed class BensEDireitosService : IBensEDireitosService
                     warnings.Add($"Using CVM's {month.ToString("MM/yyyy", CultureInfo.InvariantCulture)} report: December {year} is not available for this fund.");
                 }
 
-                if (!entry.IsFundNameFromRegister)
+                if (entry.FundName is not null && !entry.IsFundNameFromRegister)
                 {
                     warnings.Add(ShortFundNameWarning);
                 }
@@ -154,7 +155,10 @@ public sealed class BensEDireitosService : IBensEDireitosService
     private static int BrazilianTaxYear(string jurisdiction, string taxYear)
     {
         var isBrazilian = EnumParser.TryParseEnum<Jurisdiction>(jurisdiction, out var parsed) && parsed == Jurisdiction.BR;
-        if (!isBrazilian || taxYear is not { Length: 4 } || !int.TryParse(taxYear, NumberStyles.None, CultureInfo.InvariantCulture, out var year))
+        if (!isBrazilian
+            || taxYear is not { Length: 4 }
+            || !int.TryParse(taxYear, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+            || year < EarliestTaxYear)
         {
             throw new ArgumentException(NotBrazilianTaxYearMessage, nameof(taxYear));
         }

@@ -109,6 +109,17 @@ public class BensEDireitosServiceTests
     }
 
     [Fact]
+    public async Task GetAsync_FoundWithoutAName_DoesNotWarnAboutTheShortName()
+    {
+        AddFii("BTCI11", FundCnpj);
+        _fundRegister.Entry = FoundEntry with { FundName = null, IsFundNameFromRegister = false };
+
+        var result = await GetAsync("BTCI11");
+
+        result.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task GetAsync_ShortName_Warns()
     {
         AddFii("BTCI11", FundCnpj);
@@ -164,6 +175,7 @@ public class BensEDireitosServiceTests
     [InlineData("BTCI11", "UK", "2025")]
     [InlineData("BTCI11", "BR", "2025/26")]
     [InlineData("BTCI11", "BR", "25")]
+    [InlineData("BTCI11", "BR", "0001")]
     [InlineData(" ", "BR", "2025")]
     [InlineData("PETR4", "BR", "2025")]
     public async Task GetAsync_InvalidRequest_ThrowsAndFailsTheSpan(string assetName, string jurisdiction, string taxYear)

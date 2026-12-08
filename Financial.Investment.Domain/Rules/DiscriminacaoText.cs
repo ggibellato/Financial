@@ -44,7 +44,7 @@ public static partial class DiscriminacaoText
 
     public static string Plain(string text)
     {
-        var withoutMarks = text.Normalize(NormalizationForm.FormD)
+        var withoutMarks = text.Normalize(NormalizationForm.FormKD)
             .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
             .ToArray();
         return new string(withoutMarks).Normalize(NormalizationForm.FormC).ToUpperInvariant();

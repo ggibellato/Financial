@@ -54,9 +54,9 @@ public class DiscriminacaoTextTests
     [Fact]
     public void Build_RemovesAccentsAndUppercases()
     {
-        var (text, _) = DiscriminacaoText.Build(Parts() with { FundName = "Crédito Imobiliário Ação", AdministratorName = "Serviços Financeiros" });
+        var (text, _) = DiscriminacaoText.Build(Parts() with { FundName = "Crédito Imobiliário Ação 1ª Emissão Nº 2", AdministratorName = "Serviços Financeiros" });
 
-        text.Should().Contain("CREDITO IMOBILIARIO ACAO, SERVICOS FINANCEIROS");
+        text.Should().Contain("CREDITO IMOBILIARIO ACAO 1A EMISSAO NO 2, SERVICOS FINANCEIROS");
         text.Should().NotMatchRegex("[a-z]").And.MatchRegex("^[\\x20-\\x7E]+$");
     }
 
