@@ -1,4 +1,3 @@
-using System.Reflection;
 using Financial.Architecture.Tests.Infrastructure;
 using FluentAssertions;
 
@@ -15,6 +14,8 @@ namespace Financial.Architecture.Tests;
 [Trait("Category", "Unit")]
 public class ObservabilityIsolationRuleTests
 {
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
     public static TheoryData<string> TelemetryRecordingProjects => new()
     {
         "Financial.CashFlow.Domain",
@@ -30,7 +31,7 @@ public class ObservabilityIsolationRuleTests
     [MemberData(nameof(TelemetryRecordingProjects))]
     public void Project_Should_Not_Reference_The_Observability_Integration(string assemblyName)
     {
-        var referencedAssemblyNames = ProjectAssembly.GetReferencedAssemblyNames(Assembly.Load(assemblyName));
+        var referencedAssemblyNames = Query.ReferencedAssemblies(assemblyName);
 
         referencedAssemblyNames.Should().NotContain(
             name => name.StartsWith("Financial.Integrations.Observability", StringComparison.Ordinal),
@@ -41,7 +42,7 @@ public class ObservabilityIsolationRuleTests
     [MemberData(nameof(TelemetryRecordingProjects))]
     public void Project_Should_Not_Reference_The_OpenTelemetry_Sdk_Or_Serilog(string assemblyName)
     {
-        var referencedAssemblyNames = ProjectAssembly.GetReferencedAssemblyNames(Assembly.Load(assemblyName));
+        var referencedAssemblyNames = Query.ReferencedAssemblies(assemblyName);
 
         referencedAssemblyNames.Should().NotContain(
             name => name.StartsWith("OpenTelemetry", StringComparison.Ordinal) ||

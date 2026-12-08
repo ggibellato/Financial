@@ -1,4 +1,3 @@
-using System.Reflection;
 using Financial.Architecture.Tests.Infrastructure;
 using FluentAssertions;
 
@@ -13,6 +12,8 @@ namespace Financial.Architecture.Tests;
 [Trait("Category", "Unit")]
 public class SharedInfrastructureIsolationRuleTests
 {
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
     public static TheoryData<string> IsolatedProjects => new()
     {
         "Financial.CashFlow.Infrastructure",
@@ -29,7 +30,7 @@ public class SharedInfrastructureIsolationRuleTests
     [MemberData(nameof(IsolatedProjects))]
     public void Project_Should_Not_Reference_Financial_Shared_Infrastructure(string assemblyName)
     {
-        var referencedAssemblyNames = ProjectAssembly.GetReferencedAssemblyNames(Assembly.Load(assemblyName));
+        var referencedAssemblyNames = Query.ReferencedAssemblies(assemblyName);
 
         referencedAssemblyNames.Should().NotContain(
             "Financial.Shared.Infrastructure",

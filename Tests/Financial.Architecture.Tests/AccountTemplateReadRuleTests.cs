@@ -20,11 +20,11 @@ public class AccountTemplateReadRuleTests
 
     private static readonly Assembly[] ProductionAssemblies =
     [
-        ProjectAssembly.Load("Financial.CashFlow.Domain"),
-        ProjectAssembly.Load("Financial.CashFlow.Application"),
-        ProjectAssembly.Load("Financial.CashFlow.Infrastructure"),
-        ProjectAssembly.Load("Financial.Api"),
-        ProjectAssembly.Load("Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport")
+        Assembly.Load("Financial.CashFlow.Domain"),
+        Assembly.Load("Financial.CashFlow.Application"),
+        Assembly.Load("Financial.CashFlow.Infrastructure"),
+        Assembly.Load("Financial.Api"),
+        Assembly.Load("Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport")
     ];
 
     private readonly IArchitectureQuery _query = new ArchUnitArchitectureQuery();

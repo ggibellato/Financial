@@ -1,4 +1,3 @@
-using System.Reflection;
 using Financial.Architecture.Tests.Infrastructure;
 using FluentAssertions;
 
@@ -7,20 +6,22 @@ namespace Financial.Architecture.Tests;
 [Trait("Category", "Unit")]
 public class CashFlowDependencyRuleTests
 {
-    private static readonly Assembly DomainAssembly = ProjectAssembly.Load("Financial.CashFlow.Domain");
-    private static readonly Assembly ApplicationAssembly = ProjectAssembly.Load("Financial.CashFlow.Application");
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
+    private const string DomainAssembly = "Financial.CashFlow.Domain";
+    private const string ApplicationAssembly = "Financial.CashFlow.Application";
 
     [Fact]
     public void Domain_Should_Not_Reference_Application()
     {
-        ProjectAssembly.GetReferencedAssemblyNames(DomainAssembly)
+        Query.ReferencedAssemblies(DomainAssembly)
             .Should().NotContain("Financial.CashFlow.Application");
     }
 
     [Fact]
     public void Application_Should_Not_Reference_Infrastructure()
     {
-        ProjectAssembly.GetReferencedAssemblyNames(ApplicationAssembly)
+        Query.ReferencedAssemblies(ApplicationAssembly)
             .Should().NotContain("Financial.CashFlow.Infrastructure");
     }
 
@@ -30,7 +31,7 @@ public class CashFlowDependencyRuleTests
         // ICalendarProvider is Application-owned and provider-agnostic, so Google SDK types never
         // cross into Application; only Infrastructure's GoogleCalendarProviderAdapter may depend
         // on Integrations/GoogleCalendar.
-        ProjectAssembly.GetReferencedAssemblyNames(ApplicationAssembly)
+        Query.ReferencedAssemblies(ApplicationAssembly)
             .Should().NotContain("Financial.Integrations.GoogleCalendar");
     }
 }

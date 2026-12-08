@@ -11,14 +11,15 @@ namespace Financial.Architecture.Tests;
 [Trait("Category", "Unit")]
 public class FrankfurterIsolationRuleTests
 {
-    private static readonly Assembly FrankfurterAssembly =
-        ProjectAssembly.Load("Financial.Integrations.Frankfurter");
+    private static readonly IArchitectureQuery Query = new ArchUnitArchitectureQuery();
+
+    private const string FrankfurterAssembly = "Financial.Integrations.Frankfurter";
 
     [Fact]
     [Trait("AC", "P49-F01-shared-exchange-rate-provider-03")]
     public void Frankfurter_Should_Not_Reference_Either_Bounded_Context()
     {
-        var referencedAssemblyNames = ProjectAssembly.GetReferencedAssemblyNames(FrankfurterAssembly);
+        var referencedAssemblyNames = Query.ReferencedAssemblies(FrankfurterAssembly);
 
         referencedAssemblyNames.Should().NotContain(
             name => name.StartsWith("Financial.CashFlow.", StringComparison.Ordinal) ||
