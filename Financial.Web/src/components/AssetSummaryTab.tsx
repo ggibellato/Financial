@@ -63,11 +63,18 @@ interface FieldProps {
   children: ReactNode
   valueClassName?: string
   full?: boolean
+  startsRow?: boolean
 }
 
-function Field({ label, children, valueClassName, full = false }: FieldProps) {
+function fieldClassName(full: boolean, startsRow: boolean): string {
+  if (full) return 'asset-summary__field asset-summary__field--full'
+  if (startsRow) return 'asset-summary__field asset-summary__field--row-start'
+  return 'asset-summary__field'
+}
+
+function Field({ label, children, valueClassName, full = false, startsRow = false }: FieldProps) {
   return (
-    <div className={full ? 'asset-summary__field asset-summary__field--full' : 'asset-summary__field'}>
+    <div className={fieldClassName(full, startsRow)}>
       <dt className="asset-summary__label">{label}</dt>
       <dd className={valueClassName ? `${VALUE_CLASS} ${valueClassName}` : VALUE_CLASS}>{children}</dd>
     </div>
@@ -285,7 +292,7 @@ export default function AssetSummaryTab() {
           }
         >
           <StatusAnnouncement message={isLoadingPrice ? 'Loading the current price.' : (fetchIssueMessage ?? '')} />
-          <dl className="asset-summary__grid">
+          <dl className="asset-summary__grid asset-summary__grid--three">
             <Field label={withCurrency('Current price')}>
               {isLoadingPrice ? <MissingValue label="Loading" /> : orMissing(pricedValue, (current) => formatN2(current.price))}
               {shownPrice?.isManual && (
@@ -314,16 +321,18 @@ export default function AssetSummaryTab() {
 
             {!isLoadingPrice && (
               <>
-                <Field label={withCurrency('Total current value')}>{orMissing(marketValue, formatN2)}</Field>
+                <Field label={withCurrency('Total current value')} startsRow>
+                  {orMissing(marketValue, formatN2)}
+                </Field>
                 <Field label="Result %" valueClassName={signedClass(resultPercent)}>
                   {signedPercentPoints(resultPercent)}
+                </Field>
+                <Field label="XIRR (shares only)" valueClassName={signedFractionClass(xirr)}>
+                  {signedFraction(xirr)}
                 </Field>
                 <Field label={withCurrency('Total current + credits')}>{orMissing(totalCurrentPlusCredits, formatN2)}</Field>
                 <Field label="Result % with credits" valueClassName={signedClass(resultWithCreditsPercent)}>
                   {signedPercentPoints(resultWithCreditsPercent)}
-                </Field>
-                <Field label="XIRR (shares only)" valueClassName={signedFractionClass(xirr)}>
-                  {signedFraction(xirr)}
                 </Field>
                 <Field label="XIRR with credits" valueClassName={signedFractionClass(xirrWithCredits)}>
                   {signedFraction(xirrWithCredits)}

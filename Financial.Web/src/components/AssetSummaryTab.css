@@ -14,6 +14,10 @@
   margin: 0;
 }
 
+.asset-summary__grid--three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .asset-summary__group {
   border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
   padding-top: var(--spacingVerticalL);
@@ -28,6 +32,10 @@
 
 .asset-summary__field--full {
   grid-column: 1 / -1;
+}
+
+.asset-summary__field--row-start {
+  grid-column: 1;
 }
 
 .asset-summary__label {
