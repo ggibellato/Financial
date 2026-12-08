@@ -613,6 +613,29 @@ describe('AssetSummaryTab', () => {
     expect(screen.getByText('XIRR with credits').nextElementSibling?.textContent).toBe('-10.00%')
   })
 
+  it('places_each_xirr_after_the_result_on_its_row_in_the_current_section', () => {
+    setMock({
+      asset: { ...ASSET, marketValue: 2500, unrealisedGain: 500 },
+      price: PRICE,
+      showCurrentSection: true,
+    })
+    renderAssetSummaryTab()
+    const labels = within(screen.getByRole('region', { name: 'Current' }))
+      .getAllByRole('term')
+      .map((term) => term.textContent)
+    expect(labels).toEqual([
+      'Current price',
+      'As of',
+      'Total current value',
+      'Result %',
+      'XIRR (shares only)',
+      'Total current + credits',
+      'Result % with credits',
+      'XIRR with credits',
+    ])
+    expect(screen.getByText('Total current value').parentElement).toHaveClass('asset-summary__field--row-start')
+  })
+
   it('renders_the_isin_and_local_type_when_set', () => {
     setMock({ asset: ASSET })
     renderAssetSummaryTab()
