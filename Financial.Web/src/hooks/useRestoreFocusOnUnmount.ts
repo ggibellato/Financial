@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
+import { focusOrigin } from '../utils/focusOrigin'
 
-export function useRestoreFocusOnUnmount(opener?: HTMLElement | null) {
-  const [restoreTarget] = useState(() => opener ?? (document.activeElement as HTMLElement | null))
+export function useRestoreFocusOnUnmount() {
+  const [opener] = useState(focusOrigin)
 
   useEffect(
     () => () => {
-      if (restoreTarget?.isConnected) restoreTarget.focus()
+      if (opener?.isConnected) opener.focus()
     },
-    [restoreTarget],
+    [opener],
   )
 }

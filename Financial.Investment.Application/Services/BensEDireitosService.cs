@@ -159,7 +159,6 @@ public sealed class BensEDireitosService : IBensEDireitosService
         return year;
     }
 
-
     private ITelemetrySpan StartSpan(string operationName)
     {
         _logger.LogInformation("{Operation} started", operationName);

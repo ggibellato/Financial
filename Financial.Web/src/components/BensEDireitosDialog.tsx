@@ -64,16 +64,15 @@ const useStyles = makeStyles({
 interface BensEDireitosDialogProps {
   request: BensEDireitosRequest
   rowLabel: string
-  opener?: HTMLElement
   onClose: () => void
 }
 
-export default function BensEDireitosDialog({ request, rowLabel, opener, onClose }: BensEDireitosDialogProps) {
+export default function BensEDireitosDialog({ request, rowLabel, onClose }: BensEDireitosDialogProps) {
   const styles = useStyles()
   const formStyles = useFormPanelStyles()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  useRestoreFocusOnUnmount(opener)
+  useRestoreFocusOnUnmount()
   const { isLoading, data, error, retry } = useBensEDireitos(request)
   useFocusReloadedContent(contentRef, isLoading)
 

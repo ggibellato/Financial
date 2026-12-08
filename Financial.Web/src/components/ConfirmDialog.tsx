@@ -10,6 +10,7 @@ import {
 } from '@fluentui/react-components'
 import ActionErrorAlert from './ActionErrorAlert'
 import { useFormPanelStyles } from './formPanelStyles'
+import { focusOrigin } from '../utils/focusOrigin'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -43,7 +44,7 @@ export default function ConfirmDialog({
   if (open && (shownContent.message !== message || shownContent.error !== error)) setShownContent({ message, error })
 
   useLayoutEffect(() => {
-    if (open) restoreFocusTarget.current = document.activeElement as HTMLElement | null
+    if (open) restoreFocusTarget.current = focusOrigin()
   }, [open])
 
   useEffect(() => {
