@@ -2,7 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { PortfolioBreakdownItemDto, SelectedNode } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
+import { never } from '../../test-utils/deferred'
 import { useBrokerBreakdown } from '../useBrokerBreakdown'
 
 const { getBrokerBreakdownMock } = vi.hoisted(() => ({
@@ -50,6 +51,11 @@ const BREAKDOWN_DTO: PortfolioBreakdownItemDto[] = [
 describe('useBrokerBreakdown', () => {
   beforeEach(() => {
     getBrokerBreakdownMock.mockReset()
+  })
+
+  it('is_loading_from_the_first_render_when_mounted_on_a_selected_broker', () => {
+    getBrokerBreakdownMock.mockReturnValue(never())
+    expect(isLoadingOnFirstRender(() => useBrokerBreakdown(), BROKER_NODE)).toBe(true)
   })
 
   it('calls_getBrokerBreakdown_on_broker_node_selection', async () => {

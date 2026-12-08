@@ -19,6 +19,7 @@ export function useBrokerHoldings(): BrokerHoldingsData {
     () => (brokerName ? apiClient.getBrokerHoldings(brokerName) : null),
     [selectedNode, brokerName, apiClient],
     'Unable to load holdings.',
+    { initialLoading: brokerName !== null },
   )
 
   return { holdings: data, isLoading, error, retry }

@@ -2,7 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BrokerHoldingsDto, SelectedNode } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
+import { never } from '../../test-utils/deferred'
 import { useBrokerHoldings } from '../useBrokerHoldings'
 
 const { getBrokerHoldingsMock } = vi.hoisted(() => ({
@@ -41,6 +42,15 @@ const HOLDINGS: BrokerHoldingsDto = { currencies: ['BRL'], lastMonthStart: MONTH
 describe('useBrokerHoldings', () => {
   beforeEach(() => {
     getBrokerHoldingsMock.mockReset()
+  })
+
+  it('is_loading_from_the_first_render_when_mounted_on_a_selected_broker', () => {
+    getBrokerHoldingsMock.mockReturnValue(never())
+    expect(isLoadingOnFirstRender(() => useBrokerHoldings(), BROKER_NODE)).toBe(true)
+  })
+
+  it('is_idle_on_the_first_render_when_mounted_on_a_portfolio', () => {
+    expect(isLoadingOnFirstRender(() => useBrokerHoldings(), PORTFOLIO_NODE)).toBe(false)
   })
 
   it('loads_the_holdings_of_the_selected_broker', async () => {

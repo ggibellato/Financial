@@ -79,6 +79,7 @@ export function useRealisedGains(): RealisedGainsData {
     },
     [selectedNode, scope],
     'Unable to load realised gains.',
+    { initialLoading: isAssetSelection(selectedNode) },
   )
 
   useEffect(() => dispatch({ type: 'RESET' }), [selectedNode, scope])

@@ -284,7 +284,7 @@ export interface CreditsData {
 
 export function useCredits(): CreditsData {
   const { selectedNode, scope } = useSelectedNode()
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoading: selectedNode !== null }))
   const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
 
   useEffect(() => {

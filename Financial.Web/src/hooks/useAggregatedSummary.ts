@@ -26,6 +26,7 @@ export function useAggregatedSummary(): AggregatedSummaryData {
     },
     [selectedNode, shouldFetch, isBroker, apiClient, scope],
     'Unable to load summary.',
+    { initialLoading: shouldFetch },
   )
 
   return { summary: data, isLoading, error, retry }

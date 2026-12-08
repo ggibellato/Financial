@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type {
   AssetDetailsDto,
+  SelectedNode,
   SpecificLotAllocationDto,
   TransactionDto,
   TransactionSummaryItemDto,
@@ -9,6 +10,7 @@ import type {
 } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { buildSelectionKey } from './useCredits'
+import { isAssetSelection } from '../utils/assetSelection'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate } from '../utils/periodFilter'
 import { deleteFailedMessage, formatMonthInputValue, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, toInputDate } from '../utils/formatters'
@@ -358,9 +360,13 @@ export interface TransactionsData {
   deleteTransaction: (id: string) => void
 }
 
+function loadsTransactions(node: SelectedNode | null): boolean {
+  return isAssetSelection(node) || node?.nodeType === 'Broker' || (node?.nodeType === 'Portfolio' && !!node.portfolioName)
+}
+
 export function useTransactions(): TransactionsData {
   const { selectedNode, scope } = useSelectedNode()
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE, (initial) => ({ ...initial, isLoading: loadsTransactions(selectedNode) }))
   const { beginSelection, dispatchForCurrentSelection } = useSelectionGuard(dispatch)
   const {
     data: typeEffects,

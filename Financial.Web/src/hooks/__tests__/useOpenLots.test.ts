@@ -2,7 +2,8 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { OpenLotDto, SelectedNode } from '../../api/types'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
+import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
+import { never } from '../../test-utils/deferred'
 import { useOpenLots } from '../useOpenLots'
 
 const { getOpenLotsMock } = vi.hoisted(() => ({
@@ -40,6 +41,15 @@ const OPEN_LOT: OpenLotDto = {
 describe('useOpenLots', () => {
   beforeEach(() => {
     getOpenLotsMock.mockReset()
+  })
+
+  it('is_loading_from_the_first_render_when_enabled_on_a_selected_asset', () => {
+    getOpenLotsMock.mockReturnValue(never())
+    expect(isLoadingOnFirstRender(() => useOpenLots(true), ASSET_NODE)).toBe(true)
+  })
+
+  it('is_idle_on_the_first_render_while_disabled', () => {
+    expect(isLoadingOnFirstRender(() => useOpenLots(false), ASSET_NODE)).toBe(false)
   })
 
   it('does not fetch while disabled', () => {
