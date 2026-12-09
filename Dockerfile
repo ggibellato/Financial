@@ -49,7 +49,7 @@ COPY Integrations/Frankfurter/ Integrations/Frankfurter/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish Financial.Api/Financial.Api.csproj -c Release -o /app/publish --no-restore
 
 # Stage 3: Runtime — API serves both the REST endpoints and the React SPA
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app
 COPY --from=api-build /app/publish .
 COPY --from=web-build /app/dist ./wwwroot/
