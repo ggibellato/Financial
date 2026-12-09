@@ -5,7 +5,7 @@ Personal financial management tool for consolidating investment transactions acr
 ## Prerequisites
 
 - .NET 10.0 SDK
-- Node.js 22+
+- Node.js 26+
 
 ## Data file
 
