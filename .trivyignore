@@ -3,6 +3,6 @@
 DS-0026
 
 # CVE-2026-136270 (glibc OUTPUT_CHARSET): fixed in Ubuntu 2.39-0ubuntu8.13, which no dotnet/aspnet 10.0.x image ships yet
-# (10.0.16, 2026-12-08, still has 8.12). Only exploitable by whoever sets the process environment, which in this
+# (both the pinned 10.0.15 and the newer 10.0.16 of 2026-12-08 have 8.12). Only exploitable by whoever sets the process environment, which in this
 # container is the owner. Expires so the weekly scan fails again if Microsoft has not rebuilt by then.
 CVE-2026-136270 exp:2027-01-09

@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+# Scanners run from digest-pinned images rather than their marketplace actions, whose release tags
+# have been hijacked before; Dependabot does not see these, so bump them by hand.
 env:
   GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
   TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
@@ -61,12 +67,11 @@ jobs:
     - name: Fail on open High or Critical CodeQL alerts
       env:
         GH_TOKEN: ${{ github.token }}
-        REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
       run: |
-        gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$REF&state=open&tool_name=CodeQL&per_page=100" \
+        gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$GITHUB_REF&state=open&tool_name=CodeQL&per_page=100" \
           --jq '.[] | [(.rule.security_severity_level // .rule.severity), .rule.id, "\(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)", .html_url] | @tsv' > alerts.tsv
         {
-          echo "### CodeQL open alerts on $REF"
+          echo "### CodeQL open alerts on $GITHUB_REF"
           echo
           echo "| Severity | Count |"
           echo "|---|---:|"
@@ -96,15 +101,15 @@ jobs:
       with:
         dotnet-version: 10.0.x
 
-    # EnableWindowsTargeting lets the WPF import tool restore on Linux. It has to be an environment
-    # variable: `dotnet list package` re-evaluates the projects and ignores a -p: given to restore.
     - name: Audit NuGet packages
-      env:
-        EnableWindowsTargeting: 'true'
       run: |
         dotnet restore Financial.slnx
         dotnet list Financial.slnx package --vulnerable --include-transitive --format json > nuget-vulnerable.json
-        jq -r '[.projects[] | .path as $p | .frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | .id as $id | .resolvedVersion as $v | .vulnerabilities[]? | [.severity, $id, $v, .advisoryurl, ($p | split("/") | last)] | @tsv] | unique | .[]' nuget-vulnerable.json > nuget.tsv
+        jq -r '
+          .projects[] | (.path | split("/") | last) as $project
+          | .frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | . as $package
+          | .vulnerabilities[]? | [.severity, $package.id, $package.resolvedVersion, .advisoryurl, $project] | @tsv
+        ' nuget-vulnerable.json | sort -u > nuget.tsv
         {
           echo "### NuGet vulnerable packages"
           echo
@@ -116,7 +121,7 @@ jobs:
             echo "None."
           fi
         } >> "$GITHUB_STEP_SUMMARY"
-        if awk -F'\t' '$1 == "High" || $1 == "Critical"' nuget.tsv | grep -q .; then
+        if awk -F'\t' '$1 == "High" || $1 == "Critical" { found = 1 } END { exit !found }' nuget.tsv; then
           echo "::error::High/Critical NuGet vulnerabilities found (see the job summary)."
           exit 1
         fi
@@ -124,9 +129,7 @@ jobs:
     - name: Audit npm packages
       if: always()
       working-directory: Financial.Web
-      run: |
-        npm audit || true
-        npm audit --audit-level=high
+      run: npm audit --audit-level=high
 
   secrets:
     runs-on: ubuntu-latest
@@ -173,12 +176,21 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work \
             -v "$HOME/.cache/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" "$@"
         }
-        trivy image --quiet --format sarif --output trivy-image.sarif financial:scan
-        trivy config --quiet --format sarif --output trivy-config.sarif .
-        status=0
-        trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 financial:scan || status=1
-        trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 . || status=1
-        exit $status
+        trivy image --quiet --format json --output trivy-image.json financial:scan
+        trivy config --quiet --format json --output trivy-config.json .
+        trivy convert --format sarif --output trivy-image.sarif trivy-image.json
+        trivy convert --format sarif --output trivy-config.sarif trivy-config.json
+        blocking=$(jq -r '
+          .Results[]?
+          | (.Vulnerabilities[]? | select((.FixedVersion // "") != "") | [.Severity, .VulnerabilityID, "\(.PkgName) \(.InstalledVersion)"]),
+            (.Misconfigurations[]? | select(.Status == "FAIL") | [.Severity, .ID, .Title])
+          | select(.[0] == "HIGH" or .[0] == "CRITICAL") | @tsv
+        ' trivy-image.json trivy-config.json)
+        if [ -n "$blocking" ]; then
+          echo "$blocking"
+          echo "::error::High/Critical Trivy findings (image ones only when a fix exists). Fix them, or add the ID to .trivyignore with a reason."
+          exit 1
+        fi
 
     - name: Upload Trivy image results
       if: always() && hashFiles('trivy-image.sarif') != ''
