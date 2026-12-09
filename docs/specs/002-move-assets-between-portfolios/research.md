@@ -1,6 +1,6 @@
 # Phase 0 Research: Move Assets Between Portfolios
 
-**Feature**: `specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
+**Feature**: `docs/specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
 
 All Technical Context unknowns are resolved below. Each decision records what the codebase actually
 does today (verified, with file references) so the plan is not built on assumption.

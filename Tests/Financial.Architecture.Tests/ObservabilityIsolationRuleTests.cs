@@ -9,7 +9,7 @@ namespace Financial.Architecture.Tests;
 /// `Financial.Shared.Abstractions` alone, and never reaches past it into the
 /// `Integrations/Observability` project or the OpenTelemetry/Serilog SDKs directly.
 /// Flagged as a follow-up in the Phase 1 post-review note of
-/// specs/001-application-observability/tasks.md.
+/// docs/specs/001-application-observability/tasks.md.
 /// </summary>
 [Trait("Category", "Unit")]
 public class ObservabilityIsolationRuleTests

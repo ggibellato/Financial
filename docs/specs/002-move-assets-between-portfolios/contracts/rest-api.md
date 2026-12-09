@@ -1,6 +1,6 @@
 # Contract: REST API
 
-**Feature**: `specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
+**Feature**: `docs/specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
 
 Base path: `/api/v1/financial` (built in `Financial.Api/Program.cs` as
 `$"/api/{apiVersionGroupName}/{ApiRouteSegment}"`).

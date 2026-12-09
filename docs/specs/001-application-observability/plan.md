@@ -2,7 +2,7 @@
 
 **Branch**: `feat/application-observability` (spec directory: `001-application-observability`) | **Date**: 2026-08-17 (revision 3) | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `specs/001-application-observability/spec.md`
+**Input**: Feature specification from `docs/specs/001-application-observability/spec.md`
 
 **Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
@@ -57,7 +57,7 @@ No violations identified, **with one required follow-up**: `Financial.Architectu
 ### Documentation (this feature)
 
 ```text
-specs/001-application-observability/
+docs/specs/001-application-observability/
 ├── plan.md                              # This file
 ├── research.md                          # Phase 0 output
 ├── data-model.md                        # Phase 1 output

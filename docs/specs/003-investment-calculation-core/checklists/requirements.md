@@ -221,6 +221,6 @@ on. The spec has been reworded on that basis.
 Requirements now run FR-001 through FR-074 and SC-001 through SC-014, with no gaps, no duplicates and
 no dangling cross-references; the added ids sit inside the group they belong to rather than at the
 end, following the precedent set by FR-043 in
-`specs/002-move-assets-between-portfolios/spec.md`. All 16 checklist items still pass.
+`docs/specs/002-move-assets-between-portfolios/spec.md`. All 16 checklist items still pass.
 
 Spec is ready for `/speckit-plan`.

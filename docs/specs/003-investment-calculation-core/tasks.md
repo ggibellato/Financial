@@ -5,7 +5,7 @@ description: "Task list for Investment Calculation Core"
 
 # Tasks: Investment Calculation Core
 
-**Input**: Design documents from `/specs/003-investment-calculation-core/`
+**Input**: Design documents from `docs/specs/003-investment-calculation-core/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/README.md, quickstart.md
 
 **Tests**: Included. `docs/rules/implementation.md` §Tests, the `testing-guide-Financial` skill, and the

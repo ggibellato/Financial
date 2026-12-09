@@ -2,7 +2,7 @@
 
 **Branch**: `003-investment-calculation-core` | **Date**: 2026-09-10 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/003-investment-calculation-core/spec.md`
+**Input**: Feature specification from `docs/specs/003-investment-calculation-core/spec.md`
 
 ## Summary
 
@@ -66,7 +66,7 @@ what is uncovered. Every increment must leave `main` deployable on its own.
 | III | WPF/Web parity | **PASS, with a recorded conflict** | The constitution names WPF as UX source of truth; `docs/rules/ui.md`, `CLAUDE.md` and `docs/ui/review-checklist.md` ("React-led WPF parity") name React. Every requirement in the spec is written as *both front ends agreeing*, so the plan is correct under either reading. The conflict is real and needs resolving via `/speckit-constitution`, but nothing here depends on the answer. Principle III's second clause — `Financial.App` is not an HTTP client — is load-bearing and is what shapes the design. |
 | IV | Right-sized engineering | **PASS** | No auth, no multi-tenancy, no feature flags, no back-compat shims. Removing the persisted `PositionType` is a direct change, not a shimmed migration. |
 | V | Test-backed changes | **PASS, with one item to watch** | xUnit + FluentAssertions, no mocking framework, existing fakes reused. **Watch**: FR-002 changes two holdings' figures, so any test asserting those values must be *corrected*, not loosened. Phase 0 identifies whether such tests exist. |
-| VI | Evidence-based, spec-driven | **PASS, with a deviation** | The spec classifies every assumption as confirmed / observed / inferred and was fact-checked against code and data (20 corrections). **Deviation**: it lives at `specs/003-…` rather than `docs/prd/P<NN>-…`; user-confirmed, recorded in Complexity Tracking. |
+| VI | Evidence-based, spec-driven | **PASS, with a deviation** | The spec classifies every assumption as confirmed / observed / inferred and was fact-checked against code and data (20 corrections). **Deviation**: it lives at `docs/specs/003-…` rather than `docs/prd/P<NN>-…`; user-confirmed, recorded in Complexity Tracking. |
 | VII | Incremental vertical delivery | **PASS, with a deviation** | Every increment is a working slice. **Deviation**: the two front ends switch in the *same* increment rather than separate ones. Justified in Complexity Tracking. |
 | VIII | Deployability after every merge | **PASS** | The load path stays unvalidated (FR-013/FR-014) precisely so the three already-breaching holdings cannot stop startup. The Playwright smoke test asserts a **CashFlow** figure (a seeded expense average), so Investment valuation changes cannot break it. |
 
@@ -97,7 +97,7 @@ have ruled out designs the repository actually accepts. Corrected in Technical C
 ### Documentation (this feature)
 
 ```text
-specs/003-investment-calculation-core/
+docs/specs/003-investment-calculation-core/
 ├── spec.md              # Feature specification (/speckit-specify, /speckit-clarify)
 ├── plan.md              # This file (/speckit-plan)
 ├── research.md          # Phase 0 output (/speckit-plan)
@@ -169,7 +169,7 @@ established layers.
 | Deviation | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | **Both front ends switch to server-computed figures in the same PR**, deviating from Principle VI/VII's `… → API → WPF → Web → tests` one-slice-per-PR order | Switching one front end while the other still derives its own values makes the same holding show two different numbers on the same kind of screen. Under Principle III that is a parity regression and under Principle VIII a regression of existing functionality — so the intermediate state is not deployable, which is exactly what the slice order exists to guarantee. | Splitting by front end produces a PR that is individually reviewable but leaves `main` in a state the constitution forbids. Splitting by *screen* instead (asset view in one PR, portfolio grid in the next) preserves both rules and is what the plan does — each PR covers one screen across both clients. |
-| **The feature spec lives at `specs/003-investment-calculation-core/` rather than `docs/prd/P46-…`**, which Principle VI names | User-confirmed at the start of this work: the Spec Kit chain (`/speckit-plan`, `/speckit-tasks`, `/speckit-implement`) reads `.specify/feature.json`, and pointing it at a `docs/prd` folder would break that chain. | Writing the spec twice — once as a PRD, once as a Spec Kit spec — creates two sources of truth for one feature, which is the drift Principle VI exists to prevent. |
+| **The feature spec lives at `docs/specs/003-investment-calculation-core/` rather than `docs/prd/P46-…`**, which Principle VI names | User-confirmed at the start of this work: the Spec Kit chain (`/speckit-plan`, `/speckit-tasks`, `/speckit-implement`) reads `.specify/feature.json`, and pointing it at a `docs/prd` folder would break that chain. | Writing the spec twice — once as a PRD, once as a Spec Kit spec — creates two sources of truth for one feature, which is the drift Principle VI exists to prevent. |
 
 ## Phase outputs
 

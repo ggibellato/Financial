@@ -2,7 +2,7 @@
 
 **Branch**: `005-valuation-methods-provenance` | **Date**: 2026-09-12 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/005-valuation-methods-provenance/spec.md`
+**Input**: Feature specification from `docs/specs/005-valuation-methods-provenance/spec.md`
 
 ## Summary
 
@@ -93,7 +93,7 @@ No unjustified violations — Complexity Tracking is not needed.
 ### Documentation (this feature)
 
 ```text
-specs/005-valuation-methods-provenance/
+docs/specs/005-valuation-methods-provenance/
 ├── plan.md              # This file
 ├── research.md          # Phase 0 output
 ├── data-model.md        # Phase 1 output

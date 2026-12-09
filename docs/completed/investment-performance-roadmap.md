@@ -6,7 +6,7 @@ Research Brief*. Scope is **Investment only** — CashFlow is out of scope throu
 Status: assessment. Written 2026-09-08 against `main` @ `94757937`.
 
 **Revised 2026-09-10 against `main` @ `24bbf41d`.** Wave 0 has since been specified in full
-(`specs/003-investment-calculation-core/`), and doing so meant checking this document's claims against
+(`docs/specs/003-investment-calculation-core/`), and doing so meant checking this document's claims against
 the code and against `data/data-investment.json` rather than against memory. Twenty were wrong. The
 corrections are woven in below and marked **[corrected 2026-09-10]**; two new gaps (G13, G14) and one
 new decision (D7) were found in the process. Nothing in the verdict changes — the programme is still
@@ -18,9 +18,9 @@ counts and staleness ages change hourly because the application is running and f
 day this revision was written the data file gained five prices. Treat every count here as
 illustration, never as something to build a rule on.
 
-**Revised 2026-09-13.** Waves 0, 1 and 2 have since shipped in full — `specs/003-investment-calculation-core/`
-(P46, 12 PRs, merged 2026-09-11), `specs/004-transaction-income-vocabulary/` (P47, 2 PRs, merged
-2026-09-12) and `specs/005-valuation-methods-provenance/` (P48, 5 PRs, merged 2026-09-12). §6 below
+**Revised 2026-09-13.** Waves 0, 1 and 2 have since shipped in full — `docs/specs/003-investment-calculation-core/`
+(P46, 12 PRs, merged 2026-09-11), `docs/specs/004-transaction-income-vocabulary/` (P47, 2 PRs, merged
+2026-09-12) and `docs/specs/005-valuation-methods-provenance/` (P48, 5 PRs, merged 2026-09-12). §6 below
 records what each wave actually delivered against its plan; several gaps in §3 that motivated Wave 0
 and Wave 1 are now closed or narrowed and are marked inline.
 
@@ -243,7 +243,7 @@ property-platform investments (Inco) have no honest representation**. `Transacti
 `quantity <= 0` and `unitPrice <= 0`, so a plain "I contributed £5,000" cannot be recorded without
 inventing units.
 
-P48 (`specs/005-valuation-methods-provenance/`, #797–#801) added `Asset.ValuationMethod`
+P48 (`docs/specs/005-valuation-methods-provenance/`, #797–#801) added `Asset.ValuationMethod`
 (market price / NAV / provider value / manual / bond quote) and `IncomePolicy`, drove fetcher
 routing from method rather than asset class alone, and added a provider-valued holding path that
 records a value directly with no quantity change — closing the gap for the two instrument types
@@ -498,7 +498,7 @@ Application → Infrastructure → API → React → WPF → tests. Next availab
 PRs, and the invested-amount and weight work need two each. The wave is still one PRD and still
 independently deployable; it is simply larger than the feature count suggests.
 
-Shipped as `specs/003-investment-calculation-core` across 12 merged PRs, one per user story
+Shipped as `docs/specs/003-investment-calculation-core` across 12 merged PRs, one per user story
 (spec.md's 7 user stories, P1–P7) plus two bugfixes found along the way: #781 (US1 — date-ordered
 replay, F01), #782 (US2 — reject oversell, part of F03), #783 (US3 — one meaning for `TotalInvested`,
 part of F03), #784 (US6 part 1 — `PortfolioWeight` made nullable as a compatibility boundary, part of
@@ -526,7 +526,7 @@ pass, `docs/ui/review-checklist.md`).
 **Deliverable:** net-of-tax return exists; every fee and withholding is an individually auditable
 dated event.
 
-Shipped as `specs/004-transaction-income-vocabulary` across two merged PRs, smaller than the
+Shipped as `docs/specs/004-transaction-income-vocabulary` across two merged PRs, smaller than the
 six-feature table implied because CI's `web` job (`openapiFreshness.test.ts`) enforces that generated
 TypeScript types never drift from the OpenAPI snapshot — a backend-only PR cannot be green on its own
 in this repo, so F01–F05 landed together: #794 (backend + `Financial.Web` — F01's 8-value
@@ -550,7 +550,7 @@ limitation) are folded into §3 above rather than tracked separately.
 | F04 | React: as-of, source, market status, stale-data warning |
 | F05 | WPF parity |
 
-Shipped as `specs/005-valuation-methods-provenance` across five merged PRs: #797 (Foundational +
+Shipped as `docs/specs/005-valuation-methods-provenance` across five merged PRs: #797 (Foundational +
 User Story 1 — F02's `ValuationMethod`/`IncomePolicy` plus F01/F03's widened snapshot and
 value-based recording), #798 (User Story 2 — F01/F04/F05's provenance and market-status display in
 both front ends), #799 (fix — automatic fetches now persist the real provider as `Source` instead
@@ -560,7 +560,7 @@ via a `PriceSourceToLabelConverter` mirroring `Financial.Web`'s `SOURCE_LABELS` 
 quickstart.md walkthrough and full UI-review-checklist pass required to close the feature). Setting
 `ValuationMethod`/`IncomePolicy` from either front end's Admin Asset form remains a follow-up — both
 DTOs carry the fields, but only the API sets them today (`docs/investment-performance-roadmap.md`
-does not track UI backlog items; see `specs/005-valuation-methods-provenance/tasks.md` T074's note).
+does not track UI backlog items; see `docs/specs/005-valuation-methods-provenance/tasks.md` T074's note).
 
 ### Wave 3 — P49 · Multi-currency and reporting currency **[delivered 2026-09-13]**
 
@@ -577,7 +577,7 @@ does not track UI backlog items; see `specs/005-valuation-methods-provenance/tas
 **Deliverable:** an honest all-brokers total exists; every converted figure states its provenance and degrades visibly (`Partial`/`ReportingCurrencyUnavailable`) rather than silently.
 
 Unlike Waves 0–2, P49 used the `docs/prd/` spec-writer + implement-feature workflow rather than
-`specs/00N-.../` — shipped as `docs/prd/P49-prd-multi-currency-reporting-currency/` across **16 PRs**
+`docs/specs/00N-.../` — shipped as `docs/prd/P49-prd-multi-currency-reporting-currency/` across **16 PRs**
 for F01–F05 (#803–#821, several features split into 2–4 stacked PRs each to stay within the
 8-non-test-file limit), close to one PR per feature-stage rather than one per feature. Two same-day
 follow-ups outside the original table: #822 (in-memory FX rate cache + a reporting-currency on/off
@@ -702,10 +702,10 @@ against any feature-count estimate going forward and expect the actual number on
 delivered.
 
 P46, P47, P48 and P49 all shipped (§6 above) — P46 fixed a real defect, removed the React/WPF calculation
-duplication, and produced the first portfolio-level return figure (`specs/003-investment-calculation-core/spec.md`,
+duplication, and produced the first portfolio-level return figure (`docs/specs/003-investment-calculation-core/spec.md`,
 74 functional requirements, 14 success criteria, 7 user stories); P47 widened the transaction/income
-vocabulary and added net-of-tax return (`specs/004-transaction-income-vocabulary/`); P48 added
-valuation methods and price provenance (`specs/005-valuation-methods-provenance/`); P49 added
+vocabulary and added net-of-tax return (`docs/specs/004-transaction-income-vocabulary/`); P48 added
+valuation methods and price provenance (`docs/specs/005-valuation-methods-provenance/`); P49 added
 multi-currency support and an honest all-brokers total
 (`docs/prd/P49-prd-multi-currency-reporting-currency/`). Read each spec/PRD, not this section, for the
 decisions taken during that work. Wave 4 (P50 · Disposals and cost basis) is next per the sequencing

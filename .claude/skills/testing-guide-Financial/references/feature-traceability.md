@@ -10,7 +10,7 @@
 - Per-feature specs: `docs/prd/P{NN}-prd-{slug}/features/P{NN}-F{NN}-{feature-slug}/spec.md`
   (§7 "Testing Strategy" names the test files) and `plan.md`. Example folder:
   `docs/prd/P42-prd-payment-due-banner/features/P42-F01-payments-due-aggregation-backend`.
-- Speckit specs under `specs/{NNN}-{slug}/spec.md` use numbered Given/When/Then "Acceptance
+- Speckit specs under `docs/specs/{NNN}-{slug}/spec.md` use numbered Given/When/Then "Acceptance
   Scenarios" per user story (two exist: `001-application-observability`,
   `002-move-assets-between-portfolios`).
 - Work with no PRD cites the pull request or issue instead (see "No PRD" below).

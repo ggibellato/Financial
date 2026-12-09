@@ -2,7 +2,7 @@
 
 **Branch**: `002-move-assets-between-portfolios` | **Date**: 2026-08-21 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/002-move-assets-between-portfolios/spec.md`
+**Input**: Feature specification from `docs/specs/002-move-assets-between-portfolios/spec.md`
 
 ## Summary
 
@@ -107,7 +107,7 @@ Rationale and evidence: `research.md` §D2.
 ### Documentation (this feature)
 
 ```text
-specs/002-move-assets-between-portfolios/
+docs/specs/002-move-assets-between-portfolios/
 ├── plan.md                             # This file
 ├── spec.md                             # Approved specification
 ├── research.md                         # Phase 0 — 10 decisions, all unknowns resolved

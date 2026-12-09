@@ -24,8 +24,8 @@ this feature exists. In short:
   was actually retrieved — so a stale or provider-corrected price cannot be told apart from a fresh,
   trustworthy one (G10).
 
-Wave 0 (P46, `specs/003-investment-calculation-core/`) made the existing valuation arithmetic correct
-and server-owned. Wave 1 (P47, `specs/004-transaction-income-vocabulary/`) — merged — already widened
+Wave 0 (P46, `docs/specs/003-investment-calculation-core/`) made the existing valuation arithmetic correct
+and server-owned. Wave 1 (P47, `docs/specs/004-transaction-income-vocabulary/`) — merged — already widened
 the transaction vocabulary enough that a contribution or withdrawal against a holding with no units can
 be recorded (`CapitalCall`, `ReturnOfCapital`; both require zero quantity, per
 `Financial.Investment.Domain/Entities/Transaction.cs`). What remains open, and what this feature

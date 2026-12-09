@@ -2,7 +2,7 @@
 
 **Branch**: `004-transaction-income-vocabulary` | **Date**: 2026-09-12 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/004-transaction-income-vocabulary/spec.md`
+**Input**: Feature specification from `docs/specs/004-transaction-income-vocabulary/spec.md`
 
 ## Summary
 
@@ -86,7 +86,7 @@ No unjustified violations — Complexity Tracking is not needed.
 ### Documentation (this feature)
 
 ```text
-specs/004-transaction-income-vocabulary/
+docs/specs/004-transaction-income-vocabulary/
 ├── plan.md              # This file
 ├── research.md          # Phase 0 output
 ├── data-model.md         # Phase 1 output

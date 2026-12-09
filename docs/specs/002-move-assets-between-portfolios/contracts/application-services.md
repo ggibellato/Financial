@@ -1,6 +1,6 @@
 # Contract: Application & Domain Surface
 
-**Feature**: `specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
+**Feature**: `docs/specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
 
 The in-process surface, consumed directly by `Financial.App` (WPF) and via controllers by
 `Financial.Api`. Signatures are the contract; bodies belong to implementation.

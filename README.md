@@ -215,7 +215,7 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 
 Both stacks are ephemeral (no volumes — trace data dies with the containers) and local-only. The Langfuse profile is Langfuse's official self-hosted stack seeded headlessly with throwaway local keys (`pk-lf-local`/`sk-lf-local`). If the configured backend is unreachable, the app starts and works normally — export failures are retried silently in the background.
 
-Design docs live in `specs/001-application-observability/` (spec, plan, task log); `logging-audit.md` there records the logging-gap audit whose findings the structured-logging work addresses.
+Design docs live in `docs/specs/001-application-observability/` (spec, plan, task log); `logging-audit.md` there records the logging-gap audit whose findings the structured-logging work addresses.
 
 ## Build and test
 

@@ -1,6 +1,6 @@
 # Phase 1 Data Model: Move Assets Between Portfolios
 
-**Feature**: `specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
+**Feature**: `docs/specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
 
 No new persisted entity is introduced. The stored shape of `data-investment.json` is unchanged —
 this feature only relocates an existing `Asset` object between `Portfolio` collections, and adds or
