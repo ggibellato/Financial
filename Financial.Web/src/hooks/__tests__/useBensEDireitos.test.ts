@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BensEDireitosRequest, FinancialApiClient } from '../../api/financialApiClient'
 import { BENS_E_DIREITOS_ERROR, useBensEDireitos } from '../useBensEDireitos'
-import { deferred } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 import { bensEDireitos, bensEDireitosRequest } from '../../test/bensEDireitos'
 import type { BensEDireitosDto } from '../../api/types'
 
@@ -33,14 +33,13 @@ describe('useBensEDireitos', () => {
   })
 
   it('starts loading on the first render, so the dialog never shows an empty result before the request', () => {
-    getBensEDireitosMock.mockReturnValue(deferred<BensEDireitosDto>().promise)
+    getBensEDireitosMock.mockReturnValue(never())
     const target = bensEDireitosRequest()
     const loadingByRender: boolean[] = []
 
     renderHook(() => {
       const state = useBensEDireitos(target)
       loadingByRender.push(state.isLoading)
-      return state
     })
 
     expect(loadingByRender[0]).toBe(true)

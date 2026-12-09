@@ -135,7 +135,7 @@ describe('inCurrency', () => {
 })
 
 describe('formatDayMonthUtc', () => {
-  it('reads the day and short month in UTC', () => {
+  it('shows the day and short month of a date-only value', () => {
     expect(formatDayMonthUtc('2026-11-03')).toBe('3 Nov')
   })
 })

@@ -9,7 +9,7 @@ describe('cnpj', () => {
     expect(isValidCnpj('11444777000161')).toBe(true)
   })
 
-  it.each(['11222333000009', '11222333055407'])('accepts a check digit of 0 when the remainder is below 2 (%s)', (value) => {
+  it.each(['11222333000009', '11222333055407'])('accepts check digits at the remainder boundaries: 0 below 2, then 11 minus the remainder (%s)', (value) => {
     expect(isValidCnpj(value)).toBe(true)
   })
 
@@ -24,10 +24,8 @@ describe('cnpj', () => {
     expect(formatCnpj('11222333000181')).toBe('11.222.333/0001-81')
     expect(formatCnpj('1122233300018')).toBe('1122233300018')
     expect(formatCnpj('')).toBe('')
-  })
-
-  it.each(['x11222333000181', '11222333000181x'])('leaves a value with extra characters unformatted (%s)', (value) => {
-    expect(formatCnpj(value)).toBe(value)
+    expect(formatCnpj('x11222333000181')).toBe('x11222333000181')
+    expect(formatCnpj('11222333000181x')).toBe('11222333000181x')
   })
 
   it('reports an error only for a typed CNPJ that is not valid', () => {
