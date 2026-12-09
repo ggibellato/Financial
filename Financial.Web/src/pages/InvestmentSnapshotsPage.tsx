@@ -144,8 +144,9 @@ export default function InvestmentSnapshotsPage() {
               required
               validationState={fieldError('editValue') ? 'error' : 'none'}
               validationMessage={fieldError('editValue')}
+              inputMode="text"
               value={editValue}
-              onValueChange={(value) => setEditValue(value)}
+              onValueChange={setEditValue}
             />
           </div>
 

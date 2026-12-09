@@ -2,7 +2,8 @@ import { useState } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '../../test/renderWithFluent'
-import NumberField, { INVALID_NUMBER_MESSAGE } from '../NumberField'
+import { INVALID_NUMBER_MESSAGE } from '../../utils/numberInput'
+import NumberField from '../NumberField'
 
 interface HarnessProps {
   initialValue?: string
@@ -104,6 +105,29 @@ describe('NumberField', () => {
 
     expect(amountInput()).toHaveValue('25.00')
     expect(screen.queryByText(INVALID_NUMBER_MESSAGE)).not.toBeInTheDocument()
+  })
+
+  it('offers a keyboard with a minus sign when the value may be negative', () => {
+    render(<NumberField label="Amount" inputMode="text" value="" onValueChange={vi.fn()} />)
+
+    expect(amountInput()).toHaveAttribute('inputmode', 'text')
+  })
+
+  it('hides its error while the field is being edited again', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(amountInput(), 'abc')
+    await user.tab()
+
+    await user.click(amountInput())
+
+    expect(screen.queryByText(INVALID_NUMBER_MESSAGE)).not.toBeInTheDocument()
+  })
+
+  it('shows a value saved in exponent form as a plain number', () => {
+    render(<Harness initialValue="5e-7" decimals={8} />)
+
+    expect(amountInput()).toHaveValue('0.00000050')
   })
 
   it('shows the form message instead of its own', async () => {

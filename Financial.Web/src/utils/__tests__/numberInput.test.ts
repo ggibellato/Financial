@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumberInput, parseNumberInput, toNumberInputValue } from '../numberInput'
+import { formatNumberInput } from '../formatters'
+import { parseNumberInput, toNumberInputValue } from '../numberInput'
 
 describe('numberInput', () => {
   it.each([
@@ -14,11 +15,13 @@ describe('numberInput', () => {
     ['.5', 0.5],
     ['12.', 12],
     ['  7  ', 7],
+    ['5e-7', 0.0000005],
+    ['1e3', 1000],
   ])('reads %s as %s', (text, expected) => {
     expect(parseNumberInput(text)).toBe(expected)
   })
 
-  it.each(['', ' ', 'abc', '12a', '1.2.3', '1,23,4', '12,345,6', '1,5.2', '1e3', '-', '+5', '--1', '0,123', '1.234,56', '.'])('rejects %j', (text) => {
+  it.each(['', ' ', 'abc', '12a', '1.2.3', '1,23,4', '12,345,6', '1,5.2', '1e400', '-', '+5', '--1', '0,123', '1.234,56', '.'])('rejects %j', (text) => {
     expect(parseNumberInput(text)).toBeNull()
   })
 
@@ -31,6 +34,7 @@ describe('numberInput', () => {
     expect(toNumberInputValue('007.10')).toBe('7.1')
     expect(toNumberInputValue('-0.00')).toBe('0')
     expect(toNumberInputValue('0.0000005')).toBe('0.0000005')
+    expect(toNumberInputValue('5e-7')).toBe('0.0000005')
     expect(toNumberInputValue('123456789012.12345678')).toBe('123456789012.12345678')
     expect(toNumberInputValue('1234,5')).toBe('1234.5')
     expect(toNumberInputValue('abc')).toBe('abc')

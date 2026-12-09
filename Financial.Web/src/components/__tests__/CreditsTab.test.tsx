@@ -895,12 +895,22 @@ describe('CreditsTab', () => {
     expect(screen.getByLabelText(/^Intermediation fee/)).not.toHaveAttribute('min')
   })
 
+  it('offers_a_keyboard_with_a_minus_sign_on_the_signed_fields', async () => {
+    await renderAssetTab()
+    await openNewForm()
+
+    for (const label of [/^Value/, /^Withheld/, /^Intermediation fee/]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('inputmode', 'text')
+    }
+  })
+
   it.each([
     ['their_sign_differs_from_the_value', '-50', '5', '1', [
       'Withheld must have the same sign as Value and not exceed it.',
       'Intermediation fee must have the same sign as Value and not exceed it.',
     ]],
     ['together_they_exceed_the_value', '10', '6', '5', ['Withheld and intermediation fee together must not exceed Value.']],
+    ['they_are_not_numbers', '10', 'abc', '1.234,5', ['Enter a number, for example 1,234.56.']],
   ])('rejects_deductions_when_%s', async (_case, value, withheld, fee, messages) => {
     await renderAssetTab()
     await openNewForm()

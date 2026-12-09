@@ -234,6 +234,7 @@ function InlineForm({
             hint="A negative value records a correction to a previous payment."
             validationState={fieldError('formValue') ? 'error' : 'none'}
             validationMessage={fieldError('formValue')}
+            inputMode="text"
             value={formValue}
             onValueChange={(value) => onFieldChange('formValue', value)}
           />
@@ -243,6 +244,7 @@ function InlineForm({
             hint={DEDUCTION_SIGN_HINT}
             validationState={fieldError('formWithheld') ? 'error' : 'none'}
             validationMessage={fieldError('formWithheld')}
+            inputMode="text"
             value={formWithheld}
             onValueChange={(value) => onFieldChange('formWithheld', value)}
           />
@@ -252,6 +254,7 @@ function InlineForm({
             hint={`Optional. Kept separate from Withheld so brokerage fees and withheld tax stay distinguishable. ${DEDUCTION_SIGN_HINT}`}
             validationState={fieldError('formIntermediationFee') ? 'error' : 'none'}
             validationMessage={fieldError('formIntermediationFee')}
+            inputMode="text"
             value={formIntermediationFee}
             onValueChange={(value) => onFieldChange('formIntermediationFee', value)}
           />

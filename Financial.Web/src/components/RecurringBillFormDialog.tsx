@@ -5,6 +5,7 @@ import EntityFormDialog from './EntityFormDialog'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { parseValidatedNumber } from '../utils/formatters'
+import { INVALID_NUMBER_MESSAGE } from '../utils/numberInput'
 import { DUE_DAY_MESSAGE, parseDueDay } from '../utils/recurringBillRules'
 import NumberField from './NumberField'
 
@@ -60,11 +61,11 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
   const descriptionError = trimmedDescription.length === 0 ? 'Description is required.' : ''
   const valueError = valueErrorOf(value, parsedValue)
   const minimumWageValueError =
-    minimumWageValue.trim().length > 0 && parsedMinimumWageValue === null ? 'Minimum wage value must be a number.' : ''
+    minimumWageValue.trim().length > 0 && parsedMinimumWageValue === null ? INVALID_NUMBER_MESSAGE : ''
 
   const handleSubmit = () => {
     form.revealValidation()
-    if (parsedDueDay === null || parsedValue === null || descriptionError || minimumWageValueError) return
+    if (parsedDueDay === null || parsedValue === null || descriptionError || valueError || minimumWageValueError) return
     void submit(() =>
       onSubmit({
         dueDay: parsedDueDay,
@@ -115,7 +116,7 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
         <Input value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
 
-      <NumberField label="Value" required {...form.fieldValidation(valueError)} value={value} onValueChange={(value) => setValue(value)} />
+      <NumberField label="Value" required {...form.fieldValidation(valueError)} value={value} onValueChange={setValue} />
 
       <Field label="Note">
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
@@ -129,7 +130,7 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
         label="Minimum wage value"
         {...form.fieldValidation(minimumWageValueError)}
         value={minimumWageValue}
-        onValueChange={(value) => setMinimumWageValue(value)}
+        onValueChange={setMinimumWageValue}
       />
 
       {isEditing && (

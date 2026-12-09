@@ -121,7 +121,9 @@ the value belongs to the record being edited.
 
 **Money, amount, quantity and price inputs:** use `components/NumberField`
 (a Fluent `Field` + `Input`), never `<Input type="number">`. It is a text box
-with `inputMode="decimal"`, so the user types freely: `12`, `12.5`,
+with `inputMode="decimal"` (pass `inputMode="text"` on a field that takes
+negatives, because the iOS decimal keypad has no minus key), so the user types
+freely: `12`, `12.5`,
 `1,234.56`, and a comma decimal (`1234,5`) when the comma is followed by one or
 two digits and there is no dot. A comma group that cannot be thousands
 (`0,123`, `1.234,56`) is unreadable, not guessed. It formats only when the
@@ -134,9 +136,10 @@ whole value without changing it. Unreadable text stays as typed and the field
 shows "Enter a number, for example 1,234.56." once the user has left it; the
 form's own message takes its place when the form has one. The form state
 receives a plain decimal string (`1234.5`, never `1,234.50` or `1.2e-7`), or
-the unreadable text unchanged. Forms read it with `parseValidatedNumber`, which
-accepts plain decimals only, so unreadable text fails validation and is never
-saved, optional fields included. Day, year, count and percentage fields are
+the unreadable text unchanged. Forms read it with `parseValidatedNumber` (or
+`optionalAmount` for an optional field), which uses the same grammar as the
+field (`utils/numberInput.ts`), so unreadable text fails validation with the
+same message and is never saved. Day, year, count and percentage fields are
 not money and keep their own inputs.
 
 **Required indicator mechanism:** Web uses Fluent's `Field` component's
