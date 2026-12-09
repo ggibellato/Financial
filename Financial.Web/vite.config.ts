@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'tests/e2e/**'],
       setupFiles: './src/setupTests.ts',
+      // Node 25+ defines its own global localStorage, which shadows jsdom's and is undefined without a storage file.
+      execArgv: ['--no-experimental-webstorage'],
       coverage: {
         provider: 'v8',
         all: true,
