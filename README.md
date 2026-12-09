@@ -156,7 +156,7 @@ The container runs as the base image's non-root `app` user (UID 1654). On Docker
 
 Rebuilds reuse as much as possible:
 
-- The base images are pinned to exact versions (`node:24.13.0-slim`, `dotnet/sdk:10.0.404`, `dotnet/aspnet:10.0.15`), so they download once and are not pulled again when Microsoft publishes a new `10.0` patch. Bump these tags deliberately to take a .NET or Node update.
+- The base images are pinned to exact versions (`node:26.14.0-slim`, `dotnet/sdk:10.0.404`, `dotnet/aspnet:10.0.15`), so they download once and are not pulled again when Microsoft publishes a new `10.0` patch. Bump these tags deliberately to take a .NET or Node update.
 - `package*.json` and the `.csproj` files are copied before the source, so a code-only change skips `npm ci` and `dotnet restore` entirely.
 - NuGet and npm packages live in BuildKit cache mounts, so a dependency change downloads only the new packages.
 - `.dockerignore` keeps `data/`, `docs/`, `Tests/` and the other non-image folders out of the build context.

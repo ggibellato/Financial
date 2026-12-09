@@ -7,7 +7,7 @@ See legend in [README.md](README.md).
 **CONFIRMED — three jobs run on every PR:**
 
 1. **.NET build+test** (Windows).
-2. **Web lint+test+build** (Ubuntu, Node 24) — `npm run lint`, `npm test` (vitest), `npm run build` (`tsc -b && vite build` — catches type errors the vitest run alone would miss).
+2. **Web lint+test+build** (Ubuntu, Node 26) — `npm run lint`, `npm test` (vitest), `npm run build` (`tsc -b && vite build` — catches type errors the vitest run alone would miss).
 3. **`browser-smoke-test`** — publishes the real API and the built SPA into the API's `wwwroot`, boots the published API against seeded test JSON data (copies of `Tests/Financial.Api.Tests/TestData/data.test.json` and `data-cashflow.test.json`), waits on `GET /api/v1/financial/health`, then runs the Playwright smoke script against the live instance. Gated on the first two jobs passing.
 
 `.github/workflows/semantic-pr.yml` enforces Conventional Commit PR titles (`feat|fix|docs|chore|refactor|test|perf|ci|build`).
