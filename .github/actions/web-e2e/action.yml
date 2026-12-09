@@ -10,7 +10,7 @@ runs:
   - name: Setup Node
     uses: actions/setup-node@v6
     with:
-      node-version: 24.13.0
+      node-version: 26.14.0
 
   - name: Install web dependencies
     shell: bash
