@@ -21,7 +21,8 @@ import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, typ
 import { createSelectionPrefsStore } from './selectionPrefsStore'
 import { useAsyncResource, useSelectionGuard } from './useAsyncResource'
 import { useQuotaOnDate } from './useQuotaOnDate'
-import { isCashEffect, type CashEffect } from '../utils/transactionTotal'
+import { INVALID_NUMBER_MESSAGE } from '../utils/numberInput'
+import { isCashEffect, optionalAmount, type CashEffect } from '../utils/transactionTotal'
 
 export type TransactionFormField =
   | 'formDate'
@@ -556,8 +557,8 @@ export function useTransactions(): TransactionsData {
       }
     }
 
-    if (!isAmountMode && formFees.trim() !== '' && parseValidatedNumber(formFees) === null) {
-      errors.formFees = 'Fees must be a number.'
+    if (!isAmountMode && optionalAmount(formFees, {}) === null) {
+      errors.formFees = INVALID_NUMBER_MESSAGE
     }
 
     if (!isAmountMode && formWithheld.trim() !== '' && parseValidatedNumber(formWithheld, { min: 0 }) === null) {
@@ -587,8 +588,8 @@ export function useTransactions(): TransactionsData {
       return
     }
 
-    const fees = parseValidatedNumber(formFees) ?? 0
-    const withheld = isAmountMode ? 0 : parseValidatedNumber(formWithheld) ?? 0
+    const fees = optionalAmount(formFees, {}) ?? 0
+    const withheld = isAmountMode ? 0 : optionalAmount(formWithheld) ?? 0
 
     dispatch({ type: 'SAVE_START' })
     const settle = dispatchForCurrentSelection()

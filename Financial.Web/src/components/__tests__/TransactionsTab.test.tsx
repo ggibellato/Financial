@@ -1070,7 +1070,7 @@ describe('TransactionsTab', () => {
 
     const fees = await screen.findByLabelText('Fees')
     await waitFor(() => expect(fees).toHaveAttribute('aria-invalid', 'true'))
-    expect(fees).toHaveAccessibleDescription('Fees must be a number.')
+    expect(fees).toHaveAccessibleDescription('Enter a number, for example 1,234.56.')
     expect(addTransactionMock).not.toHaveBeenCalled()
   })
 

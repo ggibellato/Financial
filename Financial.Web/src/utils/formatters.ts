@@ -1,4 +1,5 @@
 import { isNetworkFailure } from '../api/apiError'
+import { MAX_FRACTION_DIGITS, parseNumberInput, toPlainDecimalText } from './numberInput'
 
 export const APP_LOCALE = 'en-GB'
 export const QUANTITY_DECIMALS = 8
@@ -216,12 +217,30 @@ export function parseIntegerInRange(value: string, min: number, max: number): nu
   return parsed !== null && Number.isInteger(parsed) ? parsed : null
 }
 
-const PLAIN_DECIMAL_PATTERN = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
-
 export function parseValidatedNumber(value: string, options: { min?: number; max?: number } = {}): number | null {
-  if (!PLAIN_DECIMAL_PATTERN.test(value.trim())) return null
-  const parsed = Number(value)
+  const parsed = parseNumberInput(value)
+  if (parsed === null) return null
   if (options.min !== undefined && parsed < options.min) return null
   if (options.max !== undefined && parsed > options.max) return null
   return parsed
+}
+
+const numberInputFormatters = new Map<number, Intl.NumberFormat>()
+
+function numberInputFormatter(minimumFractionDigits: number, maximumFractionDigits: number): Intl.NumberFormat {
+  const key = minimumFractionDigits * (MAX_FRACTION_DIGITS + 1) + maximumFractionDigits
+  let formatter = numberInputFormatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits, maximumFractionDigits })
+    numberInputFormatters.set(key, formatter)
+  }
+  return formatter
+}
+
+export function formatNumberInput(value: string, decimals: number): string {
+  const plain = toPlainDecimalText(value)
+  if (plain === null) return value
+  const fractionLength = plain.split('.')[1]?.length ?? 0
+  const maximumFractionDigits = Math.min(Math.max(decimals, fractionLength), MAX_FRACTION_DIGITS)
+  return numberInputFormatter(decimals, maximumFractionDigits).format(plain as Intl.StringNumericLiteral)
 }

@@ -5,6 +5,8 @@ import { useSelectedNode } from '../context/SelectedNodeContext'
 import type { PeriodFilterOption } from '../utils/periodFilter'
 import { DEFAULT_FILTER, getPeriodFilterStartDate, isOnOrAfterPeriodStart } from '../utils/periodFilter'
 import { deleteFailedMessage, formatMonthKey, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber, toInputDate } from '../utils/formatters'
+import { INVALID_NUMBER_MESSAGE } from '../utils/numberInput'
+import { optionalAmount } from '../utils/transactionTotal'
 import { getCreateFormDate, getStoredDefault, INVESTMENT_DATE_KEY, setStoredDefault } from '../utils/createFormDefaults'
 import { hasChangedFields, openInlineForm, reduceInlineForm, snapshotFields, type InlineFormAction } from './inlineFormSlice'
 import { createSelectionPrefsStore } from './selectionPrefsStore'
@@ -131,10 +133,6 @@ function isWithinValue(value: number, deduction: number): boolean {
 
 function deductionError(value: number, deduction: number, label: string): string | undefined {
   return isWithinValue(value, deduction) ? undefined : `${label} must have the same sign as Value and not exceed it.`
-}
-
-function optionalNumber(text: string): number {
-  return text.trim() ? Number(text) : 0
 }
 
 function reducer(state: CreditsState, action: CreditsAction): CreditsState {
@@ -405,9 +403,11 @@ export function useCredits(): CreditsData {
       errors.formValue = 'Value must not be zero (negative is a correction).'
     }
 
-    const withheld = optionalNumber(formWithheld)
-    const intermediationFee = optionalNumber(formIntermediationFee)
-    if (value !== null && value !== 0) {
+    const withheld = optionalAmount(formWithheld, {})
+    const intermediationFee = optionalAmount(formIntermediationFee, {})
+    if (withheld === null) errors.formWithheld = INVALID_NUMBER_MESSAGE
+    if (intermediationFee === null) errors.formIntermediationFee = INVALID_NUMBER_MESSAGE
+    if (value !== null && value !== 0 && withheld !== null && intermediationFee !== null) {
       const withheldError = deductionError(value, withheld, 'Withheld')
       const feeError = deductionError(value, intermediationFee, 'Intermediation fee')
       if (withheldError) errors.formWithheld = withheldError
@@ -427,7 +427,7 @@ export function useCredits(): CreditsData {
       }
     }
 
-    if (Object.keys(errors).length > 0) {
+    if (Object.keys(errors).length > 0 || value === null || withheld === null || intermediationFee === null) {
       dispatch({ type: 'SAVE_ERROR', payload: { message: Object.values(errors)[0] ?? null, fields: errors } })
       return
     }
@@ -442,7 +442,7 @@ export function useCredits(): CreditsData {
       scope,
       date: formDate,
       type: formType,
-      value: value as number,
+      value,
       withheld,
       intermediationFee,
       sharesForDividend,

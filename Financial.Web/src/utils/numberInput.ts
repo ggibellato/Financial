@@ -1,9 +1,11 @@
-import { APP_LOCALE } from './formatters'
+export const INVALID_NUMBER_MESSAGE = 'Enter a number, for example 1,234.56.'
 
 const INTEGER_PART = String.raw`(?:[1-9]\d{0,2}(?:,\d{3})+|\d+)`
 const DOT_DECIMAL_PATTERN = new RegExp(String.raw`^(-?)(${INTEGER_PART})?(?:\.(\d*))?$`)
 const COMMA_DECIMAL_PATTERN = /^(-?)(\d+),(\d{1,2})$/
-const MAX_FRACTION_DIGITS = 100
+const EXPONENT_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i
+export const MAX_FRACTION_DIGITS = 100
+const PLAIN_DECIMAL_FORMAT = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: MAX_FRACTION_DIGITS })
 
 function toPlainDecimal(sign: string, integerDigits: string, fractionDigits: string): string {
   const integer = integerDigits.replace(/^0+(?=\d)/, '') || '0'
@@ -13,8 +15,14 @@ function toPlainDecimal(sign: string, integerDigits: string, fractionDigits: str
   return `${isZero ? '' : sign}${integer}${fraction}`
 }
 
+function exponentToPlainDecimal(text: string): string | null {
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? PLAIN_DECIMAL_FORMAT.format(parsed) : null
+}
+
 export function toPlainDecimalText(text: string): string | null {
   const trimmed = text.trim()
+  if (EXPONENT_PATTERN.test(trimmed)) return exponentToPlainDecimal(trimmed)
   const comma = COMMA_DECIMAL_PATTERN.exec(trimmed)
   if (comma) return toPlainDecimal(comma[1], comma[2], comma[3])
   const dot = DOT_DECIMAL_PATTERN.exec(trimmed)
@@ -29,14 +37,4 @@ export function parseNumberInput(text: string): number | null {
 
 export function toNumberInputValue(text: string): string {
   return toPlainDecimalText(text) ?? text
-}
-
-export function formatNumberInput(value: string, decimals: number): string {
-  const plain = toPlainDecimalText(value)
-  if (plain === null) return value
-  const fractionLength = plain.split('.')[1]?.length ?? 0
-  return new Intl.NumberFormat(APP_LOCALE, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: Math.min(Math.max(decimals, fractionLength), MAX_FRACTION_DIGITS),
-  }).format(plain as Intl.StringNumericLiteral)
 }

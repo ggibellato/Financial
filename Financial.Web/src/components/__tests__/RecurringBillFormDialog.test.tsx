@@ -74,7 +74,7 @@ describe('RecurringBillFormDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add recurring bill' }))
 
-    expect(await screen.findByLabelText('Minimum wage value')).toHaveAccessibleDescription('Minimum wage value must be a number.')
+    expect(await screen.findByLabelText('Minimum wage value')).toHaveAccessibleDescription('Enter a number, for example 1,234.56.')
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
