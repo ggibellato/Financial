@@ -676,6 +676,7 @@ describe('financialApiClient', () => {
         note: '',
         nitNumber: null,
         minimumWageValue: null,
+        lastPaidCategoryId: null,
         value: 850,
         status: 'Unset',
       },
@@ -791,6 +792,7 @@ describe('financialApiClient', () => {
       status: 'Unset',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       ...requestBody,
     }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
@@ -823,6 +825,7 @@ describe('financialApiClient', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       value: 900,
       status: 'Paid',
     }
@@ -847,6 +850,7 @@ describe('financialApiClient', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       value: 850,
       status: 'Paid',
     }
@@ -879,6 +883,7 @@ describe('financialApiClient', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       value: 120,
       status: 'Paid',
     }
@@ -914,6 +919,7 @@ describe('financialApiClient', () => {
         note: '',
         nitNumber: null,
         minimumWageValue: null,
+        lastPaidCategoryId: null,
         value: 850,
         status: 'Unset',
       },

@@ -21,8 +21,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BILLS: RecurringBillDto[] = [
-  { id: 'b1', dueDay: 10, description: 'INSS', value: 850, area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, status: 'Unset' },
-  { id: 'b2', dueDay: 15, description: 'Council Tax', value: 120, area: 'UK', note: '', nitNumber: null, minimumWageValue: null, status: 'Unset' },
+  { id: 'b1', dueDay: 10, description: 'INSS', value: 850, area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, status: 'Unset' },
+  { id: 'b2', dueDay: 15, description: 'Council Tax', value: 120, area: 'UK', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, status: 'Unset' },
 ]
 
 describe('useRecurringBills', () => {
@@ -63,6 +63,7 @@ describe('useRecurringBills', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       status: 'Unset',
     })
     const { result } = renderHook(() => useRecurringBills())
@@ -86,6 +87,7 @@ describe('useRecurringBills', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       status: 'Paid',
     })
     const { result } = renderHook(() => useRecurringBills())

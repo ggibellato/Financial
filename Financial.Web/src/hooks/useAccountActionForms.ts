@@ -118,7 +118,7 @@ export function useAccountActionForms(
     settings,
   )
 
-  const payBillForm = usePayRecurringBill(lockedBank, () => saved('Bill paid'), settings)
+  const payBillForm = usePayRecurringBill(lockedBank, options.categories, () => saved('Bill paid'), settings)
   const payStatementForm = usePayCardStatementForm(lockedBank, () => saved('Statement paid'))
   const creditRefundForm = useCardCreditRefundForm(
     isCard ? 'card' : 'bank',

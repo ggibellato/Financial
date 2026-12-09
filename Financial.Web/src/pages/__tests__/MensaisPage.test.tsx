@@ -53,6 +53,7 @@ const BILLS: RecurringBillDto[] = [
     note: 'Paga via boleto',
     nitNumber: null,
     minimumWageValue: null,
+    lastPaidCategoryId: null,
     value: 850,
     status: 'Unset',
   },
@@ -64,6 +65,7 @@ const BILLS: RecurringBillDto[] = [
     note: 'Direct debit',
     nitNumber: null,
     minimumWageValue: null,
+    lastPaidCategoryId: null,
     value: 120,
     status: 'Unset',
   },
@@ -370,6 +372,7 @@ describe('MensaisPage', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       status: 'Unset',
     })
     render(<MensaisPage />)
@@ -423,6 +426,7 @@ describe('MensaisPage', () => {
       note: 'Second property',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       status: 'Unset',
     })
     render(<MensaisPage />)
@@ -437,7 +441,7 @@ describe('MensaisPage', () => {
 
     getMensaisBillsMock.mockResolvedValue([
       ...BILLS,
-      { id: 'b3', dueDay: 20, description: 'Council Tax 2', area: 'UK', note: 'Second property', nitNumber: null, minimumWageValue: null, value: 150, status: 'Unset' },
+      { id: 'b3', dueDay: 20, description: 'Council Tax 2', area: 'UK', note: 'Second property', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, value: 150, status: 'Unset' },
     ])
     const addBillFormPanel = screen.getByRole('heading', { name: 'New bill' }).closest('div') as HTMLElement
     fireEvent.click(within(addBillFormPanel).getByRole('button', { name: 'Add bill' }))
@@ -571,10 +575,10 @@ describe('MensaisPage', () => {
 
   it('sorts the Brasil and UK grids independently by clicking their Description column headers', async () => {
     const bills: RecurringBillDto[] = [
-      { id: 'b1', dueDay: 10, description: 'INSS', area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, value: 850, status: 'Unset' },
-      { id: 'b2', dueDay: 5, description: 'Aluguel', area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, value: 1200, status: 'Unset' },
-      { id: 'b3', dueDay: 15, description: 'Council Tax', area: 'UK', note: '', nitNumber: null, minimumWageValue: null, value: 120, status: 'Unset' },
-      { id: 'b4', dueDay: 1, description: 'Broadband', area: 'UK', note: '', nitNumber: null, minimumWageValue: null, value: 40, status: 'Unset' },
+      { id: 'b1', dueDay: 10, description: 'INSS', area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, value: 850, status: 'Unset' },
+      { id: 'b2', dueDay: 5, description: 'Aluguel', area: 'Brasil', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, value: 1200, status: 'Unset' },
+      { id: 'b3', dueDay: 15, description: 'Council Tax', area: 'UK', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, value: 120, status: 'Unset' },
+      { id: 'b4', dueDay: 1, description: 'Broadband', area: 'UK', note: '', nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, value: 40, status: 'Unset' },
     ]
     getMensaisBillsMock.mockResolvedValue(bills)
 
@@ -614,8 +618,8 @@ describe('MensaisPage', () => {
 
   it('sorts the Brasil grid by Due day, Note, NIT, Min. Wage, Value and Status', async () => {
     const bills: RecurringBillDto[] = [
-      { id: 'b1', dueDay: 10, description: 'INSS', area: 'Brasil', note: 'Boleto', nitNumber: '222', minimumWageValue: 1412, value: 1500, status: 'Unset' },
-      { id: 'b2', dueDay: 5, description: 'Aluguel', area: 'Brasil', note: 'Aviso', nitNumber: '111', minimumWageValue: 706, value: 1200, status: 'Paid' },
+      { id: 'b1', dueDay: 10, description: 'INSS', area: 'Brasil', note: 'Boleto', nitNumber: '222', minimumWageValue: 1412, lastPaidCategoryId: null, value: 1500, status: 'Unset' },
+      { id: 'b2', dueDay: 5, description: 'Aluguel', area: 'Brasil', note: 'Aviso', nitNumber: '111', minimumWageValue: 706, lastPaidCategoryId: null, value: 1200, status: 'Paid' },
     ]
     getMensaisBillsMock.mockResolvedValue(bills)
 

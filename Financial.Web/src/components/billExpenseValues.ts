@@ -1,4 +1,4 @@
-import type { RecurringBillDto, RecurringBillPaymentExpenseDto } from '../api/types'
+import type { CategoryDto, RecurringBillDto, RecurringBillPaymentExpenseDto } from '../api/types'
 
 export interface BillExpenseValues {
   date: string
@@ -29,6 +29,10 @@ const SERVER_MESSAGE_FIELDS: [RegExp, BillExpenseField][] = [
 
 export function billExpenseValuesFor(bill: RecurringBillDto, date: string, bankId = '', categoryId = ''): BillExpenseValues {
   return { date, description: bill.description, value: String(bill.value), bankId, categoryId }
+}
+
+export function rememberedCategoryId(bill: RecurringBillDto, categories: readonly CategoryDto[]): string | undefined {
+  return categories.find((category) => category.active && category.id === bill.lastPaidCategoryId)?.id
 }
 
 export function validateBillExpense(values: BillExpenseValues): BillExpenseErrors {

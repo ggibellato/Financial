@@ -278,7 +278,9 @@ export function useMensais(notifySaved: (message: string) => void = () => {}): M
     const isLatest = beginRequest()
     return Promise.all([apiClient.getMensaisBills(), apiClient.getAccounts(), apiClient.getCategories()])
       .then(([bills, accounts, categories]) => {
-        if (isLatest()) dispatch({ type: 'FETCH_SUCCESS', payload: { bills, banks: billPayingAccounts(accounts), categories } })
+        if (!isLatest()) return
+        const activeCategories = categories.filter((category) => category.active)
+        dispatch({ type: 'FETCH_SUCCESS', payload: { bills, banks: billPayingAccounts(accounts), categories: activeCategories } })
       })
       .catch((err: unknown) => {
         if (isLatest()) dispatch({ type: 'FETCH_ERROR', payload: getErrorMessage(err, 'Unable to load Mensais data.') })

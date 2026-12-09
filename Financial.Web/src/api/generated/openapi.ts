@@ -9092,6 +9092,8 @@ export interface components {
             dueDay: number;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            lastPaidCategoryId?: null | string;
             /** Format: double */
             minimumWageValue?: null | number;
             nitNumber?: null | string;

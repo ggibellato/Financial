@@ -24,6 +24,7 @@ describe('RecurringBillFormDialog', () => {
           note: 'Direct debit',
           nitNumber: '12345678901',
           minimumWageValue: 1621,
+          lastPaidCategoryId: null,
           status: 'Scheduled',
         }}
         onCancel={vi.fn()}

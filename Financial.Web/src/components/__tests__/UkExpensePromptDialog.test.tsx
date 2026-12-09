@@ -13,6 +13,7 @@ const BILL: RecurringBillDto = {
   note: '',
   nitNumber: null,
   minimumWageValue: null,
+  lastPaidCategoryId: null,
   status: 'Unset',
 }
 
@@ -51,6 +52,12 @@ describe('UkExpensePromptDialog', () => {
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Council Tax')
     expect(screen.getByLabelText(/^Value/)).toHaveValue('120.00')
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-07-01')
+  })
+
+  it('pre-selects the category the bill was last paid with', () => {
+    renderDialog({ bill: { ...BILL, lastPaidCategoryId: 'cat-1' } })
+
+    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-1')
   })
 
   it('Confirm is disabled until Bank and Category are selected', () => {

@@ -24,7 +24,20 @@ public class RecurringBillTests
             bill.NitNumber.Should().Be("12345678901");
             bill.MinimumWageValue.Should().Be(1621m);
             bill.Status.Should().Be(BillStatus.Unset);
+            bill.LastPaidCategoryId.Should().BeNull();
         }
+    }
+
+    [Fact]
+    public void RememberPaymentCategory_ReplacesTheCategoryRememberedFromAnEarlierPayment()
+    {
+        var bill = RecurringBill.Create(15, "Council Tax", 120m, Area.UK, string.Empty, null, null);
+        var latestCategoryId = Guid.Parse("0b7d4f3e-2c1a-4e9b-8f6d-5a3c2b1e0d9f");
+        bill.RememberPaymentCategory(Guid.Parse("9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b"));
+
+        bill.RememberPaymentCategory(latestCategoryId);
+
+        bill.LastPaidCategoryId.Should().Be(latestCategoryId);
     }
 
     [Fact]

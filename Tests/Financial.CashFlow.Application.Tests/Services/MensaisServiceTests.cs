@@ -286,6 +286,8 @@ public class MensaisServiceTests
             expense.Category.Name.Should().Be("Casa");
             expense.PaymentSourceAccount!.Name.Should().Be("Barclays");
             expense.CreditCard.Should().BeNull();
+            bill.LastPaidCategoryId.Should().Be(expense.Category.Id);
+            result.LastPaidCategoryId.Should().Be(expense.Category.Id);
             repository.SaveChangesCallCount.Should().Be(1);
             _tracer.ShouldHaveSucceededSpan("CashFlow.MensaisService.MarkBillPaid").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(bill.Id.ToString());
         }
@@ -304,6 +306,18 @@ public class MensaisServiceTests
             _repository.Expenses.Should().BeEmpty();
             _repository.SaveChangesCallCount.Should().Be(1);
         }
+    }
+
+    [Fact]
+    public async Task MarkBillPaidAsync_WithoutExpense_KeepsTheCategoryRememberedFromTheLastPayment()
+    {
+        var bill = AddUkBill(_repository);
+        var rememberedCategoryId = Guid.Parse("6f1c2a52-8a3e-4c7e-9d2b-1f0e5c4b3a21");
+        bill.RememberPaymentCategory(rememberedCategoryId);
+
+        var result = await _sut.MarkBillPaidAsync(bill.Id, new RecurringBillMarkPaidDTO());
+
+        result.LastPaidCategoryId.Should().Be(rememberedCategoryId);
     }
 
     [Fact]
