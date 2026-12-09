@@ -4,7 +4,7 @@ description: "Task list for Transaction and Income Event Vocabulary"
 
 # Tasks: Transaction and Income Event Vocabulary
 
-**Input**: Design documents from `/specs/004-transaction-income-vocabulary/`
+**Input**: Design documents from `docs/specs/004-transaction-income-vocabulary/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api-contract.md, quickstart.md
 
 **Tests**: Included — Constitution Principle V ("No feature is complete without tests... unit tests

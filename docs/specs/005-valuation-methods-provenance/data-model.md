@@ -91,7 +91,7 @@ public enum IncomePolicy
    field (`Currency`, `SourceReference`, `ValuationMethod`, `RetrievedAt`) defaults safely via CLR
    default on a missing JSON property (empty string / enum `0` / `null` / `DateTimeOffset.MinValue`
    respectively) with no explicit migration step, the same "additive field" pattern P47 established
-   (`specs/004-transaction-income-vocabulary/research.md` #5).
+   (`docs/specs/004-transaction-income-vocabulary/research.md` #5).
 
 ## HoldingValuation (widened)
 

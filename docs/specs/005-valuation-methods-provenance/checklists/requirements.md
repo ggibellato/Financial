@@ -34,7 +34,7 @@
 - All items pass, both before and after the 2026-09-12 clarification session. No regressions.
 - Entity names (`AssetPriceSnapshot`, `Asset.ValuationMethod`, `IncomePolicy`) are cited in Key
   Entities because they are the domain vocabulary this feature widens, not proposed implementation —
-  consistent with `specs/004-transaction-income-vocabulary/spec.md`'s established style for this
+  consistent with `docs/specs/004-transaction-income-vocabulary/spec.md`'s established style for this
   project.
 - Clarified: source records the specific named provider (not a coarse automatic/manual category);
   market status describes snapshot freshness/availability (not trading-session state); valuation

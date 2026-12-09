@@ -24,7 +24,7 @@ feature exists. In short: `Transaction.TransactionType` is `{ Buy, Sell }` and `
   §4 of the roadmap) cannot be recorded today because `Transaction` rejects `quantity <= 0` and
   `unitPrice <= 0`.
 
-Wave 0 (`specs/003-investment-calculation-core/`) made the *existing* vocabulary's arithmetic correct
+Wave 0 (`docs/specs/003-investment-calculation-core/`) made the *existing* vocabulary's arithmetic correct
 and server-owned. This feature widens the vocabulary itself. It is scoped narrowly against the
 roadmap's own sequencing:
 
@@ -210,7 +210,7 @@ for the same holding, and vice versa.
 - **FR-004**: The system MUST support recording a transaction of type Transfer Out: a quantity decrease
   with no cash effect of its own (subject to the same fee independence as FR-003), subject to the same
   held-quantity coverage rule Wave 0 established for Sell (FR-009 of
-  `specs/003-investment-calculation-core/spec.md`) — Transfer Out and Redemption MUST NOT be permitted
+  `docs/specs/003-investment-calculation-core/spec.md`) — Transfer Out and Redemption MUST NOT be permitted
   to leave a later transaction short of the units it needs, the same way an oversell is refused today.
 - **FR-005**: The system MUST support recording a transaction of type Capital Call: a cash outflow
   against a holding with no effect on quantity.
@@ -318,7 +318,7 @@ for the same holding, and vice versa.
 - **Migrating existing data is additive only**: every existing `Transaction`/`Credit` row is
   reinterpreted with gross = net, fees = 0, withheld = none — never re-derived, guessed, or backfilled
   from any other source. This mirrors Wave 0's own established convention (`docs/rules/*`, and
-  `specs/003-investment-calculation-core/spec.md`'s FR-058 precedent) that nothing in this codebase
+  `docs/specs/003-investment-calculation-core/spec.md`'s FR-058 precedent) that nothing in this codebase
   infers a fact it cannot verify.
 - **`Transaction.TotalPrice` (fees folded into average price) is untouched by this feature for Buy/Sell
   specifically** — the roadmap (G3) flags this as a tax-basis limitation for a future wave, not

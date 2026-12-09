@@ -4,7 +4,7 @@ description: "Task list for Application Observability (revision 3 — Shared.Abs
 
 # Tasks: Application Observability
 
-**Input**: Design documents from `specs/001-application-observability/`
+**Input**: Design documents from `docs/specs/001-application-observability/`
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md, logging-audit.md (all present)
 
@@ -241,7 +241,7 @@ Not in the original task list — required to make PR 4b's spans actually appear
 - [X] T047 [P] Integration test in `Tests/Financial.Api.Tests/` for the backend-unreachable edge case — [quickstart.md](./quickstart.md) Scenario D / SC-006 — depends on T023
   - `ObservabilityBackendUnreachableTests`: with `Enabled=true` and an endpoint nothing listens on (4319, deliberately not 4317 in case a real local Jaeger is up), existing endpoints still return 200 and the **real** `OpenTelemetryTracer` (not the no-op) is registered with spans that never throw. Gotcha recorded in the test: factory `ConfigureAppConfiguration` lands too late for `AddObservability`'s inline bind under minimal hosting — `UseSetting` is required. `Financial.Api.Tests` 290/290 (was 288).
 - [X] T048 [P] Add an "Observability" section to `README.md` covering local setup, backend choice, and where `logging-audit.md`'s findings live
-  - Covers: off-by-default guarantee, what a trace spans, the attribute allow-list, the four config keys, both overlay profiles with copy-paste commands (including the Langfuse env-var indirection and seeded login), ephemerality, backend-unreachable behavior, and a pointer to `specs/001-application-observability/` + `logging-audit.md`.
+  - Covers: off-by-default guarantee, what a trace spans, the attribute allow-list, the four config keys, both overlay profiles with copy-paste commands (including the Langfuse env-var indirection and seeded login), ephemerality, backend-unreachable behavior, and a pointer to `docs/specs/001-application-observability/` + `logging-audit.md`.
 - [X] T049 Run `dotnet build --configuration Release`, `dotnet test`, and `docker-compose up` (base file, unchanged) and record results per Constitution Principle VIII
   - **Run 2026-08-19, on `main` at the T050-complete merge (#484) — the feature's final state**:
     - `dotnet build --configuration Release`: **Build succeeded, 0 errors** (26 warnings, all pre-existing `CS8632` nullable-annotation warnings in `Financial.Investment.Domain`/`Integrations/GoogleFinancialSupport`/`Tools/ImportGoogleSpreadSheets`, unrelated to this feature).

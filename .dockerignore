@@ -24,7 +24,6 @@ nginx.conf
 # Not part of the image
 data/
 docs/
-specs/
 Tests/
 Tools/
 TestResults/

@@ -1,6 +1,6 @@
 # Quickstart: Validating Move Assets Between Portfolios
 
-**Feature**: `specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
+**Feature**: `docs/specs/002-move-assets-between-portfolios` | **Date**: 2026-08-21
 
 How to prove the feature works end to end. Shapes and signatures live in `contracts/`; rules live in
 `data-model.md` §3. This is the run guide.

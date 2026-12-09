@@ -5,7 +5,7 @@ description: "Task list for Move Assets Between Portfolios"
 
 # Tasks: Move Assets Between Portfolios
 
-**Input**: Design documents from `/specs/002-move-assets-between-portfolios/`
+**Input**: Design documents from `docs/specs/002-move-assets-between-portfolios/`
 
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/)
 
@@ -41,7 +41,7 @@ Project folders sit flat at the repository root (no `DDD/`/`Presentation/` group
 **Purpose**: Establish a known-good baseline. No project initialization is needed — this feature adds
 no project and no dependency.
 
-- [X] T001 Confirm the branch `002-move-assets-between-portfolios` is checked out and `git status` is clean apart from `specs/002-move-assets-between-portfolios/`
+- [X] T001 Confirm the branch `002-move-assets-between-portfolios` is checked out and `git status` is clean apart from `docs/specs/002-move-assets-between-portfolios/`
 - [X] T002 Establish the baseline: run `dotnet build --configuration Release` and `dotnet test` from the repository root, and record that all test projects pass before any change
 - [X] T003 [P] Establish the Web baseline: run `npm install`, `npm run lint`, `npm test`, and `npm run build` in `Financial.Web/`
 - [X] T004 [P] Create a scratch data file for manual verification per `quickstart.md` §Prerequisites — copy `data/data-investment.example.json` to `%TEMP%\financial-move-test\data-investment.json`. **Never target `data/data-investment.json`.**

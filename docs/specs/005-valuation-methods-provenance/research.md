@@ -78,7 +78,7 @@ what FR-003 requires ("a holding with no explicit valuation method resolved... M
 resolve through today's default routing"), and it means **zero migration is needed for this field**:
 a JSON row missing `ValuationMethod` deserializes to the enum default `0` (`Unspecified`)
 automatically, the same "new field defaults to CLR default on old rows" pattern P47 already
-established (`specs/004-transaction-income-vocabulary/research.md` #5) for `Transaction.Withheld`/
+established (`docs/specs/004-transaction-income-vocabulary/research.md` #5) for `Transaction.Withheld`/
 `Credit.Withheld`.
 
 **Rationale for non-nullable over nullable**: consistency with `GlobalAssetClass.Unknown`/

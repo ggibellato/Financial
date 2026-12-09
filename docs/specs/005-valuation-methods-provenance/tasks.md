@@ -4,7 +4,7 @@ description: "Task list for Valuation Methods and Provenance"
 
 # Tasks: Valuation Methods and Provenance
 
-**Input**: Design documents from `/specs/005-valuation-methods-provenance/`
+**Input**: Design documents from `docs/specs/005-valuation-methods-provenance/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api-contract.md, quickstart.md
 
 **Tests**: Included — Constitution Principle V ("No feature is complete without tests... unit tests
