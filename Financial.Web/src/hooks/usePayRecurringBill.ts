@@ -8,7 +8,6 @@ import {
   parseBillExpense,
   rememberedCategoryId,
   toBillPaymentExpense,
-  validateBillExpense,
   type BillExpenseErrors,
   type BillExpenseField,
   type BillExpenseValues,
@@ -21,7 +20,6 @@ import { useAsyncResource } from './useAsyncResource'
 export const BILLS_LOAD_ERROR = 'Unable to load the recurring bills.'
 export const ALREADY_PAID_ERROR = 'This bill is already paid.'
 export const CHOOSE_BILL_ERROR = 'Choose a bill.'
-export const BILL_CURRENCY = 'GBP'
 
 const UK_AREA = 'UK'
 const PAID_STATUS = 'Paid'
@@ -113,9 +111,8 @@ export function usePayRecurringBill(
       setBillError(CHOOSE_BILL_ERROR)
       return
     }
-    const errors = validateBillExpense(selection.values)
-    const expense = parseBillExpense(selection.values)
-    if (Object.keys(errors).length > 0 || !expense) {
+    const { errors, expense } = parseBillExpense(selection.values)
+    if (!expense) {
       setFieldErrors(errors)
       return
     }

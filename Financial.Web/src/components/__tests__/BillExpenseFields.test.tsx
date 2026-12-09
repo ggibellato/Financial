@@ -9,9 +9,9 @@ import {
   parseBillExpense,
   rememberedCategoryId,
   toBillPaymentExpense,
-  validateBillExpense,
   type BillExpenseValues,
 } from '../billExpenseValues'
+import { INVALID_NUMBER_MESSAGE } from '../../utils/numberInput'
 
 const BILL = recurringBill({ id: 'bill-1', dueDay: 5, description: 'Council Tax', value: 120 })
 
@@ -49,19 +49,6 @@ describe('rememberedCategoryId', () => {
   })
 })
 
-describe('validateBillExpense', () => {
-  it('names every invalid field, a missing date included', () => {
-    expect(validateBillExpense({ date: '', description: ' ', value: '-1', bankId: '', categoryId: '' })).toEqual({
-      date: 'Enter a payment date.',
-      description: 'Enter a description.',
-      value: 'Enter a value greater than 0.',
-      bankId: 'Choose a bank.',
-      categoryId: 'Choose a category.',
-    })
-    expect(validateBillExpense(VALID)).toEqual({})
-  })
-})
-
 describe('toBillPaymentExpense', () => {
   it('sends the bank as the payment source', () => {
     expect(toBillPaymentExpense({ date: '2026-10-05', description: 'Council Tax', value: 120, bankId: 'bank-1', categoryId: 'cat-1' })).toEqual({
@@ -87,28 +74,45 @@ describe('mapBillExpenseErrorToField', () => {
 })
 
 describe('parseBillExpense', () => {
-  it('returns the trimmed expense values when every field is valid', () => {
+  it('returns the trimmed expense values and no errors when every field is valid', () => {
     expect(parseBillExpense(VALID)).toEqual({
-      date: '2026-10-05',
-      description: 'Council Tax',
-      value: 120,
-      bankId: 'bank-1',
-      categoryId: 'cat-1',
+      errors: {},
+      expense: {
+        date: '2026-10-05',
+        description: 'Council Tax',
+        value: 120,
+        bankId: 'bank-1',
+        categoryId: 'cat-1',
+      },
     })
   })
 
-  it('accepts an empty date, as the Mensais prompt always has', () => {
-    expect(parseBillExpense({ ...VALID, date: '' })).not.toBeNull()
+  it('names every invalid field, a missing date included', () => {
+    expect(parseBillExpense({ date: '', description: ' ', value: '-1', bankId: '', categoryId: '' })).toEqual({
+      errors: {
+        date: 'Enter a payment date.',
+        description: 'Enter a description.',
+        value: 'Enter a value greater than 0.',
+        bankId: 'Choose a bank.',
+        categoryId: 'Choose a category.',
+      },
+      expense: null,
+    })
+  })
+
+  it('asks for a readable number when the value cannot be read', () => {
+    expect(parseBillExpense({ ...VALID, value: 'abc' }).errors.value).toBe(INVALID_NUMBER_MESSAGE)
   })
 
   it.each([
+    ['an empty date', { date: '' }],
     ['an empty description', { description: '  ' }],
     ['a zero value', { value: '0' }],
     ['a non-numeric value', { value: 'abc' }],
     ['no bank', { bankId: '' }],
     ['no category', { categoryId: '' }],
-  ])('returns null for %s', (_, change) => {
-    expect(parseBillExpense({ ...VALID, ...change })).toBeNull()
+  ])('returns no expense for %s', (_, change) => {
+    expect(parseBillExpense({ ...VALID, ...change }).expense).toBeNull()
   })
 })
 
