@@ -9,6 +9,11 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: [ version-update:semver-major ]
+      - dependency-name: 'Microsoft.Extensions.*'
+        update-types: [ version-update:semver-major ]
     groups:
       nuget-minor-and-patch:
         update-types: [ minor, patch ]
@@ -22,7 +27,12 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      - dependency-name: typescript
+        update-types: [ version-update:semver-major ]
     groups:
+      vitest:
+        patterns: [ vitest, '@vitest/*' ]
       npm-minor-and-patch:
         update-types: [ minor, patch ]
 
@@ -46,3 +56,6 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      - dependency-name: 'dotnet/*'
+        update-types: [ version-update:semver-major ]
