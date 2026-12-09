@@ -189,7 +189,7 @@ public class CashFlowSerializerAdapterTests
         var original = CashFlowData.Create();
         var rememberedCategoryId = Guid.Parse("3d2c1b0a-9f8e-4d7c-8b6a-5f4e3d2c1b0a");
         var paidBill = RecurringBill.Create(5, "Council Tax", 120m, Area.UK, string.Empty, null, null);
-        paidBill.RememberPaymentCategory(rememberedCategoryId);
+        paidBill.MarkPaid(rememberedCategoryId);
         var newBill = RecurringBill.Create(20, "Water", 35.5m, Area.UK, string.Empty, null, null);
         original.AddRecurringBill(paidBill);
         original.AddRecurringBill(newBill);

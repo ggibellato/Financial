@@ -72,15 +72,17 @@ export function usePayRecurringBill(
     const bill = unpaidBills.find((candidate) => candidate.id === id)
     if (!bill) return
     clearErrors()
-    setSelection((current) => ({
-      billId: id,
-      values: billExpenseValuesFor(
-        bill,
-        current?.values.date ?? getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
-        lockedBank?.id,
-        rememberedCategoryId(bill, categories) ?? current?.values.categoryId,
-      ),
-    }))
+    setSelection((current) => {
+      const remembered = id === current?.billId ? undefined : rememberedCategoryId(bill, categories)
+      return {
+        billId: id,
+        values: billExpenseValuesFor(
+          bill,
+          current?.values.date ?? getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
+          { bankId: lockedBank?.id, categoryId: remembered ?? current?.values.categoryId },
+        ),
+      }
+    })
   }
 
   const setField = (field: BillExpenseField, value: string) => {

@@ -124,9 +124,10 @@ No live bank-API sync — entirely user-entered/suggested (**CONFIRMED**, P13 §
 
 **Purpose:** Tracks recurring monthly bills (UK + Brazil), mirroring the spreadsheet's "Mensais" tab.
 
-**Entity:** `RecurringBill` (Id, DueDay [1–31], Description, Value, Area, Note, NitNumber [nullable, Brazil-only], MinimumWageValue [nullable], Status: Unset/Scheduled/Paid).
+**Entity:** `RecurringBill` (Id, DueDay [1–31], Description, Value, Area, Note, NitNumber [nullable, Brazil-only], MinimumWageValue [nullable], Status: Unset/Scheduled/Paid, LastPaidCategoryId [nullable]).
 
 **Rules:**
+- `LastPaidCategoryId` is set to the expense's category whenever the bill is paid with an expense; the pay forms pre-select it while that category is active.
 - `NitNumber`/`MinimumWageValue` populated only by the spreadsheet importer, never via the app's own create endpoint — **CONFIRMED**.
 - Three-state Status model matches the spreadsheet's flag column — **CONFIRMED**.
 - `ResetAllToUnsetAsync` — **CONFIRMED purpose:** run once a month, at the start of the month, to reset all bills to unset before that month's payment tracking begins. (Previously undocumented; not a defect.)

@@ -72,7 +72,11 @@ public class RecurringBill
 
     public void SetStatus(BillStatus status) => Status = status;
 
-    public void RememberPaymentCategory(Guid categoryId) => LastPaidCategoryId = categoryId;
+    public void MarkPaid(Guid? paymentCategoryId)
+    {
+        Status = BillStatus.Paid;
+        LastPaidCategoryId = paymentCategoryId ?? LastPaidCategoryId;
+    }
 
     private static void Validate(int dueDay, string description)
     {

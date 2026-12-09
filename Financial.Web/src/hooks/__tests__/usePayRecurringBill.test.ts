@@ -107,6 +107,17 @@ describe('usePayRecurringBill', () => {
     expect(result.current.values?.categoryId).toBe('cat-utilities')
   })
 
+  it('keeps a category changed by hand when the same bill is picked again', async () => {
+    getMensaisBillsMock.mockResolvedValue([{ ...COUNCIL_TAX, lastPaidCategoryId: 'cat-utilities' }, WATER])
+    const { result } = renderPayBill()
+    await openWithCouncilTax(result)
+
+    act(() => result.current.setField('categoryId', 'cat-home'))
+    act(() => result.current.selectBill('council'))
+
+    expect(result.current.values?.categoryId).toBe('cat-home')
+  })
+
   it('asks for a bill, then names each invalid field, instead of saving', async () => {
     const { result } = renderPayBill()
     act(() => result.current.open())

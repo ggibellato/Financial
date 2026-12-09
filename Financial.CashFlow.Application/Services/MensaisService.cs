@@ -189,10 +189,9 @@ public sealed class MensaisService : IMensaisService
                 if (expense is not null)
                 {
                     _repository.AddExpense(expense);
-                    bill.RememberPaymentCategory(expense.Category.Id);
                 }
 
-                bill.SetStatus(BillStatus.Paid);
+                bill.MarkPaid(expense?.Category.Id);
                 return true;
             }).ConfigureAwait(false);
 

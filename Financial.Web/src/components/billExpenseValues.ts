@@ -27,12 +27,16 @@ const SERVER_MESSAGE_FIELDS: [RegExp, BillExpenseField][] = [
   [/\bcategory\b/i, 'categoryId'],
 ]
 
-export function billExpenseValuesFor(bill: RecurringBillDto, date: string, bankId = '', categoryId = ''): BillExpenseValues {
+export function billExpenseValuesFor(
+  bill: RecurringBillDto,
+  date: string,
+  { bankId = '', categoryId = '' }: { bankId?: string; categoryId?: string } = {},
+): BillExpenseValues {
   return { date, description: bill.description, value: String(bill.value), bankId, categoryId }
 }
 
 export function rememberedCategoryId(bill: RecurringBillDto, categories: readonly CategoryDto[]): string | undefined {
-  return categories.find((category) => category.active && category.id === bill.lastPaidCategoryId)?.id
+  return categories.find((category) => category.id === bill.lastPaidCategoryId)?.id
 }
 
 export function validateBillExpense(values: BillExpenseValues): BillExpenseErrors {
