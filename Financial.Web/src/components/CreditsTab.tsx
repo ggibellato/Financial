@@ -49,6 +49,7 @@ import './CreditsTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
 import ChartValueLabel from './ChartValueLabel'
 import MonthChartBody from './MonthChartBody'
+import NumberField from './NumberField'
 
 const CHART_TYPE_OPTIONS: { value: ChartType; label: string }[] = [
   { value: 'Bar', label: 'Bar' },
@@ -227,58 +228,43 @@ function InlineForm({
             </Select>
           </Field>
 
-          <Field
+          <NumberField
             label="Value"
             required
             hint="A negative value records a correction to a previous payment."
             validationState={fieldError('formValue') ? 'error' : 'none'}
             validationMessage={fieldError('formValue')}
-          >
-            <Input type="number" step="0.01" value={formValue} onChange={(e) => onFieldChange('formValue', e.target.value)} />
-          </Field>
+            value={formValue}
+            onValueChange={(value) => onFieldChange('formValue', value)}
+          />
 
-          <Field
+          <NumberField
             label="Withheld"
             hint={DEDUCTION_SIGN_HINT}
             validationState={fieldError('formWithheld') ? 'error' : 'none'}
             validationMessage={fieldError('formWithheld')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              value={formWithheld}
-              onChange={(e) => onFieldChange('formWithheld', e.target.value)}
-            />
-          </Field>
+            value={formWithheld}
+            onValueChange={(value) => onFieldChange('formWithheld', value)}
+          />
 
-          <Field
+          <NumberField
             label="Intermediation fee"
             hint={`Optional. Kept separate from Withheld so brokerage fees and withheld tax stay distinguishable. ${DEDUCTION_SIGN_HINT}`}
             validationState={fieldError('formIntermediationFee') ? 'error' : 'none'}
             validationMessage={fieldError('formIntermediationFee')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              value={formIntermediationFee}
-              onChange={(e) => onFieldChange('formIntermediationFee', e.target.value)}
-            />
-          </Field>
+            value={formIntermediationFee}
+            onValueChange={(value) => onFieldChange('formIntermediationFee', value)}
+          />
 
-          <Field
+          <NumberField
             label="Shares for this dividend"
             hint="Number of shares that earned this dividend. Leave blank if it applies to your entire position on this date."
             validationState={fieldError('formSharesForDividend') ? 'error' : 'none'}
             validationMessage={fieldError('formSharesForDividend')}
-          >
-            <Input
-              type="number"
-              step="1"
-              min="0"
-              value={formSharesForDividend}
-              onChange={(e) => onFieldChange('formSharesForDividend', e.target.value)}
-            />
-          </Field>
+            decimals={0}
+            value={formSharesForDividend}
+            onValueChange={(value) => onFieldChange('formSharesForDividend', value)}
+          />
         </div>
 
         <CashTotalSummary

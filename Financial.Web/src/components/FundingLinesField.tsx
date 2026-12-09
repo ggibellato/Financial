@@ -1,10 +1,11 @@
-import { Button, Field, Input, Select, Text } from '@fluentui/react-components'
+import { Button, Field, Select, Text } from '@fluentui/react-components'
 import { AddRegular, DeleteRegular } from '@fluentui/react-icons'
 import type { BankOption } from '../api/types'
 import { fundingLineErrorKey, MAX_FUNDING_LINES, type FundingLineChange, type FundingLineValues } from '../utils/fundingLines'
 import { inactiveMarked, selectableBanks } from '../utils/selectableBanks'
 import { useRowListFocus } from '../hooks/useRowListFocus'
 import './FundingLinesField.css'
+import NumberField from './NumberField'
 
 interface FundingLinesFieldProps {
   lines: readonly FundingLineValues[]
@@ -49,21 +50,15 @@ export default function FundingLinesField({
                 ))}
               </Select>
             </Field>
-            <Field
-              className="funding-lines__amount"
+            <NumberField
+              fieldClassName="funding-lines__amount"
               label={`Amount (${currency})`}
               required
               validationState={amountError ? 'error' : 'none'}
               validationMessage={amountError}
-            >
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={line.amount}
-                onChange={(event) => onChange(line.key, { amount: event.target.value })}
-              />
-            </Field>
+              value={line.amount}
+              onValueChange={(value) => onChange(line.key, { amount: value })}
+            />
             {lines.length > 1 && (
               <Button
                 className="funding-lines__remove"

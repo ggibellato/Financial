@@ -145,7 +145,7 @@ describe('MensaisPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit bill INSS' }))
 
     expect(screen.getByText('Edit bill')).toBeInTheDocument()
-    const valueInput = screen.getByDisplayValue('850')
+    const valueInput = screen.getByDisplayValue('850.00')
     fireEvent.change(valueInput, { target: { value: '900' } })
     const statusSelect = screen.getByRole('combobox')
     fireEvent.change(statusSelect, { target: { value: 'Paid' } })
@@ -742,7 +742,7 @@ describe('MensaisPage', () => {
       fireEvent.click(newBill)
 
       expect(screen.getByRole('form', { name: 'Edit bill', hidden: true })).toBe(form)
-      expect(screen.getByLabelText(/^Value/)).toHaveValue(900)
+      expect(screen.getByLabelText(/^Value/)).toHaveValue('900')
       expect(screen.queryByRole('form', { name: 'New bill', hidden: true })).not.toBeInTheDocument()
       expect(otherEdit).toHaveAttribute('aria-disabled', 'true')
       expect(otherEdit).toHaveAccessibleDescription('A bill is being saved.')

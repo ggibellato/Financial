@@ -7,6 +7,7 @@ import ErrorState from './ErrorState'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 
 interface CardCreditRefundFormProps {
   refundForm: CardCreditRefundFormState
@@ -92,16 +93,15 @@ export default function CardCreditRefundForm({ refundForm, onCancel }: CardCredi
         <div className={styles.grid}>
           {fromField}
           {toField}
-          <Field label={`Amount (${currency})`} required {...validation('amount')}>
-            <Input
-              ref={amountRef}
-              type="number"
-              step="0.01"
-              placeholder={mode === 'bank' && !values.counterpartId ? '—' : undefined}
-              value={values.amount}
-              onChange={(event) => setField('amount', event.target.value)}
-            />
-          </Field>
+          <NumberField
+            label={`Amount (${currency})`}
+            required
+            {...validation('amount')}
+            ref={amountRef}
+            placeholder={mode === 'bank' && !values.counterpartId ? '—' : undefined}
+            value={values.amount}
+            onValueChange={(value) => setField('amount', value)}
+          />
           <Field label="Date" required {...validation('date')}>
             <Input ref={dateRef} type="date" max={todayIsoDate()} value={values.date} onChange={(event) => setField('date', event.target.value)} />
           </Field>

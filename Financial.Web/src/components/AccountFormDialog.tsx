@@ -31,6 +31,7 @@ import {
 } from '../utils/moneyDestination'
 import { hasAtMostTwoDecimals, parseValidatedNumber, todayIsoDate } from '../utils/formatters'
 import { PAID_BY_YOU } from '../utils/paidBy'
+import NumberField from './NumberField'
 
 const UNSET_START_DATE = '0001-01-01'
 const NAME_MAX_LENGTH = 60
@@ -427,22 +428,15 @@ export default function AccountFormDialog({ account, templates, categories, acco
 
       {hasOpeningBalance && (
         <>
-          <Field
+          <NumberField
             label={`Opening balance (${values.currency})`}
             required
             hint={isLocked ? "Changing it changes this account's past balances." : undefined}
             validationState={fieldState('openingBalance')}
             validationMessage={fieldMessage('openingBalance')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              value={values.openingBalance}
-              onChange={(_, data) => setField('openingBalance', data.value)}
-            />
-          </Field>
+            value={values.openingBalance}
+            onValueChange={(value) => setField('openingBalance', value)}
+          />
 
           <Field
             label="Balance start date"

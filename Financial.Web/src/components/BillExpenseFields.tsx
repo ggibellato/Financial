@@ -5,6 +5,7 @@ import { selectableBanks } from '../utils/selectableBanks'
 import type { BillExpenseErrors, BillExpenseField, BillExpenseValues } from './billExpenseValues'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 
 interface BillExpenseFieldsProps {
   values: BillExpenseValues
@@ -65,15 +66,14 @@ export default function BillExpenseFields({
         <Input value={values.description} onChange={(e) => onFieldChange('description', e.target.value)} disabled={disabled} />
       </Field>
 
-      <Field label="Value" required {...validation('value')}>
-        <Input
-          type="number"
-          step="0.01"
-          value={values.value}
-          onChange={(e) => onFieldChange('value', e.target.value)}
-          disabled={disabled}
-        />
-      </Field>
+      <NumberField
+        label="Value"
+        required
+        {...validation('value')}
+        value={values.value}
+        onValueChange={(value) => onFieldChange('value', value)}
+        disabled={disabled}
+      />
     </>
   )
 }

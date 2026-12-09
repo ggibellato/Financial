@@ -18,10 +18,9 @@ import { billExpenseValuesFor, parseBillExpense, type BillExpenseField } from '.
 import { useFormPanelStyles } from './formPanelStyles'
 
 // formPanelStyles' shared grid is 4 columns, sized for pages with more fields
-// than this dialog has. At 4 columns, native <input type="number"> (spin
-// buttons) and <input type="date"> render wider than a quarter of even a
-// widened DialogSurface, overflowing their grid cell and forcing DialogContent
-// into its own horizontal scrollbar. 3 columns gives each field enough room,
+// than this dialog has. At 4 columns, native <input type="date"> renders wider
+// than a quarter of even a widened DialogSurface, overflowing its grid cell and
+// forcing DialogContent into its own horizontal scrollbar. 3 columns gives each field enough room,
 // and the widened surface gives that a comfortable margin.
 const useDialogStyles = makeStyles({
   surface: {

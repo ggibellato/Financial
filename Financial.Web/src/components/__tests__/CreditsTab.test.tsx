@@ -332,7 +332,7 @@ describe('CreditsTab', () => {
     expect(await screen.findByRole('heading', { name: 'Edit credit' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2024-03-15')
     expect(screen.getByLabelText('Type')).toHaveValue('Dividend')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(120.5)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('120.50')
   })
 
   it('editing_each_form_field_shows_the_typed_value', async () => {
@@ -346,8 +346,8 @@ describe('CreditsTab', () => {
 
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2024-05-01')
     expect(screen.getByLabelText('Type')).toHaveValue('SecuritiesLendingIncome')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(99.5)
-    expect(screen.getByLabelText('Shares for this dividend')).toHaveValue(800)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('99.5')
+    expect(screen.getByLabelText('Shares for this dividend')).toHaveValue('800')
   })
 
   it('saving_a_new_credit_posts_the_payload_and_shows_the_new_row', async () => {
@@ -928,7 +928,7 @@ describe('CreditsTab', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(10)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('10')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Discard', hidden: true }))
@@ -943,7 +943,7 @@ describe('CreditsTab', () => {
     fireEvent.click(rowButton(`Edit ${JCP_NAME}`))
 
     expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(200)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('200')
   })
 
   it('asks_before_discarding_unsaved_edits_when_the_credit_being_edited_is_deleted', async () => {

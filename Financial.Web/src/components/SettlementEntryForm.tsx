@@ -10,6 +10,7 @@ import { PAID_BY_OTHER, PAID_BY_YOU } from '../utils/paidBy'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 
 interface SettlementEntryFormProps {
   form: SettlementEntryFormModel
@@ -92,13 +93,23 @@ export default function SettlementEntryForm({ form, onCancel }: SettlementEntryF
             <Field label="Description" required className={mergeClasses(styles.spanTwo, entryStyles.startsRow)} {...validation('description')}>
               <Input {...inputProps('description')} />
             </Field>
-            <Field label={`Amount (${values.currency})`} required {...validation('amount')}>
-              <Input type="number" step="0.01" {...inputProps('amount')} />
-            </Field>
+            <NumberField
+              label={`Amount (${values.currency})`}
+              required
+              {...validation('amount')}
+              name="amount"
+              value={values.amount}
+              onValueChange={(value) => setField('amount', value)}
+            />
             {convertedCurrency && (
-              <Field label={`${convertedCurrency} value`} hint={`Leave empty when there is no ${convertedCurrency} value.`} {...validation('convertedValue')}>
-                <Input type="number" step="0.01" {...inputProps('convertedValue')} />
-              </Field>
+              <NumberField
+                label={`${convertedCurrency} value`}
+                hint={`Leave empty when there is no ${convertedCurrency} value.`}
+                {...validation('convertedValue')}
+                name="convertedValue"
+                value={values.convertedValue}
+                onValueChange={(value) => setField('convertedValue', value)}
+              />
             )}
             {isSettling && convertedCurrency && (
               <Text aria-live="polite" className={mergeClasses(styles.spanAll, entryStyles.impliedRate)}>

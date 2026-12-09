@@ -54,7 +54,7 @@ describe('ExpenseForm', () => {
     expect(screen.getByText('New expense')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('')
     expect(screen.getByLabelText(/^Description/)).toHaveValue('')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(null)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Add expense' })).toBeInTheDocument()
   })
 
@@ -222,7 +222,7 @@ describe('ExpenseForm', () => {
     expect(onFieldChange.mock.calls).toEqual([
       ['date', '2026-07-15'],
       ['paymentSource', 'bank-barclays'],
-      ['roundUpAmount', '0.40'],
+      ['roundUpAmount', '0.4'],
     ])
   })
 
@@ -475,7 +475,7 @@ describe('ExpenseForm with a locked card', () => {
       render(<ExpenseForm {...refundProps} isEditing value="40" invoiceDate="2026-11" />)
 
       expect(screen.getByRole('heading', { name: 'Edit refund' })).toBeInTheDocument()
-      expect(screen.getByLabelText(/^Amount/)).toHaveValue(40)
+      expect(screen.getByLabelText(/^Amount/)).toHaveValue('40.00')
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
     })
 
@@ -511,7 +511,7 @@ describe('ExpenseForm with a locked card', () => {
       render(<ExpenseForm {...cashbackProps} cashbackAmount="0.25" />)
 
       const cashback = screen.getByLabelText('Cashback')
-      expect(cashback).toHaveValue(0.25)
+      expect(cashback).toHaveValue('0.25')
       expect(cashback).toHaveAccessibleDescription("2.00% of the value. Clear it if this purchase doesn't earn cashback.")
     })
 
@@ -533,7 +533,7 @@ describe('ExpenseForm with a locked card', () => {
 
       fireEvent.change(screen.getByLabelText('Cashback'), { target: { value: '0.20' } })
 
-      expect(onFieldChange).toHaveBeenCalledWith('cashbackAmount', '0.20')
+      expect(onFieldChange).toHaveBeenCalledWith('cashbackAmount', '0.2')
       expect(screen.getByLabelText('Cashback')).toHaveAccessibleDescription(expect.stringContaining('Cashback is too large'))
     })
   })

@@ -49,7 +49,7 @@ describe('BalanceAdjustmentForm', () => {
     render(<BalanceAdjustmentForm {...baseProps} />)
 
     expect(screen.getByLabelText(/^Bank/)).toBeRequired()
-    expect(screen.getByRole('spinbutton', { name: /^Target balance/ })).toBeRequired()
+    expect(screen.getByRole('textbox', { name: /^Target balance/ })).toBeRequired()
     expect(screen.getByLabelText('Note')).not.toBeRequired()
   })
 
@@ -67,7 +67,7 @@ describe('BalanceAdjustmentForm', () => {
     render(<BalanceAdjustmentForm {...baseProps} isEditing targetBalance="150" note="Matched statement" />)
 
     expect(screen.getByRole('heading', { name: 'Edit balance adjustment' })).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: /^Target balance/ })).toHaveValue(150)
+    expect(screen.getByRole('textbox', { name: /^Target balance/ })).toHaveValue('150.00')
     expect(screen.getByLabelText('Note')).toHaveValue('Matched statement')
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
@@ -116,7 +116,7 @@ describe('BalanceAdjustmentForm', () => {
       />,
     )
 
-    expect(screen.getByRole('spinbutton', { name: /^Target balance/ })).toHaveAccessibleDescription('Balance cannot be negative.')
+    expect(screen.getByRole('textbox', { name: /^Target balance/ })).toHaveAccessibleDescription('Balance cannot be negative.')
   })
 
   it('renders a general error banner when no field claims the error', () => {
@@ -148,7 +148,7 @@ describe('BalanceAdjustmentForm', () => {
       'Current calculated balance for Barclays: £100.00',
     )
     expect(screen.getByLabelText(/^Date/)).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: /^Target balance/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Target balance/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Note')).toBeInTheDocument()
   })
 
@@ -222,7 +222,7 @@ describe('BalanceAdjustmentForm', () => {
 
     rerender(<BalanceAdjustmentForm {...baseProps} saveError="Enter a target balance." saveErrorFields={{ targetBalance: 'Enter a target balance.' }} />)
 
-    expect(screen.getByRole('spinbutton', { name: /^Target balance/ })).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: /^Target balance/ })).toHaveFocus()
   })
 
   it('announces a server error and moves focus to it', () => {

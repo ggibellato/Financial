@@ -375,7 +375,7 @@ describe('IncomeTab', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Add income' }))
 
     expect(await within(form).findByText('Income source is required.')).toBeInTheDocument()
-    expect(field(form, 'Net value')).toHaveValue(10)
+    expect(field(form, 'Net value')).toHaveValue('10')
   })
 
   it('[AC P61-F02-income-tab-and-bankless-income-06] closes the form, refreshes and warns when the edited income no longer exists', async () => {
@@ -504,7 +504,7 @@ describe('IncomeTab', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
     fireEvent.click(await within(await discardPrompt()).findByRole('button', { name: 'Keep editing', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument())
-    expect(field(form, 'Net value')).toHaveValue(12)
+    expect(field(form, 'Net value')).toHaveValue('12')
 
     setField(form, 'Net value', '')
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))

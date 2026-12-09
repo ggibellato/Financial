@@ -2,7 +2,6 @@ import { useId } from 'react'
 import {
   Button,
   Checkbox,
-  Input,
   ProgressBar,
   Table,
   TableBody,
@@ -20,6 +19,7 @@ import { useFormPanelStyles } from './formPanelStyles'
 import type { SuggestedValuesPhase, SuggestionRow } from '../hooks/useSuggestedValues'
 import type { InvestmentSnapshotSuggestionSkippedDto } from '../api/types'
 import { formatN2 } from '../utils/formatters'
+import NumberField from './NumberField'
 import TruncatedText from './TruncatedText'
 
 const useStyles = makeStyles({
@@ -140,14 +140,11 @@ export default function SuggestedValuesPanel({
                       )}
                     </DataTableCell>
                     <DataTableCell label="Suggested value" className="data-table__col--numeric">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
+                      <NumberField
                         aria-label={`Suggested value for ${row.accountName}`}
                         value={row.suggestedValue}
                         disabled={isApplying}
-                        onChange={(e) => onSetValue(row.accountId, e.target.value)}
+                        onValueChange={(value) => onSetValue(row.accountId, value)}
                       />
                     </DataTableCell>
                     <DataTableCell label="Source"><TruncatedText text={row.sourceDescription} /></DataTableCell>

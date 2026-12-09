@@ -169,7 +169,7 @@ function dataRows(table: HTMLElement) {
   return within(table).getAllByRole('row').slice(1)
 }
 
-const priceInput = () => screen.getByRole('spinbutton', { name: /^Price/ })
+const priceInput = () => screen.getByRole('textbox', { name: /^Price/ })
 const showAllTime = () => fireEvent.click(screen.getByRole('tab', { name: 'All time' }))
 
 describe('PriceHistoryTab', () => {
@@ -338,7 +338,7 @@ describe('PriceHistoryTab', () => {
   it('form_is_hidden_until_new_price_is_clicked', async () => {
     await renderEmpty()
     expect(screen.queryByLabelText(/^Date/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('spinbutton', { name: /^Price/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Price/ })).not.toBeInTheDocument()
   })
 
   it('new_button_shows_blank_form_with_todays_date', async () => {
@@ -346,7 +346,7 @@ describe('PriceHistoryTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New price' }))
 
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-08-20')
-    expect(priceInput()).toHaveValue(null)
+    expect(priceInput()).toHaveValue('')
   })
 
   it('form_title_is_new_price_when_adding', async () => {
@@ -363,7 +363,7 @@ describe('PriceHistoryTab', () => {
 
     expect(screen.getByRole('heading', { name: 'Edit price' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2024-03-15')
-    expect(priceInput()).toHaveValue(120.5)
+    expect(priceInput()).toHaveValue('120.50')
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
@@ -383,7 +383,7 @@ describe('PriceHistoryTab', () => {
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2024-05-01')
 
     fireEvent.change(priceInput(), { target: { value: '4.5' } })
-    expect(priceInput()).toHaveValue(4.5)
+    expect(priceInput()).toHaveValue('4.5')
   })
 
   it('saving_a_new_price_posts_the_payload_and_shows_the_new_row', async () => {
@@ -467,7 +467,7 @@ describe('PriceHistoryTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add price' }))
 
     expect(await screen.findByText('Failed')).toBeInTheDocument()
-    expect(priceInput()).toHaveValue(50)
+    expect(priceInput()).toHaveValue('50')
   })
 
   it('delete_button_calls_the_api_and_removes_the_row_after_confirmation', async () => {
@@ -685,7 +685,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     await screen.findAllByRole('button', { name: 'Add balance' })
   }
 
-  const balanceInput = () => screen.getByRole('spinbutton', { name: /^Balance/ })
+  const balanceInput = () => screen.getByRole('textbox', { name: /^Balance/ })
   const toolbarAdd = () => screen.getAllByRole('button', { name: 'Add balance' })[0]
 
   function openNewBalance(date: string, value: string, note = '') {
@@ -812,7 +812,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Discard', hidden: true }))
 
     expect(await screen.findByRole('heading', { name: 'Edit balance' })).toBeInTheDocument()
-    expect(balanceInput()).toHaveValue(11550)
+    expect(balanceInput()).toHaveValue('11,550.00')
   })
 
   it('offers Edit and Delete on a balance entry', async () => {
@@ -847,7 +847,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Replace balance' })).not.toBeInTheDocument())
-    expect(balanceInput()).toHaveValue(13000)
+    expect(balanceInput()).toHaveValue('13000')
     expect(setAssetPriceMock).not.toHaveBeenCalled()
 
     submit()
@@ -884,7 +884,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(balanceInput()).toHaveValue(100)
+    expect(balanceInput()).toHaveValue('100')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).getByRole('button', { name: 'Discard', hidden: true }))
@@ -916,7 +916,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     submit()
 
     expect(await screen.findByText("Couldn't save the balance. Try again.")).toBeInTheDocument()
-    expect(balanceInput()).toHaveValue(12100)
+    expect(balanceInput()).toHaveValue('12100')
     expect(screen.getByRole('textbox', { name: /^Note/ })).toHaveValue('XP app 10/08')
   })
 

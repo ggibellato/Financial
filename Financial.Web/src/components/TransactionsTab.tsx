@@ -40,7 +40,7 @@ import type { ChartDisplayMode, EntryMode, TransactionFormField, TransactionMont
 import { useTransactions } from '../hooks/useTransactions'
 import { PERIOD_FILTER_OPTIONS } from '../utils/periodFilter'
 import type { PeriodFilterOption } from '../utils/periodFilter'
-import { formatAmount, formatN2, formatN8, formatShortDate, formatShortDateUtc, parseValidatedNumber, SAVING_LABEL } from '../utils/formatters'
+import { formatAmount, formatN2, formatN8, formatShortDate, formatShortDateUtc, parseValidatedNumber, QUANTITY_DECIMALS, SAVING_LABEL } from '../utils/formatters'
 import { hasOverAllocatedLot, isAllocationExact, sumAllocations } from '../utils/lotAllocation'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import RowActionsCell from './grid/RowActionsCell'
@@ -61,6 +61,7 @@ import './TransactionsTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
 import ChartValueLabel from './ChartValueLabel'
 import MonthChartBody from './MonthChartBody'
+import NumberField from './NumberField'
 
 // Matches the blue already established by CreditsTab/PriceHistoryTab
 // (docs/ui/forms-data-and-visualisations.md's "Series color" rule) — not a
@@ -387,21 +388,15 @@ function InlineForm({
 
           {isAmountMode && (
             <>
-              <Field
+              <NumberField
                 label={withCurrency('Amount')}
                 required
                 hint="The total paid, including fees."
                 validationState={fieldError('formAmount') ? 'error' : 'none'}
                 validationMessage={fieldError('formAmount')}
-              >
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formAmount}
-                  onChange={(e) => onFieldChange('formAmount', e.target.value)}
-                />
-              </Field>
+                value={formAmount}
+                onValueChange={(value) => onFieldChange('formAmount', value)}
+              />
 
               <Field
                 label="Quota date"
@@ -422,66 +417,43 @@ function InlineForm({
 
           {formTypeHasQuantityEffect && !isAmountMode && (
             <>
-              <Field
+              <NumberField
                 label="Quantity"
                 required
                 validationState={fieldError('formQuantity') ? 'error' : 'none'}
                 validationMessage={fieldError('formQuantity')}
-              >
-                <Input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={formQuantity}
-                  onChange={(e) => onFieldChange('formQuantity', e.target.value)}
-                />
-              </Field>
+                decimals={QUANTITY_DECIMALS}
+                value={formQuantity}
+                onValueChange={(value) => onFieldChange('formQuantity', value)}
+              />
 
-              <Field
+              <NumberField
                 label="Unit price"
                 required
                 validationState={fieldError('formUnitPrice') ? 'error' : 'none'}
                 validationMessage={fieldError('formUnitPrice')}
-              >
-                <Input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={formUnitPrice}
-                  onChange={(e) => onFieldChange('formUnitPrice', e.target.value)}
-                />
-              </Field>
+                value={formUnitPrice}
+                onValueChange={(value) => onFieldChange('formUnitPrice', value)}
+              />
             </>
           )}
 
-          <Field
+          <NumberField
             label={withCurrency('Fees')}
             validationState={fieldError('formFees') ? 'error' : 'none'}
             validationMessage={fieldError('formFees')}
-          >
-            <Input
-              type="number"
-              step={isAmountMode ? '0.01' : '0.0001'}
-              min="0"
-              value={formFees}
-              onChange={(e) => onFieldChange('formFees', e.target.value)}
-            />
-          </Field>
+            value={formFees}
+            onValueChange={(value) => onFieldChange('formFees', value)}
+          />
 
           {!isAmountMode && (
-            <Field
+            <NumberField
               label="Withheld"
               validationState={fieldError('formWithheld') ? 'error' : 'none'}
               validationMessage={fieldError('formWithheld')}
-            >
-              <Input
-                type="number"
-                step="0.0001"
-                min="0"
-                value={formWithheld}
-                onChange={(e) => onFieldChange('formWithheld', e.target.value)}
-              />
-            </Field>
+              value={formWithheld}
+              onValueChange={(value) => onFieldChange('formWithheld', value)}
+            />
           )}
         </div>
 

@@ -54,6 +54,7 @@ import { rowDeleteState, type RowDeleteState } from './grid/rowDeleteState'
 import { generalErrorOf } from '../utils/fieldErrors'
 import './PriceHistoryTab.css'
 import { CHART_TEXT_STYLE } from '../styles/chartText'
+import NumberField from './NumberField'
 
 const DEFAULT_LEFT_WIDTH = 400
 const MIN_LEFT_WIDTH = 200
@@ -230,20 +231,14 @@ function InlineForm({
           <Input ref={dateRef} type="date" value={formDate} onChange={(e) => onFieldChange('formDate', e.target.value)} />
         </Field>
 
-        <Field
+        <NumberField
           label={valueLabel}
           required
           validationState={fieldError('formPrice') ? 'error' : 'none'}
           validationMessage={fieldError('formPrice')}
-        >
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={formPrice}
-            onChange={(e) => onFieldChange('formPrice', e.target.value)}
-          />
-        </Field>
+          value={formPrice}
+          onValueChange={(value) => onFieldChange('formPrice', value)}
+        />
 
         {mode === 'balance' && (
           <Field

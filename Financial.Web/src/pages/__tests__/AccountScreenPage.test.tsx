@@ -805,7 +805,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
 
     expect(await screen.findByRole('heading', { name: 'Edit income' })).toBeInTheDocument()
     expect(getIncomesByMonthMock).toHaveBeenCalledWith(2026, 10)
-    expect(screen.getByLabelText(/^Net value/)).toHaveValue(100)
+    expect(screen.getByLabelText(/^Net value/)).toHaveValue('100.00')
     expect(screen.queryByRole('button', { name: /^Delete (deposit|withdrawal)$/ })).not.toBeInTheDocument()
   })
 
@@ -1404,8 +1404,8 @@ describe('AccountScreenPage on a Settlement account', () => {
 
     await user.click(screen.getByRole('button', { name: 'Settle' }))
     const form = screen.getByRole('form', { name: 'Settle' })
-    expect(within(form).getByLabelText(/^Amount \(BRL\)/)).toHaveValue(167.88)
-    expect(within(form).getByLabelText(/^GBP value/)).toHaveValue(7.94)
+    expect(within(form).getByLabelText(/^Amount \(BRL\)/)).toHaveValue('167.88')
+    expect(within(form).getByLabelText(/^GBP value/)).toHaveValue('7.94')
     expect(within(form).getByText('Implied rate: 1 GBP = R$21.14')).toBeInTheDocument()
     await user.click(within(form).getByRole('button', { name: 'Save settlement' }))
 
@@ -2016,7 +2016,7 @@ describe('AccountScreenPage actions', () => {
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-10-15')
     expect(screen.getByLabelText(/^Category/)).toHaveValue('category-home')
     expect(screen.getByLabelText(/^Description/)).toHaveValue('')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(null)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('')
   })
 
   it('moves focus to Description after a save so the next entry can be typed at once', async () => {
@@ -2096,7 +2096,7 @@ describe('AccountScreenPage actions', () => {
     )
     expect(await screen.findByText('Income added')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'New income' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Net value/)).toHaveValue(null)
+    expect(screen.getByLabelText(/^Net value/)).toHaveValue('')
   })
 
   it('keeps the values and shows the connection message when a save cannot reach the server', async () => {
@@ -2352,7 +2352,7 @@ describe('AccountScreenPage transfers, reconcile and row actions', () => {
 
     await user.click(screen.getByRole('button', { name: 'Transfer from' }))
     await user.selectOptions(screen.getByRole('combobox', { name: /^From/ }), WISE_EUR_ID)
-    await user.type(screen.getByRole('spinbutton', { name: /^Amount(?! received)/ }), '100')
+    await user.type(screen.getByRole('textbox', { name: /^Amount(?! received)/ }), '100')
     await user.type(screen.getByLabelText(/^Amount received \(GBP\)/), '86.20')
     await user.click(screen.getByRole('button', { name: 'Transfer' }))
 
@@ -2376,7 +2376,7 @@ describe('AccountScreenPage transfers, reconcile and row actions', () => {
     const form = screen.getByTestId('balance-adjustment-form-panel')
     expect(form).toHaveTextContent('Balance at end of October 2026: £2,800.25')
     expect(within(form).queryByRole('combobox', { name: /Bank/ })).not.toBeInTheDocument()
-    await user.type(within(form).getByRole('spinbutton', { name: /^Target balance/ }), '2790')
+    await user.type(within(form).getByRole('textbox', { name: /^Target balance/ }), '2790')
     await user.click(within(form).getByRole('button', { name: 'Adjust balance' }))
 
     await waitFor(() =>
@@ -2749,7 +2749,7 @@ describe('AccountScreenPage card screen', () => {
       const bank = within(form).getByRole('combobox', { name: /^To bank/ })
       expect(bank).toHaveFocus()
       expect(within(form).getByText('BA Amex')).toBeInTheDocument()
-      expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue(35)
+      expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue('35.00')
       expect(within(form).getByLabelText(/^Date/)).toHaveValue('2026-10-15')
       await within(form).findByRole('option', { name: 'Barclays' })
       expect(within(form).queryByRole('option', { name: 'BA Amex' })).not.toBeInTheDocument()
@@ -2961,7 +2961,7 @@ describe('AccountScreenPage card screen', () => {
       expect(within(form).getByText('Barclays')).toBeInTheDocument()
 
       await user.selectOptions(card, await within(form).findByRole('option', { name: 'BA Amex (inactive) · Credit 35.00' }))
-      expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue(35)
+      expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue('35.00')
       await user.click(within(form).getByRole('button', { name: 'Receive card credit' }))
 
       await waitFor(() =>
@@ -3046,7 +3046,7 @@ describe('AccountScreenPage card screen', () => {
 
       await user.click(await enabledButton(/^Edit refund\b/, row))
       const form = screen.getByRole('heading', { name: 'Edit refund' }).closest('form') as HTMLElement
-      expect(within(form).getByLabelText(/^Amount/)).toHaveValue(40)
+      expect(within(form).getByLabelText(/^Amount/)).toHaveValue('40.00')
       await user.clear(within(form).getByLabelText(/^Amount/))
       await user.type(within(form).getByLabelText(/^Amount/), '55')
       await user.click(within(form).getByRole('button', { name: 'Save' }))
@@ -3534,7 +3534,7 @@ describe('AccountScreenPage pay in and pay out', () => {
     )
     expect(await screen.findByText('Pay-in added')).toBeInTheDocument()
     expect(within(form).getByLabelText(/^Description/)).toHaveValue('')
-    expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue(null)
+    expect(within(form).getByLabelText(/^Amount \(GBP\)/)).toHaveValue('')
   })
 
   it('[AC P67-F02-pay-in-out-web-02] names the pay-out form, button and toast after the action', async () => {
@@ -3597,7 +3597,7 @@ describe('AccountScreenPage pay in and pay out', () => {
     await user.click(within(rowOf('Money from Ana')).getByRole('button', { name: /^Edit pay-in\b/ }))
     const form = screen.getByRole('heading', { name: 'Edit pay-in' }).closest('form') as HTMLElement
     const amount = within(form).getByLabelText(/^Amount \(GBP\)/)
-    expect(amount).toHaveValue(100)
+    expect(amount).toHaveValue('100.00')
     await user.clear(amount)
     await user.type(amount, '120')
     await user.click(within(form).getByRole('button', { name: 'Save' }))

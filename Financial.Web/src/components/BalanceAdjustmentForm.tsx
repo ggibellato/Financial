@@ -10,6 +10,7 @@ import ActionErrorAlert from './ActionErrorAlert'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 import { generalErrorOf } from '../utils/fieldErrors'
 
 interface BalanceAdjustmentFormProps {
@@ -137,7 +138,7 @@ export default function BalanceAdjustmentForm({
                 <Input type="date" value={date} onChange={(e) => onFieldChange('date', e.target.value)} />
               </Field>
 
-              <Field
+              <NumberField
                 label={{
                   children: (_: unknown, props: LabelProps) => (
                     <InfoLabel
@@ -151,14 +152,9 @@ export default function BalanceAdjustmentForm({
                 required
                 validationState={fieldError('targetBalance') ? 'error' : 'none'}
                 validationMessage={fieldError('targetBalance')}
-              >
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={targetBalance}
-                  onChange={(e) => onFieldChange('targetBalance', e.target.value)}
-                />
-              </Field>
+                value={targetBalance}
+                onValueChange={(value) => onFieldChange('targetBalance', value)}
+              />
 
               <Field label="Note" className={styles.spanAll}>
                 <Input value={note} onChange={(e) => onFieldChange('note', e.target.value)} />

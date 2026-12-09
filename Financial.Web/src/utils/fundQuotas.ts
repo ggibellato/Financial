@@ -1,7 +1,7 @@
 import { isBadRequest, isConflict, isPriceSourceUnavailable } from '../api/apiError'
 import type { AssetPricePointDto, PriceLookupIssue } from '../api/types'
 import { formatCnpj } from './cnpj'
-import { formatShortDateUtc } from './formatters'
+import { APP_LOCALE, formatShortDateUtc } from './formatters'
 import { MAX_AMOUNT, amountError, futureDateError, optionalMoneyError } from './validators'
 
 export const QUOTA_DECIMALS = 8
@@ -40,8 +40,8 @@ export function quotasForAmount(amount: number, fees: number, quotaValue: number
 export function formatQuotaValue(value: number, currency: string | null | undefined): string {
   const digits = { minimumFractionDigits: 2, maximumFractionDigits: QUOTA_DECIMALS }
   return currency
-    ? new Intl.NumberFormat(undefined, { style: 'currency', currency, ...digits }).format(value)
-    : new Intl.NumberFormat(undefined, digits).format(value)
+    ? new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency, ...digits }).format(value)
+    : new Intl.NumberFormat(APP_LOCALE, digits).format(value)
 }
 
 export function quotaDateError(date: string): string | undefined {

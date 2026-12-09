@@ -6,6 +6,7 @@ import ActionErrorAlert from './ActionErrorAlert'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import { generalErrorOf } from '../utils/fieldErrors'
+import NumberField from './NumberField'
 
 interface PotOption {
   id: string
@@ -103,19 +104,14 @@ export default function EditMovementForm({
             <Input value={description} onChange={(e) => onFieldChange('editMovementDescription', e.target.value)} />
           </Field>
 
-          <Field
+          <NumberField
             label={currency ? `Amount (${currency})` : 'Amount'}
             required
             validationState={fieldError('editMovementAmount') ? 'error' : 'none'}
             validationMessage={fieldError('editMovementAmount')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              value={amount}
-              onChange={(e) => onFieldChange('editMovementAmount', e.target.value)}
-            />
-          </Field>
+            value={amount}
+            onValueChange={(value) => onFieldChange('editMovementAmount', value)}
+          />
         </div>
       </fieldset>
       <FormSaveActions saveLabel="Save" isSaving={isSaving} onCancel={onCancel} />

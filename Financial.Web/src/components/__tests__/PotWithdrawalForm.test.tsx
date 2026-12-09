@@ -422,7 +422,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
     getPotsMock.mockReturnValue(new Promise(() => undefined))
     render(<Harness />)
 
-    expect(screen.getByRole('spinbutton', { name: /^Amount\W*$/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Amount\W*$/ })).toBeInTheDocument()
   })
 
   it('submits on Enter without the browser submitting the page', async () => {
@@ -590,7 +590,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
     expect(statementSelect()).toBeInTheDocument()
     expect(screen.getByLabelText(/^Category/)).toBeInTheDocument()
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Boots')
-    expect(screen.getByLabelText(/^Amount/)).toHaveValue(38.25)
+    expect(screen.getByLabelText(/^Amount/)).toHaveValue('38.25')
     expect(potSelect()).toHaveValue('pot-a')
 
     choosePaidWith('None')
@@ -702,7 +702,6 @@ describe('PotWithdrawalForm paid by credit card', () => {
     expect(screen.getByText('Investment withdrawal: Done — Barclays, 3 Nov 2026')).toBeInTheDocument()
     expect(screen.getByText('Its card statement is paid. Unmark the statement to change it.')).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-    expect(screen.queryByRole('spinbutton', { name: /^Amount/ })).not.toBeInTheDocument()
     expect(document.querySelector('input[type="date"]')).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAttribute('readonly')
     expect(screen.queryByRole('combobox', { name: /^Statement/ })).not.toBeInTheDocument()
@@ -754,7 +753,7 @@ describe('PotWithdrawalForm round-up', () => {
     fillWithdrawal()
     setThroughBank('chase')
 
-    expect(screen.getByLabelText('Round-up (GBP)')).toHaveValue(0.75)
+    expect(screen.getByLabelText('Round-up (GBP)')).toHaveValue('0.75')
     expect(screen.getByText('Charged to the bank, not taken from the pot.')).toBeInTheDocument()
     setValue(/^Round-up/, '0')
     save()
@@ -786,11 +785,11 @@ describe('PotWithdrawalForm round-up', () => {
     setThroughBank('chase')
 
     setValue(/^Amount/, '10.40')
-    expect(roundUp()).toHaveValue(0.6)
+    expect(roundUp()).toHaveValue('0.60')
     setValue(/^Round-up/, '0.10')
     setValue(/^Amount/, '12.20')
 
-    expect(roundUp()).toHaveValue(0.1)
+    expect(roundUp()).toHaveValue('0.10')
   })
 
   it('sends no round-up when the field is cleared', async () => {
@@ -824,7 +823,7 @@ describe('PotWithdrawalForm round-up', () => {
     renderRoundUp({ edit: { ...OPERATION, bankId: 'chase', roundUpAmount: 0.75 }, onSaved })
     await potsLoaded()
 
-    expect(roundUp()).toHaveValue(0.75)
+    expect(roundUp()).toHaveValue('0.75')
     setValue(/^Round-up/, '0.50')
     save('Save')
 
@@ -837,7 +836,7 @@ describe('PotWithdrawalForm round-up', () => {
     renderRoundUp({ edit: { ...OPERATION, bankId: 'chase' }, onSaved })
     await potsLoaded()
 
-    expect(roundUp()).toHaveValue(null)
+    expect(roundUp()).toHaveValue('')
     expect(screen.getByText('clean')).toBeInTheDocument()
     setValue(/^Description/, 'Boots and more')
     save('Save')

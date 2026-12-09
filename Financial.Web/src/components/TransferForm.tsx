@@ -11,6 +11,7 @@ import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
 import { generalErrorOf } from '../utils/fieldErrors'
+import NumberField from './NumberField'
 
 const DIFFERENT_BANKS_ERROR = 'Source and destination must be different banks.'
 
@@ -138,29 +139,24 @@ export default function TransferForm({
           {accountField('source', 'From')}
           {accountField('destination', 'To')}
 
-          <Field
+          <NumberField
             label={destinationCurrency && sourceCurrency ? `Amount sent (${sourceCurrency})` : 'Amount'}
             required
             validationState={fieldError('amount') ? 'error' : 'none'}
             validationMessage={fieldError('amount')}
-          >
-            <Input type="number" step="0.01" value={amount} onChange={(e) => onFieldChange('amount', e.target.value)} />
-          </Field>
+            value={amount}
+            onValueChange={(value) => onFieldChange('amount', value)}
+          />
 
           {destinationCurrency && (
-            <Field
+            <NumberField
               label={`Amount received (${destinationCurrency})`}
               required
               validationState={fieldError('destinationAmount') ? 'error' : 'none'}
               validationMessage={fieldError('destinationAmount')}
-            >
-              <Input
-                type="number"
-                step="0.01"
-                value={destinationAmount}
-                onChange={(e) => onFieldChange('destinationAmount', e.target.value)}
-              />
-            </Field>
+              value={destinationAmount}
+              onValueChange={(value) => onFieldChange('destinationAmount', value)}
+            />
           )}
 
           <Field

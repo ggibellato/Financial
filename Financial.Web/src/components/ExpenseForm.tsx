@@ -15,6 +15,7 @@ import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import StatusAnnouncement from './StatusAnnouncement'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 
 const SETTLED_FIELD_HINT = 'Locked: its card statement is paid'
 
@@ -201,41 +202,30 @@ export default function ExpenseForm({
             <Input name="description" value={description} onChange={(e) => onFieldChange('description', e.target.value)} />
           </Field>
 
-          <Field
+          <NumberField
             label={isRefund ? 'Amount' : 'Value'}
             required={!isSettled}
             hint={isSettled ? SETTLED_FIELD_HINT : undefined}
             validationState={fieldError('value') ? 'error' : 'none'}
             validationMessage={fieldError('value')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              min={isRefund ? 0.01 : undefined}
-              value={value}
-              readOnly={isSettled}
-              appearance={isSettled ? 'filled-darker' : undefined}
-              onChange={(e) => onFieldChange('value', e.target.value)}
-            />
-          </Field>
+            value={value}
+            readOnly={isSettled}
+            appearance={isSettled ? 'filled-darker' : undefined}
+            onValueChange={(value) => onFieldChange('value', value)}
+          />
 
           {!isSettled && paymentMode === 'bank' && showRoundUpField && (
-            <Field
+            <NumberField
               label="Round-up"
               validationState={fieldError('roundUpAmount') ? 'error' : 'none'}
               validationMessage={fieldError('roundUpAmount')}
-            >
-              <Input
-                type="number"
-                step="0.01"
-                value={roundUpAmount}
-                onChange={(e) => onFieldChange('roundUpAmount', e.target.value)}
-              />
-            </Field>
+              value={roundUpAmount}
+              onValueChange={(value) => onFieldChange('roundUpAmount', value)}
+            />
           )}
 
           {showsCashbackField && (
-            <Field
+            <NumberField
               label="Cashback"
               hint={
                 cashbackRate === null
@@ -244,16 +234,9 @@ export default function ExpenseForm({
               }
               validationState={fieldError('cashbackAmount') ? 'error' : 'none'}
               validationMessage={fieldError('cashbackAmount')}
-            >
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
-                value={cashbackAmount}
-                onChange={(e) => onFieldChange('cashbackAmount', e.target.value)}
-              />
-            </Field>
+              value={cashbackAmount}
+              onValueChange={(value) => onFieldChange('cashbackAmount', value)}
+            />
           )}
 
           {(isSettled || paymentMode === 'card') && (
