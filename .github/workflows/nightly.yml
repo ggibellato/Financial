@@ -115,7 +115,7 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version: 26.14.0
+        node-version-file: Financial.Web/.nvmrc
         cache: npm
         cache-dependency-path: Financial.Web/package-lock.json
 
