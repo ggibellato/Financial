@@ -1,0 +1,209 @@
+name: Financial security
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+    types: [opened, synchronize, reopened]
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  codeql:
+    name: codeql (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ csharp, javascript-typescript, actions ]
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - name: Initialise CodeQL
+      uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: none
+
+    - name: Analyse
+      uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        category: /language:${{ matrix.language }}
+
+  # analyze uploads to the Security tab but never fails the job, so the High/Critical gate reads the
+  # open alerts back for this ref. Reading them (instead of the SARIF) honours alerts dismissed in
+  # the Security tab, which is where a suppression and its written reason live.
+  codeql-gate:
+    needs: codeql
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+    - name: Fail on open High or Critical CodeQL alerts
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+      run: |
+        gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$REF&state=open&tool_name=CodeQL&per_page=100" \
+          --jq '.[] | [(.rule.security_severity_level // .rule.severity), .rule.id, "\(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)", .html_url] | @tsv' > alerts.tsv
+        {
+          echo "### CodeQL open alerts on $REF"
+          echo
+          echo "| Severity | Count |"
+          echo "|---|---:|"
+          cut -f1 alerts.tsv | sort | uniq -c | awk '{print "| " $2 " | " $1 " |"}'
+          echo
+          echo "High and Critical block; everything else is reported in the Security tab."
+        } >> "$GITHUB_STEP_SUMMARY"
+        blocking=$(awk -F'\t' '$1 == "high" || $1 == "critical"' alerts.tsv)
+        if [ -n "$blocking" ]; then
+          echo "$blocking"
+          echo "::error::Open High/Critical CodeQL alerts. Fix them, or dismiss each in the Security tab with a written reason."
+          exit 1
+        fi
+        echo "No open High/Critical CodeQL alerts"
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+
+    # EnableWindowsTargeting lets the WPF import tool restore on Linux. It has to be an environment
+    # variable: `dotnet list package` re-evaluates the projects and ignores a -p: given to restore.
+    - name: Audit NuGet packages
+      env:
+        EnableWindowsTargeting: 'true'
+      run: |
+        dotnet restore Financial.slnx
+        dotnet list Financial.slnx package --vulnerable --include-transitive --format json > nuget-vulnerable.json
+        jq -r '[.projects[] | .path as $p | .frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | .id as $id | .resolvedVersion as $v | .vulnerabilities[]? | [.severity, $id, $v, .advisoryurl, ($p | split("/") | last)] | @tsv] | unique | .[]' nuget-vulnerable.json > nuget.tsv
+        {
+          echo "### NuGet vulnerable packages"
+          echo
+          if [ -s nuget.tsv ]; then
+            echo "| Severity | Package | Version | Advisory | Project |"
+            echo "|---|---|---|---|---|"
+            sed 's/\t/ | /g; s/^/| /; s/$/ |/' nuget.tsv
+          else
+            echo "None."
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        if awk -F'\t' '$1 == "High" || $1 == "Critical"' nuget.tsv | grep -q .; then
+          echo "::error::High/Critical NuGet vulnerabilities found (see the job summary)."
+          exit 1
+        fi
+
+    - name: Audit npm packages
+      if: always()
+      working-directory: Financial.Web
+      run: |
+        npm audit || true
+        npm audit --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+    - name: Checkout full history
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Scan git history with Gitleaks
+      run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --no-banner --report-format sarif --report-path /repo/gitleaks.sarif
+
+    - name: Upload Gitleaks results
+      if: always() && hashFiles('gitleaks.sarif') != ''
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: gitleaks.sarif
+        category: gitleaks
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+
+    - name: Build image
+      run: docker build -t financial:scan .
+
+    - name: Scan image and Docker config with Trivy
+      run: |
+        mkdir -p "$HOME/.cache/trivy"
+        trivy() {
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/work" -w /work \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" "$@"
+        }
+        trivy image --quiet --format sarif --output trivy-image.sarif financial:scan
+        trivy config --quiet --format sarif --output trivy-config.sarif .
+        status=0
+        trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 financial:scan || status=1
+        trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 . || status=1
+        exit $status
+
+    - name: Upload Trivy image results
+      if: always() && hashFiles('trivy-image.sarif') != ''
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: trivy-image.sarif
+        category: trivy-image
+
+    - name: Upload Trivy config results
+      if: always() && hashFiles('trivy-config.sarif') != ''
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: trivy-config.sarif
+        category: trivy-config
+
+  security-status:
+    needs: [ codeql, codeql-gate, dependency-audit, secrets, container ]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - name: Evaluate job results
+      env:
+        RESULTS: ${{ toJSON(needs) }}
+      run: |
+        echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+        if echo "$RESULTS" | jq -e '[.[] | .result] | any(. != "success")' > /dev/null; then
+          echo "a security job did not pass"; exit 1
+        fi
