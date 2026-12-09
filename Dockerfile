@@ -8,7 +8,7 @@ RUN echo "API_BASE_URL=/api/v1/financial" > .env
 RUN npm run build
 
 # Stage 2: Build .NET API
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS api-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101 AS api-build
 WORKDIR /src
 
 COPY Financial.slnx .
