@@ -13522,7 +13522,7 @@
       "get": {
         "parameters": [
           {
-            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\n            credit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\n            until their next save, and renders a landing page telling the user to return to the\n            app - never called by either front end\u0027s API client.",
+            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\ncredit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\nuntil their next save, and renders a landing page telling the user to return to the\napp - never called by either front end\u0027s API client.",
             "in": "query",
             "name": "code",
             "schema": {
@@ -13530,7 +13530,7 @@
             }
           },
           {
-            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\n            credit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\n            until their next save, and renders a landing page telling the user to return to the\n            app - never called by either front end\u0027s API client.",
+            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\ncredit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\nuntil their next save, and renders a landing page telling the user to return to the\napp - never called by either front end\u0027s API client.",
             "in": "query",
             "name": "state",
             "schema": {
@@ -13538,7 +13538,7 @@
             }
           },
           {
-            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\n            credit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\n            until their next save, and renders a landing page telling the user to return to the\n            app - never called by either front end\u0027s API client.",
+            "description": "The OAuth redirect target. Completes the connection, syncs every qualifying\ncredit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\nuntil their next save, and renders a landing page telling the user to return to the\napp - never called by either front end\u0027s API client.",
             "in": "query",
             "name": "error",
             "schema": {
@@ -13554,7 +13554,7 @@
             "description": "200 OK with a minimal HTML success/failure page."
           }
         },
-        "summary": "The OAuth redirect target. Completes the connection, syncs every qualifying\n            credit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\n            until their next save, and renders a landing page telling the user to return to the\n            app - never called by either front end\u0027s API client.",
+        "summary": "The OAuth redirect target. Completes the connection, syncs every qualifying\ncredit card so pre-existing cards show up immediately rather than staying \u0022Pending\u0022\nuntil their next save, and renders a landing page telling the user to return to the\napp - never called by either front end\u0027s API client.",
         "tags": [
           "CalendarIntegration"
         ]
@@ -13590,7 +13590,7 @@
             "description": "200 OK with the current status list."
           }
         },
-        "summary": "Returns the current calendar-event sync status for every credit card that has\n            been synced this process lifetime.",
+        "summary": "Returns the current calendar-event sync status for every credit card that has\nbeen synced this process lifetime.",
         "tags": [
           "CalendarIntegration"
         ]
@@ -13652,7 +13652,7 @@
             "description": "200 OK with whether the remote cleanup succeeded."
           }
         },
-        "summary": "Removes the calendar connection - deletes the dedicated calendar, revokes\n            the token, and clears local state, always clearing local state even if the remote calls fail.",
+        "summary": "Removes the calendar connection - deletes the dedicated calendar, revokes\nthe token, and clears local state, always clearing local state even if the remote calls fail.",
         "tags": [
           "CalendarIntegration"
         ]
@@ -14104,7 +14104,7 @@
             "description": "200 OK with the computed suggestions and skipped accounts."
           }
         },
-        "summary": "Computes suggested values for a given month\u0027s investment snapshots, based on each\n            account\u0027s configured Source (F01).",
+        "summary": "Computes suggested values for a given month\u0027s investment snapshots, based on each\naccount\u0027s configured Source (F01).",
         "tags": [
           "InvestmentSnapshots"
         ]
@@ -16681,7 +16681,7 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping\n            the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM\n            quotas (deleting those with none). Every change is saved in one write.",
+        "summary": "Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping\nthe amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM\nquotas (deleting those with none). Every change is saved in one write.",
         "tags": [
           "Transactions"
         ]
@@ -16704,7 +16704,7 @@
             "description": "200 OK with the type-effect table."
           }
         },
-        "summary": "Lists every transaction type\u0027s declared quantity/cash effect, so a client can decide\n            which fields a given type needs without duplicating the rule itself.",
+        "summary": "Lists every transaction type\u0027s declared quantity/cash effect, so a client can decide\nwhich fields a given type needs without duplicating the rule itself.",
         "tags": [
           "Transactions"
         ]
@@ -16784,7 +16784,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:\n            the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed\n            and the realised gain gross and net of IR withheld.",
+        "summary": "Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:\nthe balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed\nand the realised gain gross and net of IR withheld.",
         "tags": [
           "Transactions"
         ]

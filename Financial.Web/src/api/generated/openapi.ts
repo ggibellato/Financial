@@ -4388,32 +4388,32 @@ export interface paths {
         };
         /**
          * The OAuth redirect target. Completes the connection, syncs every qualifying
-         *                 credit card so pre-existing cards show up immediately rather than staying "Pending"
-         *                 until their next save, and renders a landing page telling the user to return to the
-         *                 app - never called by either front end's API client.
+         *     credit card so pre-existing cards show up immediately rather than staying "Pending"
+         *     until their next save, and renders a landing page telling the user to return to the
+         *     app - never called by either front end's API client.
          */
         get: {
             parameters: {
                 query?: {
                     /**
                      * @description The OAuth redirect target. Completes the connection, syncs every qualifying
-                     *                 credit card so pre-existing cards show up immediately rather than staying "Pending"
-                     *                 until their next save, and renders a landing page telling the user to return to the
-                     *                 app - never called by either front end's API client.
+                     *     credit card so pre-existing cards show up immediately rather than staying "Pending"
+                     *     until their next save, and renders a landing page telling the user to return to the
+                     *     app - never called by either front end's API client.
                      */
                     code?: string;
                     /**
                      * @description The OAuth redirect target. Completes the connection, syncs every qualifying
-                     *                 credit card so pre-existing cards show up immediately rather than staying "Pending"
-                     *                 until their next save, and renders a landing page telling the user to return to the
-                     *                 app - never called by either front end's API client.
+                     *     credit card so pre-existing cards show up immediately rather than staying "Pending"
+                     *     until their next save, and renders a landing page telling the user to return to the
+                     *     app - never called by either front end's API client.
                      */
                     state?: string;
                     /**
                      * @description The OAuth redirect target. Completes the connection, syncs every qualifying
-                     *                 credit card so pre-existing cards show up immediately rather than staying "Pending"
-                     *                 until their next save, and renders a landing page telling the user to return to the
-                     *                 app - never called by either front end's API client.
+                     *     credit card so pre-existing cards show up immediately rather than staying "Pending"
+                     *     until their next save, and renders a landing page telling the user to return to the
+                     *     app - never called by either front end's API client.
                      */
                     error?: string;
                 };
@@ -4485,7 +4485,7 @@ export interface paths {
         };
         /**
          * Returns the current calendar-event sync status for every credit card that has
-         *                 been synced this process lifetime.
+         *     been synced this process lifetime.
          */
         get: {
             parameters: {
@@ -4574,7 +4574,7 @@ export interface paths {
         put?: never;
         /**
          * Removes the calendar connection - deletes the dedicated calendar, revokes
-         *                 the token, and clears local state, always clearing local state even if the remote calls fail.
+         *     the token, and clears local state, always clearing local state even if the remote calls fail.
          */
         post: {
             parameters: {
@@ -4960,7 +4960,7 @@ export interface paths {
         };
         /**
          * Computes suggested values for a given month's investment snapshots, based on each
-         *                 account's configured Source (F01).
+         *     account's configured Source (F01).
          */
         get: {
             parameters: {
@@ -7048,8 +7048,8 @@ export interface paths {
         put?: never;
         /**
          * Recalculates every purchase of a fund priced from CVM at the quota value on its quota date, keeping
-         *                 the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM
-         *                 quotas (deleting those with none). Every change is saved in one write.
+         *     the amount invested and the fees, and optionally replaces the hand-entered prices dated before today with CVM
+         *     quotas (deleting those with none). Every change is saved in one write.
          */
         post: {
             parameters: {
@@ -7126,7 +7126,7 @@ export interface paths {
         };
         /**
          * Lists every transaction type's declared quantity/cash effect, so a client can decide
-         *                 which fields a given type needs without duplicating the rule itself.
+         *     which fields a given type needs without duplicating the rule itself.
          */
         get: {
             parameters: {
@@ -7167,8 +7167,8 @@ export interface paths {
         put?: never;
         /**
          * Works out what a withdrawal from a holding tracked by balance would realise, without saving anything:
-         *                 the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed
-         *                 and the realised gain gross and net of IR withheld.
+         *     the balance on its date (excluding the withdrawal being edited) and, once the inputs are valid, the cost removed
+         *     and the realised gain gross and net of IR withheld.
          */
         post: {
             parameters: {
