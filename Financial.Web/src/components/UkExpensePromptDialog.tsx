@@ -14,7 +14,7 @@ import type { ExpensePromptValues } from '../hooks/useMensais'
 import { SAVING_LABEL, todayIsoDate } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import BillExpenseFields from './BillExpenseFields'
-import { billExpenseValuesFor, parseBillExpense, type BillExpenseField } from './billExpenseValues'
+import { billExpenseValuesFor, parseBillExpense, rememberedCategoryId, type BillExpenseField } from './billExpenseValues'
 import { useFormPanelStyles } from './formPanelStyles'
 
 // formPanelStyles' shared grid is 4 columns, sized for pages with more fields
@@ -59,7 +59,9 @@ export default function UkExpensePromptDialog({
 }: UkExpensePromptDialogProps) {
   const styles = useFormPanelStyles()
   const dialogStyles = useDialogStyles()
-  const [values, setValues] = useState(() => billExpenseValuesFor(bill, todayIsoDate()))
+  const [values, setValues] = useState(() =>
+    billExpenseValuesFor(bill, todayIsoDate(), '', rememberedCategoryId(bill, categories)),
+  )
   const parsed = parseBillExpense(values)
   const canConfirm = parsed !== null && !isSaving
 

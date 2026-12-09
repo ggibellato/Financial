@@ -27,6 +27,10 @@ const BRAZIL = recurringBill({ id: 'iptu', dueDay: 2, description: 'IPTU', value
 const BILLS = [COUNCIL_TAX, WATER, RENT_PAID, BRAZIL]
 
 const BARCLAYS = { id: 'barclays', name: 'Barclays' }
+const CATEGORIES = [
+  { id: 'cat-home', name: 'Home', active: true, isInvestment: false, isTithe: false, hasReferences: true },
+  { id: 'cat-utilities', name: 'Utilities', active: true, isInvestment: false, isTithe: false, hasReferences: true },
+]
 
 const REOPENERS = [
   ['opened again', (result: { current: ReturnType<typeof usePayRecurringBill> }) => act(() => result.current.open())],
@@ -34,7 +38,7 @@ const REOPENERS = [
 ] as const
 
 function renderPayBill(onPaid = vi.fn(), viewedMonth = { year: 2026, month: 10 }) {
-  return renderHook(() => usePayRecurringBill(BARCLAYS, onPaid, { viewedMonth }))
+  return renderHook(() => usePayRecurringBill(BARCLAYS, CATEGORIES, onPaid, { viewedMonth }))
 }
 
 async function openWithCouncilTax(result: { current: ReturnType<typeof usePayRecurringBill> }) {
@@ -90,6 +94,17 @@ describe('usePayRecurringBill', () => {
     act(() => result.current.selectBill('water'))
 
     expect(result.current.values).toMatchObject({ description: 'Water', value: '35.5', categoryId: 'cat-home', date: '2026-10-03' })
+  })
+
+  it('pre-selects the category the bill was last paid with, over the one already chosen', async () => {
+    getMensaisBillsMock.mockResolvedValue([COUNCIL_TAX, { ...WATER, lastPaidCategoryId: 'cat-utilities' }])
+    const { result } = renderPayBill()
+    await openWithCouncilTax(result)
+
+    act(() => result.current.setField('categoryId', 'cat-home'))
+    act(() => result.current.selectBill('water'))
+
+    expect(result.current.values?.categoryId).toBe('cat-utilities')
   })
 
   it('asks for a bill, then names each invalid field, instead of saving', async () => {

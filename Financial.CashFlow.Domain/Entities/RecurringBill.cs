@@ -17,6 +17,7 @@ public class RecurringBill
     public string? NitNumber { get; private set; }
     public decimal? MinimumWageValue { get; private set; }
     public BillStatus Status { get; private set; }
+    public Guid? LastPaidCategoryId { get; private set; }
 
     private RecurringBill() { }
 
@@ -70,6 +71,8 @@ public class RecurringBill
     public void ResetToUnset() => Status = BillStatus.Unset;
 
     public void SetStatus(BillStatus status) => Status = status;
+
+    public void RememberPaymentCategory(Guid categoryId) => LastPaidCategoryId = categoryId;
 
     private static void Validate(int dueDay, string description)
     {

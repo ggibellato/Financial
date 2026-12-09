@@ -7,6 +7,7 @@ import {
   billExpenseValuesFor,
   mapBillExpenseErrorToField,
   parseBillExpense,
+  rememberedCategoryId,
   toBillPaymentExpense,
   validateBillExpense,
   type BillExpenseValues,
@@ -33,6 +34,21 @@ describe('billExpenseValuesFor', () => {
       bankId: 'bank-1',
       categoryId: '',
     })
+  })
+})
+
+describe('rememberedCategoryId', () => {
+  const retired = { ...CATEGORIES[0], id: 'cat-retired', name: 'Retired', active: false }
+
+  it.each([
+    ['the active category it was last paid with', 'cat-1', 'cat-1'],
+    ['nothing when it was last paid with an inactive category', 'cat-retired', undefined],
+    ['nothing when the last category no longer exists', 'cat-deleted', undefined],
+    ['nothing when the bill was never paid with an expense', null, undefined],
+  ])('gives %s', (_, lastPaidCategoryId, expected) => {
+    const bill = recurringBill({ ...BILL, lastPaidCategoryId })
+
+    expect(rememberedCategoryId(bill, [...CATEGORIES, retired])).toBe(expected)
   })
 })
 

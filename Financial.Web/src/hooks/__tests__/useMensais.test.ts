@@ -51,6 +51,7 @@ const BILLS: RecurringBillDto[] = [
     note: '',
     nitNumber: null,
     minimumWageValue: null,
+    lastPaidCategoryId: null,
     value: 850,
     status: 'Unset',
   },
@@ -62,6 +63,7 @@ const BILLS: RecurringBillDto[] = [
     note: '',
     nitNumber: null,
     minimumWageValue: null,
+    lastPaidCategoryId: null,
     value: 120,
     status: 'Unset',
   },
@@ -98,6 +100,16 @@ describe('useMensais', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     expect(result.current.banks).toEqual([BARCLAYS, CLOSED])
+  })
+
+  it('offers only active categories for the payment expense', async () => {
+    const retired = { ...CATEGORIES[0], id: 'cat-retired', name: 'Retired', active: false }
+    getCategoriesMock.mockResolvedValue([...CATEGORIES, retired])
+    const { result } = renderHook(() => useMensais())
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(result.current.categories.map((category) => category.id)).toEqual(['cat-1'])
   })
 
   it('fetches the bill list once on mount', async () => {
@@ -179,6 +191,7 @@ describe('useMensais', () => {
       note: '',
       nitNumber: null,
       minimumWageValue: null,
+      lastPaidCategoryId: null,
       status: 'Unset',
     })
     const { result } = renderHook(() => useMensais())
@@ -334,7 +347,7 @@ describe('useMensais', () => {
   it('persists the area after a successful add, for the next add form', async () => {
     createMensaisBillMock.mockResolvedValue({
       id: 'b3', dueDay: 5, description: 'Council Tax top-up', value: 100, area: 'UK', note: '',
-      nitNumber: null, minimumWageValue: null, status: 'Unset',
+      nitNumber: null, minimumWageValue: null, lastPaidCategoryId: null, status: 'Unset',
     })
     const { result } = renderHook(() => useMensais())
     await waitFor(() => expect(result.current.isLoading).toBe(false))

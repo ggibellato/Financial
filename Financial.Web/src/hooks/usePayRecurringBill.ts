@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { isBadRequest } from '../api/apiError'
 import { apiClient } from '../api/financialApiClient'
-import type { RecurringBillDto } from '../api/types'
+import type { CategoryDto, RecurringBillDto } from '../api/types'
 import {
   billExpenseValuesFor,
   mapBillExpenseErrorToField,
   parseBillExpense,
+  rememberedCategoryId,
   toBillPaymentExpense,
   validateBillExpense,
   type BillExpenseErrors,
@@ -36,6 +37,7 @@ export function unpaidUkBills(bills: readonly RecurringBillDto[]): RecurringBill
 
 export function usePayRecurringBill(
   lockedBank: LockedBank | undefined,
+  categories: readonly CategoryDto[],
   onPaid: () => void,
   { viewedMonth }: AccountFormSettings = {},
 ) {
@@ -76,7 +78,7 @@ export function usePayRecurringBill(
         bill,
         current?.values.date ?? getCreateFormDate(CASHFLOW_DATE_KEY, viewedMonth),
         lockedBank?.id,
-        current?.values.categoryId,
+        rememberedCategoryId(bill, categories) ?? current?.values.categoryId,
       ),
     }))
   }

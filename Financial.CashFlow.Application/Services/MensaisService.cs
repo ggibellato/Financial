@@ -189,6 +189,7 @@ public sealed class MensaisService : IMensaisService
                 if (expense is not null)
                 {
                     _repository.AddExpense(expense);
+                    bill.RememberPaymentCategory(expense.Category.Id);
                 }
 
                 bill.SetStatus(BillStatus.Paid);
@@ -273,6 +274,7 @@ public sealed class MensaisService : IMensaisService
         Note = bill.Note,
         NitNumber = bill.NitNumber,
         MinimumWageValue = bill.MinimumWageValue,
-        Status = bill.Status.ToString()
+        Status = bill.Status.ToString(),
+        LastPaidCategoryId = bill.LastPaidCategoryId
     };
 }
