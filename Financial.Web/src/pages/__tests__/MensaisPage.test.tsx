@@ -7,6 +7,7 @@ import { account } from '../../test/account'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
+import { getStoredDefault } from '../../utils/createFormDefaults'
 
 const {
   getMensaisBillsMock,
@@ -86,6 +87,7 @@ async function requestReset() {
 
 describe('MensaisPage', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     getMensaisBillsMock.mockReset()
     createMensaisBillMock.mockReset()
     updateMensaisBillMock.mockReset()
@@ -224,7 +226,7 @@ describe('MensaisPage', () => {
 
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
     fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm', hidden: true }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Generate expense', hidden: true }))
 
     await waitFor(() => expect(markMensaisBillPaidMock).toHaveBeenCalledTimes(1))
     expect(markMensaisBillPaidMock).toHaveBeenCalledWith(
@@ -237,6 +239,7 @@ describe('MensaisPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Generate expense for this payment?', hidden: true })).not.toBeInTheDocument(),
     )
+    expect(getStoredDefault('cashflow.date')).toBe(markMensaisBillPaidMock.mock.calls[0][1].expense?.date)
   })
 
   it('disables the expense prompt while it marks the bill Paid', async () => {
@@ -249,9 +252,9 @@ describe('MensaisPage', () => {
     await screen.findByRole('heading', { name: 'Generate expense for this payment?', hidden: true })
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
     fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm', hidden: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generate expense', hidden: true }))
 
-    expect(await screen.findByRole('button', { name: 'Saving…', hidden: true })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Saving…', hidden: true })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Cancel', hidden: true })).toBeDisabled()
   })
 

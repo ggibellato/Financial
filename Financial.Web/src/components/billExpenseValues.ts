@@ -1,4 +1,6 @@
 import type { CategoryDto, RecurringBillDto, RecurringBillPaymentExpenseDto } from '../api/types'
+import { formatCurrency, parseValidatedNumber } from '../utils/formatters'
+import { INVALID_NUMBER_MESSAGE } from '../utils/numberInput'
 
 export interface BillExpenseValues {
   date: string
@@ -17,6 +19,10 @@ export interface BillExpense {
 }
 
 export type BillExpenseField = keyof BillExpenseValues
+
+export const BILL_EXPENSE_FIELDS: readonly BillExpenseField[] = ['date', 'description', 'value', 'bankId', 'categoryId']
+
+export const BILL_CURRENCY = 'GBP'
 
 export type BillExpenseErrors = Partial<Record<BillExpenseField, string>>
 
@@ -39,27 +45,29 @@ export function rememberedCategoryId(bill: RecurringBillDto, categories: readonl
   return categories.find((category) => category.id === bill.lastPaidCategoryId)?.id
 }
 
-export function validateBillExpense(values: BillExpenseValues): BillExpenseErrors {
-  const errors: BillExpenseErrors = {}
-  const value = Number(values.value)
-  if (!values.date) errors.date = 'Enter a payment date.'
-  if (!values.description.trim()) errors.description = 'Enter a description.'
-  if (!values.value.trim() || Number.isNaN(value) || value <= 0) errors.value = 'Enter a value greater than 0.'
-  if (!values.bankId) errors.bankId = 'Choose a bank.'
-  if (!values.categoryId) errors.categoryId = 'Choose a category.'
-  return errors
+export function billLabel(bill: RecurringBillDto): string {
+  return `Due ${bill.dueDay} · ${bill.description} · ${formatCurrency(bill.value, BILL_CURRENCY)}`
 }
 
-export function parseBillExpense(values: BillExpenseValues): BillExpense | null {
-  const errors = validateBillExpense(values)
-  delete errors.date
-  if (Object.keys(errors).length > 0) return null
+export function parseBillExpense(values: BillExpenseValues): { errors: BillExpenseErrors; expense: BillExpense | null } {
+  const errors: BillExpenseErrors = {}
+  const value = parseValidatedNumber(values.value)
+  if (!values.date) errors.date = 'Enter a payment date.'
+  if (!values.description.trim()) errors.description = 'Enter a description.'
+  if (value === null && values.value.trim()) errors.value = INVALID_NUMBER_MESSAGE
+  else if (value === null || value <= 0) errors.value = 'Enter a value greater than 0.'
+  if (!values.bankId) errors.bankId = 'Choose a bank.'
+  if (!values.categoryId) errors.categoryId = 'Choose a category.'
+  if (Object.keys(errors).length > 0 || value === null) return { errors, expense: null }
   return {
-    date: values.date,
-    description: values.description.trim(),
-    value: Number(values.value),
-    bankId: values.bankId,
-    categoryId: values.categoryId,
+    errors,
+    expense: {
+      date: values.date,
+      description: values.description.trim(),
+      value,
+      bankId: values.bankId,
+      categoryId: values.categoryId,
+    },
   }
 }
 

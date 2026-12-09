@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { BankOption, CategoryDto, RecurringBillCreateDto, RecurringBillDto } from '../api/types'
 import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, parseValidatedNumber } from '../utils/formatters'
-import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
+import { CASHFLOW_DATE_KEY, getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 import { DUE_DAY_MESSAGE, parseDueDay } from '../utils/recurringBillRules'
 import { useLatestRequestGuard } from './useAsyncResource'
 import { activeCategories, billPayingAccounts } from './useAccountFormOptions'
@@ -484,7 +484,13 @@ export function useMensais(notifySaved: (message: string) => void = () => {}): M
 
   function markBillPaid(billId: string, values: ExpensePromptValues | null) {
     const expense = values && toBillPaymentExpense(values)
-    runStatusUpdate(billId, () => apiClient.markMensaisBillPaid(billId, { expense }), 'Failed to mark the bill as Paid.')
+    const markPaid = () =>
+      apiClient.markMensaisBillPaid(billId, { expense }).then((bill) => {
+        if (expense) setStoredDefault(CASHFLOW_DATE_KEY, expense.date)
+        notifySaved(expense ? 'Bill paid' : 'Bill paid without expense')
+        return bill
+      })
+    runStatusUpdate(billId, markPaid, 'Failed to mark the bill as Paid.')
   }
 
   function confirmExpensePrompt(values: ExpensePromptValues) {

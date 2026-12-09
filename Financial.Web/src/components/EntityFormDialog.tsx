@@ -21,11 +21,13 @@ interface EntityFormDialogProps {
   saveLabel?: string
   error: string | null
   isSaving: boolean
+  isBusy?: boolean
   canSave?: boolean
   isDirty?: boolean
   surfaceClassName?: string
   onSave: () => void
   onCancel: () => void
+  extraActions?: ReactNode
   children: ReactNode
 }
 
@@ -34,11 +36,13 @@ export default function EntityFormDialog({
   saveLabel = 'Save',
   error,
   isSaving,
+  isBusy = isSaving,
   canSave = true,
   isDirty = false,
   surfaceClassName,
   onSave,
   onCancel,
+  extraActions,
   children,
 }: EntityFormDialogProps) {
   const styles = useFormPanelStyles()
@@ -54,12 +58,12 @@ export default function EntityFormDialog({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!canSave || isSaving) return
+    if (!canSave || isBusy) return
     submitWithSummary(onSave, content.current)
   }
 
   const requestClose = () => {
-    if (!isSaving) discardPrompt.confirmDiscard(onCancel)
+    if (!isBusy) discardPrompt.confirmDiscard(onCancel)
   }
 
   return (
@@ -72,11 +76,13 @@ export default function EntityFormDialog({
               <DialogContent ref={content} className={styles.dialogContent}>
                 {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={summarizedErrors} />}
                 <ActionErrorAlert message={error} className={styles.dialogError} />
-                <fieldset disabled={isSaving} className={styles.savingFieldset} role="presentation">
+                <fieldset disabled={isBusy} className={styles.savingFieldset} role="presentation">
                   {children}
                 </fieldset>
               </DialogContent>
-              <FormSaveActions saveLabel={saveLabel} isSaving={isSaving} isSaveDisabled={!canSave} onCancel={requestClose} />
+              <FormSaveActions saveLabel={saveLabel} isSaving={isSaving} isBusy={isBusy} isSaveDisabled={!canSave} onCancel={requestClose}>
+                {extraActions}
+              </FormSaveActions>
             </DialogBody>
           </form>
         </DialogSurface>

@@ -1,21 +1,21 @@
 import { useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogSurface,
-  DialogTitle,
-  makeStyles,
-  tokens,
-} from '@fluentui/react-components'
+import { Button, Spinner, Text, makeStyles, tokens } from '@fluentui/react-components'
 import type { BankOption, CategoryDto, RecurringBillDto } from '../api/types'
+import { hasChangedFields } from '../hooks/inlineFormSlice'
 import type { ExpensePromptValues } from '../hooks/useMensais'
-import { SAVING_LABEL, todayIsoDate } from '../utils/formatters'
-import ActionErrorAlert from './ActionErrorAlert'
+import { CASHFLOW_DATE_KEY, getCreateFormDate } from '../utils/createFormDefaults'
+import { SAVING_LABEL } from '../utils/formatters'
 import BillExpenseFields from './BillExpenseFields'
-import { billExpenseValuesFor, parseBillExpense, rememberedCategoryId, type BillExpenseField } from './billExpenseValues'
-import { useFormPanelStyles } from './formPanelStyles'
+import {
+  BILL_EXPENSE_FIELDS,
+  billExpenseValuesFor,
+  billLabel,
+  parseBillExpense,
+  rememberedCategoryId,
+  type BillExpenseErrors,
+  type BillExpenseField,
+} from './billExpenseValues'
+import EntityFormDialog from './EntityFormDialog'
 
 // formPanelStyles' shared grid is 4 columns, sized for pages with more fields
 // than this dialog has. At 4 columns, native <input type="date"> renders wider
@@ -30,11 +30,21 @@ const useDialogStyles = makeStyles({
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     gap: tokens.spacingVerticalM,
-    '@media (max-width: 639px)': {
+    alignItems: 'start',
+    '@container (25rem <= width < 36rem)': {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    },
+    '@container (width < 25rem)': {
       gridTemplateColumns: '1fr',
     },
   },
+  billSummary: {
+    display: 'block',
+    marginBottom: tokens.spacingVerticalM,
+  },
 })
+
+type PendingAction = 'generate' | 'skip'
 
 interface UkExpensePromptDialogProps {
   bill: RecurringBillDto
@@ -57,51 +67,61 @@ export default function UkExpensePromptDialog({
   onSkip,
   onCancel,
 }: UkExpensePromptDialogProps) {
-  const styles = useFormPanelStyles()
   const dialogStyles = useDialogStyles()
-  const [values, setValues] = useState(() =>
-    billExpenseValuesFor(bill, todayIsoDate(), { categoryId: rememberedCategoryId(bill, categories) }),
+  const [initialValues] = useState(() =>
+    billExpenseValuesFor(bill, getCreateFormDate(CASHFLOW_DATE_KEY), { categoryId: rememberedCategoryId(bill, categories) }),
   )
-  const parsed = parseBillExpense(values)
-  const canConfirm = parsed !== null && !isSaving
+  const [values, setValues] = useState(initialValues)
+  const [fieldErrors, setFieldErrors] = useState<BillExpenseErrors>({})
+  const [pendingAction, setPendingAction] = useState<PendingAction>('generate')
+  const isSkipping = isSaving && pendingAction === 'skip'
 
-  const setField = (field: BillExpenseField, value: string) => setValues((current) => ({ ...current, [field]: value }))
+  const setField = (field: BillExpenseField, value: string) => {
+    setValues((current) => ({ ...current, [field]: value }))
+    setFieldErrors((current) => ({ ...current, [field]: undefined }))
+  }
 
-  const handleConfirm = () => {
-    if (parsed && !isSaving) onConfirm(parsed)
+  const generateExpense = () => {
+    const { errors, expense } = parseBillExpense(values)
+    setFieldErrors(errors)
+    if (!expense) return
+    setPendingAction('generate')
+    onConfirm(expense)
+  }
+
+  const skip = () => {
+    if (isSaving) return
+    setPendingAction('skip')
+    onSkip()
   }
 
   return (
-    <Dialog open onOpenChange={(_, data) => { if (!data.open) onCancel() }}>
-      <DialogSurface aria-describedby={undefined} className={dialogStyles.surface}>
-        <DialogBody>
-          <DialogTitle>Generate expense for this payment?</DialogTitle>
-          <DialogContent>
-            <div className={dialogStyles.grid}>
-              <BillExpenseFields
-                values={values}
-                banks={banks}
-                categories={categories}
-                disabled={isSaving}
-                onFieldChange={setField}
-              />
-
-              <ActionErrorAlert message={error} className={styles.spanTwo} />
-            </div>
-          </DialogContent>
-          <div className={styles.actions}>
-            <Button appearance="primary" onClick={handleConfirm} disabled={!canConfirm}>
-              {isSaving ? SAVING_LABEL : 'Confirm'}
-            </Button>
-            <Button appearance="secondary" onClick={onSkip} disabled={isSaving}>
-              Skip
-            </Button>
-            <Button appearance="subtle" onClick={onCancel} disabled={isSaving}>
-              Cancel
-            </Button>
-          </div>
-        </DialogBody>
-      </DialogSurface>
-    </Dialog>
+    <EntityFormDialog
+      title="Generate expense for this payment?"
+      saveLabel="Generate expense"
+      error={error}
+      isSaving={isSaving && !isSkipping}
+      isBusy={isSaving}
+      isDirty={hasChangedFields(values, initialValues, BILL_EXPENSE_FIELDS)}
+      surfaceClassName={dialogStyles.surface}
+      onSave={generateExpense}
+      onCancel={onCancel}
+      extraActions={
+        <Button
+          appearance="primary"
+          onClick={skip}
+          disabled={isSaving && !isSkipping}
+          disabledFocusable={isSkipping}
+          icon={isSkipping ? <Spinner size="tiny" /> : undefined}
+        >
+          {isSkipping ? SAVING_LABEL : 'Mark paid without expense'}
+        </Button>
+      }
+    >
+      <Text className={dialogStyles.billSummary}>{billLabel(bill)}</Text>
+      <div className={dialogStyles.grid}>
+        <BillExpenseFields values={values} banks={banks} categories={categories} errors={fieldErrors} onFieldChange={setField} />
+      </div>
+    </EntityFormDialog>
   )
 }

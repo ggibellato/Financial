@@ -3,18 +3,12 @@ import { Button, Field, MessageBar, MessageBarBody, Select, Spinner, Text } from
 import type { CategoryDto, RecurringBillDto } from '../api/types'
 import type { LockedBank } from '../hooks/formSettings'
 import { useFormErrorFocus } from '../hooks/useFormErrorFocus'
-import { BILL_CURRENCY } from '../hooks/usePayRecurringBill'
-import { formatCurrency } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import BillExpenseFields from './BillExpenseFields'
-import type { BillExpenseErrors, BillExpenseField, BillExpenseValues } from './billExpenseValues'
+import { BILL_CURRENCY, billLabel, type BillExpenseErrors, type BillExpenseField, type BillExpenseValues } from './billExpenseValues'
 import ErrorState from './ErrorState'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
-
-function billLabel(bill: RecurringBillDto): string {
-  return `Due ${bill.dueDay} · ${bill.description} · ${formatCurrency(bill.value, BILL_CURRENCY)}`
-}
 
 interface PayRecurringBillFormProps {
   bills: RecurringBillDto[]
