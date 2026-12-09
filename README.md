@@ -259,7 +259,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, Gi
 **Suppressing a finding.** Every suppression carries its written reason:
 
 - CodeQL: dismiss the alert in the Security tab (`False positive`, `Used in tests` or `Won't fix`) with a comment; `codeql-gate` only counts open alerts.
-- CodeQL rules that would flag every endpoint go in `.github/codeql/codeql-config.yml` instead, with the reason beside them. The only ones so far are `cs/web/missing-function-level-access-control` and `cs/web/insecure-direct-object-reference`: the API has no sign-in or users by design, so this is an accepted risk. Anyone who can reach the port can read and change all data, so keep it off untrusted networks, for example by publishing it as `127.0.0.1:8080:8080` in `docker-compose.yml`.
+- CodeQL rules that would flag every endpoint go in `.github/codeql/codeql-config.yml` instead: so far the two access-control rules, an accepted risk because the API has no sign-in by design. Anyone who can reach the port can read and change all data, and `docker-compose.yml` publishes 8080 on every network interface: use `127.0.0.1:8080:8080` there unless you open the app from other devices.
 - Trivy: add the ID to `.trivyignore` with a comment above it, and an `exp:` date when the fix is expected upstream.
 - Gitleaks: a real secret is never suppressed: revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none needed so far).
 - npm/NuGet: update the package (an npm `overrides` entry for a transitive one).
