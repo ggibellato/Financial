@@ -47,7 +47,7 @@ jobs:
             break: 89
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -83,7 +83,7 @@ jobs:
 
     - name: Upload mutation report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: stryker-dotnet-${{ matrix.name }}
         path: TestResults/stryker/${{ matrix.name }}/reports
@@ -110,10 +110,10 @@ jobs:
         working-directory: Financial.Web
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
         node-version: 24.13.0
         cache: npm
@@ -123,7 +123,7 @@ jobs:
       run: npm ci
 
     - name: Restore incremental cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: Financial.Web/reports/${{ matrix.incremental }}
         key: stryker-js-${{ matrix.name }}-${{ github.run_id }}
@@ -140,7 +140,7 @@ jobs:
 
     - name: Upload mutation report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: stryker-js-${{ matrix.name }}
         path: Financial.Web/reports/${{ matrix.reports }}
@@ -151,7 +151,7 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Run full web E2E
       uses: ./.github/actions/web-e2e
@@ -160,7 +160,7 @@ jobs:
 
     - name: Upload web E2E artifacts
       if: failure()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: web-e2e-artifacts
         path: |
@@ -173,7 +173,7 @@ jobs:
     timeout-minutes: 20
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -194,7 +194,7 @@ jobs:
     timeout-minutes: 10
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Report untraced acceptance criteria
       shell: pwsh
@@ -210,7 +210,7 @@ jobs:
       issues: write
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Open or update the failure issue
       shell: pwsh
