@@ -243,7 +243,7 @@ Other useful `Financial.Web` scripts: `npm run test:watch` (watch mode), `npm ru
 
 | Job | What it checks | Fails on |
 |---|---|---|
-| `codeql (csharp / javascript-typescript / actions)` | Static analysis (SAST): injection, unsafe input handling, path and log forging, unsafe workflow patterns | — (results only) |
+| `codeql (csharp / javascript-typescript / actions)` | Static analysis (SAST) with the `security-extended` query suite: injection, unsafe input handling, path and log forging, unsafe workflow patterns, plus lower-confidence Medium/Low checks | — (results only) |
 | `codeql-gate` | Reads the open CodeQL alerts for the PR or branch back from GitHub | an open High or Critical alert |
 | `dependency-audit` | Known CVEs in NuGet (`dotnet list package --vulnerable --include-transitive`) and npm (`npm audit`) packages | a High or Critical advisory |
 | `secrets` | Gitleaks over the whole git history | any secret found |
