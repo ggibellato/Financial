@@ -63,7 +63,7 @@ describe('AccountFormDialog', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'New account' })
     const labels = within(dialog).getAllByText(/^(Template|Name|Currency|Opening balance \(GBP\)|Balance start date|Round-up)$/)
-    expect(labels.map((label) => label.textContent?.replace('*', ''))).toEqual([
+    expect(labels.map((label) => label.textContent?.replaceAll('*', ''))).toEqual([
       'Template',
       'Name',
       'Currency',

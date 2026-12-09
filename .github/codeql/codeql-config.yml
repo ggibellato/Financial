@@ -1,0 +1,10 @@
+name: Financial CodeQL config
+
+query-filters:
+  # The API has no users or sign-in by design (single-user, self-hosted), so every
+  # endpoint would be flagged for missing [Authorize] and owner checks. Accepted risk,
+  # see README "Security scanning".
+  - exclude:
+      id: cs/web/missing-function-level-access-control
+  - exclude:
+      id: cs/web/insecure-direct-object-reference
