@@ -6,6 +6,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWPF>true</UseWPF>
     <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <RootNamespace>Financial.Investment.Infrastructure.Tools.ImportGoogleSpreadSheets</RootNamespace>
     <AssemblyName>Financial.Investment.Infrastructure.Tools.ImportGoogleSpreadSheets</AssemblyName>

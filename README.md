@@ -252,7 +252,7 @@ Other useful `Financial.Web` scripts: `npm run test:watch` (watch mode), `npm ru
 
 Medium and Low findings never fail the run; they are listed in the job summary or the Security tab.
 
-Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, GitHub Actions and the Dockerfile base images, minor and patch updates grouped per ecosystem. Third-party actions and the Gitleaks/Trivy images are pinned to a commit SHA or image digest, and Dependabot keeps the action pins current.
+Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, GitHub Actions and the Dockerfile base images, minor and patch updates grouped per ecosystem. Third-party actions and the Gitleaks/Trivy images are pinned to a commit SHA or image digest, and Dependabot keeps the action pins current. It does not see the Gitleaks and Trivy image digests (`GITLEAKS_IMAGE`/`TRIVY_IMAGE` in the workflow): bump those by hand now and then, so the secret rules stay current (Trivy downloads a fresh vulnerability database on every run regardless).
 
 **Reading the results.** CodeQL, Gitleaks and Trivy upload SARIF, so their findings are in the repository's **Security → Code scanning** tab, filterable by tool (`CodeQL`, `gitleaks`, `trivy-image`, `trivy-config`) with the file and line. The NuGet and npm results are in each run's job summary and log. Gitleaks runs with `--redact`, so no secret value is printed in a log or alert.
 

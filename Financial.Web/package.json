@@ -53,10 +53,10 @@
   },
   "overrides": {
     "@stryker-mutator/core": {
-      "minimatch": "11.0.12"
+      "minimatch": "^11.0.12"
     },
     "eslint": {
-      "minimatch": "11.0.12"
+      "minimatch": "^11.0.12"
     },
     "openapi-typescript": {
       "typescript": "$typescript"
@@ -65,7 +65,7 @@
       "qs": "6.16.2"
     },
     "typescript-eslint": {
-      "minimatch": "11.0.12"
+      "minimatch": "^11.0.12"
     }
   }
 }
