@@ -57,7 +57,7 @@ describe('PayRecurringBillForm', () => {
     render(<PayRecurringBillForm {...baseProps} {...SELECTED} />)
 
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Council Tax')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(120)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('120.00')
     expect(screen.getByText('Barclays')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Select a bill' })).not.toBeInTheDocument()
   })

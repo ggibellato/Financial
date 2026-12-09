@@ -1,10 +1,11 @@
-import { Input, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import EmptyState from './EmptyState'
 import type { OpenLotDto } from '../api/types'
 import DataTableCell from './grid/DataTableCell'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
-import { formatN2, formatN8, formatShortDate } from '../utils/formatters'
+import NumberField from './NumberField'
+import { formatN2, formatN8, formatShortDate, QUANTITY_DECIMALS } from '../utils/formatters'
 import { isAllocationExact, isLotOverAllocated, sumAllocations } from '../utils/lotAllocation'
 import './LotAllocationPicker.css'
 
@@ -60,7 +61,6 @@ export default function LotAllocationPicker({
             const value = allocations[lot.sourceTransactionId] ?? ''
             const overAllocated = isLotOverAllocated(lot, value)
             const dateLabel = formatShortDate(lot.date)
-            const rowErrorId = `lot-allocation-error-${lot.sourceTransactionId}`
             return (
               <TableRow key={lot.sourceTransactionId}>
                 <DataTableCell label="Purchase date">{dateLabel}</DataTableCell>
@@ -71,23 +71,14 @@ export default function LotAllocationPicker({
                   {formatN2(lot.unitCost)}
                 </DataTableCell>
                 <DataTableCell label="Allocate" className="data-table__col--numeric">
-                  <Input
-                    type="number"
-                    step="0.0001"
-                    min="0"
-                    max={lot.remainingQuantity}
+                  <NumberField
+                    decimals={QUANTITY_DECIMALS}
                     value={value}
-                    onChange={(e) => onChange(lot.sourceTransactionId, e.target.value)}
-                    className={overAllocated ? 'lot-allocation-picker__input--error' : undefined}
+                    onValueChange={(allocated) => onChange(lot.sourceTransactionId, allocated)}
                     aria-label={`Allocate quantity from the lot purchased ${dateLabel}`}
-                    aria-invalid={overAllocated || undefined}
-                    aria-describedby={overAllocated ? rowErrorId : undefined}
+                    validationState={overAllocated ? 'error' : 'none'}
+                    validationMessage={overAllocated ? `Exceeds the ${formatN8(lot.remainingQuantity)} remaining on this lot.` : undefined}
                   />
-                  {overAllocated && (
-                    <p id={rowErrorId} className="lot-allocation-picker__row-error">
-                      Exceeds the {formatN8(lot.remainingQuantity)} remaining on this lot.
-                    </p>
-                  )}
                 </DataTableCell>
               </TableRow>
             )

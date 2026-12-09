@@ -1,4 +1,4 @@
-import { Button, Field, Input, Table, TableBody, TableCell, TableHeader, TableRow, Text } from '@fluentui/react-components'
+import { Button, Field, Table, TableBody, TableCell, TableHeader, TableRow, Text } from '@fluentui/react-components'
 import ActionErrorAlert from '../components/ActionErrorAlert'
 import type { InvestmentSnapshotDto } from '../api/types'
 import ErrorState from '../components/ErrorState'
@@ -17,6 +17,7 @@ import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import RowActionsCell from '../components/grid/RowActionsCell'
 import { generalErrorOf } from '../utils/fieldErrors'
 import './InvestmentSnapshotsPage.css'
+import NumberField from '../components/NumberField'
 
 function SnapshotColumns() {
   return (
@@ -138,14 +139,14 @@ export default function InvestmentSnapshotsPage() {
             <Field label="Account">
               <ReadOnlyInput value={editingSnapshot ? snapshotLabel(editingSnapshot) : ''} />
             </Field>
-            <Field
+            <NumberField
               label="Value"
               required
               validationState={fieldError('editValue') ? 'error' : 'none'}
               validationMessage={fieldError('editValue')}
-            >
-              <Input type="number" step="0.01" value={editValue} onChange={(e) => setEditValue(e.target.value)} />
-            </Field>
+              value={editValue}
+              onValueChange={(value) => setEditValue(value)}
+            />
           </div>
 
           <div className={styles.actions}>

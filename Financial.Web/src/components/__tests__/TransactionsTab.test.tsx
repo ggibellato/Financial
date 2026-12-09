@@ -591,17 +591,17 @@ describe('TransactionsTab', () => {
     await renderAssetTab()
     await openNewForm()
 
-    const fields: [RegExp | string, string, string | number][] = [
-      [/^Date/, '2024-05-01', '2024-05-01'],
-      ['Type', 'Sell', 'Sell'],
-      [/^Quantity/, '10', 10],
-      [/^Unit price/, '4.5', 4.5],
-      ['Fees', '0.1', 0.1],
-      ['Withheld', '0.2', 0.2],
+    const fields: [RegExp | string, string][] = [
+      [/^Date/, '2024-05-01'],
+      ['Type', 'Sell'],
+      [/^Quantity/, '10'],
+      [/^Unit price/, '4.5'],
+      ['Fees', '0.1'],
+      ['Withheld', '0.2'],
     ]
-    for (const [label, typed, displayed] of fields) {
+    for (const [label, typed] of fields) {
       fireEvent.change(screen.getByLabelText(label), { target: { value: typed } })
-      expect(screen.getByLabelText(label)).toHaveValue(displayed)
+      expect(screen.getByLabelText(label)).toHaveValue(typed)
     }
   })
 
@@ -612,10 +612,10 @@ describe('TransactionsTab', () => {
     expect(await screen.findByRole('heading', { name: 'Edit transaction' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2024-03-15')
     expect(screen.getByLabelText('Type')).toHaveValue('Buy')
-    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(100)
-    expect(screen.getByLabelText(/^Unit price/)).toHaveValue(4.2)
-    expect(screen.getByLabelText('Fees')).toHaveValue(0.5)
-    expect(screen.getByLabelText('Withheld')).toHaveValue(0)
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue('100.00000000')
+    expect(screen.getByLabelText(/^Unit price/)).toHaveValue('4.20')
+    expect(screen.getByLabelText('Fees')).toHaveValue('0.50')
+    expect(screen.getByLabelText('Withheld')).toHaveValue('0.00')
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
@@ -786,7 +786,7 @@ describe('TransactionsTab', () => {
     await renderAssetTab([TRANSACTION_BUY, TRANSACTION_SELL], 'SpecificId')
     await openNewForm()
     fillValidSale()
-    await screen.findByRole('spinbutton', { name: /Allocate quantity/ })
+    await screen.findByRole('textbox', { name: /Allocate quantity/ })
 
     await confirmDelete(BUY_NAME)
 
@@ -911,7 +911,7 @@ describe('TransactionsTab', () => {
     await renderAssetTab([TRANSACTION_BUY], 'SpecificId')
     await openNewForm()
     fillValidSale()
-    return screen.findByRole('spinbutton', { name: /Allocate quantity/ })
+    return screen.findByRole('textbox', { name: /Allocate quantity/ })
   }
 
   it('editing_a_lot_allocation_input_changes_its_value_and_the_allocated_summary', async () => {
@@ -919,7 +919,7 @@ describe('TransactionsTab', () => {
 
     fireEvent.change(allocationInput, { target: { value: '4' } })
 
-    expect(screen.getByRole('spinbutton', { name: /Allocate quantity/ })).toHaveValue(4)
+    expect(screen.getByRole('textbox', { name: /Allocate quantity/ })).toHaveValue('4')
     expect(screen.getByText(/Allocated 4.00000000 of 10.00000000/)).toBeInTheDocument()
   })
 
@@ -960,9 +960,9 @@ describe('TransactionsTab', () => {
 
     expect(await screen.findByText('Lot lot-a has only 5 units left to sell.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'New transaction' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(10)
-    expect(screen.getByLabelText(/^Unit price/)).toHaveValue(4.5)
-    expect(screen.getByRole('spinbutton', { name: /Allocate quantity/ })).toHaveValue(10)
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue('10')
+    expect(screen.getByLabelText(/^Unit price/)).toHaveValue('4.5')
+    expect(screen.getByRole('textbox', { name: /Allocate quantity/ })).toHaveValue('10')
   })
 
   it('clicking_total_header_sorts_rows_ascending_then_descending', async () => {
@@ -1060,6 +1060,20 @@ describe('TransactionsTab', () => {
     expect(addTransactionMock).not.toHaveBeenCalled()
   })
 
+  it('shows_fees_that_are_not_a_number_as_an_error_on_the_fees_field_and_does_not_save', async () => {
+    await renderAssetTab()
+    await openNewForm()
+    fillValidSale()
+    fireEvent.change(screen.getByLabelText('Fees'), { target: { value: '1.234,56' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
+
+    const fees = await screen.findByLabelText('Fees')
+    await waitFor(() => expect(fees).toHaveAttribute('aria-invalid', 'true'))
+    expect(fees).toHaveAccessibleDescription('Fees must be a number.')
+    expect(addTransactionMock).not.toHaveBeenCalled()
+  })
+
   it('asks_before_discarding_a_dirty_transaction_form_and_closes_a_clean_one_at_once', async () => {
     await renderAssetTab()
     await openNewForm()
@@ -1072,7 +1086,7 @@ describe('TransactionsTab', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
-    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(10)
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue('10')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Discard', hidden: true }))
@@ -1131,8 +1145,8 @@ describe('TransactionsTab buy by amount', () => {
     await openNewForm()
   }
 
-  const amountInput = () => screen.getByRole('spinbutton', { name: /^Amount/ })
-  const feesInput = () => screen.getByRole('spinbutton', { name: /^Fees/ })
+  const amountInput = () => screen.getByRole('textbox', { name: /^Amount/ })
+  const feesInput = () => screen.getByRole('textbox', { name: /^Fees/ })
   const quotaDateInput = () => screen.getByLabelText(/^Quota date/)
   const quotaStatus = () => screen.getByRole('status')
   const quotaArea = () => quotaStatus().parentElement as HTMLElement
@@ -1147,8 +1161,8 @@ describe('TransactionsTab buy by amount', () => {
     expect(screen.getByRole('radio', { name: 'Amount' })).toBeChecked()
     expect(amountInput()).toBeInTheDocument()
     expect(quotaDateInput()).toHaveValue('2024-06-01')
-    expect(screen.queryByRole('spinbutton', { name: /^Quantity/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('spinbutton', { name: /^Withheld/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Quantity/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Withheld/ })).not.toBeInTheDocument()
   })
 
   it('[AC P69-F08-fund-purchases-by-amount-01] keeps the Buy form unchanged on a holding not priced from CVM', async () => {
@@ -1156,7 +1170,7 @@ describe('TransactionsTab buy by amount', () => {
     await openNewForm()
 
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: /^Quantity/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Quantity/ })).toBeInTheDocument()
     expect(getPriceOnDateMock).not.toHaveBeenCalled()
   })
 
@@ -1227,9 +1241,9 @@ describe('TransactionsTab buy by amount', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Quantity and price' }))
 
-    expect(screen.getByRole('spinbutton', { name: /^Quantity/ })).toHaveValue(400)
-    expect(screen.getByRole('spinbutton', { name: /^Unit price/ })).toHaveValue(2.5)
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Quantity/ }), { target: { value: '401' } })
+    expect(screen.getByRole('textbox', { name: /^Quantity/ })).toHaveValue('400.00000000')
+    expect(screen.getByRole('textbox', { name: /^Unit price/ })).toHaveValue('2.50')
+    fireEvent.change(screen.getByRole('textbox', { name: /^Quantity/ }), { target: { value: '401' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }))
 
     await waitFor(() => expect(addTransactionMock).toHaveBeenCalledWith(expect.objectContaining({ quantity: 401, unitPrice: 2.5 })))

@@ -70,8 +70,8 @@ describe('LotAllocationPicker', () => {
         errorMessage={null}
       />,
     )
-    expect(screen.getByRole('spinbutton', { name: /01\/06\/2024/ })).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: /01\/09\/2024/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /01\/06\/2024/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /01\/09\/2024/ })).toBeInTheDocument()
   })
 
   it('marks an over-allocated input as invalid and describes the error', () => {
@@ -87,7 +87,7 @@ describe('LotAllocationPicker', () => {
         errorMessage={null}
       />,
     )
-    const input = screen.getByRole('spinbutton')
+    const input = screen.getByRole('textbox')
     expect(input).toHaveAttribute('aria-invalid', 'true')
     const describedBy = input.getAttribute('aria-describedby')
     expect(describedBy).toBeTruthy()
@@ -143,7 +143,7 @@ describe('LotAllocationPicker', () => {
         errorMessage={null}
       />,
     )
-    const inputs = screen.getAllByRole('spinbutton')
+    const inputs = screen.getAllByRole('textbox')
     fireEvent.change(inputs[0], { target: { value: '7' } })
     expect(onChange).toHaveBeenCalledWith('lot-a', '7')
   })

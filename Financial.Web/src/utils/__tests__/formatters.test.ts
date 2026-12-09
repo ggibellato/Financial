@@ -421,6 +421,19 @@ describe('parseValidatedNumber', () => {
     expect(parseValidatedNumber('  ')).toBeNull()
   })
 
+  it.each(['1e3', '0x10', 'Infinity', '1,234.5', 'abc', '+5'])('reads %s, which is not a plain decimal, as no number', (value) => {
+    expect(parseValidatedNumber(value)).toBeNull()
+  })
+
+  it.each([
+    ['12', 12],
+    ['-1.5', -1.5],
+    ['.5', 0.5],
+    [' 7 ', 7],
+  ])('reads the plain decimal %j as %s', (value, expected) => {
+    expect(parseValidatedNumber(value)).toBe(expected)
+  })
+
   it.each([
     ['-1', null],
     ['0', 0],

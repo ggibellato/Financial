@@ -29,6 +29,7 @@ import { useFormPanelStyles } from './formPanelStyles'
 import PotField from './PotField'
 import PotFormFooter from './PotFormFooter'
 import './PotDepositForm.css'
+import NumberField from './NumberField'
 
 const MANUAL_SOURCE = 'Manual'
 const INCOME_SOURCE = 'Income'
@@ -156,14 +157,14 @@ export default function PotDepositForm({ form, banks, incomeSources, onFromIncom
                 />
               )}
 
-              <Field
+              <NumberField
                 label={`Amount (${form.currency})`}
                 required
                 validationState={fieldError('amount') ? 'error' : 'none'}
                 validationMessage={fieldError('amount')}
-              >
-                <Input type="number" step="0.01" min="0" value={values.amount} onChange={(event) => form.setAmount(event.target.value)} />
-              </Field>
+                value={values.amount}
+                onValueChange={(value) => form.setAmount(value)}
+              />
 
               <Field label="Date" required validationState={fieldError('date') ? 'error' : 'none'} validationMessage={fieldError('date')}>
                 <Input type="date" value={values.date} onChange={(event) => form.setField('date', event.target.value)} />

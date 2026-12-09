@@ -34,7 +34,7 @@ describe('RecurringBillFormDialog', () => {
     expect(screen.getByRole('heading', { name: 'Edit recurring bill' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Due day/)).toHaveValue(10)
     expect(screen.getByLabelText(/^Description/)).toHaveValue('INSS')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(850)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('850.00')
     expect(screen.getByLabelText('Area')).toHaveValue('Brasil')
     expect(screen.getByLabelText('NIT number')).toHaveValue('12345678901')
     expect(screen.getByLabelText('Status')).toHaveValue('Scheduled')
@@ -62,6 +62,20 @@ describe('RecurringBillFormDialog', () => {
 
     expect(await screen.findByText('Value is required.')).toBeInTheDocument()
     expect(screen.queryByText('Value must be a number.')).not.toBeInTheDocument()
+  })
+
+  it('does not save a minimum wage value that is not a number', async () => {
+    const onSubmit = vi.fn()
+    render(<RecurringBillFormDialog recurringBill={null} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    fireEvent.change(screen.getByLabelText(/^Due day/), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'Rent' } })
+    fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '850' } })
+    fireEvent.change(screen.getByLabelText('Minimum wage value'), { target: { value: 'abc' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring bill' }))
+
+    expect(await screen.findByLabelText('Minimum wage value')).toHaveAccessibleDescription('Minimum wage value must be a number.')
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('lists every invalid field in an error summary that takes focus when several fail on Save', async () => {

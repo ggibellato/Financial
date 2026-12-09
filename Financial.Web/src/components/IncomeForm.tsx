@@ -22,6 +22,7 @@ import { ACTION_LABELS } from './accountActions'
 import FormSaveActions from './FormSaveActions'
 import FundedFromSection from './FundedFromSection'
 import { useFormPanelStyles } from './formPanelStyles'
+import NumberField from './NumberField'
 
 export type IncomeFormField =
   | 'date'
@@ -181,33 +182,23 @@ export default function IncomeForm({
           </Field>
 
           {showGrossValueField && (
-            <Field
+            <NumberField
               label="Gross value"
               validationState={fieldError('grossValue') ? 'error' : 'none'}
               validationMessage={fieldError('grossValue')}
-            >
-              <Input
-                type="number"
-                step="0.01"
-                value={grossValue}
-                onChange={(e) => onFieldChange('grossValue', e.target.value)}
-              />
-            </Field>
+              value={grossValue}
+              onValueChange={(value) => onFieldChange('grossValue', value)}
+            />
           )}
 
-          <Field
+          <NumberField
             label="Net value"
             required
             validationState={fieldError('netValue') ? 'error' : 'none'}
             validationMessage={fieldError('netValue')}
-          >
-            <Input
-              type="number"
-              step="0.01"
-              value={netValue}
-              onChange={(e) => onFieldChange('netValue', e.target.value)}
-            />
-          </Field>
+            value={netValue}
+            onValueChange={(value) => onFieldChange('netValue', value)}
+          />
 
           {showSplitField && (
             <div>

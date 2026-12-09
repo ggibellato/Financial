@@ -17,6 +17,7 @@ import PotField from './PotField'
 import PotFormFooter from './PotFormFooter'
 import LockedValue from './LockedValue'
 import ReadOnlyInput from './ReadOnlyInput'
+import NumberField from './NumberField'
 
 const PAID_WITH_LABELS: Record<PaidWith, string> = { none: 'None', bank: 'Bank', card: 'Credit card' }
 const ROUND_UP_HINT = 'Charged to the bank, not taken from the pot.'
@@ -283,15 +284,23 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
             {isLocked ? (
               <ReadOnlyField label="Amount" value={amountText} />
             ) : (
-              <Field label={form.currency ? `Amount (${form.currency})` : 'Amount'} required {...validation('amount')}>
-                <Input type="number" step="0.01" min="0" value={values.amount} onChange={(event) => form.setField('amount', event.target.value)} />
-              </Field>
+              <NumberField
+                label={form.currency ? `Amount (${form.currency})` : 'Amount'}
+                required
+                {...validation('amount')}
+                value={values.amount}
+                onValueChange={(value) => form.setField('amount', value)}
+              />
             )}
 
             {form.takesRoundUp && (
-              <Field label={form.currency ? `Round-up (${form.currency})` : 'Round-up'} hint={ROUND_UP_HINT} {...validation('roundUpAmount')}>
-                <Input type="number" step="0.01" value={values.roundUpAmount} onChange={(event) => form.setField('roundUpAmount', event.target.value)} />
-              </Field>
+              <NumberField
+                label={form.currency ? `Round-up (${form.currency})` : 'Round-up'}
+                hint={ROUND_UP_HINT}
+                {...validation('roundUpAmount')}
+                value={values.roundUpAmount}
+                onValueChange={(value) => form.setField('roundUpAmount', value)}
+              />
             )}
           </div>
 

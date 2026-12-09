@@ -8,6 +8,7 @@ import FieldErrorSummary from './FieldErrorSummary'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import LockedValue from './LockedValue'
+import NumberField from './NumberField'
 
 interface ExternalPaymentFormProps {
   form: ExternalPaymentFormModel
@@ -54,9 +55,14 @@ export default function ExternalPaymentForm({ form, onCancel }: ExternalPaymentF
           <Field label="Description" required className={styles.spanTwo} {...validation('description')}>
             <Input maxLength={200} {...inputProps('description')} />
           </Field>
-          <Field label={`Amount (${currency})`} required {...validation('amount')}>
-            <Input type="number" step="0.01" min="0.01" {...inputProps('amount')} />
-          </Field>
+          <NumberField
+            label={`Amount (${currency})`}
+            required
+            {...validation('amount')}
+            name="amount"
+            value={values.amount}
+            onValueChange={(value) => setField('amount', value)}
+          />
         </div>
       </fieldset>
       <FormSaveActions saveLabel={isEditing ? 'Save' : `Add ${noun}`} isSaving={isSaving} onCancel={onCancel} />

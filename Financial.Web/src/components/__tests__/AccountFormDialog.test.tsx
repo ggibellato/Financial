@@ -73,7 +73,7 @@ describe('AccountFormDialog', () => {
     ])
     expect(screen.getByLabelText(/Template/)).toHaveValue('Bank')
     expect(screen.getByLabelText(/Currency/)).toHaveValue('GBP')
-    expect(screen.getByLabelText(/Opening balance/)).toHaveValue(0)
+    expect(screen.getByLabelText(/Opening balance/)).toHaveValue('0.00')
     expect(screen.getByLabelText(/Balance start date/)).toHaveValue('2026-10-24')
     expect(screen.getByLabelText(/Currency/)).toHaveAttribute('readonly')
     expect(screen.getByLabelText(/Currency/)).not.toBeRequired()
@@ -391,7 +391,7 @@ describe('AccountFormDialog', () => {
       account: account({ id: 'a1', name: 'Barclays', openingBalance: 12.3, balanceStartDate: '2026-02-01', roundUpEnabled: true }),
     })
 
-    expect(screen.getByLabelText(/Opening balance/)).toHaveValue(12.3)
+    expect(screen.getByLabelText(/Opening balance/)).toHaveValue('12.30')
     fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
     save('Save')
 

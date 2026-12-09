@@ -171,7 +171,7 @@ describe('IncomeForm', () => {
 
     expect(screen.getByText('New income')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('')
-    expect(screen.getByLabelText(/^Net value/)).toHaveValue(null)
+    expect(screen.getByLabelText(/^Net value/)).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Add income' })).toBeInTheDocument()
   })
 

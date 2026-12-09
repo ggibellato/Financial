@@ -119,6 +119,26 @@ a form value but the context the form acts in. It uses
 label, never a Fluent `Field` around static text. Use `ReadOnlyInput` when
 the value belongs to the record being edited.
 
+**Money, amount, quantity and price inputs:** use `components/NumberField`
+(a Fluent `Field` + `Input`), never `<Input type="number">`. It is a text box
+with `inputMode="decimal"`, so the user types freely: `12`, `12.5`,
+`1,234.56`, and a comma decimal (`1234,5`) when the comma is followed by one or
+two digits and there is no dot. A comma group that cannot be thousands
+(`0,123`, `1.234,56`) is unreadable, not guessed. It formats only when the
+field loses focus, never while typing, with `decimals` fixed places (default
+2; quantities use `QUANTITY_DECIMALS`, the 8 places `formatN8` shows in the
+grids) and thousands separators in the app locale (`APP_LOCALE` in
+`utils/formatters.ts`, which the grid formatters use too). It never rounds or
+hides what was typed: digits beyond `decimals` stay visible. Focus selects the
+whole value without changing it. Unreadable text stays as typed and the field
+shows "Enter a number, for example 1,234.56." once the user has left it; the
+form's own message takes its place when the form has one. The form state
+receives a plain decimal string (`1234.5`, never `1,234.50` or `1.2e-7`), or
+the unreadable text unchanged. Forms read it with `parseValidatedNumber`, which
+accepts plain decimals only, so unreadable text fails validation and is never
+saved, optional fields included. Day, year, count and percentage fields are
+not money and keep their own inputs.
+
 **Required indicator mechanism:** Web uses Fluent's `Field` component's
 first-class `required` prop (`<Field label="X" required>`), which renders a
 visible asterisk after the label and wires `aria-required` on the control —

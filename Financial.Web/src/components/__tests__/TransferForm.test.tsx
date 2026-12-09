@@ -157,10 +157,10 @@ describe('TransferForm', () => {
 
   it('labels the amount plainly unless both currencies are known', () => {
     const { rerender } = render(<TransferForm {...baseProps} />)
-    expect(screen.getByRole('spinbutton', { name: /^Amount\W*$/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Amount\W*$/ })).toBeInTheDocument()
 
     rerender(<TransferForm {...baseProps} destinationCurrency="EUR" />)
-    expect(screen.getByRole('spinbutton', { name: /^Amount\W*$/ })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^Amount\W*$/ })).toBeInTheDocument()
   })
 
   it('titles the form Transfer from when this account is the destination', () => {
@@ -197,7 +197,7 @@ describe('TransferForm', () => {
     rerender(<TransferForm {...baseProps} onFieldChange={onFieldChange} destinationCurrency="EUR" destinationAmount="" />)
     fireEvent.change(screen.getByLabelText(/^Amount received \(EUR\)/), { target: { value: '115.40' } })
 
-    expect(onFieldChange).toHaveBeenCalledWith('destinationAmount', '115.40')
+    expect(onFieldChange).toHaveBeenCalledWith('destinationAmount', '115.4')
   })
 
   it('saves on Enter', () => {

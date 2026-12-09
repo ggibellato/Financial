@@ -199,14 +199,14 @@ describe('PotDepositForm', () => {
     await screen.findByRole('table', { name: 'Split preview' })
 
     setDepositAmount('90')
-    expect(firstLine().getByLabelText(/^Amount/)).toHaveValue(90)
+    expect(firstLine().getByLabelText(/^Amount/)).toHaveValue('90.00')
 
     fireEvent.change(firstLine().getByLabelText(/^Amount/), { target: { value: '85' } })
     expect(screen.getAllByRole('status').filter((region) => region.textContent?.includes('Lines add up to £85.00; the deposit is £90.00.'))).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Add deposit' })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add line' }))
-    expect(within(screen.getByRole('group', { name: 'Funding line 2' })).getByLabelText(/^Amount/)).toHaveValue(5)
+    expect(within(screen.getByRole('group', { name: 'Funding line 2' })).getByLabelText(/^Amount/)).toHaveValue('5.00')
     expect(screen.getByRole('button', { name: 'Add deposit' })).toBeEnabled()
   })
 
@@ -355,7 +355,7 @@ describe('PotDepositForm', () => {
     expect(createPotDepositMock).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('radio', { name: 'Manual' }))
-    expect(depositAmount()).toHaveValue(90)
+    expect(depositAmount()).toHaveValue('90.00')
     expect(screen.getByRole('button', { name: 'Add deposit' })).toBeEnabled()
   })
 

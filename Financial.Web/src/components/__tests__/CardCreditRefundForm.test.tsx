@@ -40,7 +40,7 @@ describe('CardCreditRefundForm', () => {
     expect(screen.getByRole('button', { name: 'Refund credit to bank' })).toBeEnabled()
     expect(screen.getByText('BA Amex')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Barclays' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Amount \(GBP\)/)).toHaveValue(35)
+    expect(screen.getByLabelText(/^Amount \(GBP\)/)).toHaveValue('35.00')
     expect(screen.getByLabelText(/^Date/)).toHaveAttribute('max')
   })
 

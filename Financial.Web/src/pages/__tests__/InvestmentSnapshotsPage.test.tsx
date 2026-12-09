@@ -78,7 +78,7 @@ describe('InvestmentSnapshotsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit snapshot Account0' }))
 
     expect(screen.getByText('Edit snapshot')).toBeInTheDocument()
-    const valueInput = screen.getByDisplayValue('0')
+    const valueInput = screen.getByDisplayValue('0.00')
     fireEvent.change(valueInput, { target: { value: '999' } })
 
     getInvestmentSnapshotsMock.mockResolvedValue([{ ...SNAPSHOTS[0], value: 999 }, ...SNAPSHOTS.slice(1)])

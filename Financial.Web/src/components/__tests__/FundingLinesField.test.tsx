@@ -67,7 +67,7 @@ describe('FundingLinesField', () => {
     const group = screen.getByRole('group', { name: 'Funding line 1' })
     const options = within(within(group).getByLabelText(/^Bank/)).getAllByRole('option').map((option) => option.textContent)
     expect(options).toEqual(['Select a bank', 'Barclays', 'Trading 212', 'Closed (inactive)'])
-    expect(within(group).getByLabelText(/^Amount \(GBP\)/)).toHaveValue(90)
+    expect(within(group).getByLabelText(/^Amount \(GBP\)/)).toHaveValue('90.00')
   })
 
   it('offers no remove button on the only line', () => {

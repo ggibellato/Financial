@@ -120,9 +120,9 @@ async function renderTab(transactions: TransactionDto[] = [], realisedGains: Rea
   await screen.findByRole('button', { name: 'New transaction' })
 }
 
-const amountInput = () => screen.getByRole('spinbutton', { name: /^Amount/ })
-const balanceBeforeInput = () => screen.getByRole('spinbutton', { name: /^Balance before withdrawal/ })
-const withheldInput = () => screen.getByRole('spinbutton', { name: /^IR withheld/ })
+const amountInput = () => screen.getByRole('textbox', { name: /^Amount/ })
+const balanceBeforeInput = () => screen.getByRole('textbox', { name: /^Balance before withdrawal/ })
+const withheldInput = () => screen.getByRole('textbox', { name: /^IR withheld/ })
 
 function openNewForm() {
   fireEvent.click(screen.getByRole('button', { name: 'New transaction' }))
@@ -169,7 +169,7 @@ describe('BalanceTransactionsTab', () => {
     expect(screen.getByText('Enter the amount to see the total.')).toBeInTheDocument()
 
     fireEvent.change(amountInput(), { target: { value: '1000' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Fees/ }), { target: { value: '5' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Fees/ }), { target: { value: '5' } })
 
     expect(await totalRows('Deposit total')).toEqual([`Amount${brl(1000)}`, `Fees${brl(5)}`, `Net paid${brl(1005)}`])
   })
@@ -190,7 +190,7 @@ describe('BalanceTransactionsTab', () => {
     openNewForm()
 
     fireEvent.change(amountInput(), { target: { value: '1000' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Fees/ }), { target: { value: '-5' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Fees/ }), { target: { value: '-5' } })
 
     expect(await screen.findByText('Enter valid fees to see the total.')).toBeInTheDocument()
   })
@@ -213,10 +213,10 @@ describe('BalanceTransactionsTab', () => {
 
     chooseWithdrawal()
 
-    expect(amountInput()).toHaveValue(3000)
+    expect(amountInput()).toHaveValue('3000')
     expect(withheldInput()).toBeInTheDocument()
     expect(balanceBeforeInput()).toBeRequired()
-    expect(screen.queryByRole('spinbutton', { name: /^Fees/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Fees/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add withdrawal' })).toBeInTheDocument()
   })
 
@@ -273,7 +273,7 @@ describe('BalanceTransactionsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add deposit' }))
 
     expect(await screen.findByText("Couldn't save the transaction. Your entry is still in the form.")).toBeInTheDocument()
-    expect(amountInput()).toHaveValue(1000)
+    expect(amountInput()).toHaveValue('1000')
   })
 
   it('shows the server message when the change is refused', async () => {
@@ -382,7 +382,7 @@ describe('BalanceTransactionsTab', () => {
 
     chooseWithdrawal()
 
-    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue('13,000.00'))
     expect(screen.getByText(/^From your balance on 01\/11\/2026\. Change it if XP shows a different balance/)).toBeInTheDocument()
     expect(previewWithdrawalMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ assetName: 'Grão ARCA', id: null, date: '2026-11-05', amount: null, balanceBefore: null }),
@@ -393,7 +393,7 @@ describe('BalanceTransactionsTab', () => {
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-06' } })
 
     await waitFor(() => expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ date: '2026-11-06', balanceBefore: 12500 })))
-    expect(balanceBeforeInput()).toHaveValue(12500)
+    expect(balanceBeforeInput()).toHaveValue('12500')
     expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
   })
 
@@ -403,7 +403,7 @@ describe('BalanceTransactionsTab', () => {
     chooseWithdrawal()
 
     expect(await screen.findByText('No balance recorded before this date. Enter the balance just before the withdrawal.')).toBeInTheDocument()
-    expect(balanceBeforeInput()).toHaveValue(null)
+    expect(balanceBeforeInput()).toHaveValue('')
 
     fireEvent.click(screen.getByRole('button', { name: 'Add withdrawal' }))
 
@@ -449,7 +449,7 @@ describe('BalanceTransactionsTab', () => {
     fireEvent.change(balanceBeforeInput(), { target: { value: '' } })
 
     expect(await screen.findByText('Enter the amount and the balance before to see the realised gain.')).toBeInTheDocument()
-    expect(balanceBeforeInput()).toHaveValue(null)
+    expect(balanceBeforeInput()).toHaveValue('')
   })
 
   it('clears the pre-filled balance when the lookup for a new date fails', async () => {
@@ -457,13 +457,13 @@ describe('BalanceTransactionsTab', () => {
     previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
     openNewForm()
     chooseWithdrawal()
-    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue('13,000.00'))
 
     previewWithdrawalMock.mockRejectedValue(new ApiError('Service unavailable', 503))
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-06' } })
 
     expect(await screen.findByText("Couldn't get your balance for this date. Enter the balance just before the withdrawal.")).toBeInTheDocument()
-    expect(balanceBeforeInput()).toHaveValue(null)
+    expect(balanceBeforeInput()).toHaveValue('')
   })
 
   it('does not count the pre-fill as an unsaved change', async () => {
@@ -471,7 +471,7 @@ describe('BalanceTransactionsTab', () => {
     previewWithdrawalMock.mockResolvedValue(PREFILL_FROM_ENTRY)
     openNewForm()
     chooseWithdrawal()
-    await waitFor(() => expect(balanceBeforeInput()).toHaveValue(13000))
+    await waitFor(() => expect(balanceBeforeInput()).toHaveValue('13,000.00'))
 
     fireEvent.click(screen.getByRole('radio', { name: 'Deposit' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -489,7 +489,7 @@ describe('BalanceTransactionsTab', () => {
     await waitFor(() =>
       expect(previewWithdrawalMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'withdrawal-1', balanceBefore: 12000 })),
     )
-    expect(balanceBeforeInput()).toHaveValue(12000)
+    expect(balanceBeforeInput()).toHaveValue('12,000.00')
     expect(screen.getByText('The balance XP showed just before this withdrawal.')).toBeInTheDocument()
   })
 

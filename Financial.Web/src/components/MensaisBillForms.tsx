@@ -9,6 +9,7 @@ import ActionErrorAlert from './ActionErrorAlert'
 import FormSaveActions from './FormSaveActions'
 import ReadOnlyInput from './ReadOnlyInput'
 import { useFormPanelStyles } from './formPanelStyles'
+import NumberField from './NumberField'
 
 interface BillFormProps<TField extends string> {
   isSaving: boolean
@@ -107,14 +108,14 @@ export function AddBillForm({ values, isSaving, error, errorFields, onFieldChang
         <Input type="number" min={MIN_DUE_DAY} max={MAX_DUE_DAY} value={values.newDueDay} onChange={(e) => onFieldChange('newDueDay', e.target.value)} />
       </Field>
 
-      <Field
+      <NumberField
         label="Value"
         required
         validationState={fieldError('newValue') ? 'error' : 'none'}
         validationMessage={fieldError('newValue')}
-      >
-        <Input type="number" step="0.01" value={values.newValue} onChange={(e) => onFieldChange('newValue', e.target.value)} />
-      </Field>
+        value={values.newValue}
+        onValueChange={(value) => onFieldChange('newValue', value)}
+      />
 
       <Field label="Note" className={styles.spanTwo}>
         <Input value={values.newNote} onChange={(e) => onFieldChange('newNote', e.target.value)} />
@@ -156,14 +157,14 @@ export function EditBillForm({ billLabel, values, isSaving, error, errorFields, 
         <Input type="number" min={MIN_DUE_DAY} max={MAX_DUE_DAY} step="1" value={values.editDueDay} onChange={(e) => onFieldChange('editDueDay', e.target.value)} />
       </Field>
 
-      <Field
+      <NumberField
         label="Value"
         required
         validationState={fieldError('editValue') ? 'error' : 'none'}
         validationMessage={fieldError('editValue')}
-      >
-        <Input type="number" step="0.01" value={values.editValue} onChange={(e) => onFieldChange('editValue', e.target.value)} />
-      </Field>
+        value={values.editValue}
+        onValueChange={(value) => onFieldChange('editValue', value)}
+      />
 
       <Field
         label="Status"

@@ -1,28 +1,31 @@
 import { isNetworkFailure } from '../api/apiError'
 
+export const APP_LOCALE = 'en-GB'
+export const QUANTITY_DECIMALS = 8
+
 export function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-const n2Formatter = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const n2To4Formatter = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const n8Formatter = new Intl.NumberFormat(undefined, { minimumFractionDigits: 8, maximumFractionDigits: 8 })
-const percentFractionFormatter = new Intl.NumberFormat(undefined, {
+const n2Formatter = new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const n2To4Formatter = new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const n8Formatter = new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits: QUANTITY_DECIMALS, maximumFractionDigits: QUANTITY_DECIMALS })
+const percentFractionFormatter = new Intl.NumberFormat(APP_LOCALE, {
   style: 'percent',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
-const alwaysSignedN2Formatter = new Intl.NumberFormat(undefined, {
+const alwaysSignedN2Formatter = new Intl.NumberFormat(APP_LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   signDisplay: 'always',
 })
-const signedN2Formatter = new Intl.NumberFormat(undefined, {
+const signedN2Formatter = new Intl.NumberFormat(APP_LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   signDisplay: 'exceptZero',
 })
-const percent1Formatter = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const percent1Formatter = new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 export function formatN2(value: number): string {
   return n2Formatter.format(value)
@@ -167,7 +170,7 @@ export function getDeleteErrorMessage(err: unknown, fallback: string): string {
 }
 
 export function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+  return new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency }).format(value)
 }
 
 const brazilianCurrencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -187,7 +190,7 @@ export function formatAmount(value: number, currency: string | null | undefined)
 
 export function formatSignedAmount(value: number, currency: string | null | undefined): string {
   return currency
-    ? new Intl.NumberFormat(undefined, { style: 'currency', currency, signDisplay: 'exceptZero' }).format(value)
+    ? new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency, signDisplay: 'exceptZero' }).format(value)
     : formatSignedN2(value)
 }
 
@@ -213,9 +216,11 @@ export function parseIntegerInRange(value: string, min: number, max: number): nu
   return parsed !== null && Number.isInteger(parsed) ? parsed : null
 }
 
+const PLAIN_DECIMAL_PATTERN = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
+
 export function parseValidatedNumber(value: string, options: { min?: number; max?: number } = {}): number | null {
+  if (!PLAIN_DECIMAL_PATTERN.test(value.trim())) return null
   const parsed = Number(value)
-  if (!value.trim() || !isFinite(parsed)) return null
   if (options.min !== undefined && parsed < options.min) return null
   if (options.max !== undefined && parsed > options.max) return null
   return parsed

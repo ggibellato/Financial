@@ -47,7 +47,7 @@ describe('EditMovementForm', () => {
   it('shows the amount with the pot account currency', () => {
     renderForm()
 
-    expect(screen.getByLabelText(/^Amount \(GBP\)/)).toHaveValue(25)
+    expect(screen.getByLabelText(/^Amount \(GBP\)/)).toHaveValue('25.00')
   })
 
   it('submits with Enter through the form', () => {

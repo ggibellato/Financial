@@ -4,14 +4,16 @@ import type { RecurringBillDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
+import { parseValidatedNumber } from '../utils/formatters'
 import { DUE_DAY_MESSAGE, parseDueDay } from '../utils/recurringBillRules'
+import NumberField from './NumberField'
 
 const AREA_OPTIONS = ['Brasil', 'UK']
 const STATUS_OPTIONS = ['Unset', 'Scheduled', 'Paid']
 
-function valueErrorOf(value: string, parsedValue: number): string {
+function valueErrorOf(value: string, parsedValue: number | null): string {
   if (value.trim().length === 0) return 'Value is required.'
-  if (Number.isNaN(parsedValue)) return 'Value must be a number.'
+  if (parsedValue === null) return 'Value must be a number.'
   return ''
 }
 
@@ -50,16 +52,19 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
   const form = useEntityForm({ dueDay, description, value, area, note, nitNumber, minimumWageValue, status })
 
   const parsedDueDay = parseDueDay(dueDay)
-  const parsedValue = Number(value)
+  const parsedValue = parseValidatedNumber(value)
+  const parsedMinimumWageValue = parseValidatedNumber(minimumWageValue)
   const trimmedDescription = description.trim()
 
   const dueDayError = parsedDueDay === null ? DUE_DAY_MESSAGE : ''
   const descriptionError = trimmedDescription.length === 0 ? 'Description is required.' : ''
   const valueError = valueErrorOf(value, parsedValue)
+  const minimumWageValueError =
+    minimumWageValue.trim().length > 0 && parsedMinimumWageValue === null ? 'Minimum wage value must be a number.' : ''
 
   const handleSubmit = () => {
     form.revealValidation()
-    if (parsedDueDay === null || descriptionError || valueError) return
+    if (parsedDueDay === null || parsedValue === null || descriptionError || minimumWageValueError) return
     void submit(() =>
       onSubmit({
         dueDay: parsedDueDay,
@@ -68,7 +73,7 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
         area,
         note,
         nitNumber: nitNumber.trim().length === 0 ? null : nitNumber.trim(),
-        minimumWageValue: minimumWageValue.trim().length === 0 ? null : Number(minimumWageValue),
+        minimumWageValue: parsedMinimumWageValue,
         status,
       }),
     )
@@ -110,13 +115,7 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
         <Input value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
 
-      <Field
-        label="Value"
-        required
-        {...form.fieldValidation(valueError)}
-      >
-        <Input type="number" value={value} onChange={(e) => setValue(e.target.value)} />
-      </Field>
+      <NumberField label="Value" required {...form.fieldValidation(valueError)} value={value} onValueChange={(value) => setValue(value)} />
 
       <Field label="Note">
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} />
@@ -126,13 +125,12 @@ export default function RecurringBillFormDialog({ recurringBill, onCancel, onSub
         <Input value={nitNumber} onChange={(e) => setNitNumber(e.target.value)} />
       </Field>
 
-      <Field label="Minimum wage value">
-        <Input
-          type="number"
-          value={minimumWageValue}
-          onChange={(e) => setMinimumWageValue(e.target.value)}
-        />
-      </Field>
+      <NumberField
+        label="Minimum wage value"
+        {...form.fieldValidation(minimumWageValueError)}
+        value={minimumWageValue}
+        onValueChange={(value) => setMinimumWageValue(value)}
+      />
 
       {isEditing && (
         <Field label="Status">

@@ -49,7 +49,7 @@ describe('UkExpensePromptDialog', () => {
     renderDialog()
 
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Council Tax')
-    expect(screen.getByLabelText(/^Value/)).toHaveValue(120)
+    expect(screen.getByLabelText(/^Value/)).toHaveValue('120.00')
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-07-01')
   })
 

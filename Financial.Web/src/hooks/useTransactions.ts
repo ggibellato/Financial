@@ -556,6 +556,10 @@ export function useTransactions(): TransactionsData {
       }
     }
 
+    if (!isAmountMode && formFees.trim() !== '' && parseValidatedNumber(formFees) === null) {
+      errors.formFees = 'Fees must be a number.'
+    }
+
     if (!isAmountMode && formWithheld.trim() !== '' && parseValidatedNumber(formWithheld, { min: 0 }) === null) {
       errors.formWithheld = 'Withheld must be a number of 0 or more.'
     }
@@ -583,8 +587,8 @@ export function useTransactions(): TransactionsData {
       return
     }
 
-    const fees = formFees.trim() === '' ? 0 : parseFloat(formFees)
-    const withheld = isAmountMode || formWithheld.trim() === '' ? 0 : parseFloat(formWithheld)
+    const fees = parseValidatedNumber(formFees) ?? 0
+    const withheld = isAmountMode ? 0 : parseValidatedNumber(formWithheld) ?? 0
 
     dispatch({ type: 'SAVE_START' })
     const settle = dispatchForCurrentSelection()

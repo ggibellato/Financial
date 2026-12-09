@@ -19,6 +19,7 @@ import {
   withdrawalPreviewPrompt,
   type BalanceTransactionField,
 } from '../utils/balanceTransactions'
+import NumberField from './NumberField'
 
 type FormProps = Pick<
   BalanceTransactionsHook,
@@ -56,16 +57,16 @@ interface MoneyFieldProps {
 
 function MoneyField({ field, label, value, required = false, hint, error, onChange, onBlur }: MoneyFieldProps) {
   return (
-    <Field label={label} required={required} hint={hint} validationState={error ? 'error' : 'none'} validationMessage={error}>
-      <Input
-        type="number"
-        step="0.01"
-        min="0"
-        value={value}
-        onChange={(event) => onChange(field, event.target.value)}
-        onBlur={() => onBlur(field)}
-      />
-    </Field>
+    <NumberField
+      label={label}
+      required={required}
+      hint={hint}
+      validationState={error ? 'error' : 'none'}
+      validationMessage={error}
+      value={value}
+      onValueChange={(value) => onChange(field, value)}
+      onBlur={() => onBlur(field)}
+    />
   )
 }
 
