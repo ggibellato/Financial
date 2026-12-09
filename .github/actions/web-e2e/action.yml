@@ -10,7 +10,7 @@ runs:
   - name: Setup Node
     uses: actions/setup-node@v6
     with:
-      node-version: 26.14.0
+      node-version-file: Financial.Web/.nvmrc
 
   - name: Install web dependencies
     shell: bash

@@ -170,7 +170,7 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version: 26.14.0
+        node-version-file: Financial.Web/.nvmrc
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
