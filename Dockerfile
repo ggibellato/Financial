@@ -53,6 +53,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS final
 WORKDIR /app
 COPY --from=api-build /app/publish .
 COPY --from=web-build /app/dist ./wwwroot/
+RUN mkdir -p /app/logs /app/data && chown $APP_UID /app/logs /app/data
+USER $APP_UID
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 ENTRYPOINT ["dotnet", "Financial.Api.dll"]

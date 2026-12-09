@@ -114,7 +114,7 @@ docker-compose up
 ```
 Builds the React SPA and the API into a single image (`Dockerfile`), API serves both from port 8080. Volumes mount `./data` for the JSON files, so it serves the live `data/data-cashflow.json`: it is the user's local install, not a test environment. For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
 
-The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `dotnet/aspnet`, `node`) so rebuilds reuse them; see README §Build caching. CI builds with a floating `10.0.x` SDK and never builds the image, so bump those tags in the same change that needs a newer .NET or Node version.
+The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `dotnet/aspnet`, `node`) so rebuilds reuse them; see README §Build caching. CI builds with a floating `10.0.x` SDK and builds the image only for the Trivy scan, so bump those tags in the same change that needs a newer .NET or Node version.
 
 ## CI
 
@@ -130,7 +130,9 @@ check and passes when every job succeeded or was skipped. Rules and extension st
 `docs/ci-affected-pipeline.md`. A separate scheduled `nightly.yml` (never part of `ci-status`) runs mutation testing,
 the full E2E suites, the live verifications and an acceptance-criteria traceability report, and opens one
 `nightly-failure` issue when a blocking-class job fails; see the same document. PR titles are enforced as Conventional Commits
-(`feat|fix|docs|chore|refactor|test|perf|ci|build`) by `semantic-pr.yml`.
+(`feat|fix|docs|chore|refactor|test|perf|ci|build`) by `semantic-pr.yml`. `security.yml` (PRs, pushes to `main`, weekly)
+runs CodeQL, the NuGet/npm audits, Gitleaks over the full history and Trivy on the built image, failing on High/Critical
+with `security-status` as its single check; suppressions need a written reason (README §Security scanning).
 
 ## GIT Policy
 

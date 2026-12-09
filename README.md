@@ -150,6 +150,8 @@ docker run -p 8080:8080 \
 
 Open `http://localhost:8080` in your browser.
 
+The container runs as the base image's non-root `app` user (UID 1654). On Docker Desktop the mounted `./data` is writable as is; on a Linux host, give UID 1654 write access to it (`sudo chown -R 1654 data`).
+
 ### Build caching
 
 Rebuilds reuse as much as possible:
@@ -234,6 +236,36 @@ npm run build
 ```
 
 Other useful `Financial.Web` scripts: `npm run test:watch` (watch mode), `npm run preview` (preview a production build), `npm run smoke-test` (Playwright `@smoke` specs against a running instance on the test data, also run in CI).
+
+## Security scanning
+
+`.github/workflows/security.yml` runs on every pull request, on every push to `main` and every Monday (new CVEs appear in code that has not changed). One job per check:
+
+| Job | What it checks | Fails on |
+|---|---|---|
+| `codeql (csharp / javascript-typescript / actions)` | Static analysis (SAST): injection, unsafe input handling, path and log forging, unsafe workflow patterns | — (results only) |
+| `codeql-gate` | Reads the open CodeQL alerts for the PR or branch back from GitHub | an open High or Critical alert |
+| `dependency-audit` | Known CVEs in NuGet (`dotnet list package --vulnerable --include-transitive`) and npm (`npm audit`) packages | a High or Critical advisory |
+| `secrets` | Gitleaks over the whole git history | any secret found |
+| `container` | Trivy on the built Docker image (OS and .NET packages) and on the Dockerfile/compose config | a High or Critical finding that has a fix (image) or any High/Critical misconfiguration |
+| `security-status` | Summary of the jobs above | any job that did not pass |
+
+Medium and Low findings never fail the run; they are listed in the job summary or the Security tab.
+
+Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, GitHub Actions and the Dockerfile base images, minor and patch updates grouped per ecosystem. Third-party actions and the Gitleaks/Trivy images are pinned to a commit SHA or image digest, and Dependabot keeps the action pins current.
+
+**Reading the results.** CodeQL, Gitleaks and Trivy upload SARIF, so their findings are in the repository's **Security → Code scanning** tab, filterable by tool (`CodeQL`, `gitleaks`, `trivy-image`, `trivy-config`) with the file and line. The NuGet and npm results are in each run's job summary and log. Gitleaks runs with `--redact`, so no secret value is printed in a log or alert.
+
+**Suppressing a finding.** Every suppression carries its written reason:
+
+- CodeQL: dismiss the alert in the Security tab (`False positive`, `Used in tests` or `Won't fix`) with a comment; `codeql-gate` only counts open alerts.
+- Trivy: add the ID to `.trivyignore` with a comment above it, and an `exp:` date when the fix is expected upstream.
+- Gitleaks: a real secret is never suppressed: revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none needed so far).
+- npm/NuGet: update the package (an npm `overrides` entry for a transitive one).
+
+Run the same scans locally: `npm audit` in `Financial.Web`, `dotnet list Financial.slnx package --vulnerable --include-transitive`, `trivy config .`, `docker build -t financial:scan . && trivy image --ignore-unfixed financial:scan`, and Gitleaks with the image and arguments from the workflow.
+
+Not covered yet: dynamic testing (OWASP ZAP) against a running test instance; it must never target the live install on port 8080.
 
 ## Import tooling
 
