@@ -116,6 +116,34 @@ describe('BrokerFormDialog', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('saves a legal name of exactly 120 characters', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={onSubmit} />)
+
+    fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: 'X'.repeat(120) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalName: 'X'.repeat(120) })))
+  })
+
+  it('shows a legal name or CNPJ error when the field loses focus, before Save', () => {
+    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    const legalName = screen.getByRole('textbox', { name: /^Legal name/ })
+    const cnpj = screen.getByRole('textbox', { name: /^CNPJ/ })
+
+    fireEvent.change(legalName, { target: { value: 'X'.repeat(121) } })
+    fireEvent.change(cnpj, { target: { value: '02.332.886/0001-05' } })
+    expect(screen.queryByText('Legal name must be 120 characters or fewer.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Enter a valid 14-digit CNPJ.')).not.toBeInTheDocument()
+
+    fireEvent.blur(legalName)
+    expect(screen.getByText('Legal name must be 120 characters or fewer.')).toBeInTheDocument()
+    expect(screen.queryByText('Enter a valid 14-digit CNPJ.')).not.toBeInTheDocument()
+
+    fireEvent.blur(cnpj)
+    expect(screen.getByText('Enter a valid 14-digit CNPJ.')).toBeInTheDocument()
+  })
+
   it(`[AC ${AC}-04] shows neither field for a GBP broker`, () => {
     render(<BrokerFormDialog broker={brlBroker({ currency: 'GBP' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
@@ -137,5 +165,26 @@ describe('BrokerFormDialog', () => {
     expect(statusMessages()).toContain(warning)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'USD', legalName: null, cnpj: null })))
+  })
+
+  it.each([
+    ['only a legal name', { legalName: XP_LEGAL_NAME }],
+    ['only a CNPJ', { cnpj: '02332886000104' }],
+  ])('warns about the removal when the broker has %s', (_, identity) => {
+    render(<BrokerFormDialog broker={brlBroker(identity)} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    const currencySelect = screen.getByLabelText(/^Currency/)
+
+    fireEvent.change(currencySelect, { target: { value: 'GBP' } })
+
+    expect(currencySelect).toHaveAccessibleDescription('The legal name and CNPJ will be removed when you save.')
+  })
+
+  it('does not warn about a removal when the broker has neither a legal name nor a CNPJ', () => {
+    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+
+    fireEvent.change(screen.getByLabelText(/^Currency/), { target: { value: 'GBP' } })
+
+    expect(statusMessages()).not.toContain('The legal name and CNPJ will be removed when you save.')
+    expect(screen.getByLabelText(/^Currency/)).not.toHaveAccessibleDescription('The legal name and CNPJ will be removed when you save.')
   })
 })

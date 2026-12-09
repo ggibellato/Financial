@@ -7,7 +7,12 @@ import {
   formatSignedAmount,
   formatPercentN2,
   formatDateTime,
+  formatDayMonthUtc,
   formatDayMonthYearUtc,
+  formatMonthYear,
+  formatSignedPercentN2,
+  hasAtMostTwoDecimals,
+  inCurrency,
   formatLongMonthYear,
   formatMonthInputValue,
   formatN2,
@@ -111,6 +116,47 @@ describe('formatStatementMonthLabel', () => {
 describe('formatLongMonthYear', () => {
   it('formatLongMonthYear_YearAndMonth_ReturnsFullMonthNameAndYear', () => {
     expect(formatLongMonthYear(2026, 10)).toBe('October 2026')
+  })
+})
+
+describe('formatSignedPercentN2', () => {
+  it('signs every value, zero included, and appends a percent sign', () => {
+    expect(formatSignedPercentN2(3.5)).toBe('+3.50%')
+    expect(formatSignedPercentN2(-1)).toBe('-1.00%')
+    expect(formatSignedPercentN2(0)).toBe('+0.00%')
+  })
+})
+
+describe('inCurrency', () => {
+  it('appends the currency to the label only when there is one', () => {
+    expect(inCurrency('Value', 'GBP')).toBe('Value (GBP)')
+    expect(inCurrency('Value', null)).toBe('Value')
+  })
+})
+
+describe('formatDayMonthUtc', () => {
+  it('reads the day and short month in UTC', () => {
+    expect(formatDayMonthUtc('2026-11-03')).toBe('3 Nov')
+  })
+})
+
+describe('formatMonthYear', () => {
+  it('shows the short month and the year', () => {
+    expect(formatMonthYear(new Date(2026, 10, 3))).toBe('Nov 2026')
+  })
+})
+
+describe('hasAtMostTwoDecimals', () => {
+  it.each([
+    ['12', true],
+    ['12.34', true],
+    ['12.5000', true],
+    ['12.0100', true],
+    [' 12.34 ', true],
+    ['12.345', false],
+    ['12.3450', false],
+  ])('reads %j as %s, ignoring trailing zeros and surrounding spaces', (value, expected) => {
+    expect(hasAtMostTwoDecimals(value)).toBe(expected)
   })
 })
 

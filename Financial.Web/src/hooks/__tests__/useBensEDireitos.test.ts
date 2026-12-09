@@ -32,6 +32,20 @@ describe('useBensEDireitos', () => {
     expect(result.current).toMatchObject({ isLoading: false, data: bensEDireitos(), error: null })
   })
 
+  it('starts loading on the first render, so the dialog never shows an empty result before the request', () => {
+    getBensEDireitosMock.mockReturnValue(deferred<BensEDireitosDto>().promise)
+    const target = bensEDireitosRequest()
+    const loadingByRender: boolean[] = []
+
+    renderHook(() => {
+      const state = useBensEDireitos(target)
+      loadingByRender.push(state.isLoading)
+      return state
+    })
+
+    expect(loadingByRender[0]).toBe(true)
+  })
+
   it('shows the fixed error message, not the server message, and retry reloads', async () => {
     getBensEDireitosMock.mockRejectedValueOnce(new Error('Asset "BTCI11" was not found.'))
     const target = bensEDireitosRequest()
