@@ -24,11 +24,15 @@ export function billPayingAccounts(accounts: AccountDto[]): AccountDto[] {
   return accounts.filter((account) => account.capabilities.includes('CanPayBills'))
 }
 
+export function activeCategories(categories: CategoryDto[]): CategoryDto[] {
+  return categories.filter((category) => category.active)
+}
+
 function loadSharedFormOptions(): Promise<SharedFormOptions> {
   return Promise.all([apiClient.getAccounts(), apiClient.getCategories(), apiClient.getIncomeSources()]).then(
     ([accounts, categories, incomeSources]) => ({
       banks: billPayingAccounts(accounts),
-      categories: categories.filter((category) => category.active),
+      categories: activeCategories(categories),
       incomeSources,
     }),
   )

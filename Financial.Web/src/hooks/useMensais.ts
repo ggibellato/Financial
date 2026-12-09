@@ -5,7 +5,7 @@ import { deleteFailedMessage, getDeleteErrorMessage, getErrorMessage, parseValid
 import { getStoredDefault, setStoredDefault } from '../utils/createFormDefaults'
 import { DUE_DAY_MESSAGE, parseDueDay } from '../utils/recurringBillRules'
 import { useLatestRequestGuard } from './useAsyncResource'
-import { billPayingAccounts } from './useAccountFormOptions'
+import { activeCategories, billPayingAccounts } from './useAccountFormOptions'
 import { toBillPaymentExpense, type BillExpense } from '../components/billExpenseValues'
 import { hasChangedFields, snapshotFields } from './inlineFormSlice'
 
@@ -279,8 +279,7 @@ export function useMensais(notifySaved: (message: string) => void = () => {}): M
     return Promise.all([apiClient.getMensaisBills(), apiClient.getAccounts(), apiClient.getCategories()])
       .then(([bills, accounts, categories]) => {
         if (!isLatest()) return
-        const activeCategories = categories.filter((category) => category.active)
-        dispatch({ type: 'FETCH_SUCCESS', payload: { bills, banks: billPayingAccounts(accounts), categories: activeCategories } })
+        dispatch({ type: 'FETCH_SUCCESS', payload: { bills, banks: billPayingAccounts(accounts), categories: activeCategories(categories) } })
       })
       .catch((err: unknown) => {
         if (isLatest()) dispatch({ type: 'FETCH_ERROR', payload: getErrorMessage(err, 'Unable to load Mensais data.') })

@@ -60,7 +60,7 @@ export default function UkExpensePromptDialog({
   const styles = useFormPanelStyles()
   const dialogStyles = useDialogStyles()
   const [values, setValues] = useState(() =>
-    billExpenseValuesFor(bill, todayIsoDate(), '', rememberedCategoryId(bill, categories)),
+    billExpenseValuesFor(bill, todayIsoDate(), { categoryId: rememberedCategoryId(bill, categories) }),
   )
   const parsed = parseBillExpense(values)
   const canConfirm = parsed !== null && !isSaving

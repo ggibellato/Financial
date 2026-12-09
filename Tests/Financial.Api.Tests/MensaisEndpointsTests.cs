@@ -198,6 +198,17 @@ public class MensaisEndpointsTests : ApiEndpointTests
     }
 
     [Fact]
+    public async Task MarkBillPaid_UkBillWithExpense_ListsTheBillWithTheExpenseCategoryRemembered()
+    {
+        var bill = await CreateUkBillAsync();
+
+        await Client.PostAsJsonAsync($"/api/v1/financial/mensais/{bill.Id}/paid", new RecurringBillMarkPaidDTO { Expense = PaymentExpense() });
+
+        var bills = await Client.GetFromJsonAsync<List<RecurringBillDTO>>("/api/v1/financial/mensais");
+        bills!.Single(listed => listed.Id == bill.Id).LastPaidCategoryId.Should().Be(CasaId);
+    }
+
+    [Fact]
     public async Task MarkBillPaid_WithoutExpense_SetsPaidAndRecordsNoExpense()
     {
         var bill = await CreateUkBillAsync();

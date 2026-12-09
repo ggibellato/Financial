@@ -313,7 +313,8 @@ public class MensaisServiceTests
     {
         var bill = AddUkBill(_repository);
         var rememberedCategoryId = Guid.Parse("6f1c2a52-8a3e-4c7e-9d2b-1f0e5c4b3a21");
-        bill.RememberPaymentCategory(rememberedCategoryId);
+        bill.MarkPaid(rememberedCategoryId);
+        bill.ResetToUnset();
 
         var result = await _sut.MarkBillPaidAsync(bill.Id, new RecurringBillMarkPaidDTO());
 

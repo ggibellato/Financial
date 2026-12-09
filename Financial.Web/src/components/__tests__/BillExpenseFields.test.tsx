@@ -27,7 +27,7 @@ const CATEGORIES = [{ id: 'cat-1', name: 'Home', active: true, isInvestment: fal
 
 describe('billExpenseValuesFor', () => {
   it('pre-fills the description and value from the bill, with no category', () => {
-    expect(billExpenseValuesFor(BILL, '2026-10-05', 'bank-1')).toEqual({
+    expect(billExpenseValuesFor(BILL, '2026-10-05', { bankId: 'bank-1' })).toEqual({
       date: '2026-10-05',
       description: 'Council Tax',
       value: '120',
@@ -38,17 +38,14 @@ describe('billExpenseValuesFor', () => {
 })
 
 describe('rememberedCategoryId', () => {
-  const retired = { ...CATEGORIES[0], id: 'cat-retired', name: 'Retired', active: false }
-
   it.each([
-    ['the active category it was last paid with', 'cat-1', 'cat-1'],
-    ['nothing when it was last paid with an inactive category', 'cat-retired', undefined],
-    ['nothing when the last category no longer exists', 'cat-deleted', undefined],
+    ['the category it was last paid with', 'cat-1', 'cat-1'],
+    ['nothing when the last category is not offered', 'cat-retired', undefined],
     ['nothing when the bill was never paid with an expense', null, undefined],
   ])('gives %s', (_, lastPaidCategoryId, expected) => {
     const bill = recurringBill({ ...BILL, lastPaidCategoryId })
 
-    expect(rememberedCategoryId(bill, [...CATEGORIES, retired])).toBe(expected)
+    expect(rememberedCategoryId(bill, CATEGORIES)).toBe(expected)
   })
 })
 
