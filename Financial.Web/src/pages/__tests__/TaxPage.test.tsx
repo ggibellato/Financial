@@ -289,6 +289,24 @@ describe('TaxPage', () => {
     expect(screen.queryByRole('table', { name: 'Events for Itaúsa (ITSA4)' })).not.toBeInTheDocument()
   })
 
+  it('expanded_events_show_each_events_own_amounts_under_the_amount_headers', async () => {
+    await renderLoaded()
+    expect(within(assetsTable()).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
+      expect.arrayContaining(['Proceeds', 'Cost basis', 'Gain/loss', 'Gross', 'Withheld', 'Net']),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show events for Itaúsa (ITSA4)' }))
+
+    const [capitalGain, dividend] = within(screen.getByRole('table', { name: 'Events for Itaúsa (ITSA4)' }))
+      .getAllByRole('cell', { name: /^Category:/ })
+      .map((cell) => within(cell.closest('tr')!))
+    expect(capitalGain.getByRole('cell', { name: 'Proceeds:500.00' })).toBeInTheDocument()
+    expect(capitalGain.getByRole('cell', { name: 'Cost basis:400.00' })).toBeInTheDocument()
+    expect(dividend.getByRole('cell', { name: 'Gross:100.00' })).toBeInTheDocument()
+    expect(dividend.getByRole('cell', { name: 'Withheld:10.00' })).toBeInTheDocument()
+    expect(dividend.getByRole('cell', { name: 'Net:90.00' })).toBeInTheDocument()
+  })
+
   it('[AC P72-F02-tax-page-by-asset-05] expand_all_and_collapse_all_open_and_close_every_asset', async () => {
     await renderLoaded()
 
