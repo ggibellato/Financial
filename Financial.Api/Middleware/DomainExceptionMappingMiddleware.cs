@@ -1,6 +1,7 @@
 using Financial.CashFlow.Application.Exceptions;
 using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Domain.Exceptions;
+using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Resilience;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -94,7 +95,7 @@ internal sealed class DomainExceptionMappingMiddleware
         // response body - only the log is redacted.
         _logger.LogWarning(
             "Request {RequestMethod} {RequestRoute} rejected with {StatusCode} by {ErrorType}",
-            context.Request.Method,
+            LogValue.SingleLine(context.Request.Method),
             (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched",
             statusCode,
             exception.GetType().Name);

@@ -2,6 +2,7 @@ using Financial.Investment.Application.Configuration;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Exceptions;
 using Financial.Investment.Application.Interfaces;
+using Financial.Shared.Abstractions.Observability;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -51,7 +52,7 @@ public sealed class DividendsController : ControllerBase
         catch (Exception ex)
         {
             // error.type only, plus the public ticker symbol - never the provider's message (FR-014).
-            _logger.LogWarning("Dividend history lookup for ticker {Ticker} failed with {ErrorType}; returning 404", ticker, ex.GetType().Name);
+            _logger.LogWarning("Dividend history lookup for ticker {Ticker} failed with {ErrorType}; returning 404", LogValue.SingleLine(ticker), ex.GetType().Name);
             throw new DividendNotFoundException(NotFoundMessage(ticker));
         }
     }
@@ -81,7 +82,7 @@ public sealed class DividendsController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogWarning("Dividend summary lookup for ticker {Ticker} failed with {ErrorType}; returning 404", ticker, ex.GetType().Name);
+            _logger.LogWarning("Dividend summary lookup for ticker {Ticker} failed with {ErrorType}; returning 404", LogValue.SingleLine(ticker), ex.GetType().Name);
             throw new DividendNotFoundException(NotFoundMessage(ticker));
         }
     }
