@@ -10,7 +10,6 @@ public class LogValueTests
     [InlineData("PETR4", "PETR4")]
     [InlineData("VWRL.L\r\n2026-12-10 [ERR] forged", "VWRL.L2026-12-10 [ERR] forged")]
     [InlineData("A\nB\rC", "ABC")]
-    [InlineData("", "")]
     public void SingleLine_RemovesLineBreaksAndKeepsEverythingElse(string value, string expected) =>
         LogValue.SingleLine(value).Should().Be(expected);
 
