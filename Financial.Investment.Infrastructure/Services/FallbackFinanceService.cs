@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Financial.Investment.Domain.ValueObjects;
 using Financial.Investment.Infrastructure.DTOs;
 using Financial.Investment.Infrastructure.Interfaces;
+using Financial.Shared.Abstractions.Observability;
 using Microsoft.Extensions.Logging;
 
 namespace Financial.Investment.Infrastructure.Services;
@@ -59,7 +60,7 @@ public sealed class FallbackFinanceService : IFinanceService
             // personal financial data, so naming one here is within FR-014.
             _logger.LogWarning(
                 "Primary finance provider failed for ticker {Ticker} with {ErrorType}; trying fallback provider",
-                request.Ticker,
+                LogValue.SingleLine(request.Ticker),
                 primaryException.GetType().Name);
 
             try
@@ -83,7 +84,7 @@ public sealed class FallbackFinanceService : IFinanceService
         {
             _logger.LogWarning(
                 "Fallback finance provider failed for ticker {Ticker} with {ErrorType}; retrying primary provider",
-                request.Ticker,
+                LogValue.SingleLine(request.Ticker),
                 fallbackException.GetType().Name);
 
             try
@@ -100,7 +101,7 @@ public sealed class FallbackFinanceService : IFinanceService
     private AssetValueSnapshot AttemptFallback(AssetValueRequestDTO request)
     {
         var snapshot = Attempt(_fallback, request);
-        _logger.LogInformation("Fallback finance provider succeeded for ticker {Ticker}", request.Ticker);
+        _logger.LogInformation("Fallback finance provider succeeded for ticker {Ticker}", LogValue.SingleLine(request.Ticker));
         return snapshot;
     }
 
@@ -134,7 +135,7 @@ public sealed class FallbackFinanceService : IFinanceService
     {
         _logger.LogError(
             "Both finance providers failed for ticker {Ticker} ({PrimaryErrorType}, {FallbackErrorType})",
-            request.Ticker,
+            LogValue.SingleLine(request.Ticker),
             primaryException.GetType().Name,
             fallbackException.GetType().Name);
 
