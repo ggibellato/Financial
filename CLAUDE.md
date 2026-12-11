@@ -93,8 +93,8 @@ the repo folder):
 ```powershell
 ./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>   # ../financial-wt-<topic> on <branch> off origin/main
 ./scripts/new-worktree.ps1 -Topic pr<n> -Branch review/pr<n> -StartPoint origin/<pr-branch>   # a runnable copy of an open PR
-./scripts/delete-branches.ps1                                # after the PR merges: removes merged branches and their worktrees
-./scripts/tidy-local.ps1                                     # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
+E:/dev/scripts/delete-branches.ps1                           # after the PR merges: removes merged branches and their worktrees
+E:/dev/scripts/tidy-local.ps1                                # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
 ```
 
 `new-worktree.ps1` copies the gitignored local files listed in `.worktreeinclude` from the repo folder and runs `npm ci`
@@ -147,7 +147,7 @@ Detailed description if there are many files or changes"
 - Branch per change; never commit to `main`.
 - "Commit" means a local commit. Push only when the user asks.
 - Work on a branch in the repo folder (`git fetch`, then `git switch -c <branch> origin/main`). Switching branches there for quick side work is fine as long as the two branches are not being worked on at the same time: check `git status` first and commit what belongs to the current branch before switching.
-- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in. Remove it with `./scripts/delete-branches.ps1` after its PR merges.
+- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in. Remove it with `E:/dev/scripts/delete-branches.ps1` after its PR merges.
 - Run `git branch --show-current` before any merge, fast-forward or reset.
 - The user merges every PR (branch protection requires review). Wait for the user to confirm a merge before starting work that depends on it.
 
