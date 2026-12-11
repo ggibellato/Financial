@@ -515,18 +515,22 @@ describe('PortfolioHoldingsTab', () => {
     renderComponent()
     expect(within(firstRowCell('Last month credits')).getByRole('img', { name: 'None' })).toBeInTheDocument()
     expect(within(firstRowCell('Last credit month')).getByRole('img', { name: 'None' })).toBeInTheDocument()
+  })
+
+  it('explains_a_missing_credit_month_when_any_row_has_one', () => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [ITEM_1, LATER], rowPrices: [IDLE_ROW_PRICE, IDLE_ROW_PRICE] })
+    renderComponent()
+
     expect(screen.getByText('In Last month credits and month: no credit received yet.')).toBeInTheDocument()
   })
 
-  it.each([
-    ['explains_a_missing_credit_month_when_any_row_has_one', [ITEM_1, LATER], true],
-    ['does_not_explain_a_missing_credit_month_when_every_row_has_one', [LATER, EARLIER], false],
-  ] as const)('%s', (_, items, explains) => {
+  it('does_not_explain_a_missing_credit_month_when_every_row_has_one', () => {
     setAggregatedMock({ summary: SUMMARY })
-    setPortfolioMock({ items: [...items], rowPrices: items.map(() => IDLE_ROW_PRICE) })
+    setPortfolioMock({ items: [LATER, EARLIER], rowPrices: [IDLE_ROW_PRICE, IDLE_ROW_PRICE] })
     renderComponent()
 
-    expect(screen.queryByText('In Last month credits and month: no credit received yet.') !== null).toBe(explains)
+    expect(screen.queryByText('In Last month credits and month: no credit received yet.')).not.toBeInTheDocument()
   })
 
   it('renders_current_value_when_price_resolves', () => {
@@ -1168,17 +1172,6 @@ describe('PortfolioHoldingsTab', () => {
     expect(screen.queryByText('Holdings')).not.toBeInTheDocument()
   })
 
-  it.each([
-    ['loading', { isLoading: true }],
-    ['failed', { error: 'Unable to load portfolio assets.' }],
-  ] as const)('shows_no_holdings_table_while_the_list_is_%s', (_, state) => {
-    setAggregatedMock({ summary: SUMMARY })
-    setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE], ...state })
-    renderComponent()
-
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-  })
-
   it('shows_a_missing_first_investment_date_as_no_purchase', () => {
     setAggregatedMock({ summary: SUMMARY })
     setPortfolioMock({ items: [{ ...ITEM_1, firstInvestmentDate: null }], rowPrices: [IDLE_ROW_PRICE] })
@@ -1246,6 +1239,6 @@ describe('PortfolioHoldingsTab', () => {
     setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE], ...state })
     renderComponent()
 
-    expect(screen.queryByRole('table', { name: 'Holdings, amounts in BRL' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 })
