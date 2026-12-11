@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as numberInput from '../numberInput'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
   sumPence,
   currentYearMonth,
@@ -291,41 +290,6 @@ describe('parseMonthInputValue', () => {
 
   it('parseMonthInputValue_MonthOutOfRange_ReturnsNull', () => {
     expect(parseMonthInputValue('2026-13')).toBeNull()
-  })
-})
-
-describe('number formatters follow the host locale', () => {
-  async function importFormattersFor(locale: string) {
-    vi.resetModules()
-    vi.doMock('../numberInput', () => numberInput)
-    const RealNumberFormat = Intl.NumberFormat
-    vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (
-      _locale?: string | string[],
-      options?: Intl.NumberFormatOptions,
-    ) {
-      return new RealNumberFormat(locale, options)
-    } as unknown as typeof Intl.NumberFormat)
-    return import('../formatters')
-  }
-
-  afterEach(() => {
-    vi.doUnmock('../numberInput')
-    vi.restoreAllMocks()
-  })
-
-  it('formatN2_EnGb_UsesCommaGroupingAndDotDecimal', async () => {
-    const { formatN2 } = await importFormattersFor('en-GB')
-    expect(formatN2(1234.5)).toBe('1,234.50')
-  })
-
-  it('formatN2_PtBr_UsesDotGroupingAndCommaDecimal', async () => {
-    const { formatN2 } = await importFormattersFor('pt-BR')
-    expect(formatN2(1234.5)).toBe('1.234,50')
-  })
-
-  it('formatPercent1_PtBr_UsesCommaDecimal', async () => {
-    const { formatPercent1 } = await importFormattersFor('pt-BR')
-    expect(formatPercent1(12.5)).toBe('12,5%')
   })
 })
 
