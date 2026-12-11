@@ -518,6 +518,17 @@ describe('PortfolioHoldingsTab', () => {
     expect(screen.getByText('In Last month credits and month: no credit received yet.')).toBeInTheDocument()
   })
 
+  it.each([
+    ['explains_a_missing_credit_month_when_any_row_has_one', [ITEM_1, LATER], true],
+    ['does_not_explain_a_missing_credit_month_when_every_row_has_one', [LATER, EARLIER], false],
+  ] as const)('%s', (_, items, explains) => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [...items], rowPrices: items.map(() => IDLE_ROW_PRICE) })
+    renderComponent()
+
+    expect(screen.queryByText('In Last month credits and month: no credit received yet.') !== null).toBe(explains)
+  })
+
   it('renders_current_value_when_price_resolves', () => {
     const item: PortfolioAssetSummaryItemDto = { ...ITEM_1, marketValue: 262.5 }
     const rowPrice: RowPriceState = { isLoading: false, currentPrice: 10.5, fetchFailed: false, isManual: false }
@@ -1153,7 +1164,19 @@ describe('PortfolioHoldingsTab', () => {
     renderComponent(scope)
 
     expect(screen.getByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Holdings, amounts in BRL' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText('Holdings')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['loading', { isLoading: true }],
+    ['failed', { error: 'Unable to load portfolio assets.' }],
+  ] as const)('shows_no_holdings_table_while_the_list_is_%s', (_, state) => {
+    setAggregatedMock({ summary: SUMMARY })
+    setPortfolioMock({ items: [ITEM_1], rowPrices: [IDLE_ROW_PRICE], ...state })
+    renderComponent()
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('shows_a_missing_first_investment_date_as_no_purchase', () => {

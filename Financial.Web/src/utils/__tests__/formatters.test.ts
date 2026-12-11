@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as numberInput from '../numberInput'
 import {
   sumPence,
   currentYearMonth,
@@ -296,6 +297,7 @@ describe('parseMonthInputValue', () => {
 describe('number formatters follow the host locale', () => {
   async function importFormattersFor(locale: string) {
     vi.resetModules()
+    vi.doMock('../numberInput', () => numberInput)
     const RealNumberFormat = Intl.NumberFormat
     vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (
       _locale?: string | string[],
@@ -307,6 +309,7 @@ describe('number formatters follow the host locale', () => {
   }
 
   afterEach(() => {
+    vi.doUnmock('../numberInput')
     vi.restoreAllMocks()
   })
 

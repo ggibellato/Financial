@@ -81,6 +81,23 @@ describe('NumberField', () => {
     expect(amountInput()).toHaveAccessibleDescription(INVALID_NUMBER_MESSAGE)
   })
 
+  it('does not flag a loaded unreadable value before the field is left', () => {
+    render(<Harness initialValue="abc" />)
+
+    expect(amountInput()).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByText(INVALID_NUMBER_MESSAGE)).not.toBeInTheDocument()
+  })
+
+  it('treats a field left with only spaces as blank, not as an unreadable number', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    await user.type(amountInput(), '   ')
+    await user.tab()
+
+    expect(screen.queryByText(INVALID_NUMBER_MESSAGE)).not.toBeInTheDocument()
+  })
+
   it('clears its error once the text becomes a number', async () => {
     const user = userEvent.setup()
     render(<Harness />)
