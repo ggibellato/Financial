@@ -16,6 +16,9 @@ public class AccountJsonConverterTests
     private const string V4Bank =
         """{"Id":"5db5c88d-0000-0000-0000-000000000001","Name":"Chase","Template":"Bank","Currency":"GBP","IsActive":true,"OpeningBalance":{"Amount":1250.70,"StartDate":"2026-09-01"},"RoundUp":{"Enabled":true},"Pots":null,"CategoryId":null}""";
 
+    private const string PaypalCredit =
+        """{"Id":"5db5c88d-0000-0000-0000-000000000010","Name":"Paypal Credit","Template":"CreditCard","Currency":"GBP","IsActive":true,"OpeningBalance":null,"RoundUp":null,"Pots":null,"CategoryId":null}""";
+
     private const string ReservaCategoryId = "5db5c88d-0000-0000-0000-000000000007";
 
     private const string Reserva =
@@ -360,6 +363,53 @@ public class AccountJsonConverterTests
         act.Should().Throw<JsonException>()
             .WithMessage("Account 5db5c88d-0000-0000-0000-000000000001 has a round-up destination that can't receive it.")
             .WithInnerException<ArgumentException>().WithMessage(Account.RoundUpDestinationMessage);
+    }
+
+    [Theory]
+    [InlineData(""","StatementSchedule":{"ClosingDay":5,"DueDays":25}""", 5, 25)]
+    [InlineData(""","StatementSchedule":{"ClosingDay":20}""", 20, null)]
+    public void ReadThenWrite_CardWithStatementSchedule_KeepsItAndProducesIdenticalBytes(string scheduleKey, int closingDay, int? dueDays)
+    {
+        var json = PaypalCredit.Replace("\"CategoryId\":null}", "\"CategoryId\":null" + scheduleKey + "}");
+
+        var account = JsonSerializer.Deserialize<Account>(json, _options)!;
+
+        using (new AssertionScope())
+        {
+            account.StatementSchedule.Should().Be(StatementSchedule.Create(closingDay, dueDays));
+            JsonSerializer.Serialize(account, _options).Should().Be(json);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F01-card-statement-settings-13")]
+    public void ReadThenWrite_CardWithoutStatementSchedule_HasNoneAndProducesIdenticalBytes()
+    {
+        var account = JsonSerializer.Deserialize<Account>(PaypalCredit, _options)!;
+
+        using (new AssertionScope())
+        {
+            account.StatementSchedule.Should().BeNull();
+            JsonSerializer.Serialize(account, _options).Should().Be(PaypalCredit);
+        }
+    }
+
+    [Fact]
+    public void Read_BankWithStatementSchedule_Fails()
+    {
+        var act = () => JsonSerializer.Deserialize<Account>(
+            V4Bank.Replace("\"CategoryId\":null}", "\"CategoryId\":null,\"StatementSchedule\":{\"ClosingDay\":5}}"), _options);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Only credit cards have a statement closing day.");
+    }
+
+    [Fact]
+    public void Read_CardWithClosingDayOutOfRange_Fails()
+    {
+        var act = () => JsonSerializer.Deserialize<Account>(
+            PaypalCredit.Replace("\"CategoryId\":null}", "\"CategoryId\":null,\"StatementSchedule\":{\"ClosingDay\":29}}"), _options);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Enter a day from 1 to 28.");
     }
 
     [Fact]
