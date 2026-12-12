@@ -2,6 +2,7 @@ using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -212,6 +213,32 @@ public class StatementDueDateServiceTests
         _repository.CardStatements.Should().BeEmpty();
         _logger.Entries.Should().NotContain(entry => entry.Message.Contains("October"));
         ShouldHaveRefused<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task SetDueDateAsync_CardWithClosingDay_RefusesADateOutsideItsWindow()
+    {
+        _amex.SetStatementSchedule(StatementSchedule.Create(20, null));
+
+        var act = () => SetAsync(10, new DateOnly(2026, 10, 20));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("The due date must be between 21 October 2026 and 19 December 2026.");
+        ShouldHaveRefused<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task SetDueDateAsync_CardWithDueDays_SetsANextMonthDateAndKeepsTheOtherStatementsDates()
+    {
+        _amex.SetStatementSchedule(StatementSchedule.Create(20, 25));
+        var november = StoredStatement(11, new DateOnly(2026, 12, 15));
+
+        await SetAsync(10, new DateOnly(2026, 11, 12));
+
+        using (new AssertionScope())
+        {
+            _repository.CardStatements.Single(statement => statement.Month == 10).DueDate.Should().Be(new DateOnly(2026, 11, 12));
+            november.DueDate.Should().Be(new DateOnly(2026, 12, 15));
+        }
     }
 
     [Fact]
