@@ -223,6 +223,52 @@ public class AccountTests
     }
 
     [Fact]
+    public void SetStatementSchedule_OnACard_KeepsIt()
+    {
+        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+
+        card.SetStatementSchedule(StatementSchedule.Create(5, 25));
+
+        card.StatementSchedule.Should().Be(StatementSchedule.Create(5, 25));
+    }
+
+    [Fact]
+    public void SetStatementSchedule_Null_ClearsIt()
+    {
+        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+        card.SetStatementSchedule(StatementSchedule.Create(5, 25));
+
+        card.SetStatementSchedule(null);
+
+        card.StatementSchedule.Should().BeNull();
+    }
+
+    [Fact]
+    public void SetStatementSchedule_OnANonCardTemplate_Throws()
+    {
+        var account = CreateBank();
+
+        var act = () => account.SetStatementSchedule(StatementSchedule.Create(5, null));
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Only credit cards have a statement closing day.");
+            account.StatementSchedule.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void SetStatementSchedule_TemplateChangeAwayFromCard_ClearsIt()
+    {
+        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+        card.SetStatementSchedule(StatementSchedule.Create(5, 25));
+
+        card.ChangeSetup(AccountTemplate.Bank, [Currency.GBP], hasRecords: false);
+
+        card.StatementSchedule.Should().BeNull();
+    }
+
+    [Fact]
     [Trait("AC", "P65-F01-cashback-setting-03")]
     public void SetCashback_WithoutCapability_ThrowsArgumentException()
     {
