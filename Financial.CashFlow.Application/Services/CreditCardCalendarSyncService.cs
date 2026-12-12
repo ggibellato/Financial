@@ -4,7 +4,6 @@ using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Models;
-using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging;
@@ -84,7 +83,7 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
     {
         var card = _repository.GetCreditCardAccounts().FirstOrDefault(c => c.Id == creditCardId);
         var dueDate = card is null ? null : _repository.GetCardDueDate(card, _timeProvider.GetLocalToday());
-        if (dueDate is not null && (invoiceDate.Year, invoiceDate.Month).CompareTo((dueDate.Year, dueDate.Month)) <= 0)
+        if (new DateOnly(invoiceDate.Year, invoiceDate.Month, 1) <= dueDate?.StatementMonth)
         {
             TriggerSync(creditCardId);
         }
@@ -148,13 +147,16 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
         }
     }
 
-    private List<Guid> CardIdsWithNothingDue() =>
-        _repository.GetCreditCardAccounts()
+    private List<Guid> CardIdsWithNothingDue()
+    {
+        var today = _timeProvider.GetLocalToday();
+        return _repository.GetCreditCardAccounts()
             .Where(card => card.IsActive
-                && _repository.GetCardDueDate(card, _timeProvider.GetLocalToday()) is { } due
+                && _repository.GetCardDueDate(card, today) is { } due
                 && _cardStatementService.GetAmountDueForPeriod(card.Id, due.Year, due.Month) is null)
             .Select(card => card.Id)
             .ToList();
+    }
 
     private async Task SyncCoreAsync(Guid creditCardId, CancellationToken cancellationToken)
     {

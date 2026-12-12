@@ -96,8 +96,7 @@ public sealed class PaymentsDueService : IPaymentsDueService
             return _repository.GetCreditCardAccounts()
                 .Select(card => (Card: card, Entry: CardDueDate.For(card, expenses, statements, transfers, today)))
                 .Where(x => x.Entry is not null)
-                .Select(x => (x.Card, Entry: x.Entry!))
-                .Select(x => (x.Card, x.Entry, Payment: TryBuildPayment(CreditCardType, x.Card.Name, x.Entry.DueDate, today)))
+                .Select(x => (x.Card, Entry: x.Entry!, Payment: TryBuildPayment(CreditCardType, x.Card.Name, x.Entry!.DueDate, today)))
                 .Where(x => x.Payment is not null
                     && CardStatementLedger.MonthOf(x.Card, expenses, statements, transfers, x.Entry.Year, x.Entry.Month) is { IsUnpaid: true })
                 .Select(x => x.Payment!)
