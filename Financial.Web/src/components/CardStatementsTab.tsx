@@ -30,6 +30,7 @@ import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import ReadOnlyInput from './ReadOnlyInput'
 import StatementDueDateForm from './StatementDueDateForm'
+import { DUE_DATE_SOURCE } from '../hooks/useStatementDueDateForm'
 import StatementPotWithdrawalsNote from './StatementPotWithdrawalsNote'
 import TruncatedText from './TruncatedText'
 import { canSettleStatement, isClosedStatement, isSettledStatement, statementStatusText, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
@@ -37,7 +38,10 @@ import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import MissingValue from './MissingValue'
 
-const DUE_DATE_SOURCE_LABELS: Record<string, string> = { Calculated: 'Calculated', FromStatement: 'From statement' }
+const DUE_DATE_SOURCE_LABELS: Record<string, string> = {
+  [DUE_DATE_SOURCE.calculated]: 'Calculated',
+  [DUE_DATE_SOURCE.fromStatement]: 'From statement',
+}
 
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
