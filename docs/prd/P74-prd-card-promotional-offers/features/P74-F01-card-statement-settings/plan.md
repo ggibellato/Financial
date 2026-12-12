@@ -43,7 +43,8 @@ spec §3.
 fill the account's due date from the new card due date; regenerate the contract snapshot and the web types.
 
 **11. Banner and calendar** - Make the payment-due banner and calendar sync read the amount due from the card due
-date's own statement month.
+date's own statement month. Default a pot withdrawal paid by card to the statement given by the card's closing day
+when no month is requested (spec §3).
 
 ### Stage 4: Web statements and expense form (PR 4)
 
