@@ -126,10 +126,13 @@ statement fixtures typed with `AccountStatementDto` (the three new fields, the s
 | `Financial.Web/src/hooks/useStatementDueDateForm.ts` | Modified | Editor validation | Window check with the API's message |
 | `Financial.Web/src/utils/expenseDefaults.ts` | Modified | Default statement | Closing day argument |
 | `Financial.Web/src/hooks/useExpenseForm.ts` | Modified | Expense form | Closing day of the locked or picked card |
+| `Financial.Web/src/utils/statementMonths.ts` | Modified | Statement month rule | `statementMonthOf(date, closingDay)`; `statementMonthOptions` starts at the statement the date falls on |
+| `Financial.Web/src/hooks/useStatementMonthOptions.ts` | Modified | Statement options | Passes the card's closing day to `statementMonthOptions` |
+| `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Pot withdrawal by card | Closing day of the picked card from its `AccountDto`, so the default statement follows it (user decision 2026-12-12, matching stage 3's `PotWithdrawalValidator`) |
 
-Tests: `CardStatementsTab.test.tsx`, `StatementDueDateForm.test.tsx`, `useStatementDueDateForm.test.ts`,
-`expenseDefaults.test.ts`, `useExpenseForm.test.ts`. Five code files. The PRD's F01 boxes are ticked here, in their
-own commit.
+Tests: `CardStatementsTab.test.tsx`, `useStatementDueDateForm.test.ts`, `useExpenseForm.test.ts`,
+`useStatementMonthOptions.test.ts`, `usePotWithdrawalForm.test.ts`. Eight code files. The PRD's F01 boxes are ticked
+here, in their own commit.
 
 ## 5. API Contracts
 
@@ -236,6 +239,7 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `CardStatementsTab`: `[AC -06]` shows "Calculated"; `[AC -07]` shows "From statement" | 4 | Rows | Text present |
 | `StatementDueDateForm` / `useStatementDueDateForm`: `[AC -09]` limits and validates the window | 4 | Editor | `min`/`max`; message |
 | `expenseDefaults` and `useExpenseForm`: `[AC -12]` a card picked in the form with closing day 5 and date 8 Nov defaults to December; editing the date follows it unless pinned | 4 | Default | `2026-12` |
+| `useStatementMonthOptions` / `usePotWithdrawalForm`: a pot withdrawal on a card closing on day 5 dated 8 Oct defaults to November; 5 Oct and a card without a closing day stay on October | 4 | Default | `2026-11`; `2026-10` |
 
 `-NN` above abbreviates `P74-F01-card-statement-settings-NN`; every trait and test title uses the full id.
 
