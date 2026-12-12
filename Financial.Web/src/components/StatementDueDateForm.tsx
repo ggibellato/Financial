@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { Button, Field, Input, Spinner, Text } from '@fluentui/react-components'
-import { dueDateRangeOf, type DueDateFormState, type StatementDueDateFormHandle } from '../hooks/useStatementDueDateForm'
+import { dueDateRangeHint, dueDateRangeOf, type DueDateFormState, type StatementDueDateFormHandle } from '../hooks/useStatementDueDateForm'
 import { formatLongMonthYear } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
+
+const TYPED_DUE_DATE_SOURCE = 'FromStatement'
 
 interface StatementDueDateFormProps {
   form: DueDateFormState
@@ -38,13 +40,19 @@ export default function StatementDueDateForm({ form, dueDateForm, onCancel }: St
         </Text>
         <ActionErrorAlert message={error} />
         <div className={styles.grid}>
-          <Field label="Due date" required validationState={dateError ? 'error' : 'none'} validationMessage={dateError}>
+          <Field
+            label="Due date"
+            required
+            hint={dateError ? undefined : dueDateRangeHint(statement)}
+            validationState={dateError ? 'error' : 'none'}
+            validationMessage={dateError}
+          >
             <Input ref={dateRef} type="date" min={min} max={max} value={date} onChange={(event) => setDate(event.target.value)} />
           </Field>
         </div>
       </fieldset>
       <FormSaveActions saveLabel="Save due date" isSaving={pendingAction === 'save'} isBusy={pendingAction !== null} onCancel={onCancel}>
-        {statement.dueDate && (
+        {statement.dueDateSource === TYPED_DUE_DATE_SOURCE && (
           <Button
             className={styles.deleteAction}
             appearance="primary"

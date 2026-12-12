@@ -45,7 +45,7 @@ function dueDateHandle(overrides: Partial<StatementDueDateFormHandle> = {}): Sta
 }
 
 function dueDateFormState(overrides: Partial<DueDateFormState> = {}): DueDateFormState {
-  return { statement: { ...OCTOBER, dueDate: '2026-10-25' }, date: '2026-10-25', pendingAction: null, error: null, dateError: undefined, ...overrides }
+  return { statement: { ...OCTOBER, dueDate: '2026-10-25', dueDateSource: 'FromStatement' }, date: '2026-10-25', pendingAction: null, error: null, dateError: undefined, ...overrides }
 }
 
 function cardStatements(overrides: Partial<CardStatements> = {}): CardStatements {
@@ -524,7 +524,7 @@ describe('CardStatementsTab', () => {
   })
 
   describe('due date', () => {
-    const IN_MONTH: StoredStatement = { ...OCTOBER, dueDate: '2026-10-25' }
+    const IN_MONTH: StoredStatement = { ...OCTOBER, dueDate: '2026-10-25', dueDateSource: 'FromStatement' }
 
     beforeEach(() => {
       getAccountStatementsMock.mockReset().mockResolvedValue([IN_MONTH])
@@ -557,6 +557,39 @@ describe('CardStatementsTab', () => {
 
       expect(setStatementDueDateMock).toHaveBeenLastCalledWith('card-amex', 2026, 10, { dueDate: null })
       await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Due date cleared'))
+    })
+
+    it('[AC P74-F01-card-statement-settings-06] marks a due date worked out from the card settings as Calculated', () => {
+      renderTab({
+        statements: [
+          { ...NOVEMBER, month: 12, dueDate: '2026-12-30', dueDateSource: 'Calculated' },
+          { ...NOVEMBER, dueDate: '2026-11-30', dueDateSource: 'Calculated' },
+        ],
+      })
+
+      expect(within(rowOf('November 2026')).getByText('30/11/2026')).toBeInTheDocument()
+      expect(within(rowOf('November 2026')).getByText('Calculated')).toBeInTheDocument()
+      expect(within(rowOf('December 2026')).getByText('30/12/2026')).toBeInTheDocument()
+      expect(within(rowOf('December 2026')).getByText('Calculated')).toBeInTheDocument()
+    })
+
+    it('[AC P74-F01-card-statement-settings-07] marks a typed due date as From statement and shows no marker without a due date', () => {
+      renderTab({ statements: [{ ...OCTOBER, dueDate: '2026-12-29', dueDateSource: 'FromStatement' }, NOVEMBER] })
+
+      expect(within(rowOf('October 2026')).getByText('29/12/2026')).toBeInTheDocument()
+      expect(within(rowOf('October 2026')).getByText('From statement')).toBeInTheDocument()
+      expect(within(rowOf('November 2026')).queryByText(/Calculated|From statement/)).not.toBeInTheDocument()
+    })
+
+    it('[AC P74-F01-card-statement-settings-09] limits the editor to the window and offers no Clear for a calculated date', async () => {
+      const windowed = { ...NOVEMBER, dueDate: '2026-12-15', dueDateSource: 'Calculated', dueDateEarliest: '2026-11-21', dueDateLatest: '2027-01-19' }
+      renderTab({ dueDateForm: dueDateHandle({ form: dueDateFormState({ statement: windowed, date: '2026-12-15' }) }) })
+
+      const input = screen.getByLabelText(/^Due date/)
+      expect(input).toHaveAttribute('min', '2026-11-21')
+      expect(input).toHaveAttribute('max', '2027-01-19')
+      expect(screen.getByText('The due date must be between 21 November 2026 and 19 January 2027.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Clear due date' })).not.toBeInTheDocument()
     })
 
     it('offers Due date on Unpaid and Nothing due rows, stored or not, and never on a Paid row', () => {

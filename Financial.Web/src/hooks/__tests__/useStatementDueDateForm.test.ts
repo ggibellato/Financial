@@ -4,7 +4,7 @@ import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { deferred, never } from '../../test-utils/deferred'
-import { dueDateRangeOf, useStatementDueDateForm } from '../useStatementDueDateForm'
+import { dueDateRangeHint, dueDateRangeOf, useStatementDueDateForm } from '../useStatementDueDateForm'
 
 const { setStatementDueDateMock } = vi.hoisted(() => ({
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
@@ -38,6 +38,46 @@ describe('useStatementDueDateForm', () => {
   it('limits the date to the first and last day of the statement month', () => {
     expect(dueDateRangeOf(OCTOBER)).toEqual({ min: '2026-10-01', max: '2026-10-31' })
     expect(dueDateRangeOf({ ...OCTOBER, year: 2028, month: 2 })).toEqual({ min: '2028-02-01', max: '2028-02-29' })
+  })
+
+  describe('on a card closing on day 20', () => {
+    const NOVEMBER_CLOSING_20: AccountStatementDto = {
+      ...OCTOBER,
+      id: 's-nov',
+      month: 11,
+      dueDate: null,
+      dueDateEarliest: '2026-11-21',
+      dueDateLatest: '2027-01-19',
+    }
+
+    it('[AC P74-F01-card-statement-settings-09] limits the date to the window the API sends and names it in the hint', () => {
+      expect(dueDateRangeOf(NOVEMBER_CLOSING_20)).toEqual({ min: '2026-11-21', max: '2027-01-19' })
+      expect(dueDateRangeHint(NOVEMBER_CLOSING_20)).toBe('The due date must be between 21 November 2026 and 19 January 2027.')
+    })
+
+    it.each(['2026-11-20', '2027-01-20'])('[AC P74-F01-card-statement-settings-09] refuses %s with the window message', (date) => {
+      const { result } = renderForm(NOVEMBER_CLOSING_20)
+      act(() => result.current.setDate(date))
+
+      act(() => result.current.save())
+
+      expect(result.current.form?.dateError).toBe('The due date must be between 21 November 2026 and 19 January 2027.')
+      expect(setStatementDueDateMock).not.toHaveBeenCalled()
+    })
+
+    it('[AC P74-F01-card-statement-settings-09] accepts 10 December 2026 for the November statement', async () => {
+      const { result } = renderForm(NOVEMBER_CLOSING_20)
+      act(() => result.current.setDate('2026-12-10'))
+
+      await act(async () => result.current.save())
+
+      expect(setStatementDueDateMock).toHaveBeenCalledWith(CARD_ID, 2026, 11, { dueDate: '2026-12-10' })
+    })
+  })
+
+  it('names the statement month in the hint when the window is that month', () => {
+    expect(dueDateRangeHint({ ...OCTOBER, dueDateEarliest: '2026-10-01', dueDateLatest: '2026-10-31' })).toBe('The due date must be in October 2026.')
+    expect(dueDateRangeHint(OCTOBER)).toBe('The due date must be in October 2026.')
   })
 
   it('opens pre-filled with the row date and is dirty only once the date differs', () => {
