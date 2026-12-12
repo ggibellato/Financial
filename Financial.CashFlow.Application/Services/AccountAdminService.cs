@@ -73,12 +73,14 @@ public sealed class AccountAdminService : IAccountAdminService
             var cashback = RequestedCashback(account.Has, account.Name, request.CashbackEnabled, request.CashbackRatePercent);
             var destinations = RequestedDestinations(account.Has, account.Name, request.RoundUpDestination, request.CashbackDestination);
             var category = ResolveCategory(account.Has, account.Name, request.CategoryId, currentCategory: null);
+            var statementSchedule = RequestedStatementSchedule(account.Has, request.StatementClosingDay, request.PaymentDueDays);
             account.ApplyCurrencies(currencies);
             ApplyOtherParticipant(account, request.OtherParticipant);
             ApplyCapabilityFields(account, request.OpeningBalance, request.BalanceStartDate, request.RoundUpEnabled);
             ApplyCashback(account, cashback);
             ApplyDestinations(account, destinations);
             ApplyCategory(account, category);
+            account.SetStatementSchedule(statementSchedule);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -131,6 +133,7 @@ public sealed class AccountAdminService : IAccountAdminService
             account.EnsureStillReceivesRoutedMoney(
                 _repository.GetAccounts(), request.IsActive, templateHas(Capability.EarnsInterest), savings?.RoundUpOnly == true);
             var category = ResolveCategory(targetHas, request.Name, request.CategoryId, account.Category);
+            var statementSchedule = RequestedStatementSchedule(targetHas, request.StatementClosingDay, request.PaymentDueDays);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -141,6 +144,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 ApplyCashback(account, cashback);
                 ApplyDestinations(account, destinations);
                 ApplyCategory(account, category);
+                account.SetStatementSchedule(statementSchedule);
                 account.SetActive(request.IsActive);
                 return true;
             }).ConfigureAwait(false);
@@ -301,6 +305,16 @@ public sealed class AccountAdminService : IAccountAdminService
         }
 
         return (requestedRoundUp, requestedCashback);
+    }
+
+    private static StatementSchedule? RequestedStatementSchedule(Func<Capability, bool> has, int? closingDay, int? dueDays)
+    {
+        if ((closingDay is not null || dueDays is not null) && !has(Capability.HasStatements))
+        {
+            throw new ArgumentException(Account.StatementScheduleOnCardsOnlyMessage);
+        }
+
+        return StatementSchedule.Create(closingDay, dueDays);
     }
 
     private static void ApplyDestinations(Account account, (RequestedDestination? RoundUp, RequestedDestination? Cashback) destinations)

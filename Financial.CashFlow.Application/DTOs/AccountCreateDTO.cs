@@ -16,4 +16,6 @@ public sealed class AccountCreateDTO
     public MoneyDestinationDTO? CashbackDestination { get; init; }
     public Guid? CategoryId { get; init; }
     public SavingsTermsDTO? Savings { get; init; }
+    public int? StatementClosingDay { get; init; }
+    public int? PaymentDueDays { get; init; }
 }

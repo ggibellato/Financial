@@ -603,6 +603,8 @@ public sealed class AccountQueryService : IAccountQueryService
         CashbackDestination = MoneyDestinationMapper.ToDto(account.CashbackDestination, accounts),
         CategoryId = account.Category?.Id,
         Savings = SavingsTermsMapper.ToDto(account.Savings),
+        StatementClosingDay = account.StatementSchedule?.ClosingDay,
+        PaymentDueDays = account.StatementSchedule?.DueDays,
         DueDate = dueDate,
         ReplacesPage = replacesPage,
         Capabilities = CapabilityNames(account.Has)

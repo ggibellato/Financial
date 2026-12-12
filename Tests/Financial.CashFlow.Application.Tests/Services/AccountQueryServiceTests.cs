@@ -4,6 +4,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
@@ -121,6 +122,25 @@ public class AccountQueryServiceTests
         {
             accounts.Single(account => account.Id == _amex.Id).DueDate.Should().Be(new DateOnly(2026, 10, 25));
             accounts.Single(account => account.Id == _barclays.Id).DueDate.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void GetAccounts_CardWithAStatementSchedule_CarriesItsClosingDayAndDueDays()
+    {
+        _amex.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        _repository.Accounts.Add(_amex);
+
+        var accounts = _sut.GetAccounts();
+
+        using (new AssertionScope())
+        {
+            var amex = accounts.Single(account => account.Id == _amex.Id);
+            amex.StatementClosingDay.Should().Be(5);
+            amex.PaymentDueDays.Should().Be(25);
+            var barclays = accounts.Single(account => account.Id == _barclays.Id);
+            barclays.StatementClosingDay.Should().BeNull();
+            barclays.PaymentDueDays.Should().BeNull();
         }
     }
 

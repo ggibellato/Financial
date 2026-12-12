@@ -559,6 +559,101 @@ public class AccountAdminServiceTests
         }
     }
 
+    private static AccountUpdateDTO EditCard(Account card, int? closingDay, int? dueDays, string? name = null) => new()
+    {
+        TemplateName = "CreditCard",
+        Name = name ?? card.Name,
+        Currency = "GBP",
+        IsActive = true,
+        StatementClosingDay = closingDay,
+        PaymentDueDays = dueDays
+    };
+
+    [Fact]
+    public async Task CreateAsync_CreditCardWithAStatementSchedule_SavesAndReturnsIt()
+    {
+        var result = await _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "CreditCard", Name = "Paypal Credit", Currency = "GBP", StatementClosingDay = 5, PaymentDueDays = 25
+        });
+
+        var card = _repository.Accounts.Single(account => account.Id == result.Id);
+        using (new AssertionScope())
+        {
+            card.StatementSchedule.Should().Be(StatementSchedule.Create(5, 25));
+            result.StatementClosingDay.Should().Be(5);
+            result.PaymentDueDays.Should().Be(25);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CardScheduleChangedThenCleared_SavesEachValue()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        _repository.Accounts.Add(card);
+
+        var changed = await _sut.UpdateAsync(card.Id, EditCard(card, 20, null));
+        var changedSchedule = card.StatementSchedule;
+        var cleared = await _sut.UpdateAsync(card.Id, EditCard(card, null, null));
+
+        using (new AssertionScope())
+        {
+            changedSchedule.Should().Be(StatementSchedule.Create(20, null));
+            changed.StatementClosingDay.Should().Be(20);
+            changed.PaymentDueDays.Should().BeNull();
+            card.StatementSchedule.Should().BeNull();
+            cleared.StatementClosingDay.Should().BeNull();
+            _repository.SaveChangesCallCount.Should().Be(2);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, null, "Enter a day from 1 to 28.")]
+    [InlineData(29, null, "Enter a day from 1 to 28.")]
+    [InlineData(5, 0, "Enter a number of days from 1 to 60.")]
+    [InlineData(5, 61, "Enter a number of days from 1 to 60.")]
+    [InlineData(null, 25, "Set the statement closing day before the due days.")]
+    public async Task UpdateAsync_InvalidStatementSchedule_ThrowsAndSavesNothing(int? closingDay, int? dueDays, string message)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        _repository.Accounts.Add(card);
+
+        var act = () => _sut.UpdateAsync(card.Id, EditCard(card, closingDay, dueDays, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(message);
+            card.Name.Should().Be("Paypal Credit");
+            card.StatementSchedule.Should().Be(StatementSchedule.Create(5, 25));
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_StatementScheduleOnABank_ThrowAndSaveNothing()
+    {
+        var create = () => _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "Bank", Name = "Monzo", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false, PaymentDueDays = 25
+        });
+        var update = () => _sut.UpdateAsync(_chase.Id, new AccountUpdateDTO
+        {
+            TemplateName = "Bank", Name = "Chase Saver", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false, IsActive = true, StatementClosingDay = 5
+        });
+
+        using (new AssertionScope())
+        {
+            (await create.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards have a statement closing day.");
+            (await update.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards have a statement closing day.");
+            _repository.Accounts.Should().HaveCount(2);
+            _chase.Name.Should().Be("Chase");
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
     [Fact]
     public async Task CreateAsync_Pots_AddsAnEmptyGbpPotsAccountWithoutBankFields()
     {
