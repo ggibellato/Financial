@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, Select, Switch, Text } from '@fluentui/react-components'
+import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, makeStyles, Select, Switch, Text, tokens } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { AccountDto, AccountTemplateDto, AccountUpdateDto, CategoryDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
@@ -29,7 +29,7 @@ import {
   roundUpSwitchOffHint,
   toMoneyDestination,
 } from '../utils/moneyDestination'
-import { hasAtMostTwoDecimals, parseValidatedNumber, todayIsoDate } from '../utils/formatters'
+import { hasAtMostTwoDecimals, parseIntegerInRange, parseValidatedNumber, todayIsoDate } from '../utils/formatters'
 import { PAID_BY_YOU } from '../utils/paidBy'
 import NumberField from './NumberField'
 
@@ -47,6 +47,17 @@ const MIN_DUE_DAYS = 1
 const MAX_DUE_DAYS = 60
 const CLOSING_DAY_MESSAGE = `Enter a day from ${MIN_CLOSING_DAY} to ${MAX_CLOSING_DAY}.`
 const DUE_DAYS_MESSAGE = `Enter a number of days from ${MIN_DUE_DAYS} to ${MAX_DUE_DAYS}.`
+
+const useStyles = makeStyles({
+  statementSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    marginBlockStart: tokens.spacingVerticalXL,
+  },
+  closingDayInput: { width: '12rem', maxWidth: '100%' },
+  dueDaysInput: { width: '6rem' },
+})
 
 type FieldName =
   | 'template'
@@ -191,22 +202,15 @@ function validateAccountForm(
     if (cashbackRateError) errors.cashbackRate = cashbackRateError
   }
   if (template?.capabilities.includes('HasStatements') && values.statementClosingDay.trim()) {
-    if (!isWholeNumberWithin(values.statementClosingDay, MIN_CLOSING_DAY, MAX_CLOSING_DAY))
-      errors.statementClosingDay = CLOSING_DAY_MESSAGE
-    if (values.paymentDueDays.trim() && !isWholeNumberWithin(values.paymentDueDays, MIN_DUE_DAYS, MAX_DUE_DAYS))
-      errors.paymentDueDays = DUE_DAYS_MESSAGE
+    if (closingDayOf(values) === null) errors.statementClosingDay = CLOSING_DAY_MESSAGE
+    if (values.paymentDueDays.trim() && dueDaysOf(values) === null) errors.paymentDueDays = DUE_DAYS_MESSAGE
   }
   return errors
 }
 
-function isWholeNumberWithin(text: string, min: number, max: number): boolean {
-  const trimmed = text.trim()
-  return /^\d+$/.test(trimmed) && Number(trimmed) >= min && Number(trimmed) <= max
-}
+const closingDayOf = (values: FormValues) => parseIntegerInRange(values.statementClosingDay, MIN_CLOSING_DAY, MAX_CLOSING_DAY)
 
-function optionalWholeNumber(text: string): number | null {
-  return text.trim() ? Number(text.trim()) : null
-}
+const dueDaysOf = (values: FormValues) => parseIntegerInRange(values.paymentDueDays, MIN_DUE_DAYS, MAX_DUE_DAYS)
 
 function cashbackRateMessage(ratePercent: string): string | undefined {
   if (!ratePercent.trim()) return 'Enter the cashback rate.'
@@ -229,10 +233,12 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const [initial] = useState(() => initialValues(account, templates))
   const [values, setValues] = useState(initial)
   const [showValidation, setShowValidation] = useState(false)
-  const { isSaving, error, failure, submit } = useDialogSubmit('The account could not be saved.')
+  const { isSaving, error, failure, submit } = useDialogSubmit("The account couldn't be saved. Try again.")
   const currenciesLabelId = useId()
   const currenciesHintId = useId()
   const currenciesMessageId = useId()
+  const statementHeadingId = useId()
+  const styles = useStyles()
 
   const template = templates.find((candidate) => candidate.name === values.templateName)
   const capabilities = template?.capabilities ?? []
@@ -309,8 +315,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
     roundUpDestination: supportsRoundUp ? toMoneyDestination(values.roundUpEnabled ? values.roundUpDestination : NO_DESTINATION) : null,
     cashbackDestination: supportsCashback ? toMoneyDestination(values.cashbackEnabled ? values.cashbackDestination : NO_DESTINATION) : null,
     savings: earnsInterest ? toSavingsTermsDto(values.savings) : null,
-    statementClosingDay: hasClosingDay ? optionalWholeNumber(values.statementClosingDay) : null,
-    paymentDueDays: hasClosingDay ? optionalWholeNumber(values.paymentDueDays) : null,
+    statementClosingDay: hasClosingDay ? closingDayOf(values) : null,
+    paymentDueDays: hasClosingDay ? dueDaysOf(values) : null,
     isActive: values.isActive,
   })
 
@@ -552,21 +558,18 @@ export default function AccountFormDialog({ account, templates, categories, acco
       )}
 
       {hasStatements && (
-        <>
-          <Text as="h3" weight="semibold" size={400}>
+        <div role="group" aria-labelledby={statementHeadingId} className={styles.statementSection}>
+          <Text as="h3" id={statementHeadingId} weight="semibold" size={400}>
             Statement
           </Text>
           <Field
             label="Statement closes on day"
-            hint="Charges after this day go on the next statement."
+            hint="Leave empty for the last day of the month. Charges after this day go on the next statement."
             validationState={fieldState('statementClosingDay')}
             validationMessage={fieldMessage('statementClosingDay')}
           >
             <Input
-              type="number"
-              min={MIN_CLOSING_DAY}
-              max={MAX_CLOSING_DAY}
-              step={1}
+              className={styles.closingDayInput}
               inputMode="numeric"
               placeholder="Last day of the month"
               value={values.statementClosingDay}
@@ -581,17 +584,14 @@ export default function AccountFormDialog({ account, templates, categories, acco
               validationMessage={fieldMessage('paymentDueDays')}
             >
               <Input
-                type="number"
-                min={MIN_DUE_DAYS}
-                max={MAX_DUE_DAYS}
-                step={1}
+                className={styles.dueDaysInput}
                 inputMode="numeric"
                 value={values.paymentDueDays}
                 onChange={(_, data) => setField('paymentDueDays', data.value)}
               />
             </Field>
           )}
-        </>
+        </div>
       )}
 
       {isEditing && (

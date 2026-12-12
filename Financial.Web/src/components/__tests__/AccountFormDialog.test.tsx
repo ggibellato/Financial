@@ -489,8 +489,8 @@ describe('AccountFormDialog', () => {
   })
 
   describe('Statement', () => {
-    const closingDay = () => screen.getByRole('spinbutton', { name: 'Statement closes on day' })
-    const dueDays = () => screen.queryByRole('spinbutton', { name: 'Payment due days after closing' })
+    const closingDay = () => screen.getByRole('textbox', { name: 'Statement closes on day' })
+    const dueDays = () => screen.queryByRole('textbox', { name: 'Payment due days after closing' })
     const PAYPAL = cardAccount({ id: 'c5', name: 'Paypal Credit', statementClosingDay: 5, paymentDueDays: 25 })
 
     it('[AC P74-F01-card-statement-settings-01] shows a Statement section for a new credit card and sends both values', async () => {
@@ -498,7 +498,7 @@ describe('AccountFormDialog', () => {
 
       expect(screen.getByRole('heading', { name: 'Statement' })).toBeInTheDocument()
       expect(closingDay()).toHaveAttribute('placeholder', 'Last day of the month')
-      expect(screen.getByText('Charges after this day go on the next statement.')).toBeInTheDocument()
+      expect(screen.getByText('Leave empty for the last day of the month. Charges after this day go on the next statement.')).toBeInTheDocument()
       fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
       fireEvent.change(closingDay(), { target: { value: '5' } })
       fireEvent.change(dueDays()!, { target: { value: '25' } })
@@ -512,8 +512,8 @@ describe('AccountFormDialog', () => {
     it("[AC P74-F01-card-statement-settings-01] shows a card's saved values and sends them again on Save", async () => {
       const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
 
-      expect(closingDay()).toHaveValue(5)
-      expect(dueDays()).toHaveValue(25)
+      expect(closingDay()).toHaveValue('5')
+      expect(dueDays()).toHaveValue('25')
       fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
       save('Save')
 
@@ -522,7 +522,18 @@ describe('AccountFormDialog', () => {
       )
     })
 
-    it.each(['0', '29', '5.5'])(
+    it("keeps a card's statement values and says to try again when the save fails unexpectedly", async () => {
+      renderDialog({ account: PAYPAL, templates: [CREDIT_CARD], onSubmit: vi.fn().mockRejectedValue('unexpected') })
+
+      fireEvent.change(closingDay(), { target: { value: '6' } })
+      save('Save')
+
+      expect(await findErrorAlert()).toHaveTextContent("The account couldn't be saved. Try again.")
+      expect(closingDay()).toHaveValue('6')
+      expect(dueDays()).toHaveValue('25')
+    })
+
+    it.each(['0', '29', '5.5', '5e', 'abc'])(
       '[AC P74-F01-card-statement-settings-05] rejects closing day %s and does not save',
       (value) => {
         const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
@@ -562,7 +573,7 @@ describe('AccountFormDialog', () => {
 
       expect(dueDays()).not.toBeInTheDocument()
       fireEvent.change(closingDay(), { target: { value: '20' } })
-      expect(dueDays()).toHaveValue(null)
+      expect(dueDays()).toHaveValue('')
     })
 
     it('has no Statement section for a bank and sends no statement values', async () => {

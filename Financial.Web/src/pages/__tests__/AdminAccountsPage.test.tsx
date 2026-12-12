@@ -224,8 +224,8 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New account' }))
     fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'CreditCard' } })
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Statement closes on day' }), { target: { value: '5' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Payment due days after closing' }), { target: { value: '25' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Statement closes on day' }), { target: { value: '5' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Payment due days after closing' }), { target: { value: '25' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
     await waitFor(() =>
