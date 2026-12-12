@@ -2,6 +2,7 @@ using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Microsoft.Extensions.Time.Testing;
@@ -108,6 +109,37 @@ public class CreditCardCalendarSyncServiceTests
         _provider.CreatedEvents[0].Description.Should().Be($"{card.Name}\nDue 10 September 2026\n1,234.50\n\nGenerated automatically by the Financial app.");
         _connectionStore.Load()!.CardEventIds.Should().ContainKey(card.Id).WhoseValue.Should().Be(_provider.CreatedEventId);
         _tracer.ShouldHaveSucceededSpan("CashFlow.CreditCardCalendarSyncService.Sync").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(card.Id.ToString());
+    }
+
+    private Account CardDueNextMonth()
+    {
+        var card = Card("BarclaysPlatinumVisa8003");
+        card.SetStatementSchedule(StatementSchedule.Create(20, 25));
+        AddCharge(_repository, new DateOnly(2026, 8, 10), 300m, card);
+        AddCharge(_repository, new DateOnly(2026, 9, 2), 50m, card);
+        return card;
+    }
+
+    [Fact]
+    public async Task ResyncAsync_CardDueNextMonth_UsesItsStatementsAmountDue()
+    {
+        Connect();
+        var card = CardDueNextMonth();
+
+        await _sut.ResyncAsync(card.Id);
+
+        _provider.CreatedEvents.Should().ContainSingle(e => e.Date == new DateOnly(2026, 9, 14) && e.Title == $"{card.Name} — Due 300.00");
+    }
+
+    [Fact]
+    public void TriggerSyncIfInvoiceSynced_CardDueNextMonth_ComparesWithTheDueDatesStatementMonth()
+    {
+        Connect();
+        var card = CardDueNextMonth();
+
+        _sut.TriggerSyncIfInvoiceSynced(card.Id, new DateOnly(2026, 9, 1));
+
+        _statusStore.GetStatus(card.Id).Should().BeNull();
     }
 
     [Fact]
