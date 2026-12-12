@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.ValueObjects;
 
 namespace Financial.CashFlow.Domain.Rules;
 
@@ -15,7 +16,10 @@ public enum CardDueDateSource
 
 public sealed record ResolvedDueDate(DateOnly Date, CardDueDateSource Source);
 
-public sealed record CardDueDateEntry(int Year, int Month, DateOnly DueDate);
+public sealed record CardDueDateEntry(int Year, int Month, DateOnly DueDate)
+{
+    public DateOnly StatementMonth => new(Year, Month, 1);
+}
 
 public static class CardDueDate
 {
@@ -38,14 +42,11 @@ public static class CardDueDate
 
         var oldestClosedUnpaid = CardStatementLedger.For(card, expenses, statementList, transfers, today.Year, today.Month)
             .FirstOrDefault(row => row.IsUnpaid && schedule.ClosingDate(row.Year, row.Month) <= today);
-        var statementMonth = oldestClosedUnpaid is null
-            ? schedule.StatementMonthOf(today)
-            : new DateOnly(oldestClosedUnpaid.Year, oldestClosedUnpaid.Month, 1);
+        var (year, month, stored) = oldestClosedUnpaid is null
+            ? NextToClose(card, schedule, statementList, today)
+            : (oldestClosedUnpaid.Year, oldestClosedUnpaid.Month, oldestClosedUnpaid.Statement);
 
-        var stored = statementList.FirstOrDefault(statement => statement.IsFor(card.Id, statementMonth.Year, statementMonth.Month));
-        return ResolveFor(card, statementMonth.Year, statementMonth.Month, stored) is { } resolved
-            ? new(statementMonth.Year, statementMonth.Month, resolved.Date)
-            : null;
+        return ResolveFor(card, year, month, stored) is { } resolved ? new(year, month, resolved.Date) : null;
     }
 
     public static (DateOnly Earliest, DateOnly Latest) DueDateWindow(Account card, int year, int month)
@@ -59,9 +60,9 @@ public static class CardDueDate
 
     public static DateOnly? FirstOpenStatementMonth(Account card, IEnumerable<CardStatement> statements)
     {
-        var statementList = statements.Where(statement => statement.CreditCard.Id == card.Id).ToList();
+        var statementList = statements.ToList();
         if (card.StatementSchedule is not null)
-            return MonthAfterLatestClosed(statementList);
+            return MonthAfterLatestClosed(card, statementList);
 
         if (LatestTypedDueDate(card, statementList) is not { } entry)
             return null;
@@ -101,6 +102,13 @@ public static class CardDueDate
         }
     }
 
+    private static (int Year, int Month, CardStatement? Stored) NextToClose(
+        Account card, StatementSchedule schedule, IEnumerable<CardStatement> statements, DateOnly today)
+    {
+        var month = schedule.StatementMonthOf(today);
+        return (month.Year, month.Month, statements.FirstOrDefault(statement => statement.IsFor(card.Id, month.Year, month.Month)));
+    }
+
     private static CardDueDateEntry? LatestTypedDueDate(Account card, IEnumerable<CardStatement> statements) =>
         statements
             .Where(statement => statement.CreditCard.Id == card.Id && statement.DueDate is not null)
@@ -108,8 +116,8 @@ public static class CardDueDate
             ? new(latest.Year, latest.Month, latest.DueDate!.Value)
             : null;
 
-    private static DateOnly? MonthAfterLatestClosed(IEnumerable<CardStatement> cardStatements) =>
-        cardStatements.Where(statement => statement.IsClosed).MaxBy(statement => (statement.Year, statement.Month)) is { } latest
+    private static DateOnly? MonthAfterLatestClosed(Account card, IEnumerable<CardStatement> statements) =>
+        statements.Where(statement => statement.CreditCard.Id == card.Id && statement.IsClosed).MaxBy(statement => (statement.Year, statement.Month)) is { } latest
             ? new DateOnly(latest.Year, latest.Month, 1).AddMonths(1)
             : null;
 
