@@ -59,7 +59,7 @@ stage 2 makes it editable; stage 3 makes due days do something; stage 4 shows it
 | Persistence | `AccountRecord` gains `StatementSchedule` (`StatementScheduleRecord(int ClosingDay, int? DueDays)`, `JsonIgnore(WhenWritingNull)`); read applies it through `SetStatementSchedule` | A version 6 step | Same as `Cashback` and `SettledOn` after V5; older files load with no schedule; version stays 5 |
 | Request contract | `AccountCreateDTO` and `AccountUpdateDTO` gain `int? StatementClosingDay` and `int? PaymentDueDays`; `AccountDTO` gains the same two (read). Null clears. Values sent for a template without `HasStatements` are rejected: "Only credit cards have a statement closing day." | A separate settings endpoint | The account form saves everything in one request; the web builders are updated in the same stage |
 | Calculated due dates | Never stored. `CardDueDate.ResolveFor(card, year, month, storedStatement)` returns the typed date (source `FromStatement`), else the schedule's calculated date (`Calculated`), else null | Write calculated dates onto statements | User decision; changing the setting needs no rewrite |
-| Card due date | `CardDueDate.For(card, statements, ledger, today)` returns `CardDueDateEntry(Year, Month, DueDate)?`. With due days: the oldest ledger month whose closing date ≤ today and status `Unpaid`; else the statement `StatementMonthOf(today)`. Without due days: today's rule (latest typed date) with its statement month | Keep returning a bare `DateOnly?` | With a due date in the following month, callers that looked up the ledger by the due date's month (`PaymentsDueService`, calendar sync) would read the wrong statement; they now use the entry's `Year`/`Month` |
+| Card due date | `CardDueDate.For(card, expenses, statements, transfers, today)` (builds the ledger itself, only when due days are set) returns `CardDueDateEntry(Year, Month, DueDate)?`. With due days: the oldest ledger month whose closing date ≤ today and status `Unpaid`; else the statement `StatementMonthOf(today)`. Without due days: today's rule (latest typed date) with its statement month | Keep returning a bare `DateOnly?` | With a due date in the following month, callers that looked up the ledger by the due date's month (`PaymentsDueService`, calendar sync) would read the wrong statement; they now use the entry's `Year`/`Month` |
 | Due-date window | `CardDueDate.EnsureDueDateAllowed(card, ledgerMonth, date)`: with a schedule, closing + 1 to closing + 60, message "The due date must be between 21 November 2026 and 19 January 2027." (`d MMMM yyyy`, invariant culture); without, today's same-month rule and message | Window only for cards with due days | User decision: any card with a closing day |
 | Typing a due date | `CardDueDate.SetOn`: with due days set, sets only that statement; without, clears the later statements' typed dates as today | Same clearing everywhere | User decision; with due days each statement has its own date |
 | First open statement month | With a closing day: the month after the latest paid or settled statement, else null. Without: today's rule | Keep today's rule | Today's rule is built on the latest due date's month, which a next-month due date or a calculated date would shift |
@@ -102,7 +102,7 @@ with `AccountDto`. Eight code files, two generated.
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
-| `Financial.CashFlow.Domain/Rules/CardDueDate.cs` | Modified | Due-date rules | `ResolveFor`, `CardDueDateEntry`, new `For`, window in `EnsureDueDateAllowed`, `SetOn` per §3, `FirstOpenStatementMonth` per §3 |
+| `Financial.CashFlow.Domain/Rules/CardDueDate.cs` | Modified | Due-date rules | `ResolveFor`, `CardDueDateEntry`, new `For`, `DueDateWindow(card, year, month)` (the schedule's window, else the statement's month), window in `EnsureDueDateAllowed`, `SetOn` per §3, `FirstOpenStatementMonth` per §3 |
 | `Financial.CashFlow.Application/Services/StatementDueDateService.cs` | Modified | Due-date editing | Pass the card to the window check |
 | `Financial.CashFlow.Application/DTOs/AccountStatementDTO.cs` | Modified | Statement row | `DueDateSource`, `DueDateEarliest`, `DueDateLatest` |
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Statement rows, card due date | Resolved due date, source and window per row; `AccountDTO.DueDate` from the entry |
@@ -113,7 +113,8 @@ with `AccountDto`. Eight code files, two generated.
 | contract snapshot and `openapi.ts` | Regenerated | Contract | `AccountStatementDTO` gains three fields |
 
 Tests: `CardDueDateTests`, `StatementDueDateServiceTests`, `AccountQueryServiceTests`, `PaymentsDueServiceTests`,
-`CreditCardCalendarSyncServiceTests`, `PotsServiceTests`, `StubCashFlowRepository` (test utility), new
+`CreditCardCalendarSyncServiceTests`, `PotsServiceTests`, `DataFileMigratorTests` (new `For` signature), the web
+statement fixtures typed with `AccountStatementDto` (the three new fields, the same change in each), new
 `Tests/Financial.Api.Tests/Acceptance/CardCalculatedDueDateAcceptanceTests.cs`. Eight code files, two generated.
 
 **Stage 4 — Web statements and expense form** (branch `feat/p74-f01-statement-settings-web`)
@@ -223,13 +224,13 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `CardDueDateTests.EnsureDueDateAllowed_Window` (theory, closing day 20) | 3 | 10 Dec ok; 20 Nov, 20 Jan rejected | Window message |
 | `CardDueDateTests.SetOn_WithDueDays_LeavesOtherStatements`; `…_WithoutDueDays_ClearsLater` | 3 | Typing | Others unchanged; later cleared |
 | `CardDueDateTests.FirstOpenStatementMonth_WithClosingDay_IsAfterTheLatestPaidOrSettled` | 3 | Rule | Month after |
-| `PaymentsDueServiceTests.CardDueNextMonth_ReadsItsOwnStatement` | 3 | Closing 20, due 15 Dec | Amount from November |
-| `CreditCardCalendarSyncServiceTests.CardDueNextMonth_UsesItsStatementsAmountDue` | 3 | Same | Event amount from November |
-| `PotsServiceTests.WithdrawAsync_ByCardWithClosingDay5_DefaultsToTheNextStatementAfterDay5` | 3 | Withdrawal 8 Nov by a card closing on the 5th, no month requested | Charge invoice December |
+| `PaymentsDueServiceTests.GetPaymentsDue_CardDueNextMonth_ReadsItsOwnStatement` | 3 | Closing 20, due days 28, May charge, clock 15 Jun | Banner 17 Jun from May's statement |
+| `CreditCardCalendarSyncServiceTests.ResyncAsync_CardDueNextMonth_UsesItsStatementsAmountDue`; `TriggerSyncIfInvoiceSynced_CardDueNextMonth_ComparesWithTheDueDatesStatementMonth` | 3 | Closing 20, due days 25, clock 7 Sep | Event 14 Sep with August's amount; a September charge does not sync |
+| `PotsServiceTests.WithdrawAsync_ByCardWithClosingDay3_DefaultsToTheNextStatementAfterDay3` | 3 | Withdrawal 4 Oct by a card closing on the 3rd, no month requested (the class clock is 5 Oct) | Charge invoice November |
 | `CardCalculatedDueDateAcceptanceTests.Statements_ShowCalculatedDueDates` `[AC -06]` | 3 | Closing 5, due 25 | Nov 30 Nov, Dec 30 Dec, `Calculated` |
 | `CardCalculatedDueDateAcceptanceTests.TypedDueDate_WinsAndSurvivesSettingChange` `[AC -07]` `[AC -14]` | 3 | Type 29 Dec; due days → 20; clear | `FromStatement`; 29 Dec kept; other statements unchanged; cleared → calculated |
 | `CardCalculatedDueDateAcceptanceTests.ClosingDay20_DueDateWindow` `[AC -09]` | 3 | PUT due dates | 10 Dec 200; 20 Nov and 20 Jan 400 |
-| `CardCalculatedDueDateAcceptanceTests.PaymentsDue_FollowOldestClosedUnpaid` `[AC -10]` | 3 | Clock 12 Dec; Nov unpaid, then paid | Banner 30 Nov, then 30 Dec; calendar fake gets the same |
+| `CardCalculatedDueDateAcceptanceTests.PaymentsDue_FollowTheOldestClosedUnpaidStatement`; `…_OldestClosedStatementPaid_FollowTheNextToClose` `[AC -10]` | 3 | Clock 27 Nov (the banner shows dates up to 5 days ahead); Nov unpaid, or seeded paid | Banner, account due date and calendar event 30 Nov (£40); once paid, account due date and event 30 Dec (£15), no banner |
 | `CardCalculatedDueDateAcceptanceTests.CardWithoutDueDays_KeepsTodaysBehaviour` `[AC -11]` | 3 | No schedule | Same-month rule; latest typed date |
 | `CardStatementsTab`: `[AC -06]` shows "Calculated"; `[AC -07]` shows "From statement" | 4 | Rows | Text present |
 | `StatementDueDateForm` / `useStatementDueDateForm`: `[AC -09]` limits and validates the window | 4 | Editor | `min`/`max`; message |
