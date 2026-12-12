@@ -56,6 +56,14 @@ describe('statementMonthOptions', () => {
     expect(values(statementMonthOptions('2026-10-02', [], '2027-03'))).toEqual(['2026-10', '2026-11', '2026-12', '2027-01', '2027-03'])
   })
 
+  it.each([
+    ['2026-11-08', ['2026-12', '2027-01', '2027-02', '2027-03']],
+    ['2026-11-05', ['2026-11', '2026-12', '2027-01', '2027-02']],
+    ['2026-12-31', ['2027-01', '2027-02', '2027-03', '2027-04']],
+  ])('on a card closing on day 5, starts a withdrawal dated %s at the statement it falls on', (date, months) => {
+    expect(values(statementMonthOptions(date, [], '', 5))).toEqual(months)
+  })
+
   it('offers nothing without a valid date', () => {
     expect(statementMonthOptions('', [], '')).toEqual([])
   })

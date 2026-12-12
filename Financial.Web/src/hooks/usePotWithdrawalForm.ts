@@ -149,10 +149,12 @@ export function usePotWithdrawalForm(
   const potsRead = usePots(form?.values.potsAccountId || null, viewedMonth.year, viewedMonth.month)
   const pots = potsRead.data?.pots ?? null
   const eligibleCategories = eligibleWithdrawalCategories(categories, accountCategoryIds(accounts))
+  const statementCardId = form?.values.paidWith === 'card' ? form.values.creditCardId : ''
   const statementMonths = useStatementMonthOptions(
-    form?.values.paidWith === 'card' ? form.values.creditCardId : '',
+    statementCardId,
     form?.values.date ?? '',
     form?.opened.statementMonth ?? '',
+    accounts.find((account) => account.id === statementCardId)?.statementClosingDay,
   )
 
   const potId = form ? form.values.potId || (pots?.find((pot) => pot.isActive)?.id ?? '') : ''
