@@ -33,6 +33,7 @@ vi.mock('../../api/financialApiClient', () => ({
 const TEMPLATES: AccountTemplateDto[] = [
   { name: 'Bank', currencies: ['GBP'], capabilities: ['HasOpeningBalance', 'SupportsRoundUp'] },
 ]
+const CREDIT_CARD_TEMPLATE: AccountTemplateDto = { name: 'CreditCard', currencies: ['GBP'], capabilities: ['HasStatements', 'HasCategories', 'ReceivesPayments'] }
 const POTS_TEMPLATE: AccountTemplateDto = { name: 'Pots', currencies: ['GBP'], capabilities: ['HasPots', 'ReceivesIncomeSplit', 'CanWithdraw'] }
 const SETTLEMENT_TEMPLATE: AccountTemplateDto = {
   name: 'Settlement',
@@ -118,6 +119,8 @@ describe('AdminAccountsPage', () => {
         cashbackDestination: null,
         categoryId: null,
         savings: null,
+        statementClosingDay: null,
+        paymentDueDays: null,
       }),
     )
   })
@@ -207,8 +210,29 @@ describe('AdminAccountsPage', () => {
       cashbackDestination: null,
       categoryId: 'c1',
       savings: null,
+      statementClosingDay: null,
+      paymentDueDays: null,
     })
     expect(within(rowOf('Travel')).getByText('Pots')).toBeInTheDocument()
+  })
+
+  it('[AC P74-F01-card-statement-settings-01] creates a credit card sending its statement closing day and due days', async () => {
+    getAccountTemplatesMock.mockResolvedValue([...TEMPLATES, CREDIT_CARD_TEMPLATE])
+    createAccountMock.mockResolvedValue(cardAccount({ id: 'c5', name: 'Paypal Credit', statementClosingDay: 5, paymentDueDays: 25 }))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New account' }))
+    fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'CreditCard' } })
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Statement closes on day' }), { target: { value: '5' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Payment due days after closing' }), { target: { value: '25' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
+
+    await waitFor(() =>
+      expect(createAccountMock).toHaveBeenCalledWith(
+        expect.objectContaining({ templateName: 'CreditCard', statementClosingDay: 5, paymentDueDays: 25 }),
+      ),
+    )
   })
 
   it('[AC P60-F06-admin-accounts-page-02] keeps the dialog open with the duplicate message under Name on a 409', async () => {

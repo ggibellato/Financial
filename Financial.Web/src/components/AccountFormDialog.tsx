@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, Select, Switch } from '@fluentui/react-components'
+import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, Select, Switch, Text } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { AccountDto, AccountTemplateDto, AccountUpdateDto, CategoryDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
@@ -41,6 +41,12 @@ const CURRENCIES_HINT = 'Tick at least one.'
 const CATEGORY_REQUIRED = "Choose the category for this account's bank expenses."
 const CATEGORY_INFO = "When money moves between a bank and this account, the bank's entry is recorded in this category."
 const MAX_CASHBACK_RATE_PERCENT = 100
+const MIN_CLOSING_DAY = 1
+const MAX_CLOSING_DAY = 28
+const MIN_DUE_DAYS = 1
+const MAX_DUE_DAYS = 60
+const CLOSING_DAY_MESSAGE = `Enter a day from ${MIN_CLOSING_DAY} to ${MAX_CLOSING_DAY}.`
+const DUE_DAYS_MESSAGE = `Enter a number of days from ${MIN_DUE_DAYS} to ${MAX_DUE_DAYS}.`
 
 type FieldName =
   | 'template'
@@ -52,6 +58,8 @@ type FieldName =
   | 'openingBalance'
   | 'balanceStartDate'
   | 'cashbackRate'
+  | 'statementClosingDay'
+  | 'paymentDueDays'
 
 type FieldErrors = Partial<Record<FieldName, string>>
 
@@ -71,6 +79,8 @@ interface FormValues {
   cashbackRatePercent: string
   roundUpDestination: string
   cashbackDestination: string
+  statementClosingDay: string
+  paymentDueDays: string
   savings: SavingsFormValues
   isActive: boolean
 }
@@ -88,6 +98,8 @@ const FORM_FIELDS: readonly (keyof FormValues)[] = [
   'cashbackRatePercent',
   'roundUpDestination',
   'cashbackDestination',
+  'statementClosingDay',
+  'paymentDueDays',
   'isActive',
 ]
 
@@ -117,6 +129,8 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
       cashbackRatePercent: '',
       roundUpDestination: NO_DESTINATION,
       cashbackDestination: NO_DESTINATION,
+      statementClosingDay: '',
+      paymentDueDays: '',
       savings: initialSavingsValues(null),
       isActive: true,
     }
@@ -135,6 +149,8 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
     cashbackRatePercent: account.cashbackRatePercent?.toFixed(2) ?? '',
     roundUpDestination: destinationChoice(account.roundUpDestination),
     cashbackDestination: destinationChoice(account.cashbackDestination),
+    statementClosingDay: account.statementClosingDay?.toString() ?? '',
+    paymentDueDays: account.paymentDueDays?.toString() ?? '',
     savings: initialSavingsValues(account.savings),
     isActive: account.isActive,
   }
@@ -174,7 +190,22 @@ function validateAccountForm(
     const cashbackRateError = cashbackRateMessage(values.cashbackRatePercent)
     if (cashbackRateError) errors.cashbackRate = cashbackRateError
   }
+  if (template?.capabilities.includes('HasStatements') && values.statementClosingDay.trim()) {
+    if (!isWholeNumberWithin(values.statementClosingDay, MIN_CLOSING_DAY, MAX_CLOSING_DAY))
+      errors.statementClosingDay = CLOSING_DAY_MESSAGE
+    if (values.paymentDueDays.trim() && !isWholeNumberWithin(values.paymentDueDays, MIN_DUE_DAYS, MAX_DUE_DAYS))
+      errors.paymentDueDays = DUE_DAYS_MESSAGE
+  }
   return errors
+}
+
+function isWholeNumberWithin(text: string, min: number, max: number): boolean {
+  const trimmed = text.trim()
+  return /^\d+$/.test(trimmed) && Number(trimmed) >= min && Number(trimmed) <= max
+}
+
+function optionalWholeNumber(text: string): number | null {
+  return text.trim() ? Number(text.trim()) : null
 }
 
 function cashbackRateMessage(ratePercent: string): string | undefined {
@@ -212,6 +243,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const isMultiCurrency = capabilities.includes('MultiCurrency')
   const hasParticipants = capabilities.includes('HasParticipants')
   const earnsInterest = capabilities.includes('EarnsInterest')
+  const hasStatements = capabilities.includes('HasStatements')
+  const hasClosingDay = hasStatements && values.statementClosingDay.trim().length > 0
   const otherAccounts = accounts.filter((candidate) => candidate.id !== account?.id)
   const roundUpTargets = roundUpDestinationAccounts(otherAccounts, values.roundUpDestination)
   const cashbackTargets = cashbackDestinationAccounts(otherAccounts, values.cashbackDestination)
@@ -276,6 +309,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
     roundUpDestination: supportsRoundUp ? toMoneyDestination(values.roundUpEnabled ? values.roundUpDestination : NO_DESTINATION) : null,
     cashbackDestination: supportsCashback ? toMoneyDestination(values.cashbackEnabled ? values.cashbackDestination : NO_DESTINATION) : null,
     savings: earnsInterest ? toSavingsTermsDto(values.savings) : null,
+    statementClosingDay: hasClosingDay ? optionalWholeNumber(values.statementClosingDay) : null,
+    paymentDueDays: hasClosingDay ? optionalWholeNumber(values.paymentDueDays) : null,
     isActive: values.isActive,
   })
 
@@ -514,6 +549,49 @@ export default function AccountFormDialog({ account, templates, categories, acco
           targets={cashbackTargets}
           onChange={(value) => setField('cashbackDestination', value)}
         />
+      )}
+
+      {hasStatements && (
+        <>
+          <Text as="h3" weight="semibold" size={400}>
+            Statement
+          </Text>
+          <Field
+            label="Statement closes on day"
+            hint="Charges after this day go on the next statement."
+            validationState={fieldState('statementClosingDay')}
+            validationMessage={fieldMessage('statementClosingDay')}
+          >
+            <Input
+              type="number"
+              min={MIN_CLOSING_DAY}
+              max={MAX_CLOSING_DAY}
+              step={1}
+              inputMode="numeric"
+              placeholder="Last day of the month"
+              value={values.statementClosingDay}
+              onChange={(_, data) => setField('statementClosingDay', data.value)}
+            />
+          </Field>
+          {hasClosingDay && (
+            <Field
+              label="Payment due days after closing"
+              hint="Leave empty to type each statement's due date."
+              validationState={fieldState('paymentDueDays')}
+              validationMessage={fieldMessage('paymentDueDays')}
+            >
+              <Input
+                type="number"
+                min={MIN_DUE_DAYS}
+                max={MAX_DUE_DAYS}
+                step={1}
+                inputMode="numeric"
+                value={values.paymentDueDays}
+                onChange={(_, data) => setField('paymentDueDays', data.value)}
+              />
+            </Field>
+          )}
+        </>
       )}
 
       {isEditing && (
