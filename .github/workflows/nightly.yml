@@ -92,7 +92,7 @@ jobs:
   stryker-js:
     name: stryker-js (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.timeout-minutes }}
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -101,12 +101,12 @@ jobs:
             config: stryker.config.json
             reports: mutation
             incremental: stryker-incremental.json
-            timeout-minutes: 180
           - name: Web.Components
             config: stryker.components.config.json
             reports: mutation-components
             incremental: stryker-components-incremental.json
-            timeout-minutes: 240
+    env:
+      INCREMENTAL_FILE: Financial.Web/reports/${{ matrix.incremental }}
     defaults:
       run:
         working-directory: Financial.Web
@@ -125,14 +125,22 @@ jobs:
       run: npm ci
 
     - name: Restore incremental cache
-      uses: actions/cache@v6
+      id: incremental-cache
+      uses: actions/cache/restore@v6
       with:
-        path: Financial.Web/reports/${{ matrix.incremental }}
-        key: stryker-js-${{ matrix.name }}-${{ github.run_id }}
+        path: ${{ env.INCREMENTAL_FILE }}
+        key: stryker-js-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: stryker-js-${{ matrix.name }}-
 
     - name: Run StrykerJS
       run: npm run test:mutation -- ${{ matrix.config }}
+
+    - name: Save incremental cache
+      if: ${{ !cancelled() }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ env.INCREMENTAL_FILE }}
+        key: ${{ steps.incremental-cache.outputs.cache-primary-key }}
 
     - name: Publish mutation score
       if: always()
