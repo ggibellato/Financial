@@ -2,6 +2,7 @@ using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
@@ -154,6 +155,23 @@ public class PaymentsDueServiceTests
             Name = "Nubank",
             DueDate = PinnedToday.AddDays(3),
             DaysRemaining = 3
+        });
+    }
+
+    [Fact]
+    public void GetPaymentsDue_CardDueNextMonth_ReadsItsOwnStatement()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetStatementSchedule(StatementSchedule.Create(20, 28));
+        _repository.AddAccount(card);
+        AddCharge(card, new DateOnly(2026, 5, 10), 100m);
+
+        _sut.GetPaymentsDue().Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "CreditCard",
+            Name = "Paypal Credit",
+            DueDate = new DateOnly(2026, 6, 17),
+            DaysRemaining = 2
         });
     }
 

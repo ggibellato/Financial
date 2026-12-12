@@ -4,6 +4,7 @@ using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -933,6 +934,16 @@ public class PotsServiceTests
         await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(date: new DateOnly(2026, 10, 4), statementYear: null, statementMonth: null));
 
         _repository.Expenses.Single().InvoiceDate.Should().Be(new DateOnly(2026, 10, 1));
+    }
+
+    [Fact]
+    public async Task WithdrawAsync_ByCardWithClosingDay3_DefaultsToTheNextStatementAfterDay3()
+    {
+        _card.SetStatementSchedule(StatementSchedule.Create(3, null));
+
+        await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(date: new DateOnly(2026, 10, 4), statementYear: null, statementMonth: null));
+
+        _repository.Expenses.Single().InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
     }
 
     [Fact]
