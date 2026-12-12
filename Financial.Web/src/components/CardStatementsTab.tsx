@@ -37,6 +37,8 @@ import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import MissingValue from './MissingValue'
 
+const DUE_DATE_SOURCE_LABELS: Record<string, string> = { Calculated: 'Calculated', FromStatement: 'From statement' }
+
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
 interface StatementColumn {
@@ -82,7 +84,19 @@ const COLUMNS: StatementColumn[] = [
     key: 'dueDate',
     header: 'Due date',
     accessor: (statement) => statement.dueDate,
-    render: (statement) => (statement.dueDate ? formatShortDateUtc(statement.dueDate) : <MissingValue label="None" />),
+    render: (statement) =>
+      statement.dueDate ? (
+        <>
+          <span>{formatShortDateUtc(statement.dueDate)}</span>{' '}
+          {statement.dueDateSource && (
+            <Badge appearance="outline" color="informative">
+              {DUE_DATE_SOURCE_LABELS[statement.dueDateSource] ?? statement.dueDateSource}
+            </Badge>
+          )}
+        </>
+      ) : (
+        <MissingValue label="None" />
+      ),
   },
   {
     key: 'status',

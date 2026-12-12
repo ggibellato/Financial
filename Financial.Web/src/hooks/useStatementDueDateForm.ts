@@ -11,17 +11,34 @@ export interface DueDateFormState {
   dateError: string | undefined
 }
 
-export function dueDateRangeOf(statement: AccountStatementDto): { min: string; max: string } {
+function statementMonthRange(statement: AccountStatementDto): { min: string; max: string } {
   return {
     min: `${formatMonthInputValue(statement.year, statement.month)}-01`,
     max: lastDayOfMonthIsoDate(statement.year, statement.month),
   }
 }
 
+export function dueDateRangeOf(statement: AccountStatementDto): { min: string; max: string } {
+  const monthRange = statementMonthRange(statement)
+  return { min: statement.dueDateEarliest ?? monthRange.min, max: statement.dueDateLatest ?? monthRange.max }
+}
+
+function formatLongDateUtc(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+export function dueDateRangeHint(statement: AccountStatementDto): string {
+  const { min, max } = dueDateRangeOf(statement)
+  const monthRange = statementMonthRange(statement)
+  return min === monthRange.min && max === monthRange.max
+    ? `The due date must be in ${formatLongMonthYear(statement.year, statement.month)}.`
+    : `The due date must be between ${formatLongDateUtc(min)} and ${formatLongDateUtc(max)}.`
+}
+
 function dueDateError(statement: AccountStatementDto, date: string): string | undefined {
   if (!date) return 'Enter a due date.'
   const { min, max } = dueDateRangeOf(statement)
-  if (date < min || date > max) return `The due date must be in ${formatLongMonthYear(statement.year, statement.month)}.`
+  if (date < min || date > max) return dueDateRangeHint(statement)
   return undefined
 }
 
