@@ -54,6 +54,7 @@ stage 2 makes it editable; stage 3 makes due days do something; stage 4 shows it
 | Where the settings live | `Domain/ValueObjects/StatementSchedule.cs`: `ClosingDay` (int 1–28) and `DueDays` (int? 1–60), created by `StatementSchedule.Create(closingDay, dueDays)` which throws `ArgumentException` with the PRD messages. `Account.StatementSchedule` (null when not set or when the template lacks `HasStatements`) and `Account.SetStatementSchedule(StatementSchedule?)` guarded by `EnsureHasStatements` ("Only credit cards have a statement closing day."), like `SetCashback`; clearing with null is allowed on any template. `ApplyCapabilityDefaults` clears it when the template changes | Two loose int fields on `Account` | One object keeps "due days need a closing day" impossible to break, and owns the date rules below |
 | Date rules | `StatementSchedule.StatementMonthOf(date)` (first of month; day ≤ N → that month, else next), `ClosingDate(year, month)` (day N), `CalculatedDueDate(year, month)` (closing + DueDays, or null), `DueDateWindow(year, month)` (closing + 1 to closing + 60) | Rules in `CardDueDate` and `Expense` separately | One place; `Expense`, `CardDueDate` and stage 3's DTO all read it |
 | Statement on create | `Expense.Create` defaults `InvoiceDate` to `creditCard.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date)`; a requested invoice date still wins | Default in `ExpenseService` | Every caller of `Expense.Create` (imports, round-ups, the API) gets the same rule |
+| Statement of a pot withdrawal paid by card | `PotWithdrawalValidator` defaults the statement month to `card.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date)` when the request names none; a requested month still wins (stage 3; the web default in `statementMonthOptions` / `usePotWithdrawalForm` is stage 4) | Leave the calendar month | User decision 2026-12-12: a pot withdrawal on a card follows the closing day like `Expense.Create`; `PotWithdrawal` passes the month to `Expense.Create` explicitly, so the domain default never applies |
 | Statement on edit | `InvoiceDateAfterUpdate`: when neither the charge date nor the card changes, keep `InvoiceDate`. When either changes and the stored month followed the old date (equal to the old date's calendar month or to the old card's current schedule month), use the new card's schedule month for the new date; otherwise keep the pinned month. The old closing day is not stored, so after a closing-day change a charge that followed the previous one counts as pinned | Re-derive on every save | PRD: setting or changing a closing day never moves an existing charge; only a date edit does |
 | Persistence | `AccountRecord` gains `StatementSchedule` (`StatementScheduleRecord(int ClosingDay, int? DueDays)`, `JsonIgnore(WhenWritingNull)`); read applies it through `SetStatementSchedule` | A version 6 step | Same as `Cashback` and `SettledOn` after V5; older files load with no schedule; version stays 5 |
 | Request contract | `AccountCreateDTO` and `AccountUpdateDTO` gain `int? StatementClosingDay` and `int? PaymentDueDays`; `AccountDTO` gains the same two (read). Null clears. Values sent for a template without `HasStatements` are rejected: "Only credit cards have a statement closing day." | A separate settings endpoint | The account form saves everything in one request; the web builders are updated in the same stage |
@@ -108,11 +109,12 @@ with `AccountDto`. Eight code files, two generated.
 | `Financial.CashFlow.Application/Services/CreditCardAccounts.cs` | Modified | Card due date helper | `GetCardDueDate(card, today)` returns the entry, using the ledger |
 | `Financial.CashFlow.Application/Services/PaymentsDueService.cs` | Modified | Banner | Ledger month from the entry's statement month |
 | `Financial.CashFlow.Application/Services/CreditCardCalendarSyncService.cs` | Modified | Calendar | Statement month from the entry for the amount due and the "invoice synced" check |
+| `Financial.CashFlow.Application/Validation/PotWithdrawalValidator.cs` | Modified | Pot withdrawal by card | Default statement month from the card's closing day (§3) |
 | contract snapshot and `openapi.ts` | Regenerated | Contract | `AccountStatementDTO` gains three fields |
 
 Tests: `CardDueDateTests`, `StatementDueDateServiceTests`, `AccountQueryServiceTests`, `PaymentsDueServiceTests`,
-`CreditCardCalendarSyncServiceTests`, `StubCashFlowRepository` (test utility), new
-`Tests/Financial.Api.Tests/Acceptance/CardCalculatedDueDateAcceptanceTests.cs`. Seven code files, two generated.
+`CreditCardCalendarSyncServiceTests`, `PotsServiceTests`, `StubCashFlowRepository` (test utility), new
+`Tests/Financial.Api.Tests/Acceptance/CardCalculatedDueDateAcceptanceTests.cs`. Eight code files, two generated.
 
 **Stage 4 — Web statements and expense form** (branch `feat/p74-f01-statement-settings-web`)
 
@@ -192,6 +194,7 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `AccountFormDialog.test.tsx`, `useAdminAccounts.test.ts`, `AdminAccountsPage.test.tsx` | Unit (Vitest) | 2 | Fields, validation, requests |
 | `Tests/Financial.CashFlow.Domain.Tests/Rules/CardDueDateTests.cs` | Unit | 3 | Resolve, card due date, window, `SetOn`, first open month |
 | `StatementDueDateServiceTests`, `PaymentsDueServiceTests`, `CreditCardCalendarSyncServiceTests` | Unit | 3 | Window through the service; entry's statement month |
+| `PotsServiceTests` | Unit | 3 | Pot withdrawal by card defaults its statement by the closing day |
 | `Tests/Financial.Api.Tests/Acceptance/CardCalculatedDueDateAcceptanceTests.cs` | Integration (AC) | 3 | `-06`, `-07`, `-09` to `-11`, `-14` |
 | `CardStatementsTab.test.tsx`, `StatementDueDateForm.test.tsx`, `useStatementDueDateForm.test.ts`, `expenseDefaults.test.ts`, `useExpenseForm.test.ts` | Unit (Vitest) | 4 | Marker, window, default statement (`-06`, `-07`, `-09`, `-12`) |
 
@@ -222,6 +225,7 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `CardDueDateTests.FirstOpenStatementMonth_WithClosingDay_IsAfterTheLatestPaidOrSettled` | 3 | Rule | Month after |
 | `PaymentsDueServiceTests.CardDueNextMonth_ReadsItsOwnStatement` | 3 | Closing 20, due 15 Dec | Amount from November |
 | `CreditCardCalendarSyncServiceTests.CardDueNextMonth_UsesItsStatementsAmountDue` | 3 | Same | Event amount from November |
+| `PotsServiceTests.WithdrawAsync_ByCardWithClosingDay5_DefaultsToTheNextStatementAfterDay5` | 3 | Withdrawal 8 Nov by a card closing on the 5th, no month requested | Charge invoice December |
 | `CardCalculatedDueDateAcceptanceTests.Statements_ShowCalculatedDueDates` `[AC -06]` | 3 | Closing 5, due 25 | Nov 30 Nov, Dec 30 Dec, `Calculated` |
 | `CardCalculatedDueDateAcceptanceTests.TypedDueDate_WinsAndSurvivesSettingChange` `[AC -07]` `[AC -14]` | 3 | Type 29 Dec; due days → 20; clear | `FromStatement`; 29 Dec kept; other statements unchanged; cleared → calculated |
 | `CardCalculatedDueDateAcceptanceTests.ClosingDay20_DueDateWindow` `[AC -09]` | 3 | PUT due dates | 10 Dec 200; 20 Nov and 20 Jan 400 |
