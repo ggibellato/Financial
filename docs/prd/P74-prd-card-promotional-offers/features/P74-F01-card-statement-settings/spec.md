@@ -218,12 +218,13 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `AccountAdminServiceTests.Update_InvalidSchedule_SavesNothing` | 2 | Validate first | Repository not saved |
 | `AccountFormDialog`: `[AC -01]` shows the Statement section for a credit card and submits both values; `[AC -05]` / `[AC -08]` show the messages and block saving; `[AC -08]` hides due days until a closing day is entered; hidden for a bank template | 2 | Render and submit | Accessible names, messages, payload |
 | `useAdminAccounts`: deactivating keeps both values | 2 | `toUpdateRequest` | Request carries 5 and 25 |
-| `CardDueDateTests.ResolveFor` (typed wins, calculated, none) | 3 | Sources | Date and source |
-| `CardDueDateTests.For_WithDueDays_OldestClosedUnpaid_ElseNextToClose` | 3 | November closed unpaid on 12 Nov; then paid | 30 Nov (Nov); 30 Dec (Dec) |
-| `CardDueDateTests.For_WithoutDueDays_IsTheLatestTypedDate` | 3 | Today's behaviour | Unchanged results of the existing tests |
-| `CardDueDateTests.EnsureDueDateAllowed_Window` (theory, closing day 20) | 3 | 10 Dec ok; 20 Nov, 20 Jan rejected | Window message |
-| `CardDueDateTests.SetOn_WithDueDays_LeavesOtherStatements`; `…_WithoutDueDays_ClearsLater` | 3 | Typing | Others unchanged; later cleared |
-| `CardDueDateTests.FirstOpenStatementMonth_WithClosingDay_IsAfterTheLatestPaidOrSettled` | 3 | Rule | Month after |
+| `CardDueDateTests.ResolveFor_TypedDate_WinsOverTheCalculatedOne`; `ResolveFor_NoTypedDate_IsTheClosingDatePlusTheDueDays`; `ResolveFor_NoTypedDateAndNoDueDays_IsNull` (theory: no schedule, closing day only) | 3 | Sources | Typed 29 Nov `FromStatement`; 30 Nov `Calculated`; null |
+| `CardDueDateTests.For_WithDueDays_IsTheOldestClosedUnpaidStatementElseTheNextToClose`; `For_WithDueDays_StatementNotYetClosed_IsTheNextToClose`; `For_WithDueDays_TypedDateOfTheChosenStatementWins` | 3 | November closed unpaid on 12 Nov, then paid; closing 20 before it closes; typed 28 Nov | 30 Nov (Nov), then 30 Dec (Dec); 15 Dec (Nov); 28 Nov (Nov) |
+| `CardDueDateTests.For_WithoutDueDays_ReturnsTheLatestTypedDateWithItsStatementMonth` | 3 | Today's behaviour | Latest typed date with its statement month; the existing tests' results unchanged |
+| `CardDueDateTests.DueDateWindow_WithoutAClosingDay_IsTheStatementsMonth`; `DueDateWindow_WithAClosingDay_IsTheDayAfterClosingToSixtyDaysLater` | 3 | February without a schedule; November with closing day 20 | 1–28 Feb; 21 Nov to 19 Jan |
+| `CardDueDateTests.EnsureDueDateAllowed_CardWithClosingDay20_AcceptsOnlyTheWindow` (theory) | 3 | 10 Dec, 21 Nov, 19 Jan ok; 20 Nov, 20 Jan rejected | Window message |
+| `CardDueDateTests.SetOn_WithDueDays_SetsOnlyThatStatement`; `SetOn_WithAClosingDay_RefusesADateOutsideTheWindow`; without due days the existing `SetOn_DateInTheStatementsMonth_SetsItClearsTheCardsLaterDatesAndLeavesEarlierOnes` | 3 | Typing | Others unchanged; refused with the window message; later cleared |
+| `CardDueDateTests.FirstOpenStatementMonth_WithClosingDay_IsTheMonthAfterTheLatestPaidOrSettled`; `FirstOpenStatementMonth_WithClosingDayAndNothingPaid_IsNull` | 3 | Rule | Month after; null |
 | `PaymentsDueServiceTests.GetPaymentsDue_CardDueNextMonth_ReadsItsOwnStatement` | 3 | Closing 20, due days 28, May charge, clock 15 Jun | Banner 17 Jun from May's statement |
 | `CreditCardCalendarSyncServiceTests.ResyncAsync_CardDueNextMonth_UsesItsStatementsAmountDue`; `TriggerSyncIfInvoiceSynced_CardDueNextMonth_ComparesWithTheDueDatesStatementMonth` | 3 | Closing 20, due days 25, clock 7 Sep | Event 14 Sep with August's amount; a September charge does not sync |
 | `PotsServiceTests.WithdrawAsync_ByCardWithClosingDay3_DefaultsToTheNextStatementAfterDay3` | 3 | Withdrawal 4 Oct by a card closing on the 3rd, no month requested (the class clock is 5 Oct) | Charge invoice November |
