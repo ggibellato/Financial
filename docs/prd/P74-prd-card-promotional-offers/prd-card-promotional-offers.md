@@ -117,7 +117,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Settings are stored in the CashFlow data file as optional fields, left out when empty, with no data version change. Existing files load with no closing day and no due days, with no change to existing records.
 
 **Experience:**
-- In the account form for a credit card, a "Statement" section shows "Statement closes on day" (number field, placeholder "Last day of the month") with the helper text "Charges after this day go on the next statement." Below it, once a closing day is entered, "Payment due [n] days after closing" (number field, empty by default).
+- In the account form for a credit card, a "Statement" section shows "Statement closes on day" (whole-number field, placeholder "Last day of the month") with the helper text "Leave empty for the last day of the month. Charges after this day go on the next statement." Below it, once a closing day is entered, "Payment due days after closing" (whole-number field, empty by default, helper "Leave empty to type each statement's due date.").
 - In the statements list a calculated due date is marked "Calculated" and a typed one "From statement", with text, not colour alone. The due-date editor limits the date to the statement's window and shows it in the hint.
 - Saving shows the existing save progress and success toast; a validation error shows next to the field ("Enter a day from 1 to 28.").
 - In the expense form for a charge on a card with a closing day, the statement picker defaults to the statement worked out from the charge date, or the first statement not yet paid if that is later, as today. When the user edits the date, the default follows the new date unless the user has picked a statement by hand. This works whether the form was opened from the card's screen or the card was picked in the form.
@@ -127,7 +127,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Due days not a whole number from 1 to 60 → "Enter a number of days from 1 to 60."
 - Due days without a closing day (direct API request) → "Set the statement closing day before the due days."
 - Typed due date outside the window → "The due date must be between <day after closing> and <closing + 60 days>." (with a closing day) or the existing "The due date must be in <month>." (without one).
-- Save fails on the server → the existing error alert shows "The card settings couldn't be saved. Try again." and the form keeps the entered values.
+- Save fails on the server → the existing error alert shows the server's message, or "The account couldn't be saved. Try again." when it gives none, and the form keeps the entered values.
 
 ### F02. 0% Offers on Card Charges
 
