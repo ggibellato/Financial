@@ -6,7 +6,7 @@ Card Promotional Offers and Part Payments extends the CashFlow credit card model
 
 It is for the single user of this self-hosted tool, who pays PayPal Credit in several parts each month, buys larger items on PayPal's "0% interest for 4 months" offer, and has repeatedly lost track of what is owed because PayPal's website and statements apply payments and refunds to whichever balance PayPal chooses. Today the user works around the app's one-payment-per-calendar-month statement model by moving 0% purchases to the statement of the month the offer ends, and by splitting a £5.00 copy off a charge so the current statement shows the minimum payment. Payments to PayPal are recorded as categorised bank expenses, so no statement ever shows as paid.
 
-The feature is opt-in per card. A card that turns on "Track 0% offers and part payments" gets an optional statement closing day and a minimum payment rule (a percentage of the statement balance with a lowest amount). Charges on it can be marked as a 0% offer with an end date: they still count in the statement they were bought in for category totals and reports, like any other charge, but they are owed separately by their end date. A refund is applied to the balance from a suggestion the user can edit, accept or leave unapplied. Any number of payments can be recorded; the app applies them in the order PayPal's 5 December 2026 statement shows (the standard balance of closed statements first, then 0% offers by soonest end date, then purchases not yet on a statement) and works out each statement's status from that. The card screen shows the balance split into standard balance and each open offer, with warnings for due dates and offers about to end. Each statement's due date fills in from the card's "due N days after closing" setting and can be typed by hand.
+Any credit card can get a statement closing day and a "payment due N days after closing" rule. The rest is opt-in per card: a card that turns on "Track 0% offers and part payments" also gets a 0% offer rule and a minimum payment rule (a percentage of the statement balance with a lowest amount). Charges on it can be marked as a 0% offer with an end date: they still count in the statement they were bought in for category totals and reports, like any other charge, but they are owed separately by their end date. A refund is applied to the balance from a suggestion the user can edit, accept or leave unapplied. Any number of payments can be recorded; the app applies them in the order PayPal's 5 December 2026 statement shows (the standard balance of closed statements first, then 0% offers by soonest end date, then purchases not yet on a statement) and works out each statement's status from that. The card screen shows the balance split into standard balance and each open offer, with warnings for due dates and offers about to end. Each statement's due date fills in from the card's "due N days after closing" setting and can be typed by hand.
 
 ## 2. Problem and Opportunity
 
@@ -66,15 +66,13 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 ## 5. User Stories
 
 ### F01. Card Statement Settings
-- As the user, I want to turn on "Track 0% offers and part payments" on a credit card so that the card gets 0% offers, part payments and a minimum payment.
 - As the user, I want to set the day a card's statement closes (5 for PayPal) so that each charge goes to the same statement as at the provider.
 - As the user, I want each statement's due date to fill in from "due N days after closing" (25 for PayPal) and still be able to type a different date so that I don't type every due date but can follow the provider when it differs.
-- As the user, I want to set the card's minimum payment rule (a percentage of the statement balance, at least £5.00 for PayPal) so that each statement gets an estimated minimum.
-- As the user, I want to leave the percentage empty when I don't know it so that the estimate uses the lowest amount until I type the real figure.
-- As the user, I want to set the card's 0% offer terms (minimum purchase £99.00 and 4 months for PayPal) so that offers follow the provider's rules without fixed values in the app.
 - As the user, I want cards I don't change to keep working exactly as today so that my Barclays, Chase and Amex records are not affected.
 
 ### F02. 0% Offers on Card Charges
+- As the user, I want to turn on "Track 0% offers and part payments" on a credit card so that the card gets 0% offers, and later part payments and a minimum payment (F03).
+- As the user, I want to set the card's 0% offer terms (minimum purchase £99.00 and 4 months for PayPal) so that offers follow the provider's rules without fixed values in the app.
 - As the user, I want to mark a charge as a 0% offer with an end date so that it is owed by that date instead of on its statement's due date.
 - As the user, I want the end date to default to the card's offer length (4 months for PayPal) after the purchase date so that recording an offer takes one click.
 - As the user, I want a charge below the card's minimum purchase (£99.00 for PayPal) to be treated as an ordinary charge, owed by its statement's due date, so that I don't record an offer the provider won't give.
@@ -83,6 +81,8 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - As the user, I want the app to suggest where a refund goes, in date order, and to edit the suggestion, apply it or leave the refund unapplied, so that the balance follows what the provider did even when the provider used the refund on something not in the app.
 
 ### F03. Part Payments and Minimum Payment
+- As the user, I want to set a tracked card's minimum payment rule (a percentage of the statement balance, at least £5.00 for PayPal) so that each statement gets an estimated minimum.
+- As the user, I want to leave the percentage empty when I don't know it so that the estimate uses the lowest amount until I type the real figure.
 - As the user, I want to record any number of payments to a tracked card, each with its own date, amount and bank, so that every real payment is in the app.
 - As the user, I want each payment to go automatically to the standard balance of closed statements first, then to 0% offers by soonest end date, then to purchases not yet on a statement, as the provider applies it, so that I don't decide each time and the app's balances match the provider's.
 - As the user, I want each statement to show its minimum payment, standard balance, the amount required by the due date, what has been paid, and a status so that I know whether it is settled.
@@ -100,49 +100,49 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 ### F01. Card Statement Settings
 
 **Provides:**
-- Card tracking setting (on/off), statement closing day, payment due days after closing, minimum payment rule: percentage and lowest amount (used by F02, F03)
-- 0% offer rule: minimum purchase amount and offer length in months (used by F02)
+- Statement closing day and the statement a charge belongs to (used by F02, F03)
+- Each statement's closing date and due date, calculated or typed (used by F03, F04)
 
 **Capabilities:**
-- New settings on an account with the Credit card template, in the account form: "Track 0% offers and part payments" (on/off, default off), "Statement closes on day" (whole number 1–28, optional) and a minimum payment rule made of "Minimum payment percentage" (0.01–100.00 %, two decimal places, optional) and "Lowest minimum payment" (amount 0.00–10,000.00, two decimal places, default 5.00 when tracking is first turned on).
-- "Payment due days after closing" (whole number 1–60, optional, shown only when a closing day is set): each statement's due date is its closing date plus this many days (PayPal: 25, so 5 November → 30 November and 5 December → 30 December). The calculated date is used until the user types a due date for that statement with the existing due-date editing; a typed date is stored and wins, and clearing it returns to the calculated date. Changing the setting changes calculated due dates only, never typed ones. Without the setting, due dates are typed by hand, as today.
-- The closing day and the due days are available on any credit card, tracked or not. The minimum payment rule and the 0% offer rule are shown and saved only when tracking is on.
-- The percentage is optional because providers rarely publish it. For PayPal the November 2026 statement (£5.00 minimum on £211.14) fits 2 % (2 % × £211.14 = £4.22, raised to the £5.00 lowest amount) and rules out 2.5 % (£5.28), so PayPal's percentage is set to 2. Leaving the percentage empty makes every estimate equal the lowest amount, and the user types the real figure per statement (F03).
-- 0% offer rule: "Minimum purchase for a 0% offer" (amount 0.00–100,000.00, two decimal places, default 99.00 when tracking is first turned on) and "0% offer length" (whole months 1–120, default 4). Both are the provider's terms for the card, so they are settings, not fixed values. Changing them affects only charges marked as an offer afterwards; existing offers keep their end dates.
+- Two new settings on any account with the Credit card template, in the account form: "Statement closes on day" (whole number 1–28, optional) and "Payment due days after closing" (whole number 1–60, optional, only with a closing day).
 - Statement assignment with a closing day N: a charge dated on day 1..N belongs to that month's statement; a charge dated after day N belongs to the next month's statement. A charge on 8 November with closing day 5 goes to the December statement; a charge on 5 November goes to the November statement.
 - Without a closing day, statement assignment stays the calendar month of the charge, as today.
 - The closing day applies to new charges and to charges whose date is edited. Setting or changing it does not move existing charges.
 - The user can still move an unpaid charge to a later statement by hand, as today.
-- Turning tracking off is allowed only when the card has no charge marked as a 0% offer and no payment recorded after tracking was turned on. Otherwise the form shows why.
-- Settings are stored in the CashFlow data file. The data version increases and existing files load with tracking off and no closing day, with no change to existing records.
+- A statement's closing date is day N of its month, or the last day of the month without a closing day.
+- Due date with due days set: each statement's due date is its closing date plus that many days (PayPal: 25, so 5 November → 30 November and 5 December → 30 December). It is worked out live and never stored. A due date the user types with the existing due-date editing is stored and wins for that statement; clearing it returns to the calculated date. Changing the setting changes calculated due dates only, never typed ones.
+- Due date window: on a card with a closing day, a typed due date must be after the statement's closing date and at most 60 days after it, so a card closing on the 20th can be due the next month. On a card without a closing day, a due date stays inside the statement's month, as today.
+- The card's due date (used by the payment-due banner, calendar sync and the expense form's default statement): with due days set, the due date of the oldest statement that has closed and isn't paid or settled; if there is none, the due date of the next statement to close. Without due days, it is the latest typed due date, and typing a due date clears the later statements' typed dates, as today.
+- Saving the settings triggers calendar sync, as saving a card does today.
+- Settings are stored in the CashFlow data file as optional fields, left out when empty, with no data version change. Existing files load with no closing day and no due days, with no change to existing records.
 
 **Experience:**
-- In the account form for a credit card, a "Statement" section shows "Statement closes on day" (number field, placeholder "Last day of the month") and the "Track 0% offers and part payments" switch. With the switch on, "Minimum payment" appears below it as one line: "[percentage] % of the statement balance, at least [amount]", with the amount prefilled with £5.00 in the card's currency and the percentage empty (placeholder "Unknown"). Below it, "0% offers: purchases of at least [amount], for [n] months", prefilled with £99.00 and 4.
-- Helper text under the closing day: "Charges after this day go on the next statement." Below it, "Payment due [n] days after closing" (number field, empty by default), shown once a closing day is entered.
-- In the statements list a calculated due date is marked "Calculated" and a typed one "From statement", with text, not colour alone.
+- In the account form for a credit card, a "Statement" section shows "Statement closes on day" (number field, placeholder "Last day of the month") with the helper text "Charges after this day go on the next statement." Below it, once a closing day is entered, "Payment due [n] days after closing" (number field, empty by default).
+- In the statements list a calculated due date is marked "Calculated" and a typed one "From statement", with text, not colour alone. The due-date editor limits the date to the statement's window and shows it in the hint.
 - Saving shows the existing save progress and success toast; a validation error shows next to the field ("Enter a day from 1 to 28.").
-- In the expense form for a charge on a card with a closing day, the statement picker defaults to the statement worked out from the charge date. When the user edits the date, the default follows the new date unless the user has picked a statement by hand.
+- In the expense form for a charge on a card with a closing day, the statement picker defaults to the statement worked out from the charge date, or the first statement not yet paid if that is later, as today. When the user edits the date, the default follows the new date unless the user has picked a statement by hand. This works whether the form was opened from the card's screen or the card was picked in the form.
 
 **Error Handling:**
 - Closing day outside 1–28 → "Enter a day from 1 to 28." The form doesn't save.
-- Lowest minimum payment negative or with more than 2 decimals → "Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places."
-- Minimum purchase for a 0% offer negative or with more than 2 decimals → "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places."
-- Offer length not a whole number from 1 to 120 → "Enter a number of months from 1 to 120."
 - Due days not a whole number from 1 to 60 → "Enter a number of days from 1 to 60."
-- Percentage 0, above 100 or with more than 2 decimals → "Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty."
-- Turning tracking off with offers or part payments recorded → "This card has 0% offers or part payments. Remove them before turning tracking off." The switch returns to on.
+- Due days without a closing day (direct API request) → "Set the statement closing day before the due days."
+- Typed due date outside the window → "The due date must be between <day after closing> and <closing + 60 days>." (with a closing day) or the existing "The due date must be in <month>." (without one).
 - Save fails on the server → the existing error alert shows "The card settings couldn't be saved. Try again." and the form keeps the entered values.
 
 ### F02. 0% Offers on Card Charges
 
 **Consumes:**
-- F01: card tracking setting, 0% offer rule (minimum purchase amount, offer length in months)
+- F01: statement closing day and the statement a charge belongs to
 
 **Provides:**
+- Card tracking setting (on/off) (used by F03)
 - 0% offer charges: charge id, description, purchase date, purchase statement, amount, offer end date (used by F03)
 - Refund applications: for each refund, the amounts the user applied to closed statements, 0% offers or purchases since the last closing (used by F03)
 
 **Capabilities:**
+- New settings on an account with the Credit card template, in the account form: "Track 0% offers and part payments" (on/off, default off) and, when it is on, the 0% offer rule: "Minimum purchase for a 0% offer" (amount 0.00–100,000.00, two decimal places, default 99.00 when tracking is first turned on) and "0% offer length" (whole months 1–120, default 4). Both are the provider's terms for the card, so they are settings, not fixed values. Changing them affects only charges marked as an offer afterwards; existing offers keep their end dates.
+- Turning tracking off is allowed only when the card has no charge marked as a 0% offer and no refund application (F03 adds: and no payment recorded after tracking was turned on). Otherwise the form shows why.
+- The settings are optional fields in the CashFlow data file, left out when empty, with no data version change.
 - A charge on a tracked card whose value is at least the card's minimum purchase for a 0% offer (£99.00 for PayPal) can carry a 0% offer end date. The end date must be after the charge date.
 - A charge below the minimum purchase can't be an offer: it is an ordinary charge in its statement's standard balance, owed by that statement's due date, after which the provider charges interest.
 - Default end date: the charge date plus the card's offer length (4 months for PayPal: 4 October 2026 → 4 February 2027). The user can change it to match the provider's stated expiry date.
@@ -158,6 +158,7 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - The offer end date can be added, changed or removed on an unpaid charge. Once payments have reduced an offer's amount owed, its amount can't be lowered below the amount already paid towards it.
 
 **Experience:**
+- In the account form's "Statement" section (F01), a "Track 0% offers and part payments" switch. With it on, "0% offers: purchases of at least [amount], for [n] months" appears, prefilled with £99.00 and 4.
 - In the expense form, when the chosen card is tracked, a "0% offer" checkbox appears under the statement picker when the value is at least the card's minimum purchase. Below the minimum it is hidden and a hint reads "0% offers start at £99.00 on this card." Ticking it shows "Offer ends on" (date field) prefilled with the charge date plus the card's offer length.
 - In the card's transaction grid a 0% charge shows a "0% until 4 Feb 2027" tag next to its description. The tag is text, not colour alone.
 - Saving a refund on a tracked card opens an "Apply refund" panel laid out like "Suggest values": one row per target (statement or 0% offer) with what it still owes, the suggested amount in an editable number field and an "Include" checkbox, then "Apply N suggestions" and "Not now". A line under the table shows "£X not applied" when the included amounts are less than the refund.
@@ -168,6 +169,9 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - Saving shows the existing save progress and success toast. Unsaved changes trigger the existing discard-changes dialog.
 
 **Error Handling:**
+- Minimum purchase for a 0% offer negative or with more than 2 decimals → "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places."
+- Offer length not a whole number from 1 to 120 → "Enter a number of months from 1 to 120."
+- Turning tracking off with offers or refund applications recorded → "This card has 0% offers or part payments. Remove them before turning tracking off." The switch returns to on.
 - End date on or before the charge date → "The offer must end after the purchase date."
 - Value below the card's minimum purchase (direct API request, or the value lowered after ticking the box) → "0% offers on this card need a purchase of at least £99.00." The charge isn't saved until the value is raised or the offer is removed.
 - Offer end date on a refund → the checkbox is hidden for negative values; a direct API request is rejected with "A refund can't have an offer end date."
@@ -181,8 +185,8 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 ### F03. Part Payments and Minimum Payment
 
 **Consumes:**
-- F01: card tracking setting, payment due days after closing, minimum payment rule (percentage and lowest amount)
-- F02: 0% offer charges (amount, purchase date, offer end date), refund applications
+- F01: statement closing dates and due dates
+- F02: card tracking setting, 0% offer charges (amount, purchase date, offer end date), refund applications
 
 **Provides:**
 - Per statement: statement balance, standard balance, minimum payment, required amount, amount paid, remaining required, due date, status (used by F04)
@@ -190,6 +194,9 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - Total owed on the card (used by F04)
 
 **Capabilities:**
+- A minimum payment rule on tracked cards, in the account form: "Minimum payment percentage" (0.01–100.00 %, two decimal places, optional) and "Lowest minimum payment" (amount 0.00–10,000.00, two decimal places, default 5.00 when first shown). Optional fields in the data file, with no data version change.
+- The percentage is optional because providers rarely publish it. For PayPal the November 2026 statement (£5.00 minimum on £211.14) fits 2 % (2 % × £211.14 = £4.22, raised to the £5.00 lowest amount) and rules out 2.5 % (£5.28), so PayPal's percentage is set to 2. Leaving the percentage empty makes every estimate equal the lowest amount, and the user types the real figure per statement.
+- Turning tracking off (F02) is also refused while the card has a payment recorded after tracking was turned on.
 - On a tracked card, a payment is a transfer from a bank account to the card with a date and amount, not tied to one statement. Any number of payments a month. The existing "pay this statement" flow stays for untracked cards.
 - Minimum payment: each statement of a tracked card has a minimum payment. Until the user types one, it is an estimate worked out live from the card's rule: the larger of the lowest amount and the percentage × the statement balance (the total owed on the card when the statement closed, 0% offers included), rounded up to the penny and never more than that statement balance. Example: 2 % rule, lowest £5.00, statement balance £500.00 → £10.00; statement balance £211.14 → £5.00; statement balance £3.20 → £3.20.
 - The user can type the provider's figure for a statement (0.00–10,000.00). A typed figure is stored and replaces the estimate; clearing it returns to the estimate. Changing the card's rule changes only estimates, never typed figures.
@@ -209,6 +216,7 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - Deleting or editing a payment or charge recalculates every status. Nothing is stored except the payments, charges, refund applications, offer end dates, and the due dates and minimum payments typed from the provider's statements.
 
 **Experience:**
+- In the account form, with tracking on, "Minimum payment" appears as one line: "[percentage] % of the statement balance, at least [amount]", with the amount prefilled with £5.00 in the card's currency and the percentage empty (placeholder "Unknown").
 - On a tracked card's screen the action bar shows "Record payment" (instead of "Pay statement"). The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
 - After saving, the statement list updates without a page reload. The success toast says how the payment was applied: "£78.01 recorded: £52.93 to the November statement, £25.08 to Robert Dyas (0% until 5 Feb 2027)."
 - When the payment date is before the next statement closes and an offer is owed, the form shows a hint: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>."
@@ -217,6 +225,8 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 - The statements tab shows loading, empty ("No statements yet") and error states using the existing components.
 
 **Error Handling:**
+- Lowest minimum payment negative or with more than 2 decimals → "Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places."
+- Percentage 0, above 100 or with more than 2 decimals → "Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty."
 - Payment amount 0 or negative → "Enter an amount greater than 0."
 - Payment dated in the future → "A payment can't be dated in the future." (the existing transaction date rule).
 - Paying from an inactive bank account → the existing inactive-account message; the payment is not saved.
@@ -226,6 +236,7 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 ### F04. Balance Breakdown and Warnings
 
 **Consumes:**
+- F01: each statement's due date and the card's due date (for the payment-due banner)
 - F03: per-statement standard balance, required amount, remaining required, due date, status; per-offer amount owed, end date, status; total owed on the card
 
 **Capabilities:**
@@ -275,7 +286,7 @@ The feature is opt-in per card. A card that turns on "Track 0% offers and part p
 | F01 | Card Statement Settings | 1 | None |
 | F02 | 0% Offers on Card Charges | 1 | F01 |
 | F03 | Part Payments and Minimum Payment | 1 | F01, F02 |
-| F04 | Balance Breakdown and Warnings | 2 | F03 |
+| F04 | Balance Breakdown and Warnings | 2 | F01, F03 |
 
 ### Execution Waves
 Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
@@ -296,14 +307,13 @@ graph TD
   F01 --> F03[F03 Part payments]
   F02 --> F03
   F03 --> F04[F04 Breakdown]
+  F01 --> F04
 ```
 
 ## 9. Acceptance Criteria
 
 ### F01. Card Statement Settings
-- [ ] A credit card can be saved with "Track 0% offers and part payments" on, closing day 5 and a minimum payment rule with no percentage and a lowest amount of £5.00, and the values are shown again after reload.
-- [ ] A percentage of 0 or 100.01 is rejected with the F01 percentage message; an empty percentage is accepted.
-- [ ] Turning tracking on prefills the 0% offer rule with a minimum purchase of £99.00 and a length of 4 months; an offer length of 0 or 121 is rejected.
+- [ ] A credit card can be saved with closing day 5 and payment due 25 days after closing, and the values are shown again after reload.
 - [ ] With closing day 5, a new charge dated 8 November 2026 is assigned to the December 2026 statement, and one dated 5 November 2026 to the November 2026 statement.
 - [ ] A card without a closing day assigns a charge dated 8 November 2026 to the November 2026 statement (unchanged behaviour).
 - [ ] Setting or changing a closing day doesn't change the statement of any existing charge.
@@ -311,10 +321,15 @@ graph TD
 - [ ] With closing day 5 and payment due 25 days after closing, the November 2026 statement's due date is 30 November 2026 and the December 2026 one is 30 December 2026, both marked "Calculated".
 - [ ] Typing 29 December 2026 as the December due date marks it "From statement" and changing the due days to 20 leaves it unchanged; clearing it returns to the calculated date.
 - [ ] Due days of 0 or 61 are rejected with "Enter a number of days from 1 to 60."; the field doesn't appear without a closing day, and due dates are then typed by hand as today.
-- [ ] Turning tracking off on a card with a 0% offer charge is rejected with the message in F01 Error Handling.
-- [ ] An existing data file without the new fields loads with tracking off and no closing day on every card, and all existing statement totals are unchanged.
+- [ ] With closing day 20, a typed due date of 10 December 2026 is accepted for the November 2026 statement (closes 20 November), and 20 November or 20 January 2027 is rejected with the window message.
+- [ ] With due days set and the November 2026 statement closed and unpaid, the payment-due banner and calendar sync use 30 November 2026; once it is paid, they use the December 2026 statement's due date.
+- [ ] A card without due days keeps today's due-date behaviour: same-month window, latest typed date is the card's due date.
+- [ ] A charge added from a picker (not the card's screen) on a card with closing day 5 and dated 8 November 2026 defaults to the December 2026 statement.
+- [ ] An existing data file without the new fields loads with no closing day and no due days on every card, keeps data version 5, and all existing statement totals are unchanged.
 
 ### F02. 0% Offers on Card Charges
+- [ ] Turning tracking on prefills the 0% offer rule with a minimum purchase of £99.00 and a length of 4 months; an offer length of 0 or 121 is rejected.
+- [ ] Turning tracking off on a card with a 0% offer charge is rejected with the message in F02 Error Handling.
 - [ ] On a tracked card, ticking "0% offer" for a charge dated 4 October 2026 prefills the end date as 4 February 2027.
 - [ ] A £102.94 0% charge on the October 2026 statement counts £102.94 in October 2026 category totals, and adds £0.00 to the October 2026 statement's standard balance.
 - [ ] A charge currently on the February 2027 statement can be moved to its purchase statement only while ticking "0% offer"; without the tick the move to an earlier statement is rejected.
@@ -331,6 +346,8 @@ graph TD
 - [ ] Removing the offer from an unpaid charge puts its full amount back into its statement's standard balance.
 
 ### F03. Part Payments and Minimum Payment
+- [ ] A tracked card can be saved with a minimum payment rule with no percentage and a lowest amount of £5.00, and the values are shown again after reload.
+- [ ] A percentage of 0 or 100.01 is rejected with the F03 percentage message; an empty percentage is accepted.
 - [ ] A tracked card accepts 3 payments in the same month (£50.00, £6.51, £78.01), each saved as a separate transfer from the chosen bank.
 - [ ] With a statement standard balance of £52.93 and an open £102.94 offer, a £78.01 payment pays the statement £52.93 and the offer £25.08 (leaving £77.86 owed on the offer), and the statement shows Paid.
 - [ ] PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
@@ -365,9 +382,8 @@ graph TD
 - [ ] The panel is usable by keyboard, each line's link has an accessible name, and at 375 px wide the lines stack with amounts right-aligned.
 
 ### Cross-Feature Integration
-- [ ] The tracking setting from F01 controls whether the F02 "0% offer" checkbox and the F03 "Record payment" action appear on a card.
-- [ ] The 0% offer rule from F01 (minimum purchase and offer length) decides whether the F02 "0% offer" checkbox appears and prefills its end date.
-- [ ] The minimum payment rule from F01 (percentage and lowest amount) produces each statement's estimated minimum in F03.
+- [ ] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.
+- [ ] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
 - [ ] A 0% offer charge from F02 (amount, purchase date, end date) is owed through its offer in F03's payment order, not through its statement.
 - [ ] A refund application from F02 reduces its targets in F03 on the refund date; a refund not applied changes no F03 figure.
 - [ ] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.

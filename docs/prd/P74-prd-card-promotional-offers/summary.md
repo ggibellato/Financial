@@ -13,9 +13,9 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
 
   | Wave | Feature | What it adds |
   |---|---|---|
-  | 1 | F01 Card statement settings | Opt-in "Track 0% offers and part payments" switch, statement closing day (5 for PayPal), due N days after closing (25 for PayPal), minimum payment rule (2% of the balance, at least £5.00) |
-  | 2 | F02 0% offers on charges | Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. Refunds are applied from a suggestion you can edit or skip |
-  | 3 | F03 Part payments and minimum | Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
+  | 1 | F01 Card statement settings | Statement closing day (5 for PayPal) and due N days after closing (25 for PayPal), on any credit card. Due dates are calculated live; a typed date wins |
+  | 2 | F02 0% offers on charges | Opt-in "Track 0% offers and part payments" switch and the 0% offer rule. Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. Refunds are applied from a suggestion you can edit or skip |
+  | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
   | 4 | F04 Balance breakdown | "What you owe" panel: the amount to pay by the next due date, each open offer with days left, and warnings |
 
 - **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
@@ -33,6 +33,10 @@ Nothing is open. Review the "By the AI" list below.
 - A 0% purchase counts in its **purchase statement** for category totals and reports, like any other charge. Only the amount owed waits for the offer's end date.
 - Each card can have **its own statement closing day**.
 - **Due dates fill in automatically** from "due N days after closing" (25 for PayPal: 5 Dec → 30 Dec). You can still type a different date for any statement, and a typed date wins.
+- **F01 holds only the closing day and the due days** (F01 review, 12 Dec 2026). The tracking switch and the 0% offer rule move to F02, the minimum payment rule to F03, so no setting ships before something uses it.
+- **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
+- **With a closing day, a due date can fall up to 60 days after closing**, even in the next month. Without one, it stays in the statement's month, as today.
+- **No data version change.** The new settings are optional fields, as Cashback and SettledOn were.
 - Payments are applied in an **automatic order**, with no choice per payment. The order is the one your 5 December statement shows: closed statements' standard balance first, then 0% offers by soonest end date, then purchases not yet on a statement.
 - **A payment made before a statement closes goes to the 0% offers, not to that period's purchases.** This replaces the earlier decision that such a payment covers the open period first, which the 5 December statement disproved. The £78.01 and £5.00 went to Backmarket and Robert Dyas while every November purchase stayed on the December statement (£113.24). To clear a statement's standard balance, pay after it closes.
 - **Refunds are applied from a suggestion**, like "Suggest values" on the Investment snapshots page. The app suggests where the refund goes in date order; you edit the amounts, apply, or leave it not applied. Wayfair's £192.99 is suggested against the Wayfair 0% purchase. For a refund that paid an offer not tracked in the app, you leave it not applied.
