@@ -19,6 +19,8 @@ public sealed class AccountDTO
     public MoneyDestinationDTO? CashbackDestination { get; init; }
     public Guid? CategoryId { get; init; }
     public SavingsTermsDTO? Savings { get; init; }
+    public int? StatementClosingDay { get; init; }
+    public int? PaymentDueDays { get; init; }
     public DateOnly? DueDate { get; init; }
     public string? ReplacesPage { get; init; }
     public required IReadOnlyList<string> Capabilities { get; init; }

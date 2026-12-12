@@ -4,6 +4,7 @@ using System.Text.Json;
 using Financial.CashFlow.Application.DTOs;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Financial.Api.Tests.Acceptance;
 
@@ -88,6 +89,63 @@ public class CardStatementScheduleAcceptanceTests : ApiEndpointTests
             savedDocument.RootElement.GetProperty("Version").GetInt32().Should().Be(5);
         }
     }
+
+    [Fact]
+    [Trait("AC", "P74-F01-card-statement-settings-01")]
+    public async Task SaveCard_WithClosingDayAndDueDays_ReturnsThem()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(scheduleKey: ""));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(closingDay: 5, dueDays: 25));
+        var paypal = await GetPaypalAsync();
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            paypal.StatementClosingDay.Should().Be(5);
+            paypal.PaymentDueDays.Should().Be(25);
+            SavedCashFlowData().Should().Contain("\"StatementSchedule\"");
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F01-card-statement-settings-05")]
+    [Trait("AC", "P74-F01-card-statement-settings-08")]
+    [InlineData(0, null, "Enter a day from 1 to 28.")]
+    [InlineData(29, null, "Enter a day from 1 to 28.")]
+    [InlineData(5, 0, "Enter a number of days from 1 to 60.")]
+    [InlineData(5, 61, "Enter a number of days from 1 to 60.")]
+    [InlineData(null, 25, "Set the statement closing day before the due days.")]
+    public async Task SaveCard_OutOfRange_Returns400(int? closingDay, int? dueDays, string message)
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(PaypalScheduleKey));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(closingDay, dueDays));
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        var paypal = await GetPaypalAsync();
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            problem!.Detail.Should().Be(message);
+            paypal.Name.Should().Be("Paypal Credit");
+            paypal.StatementClosingDay.Should().Be(5);
+            paypal.PaymentDueDays.Should().Be(25);
+        }
+    }
+
+    private static AccountUpdateDTO PaypalUpdate(int? closingDay, int? dueDays) => new()
+    {
+        TemplateName = "CreditCard",
+        Name = "PayPal Credit card",
+        Currency = "GBP",
+        IsActive = true,
+        StatementClosingDay = closingDay,
+        PaymentDueDays = dueDays
+    };
+
+    private async Task<AccountDTO> GetPaypalAsync() =>
+        (await Client.GetFromJsonAsync<List<AccountDTO>>($"{Api}/accounts"))!.Single(account => account.Id == Guid.Parse(PaypalId));
 
     private async Task<ExpenseDTO> PostChargeAsync(string cardId, DateOnly date)
     {

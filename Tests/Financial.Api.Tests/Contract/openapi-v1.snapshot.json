@@ -68,6 +68,13 @@
               "string"
             ]
           },
+          "paymentDueDays": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
           "roundUpDestination": {
             "oneOf": [
               {
@@ -92,6 +99,13 @@
               {
                 "$ref": "#/components/schemas/SavingsTermsDTO"
               }
+            ]
+          },
+          "statementClosingDay": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "templateName": {
@@ -192,6 +206,13 @@
               "string"
             ]
           },
+          "paymentDueDays": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
           "replacesPage": {
             "type": [
               "null",
@@ -222,6 +243,13 @@
               {
                 "$ref": "#/components/schemas/SavingsTermsDTO"
               }
+            ]
+          },
+          "statementClosingDay": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "templateName": {
@@ -1205,6 +1233,13 @@
               "string"
             ]
           },
+          "paymentDueDays": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
           "roundUpDestination": {
             "oneOf": [
               {
@@ -1229,6 +1264,13 @@
               {
                 "$ref": "#/components/schemas/SavingsTermsDTO"
               }
+            ]
+          },
+          "statementClosingDay": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
             ]
           },
           "templateName": {
