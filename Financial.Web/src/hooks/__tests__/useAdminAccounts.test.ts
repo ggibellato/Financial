@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountTemplateDto, CategoryDto } from '../../api/types'
-import { account, potsAccount, settlementAccount } from '../../test/account'
+import { account, cardAccount, potsAccount, settlementAccount } from '../../test/account'
 import { useAdminAccounts } from '../useAdminAccounts'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
@@ -70,7 +70,7 @@ describe('useAdminAccounts', () => {
     const { result } = renderHook(() => useAdminAccounts())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     getAccountsMock.mockResolvedValue([BARCLAYS, monzo])
-    const request = { templateName: 'Bank', name: 'Monzo', currency: 'GBP', openingBalance: 0, balanceStartDate: '2026-10-24', roundUpEnabled: false, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null }
+    const request = { templateName: 'Bank', name: 'Monzo', currency: 'GBP', openingBalance: 0, balanceStartDate: '2026-10-24', roundUpEnabled: false, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null }
 
     await act(() => result.current.createAccount(request))
 
@@ -82,7 +82,7 @@ describe('useAdminAccounts', () => {
     updateAccountMock.mockResolvedValue(BARCLAYS)
     const { result } = renderHook(() => useAdminAccounts())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    const request = { templateName: 'Bank', name: 'Barclays UK', currency: 'GBP', openingBalance: 10, balanceStartDate: '2026-01-01', roundUpEnabled: true, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, isActive: true }
+    const request = { templateName: 'Bank', name: 'Barclays UK', currency: 'GBP', openingBalance: 10, balanceStartDate: '2026-01-01', roundUpEnabled: true, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null, isActive: true }
 
     await act(() => result.current.updateAccount('a1', request))
 
@@ -112,8 +112,24 @@ describe('useAdminAccounts', () => {
       cashbackDestination: null,
       categoryId: null,
       savings: null,
+      statementClosingDay: null,
+      paymentDueDays: null,
       isActive: false,
     })
+  })
+
+  it("keeps a card's statement closing day and due days when deactivating it", async () => {
+    const paypal = cardAccount({ id: 'c5', name: 'Paypal Credit', statementClosingDay: 5, paymentDueDays: 25 })
+    updateAccountMock.mockResolvedValue({ ...paypal, isActive: false })
+    const { result } = renderHook(() => useAdminAccounts())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    await act(() => result.current.deactivateAccount(paypal))
+
+    expect(updateAccountMock).toHaveBeenCalledWith(
+      'c5',
+      expect.objectContaining({ statementClosingDay: 5, paymentDueDays: 25, isActive: false }),
+    )
   })
 
   it("echoes a Settlement account's currencies and other participant when deactivating it", async () => {

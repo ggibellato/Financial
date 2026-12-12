@@ -66,6 +66,8 @@ export default function AdminAccountsPage() {
         cashbackDestination,
         categoryId,
         savings,
+        statementClosingDay,
+        paymentDueDays,
       } = request
       await createAccount({
         templateName,
@@ -82,6 +84,8 @@ export default function AdminAccountsPage() {
         cashbackDestination,
         categoryId,
         savings,
+        statementClosingDay,
+        paymentDueDays,
       })
       showSuccess('Account created')
     }

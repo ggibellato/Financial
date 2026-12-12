@@ -52,6 +52,8 @@ function toUpdateRequest(account: AccountDto): AccountUpdateDto {
     cashbackDestination: account.cashbackDestination,
     categoryId: account.categoryId,
     savings: account.savings,
+    statementClosingDay: account.statementClosingDay,
+    paymentDueDays: account.paymentDueDays,
     isActive: account.isActive,
   }
 }

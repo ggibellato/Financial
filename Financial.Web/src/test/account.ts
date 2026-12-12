@@ -32,6 +32,8 @@ export function account(fields: RequiredAccountFields & Partial<AccountDto>): Ac
     cashbackDestination: null,
     categoryId: null,
     savings: null,
+    statementClosingDay: null,
+    paymentDueDays: null,
     dueDate: null,
     replacesPage: null,
     capabilities: BANK_CAPABILITIES,

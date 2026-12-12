@@ -1695,6 +1695,8 @@ describe('financialApiClient', () => {
       savings: null,
       currencies: null,
       otherParticipant: null,
+      statementClosingDay: null,
+      paymentDueDays: null,
     }
     const responseBody = account({ id: 'a9', name: 'Monzo' })
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
@@ -1724,6 +1726,8 @@ describe('financialApiClient', () => {
       savings: null,
       currencies: null,
       otherParticipant: null,
+      statementClosingDay: null,
+      paymentDueDays: null,
       isActive: false,
     }
     const responseBody = account({ id: 'a9', name: 'Monzo', isActive: false })

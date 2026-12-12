@@ -7310,9 +7310,13 @@ export interface components {
             /** Format: double */
             openingBalance?: null | number;
             otherParticipant?: null | string;
+            /** Format: int32 */
+            paymentDueDays?: null | number;
             roundUpDestination?: null | components["schemas"]["MoneyDestinationDTO"];
             roundUpEnabled?: null | boolean;
             savings?: null | components["schemas"]["SavingsTermsDTO"];
+            /** Format: int32 */
+            statementClosingDay?: null | number;
             templateName: string;
         };
         AccountDTO: {
@@ -7337,10 +7341,14 @@ export interface components {
             /** Format: double */
             openingBalance?: null | number;
             otherParticipant?: null | string;
+            /** Format: int32 */
+            paymentDueDays?: null | number;
             replacesPage?: null | string;
             roundUpDestination?: null | components["schemas"]["MoneyDestinationDTO"];
             roundUpEnabled?: null | boolean;
             savings?: null | components["schemas"]["SavingsTermsDTO"];
+            /** Format: int32 */
+            statementClosingDay?: null | number;
             templateName: string;
         };
         AccountDetailDTO: {
@@ -7590,9 +7598,13 @@ export interface components {
             /** Format: double */
             openingBalance?: null | number;
             otherParticipant?: null | string;
+            /** Format: int32 */
+            paymentDueDays?: null | number;
             roundUpDestination?: null | components["schemas"]["MoneyDestinationDTO"];
             roundUpEnabled?: null | boolean;
             savings?: null | components["schemas"]["SavingsTermsDTO"];
+            /** Format: int32 */
+            statementClosingDay?: null | number;
             templateName: string;
         };
         AggregatedSummaryDTO: {

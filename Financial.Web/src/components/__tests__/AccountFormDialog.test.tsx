@@ -120,6 +120,8 @@ describe('AccountFormDialog', () => {
         cashbackDestination: null,
         categoryId: null,
         savings: null,
+        statementClosingDay: null,
+        paymentDueDays: null,
         isActive: true,
       }),
     )
@@ -411,6 +413,8 @@ describe('AccountFormDialog', () => {
         cashbackDestination: null,
         categoryId: null,
         savings: null,
+        statementClosingDay: null,
+        paymentDueDays: null,
         isActive: false,
       }),
     )
@@ -484,6 +488,106 @@ describe('AccountFormDialog', () => {
     expect(onCancel).not.toHaveBeenCalled()
   })
 
+  describe('Statement', () => {
+    const closingDay = () => screen.getByRole('spinbutton', { name: 'Statement closes on day' })
+    const dueDays = () => screen.queryByRole('spinbutton', { name: 'Payment due days after closing' })
+    const PAYPAL = cardAccount({ id: 'c5', name: 'Paypal Credit', statementClosingDay: 5, paymentDueDays: 25 })
+
+    it('[AC P74-F01-card-statement-settings-01] shows a Statement section for a new credit card and sends both values', async () => {
+      const { onSubmit } = renderDialog({ templates: [CREDIT_CARD] })
+
+      expect(screen.getByRole('heading', { name: 'Statement' })).toBeInTheDocument()
+      expect(closingDay()).toHaveAttribute('placeholder', 'Last day of the month')
+      expect(screen.getByText('Charges after this day go on the next statement.')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
+      fireEvent.change(closingDay(), { target: { value: '5' } })
+      fireEvent.change(dueDays()!, { target: { value: '25' } })
+      save()
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ statementClosingDay: 5, paymentDueDays: 25 })),
+      )
+    })
+
+    it("[AC P74-F01-card-statement-settings-01] shows a card's saved values and sends them again on Save", async () => {
+      const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
+
+      expect(closingDay()).toHaveValue(5)
+      expect(dueDays()).toHaveValue(25)
+      fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
+      save('Save')
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ statementClosingDay: 5, paymentDueDays: 25, isActive: false })),
+      )
+    })
+
+    it.each(['0', '29', '5.5'])(
+      '[AC P74-F01-card-statement-settings-05] rejects closing day %s and does not save',
+      (value) => {
+        const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(closingDay(), { target: { value } })
+        save('Save')
+
+        expect(screen.getAllByText('Enter a day from 1 to 28.').length).toBeGreaterThan(0)
+        expect(onSubmit).not.toHaveBeenCalled()
+      },
+    )
+
+    it.each(['0', '61'])('[AC P74-F01-card-statement-settings-08] rejects due days %s and does not save', (value) => {
+      const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(dueDays()!, { target: { value } })
+      save('Save')
+
+      expect(screen.getAllByText('Enter a number of days from 1 to 60.').length).toBeGreaterThan(0)
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('[AC P74-F01-card-statement-settings-08] shows due days only once a closing day is entered, and sends neither when it is cleared', async () => {
+      const { onSubmit } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(closingDay(), { target: { value: '' } })
+      expect(dueDays()).not.toBeInTheDocument()
+      save('Save')
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ statementClosingDay: null, paymentDueDays: null })),
+      )
+    })
+
+    it('hides the due days for a new card until a closing day is entered', () => {
+      renderDialog({ templates: [CREDIT_CARD] })
+
+      expect(dueDays()).not.toBeInTheDocument()
+      fireEvent.change(closingDay(), { target: { value: '20' } })
+      expect(dueDays()).toHaveValue(null)
+    })
+
+    it('has no Statement section for a bank and sends no statement values', async () => {
+      const { onSubmit } = renderDialog()
+
+      expect(screen.queryByRole('heading', { name: 'Statement' })).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Monzo' } })
+      save()
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ statementClosingDay: null, paymentDueDays: null })),
+      )
+    })
+
+    it('asks before discarding a changed closing day', async () => {
+      const { onCancel } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(closingDay(), { target: { value: '6' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Settlement', () => {
     const chooseSettlement = () => fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'Settlement' } })
     const currencyBox = (name: string) => screen.getByRole('checkbox', { name })
@@ -528,6 +632,8 @@ describe('AccountFormDialog', () => {
           cashbackDestination: null,
           categoryId: null,
           savings: null,
+          statementClosingDay: null,
+          paymentDueDays: null,
           isActive: true,
         }),
       )
