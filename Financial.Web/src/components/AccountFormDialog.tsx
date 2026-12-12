@@ -52,8 +52,8 @@ const useStyles = makeStyles({
   statementSection: {
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    marginBlockStart: tokens.spacingVerticalXL,
+    gap: tokens.spacingVerticalXS,
+    marginBlock: `${tokens.spacingVerticalXL} ${tokens.spacingVerticalM}`,
   },
   closingDayInput: { width: '12rem', maxWidth: '100%' },
   dueDaysInput: { width: '6rem' },
