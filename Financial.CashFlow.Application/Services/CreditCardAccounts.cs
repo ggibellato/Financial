@@ -10,6 +10,6 @@ internal static class CreditCardAccounts
     internal static IEnumerable<Account> GetCreditCardAccounts(this ICashFlowRepository repository) =>
         repository.GetAccounts().Where(account => account.Has(Capability.HasStatements));
 
-    internal static DateOnly? GetCardDueDate(this ICashFlowRepository repository, Account card) =>
-        CardDueDate.For(card, repository.GetCardStatements());
+    internal static CardDueDateEntry? GetCardDueDate(this ICashFlowRepository repository, Account card, DateOnly today) =>
+        CardDueDate.For(card, repository.GetExpenses(), repository.GetCardStatements(), repository.GetTransfers(), today);
 }

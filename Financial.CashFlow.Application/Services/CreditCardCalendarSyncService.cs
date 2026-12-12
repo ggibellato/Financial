@@ -6,6 +6,7 @@ using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
+using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging;
 
 namespace Financial.CashFlow.Application.Services;
@@ -82,9 +83,8 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
     public void TriggerSyncIfInvoiceSynced(Guid creditCardId, DateOnly invoiceDate)
     {
         var card = _repository.GetCreditCardAccounts().FirstOrDefault(c => c.Id == creditCardId);
-        var dueDate = card is null ? null : _repository.GetCardDueDate(card);
-        var invoiceMonthStart = new DateOnly(invoiceDate.Year, invoiceDate.Month, 1);
-        if (invoiceMonthStart <= dueDate)
+        var dueDate = card is null ? null : _repository.GetCardDueDate(card, _timeProvider.GetLocalToday());
+        if (dueDate is not null && (invoiceDate.Year, invoiceDate.Month).CompareTo((dueDate.Year, dueDate.Month)) <= 0)
         {
             TriggerSync(creditCardId);
         }
@@ -151,7 +151,7 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
     private List<Guid> CardIdsWithNothingDue() =>
         _repository.GetCreditCardAccounts()
             .Where(card => card.IsActive
-                && _repository.GetCardDueDate(card) is { } due
+                && _repository.GetCardDueDate(card, _timeProvider.GetLocalToday()) is { } due
                 && _cardStatementService.GetAmountDueForPeriod(card.Id, due.Year, due.Month) is null)
             .Select(card => card.Id)
             .ToList();
@@ -202,13 +202,13 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
 
             var card = _repository.GetCreditCardAccounts().FirstOrDefault(c => c.Id == creditCardId);
             var hasEventMapping = connection.CardEventIds.TryGetValue(creditCardId, out var existingEventId);
-            var dueDate = card is null ? null : _repository.GetCardDueDate(card);
+            var dueDate = card is null ? null : _repository.GetCardDueDate(card, _timeProvider.GetLocalToday());
 
             if (card is { IsActive: true }
                 && dueDate is { } due
                 && _cardStatementService.GetAmountDueForPeriod(creditCardId, due.Year, due.Month) is { } amountDue)
             {
-                await SyncUpsertAsync(creditCardId, connection, accessToken, card.Name, due, amountDue, hasEventMapping, existingEventId, cancellationToken)
+                await SyncUpsertAsync(creditCardId, connection, accessToken, card.Name, due.DueDate, amountDue, hasEventMapping, existingEventId, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -332,8 +332,8 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
 
     private List<Guid> QualifyingCreditCardIds()
     {
-        var statements = _repository.GetCardStatements().ToList();
-        return _repository.GetCreditCardAccounts().Where(c => c.IsActive && CardDueDate.For(c, statements) is not null).Select(c => c.Id).ToList();
+        var today = _timeProvider.GetLocalToday();
+        return _repository.GetCreditCardAccounts().Where(c => c.IsActive && _repository.GetCardDueDate(c, today) is not null).Select(c => c.Id).ToList();
     }
 
     private void SetEventMapping(Guid creditCardId, string eventId, CalendarConnection connection)
