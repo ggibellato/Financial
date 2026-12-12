@@ -45,6 +45,10 @@ function showsCashbackField(state: ExpenseFormState, banks: readonly BankOption[
   return keepsSavedCashback || cashbackRateOf(banks, state.paymentSource) !== null
 }
 
+function followsChargeDate(invoiceMonth: string, date: string, closingDay: number | null): boolean {
+  return invoiceMonth === computeDefaultInvoiceMonth(date) || invoiceMonth === computeDefaultInvoiceMonth(date, null, closingDay)
+}
+
 function invoiceMonthMovedFrom(state: ExpenseFormState): string | null {
   const openedMonth = state.openedValues?.invoiceDate
   return state.isEditing && !state.invoiceMonthPinned && openedMonth && state.invoiceDate && openedMonth !== state.invoiceDate ? openedMonth : null
@@ -84,7 +88,7 @@ type ExpenseFormAction =
       type: 'SHOW_CREATE_FORM'
       payload: { mode: PaymentMode; isRefund: boolean; date: string; paymentSource: string; creditCardId: string; categoryId: string }
     }
-  | { type: 'SHOW_EDIT_FORM'; payload: { expense: ExpenseDto; isRefund: boolean } }
+  | { type: 'SHOW_EDIT_FORM'; payload: { expense: ExpenseDto; isRefund: boolean; closingDay: number | null } }
   | { type: 'CANCEL_FORM' }
   | { type: 'SET_FIELD'; payload: { field: ExpenseFormField; value: string } }
   | { type: 'SET_ROUND_UP_SUGGESTION'; payload: { value: string } }
@@ -149,7 +153,7 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
         categoryId: action.payload.categoryId,
       })
     case 'SHOW_EDIT_FORM': {
-      const { expense, isRefund } = action.payload
+      const { expense, isRefund, closingDay } = action.payload
       const invoiceMonth = expense.invoiceDate ? expense.invoiceDate.slice(0, 7) : ''
       return withOpenedValues({
         ...state,
@@ -164,7 +168,7 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
         creditCardId: expense.creditCardId ?? '',
         creditCardName: expense.creditCardName ?? '',
         invoiceDate: invoiceMonth,
-        invoiceMonthPinned: invoiceMonth !== '' && invoiceMonth !== computeDefaultInvoiceMonth(expense.date),
+        invoiceMonthPinned: invoiceMonth !== '' && !followsChargeDate(invoiceMonth, expense.date, closingDay),
         roundUpAmount: expense.roundUpAmount != null ? String(expense.roundUpAmount) : '',
         // A saved amount is frozen (not auto-recomputed), same as a user-typed one, so
         // re-editing Value/PaymentSource here doesn't silently change what was saved.
@@ -252,8 +256,9 @@ export function useExpenseForm(
 ): UseExpenseFormResult {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const firstOpenStatementMonth = lockedCard?.firstOpenStatementMonth?.slice(0, 7)
+  const closingDay = lockedCard?.statementClosingDay ?? null
 
-  const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth)
+  const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth, closingDay)
   const invoiceMonth = state.invoiceDate || (state.paymentMode === 'card' ? defaultInvoiceMonth(state.date) : '')
 
   function defaultPaymentSource(): string {
@@ -284,7 +289,7 @@ export function useExpenseForm(
   const showCreateRefundForm = () => openCreateForm('card', true)
 
   const showEditForm = (expense: ExpenseDto) =>
-    dispatch({ type: 'SHOW_EDIT_FORM', payload: { expense, isRefund: lockedCard !== undefined && expense.value < 0 } })
+    dispatch({ type: 'SHOW_EDIT_FORM', payload: { expense, isRefund: lockedCard !== undefined && expense.value < 0, closingDay } })
 
   const cancelForm = () => dispatch({ type: 'CANCEL_FORM' })
 

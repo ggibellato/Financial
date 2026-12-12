@@ -29,10 +29,22 @@ export function unpaidStatementMonths(
   return months
 }
 
+export function statementMonthOf(date: string, closingDay?: number | null): string {
+  const calendarMonth = date.slice(0, 7)
+  const start = parseMonthInputValue(calendarMonth)
+  if (!start || !closingDay || Number(date.slice(8, 10)) <= closingDay) return calendarMonth
+  return start.month === 12 ? formatMonthInputValue(start.year + 1, 1) : formatMonthInputValue(start.year, start.month + 1)
+}
+
 const MONTHS_OFFERED = 4
 
-export function statementMonthOptions(date: string, statements: readonly AccountStatementDto[], keptMonth: string): StatementMonthOption[] {
-  const start = parseMonthInputValue(date.slice(0, 7))
+export function statementMonthOptions(
+  date: string,
+  statements: readonly AccountStatementDto[],
+  keptMonth: string,
+  closingDay?: number | null,
+): StatementMonthOption[] {
+  const start = parseMonthInputValue(statementMonthOf(date, closingDay))
   if (!start) return []
   const months: StatementMonthOption[] = unpaidStatementMonths(start, 0, MONTHS_OFFERED, statements).map(({ value, label }) => ({ value, label }))
   if (!keptMonth || months.some((month) => month.value === keptMonth)) return months

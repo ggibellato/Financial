@@ -9,6 +9,7 @@ export interface LockedCard {
   id: string
   name: string
   firstOpenStatementMonth?: string | null
+  statementClosingDay?: number | null
 }
 
 export interface AccountFormSettings {
