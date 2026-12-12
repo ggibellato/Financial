@@ -3,24 +3,70 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Entities.Transactions;
 
 namespace Financial.CashFlow.Domain.Rules;
 
+public enum CardDueDateSource
+{
+    FromStatement,
+    Calculated
+}
+
+public sealed record ResolvedDueDate(DateOnly Date, CardDueDateSource Source);
+
+public sealed record CardDueDateEntry(int Year, int Month, DateOnly DueDate);
+
 public static class CardDueDate
 {
-    public static DateOnly? For(Account card, IEnumerable<CardStatement> statements) =>
-        statements
-            .Where(statement => statement.CreditCard.Id == card.Id && statement.DueDate is not null)
-            .MaxBy(statement => (statement.Year, statement.Month))
-            ?.DueDate;
+    public static ResolvedDueDate? ResolveFor(Account card, int year, int month, CardStatement? storedStatement)
+    {
+        if (storedStatement?.DueDate is { } typed)
+            return new(typed, CardDueDateSource.FromStatement);
+
+        return card.StatementSchedule?.CalculatedDueDate(year, month) is { } calculated
+            ? new(calculated, CardDueDateSource.Calculated)
+            : null;
+    }
+
+    public static CardDueDateEntry? For(
+        Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements, IEnumerable<Transfer> transfers, DateOnly today)
+    {
+        var statementList = statements.ToList();
+        if (card.StatementSchedule is not { DueDays: not null } schedule)
+            return LatestTypedDueDate(card, statementList);
+
+        var oldestClosedUnpaid = CardStatementLedger.For(card, expenses, statementList, transfers, today.Year, today.Month)
+            .FirstOrDefault(row => row.IsUnpaid && schedule.ClosingDate(row.Year, row.Month) <= today);
+        var statementMonth = oldestClosedUnpaid is null
+            ? schedule.StatementMonthOf(today)
+            : new DateOnly(oldestClosedUnpaid.Year, oldestClosedUnpaid.Month, 1);
+
+        var stored = statementList.FirstOrDefault(statement => statement.IsFor(card.Id, statementMonth.Year, statementMonth.Month));
+        return ResolveFor(card, statementMonth.Year, statementMonth.Month, stored) is { } resolved
+            ? new(statementMonth.Year, statementMonth.Month, resolved.Date)
+            : null;
+    }
+
+    public static (DateOnly Earliest, DateOnly Latest) DueDateWindow(Account card, int year, int month)
+    {
+        if (card.StatementSchedule is { } schedule)
+            return schedule.DueDateWindow(year, month);
+
+        var first = new DateOnly(year, month, 1);
+        return (first, first.AddMonths(1).AddDays(-1));
+    }
 
     public static DateOnly? FirstOpenStatementMonth(Account card, IEnumerable<CardStatement> statements)
     {
-        var statementList = statements.ToList();
-        if (For(card, statementList) is not { } dueDate)
+        var statementList = statements.Where(statement => statement.CreditCard.Id == card.Id).ToList();
+        if (card.StatementSchedule is not null)
+            return MonthAfterLatestClosed(statementList);
+
+        if (LatestTypedDueDate(card, statementList) is not { } entry)
             return null;
 
-        var month = new DateOnly(dueDate.Year, dueDate.Month, 1).AddMonths(1);
+        var month = new DateOnly(entry.Year, entry.Month, 1).AddMonths(1);
         while (CardChargeFilter.IsStatementPaid(statementList, card, month.Year, month.Month))
             month = month.AddMonths(1);
 
@@ -29,17 +75,20 @@ public static class CardDueDate
 
     public static void SetOn(Account card, IEnumerable<CardStatement> statements, CardStatement statement, DateOnly dueDate)
     {
-        EnsureWithinMonth(statement.Year, statement.Month, dueDate);
+        EnsureWithinWindow(card, statement.Year, statement.Month, dueDate);
 
-        foreach (var later in statements.Where(candidate => candidate.CreditCard.Id == card.Id && candidate.IsAfter(statement.Year, statement.Month)))
+        if (card.StatementSchedule?.DueDays is null)
         {
-            later.SetDueDate(null);
+            foreach (var later in statements.Where(candidate => candidate.CreditCard.Id == card.Id && candidate.IsAfter(statement.Year, statement.Month)))
+            {
+                later.SetDueDate(null);
+            }
         }
 
         statement.SetDueDate(dueDate);
     }
 
-    public static void EnsureDueDateAllowed(CardStatementLedgerMonth month, DateOnly? newDueDate)
+    public static void EnsureDueDateAllowed(Account card, CardStatementLedgerMonth month, DateOnly? newDueDate)
     {
         if (month.Status == CardStatementLedgerStatus.Paid)
         {
@@ -48,18 +97,35 @@ public static class CardDueDate
 
         if (newDueDate is { } date)
         {
-            EnsureWithinMonth(month.Year, month.Month, date);
+            EnsureWithinWindow(card, month.Year, month.Month, date);
         }
     }
 
-    private static void EnsureWithinMonth(int year, int month, DateOnly dueDate)
+    private static CardDueDateEntry? LatestTypedDueDate(Account card, IEnumerable<CardStatement> statements) =>
+        statements
+            .Where(statement => statement.CreditCard.Id == card.Id && statement.DueDate is not null)
+            .MaxBy(statement => (statement.Year, statement.Month)) is { } latest
+            ? new(latest.Year, latest.Month, latest.DueDate!.Value)
+            : null;
+
+    private static DateOnly? MonthAfterLatestClosed(IEnumerable<CardStatement> cardStatements) =>
+        cardStatements.Where(statement => statement.IsClosed).MaxBy(statement => (statement.Year, statement.Month)) is { } latest
+            ? new DateOnly(latest.Year, latest.Month, 1).AddMonths(1)
+            : null;
+
+    private static void EnsureWithinWindow(Account card, int year, int month, DateOnly dueDate)
     {
-        if (dueDate.Year != year || dueDate.Month != month)
-        {
-            throw new ArgumentException($"The due date must be in {MonthLabel(year, month)}.");
-        }
+        var (earliest, latest) = DueDateWindow(card, year, month);
+        if (dueDate >= earliest && dueDate <= latest)
+            return;
+
+        throw new ArgumentException(card.StatementSchedule is null
+            ? $"The due date must be in {MonthLabel(year, month)}."
+            : $"The due date must be between {DayLabel(earliest)} and {DayLabel(latest)}.");
     }
 
     private static string MonthLabel(int year, int month) =>
         new DateOnly(year, month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+
+    private static string DayLabel(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 }

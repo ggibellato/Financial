@@ -118,9 +118,9 @@ public class DataFileMigratorTests
             data.Expenses.Single(e => e.Id.ToString() == V2DataFile.UnpaidChargeId).CreditCard.Should().BeSameAs(cards[V2DataFile.Visa8003Id]);
             data.InvestmentAccounts.Single().CreditCard.Should().BeSameAs(cards[V2DataFile.Visa8003Id]);
             data.CardStatements.Should().OnlyContain(s => ReferenceEquals(s.CreditCard, cards[s.CreditCard.Id.ToString()]));
-            CardDueDate.For(cards[V2DataFile.Visa8003Id], data.CardStatements).Should().Be(new DateOnly(2026, 11, 18));
-            CardDueDate.For(cards[V2DataFile.AmexId], data.CardStatements).Should().Be(new DateOnly(2026, 10, 25));
-            CardDueDate.For(cards[V2DataFile.Visa6007Id], data.CardStatements).Should().BeNull();
+            (CardDueDate.For(cards[V2DataFile.Visa8003Id], [], data.CardStatements, [], DateOnly.MinValue)?.DueDate).Should().Be(new DateOnly(2026, 11, 18));
+            (CardDueDate.For(cards[V2DataFile.AmexId], [], data.CardStatements, [], DateOnly.MinValue)?.DueDate).Should().Be(new DateOnly(2026, 10, 25));
+            (CardDueDate.For(cards[V2DataFile.Visa6007Id], [], data.CardStatements, [], DateOnly.MinValue)?.DueDate).Should().BeNull();
         }
     }
 
