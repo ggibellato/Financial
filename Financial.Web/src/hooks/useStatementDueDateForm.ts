@@ -3,6 +3,8 @@ import { apiClient } from '../api/financialApiClient'
 import type { AccountStatementDto } from '../api/types'
 import { formatLongMonthYear, formatMonthInputValue, getSaveErrorMessage, lastDayOfMonthIsoDate } from '../utils/formatters'
 
+export const DUE_DATE_SOURCE = { calculated: 'Calculated', fromStatement: 'FromStatement' } as const
+
 export interface DueDateFormState {
   statement: AccountStatementDto
   date: string

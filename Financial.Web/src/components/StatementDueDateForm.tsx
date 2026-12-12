@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { Button, Field, Input, Spinner, Text } from '@fluentui/react-components'
-import { dueDateRangeHint, dueDateRangeOf, type DueDateFormState, type StatementDueDateFormHandle } from '../hooks/useStatementDueDateForm'
+import { DUE_DATE_SOURCE, dueDateRangeHint, dueDateRangeOf, type DueDateFormState, type StatementDueDateFormHandle } from '../hooks/useStatementDueDateForm'
 import { formatLongMonthYear } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
-
-const TYPED_DUE_DATE_SOURCE = 'FromStatement'
 
 interface StatementDueDateFormProps {
   form: DueDateFormState
@@ -52,7 +50,7 @@ export default function StatementDueDateForm({ form, dueDateForm, onCancel }: St
         </div>
       </fieldset>
       <FormSaveActions saveLabel="Save due date" isSaving={pendingAction === 'save'} isBusy={pendingAction !== null} onCancel={onCancel}>
-        {statement.dueDateSource === TYPED_DUE_DATE_SOURCE && (
+        {statement.dueDateSource === DUE_DATE_SOURCE.fromStatement && (
           <Button
             className={styles.deleteAction}
             appearance="primary"
