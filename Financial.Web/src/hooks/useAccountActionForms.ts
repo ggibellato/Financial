@@ -76,9 +76,10 @@ export function useAccountActionForms(
   )
   const lockedBank = isCard || hasPots ? undefined : currentAccountOption
   const firstOpenStatementMonth = currentAccount?.firstOpenStatementMonth
+  const statementClosingDay = accounts.find((candidate) => candidate.id === accountId)?.statementClosingDay
   const lockedCard = useMemo(
-    () => (isCard && accountId && accountName ? { id: accountId, name: accountName, firstOpenStatementMonth } : undefined),
-    [isCard, accountId, accountName, firstOpenStatementMonth],
+    () => (isCard && accountId && accountName ? { id: accountId, name: accountName, firstOpenStatementMonth, statementClosingDay } : undefined),
+    [isCard, accountId, accountName, firstOpenStatementMonth, statementClosingDay],
   )
   const balances = currentAccount ? [{ bankId: currentAccount.id, bank: currentAccount.name, balance: currentAccount.balance }] : []
   const isNextEntryFocusPending = useRef(false)
