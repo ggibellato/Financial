@@ -2,16 +2,17 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CategoryDto, PotOperationDto, PotsSummaryDto } from '../../api/types'
-import { account, potsAccount } from '../../test/account'
+import { account, cardAccount, potsAccount } from '../../test/account'
 import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault } from '../../utils/createFormDefaults'
 import { usePotWithdrawalForm } from '../usePotWithdrawalForm'
 import { never } from '../../test-utils/deferred'
 
-const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock } = vi.hoisted(() => ({
+const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock, getAccountStatementsMock } = vi.hoisted(() => ({
   createPotWithdrawalMock: vi.fn<FinancialApiClient['createPotWithdrawal']>(),
   updatePotWithdrawalMock: vi.fn<FinancialApiClient['updatePotWithdrawal']>(),
   getPotsMock: vi.fn<FinancialApiClient['getPots']>(),
+  getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
@@ -19,6 +20,7 @@ vi.mock('../../api/financialApiClient', () => ({
     createPotWithdrawal: createPotWithdrawalMock,
     updatePotWithdrawal: updatePotWithdrawalMock,
     getPots: getPotsMock,
+    getAccountStatements: getAccountStatementsMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -34,6 +36,8 @@ const POTS: PotsSummaryDto = {
 
 const ACCOUNTS = [
   account({ id: 'b1', name: 'Barclays', categoryId: 'cat-bank' }),
+  cardAccount({ id: 'paypal', name: 'PayPal Credit', categoryId: 'cat-paypal', statementClosingDay: 5 }),
+  cardAccount({ id: 'amex', name: 'Amex', categoryId: 'cat-amex' }),
   potsAccount({ id: 'reserva', name: 'Reserva', categoryId: 'cat-reserva' }),
   potsAccount({ id: 'holidays', name: 'Holidays', categoryId: 'cat-holidays' }),
 ]
@@ -221,6 +225,22 @@ describe('usePotWithdrawalForm', () => {
 
     expect(updatePotWithdrawalMock).toHaveBeenCalledWith(OPERATION.potsAccountId, OPERATION.operationId, expect.objectContaining({ date: '2026-09-01' }))
     expect(getStoredDefault('cashflow.date')).toBeNull()
+  })
+
+  it.each([
+    ['paypal', '2026-10-08', '2026-11'],
+    ['paypal', '2026-10-05', '2026-10'],
+    ['amex', '2026-10-08', '2026-10'],
+  ])('[AC P74-F01-card-statement-settings-12] defaults a withdrawal on card %s dated %s to the %s statement', async (cardId, date, statement) => {
+    getAccountStatementsMock.mockResolvedValue([])
+    const { result } = renderForm()
+    act(() => result.current.openFromPotsAccount('reserva'))
+    act(() => result.current.setField('paidWith', 'card'))
+    act(() => result.current.setField('creditCardId', cardId))
+
+    act(() => result.current.setField('date', date))
+
+    await waitFor(() => expect(result.current.values?.statementMonth).toBe(statement))
   })
 
   it('opens from a bank with the bank locked', () => {
