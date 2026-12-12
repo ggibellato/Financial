@@ -51,6 +51,11 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             account.SetCashback(CashbackSetting.On(cashback.RatePercent));
         }
 
+        if (record.StatementSchedule is { } schedule)
+        {
+            account.SetStatementSchedule(StatementSchedule.Create(schedule.ClosingDay, schedule.DueDays));
+        }
+
         if (account.Has(Capability.HasPots) != record.Pots is not null)
         {
             throw new JsonException($"Account {record.Id} must have Pots exactly when its template has pots.");
@@ -91,7 +96,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             value.Savings is { } savings ? ToRecord(savings) : null,
             value.Cashback?.RatePercent is { } cashbackRate ? new CashbackRecord(cashbackRate) : null,
             ToRecord(value.RoundUpDestination),
-            ToRecord(value.CashbackDestination));
+            ToRecord(value.CashbackDestination),
+            value.StatementSchedule is { } schedule ? new StatementScheduleRecord(schedule.ClosingDay, schedule.DueDays) : null);
 
         JsonSerializer.Serialize(writer, record, _recordOptions);
     }
@@ -199,13 +205,18 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavingsRecord? Savings,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CashbackRecord? Cashback,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? RoundUpDestination,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? CashbackDestination);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? CashbackDestination,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StatementScheduleRecord? StatementSchedule);
 
     private sealed record OpeningBalanceRecord(decimal Amount, DateOnly StartDate);
 
     private sealed record RoundUpRecord(bool Enabled);
 
     private sealed record CashbackRecord(decimal RatePercent);
+
+    private sealed record StatementScheduleRecord(
+        int ClosingDay,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DueDays);
 
     private sealed record DestinationRecord(
         MoneyDestinationKind Kind,
