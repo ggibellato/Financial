@@ -406,6 +406,28 @@ public class ExpenseTests
         expense.InvoiceDate.Should().Be(new DateOnly(2026, 12, 1));
     }
 
+    [Fact]
+    public void UpdateDetails_MovedToACardWithClosingDay5_FollowsThatCardsSchedule()
+    {
+        var card = CardWithSchedule(closingDay: 5);
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, BaAmex);
+
+        expense.UpdateDetails(expense.Date, expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, 12, 1));
+    }
+
+    [Fact]
+    public void UpdateDetails_PinnedMonth_MovedToAnotherCard_KeepsIt()
+    {
+        var card = CardWithSchedule(closingDay: 5);
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, BaAmex, new DateOnly(2027, 2, 1));
+
+        expense.UpdateDetails(expense.Date, expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2027, 2, 1));
+    }
+
     private static Account CardWithSchedule(int closingDay)
     {
         var card = TestAccounts.CreditCard("Paypal Credit");
