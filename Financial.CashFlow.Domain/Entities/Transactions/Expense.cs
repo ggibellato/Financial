@@ -94,7 +94,7 @@ public class Expense : IAccountTransaction
             PaymentSourceAccount = paymentSourceAccount,
             CreditCard = creditCard,
             ChargeDate = creditCard is not null ? date : null,
-            InvoiceDate = creditCard is not null ? FirstOfMonth(invoiceDate ?? date) : null,
+            InvoiceDate = creditCard is not null ? FirstOfMonth(invoiceDate ?? StatementMonthOf(creditCard, date)) : null,
             CountsAsTithe = countsAsTithe,
             OperationId = operationId,
             ReportingMonth = reportingMonth is { } month ? FirstOfMonth(month) : null
@@ -167,9 +167,21 @@ public class Expense : IAccountTransaction
             return null;
         }
 
-        var invoiceMonthFollowsDate = PaymentStatus != ExpensePaymentStatus.CreditCardCharge || InvoiceDate == FirstOfMonth(Date);
-        return invoiceMonthFollowsDate ? FirstOfMonth(date) : InvoiceDate;
+        if (PaymentStatus != ExpensePaymentStatus.CreditCardCharge)
+        {
+            return StatementMonthOf(creditCard, date);
+        }
+
+        var currentCard = CreditCard!;
+        var dateOrCardChanges = date != Date || creditCard.Id != currentCard.Id;
+        return dateOrCardChanges && InvoiceMonthFollowsDate(currentCard) ? StatementMonthOf(creditCard, date) : InvoiceDate;
     }
+
+    private bool InvoiceMonthFollowsDate(Account currentCard) =>
+        InvoiceDate == FirstOfMonth(Date) || InvoiceDate == StatementMonthOf(currentCard, Date);
+
+    private static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
+        creditCard.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date);
 
     public bool ChangesLockedFields(
         DateOnly date, decimal value, Account? paymentSourceAccount, Account? creditCard, DateOnly? requestedInvoiceDate, decimal? roundUpAmount) =>
