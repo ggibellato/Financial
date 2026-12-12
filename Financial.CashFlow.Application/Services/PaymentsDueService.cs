@@ -1,6 +1,7 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
@@ -94,12 +95,8 @@ public sealed class PaymentsDueService : IPaymentsDueService
             var transfers = _repository.GetTransfers().ToList();
 
             return _repository.GetCreditCardAccounts()
-                .Select(card => (Card: card, Entry: CardDueDate.For(card, expenses, statements, transfers, today)))
-                .Where(x => x.Entry is not null)
-                .Select(x => (x.Card, Entry: x.Entry!, Payment: TryBuildPayment(CreditCardType, x.Card.Name, x.Entry!.DueDate, today)))
-                .Where(x => x.Payment is not null
-                    && CardStatementLedger.MonthOf(x.Card, expenses, statements, transfers, x.Entry.Year, x.Entry.Month) is { IsUnpaid: true })
-                .Select(x => x.Payment!)
+                .Select(card => TryBuildCardPayment(card, expenses, statements, transfers, today))
+                .OfType<PaymentDueDTO>()
                 .ToList();
         }
         catch (Exception ex)
@@ -107,6 +104,21 @@ public sealed class PaymentsDueService : IPaymentsDueService
             _logger.LogError("{Operation} skipped credit cards after {ErrorType}", "GetPaymentsDue", ex.GetType().Name);
             return [];
         }
+    }
+
+    private static PaymentDueDTO? TryBuildCardPayment(
+        Account card, List<Expense> expenses, List<CardStatement> statements, List<Transfer> transfers, DateOnly today)
+    {
+        if (CardDueDate.For(card, expenses, statements, transfers, today) is not { } entry
+            || TryBuildPayment(CreditCardType, card.Name, entry.DueDate, today) is not { } payment)
+        {
+            return null;
+        }
+
+        var statementMonth = entry.StatementMonth;
+        return CardStatementLedger.MonthOf(card, expenses, statements, transfers, statementMonth.Year, statementMonth.Month) is { IsUnpaid: true }
+            ? payment
+            : null;
     }
 
     private static PaymentDueDTO? TryBuildMensaisPayment(RecurringBill bill, DateOnly today)
