@@ -172,7 +172,8 @@ public class Expense : IAccountTransaction
             return StatementMonthOf(creditCard, date);
         }
 
-        return date != Date && InvoiceMonthFollowsDate ? StatementMonthOf(creditCard, date) : InvoiceDate;
+        var dateOrCardChanges = date != Date || creditCard.Id != CreditCard!.Id;
+        return dateOrCardChanges && InvoiceMonthFollowsDate ? StatementMonthOf(creditCard, date) : InvoiceDate;
     }
 
     private bool InvoiceMonthFollowsDate =>
