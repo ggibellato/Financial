@@ -18,6 +18,7 @@ public class Account
     public const string MissingSavingsTermsMessage = "Enter how this savings account pays interest and its rate.";
     public const string RoundUpDestinationMessage = "Round-ups can only go to an active round-up-only savings account.";
     public const string CashbackDestinationMessage = "Cashback can only go to an active savings account that isn't round-up only.";
+    public const string StatementScheduleOnCardsOnlyMessage = "Only credit cards have a statement closing day.";
     private const string SetupLockedMessage = "Template and currency can't change once the account has transactions.";
 
     private IReadOnlySet<Capability>? _capabilitiesOverride;
@@ -40,6 +41,7 @@ public class Account
     public SavingsTerms? Savings { get; private set; }
     public IReadOnlyList<Pot>? Pots => Has(Capability.HasPots) ? _pots : null;
     public Category? Category { get; private set; }
+    public StatementSchedule? StatementSchedule { get; private set; }
     public bool RoundsUp => RoundUp?.Enabled == true;
     public bool EarnsCashback => Cashback?.Enabled == true;
     public MoneyDestination? RoundUpDestination => Has(Capability.SupportsRoundUp) ? _roundUpDestination ?? MoneyDestination.None : null;
@@ -193,6 +195,16 @@ public class Account
         ArgumentNullException.ThrowIfNull(cashback);
         EnsureSupportsCashback(Has, Name);
         _cashback = cashback;
+    }
+
+    public void SetStatementSchedule(StatementSchedule? schedule)
+    {
+        if (schedule is not null)
+        {
+            EnsureHasStatements();
+        }
+
+        StatementSchedule = schedule;
     }
 
     public void SetRoundUpDestination(MoneyDestination destination, Account? target = null)
@@ -445,6 +457,14 @@ public class Account
 
     public static string PaysExpensesOnlyMessage(string name) => $"{name} can only pay expenses; choose a bank.";
 
+    private void EnsureHasStatements()
+    {
+        if (!Has(Capability.HasStatements))
+        {
+            throw new ArgumentException(StatementScheduleOnCardsOnlyMessage);
+        }
+    }
+
     private void EnsureHasPots()
     {
         if (!Has(Capability.HasPots))
@@ -479,6 +499,7 @@ public class Account
         _cashbackDestination = Has(Capability.SupportsCashback) ? _cashbackDestination : null;
         _currencies = Has(Capability.MultiCurrency) ? [Currency] : [];
         OtherParticipant = Has(Capability.HasParticipants) ? OtherParticipant : null;
+        StatementSchedule = Has(Capability.HasStatements) ? StatementSchedule : null;
         if (!Has(Capability.HasPots))
         {
             _pots = [];
