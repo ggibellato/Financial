@@ -202,7 +202,7 @@ public class CardDueDateTests
         };
 
         CardDueDate.For(_amex, [], statements, [], new DateOnly(2026, 12, 12))
-            .Should().Be(new CardDueDateEntry(2026, 11, new DateOnly(2026, 11, 18)));
+            .Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 18)));
     }
 
     [Fact]
@@ -248,8 +248,8 @@ public class CardDueDateTests
         november.MarkPaidBy(Guid.NewGuid());
         var onceNovemberIsPaid = CardDueDate.For(card, expenses, [october, november], [], today);
 
-        whileNovemberIsUnpaid.Should().Be(new CardDueDateEntry(2026, 11, new DateOnly(2026, 11, 30)));
-        onceNovemberIsPaid.Should().Be(new CardDueDateEntry(2026, 12, new DateOnly(2026, 12, 30)));
+        whileNovemberIsUnpaid.Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
+        onceNovemberIsPaid.Should().Be(new CardDueDateEntry(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 30)));
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public class CardDueDateTests
         var expenses = new[] { Charge(card, new DateOnly(2026, 11, 3)) };
 
         CardDueDate.For(card, expenses, [], [], new DateOnly(2026, 11, 12))
-            .Should().Be(new CardDueDateEntry(2026, 11, new DateOnly(2026, 12, 15)));
+            .Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 15)));
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public class CardDueDateTests
         var november = Statement(card, 2026, 11, new DateOnly(2026, 11, 28));
 
         CardDueDate.For(card, expenses, [november], [], new DateOnly(2026, 11, 12))
-            .Should().Be(new CardDueDateEntry(2026, 11, new DateOnly(2026, 11, 28)));
+            .Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 28)));
     }
 
     [Fact]

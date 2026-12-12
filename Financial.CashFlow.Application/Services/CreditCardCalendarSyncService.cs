@@ -153,7 +153,7 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
         return _repository.GetCreditCardAccounts()
             .Where(card => card.IsActive
                 && _repository.GetCardDueDate(card, today) is { } due
-                && _cardStatementService.GetAmountDueForPeriod(card.Id, due.Year, due.Month) is null)
+                && _cardStatementService.GetAmountDueForPeriod(card.Id, due.StatementMonth.Year, due.StatementMonth.Month) is null)
             .Select(card => card.Id)
             .ToList();
     }
@@ -208,7 +208,7 @@ public sealed class CreditCardCalendarSyncService : ICreditCardCalendarSyncServi
 
             if (card is { IsActive: true }
                 && dueDate is { } due
-                && _cardStatementService.GetAmountDueForPeriod(creditCardId, due.Year, due.Month) is { } amountDue)
+                && _cardStatementService.GetAmountDueForPeriod(creditCardId, due.StatementMonth.Year, due.StatementMonth.Month) is { } amountDue)
             {
                 await SyncUpsertAsync(creditCardId, connection, accessToken, card.Name, due.DueDate, amountDue, hasEventMapping, existingEventId, cancellationToken)
                     .ConfigureAwait(false);

@@ -16,10 +16,7 @@ public enum CardDueDateSource
 
 public sealed record ResolvedDueDate(DateOnly Date, CardDueDateSource Source);
 
-public sealed record CardDueDateEntry(int Year, int Month, DateOnly DueDate)
-{
-    public DateOnly StatementMonth => new(Year, Month, 1);
-}
+public sealed record CardDueDateEntry(DateOnly StatementMonth, DateOnly DueDate);
 
 public static class CardDueDate
 {
@@ -46,7 +43,7 @@ public static class CardDueDate
             ? NextToClose(card, schedule, statementList, today)
             : (oldestClosedUnpaid.Year, oldestClosedUnpaid.Month, oldestClosedUnpaid.Statement);
 
-        return ResolveFor(card, year, month, stored) is { } resolved ? new(year, month, resolved.Date) : null;
+        return ResolveFor(card, year, month, stored) is { } resolved ? new(new DateOnly(year, month, 1), resolved.Date) : null;
     }
 
     public static (DateOnly Earliest, DateOnly Latest) DueDateWindow(Account card, int year, int month)
@@ -67,7 +64,7 @@ public static class CardDueDate
         if (LatestTypedDueDate(card, statementList) is not { } entry)
             return null;
 
-        var month = new DateOnly(entry.Year, entry.Month, 1).AddMonths(1);
+        var month = entry.StatementMonth.AddMonths(1);
         while (CardChargeFilter.IsStatementPaid(statementList, card, month.Year, month.Month))
             month = month.AddMonths(1);
 
@@ -113,7 +110,7 @@ public static class CardDueDate
         statements
             .Where(statement => statement.CreditCard.Id == card.Id && statement.DueDate is not null)
             .MaxBy(statement => (statement.Year, statement.Month)) is { } latest
-            ? new(latest.Year, latest.Month, latest.DueDate!.Value)
+            ? new(new DateOnly(latest.Year, latest.Month, 1), latest.DueDate!.Value)
             : null;
 
     private static DateOnly? MonthAfterLatestClosed(Account card, IEnumerable<CardStatement> statements) =>
