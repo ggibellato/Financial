@@ -324,6 +324,95 @@ public class ExpenseTests
         }
     }
 
+    [Theory]
+    [InlineData(8, 12)]
+    [InlineData(5, 11)]
+    public void Create_OnACardWithClosingDay5_DefaultsToTheStatementOfTheClosingDay(int day, int statementMonth)
+    {
+        var card = CardWithSchedule(closingDay: 5);
+
+        var expense = Expense.Create(new DateOnly(2026, 11, day), "Shoes", 40m, Extras, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, statementMonth, 1));
+    }
+
+    [Fact]
+    public void Create_OnACardWithClosingDay5_ARequestedStatementStillWins()
+    {
+        var card = CardWithSchedule(closingDay: 5);
+
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, card, new DateOnly(2026, 11, 20));
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
+    }
+
+    [Fact]
+    public void UpdateDetails_DateUnchanged_KeepsTheStatementAfterAClosingDayIsSet()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, card);
+        card.SetStatementSchedule(StatementSchedule.Create(5, null));
+
+        expense.UpdateDetails(expense.Date, expense.Description, 45m, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
+    }
+
+    [Theory]
+    [InlineData(2026, 11, 3, 2026, 11)]
+    [InlineData(2026, 11, 20, 2026, 12)]
+    [InlineData(2026, 12, 9, 2027, 1)]
+    public void UpdateDetails_DateChanged_FollowsTheScheduleMonth(int year, int month, int day, int statementYear, int statementMonth)
+    {
+        var card = CardWithSchedule(closingDay: 5);
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, card);
+
+        expense.UpdateDetails(new DateOnly(year, month, day), expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(statementYear, statementMonth, 1));
+    }
+
+    [Fact]
+    public void UpdateDetails_DateChanged_StatementOfTheOldCalendarMonth_FollowsTheScheduleMonth()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, card);
+        card.SetStatementSchedule(StatementSchedule.Create(5, null));
+
+        expense.UpdateDetails(new DateOnly(2026, 11, 9), expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, 12, 1));
+    }
+
+    [Fact]
+    public void UpdateDetails_DateChanged_PinnedMonth_KeepsIt()
+    {
+        var card = CardWithSchedule(closingDay: 5);
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, null, card, new DateOnly(2027, 2, 1));
+
+        expense.UpdateDetails(new DateOnly(2026, 11, 20), expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2027, 2, 1));
+    }
+
+    [Fact]
+    public void UpdateDetails_BankExpenseMovedToACardWithClosingDay5_DefaultsToItsSchedule()
+    {
+        var card = CardWithSchedule(closingDay: 5);
+        var expense = Expense.Create(new DateOnly(2026, 11, 8), "Shoes", 40m, Extras, Barclays, null);
+
+        expense.UpdateDetails(expense.Date, expense.Description, expense.Value, expense.Category, null, card);
+
+        expense.InvoiceDate.Should().Be(new DateOnly(2026, 12, 1));
+    }
+
+    private static Account CardWithSchedule(int closingDay)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetStatementSchedule(StatementSchedule.Create(closingDay, null));
+        return card;
+    }
+
     [Fact]
     public void Create_WithoutCountsAsTithe_DefaultsToTrue()
     {
