@@ -92,7 +92,7 @@ jobs:
   stryker-js:
     name: stryker-js (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: ${{ matrix.timeout-minutes }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,10 +101,12 @@ jobs:
             config: stryker.config.json
             reports: mutation
             incremental: stryker-incremental.json
+            timeout-minutes: 180
           - name: Web.Components
             config: stryker.components.config.json
             reports: mutation-components
             incremental: stryker-components-incremental.json
+            timeout-minutes: 240
     defaults:
       run:
         working-directory: Financial.Web
