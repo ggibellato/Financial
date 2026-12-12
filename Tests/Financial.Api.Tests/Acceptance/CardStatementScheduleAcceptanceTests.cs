@@ -64,8 +64,7 @@ public class CardStatementScheduleAcceptanceTests : ApiEndpointTests
             var edited = (await response.Content.ReadFromJsonAsync<ExpenseDTO>())!;
             edited.Value.Should().Be(45m);
             edited.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
-            (await StatementsAsync(PaypalId)).Select(statement => (statement.Year, statement.Month, statement.Total))
-                .Should().BeEquivalentTo([(2026, 11, 45m)]);
+            (await StatementTotalsAsync(PaypalId)).Should().BeEquivalentTo([(2026, 11, 45m)]);
         }
     }
 
@@ -75,18 +74,16 @@ public class CardStatementScheduleAcceptanceTests : ApiEndpointTests
     {
         ReplaceCashFlowDataBeforeStart(SeededData(scheduleKey: ""));
 
-        var paypalStatements = await StatementsAsync(PaypalId);
-        var amexStatements = await StatementsAsync(AmexId);
+        var paypalStatements = await StatementTotalsAsync(PaypalId);
+        var amexStatements = await StatementTotalsAsync(AmexId);
         await PostChargeAsync(AmexId, new DateOnly(2026, 11, 8));
         var saved = SavedCashFlowData();
         using var savedDocument = JsonDocument.Parse(saved);
 
         using (new AssertionScope())
         {
-            paypalStatements.Select(statement => (statement.Year, statement.Month, statement.Total))
-                .Should().BeEquivalentTo([(2026, 11, 40m)]);
-            amexStatements.Select(statement => (statement.Year, statement.Month, statement.Total))
-                .Should().BeEquivalentTo([(2026, 11, 0m), (2026, 10, 30m)]);
+            paypalStatements.Should().BeEquivalentTo([(2026, 11, 40m)]);
+            amexStatements.Should().BeEquivalentTo([(2026, 11, 0m), (2026, 10, 30m)]);
             saved.Should().NotContain("StatementSchedule");
             savedDocument.RootElement.GetProperty("Version").GetInt32().Should().Be(5);
         }
@@ -106,8 +103,10 @@ public class CardStatementScheduleAcceptanceTests : ApiEndpointTests
         return (await response.Content.ReadFromJsonAsync<ExpenseDTO>())!;
     }
 
-    private async Task<List<AccountStatementDTO>> StatementsAsync(string cardId) =>
-        (await Client.GetFromJsonAsync<List<AccountStatementDTO>>($"{Api}/accounts/{cardId}/statements"))!;
+    private async Task<List<(int Year, int Month, decimal Total)>> StatementTotalsAsync(string cardId) =>
+        (await Client.GetFromJsonAsync<List<AccountStatementDTO>>($"{Api}/accounts/{cardId}/statements"))!
+            .Select(statement => (statement.Year, statement.Month, statement.Total))
+            .ToList();
 
     private static string SeededData(string scheduleKey) => $$"""
         {

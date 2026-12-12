@@ -370,7 +370,7 @@ public class AccountJsonConverterTests
     [InlineData(""","StatementSchedule":{"ClosingDay":20}""", 20, null)]
     public void ReadThenWrite_CardWithStatementSchedule_KeepsItAndProducesIdenticalBytes(string scheduleKey, int closingDay, int? dueDays)
     {
-        var json = PaypalCredit.Replace("\"CategoryId\":null}", "\"CategoryId\":null" + scheduleKey + "}");
+        var json = WithStatementSchedule(PaypalCredit, scheduleKey);
 
         var account = JsonSerializer.Deserialize<Account>(json, _options)!;
 
@@ -397,8 +397,7 @@ public class AccountJsonConverterTests
     [Fact]
     public void Read_BankWithStatementSchedule_Fails()
     {
-        var act = () => JsonSerializer.Deserialize<Account>(
-            V4Bank.Replace("\"CategoryId\":null}", "\"CategoryId\":null,\"StatementSchedule\":{\"ClosingDay\":5}}"), _options);
+        var act = () => JsonSerializer.Deserialize<Account>(WithStatementSchedule(V4Bank, ",\"StatementSchedule\":{\"ClosingDay\":5}"), _options);
 
         act.Should().Throw<ArgumentException>().WithMessage("Only credit cards have a statement closing day.");
     }
@@ -406,8 +405,7 @@ public class AccountJsonConverterTests
     [Fact]
     public void Read_CardWithClosingDayOutOfRange_Fails()
     {
-        var act = () => JsonSerializer.Deserialize<Account>(
-            PaypalCredit.Replace("\"CategoryId\":null}", "\"CategoryId\":null,\"StatementSchedule\":{\"ClosingDay\":29}}"), _options);
+        var act = () => JsonSerializer.Deserialize<Account>(WithStatementSchedule(PaypalCredit, ",\"StatementSchedule\":{\"ClosingDay\":29}"), _options);
 
         act.Should().Throw<ArgumentException>().WithMessage("Enter a day from 1 to 28.");
     }
@@ -445,4 +443,7 @@ public class AccountJsonConverterTests
 
         act.Should().Throw<ArgumentException>().WithMessage("Two rates can't take effect on the same date.");
     }
+
+    private static string WithStatementSchedule(string accountJson, string scheduleKey) =>
+        accountJson.Replace("\"CategoryId\":null}", "\"CategoryId\":null" + scheduleKey + "}");
 }

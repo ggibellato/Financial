@@ -225,7 +225,7 @@ public class AccountTests
     [Fact]
     public void SetStatementSchedule_OnACard_KeepsIt()
     {
-        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+        var card = TestAccounts.CreditCard("Paypal Credit");
 
         card.SetStatementSchedule(StatementSchedule.Create(5, 25));
 
@@ -235,7 +235,7 @@ public class AccountTests
     [Fact]
     public void SetStatementSchedule_Null_ClearsIt()
     {
-        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+        var card = TestAccounts.CreditCard("Paypal Credit");
         card.SetStatementSchedule(StatementSchedule.Create(5, 25));
 
         card.SetStatementSchedule(null);
@@ -260,7 +260,7 @@ public class AccountTests
     [Fact]
     public void SetStatementSchedule_TemplateChangeAwayFromCard_ClearsIt()
     {
-        var card = Account.Create("Paypal Credit", AccountTemplate.CreditCard, Currency.GBP);
+        var card = TestAccounts.CreditCard("Paypal Credit");
         card.SetStatementSchedule(StatementSchedule.Create(5, 25));
 
         card.ChangeSetup(AccountTemplate.Bank, [Currency.GBP], hasRecords: false);
