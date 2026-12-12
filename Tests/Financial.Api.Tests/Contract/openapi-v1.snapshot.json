@@ -624,6 +624,26 @@
               "string"
             ]
           },
+          "dueDateEarliest": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDateLatest": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDateSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": [

@@ -126,6 +126,18 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetAccounts_CardWithDueDays_CarriesTheOldestClosedUnpaidStatementsDueDate()
+    {
+        _amex.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        _repository.Accounts.Add(_amex);
+        _repository.Expenses.AddRange([
+            Expense.Create(new DateOnly(2026, 10, 3), "Taxi", 12m, _groceries, null, _amex),
+            Expense.Create(new DateOnly(2026, 11, 3), "Fuel", 30m, _groceries, null, _amex)]);
+
+        _sut.GetAccounts().Single(account => account.Id == _amex.Id).DueDate.Should().Be(new DateOnly(2026, 10, 30));
+    }
+
+    [Fact]
     public void GetAccounts_CardWithAStatementSchedule_CarriesItsClosingDayAndDueDays()
     {
         _amex.SetStatementSchedule(StatementSchedule.Create(5, 25));
@@ -765,6 +777,43 @@ public class AccountQueryServiceTests
             rows[1].Should().BeEquivalentTo(new { Id = (Guid?)null, Total = 0m, OutstandingTotal = 0m, CreditCarried = 0m, Status = "NothingDue", IsPaid = false, DueDate = (DateOnly?)null, PaidOn = (DateOnly?)null });
             rows[2].Should().BeEquivalentTo(new { Id = (Guid?)september.Id, Total = 75m, OutstandingTotal = 0m, Status = "Paid", IsPaid = true, DueDate = new DateOnly(2026, 10, 3), PaidOn = new DateOnly(2026, 10, 12), PaidAmount = 75m, PaidFromAccountName = "Barclays" });
             _tracer.ShouldHaveSucceededSpan("CashFlow.AccountQueryService.GetAccountStatements").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(_amex.Id.ToString());
+        }
+    }
+
+    [Fact]
+    public void GetStatements_CardWithDueDays_ResolvesEachRowsDueDateWithItsSourceAndWindow()
+    {
+        _amex.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        _repository.Accounts.Add(_amex);
+        _repository.CardStatements.Add(AmexStatement(12, new DateOnly(2026, 12, 28)));
+        _repository.Expenses.AddRange([
+            Expense.Create(new DateOnly(2026, 11, 3), "Taxi", 12m, _groceries, null, _amex),
+            Expense.Create(new DateOnly(2026, 11, 8), "Fuel", 30m, _groceries, null, _amex)]);
+
+        var rows = _sut.GetStatements(_amex.Id);
+
+        using (new AssertionScope())
+        {
+            rows.Select(row => (row.Month, row.DueDate, row.DueDateSource, row.DueDateEarliest, row.DueDateLatest)).Should().Equal(
+                (12, new DateOnly(2026, 12, 28), "FromStatement", new DateOnly(2026, 12, 6), new DateOnly(2027, 2, 3)),
+                (11, new DateOnly(2026, 11, 30), "Calculated", new DateOnly(2026, 11, 6), new DateOnly(2027, 1, 4)));
+        }
+    }
+
+    [Fact]
+    public void GetStatements_CardWithoutASchedule_HasNoCalculatedDateAndTheMonthAsItsWindow()
+    {
+        _repository.Accounts.Add(_amex);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 11, 3), "Taxi", 12m, _groceries, null, _amex));
+
+        var row = _sut.GetStatements(_amex.Id).Single();
+
+        using (new AssertionScope())
+        {
+            row.DueDate.Should().BeNull();
+            row.DueDateSource.Should().BeNull();
+            row.DueDateEarliest.Should().Be(new DateOnly(2026, 11, 1));
+            row.DueDateLatest.Should().Be(new DateOnly(2026, 11, 30));
         }
     }
 
