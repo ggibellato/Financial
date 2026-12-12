@@ -58,7 +58,7 @@ public sealed class AccountQueryService : IAccountQueryService
         try
         {
             var referencedIds = AccountReferenceReader.ReferencedAccountIds(_repository);
-            var statements = _repository.GetCardStatements().ToList();
+            var today = _timeProvider.GetLocalToday();
             var accounts = _repository.GetAccounts().ToList();
             var reservaId = ReservaAccount.Find(accounts)?.Id;
             var maeId = MaeAccount.Find(accounts)?.Id;
@@ -68,7 +68,7 @@ public sealed class AccountQueryService : IAccountQueryService
                     account,
                     referencedIds.Contains(account.Id),
                     accounts,
-                    account.Has(Capability.HasStatements) ? CardDueDate.For(account, statements) : null,
+                    account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,
                     ReplacedPage(account.Id, reservaId, maeId)))
                 .ToList();
 
@@ -273,6 +273,8 @@ public sealed class AccountQueryService : IAccountQueryService
         Account card, CardStatementLedgerMonth row, IReadOnlyList<Expense> expenses, IReadOnlyList<Transfer> transfers, PotWithdrawalsOn potWithdrawalsOn)
     {
         var payment = row.Statement is { } statement ? PaymentOf(statement, expenses, transfers) : null;
+        var dueDate = CardDueDate.ResolveFor(card, row.Year, row.Month, row.Statement);
+        var (dueDateEarliest, dueDateLatest) = CardDueDate.DueDateWindow(card, row.Year, row.Month);
         return new AccountStatementDTO
         {
             Id = row.Statement?.Id,
@@ -285,7 +287,10 @@ public sealed class AccountQueryService : IAccountQueryService
             Status = row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,
-            DueDate = row.Statement?.DueDate,
+            DueDate = dueDate?.Date,
+            DueDateSource = dueDate?.Source.ToString(),
+            DueDateEarliest = dueDateEarliest,
+            DueDateLatest = dueDateLatest,
             PaidOn = payment?.Date,
             PaidAmount = row.PaidAmount,
             PaidFromAccountName = payment?.Account.Name,

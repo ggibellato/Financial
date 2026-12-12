@@ -7442,6 +7442,11 @@ export interface components {
             creditIn: number;
             /** Format: date */
             dueDate?: null | string;
+            /** Format: date */
+            dueDateEarliest?: null | string;
+            /** Format: date */
+            dueDateLatest?: null | string;
+            dueDateSource?: null | string;
             /** Format: uuid */
             id: null | string;
             isPaid: boolean;

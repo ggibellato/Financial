@@ -13,6 +13,9 @@ public sealed class AccountStatementDTO
     public required bool IsPaid { get; init; }
     public DateOnly? SettledOn { get; init; }
     public DateOnly? DueDate { get; init; }
+    public string? DueDateSource { get; init; }
+    public DateOnly? DueDateEarliest { get; init; }
+    public DateOnly? DueDateLatest { get; init; }
     public DateOnly? PaidOn { get; init; }
     public decimal? PaidAmount { get; init; }
     public string? PaidFromAccountName { get; init; }
