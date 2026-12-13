@@ -54,6 +54,9 @@ function toUpdateRequest(account: AccountDto): AccountUpdateDto {
     savings: account.savings,
     statementClosingDay: account.statementClosingDay,
     paymentDueDays: account.paymentDueDays,
+    tracksZeroPercentOffers: account.tracksZeroPercentOffers,
+    zeroPercentOfferMinimumPurchase: account.zeroPercentOfferMinimumPurchase,
+    zeroPercentOfferMonths: account.zeroPercentOfferMonths,
     isActive: account.isActive,
   }
 }
