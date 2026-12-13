@@ -51,8 +51,8 @@ when no month is requested (spec §3).
 **12. Statements tab** - Show whether each due date is calculated or from the statement, and limit the due-date
 editor to the statement's window with the matching hint and message.
 
-**13. Expense form default** - Default a card charge's statement from the card's closing day, whether the card is
-locked or picked in the form, following the date until the statement is picked by hand.
+**13. Expense form default** - Default a card charge's statement from the locked card's closing day (the expense form
+has no card picker; user decision 2026-12-13), following the date until the statement is picked by hand.
 
 **13a. Pot withdrawal default** - Start a card-paid pot withdrawal's statement options, and so its default, at the
 statement the date falls on by the picked card's closing day, as stage 3 does on the server (spec §3).
