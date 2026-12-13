@@ -18,6 +18,7 @@ public sealed class AccountAdminService : IAccountAdminService
 {
     private const string EntityType = "Account";
     private const string DisplayName = "An account";
+    private const string TrackingOffWithOffersMessage = "This card has 0% offers or part payments. Remove them before turning tracking off.";
 
     private readonly ICashFlowRepository _repository;
     private readonly ICreditCardCalendarSyncService _calendarSyncTrigger;
@@ -74,6 +75,8 @@ public sealed class AccountAdminService : IAccountAdminService
             var destinations = RequestedDestinations(account.Has, account.Name, request.RoundUpDestination, request.CashbackDestination);
             var category = ResolveCategory(account.Has, account.Name, request.CategoryId, currentCategory: null);
             var statementSchedule = RequestedStatementSchedule(account.Has, request.StatementClosingDay, request.PaymentDueDays);
+            var zeroPercentOffers = RequestedZeroPercentOffers(
+                account.Has, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
             account.ApplyCurrencies(currencies);
             ApplyOtherParticipant(account, request.OtherParticipant);
             ApplyCapabilityFields(account, request.OpeningBalance, request.BalanceStartDate, request.RoundUpEnabled);
@@ -81,6 +84,7 @@ public sealed class AccountAdminService : IAccountAdminService
             ApplyDestinations(account, destinations);
             ApplyCategory(account, category);
             account.SetStatementSchedule(statementSchedule);
+            account.SetZeroPercentOffers(zeroPercentOffers);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -93,7 +97,7 @@ public sealed class AccountAdminService : IAccountAdminService
             span.SetAttribute(TelemetryAttributeKeys.EntityId, account.Id.ToString());
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "CreateAccount");
-            return AccountQueryService.ToAccountDto(account, hasRecords: false, _repository.GetAccounts());
+            return AccountQueryService.ToAccountDto(account, hasRecords: false, hasZeroPercentOfferCharges: false, _repository.GetAccounts());
         }
         catch (Exception ex)
         {
@@ -134,6 +138,13 @@ public sealed class AccountAdminService : IAccountAdminService
                 _repository.GetAccounts(), request.IsActive, templateHas(Capability.EarnsInterest), savings?.RoundUpOnly == true);
             var category = ResolveCategory(targetHas, request.Name, request.CategoryId, account.Category);
             var statementSchedule = RequestedStatementSchedule(targetHas, request.StatementClosingDay, request.PaymentDueDays);
+            var zeroPercentOffers = RequestedZeroPercentOffers(
+                targetHas, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
+            var hasZeroPercentOfferCharges = AccountQueryService.CardsWithZeroPercentOfferCharges(_repository).Contains(id);
+            if (zeroPercentOffers is null && hasZeroPercentOfferCharges)
+            {
+                throw new ArgumentException(TrackingOffWithOffersMessage);
+            }
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -145,6 +156,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 ApplyDestinations(account, destinations);
                 ApplyCategory(account, category);
                 account.SetStatementSchedule(statementSchedule);
+                account.SetZeroPercentOffers(zeroPercentOffers);
                 account.SetActive(request.IsActive);
                 return true;
             }).ConfigureAwait(false);
@@ -153,7 +165,7 @@ public sealed class AccountAdminService : IAccountAdminService
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateAccount");
-            return AccountQueryService.ToAccountDto(account, hasRecords, _repository.GetAccounts());
+            return AccountQueryService.ToAccountDto(account, hasRecords, hasZeroPercentOfferCharges, _repository.GetAccounts());
         }
         catch (Exception ex)
         {
@@ -315,6 +327,24 @@ public sealed class AccountAdminService : IAccountAdminService
         }
 
         return StatementSchedule.Create(closingDay, dueDays);
+    }
+
+    private static ZeroPercentOfferRule? RequestedZeroPercentOffers(
+        Func<Capability, bool> has, bool tracks, decimal? minimumPurchase, int? lengthMonths)
+    {
+        if (!tracks)
+        {
+            return null;
+        }
+
+        if (!has(Capability.HasStatements))
+        {
+            throw new ArgumentException(Account.ZeroPercentOffersOnCardsOnlyMessage);
+        }
+
+        return ZeroPercentOfferRule.Create(
+            minimumPurchase ?? throw new ArgumentException(ZeroPercentOfferRule.MinimumPurchaseRangeMessage),
+            lengthMonths ?? throw new ArgumentException(ZeroPercentOfferRule.LengthMonthsRangeMessage));
     }
 
     private static void ApplyDestinations(Account account, (RequestedDestination? RoundUp, RequestedDestination? Cashback) destinations)

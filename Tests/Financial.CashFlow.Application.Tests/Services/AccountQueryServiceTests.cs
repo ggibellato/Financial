@@ -157,6 +157,38 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetAccounts_TrackedCardWithAZeroPercentCharge_CarriesTheRuleAndHasZeroPercentOfferCharges()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _groceries, null, paypal);
+        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        _amex.SetZeroPercentOffers(ZeroPercentOfferRule.Create(150m, 6));
+        _repository.Accounts.AddRange([paypal, _amex]);
+        _repository.Expenses.AddRange([offer, Expense.Create(new DateOnly(2026, 10, 3), "Taxi", 12m, _groceries, null, _amex)]);
+
+        var accounts = _sut.GetAccounts();
+
+        using (new AssertionScope())
+        {
+            var listedPaypal = accounts.Single(account => account.Id == paypal.Id);
+            listedPaypal.TracksZeroPercentOffers.Should().BeTrue();
+            listedPaypal.ZeroPercentOfferMinimumPurchase.Should().Be(99m);
+            listedPaypal.ZeroPercentOfferMonths.Should().Be(4);
+            listedPaypal.HasZeroPercentOfferCharges.Should().BeTrue();
+            var amex = accounts.Single(account => account.Id == _amex.Id);
+            amex.TracksZeroPercentOffers.Should().BeTrue();
+            amex.ZeroPercentOfferMinimumPurchase.Should().Be(150m);
+            amex.ZeroPercentOfferMonths.Should().Be(6);
+            amex.HasZeroPercentOfferCharges.Should().BeFalse();
+            var barclays = accounts.Single(account => account.Id == _barclays.Id);
+            barclays.TracksZeroPercentOffers.Should().BeFalse();
+            barclays.ZeroPercentOfferMinimumPurchase.Should().BeNull();
+            barclays.ZeroPercentOfferMonths.Should().BeNull();
+            barclays.HasZeroPercentOfferCharges.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public void GetAccounts_SameNameIgnoringCase_KeepsRepositoryOrder()
     {
         var upper = TestAccounts.Bank("SAVINGS");

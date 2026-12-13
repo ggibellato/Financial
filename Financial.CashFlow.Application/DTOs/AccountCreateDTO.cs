@@ -18,4 +18,7 @@ public sealed class AccountCreateDTO
     public SavingsTermsDTO? Savings { get; init; }
     public int? StatementClosingDay { get; init; }
     public int? PaymentDueDays { get; init; }
+    public bool TracksZeroPercentOffers { get; init; }
+    public decimal? ZeroPercentOfferMinimumPurchase { get; init; }
+    public int? ZeroPercentOfferMonths { get; init; }
 }

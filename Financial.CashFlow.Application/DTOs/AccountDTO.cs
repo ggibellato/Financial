@@ -21,6 +21,10 @@ public sealed class AccountDTO
     public SavingsTermsDTO? Savings { get; init; }
     public int? StatementClosingDay { get; init; }
     public int? PaymentDueDays { get; init; }
+    public required bool TracksZeroPercentOffers { get; init; }
+    public decimal? ZeroPercentOfferMinimumPurchase { get; init; }
+    public int? ZeroPercentOfferMonths { get; init; }
+    public required bool HasZeroPercentOfferCharges { get; init; }
     public DateOnly? DueDate { get; init; }
     public string? ReplacesPage { get; init; }
     public required IReadOnlyList<string> Capabilities { get; init; }

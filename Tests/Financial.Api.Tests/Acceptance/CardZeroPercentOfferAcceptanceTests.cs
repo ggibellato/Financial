@@ -107,6 +107,78 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-01")]
+    public async Task SaveCard_WithTracking_ReturnsTheRule()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(trackingKey: "", offerKey: ""));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: true, months: 4));
+        var paypal = await PaypalAsync();
+
+        using (new AssertionScope())
+        {
+            response.IsSuccessStatusCode.Should().BeTrue();
+            paypal.TracksZeroPercentOffers.Should().BeTrue();
+            paypal.ZeroPercentOfferMinimumPurchase.Should().Be(99.00m);
+            paypal.ZeroPercentOfferMonths.Should().Be(4);
+            paypal.HasZeroPercentOfferCharges.Should().BeFalse();
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F02-zero-percent-offers-01")]
+    [InlineData(0)]
+    [InlineData(121)]
+    public async Task SaveCard_OfferLengthOutOfRange_Returns400(int months)
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, offerKey: ""));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: true, months));
+        var paypal = await PaypalAsync();
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("Enter a number of months from 1 to 120.");
+            paypal.ZeroPercentOfferMonths.Should().Be(4);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-02")]
+    public async Task TurnTrackingOff_WithAnOffer_Returns400()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, OfferKey));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: false, months: null));
+        var paypal = await PaypalAsync();
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync())
+                .Should().Contain("This card has 0% offers or part payments. Remove them before turning tracking off.");
+            paypal.TracksZeroPercentOffers.Should().BeTrue();
+            paypal.HasZeroPercentOfferCharges.Should().BeTrue();
+        }
+    }
+
+    private static AccountUpdateDTO PaypalUpdate(bool tracks, int? months) => new()
+    {
+        TemplateName = "CreditCard",
+        Name = "Paypal Credit",
+        Currency = "GBP",
+        IsActive = true,
+        TracksZeroPercentOffers = tracks,
+        ZeroPercentOfferMinimumPurchase = tracks ? 99.00m : null,
+        ZeroPercentOfferMonths = months
+    };
+
+    private async Task<AccountDTO> PaypalAsync() =>
+        (await Client.GetFromJsonAsync<List<AccountDTO>>($"{Api}/accounts"))!
+            .Single(account => account.Id == Guid.Parse(PaypalId));
+
     private async Task<AccountStatementDTO> StatementAsync(int year, int month) =>
         (await Client.GetFromJsonAsync<List<AccountStatementDTO>>($"{Api}/accounts/{PaypalId}/statements"))!
             .Single(statement => statement.Year == year && statement.Month == month);

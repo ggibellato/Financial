@@ -7318,6 +7318,11 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksZeroPercentOffers?: boolean;
+            /** Format: double */
+            zeroPercentOfferMinimumPurchase?: null | number;
+            /** Format: int32 */
+            zeroPercentOfferMonths?: null | number;
         };
         AccountDTO: {
             /** Format: date */
@@ -7334,6 +7339,7 @@ export interface components {
             /** Format: date */
             dueDate?: null | string;
             hasRecords: boolean;
+            hasZeroPercentOfferCharges: boolean;
             /** Format: uuid */
             id: string;
             isActive: boolean;
@@ -7350,6 +7356,11 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksZeroPercentOffers: boolean;
+            /** Format: double */
+            zeroPercentOfferMinimumPurchase?: null | number;
+            /** Format: int32 */
+            zeroPercentOfferMonths?: null | number;
         };
         AccountDetailDTO: {
             allowedActions: string[];
@@ -7611,6 +7622,11 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksZeroPercentOffers?: boolean;
+            /** Format: double */
+            zeroPercentOfferMinimumPurchase?: null | number;
+            /** Format: int32 */
+            zeroPercentOfferMonths?: null | number;
         };
         AggregatedSummaryDTO: {
             /** Format: double */

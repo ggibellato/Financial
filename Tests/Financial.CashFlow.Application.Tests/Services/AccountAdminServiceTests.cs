@@ -657,6 +657,148 @@ public class AccountAdminServiceTests
         }
     }
 
+    private static AccountUpdateDTO EditTrackedCard(Account card, bool tracks, decimal? minimumPurchase, int? months, string? name = null) => new()
+    {
+        TemplateName = "CreditCard",
+        Name = name ?? card.Name,
+        Currency = "GBP",
+        IsActive = true,
+        TracksZeroPercentOffers = tracks,
+        ZeroPercentOfferMinimumPurchase = minimumPurchase,
+        ZeroPercentOfferMonths = months
+    };
+
+    private Account TrackedCardWithAnOffer()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _holidays, null, card);
+        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        _repository.Accounts.Add(card);
+        _repository.Expenses.Add(offer);
+        return card;
+    }
+
+    [Fact]
+    public async Task CreateAsync_CreditCardTrackingZeroPercentOffers_SavesAndReturnsTheRule()
+    {
+        var result = await _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "CreditCard", Name = "Paypal Credit", Currency = "GBP",
+            TracksZeroPercentOffers = true, ZeroPercentOfferMinimumPurchase = 99m, ZeroPercentOfferMonths = 4
+        });
+
+        var card = _repository.Accounts.Single(account => account.Id == result.Id);
+        using (new AssertionScope())
+        {
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            result.TracksZeroPercentOffers.Should().BeTrue();
+            result.ZeroPercentOfferMinimumPurchase.Should().Be(99m);
+            result.ZeroPercentOfferMonths.Should().Be(4);
+            result.HasZeroPercentOfferCharges.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOff_ClearsTheRuleAndIgnoresItsValues()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(card);
+
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: false, minimumPurchase: -5m, months: 0));
+
+        using (new AssertionScope())
+        {
+            card.ZeroPercentOffers.Should().BeNull();
+            result.TracksZeroPercentOffers.Should().BeFalse();
+            result.ZeroPercentOfferMinimumPurchase.Should().BeNull();
+            result.ZeroPercentOfferMonths.Should().BeNull();
+            _repository.SaveChangesCallCount.Should().Be(1);
+        }
+    }
+
+    [Theory]
+    [InlineData(-0.01, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
+    [InlineData(100000.01, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
+    [InlineData(99.001, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
+    [InlineData(null, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
+    [InlineData(99.0, 0, "Enter a number of months from 1 to 120.")]
+    [InlineData(99.0, 121, "Enter a number of months from 1 to 120.")]
+    [InlineData(99.0, null, "Enter a number of months from 1 to 120.")]
+    public async Task UpdateAsync_InvalidZeroPercentOfferRule_ThrowsAndSavesNothing(double? minimumPurchase, int? months, string message)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(card);
+
+        var act = () => _sut.UpdateAsync(
+            card.Id, EditTrackedCard(card, tracks: true, (decimal?)minimumPurchase, months, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(message);
+            card.Name.Should().Be("Paypal Credit");
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOffWithZeroPercentCharges_ThrowsAndSavesNothing()
+    {
+        var card = TrackedCardWithAnOffer();
+
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: false, minimumPurchase: null, months: null, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>())
+                .WithMessage("This card has 0% offers or part payments. Remove them before turning tracking off.");
+            card.Name.Should().Be("Paypal Credit");
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackedCardWithZeroPercentCharges_ChangesTheRuleAndReportsTheCharges()
+    {
+        var card = TrackedCardWithAnOffer();
+
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: true, minimumPurchase: 150m, months: 6));
+
+        using (new AssertionScope())
+        {
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(150m, 6));
+            result.HasZeroPercentOfferCharges.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_ZeroPercentOffersOnABank_ThrowAndSaveNothing()
+    {
+        var create = () => _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "Bank", Name = "Monzo", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false,
+            TracksZeroPercentOffers = true, ZeroPercentOfferMinimumPurchase = 99m, ZeroPercentOfferMonths = 4
+        });
+        var update = () => _sut.UpdateAsync(_chase.Id, new AccountUpdateDTO
+        {
+            TemplateName = "Bank", Name = "Chase Saver", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false, IsActive = true,
+            TracksZeroPercentOffers = true, ZeroPercentOfferMinimumPurchase = 99m, ZeroPercentOfferMonths = 4
+        });
+
+        using (new AssertionScope())
+        {
+            (await create.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards can track 0% offers.");
+            (await update.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards can track 0% offers.");
+            _repository.Accounts.Should().HaveCount(2);
+            _chase.Name.Should().Be("Chase");
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
     [Fact]
     public async Task CreateAsync_Pots_AddsAnEmptyGbpPotsAccountWithoutBankFields()
     {
