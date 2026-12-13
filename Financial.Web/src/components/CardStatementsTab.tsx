@@ -88,19 +88,20 @@ const COLUMNS: StatementColumn[] = [
     key: 'dueDate',
     header: 'Due date',
     accessor: (statement) => statement.dueDate,
-    render: (statement) =>
-      statement.dueDate ? (
+    render: (statement) => {
+      if (!statement.dueDate) return <MissingValue label="None" />
+      const sourceLabel = DUE_DATE_SOURCE_LABELS[statement.dueDateSource ?? '']
+      return (
         <span className="card-statements__with-badge">
           <span>{formatShortDateUtc(statement.dueDate)}</span>
-          {statement.dueDateSource && DUE_DATE_SOURCE_LABELS[statement.dueDateSource] && (
+          {sourceLabel && (
             <Badge appearance="outline" color="informative">
-              {DUE_DATE_SOURCE_LABELS[statement.dueDateSource]}
+              {sourceLabel}
             </Badge>
           )}
         </span>
-      ) : (
-        <MissingValue label="None" />
-      ),
+      )
+    },
   },
   {
     key: 'status',
