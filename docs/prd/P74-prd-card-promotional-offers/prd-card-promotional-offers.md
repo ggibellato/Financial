@@ -313,20 +313,20 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Card Statement Settings
-- [ ] **P74-F01-card-statement-settings-01** A credit card can be saved with closing day 5 and payment due 25 days after closing, and the values are shown again after reload.
-- [ ] **P74-F01-card-statement-settings-02** With closing day 5, a new charge dated 8 November 2026 is assigned to the December 2026 statement, and one dated 5 November 2026 to the November 2026 statement.
-- [ ] **P74-F01-card-statement-settings-03** A card without a closing day assigns a charge dated 8 November 2026 to the November 2026 statement (unchanged behaviour).
-- [ ] **P74-F01-card-statement-settings-04** Setting or changing a closing day doesn't change the statement of any existing charge.
-- [ ] **P74-F01-card-statement-settings-05** Closing day 0 or 29 is rejected with "Enter a day from 1 to 28."
-- [ ] **P74-F01-card-statement-settings-06** With closing day 5 and payment due 25 days after closing, the November 2026 statement's due date is 30 November 2026 and the December 2026 one is 30 December 2026, both marked "Calculated".
-- [ ] **P74-F01-card-statement-settings-07** Typing 29 December 2026 as the December due date marks it "From statement" and changing the due days to 20 leaves it unchanged; clearing it returns to the calculated date.
-- [ ] **P74-F01-card-statement-settings-08** Due days of 0 or 61 are rejected with "Enter a number of days from 1 to 60."; the field doesn't appear without a closing day, and due dates are then typed by hand as today.
-- [ ] **P74-F01-card-statement-settings-09** With closing day 20, a typed due date of 10 December 2026 is accepted for the November 2026 statement (closes 20 November), and 20 November or 20 January 2027 is rejected with the window message.
-- [ ] **P74-F01-card-statement-settings-10** With due days set and the November 2026 statement closed and unpaid, the payment-due banner and calendar sync use 30 November 2026; once it is paid, they use the December 2026 statement's due date.
-- [ ] **P74-F01-card-statement-settings-11** A card without due days keeps today's due-date behaviour: same-month window, latest typed date is the card's due date.
-- [ ] **P74-F01-card-statement-settings-12** A charge added from a picker (not the card's screen) on a card with closing day 5 and dated 8 November 2026 defaults to the December 2026 statement.
-- [ ] **P74-F01-card-statement-settings-13** An existing data file without the new fields loads with no closing day and no due days on every card, keeps data version 5, and all existing statement totals are unchanged.
-- [ ] **P74-F01-card-statement-settings-14** On a card with due days set, typing a due date for one statement leaves every other statement's due date unchanged.
+- [x] **P74-F01-card-statement-settings-01** A credit card can be saved with closing day 5 and payment due 25 days after closing, and the values are shown again after reload.
+- [x] **P74-F01-card-statement-settings-02** With closing day 5, a new charge dated 8 November 2026 is assigned to the December 2026 statement, and one dated 5 November 2026 to the November 2026 statement.
+- [x] **P74-F01-card-statement-settings-03** A card without a closing day assigns a charge dated 8 November 2026 to the November 2026 statement (unchanged behaviour).
+- [x] **P74-F01-card-statement-settings-04** Setting or changing a closing day doesn't change the statement of any existing charge.
+- [x] **P74-F01-card-statement-settings-05** Closing day 0 or 29 is rejected with "Enter a day from 1 to 28."
+- [x] **P74-F01-card-statement-settings-06** With closing day 5 and payment due 25 days after closing, the November 2026 statement's due date is 30 November 2026 and the December 2026 one is 30 December 2026, both marked "Calculated".
+- [x] **P74-F01-card-statement-settings-07** Typing 29 December 2026 as the December due date marks it "From statement" and changing the due days to 20 leaves it unchanged; clearing it returns to the calculated date.
+- [x] **P74-F01-card-statement-settings-08** Due days of 0 or 61 are rejected with "Enter a number of days from 1 to 60."; the field doesn't appear without a closing day, and due dates are then typed by hand as today.
+- [x] **P74-F01-card-statement-settings-09** With closing day 20, a typed due date of 10 December 2026 is accepted for the November 2026 statement (closes 20 November), and 20 November or 20 January 2027 is rejected with the window message.
+- [x] **P74-F01-card-statement-settings-10** With due days set and the November 2026 statement closed and unpaid, the payment-due banner and calendar sync use 30 November 2026; once it is paid, they use the December 2026 statement's due date.
+- [x] **P74-F01-card-statement-settings-11** A card without due days keeps today's due-date behaviour: same-month window, latest typed date is the card's due date.
+- [x] **P74-F01-card-statement-settings-12** A charge added from a picker (not the card's screen) on a card with closing day 5 and dated 8 November 2026 defaults to the December 2026 statement.
+- [x] **P74-F01-card-statement-settings-13** An existing data file without the new fields loads with no closing day and no due days on every card, keeps data version 5, and all existing statement totals are unchanged.
+- [x] **P74-F01-card-statement-settings-14** On a card with due days set, typing a due date for one statement leaves every other statement's due date unchanged.
 
 ### F02. 0% Offers on Card Charges
 - [ ] Turning tracking on prefills the 0% offer rule with a minimum purchase of £99.00 and a length of 4 months; an offer length of 0 or 121 is rejected.
