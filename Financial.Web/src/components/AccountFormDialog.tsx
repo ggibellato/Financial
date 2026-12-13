@@ -282,6 +282,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const currenciesMessageId = useId()
   const statementHeadingId = useId()
   const offerRuleLabelId = useId()
+  const offerMinimumMessageId = useId()
+  const offerMonthsMessageId = useId()
   const styles = useStyles()
 
   const template = templates.find((candidate) => candidate.name === values.templateName)
@@ -319,6 +321,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   }
 
   const fieldState = (field: FieldName) => (fieldMessage(field) ? 'error' : 'none')
+  const offerMinimumMessage = fieldMessage('zeroPercentOfferMinimumPurchase')
+  const offerMonthsMessage = fieldMessage('zeroPercentOfferMonths')
 
   const setField = <K extends keyof FormValues>(field: K, value: FormValues[K]) =>
     setValues((current) => ({ ...current, [field]: value }))
@@ -661,30 +665,36 @@ export default function AccountFormDialog({ account, templates, categories, acco
             <Switch checked={values.tracksZeroPercentOffers} onChange={(_, data) => changeTracksZeroPercentOffers(data.checked)} />
           </Field>
           {values.tracksZeroPercentOffers && (
-            <div role="group" aria-labelledby={offerRuleLabelId} className={styles.offerRule}>
-              <Text id={offerRuleLabelId}>0% offers: purchases of at least</Text>
-              <NumberField
-                className={styles.offerMinimumInput}
-                aria-label="Minimum purchase for a 0% offer"
-                validationState={fieldState('zeroPercentOfferMinimumPurchase')}
-                validationMessage={fieldMessage('zeroPercentOfferMinimumPurchase')}
-                value={values.zeroPercentOfferMinimumPurchase}
-                onValueChange={(value) => setField('zeroPercentOfferMinimumPurchase', value)}
-              />
-              <Text>for</Text>
-              <Field
-                validationState={fieldState('zeroPercentOfferMonths')}
-                validationMessage={fieldMessage('zeroPercentOfferMonths')}
-              >
-                <Input
-                  className={styles.offerMonthsInput}
-                  aria-label="0% offer length in months"
-                  inputMode="numeric"
-                  value={values.zeroPercentOfferMonths}
-                  onChange={(_, data) => setField('zeroPercentOfferMonths', data.value)}
+            <div role="group" aria-labelledby={offerRuleLabelId}>
+              <div className={styles.offerRule}>
+                <Text id={offerRuleLabelId}>0% offers: purchases of at least</Text>
+                <NumberField
+                  className={styles.offerMinimumInput}
+                  aria-label="Minimum purchase for a 0% offer"
+                  aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
+                  validationState={fieldState('zeroPercentOfferMinimumPurchase')}
+                  value={values.zeroPercentOfferMinimumPurchase}
+                  onValueChange={(value) => setField('zeroPercentOfferMinimumPurchase', value)}
                 />
-              </Field>
-              <Text>months</Text>
+                <Text>for</Text>
+                <Field validationState={fieldState('zeroPercentOfferMonths')}>
+                  <Input
+                    className={styles.offerMonthsInput}
+                    aria-label="0% offer length in months"
+                    aria-describedby={offerMonthsMessage ? offerMonthsMessageId : undefined}
+                    inputMode="numeric"
+                    value={values.zeroPercentOfferMonths}
+                    onChange={(_, data) => setField('zeroPercentOfferMonths', data.value)}
+                  />
+                </Field>
+                <Text>months</Text>
+              </div>
+              {offerMinimumMessage && (
+                <Field validationState="error" validationMessage={{ children: offerMinimumMessage, id: offerMinimumMessageId }} />
+              )}
+              {offerMonthsMessage && (
+                <Field validationState="error" validationMessage={{ children: offerMonthsMessage, id: offerMonthsMessageId }} />
+              )}
             </div>
           )}
         </div>
