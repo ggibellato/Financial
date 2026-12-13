@@ -107,14 +107,15 @@ Tests: `ZeroPercentOfferRuleTests` (new), `AccountTests`, `ExpenseTests`, `Accou
 | `Financial.CashFlow.Application/DTOs/AccountDTO.cs` | Modified | Read model | Same, plus `HasZeroPercentOfferCharges` |
 | `Financial.CashFlow.Application/Services/AccountAdminService.cs` | Modified | Create/update | Reject values on templates without `HasStatements`; build the rule before saving; refuse turning tracking off with 0% charges; set it |
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Read mapping | Map the rule and `HasZeroPercentOfferCharges` in `ToAccountDto` (passed in like `hasRecords`) |
-| `Financial.Web/src/components/AccountFormDialog.tsx` | Modified | Account form | Switch "Track 0% offers and part payments" in the Statement section; with it on, "0% offers: purchases of at least [amount], for [n] months" (amount and whole-number inputs, accessible names "Minimum purchase for a 0% offer" and "0% offer length in months"); defaults 99.00 and 4; validation messages; switch returns to on with the message when the card has 0% charges; dirty tracking; `toRequest` |
+| `Financial.Web/src/components/AccountFormDialog.tsx` | Modified | Account form | Switch "Track 0% offers and part payments" in the Statement section; with it on, "0% offers: purchases of at least [amount], for [n] months" (the amount is a `NumberField` showing the card's currency, the length a whole-number input; accessible names "Purchases of at least (GBP), minimum purchase for a 0% offer", starting with the visible words for WCAG 2.5.3, and "0% offer length in months"; both messages under the sentence); defaults 99.00 and 4; validation messages; switch returns to on with the message when the card has 0% charges; dirty tracking; `toRequest` |
 | `Financial.Web/src/hooks/useAdminAccounts.ts` | Modified | Deactivate | `toUpdateRequest` carries the three values |
 | `Financial.Web/src/pages/AdminAccountsPage.tsx` | Modified | Create mapping | Sends the three values |
+| `Financial.Web/src/components/NumberField.tsx` | Modified | Shared money input | `showsInvalidNumberMessage` option, so an inline sentence renders the field's messages itself |
 | `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, `Financial.Web/src/api/generated/openapi.ts` | Regenerated | Contract | Three schemas gain the fields |
 
 Tests: `AccountAdminServiceTests`, `AccountQueryServiceTests`, the stage 1 acceptance class (criteria `-01`, `-02`),
-`AccountFormDialog.test.tsx`, `useAdminAccounts.test.ts`, `AdminAccountsPage.test.tsx`, and web fixtures typed with
-`AccountDto`. Eight code files, two generated.
+`AccountFormDialog.test.tsx`, `NumberField.test.tsx`, `useAdminAccounts.test.ts`, `AdminAccountsPage.test.tsx`, and web
+fixtures typed with `AccountDto`. Nine code files (user-approved overage for `NumberField`, 2026-12-13), two generated.
 
 **Stage 3 — Offer on a charge** (branch `feat/p74-f02-offer-on-charge`)
 
