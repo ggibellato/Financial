@@ -607,7 +607,7 @@ describe('AccountFormDialog', () => {
 
   describe('0% offers', () => {
     const trackingSwitch = () => screen.getByRole('switch', { name: 'Track 0% offers and part payments' })
-    const minimumPurchase = () => screen.queryByRole('textbox', { name: 'Minimum purchase for a 0% offer (GBP)' })
+    const minimumPurchase = () => screen.queryByRole('textbox', { name: 'Purchases of at least (GBP), minimum purchase for a 0% offer' })
     const offerMonths = () => screen.queryByRole('textbox', { name: '0% offer length in months' })
     const TRACKED_PAYPAL = cardAccount({
       id: 'c5',

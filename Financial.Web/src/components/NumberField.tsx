@@ -10,6 +10,7 @@ export interface NumberFieldProps
   onValueChange: (value: string) => void
   decimals?: number
   fieldClassName?: string
+  showsInvalidNumberMessage?: boolean
 }
 
 function isInvalidNumber(text: string): boolean {
@@ -17,14 +18,14 @@ function isInvalidNumber(text: string): boolean {
 }
 
 const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
-  { value, onValueChange, decimals = 2, inputMode = 'decimal', label, hint, required, validationState, validationMessage, fieldClassName, onFocus, onBlur, ...inputProps },
+  { value, onValueChange, decimals = 2, inputMode = 'decimal', label, hint, required, validationState, validationMessage, fieldClassName, showsInvalidNumberMessage = true, onFocus, onBlur, ...inputProps },
   ref,
 ) {
   const [draft, setDraft] = useState<string | null>(null)
   const [hasBlurred, setHasBlurred] = useState(false)
   const isDraftCurrent = draft !== null && toNumberInputValue(draft) === value
   const text = isDraftCurrent ? draft : formatNumberInput(value, decimals)
-  const showsOwnError = !validationMessage && hasBlurred && isInvalidNumber(value)
+  const showsOwnError = showsInvalidNumberMessage && !validationMessage && hasBlurred && isInvalidNumber(value)
   const shownMessage = showsOwnError ? INVALID_NUMBER_MESSAGE : validationMessage
   const shownState = showsOwnError ? 'error' : validationState
 
