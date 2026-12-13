@@ -710,6 +710,27 @@ describe('AccountFormDialog', () => {
       )
     })
 
+    it.each(['abc', '1,000.001'])('shows only the range message under the rule for minimum purchase %s', (value) => {
+      renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(minimumPurchase()!, { target: { value } })
+      fireEvent.blur(minimumPurchase()!)
+      save('Save')
+
+      expect(screen.getAllByText('Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.')).toHaveLength(1)
+      expect(minimumPurchase()).toHaveAttribute('aria-invalid', 'true')
+    })
+
+    it('closes without asking after tracking is turned on and off again', () => {
+      const { onCancel } = renderDialog({ account: cardAccount({ id: 'c6', name: 'Amex' }), templates: [CREDIT_CARD] })
+
+      fireEvent.click(trackingSwitch())
+      fireEvent.click(trackingSwitch())
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(onCancel).toHaveBeenCalled()
+    })
+
     it('asks before discarding a changed offer length', async () => {
       const { onCancel } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
 
