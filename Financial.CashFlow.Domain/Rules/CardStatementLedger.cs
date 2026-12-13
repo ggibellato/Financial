@@ -112,7 +112,7 @@ public static class CardStatementLedger
     {
         var statement = statements.FirstOrDefault(candidate => candidate.IsFor(card.Id, year, month));
         var total = charges.Sum(charge => charge.Value) + creditRefunded;
-        var counted = SumWithStatus(charges.Where(charge => charge.OfferEndDate is null), ExpensePaymentStatus.CreditCardCharge) + creditRefunded;
+        var counted = SumWithStatus(charges.Where(charge => !charge.HasZeroPercentOffer), ExpensePaymentStatus.CreditCardCharge) + creditRefunded;
 
         CardStatementLedgerMonth Row(decimal amountToPay, decimal creditCarried, decimal? paidAmount, CardStatementLedgerStatus status) =>
             new(year, month, statement, total, creditIn, amountToPay, creditCarried, paidAmount, status);

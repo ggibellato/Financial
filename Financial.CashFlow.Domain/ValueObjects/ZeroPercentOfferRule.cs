@@ -1,4 +1,5 @@
 using System;
+using Financial.Shared.Abstractions.Money;
 
 namespace Financial.CashFlow.Domain.ValueObjects;
 
@@ -22,7 +23,7 @@ public sealed record ZeroPercentOfferRule
 
     public static ZeroPercentOfferRule Create(decimal minimumPurchase, int lengthMonths)
     {
-        if (minimumPurchase is < MinMinimumPurchase or > MaxMinimumPurchase || decimal.Round(minimumPurchase, 2) != minimumPurchase)
+        if (minimumPurchase is < MinMinimumPurchase or > MaxMinimumPurchase || MoneyRounding.ToCents(minimumPurchase) != minimumPurchase)
         {
             throw new ArgumentException(MinimumPurchaseRangeMessage);
         }

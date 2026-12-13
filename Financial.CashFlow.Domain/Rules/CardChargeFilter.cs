@@ -26,7 +26,7 @@ public static class CardChargeFilter
         && IsStatementPaid(statements, card, invoiceDate.Year, invoiceDate.Month);
 
     public static bool IsPaidThroughStatement(Expense expense, IEnumerable<CardStatement> statements) =>
-        expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, OfferEndDate: null } && IsOnPaidStatement(expense, statements);
+        expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, HasZeroPercentOffer: false } && IsOnPaidStatement(expense, statements);
 
     public static decimal PotLinkedOwed(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
         expenses

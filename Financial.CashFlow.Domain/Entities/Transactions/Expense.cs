@@ -353,6 +353,8 @@ public class Expense : IAccountTransaction
 
     public bool IsPotWithdrawalCharge => CreditCard is not null && OperationId is not null;
 
+    public bool HasZeroPercentOffer => OfferEndDate is not null;
+
     public bool IsUnpaidChargeOn(Account card) =>
         PaymentStatus == ExpensePaymentStatus.CreditCardCharge && CreditCard!.Id == card.Id;
 

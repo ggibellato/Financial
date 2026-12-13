@@ -1307,12 +1307,8 @@ public class ExpenseTests
     private static readonly DateOnly OfferPurchaseDate = new(2026, 10, 4);
     private static readonly DateOnly OfferEnd = new(2027, 2, 4);
 
-    private static Account TrackedCard(decimal minimumPurchase = 99m)
-    {
-        var card = TestAccounts.CreditCard("Paypal Credit");
-        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(minimumPurchase, 4));
-        return card;
-    }
+    private static Account TrackedCard() =>
+        TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
 
     private static Expense OfferCharge(Account card, decimal value = 102.94m) =>
         Expense.Create(OfferPurchaseDate, "Robert Dyas", value, Extras, null, card);
@@ -1321,6 +1317,13 @@ public class ExpenseTests
     {
         var expense = OfferCharge(card);
         expense.SetOfferEndDate(OfferEnd);
+        return expense;
+    }
+
+    private static Expense SettledOfferCharge(Account card)
+    {
+        var expense = OfferCharge(card);
+        expense.Settle(Barclays, new DateOnly(2026, 10, 31));
         return expense;
     }
 
@@ -1365,7 +1368,8 @@ public class ExpenseTests
             "untracked card" => (OfferCharge(TestAccounts.CreditCard("Amex")), OfferEnd),
             "below the minimum" => (OfferCharge(card, 98.99m), OfferEnd),
             "end on the charge date" => (OfferCharge(card), OfferPurchaseDate),
-            _ => (OfferCharge(card), OfferPurchaseDate.AddDays(-1))
+            "end before the charge date" => (OfferCharge(card), OfferPurchaseDate.AddDays(-1)),
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
 
         var act = () => expense.SetOfferEndDate(endDate);
@@ -1375,13 +1379,6 @@ public class ExpenseTests
             act.Should().Throw<ArgumentException>().WithMessage(message);
             expense.OfferEndDate.Should().BeNull();
         }
-    }
-
-    private static Expense SettledOfferCharge(Account card)
-    {
-        var expense = OfferCharge(card);
-        expense.Settle(Barclays, new DateOnly(2026, 10, 31));
-        return expense;
     }
 
     [Fact]
