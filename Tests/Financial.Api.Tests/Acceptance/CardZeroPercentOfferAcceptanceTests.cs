@@ -164,6 +164,112 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-05")]
+    public async Task EndDateOnOrBeforeTheChargeDate_Returns400_YearsAfter_IsAccepted()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, offerKey: ""));
+
+        var onTheChargeDate = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(120m, new DateOnly(2026, 11, 8)));
+        var beforeIt = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(120m, new DateOnly(2026, 11, 7)));
+        var yearsAfter = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(120m, new DateOnly(2031, 11, 8)));
+        var saved = await yearsAfter.Content.ReadFromJsonAsync<ExpenseDTO>();
+
+        using (new AssertionScope())
+        {
+            onTheChargeDate.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await onTheChargeDate.Content.ReadAsStringAsync()).Should().Contain("The offer must end after the purchase date.");
+            beforeIt.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await beforeIt.Content.ReadAsStringAsync()).Should().Contain("The offer must end after the purchase date.");
+            yearsAfter.IsSuccessStatusCode.Should().BeTrue();
+            saved!.OfferEndDate.Should().Be(new DateOnly(2031, 11, 8));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-06")]
+    public async Task BelowTheMinimum_Returns400_AndCountsInTheAmountToPay()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, offerKey: ""));
+
+        var belowWithOffer = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(98.99m, new DateOnly(2027, 3, 8)));
+        var belowWithoutOffer = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(98.99m, offerEndDate: null));
+        var atTheMinimum = await Client.PostAsJsonAsync($"{Api}/expenses", Charge(99.00m, new DateOnly(2027, 3, 8)));
+        var saved = await atTheMinimum.Content.ReadFromJsonAsync<ExpenseDTO>();
+        var november = await StatementAsync(2026, 11);
+
+        using (new AssertionScope())
+        {
+            belowWithOffer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await belowWithOffer.Content.ReadAsStringAsync()).Should().Contain("0% offers on this card need a purchase of at least £99.00.");
+            belowWithoutOffer.IsSuccessStatusCode.Should().BeTrue();
+            atTheMinimum.IsSuccessStatusCode.Should().BeTrue();
+            saved!.OfferEndDate.Should().Be(new DateOnly(2027, 3, 8));
+            november.Total.Should().Be(197.99m);
+            november.OutstandingTotal.Should().Be(98.99m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-09")]
+    public async Task ChargeMovedToItsPurchaseStatementAndTicked_AddsNothingToItsAmountToPay()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, offerKey: "", invoiceDate: "2027-02-01"));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/expenses/{RobertDyasId}", RobertDyasUpdate(new DateOnly(2027, 2, 4)));
+        var saved = await response.Content.ReadFromJsonAsync<ExpenseDTO>();
+        var october = await StatementAsync(2026, 10);
+
+        using (new AssertionScope())
+        {
+            response.IsSuccessStatusCode.Should().BeTrue();
+            saved!.InvoiceDate.Should().Be(new DateOnly(2026, 10, 1));
+            saved.OfferEndDate.Should().Be(new DateOnly(2027, 2, 4));
+            october.Total.Should().Be(102.94m);
+            october.OutstandingTotal.Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-11")]
+    public async Task RemovingTheOffer_PutsTheFullAmountBackIntoTheAmountToPay()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, OfferKey));
+        var before = await StatementAsync(2026, 10);
+
+        var response = await Client.PutAsJsonAsync($"{Api}/expenses/{RobertDyasId}", RobertDyasUpdate(offerEndDate: null));
+        var after = await StatementAsync(2026, 10);
+
+        using (new AssertionScope())
+        {
+            response.IsSuccessStatusCode.Should().BeTrue();
+            before.OutstandingTotal.Should().Be(0m);
+            after.OutstandingTotal.Should().Be(102.94m);
+            Repository.GetExpenses().Single().OfferEndDate.Should().BeNull();
+        }
+    }
+
+    private static ExpenseCreateDTO Charge(decimal value, DateOnly? offerEndDate) => new()
+    {
+        Date = new DateOnly(2026, 11, 8),
+        Description = "Argos",
+        Value = value,
+        CategoryId = Guid.Parse(ExtrasId),
+        CreditCardId = Guid.Parse(PaypalId),
+        OfferEndDate = offerEndDate
+    };
+
+    private static ExpenseUpdateDTO RobertDyasUpdate(DateOnly? offerEndDate) => new()
+    {
+        Date = new DateOnly(2026, 10, 4),
+        Description = "Robert Dyas",
+        Value = 102.94m,
+        CategoryId = Guid.Parse(ExtrasId),
+        CreditCardId = Guid.Parse(PaypalId),
+        InvoiceDate = new DateOnly(2026, 10, 1),
+        OfferEndDate = offerEndDate
+    };
+
     private static AccountUpdateDTO PaypalUpdate(bool tracks, int? months) => new()
     {
         TemplateName = "CreditCard",
@@ -189,7 +295,7 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
         return totals!.Where(total => total.Category == category).Sum(total => total.TotalValue);
     }
 
-    private static string SeededData(string trackingKey, string offerKey) => $$"""
+    private static string SeededData(string trackingKey, string offerKey, string invoiceDate = "2026-10-01") => $$"""
         {
           "Accounts": [
             { "Id": "{{PaypalId}}", "Name": "Paypal Credit", "Template": "CreditCard", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null{{trackingKey}} },
@@ -204,7 +310,7 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
             { "Id": "{{ReservaCategoryId}}", "Name": "Reserva", "Active": true, "IsInvestment": false, "IsTithe": false }
           ],
           "Expenses": [
-            { "Id": "{{RobertDyasId}}", "Date": "2026-10-04", "Description": "Robert Dyas", "Value": 102.94, "CategoryId": "{{ExtrasId}}", "PaymentSourceAccountId": null, "CreditCardId": "{{PaypalId}}", "ChargeDate": "2026-10-04", "InvoiceDate": "2026-10-01", "RoundUpAmount": null, "CountsAsTithe": true{{offerKey}} }
+            { "Id": "{{RobertDyasId}}", "Date": "2026-10-04", "Description": "Robert Dyas", "Value": 102.94, "CategoryId": "{{ExtrasId}}", "PaymentSourceAccountId": null, "CreditCardId": "{{PaypalId}}", "ChargeDate": "2026-10-04", "InvoiceDate": "{{invoiceDate}}", "RoundUpAmount": null, "CountsAsTithe": true{{offerKey}} }
           ],
           "ReserveMovements": [
             { "Id": "7a1e0000-0000-0000-0000-000000000401", "BucketId": "{{InvestimentoId}}", "Amount": 500, "Date": "2026-09-01", "Description": "Split", "IncomeId": null }
