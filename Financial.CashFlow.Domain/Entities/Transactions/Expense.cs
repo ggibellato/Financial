@@ -14,6 +14,10 @@ public class Expense : IAccountTransaction
     public const string LaterUnpaidStatementMessage = "Charges can only move to a later, unpaid statement.";
     public const string CashbackRangeMessage = "Cashback must be between 0 and the expense value, with at most 2 decimal places.";
     public const string CashbackWithoutBankMessage = "Cashback only applies to an expense paid from a bank with cashback on.";
+    public const string OfferOnRefundMessage = "A refund can't have an offer end date.";
+    public const string OfferOnCardChargeOnlyMessage = "Only a card charge can have a 0% offer.";
+    public const string CardDoesNotTrackOffersMessage = "This card doesn't track 0% offers.";
+    public const string OfferEndsAfterPurchaseMessage = "The offer must end after the purchase date.";
 
     public Guid Id { get; private set; }
     public DateOnly Date { get; private set; }
@@ -29,6 +33,7 @@ public class Expense : IAccountTransaction
     public bool CountsAsTithe { get; private set; } = true;
     public Guid? OperationId { get; private set; }
     public DateOnly? ReportingMonth { get; private set; }
+    public DateOnly? OfferEndDate { get; private set; }
 
     public ExpensePaymentStatus PaymentStatus =>
         CreditCard is null ? ExpensePaymentStatus.ImmediatePayment
@@ -111,6 +116,10 @@ public class Expense : IAccountTransaction
         bool countsAsTithe = true)
     {
         ValidateFields(description, value);
+        if (OfferEndDate is { } offerEnd)
+        {
+            EnsureOfferFits(offerEnd, date, value, paymentSourceAccount, creditCard, checkMinimum: value != Value);
+        }
 
         if (PaymentStatus == ExpensePaymentStatus.CreditCardSettled)
         {
@@ -295,6 +304,48 @@ public class Expense : IAccountTransaction
         }
 
         CashbackAmount = cashback;
+    }
+
+    public void SetOfferEndDate(DateOnly? endDate)
+    {
+        if (endDate is { } end)
+        {
+            EnsureOfferFits(end, Date, Value, PaymentSourceAccount, CreditCard, checkMinimum: OfferEndDate is null);
+        }
+
+        OfferEndDate = endDate;
+    }
+
+    public static string OfferMinimumMessage(decimal minimumPurchase) =>
+        FormattableString.Invariant($"0% offers on this card need a purchase of at least £{minimumPurchase:F2}.");
+
+    private void EnsureOfferFits(
+        DateOnly endDate, DateOnly purchaseDate, decimal value, Account? paymentSourceAccount, Account? creditCard, bool checkMinimum)
+    {
+        if (value < 0)
+        {
+            throw new ArgumentException(OfferOnRefundMessage);
+        }
+
+        if (creditCard is null || paymentSourceAccount is not null || OperationId is not null)
+        {
+            throw new ArgumentException(OfferOnCardChargeOnlyMessage);
+        }
+
+        if (creditCard.ZeroPercentOffers is not { } rule)
+        {
+            throw new ArgumentException(CardDoesNotTrackOffersMessage);
+        }
+
+        if (checkMinimum && !rule.Allows(value))
+        {
+            throw new ArgumentException(OfferMinimumMessage(rule.MinimumPurchase));
+        }
+
+        if (endDate <= purchaseDate)
+        {
+            throw new ArgumentException(OfferEndsAfterPurchaseMessage);
+        }
     }
 
     private bool IsPaidFromCashbackBank =>
