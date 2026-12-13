@@ -9,16 +9,18 @@ interface HarnessProps {
   initialValue?: string
   decimals?: number
   validationMessage?: string
+  showsInvalidNumberMessage?: boolean
   onValueChange?: (value: string) => void
 }
 
-function Harness({ initialValue = '', decimals, validationMessage, onValueChange }: HarnessProps) {
+function Harness({ initialValue = '', decimals, validationMessage, showsInvalidNumberMessage, onValueChange }: HarnessProps) {
   const [value, setValue] = useState(initialValue)
   return (
     <>
       <NumberField
         label="Amount"
         decimals={decimals}
+        showsInvalidNumberMessage={showsInvalidNumberMessage}
         validationState={validationMessage ? 'error' : 'none'}
         validationMessage={validationMessage}
         value={value}
@@ -79,6 +81,18 @@ describe('NumberField', () => {
     expect(amountInput()).toHaveValue('abc')
     expect(amountInput()).toHaveAttribute('aria-invalid', 'true')
     expect(amountInput()).toHaveAccessibleDescription(INVALID_NUMBER_MESSAGE)
+  })
+
+  it('leaves unreadable text unflagged when the caller renders its own messages', async () => {
+    const user = userEvent.setup()
+    render(<Harness showsInvalidNumberMessage={false} />)
+
+    await user.type(amountInput(), 'abc')
+    await user.tab()
+
+    expect(amountInput()).toHaveValue('abc')
+    expect(amountInput()).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByText(INVALID_NUMBER_MESSAGE)).not.toBeInTheDocument()
   })
 
   it('does not flag a loaded unreadable value before the field is left', () => {

@@ -672,17 +672,17 @@ export default function AccountFormDialog({ account, templates, categories, acco
             <div role="group" aria-label="0% offer rule">
               <div className={styles.offerRule}>
                 <Text>0% offers: purchases of at least</Text>
-                <Field required validationState={fieldState('zeroPercentOfferMinimumPurchase')}>
-                  <Input
-                    className={styles.offerMinimumInput}
-                    aria-label={`Minimum purchase for a 0% offer (${values.currency})`}
-                    contentBefore={values.currency}
-                    aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
-                    inputMode="decimal"
-                    value={values.zeroPercentOfferMinimumPurchase}
-                    onChange={(_, data) => setField('zeroPercentOfferMinimumPurchase', data.value)}
-                  />
-                </Field>
+                <NumberField
+                  required
+                  showsInvalidNumberMessage={false}
+                  className={styles.offerMinimumInput}
+                  aria-label={`Purchases of at least (${values.currency}), minimum purchase for a 0% offer`}
+                  contentBefore={values.currency}
+                  aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
+                  validationState={fieldState('zeroPercentOfferMinimumPurchase')}
+                  value={values.zeroPercentOfferMinimumPurchase}
+                  onValueChange={(value) => setField('zeroPercentOfferMinimumPurchase', value)}
+                />
                 <Text>for</Text>
                 <Field required validationState={fieldState('zeroPercentOfferMonths')}>
                   <Input
