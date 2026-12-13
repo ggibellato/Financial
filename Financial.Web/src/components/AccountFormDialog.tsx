@@ -134,8 +134,6 @@ const FORM_FIELDS: readonly (keyof FormValues)[] = [
   'statementClosingDay',
   'paymentDueDays',
   'tracksZeroPercentOffers',
-  'zeroPercentOfferMinimumPurchase',
-  'zeroPercentOfferMonths',
   'isActive',
 ]
 
@@ -254,6 +252,8 @@ const offerMinimumPurchaseOf = (values: FormValues) =>
 
 const offerMonthsOf = (values: FormValues) => parseIntegerInRange(values.zeroPercentOfferMonths, MIN_OFFER_MONTHS, MAX_OFFER_MONTHS)
 
+const OFFER_RULE_FIELDS: readonly (keyof FormValues)[] = ['zeroPercentOfferMinimumPurchase', 'zeroPercentOfferMonths']
+
 function cashbackRateMessage(ratePercent: string): string | undefined {
   if (!ratePercent.trim()) return 'Enter the cashback rate.'
   const rate = parseValidatedNumber(ratePercent)
@@ -304,7 +304,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const isDirty =
     hasChangedFields(values, initial, FORM_FIELDS) ||
     values.currencies.join() !== initial.currencies.join() ||
-    (earnsInterest && !sameSavings(values.savings, initial.savings))
+    (earnsInterest && !sameSavings(values.savings, initial.savings)) ||
+    (tracksZeroPercentOffers && hasChangedFields(values, initial, OFFER_RULE_FIELDS))
   const selectableCategories = categoryOptions(categories, initial.categoryId)
   const currencies = template?.currencies ?? [values.currency]
   const isCurrencyFixed = isLocked || currencies.length <= 1
@@ -668,14 +669,16 @@ export default function AccountFormDialog({ account, templates, categories, acco
             <div role="group" aria-labelledby={offerRuleLabelId}>
               <div className={styles.offerRule}>
                 <Text id={offerRuleLabelId}>0% offers: purchases of at least</Text>
-                <NumberField
-                  className={styles.offerMinimumInput}
-                  aria-label="Minimum purchase for a 0% offer"
-                  aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
-                  validationState={fieldState('zeroPercentOfferMinimumPurchase')}
-                  value={values.zeroPercentOfferMinimumPurchase}
-                  onValueChange={(value) => setField('zeroPercentOfferMinimumPurchase', value)}
-                />
+                <Field validationState={fieldState('zeroPercentOfferMinimumPurchase')}>
+                  <Input
+                    className={styles.offerMinimumInput}
+                    aria-label="Minimum purchase for a 0% offer"
+                    aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
+                    inputMode="decimal"
+                    value={values.zeroPercentOfferMinimumPurchase}
+                    onChange={(_, data) => setField('zeroPercentOfferMinimumPurchase', data.value)}
+                  />
+                </Field>
                 <Text>for</Text>
                 <Field validationState={fieldState('zeroPercentOfferMonths')}>
                   <Input
