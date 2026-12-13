@@ -140,7 +140,7 @@ public sealed class AccountAdminService : IAccountAdminService
             var statementSchedule = RequestedStatementSchedule(targetHas, request.StatementClosingDay, request.PaymentDueDays);
             var zeroPercentOffers = RequestedZeroPercentOffers(
                 targetHas, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
-            var hasZeroPercentOfferCharges = AccountQueryService.CardsWithZeroPercentOfferCharges(_repository).Contains(id);
+            var hasZeroPercentOfferCharges = _repository.GetExpenses().Any(expense => expense.HasZeroPercentOffer && expense.CreditCard?.Id == id);
             if (zeroPercentOffers is null && hasZeroPercentOfferCharges)
             {
                 throw new ArgumentException(TrackingOffWithOffersMessage);

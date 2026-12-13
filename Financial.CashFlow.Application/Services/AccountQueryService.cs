@@ -626,11 +626,12 @@ public sealed class AccountQueryService : IAccountQueryService
         Capabilities = CapabilityNames(account.Has)
     };
 
-    internal static HashSet<Guid> CardsWithZeroPercentOfferCharges(ICashFlowRepository repository) =>
+    private static HashSet<Guid> CardsWithZeroPercentOfferCharges(ICashFlowRepository repository) =>
     [
         .. repository.GetExpenses()
-            .Where(expense => expense.HasZeroPercentOffer && expense.CreditCard is not null)
-            .Select(expense => expense.CreditCard!.Id)
+            .Where(expense => expense.HasZeroPercentOffer)
+            .Select(expense => expense.CreditCard?.Id)
+            .OfType<Guid>()
     ];
 
     internal static IReadOnlyList<string> CapabilityNames(Func<Capability, bool> has) =>
