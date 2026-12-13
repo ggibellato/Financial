@@ -228,9 +228,9 @@ describe('usePotWithdrawalForm', () => {
   })
 
   it.each([
-    ['paypal', '2026-10-08', '2026-11'],
-    ['paypal', '2026-10-05', '2026-10'],
-    ['amex', '2026-10-08', '2026-10'],
+    ['paypal', '2026-11-08', '2026-12'],
+    ['paypal', '2026-11-05', '2026-11'],
+    ['amex', '2026-11-08', '2026-11'],
   ])('[AC P74-F01-card-statement-settings-12] defaults a withdrawal on card %s dated %s to the %s statement', async (cardId, date, statement) => {
     getAccountStatementsMock.mockResolvedValue([])
     const { result } = renderForm()
