@@ -30,8 +30,8 @@ function formatLongDateUtc(isoDate: string): string {
 }
 
 export function dueDateRangeHint(statement: AccountStatementDto): string {
-  const { min, max } = dueDateRangeOf(statement)
   const monthRange = statementMonthRange(statement)
+  const { min, max } = dueDateRangeOf(statement)
   return min === monthRange.min && max === monthRange.max
     ? `The due date must be in ${formatLongMonthYear(statement.year, statement.month)}.`
     : `The due date must be between ${formatLongDateUtc(min)} and ${formatLongDateUtc(max)}.`

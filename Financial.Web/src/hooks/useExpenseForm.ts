@@ -5,6 +5,7 @@ import type { BankOption, CategoryDto, ExpenseDto } from '../api/types'
 import { getSaveErrorMessage, parseValidatedNumber, positiveAmount } from '../utils/formatters'
 import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { computeDefaultInvoiceMonth } from '../utils/expenseDefaults'
+import { statementMonthOf } from '../utils/statementMonths'
 import { parseRoundUpAmount, ROUND_UP_RANGE_MESSAGE, roundsUp, suggestRoundUpAmount } from '../utils/roundUp'
 import { CASHBACK_RANGE_MESSAGE, cashbackRateOf, parseCashbackAmount, suggestCashbackAmount } from '../utils/cashback'
 import { selectableBanks } from '../utils/selectableBanks'
@@ -45,8 +46,8 @@ function showsCashbackField(state: ExpenseFormState, banks: readonly BankOption[
   return keepsSavedCashback || cashbackRateOf(banks, state.paymentSource) !== null
 }
 
-function followsChargeDate(invoiceMonth: string, date: string, closingDay: number | null): boolean {
-  return invoiceMonth === computeDefaultInvoiceMonth(date) || invoiceMonth === computeDefaultInvoiceMonth(date, null, closingDay)
+function followsChargeDate(invoiceMonth: string, date: string, closingDay?: number | null): boolean {
+  return invoiceMonth === statementMonthOf(date) || invoiceMonth === statementMonthOf(date, closingDay)
 }
 
 function invoiceMonthMovedFrom(state: ExpenseFormState): string | null {
@@ -88,7 +89,7 @@ type ExpenseFormAction =
       type: 'SHOW_CREATE_FORM'
       payload: { mode: PaymentMode; isRefund: boolean; date: string; paymentSource: string; creditCardId: string; categoryId: string }
     }
-  | { type: 'SHOW_EDIT_FORM'; payload: { expense: ExpenseDto; isRefund: boolean; closingDay: number | null } }
+  | { type: 'SHOW_EDIT_FORM'; payload: { expense: ExpenseDto; isRefund: boolean; closingDay?: number | null } }
   | { type: 'CANCEL_FORM' }
   | { type: 'SET_FIELD'; payload: { field: ExpenseFormField; value: string } }
   | { type: 'SET_ROUND_UP_SUGGESTION'; payload: { value: string } }
@@ -256,7 +257,7 @@ export function useExpenseForm(
 ): UseExpenseFormResult {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const firstOpenStatementMonth = lockedCard?.firstOpenStatementMonth?.slice(0, 7)
-  const closingDay = lockedCard?.statementClosingDay ?? null
+  const closingDay = lockedCard?.statementClosingDay
 
   const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth, closingDay)
   const invoiceMonth = state.invoiceDate || (state.paymentMode === 'card' ? defaultInvoiceMonth(state.date) : '')

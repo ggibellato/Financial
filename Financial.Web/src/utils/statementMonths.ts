@@ -11,6 +11,11 @@ export interface UnpaidStatementMonth extends StatementMonthOption {
   isStored: boolean
 }
 
+function addMonths(start: { year: number; month: number }, offset: number): { year: number; month: number } {
+  const monthIndex = start.month - 1 + offset
+  return { year: start.year + Math.floor(monthIndex / 12), month: (monthIndex % 12) + 1 }
+}
+
 export function unpaidStatementMonths(
   start: { year: number; month: number },
   firstOffset: number,
@@ -19,9 +24,7 @@ export function unpaidStatementMonths(
 ): UnpaidStatementMonth[] {
   const months: UnpaidStatementMonth[] = []
   for (let offset = firstOffset; offset < firstOffset + count; offset++) {
-    const monthIndex = start.month - 1 + offset
-    const year = start.year + Math.floor(monthIndex / 12)
-    const month = (monthIndex % 12) + 1
+    const { year, month } = addMonths(start, offset)
     const statement = statements.find((candidate) => candidate.year === year && candidate.month === month)
     if (statement && isClosedStatement(statement)) continue
     months.push({ value: formatMonthInputValue(year, month), label: formatLongMonthYear(year, month), isStored: statement?.id != null })
@@ -33,7 +36,8 @@ export function statementMonthOf(date: string, closingDay?: number | null): stri
   const calendarMonth = date.slice(0, 7)
   const start = parseMonthInputValue(calendarMonth)
   if (!start || !closingDay || Number(date.slice(8, 10)) <= closingDay) return calendarMonth
-  return start.month === 12 ? formatMonthInputValue(start.year + 1, 1) : formatMonthInputValue(start.year, start.month + 1)
+  const next = addMonths(start, 1)
+  return formatMonthInputValue(next.year, next.month)
 }
 
 const MONTHS_OFFERED = 4
