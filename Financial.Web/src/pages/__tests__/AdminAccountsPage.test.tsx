@@ -121,6 +121,9 @@ describe('AdminAccountsPage', () => {
         savings: null,
         statementClosingDay: null,
         paymentDueDays: null,
+        tracksZeroPercentOffers: false,
+        zeroPercentOfferMinimumPurchase: null,
+        zeroPercentOfferMonths: null,
       }),
     )
   })
@@ -212,6 +215,9 @@ describe('AdminAccountsPage', () => {
       savings: null,
       statementClosingDay: null,
       paymentDueDays: null,
+      tracksZeroPercentOffers: false,
+      zeroPercentOfferMinimumPurchase: null,
+      zeroPercentOfferMonths: null,
     })
     expect(within(rowOf('Travel')).getByText('Pots')).toBeInTheDocument()
   })
@@ -231,6 +237,29 @@ describe('AdminAccountsPage', () => {
     await waitFor(() =>
       expect(createAccountMock).toHaveBeenCalledWith(
         expect.objectContaining({ templateName: 'CreditCard', statementClosingDay: 5, paymentDueDays: 25 }),
+      ),
+    )
+  })
+
+  it('[AC P74-F02-zero-percent-offers-01] creates a credit card sending its 0% offer rule', async () => {
+    getAccountTemplatesMock.mockResolvedValue([...TEMPLATES, CREDIT_CARD_TEMPLATE])
+    createAccountMock.mockResolvedValue(cardAccount({ id: 'c5', name: 'Paypal Credit', tracksZeroPercentOffers: true }))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New account' }))
+    fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'CreditCard' } })
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
+    fireEvent.click(screen.getByRole('switch', { name: 'Track 0% offers and part payments' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
+
+    await waitFor(() =>
+      expect(createAccountMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          templateName: 'CreditCard',
+          tracksZeroPercentOffers: true,
+          zeroPercentOfferMinimumPurchase: 99,
+          zeroPercentOfferMonths: 4,
+        }),
       ),
     )
   })

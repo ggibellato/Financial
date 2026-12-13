@@ -68,6 +68,9 @@ export default function AdminAccountsPage() {
         savings,
         statementClosingDay,
         paymentDueDays,
+        tracksZeroPercentOffers,
+        zeroPercentOfferMinimumPurchase,
+        zeroPercentOfferMonths,
       } = request
       await createAccount({
         templateName,
@@ -86,6 +89,9 @@ export default function AdminAccountsPage() {
         savings,
         statementClosingDay,
         paymentDueDays,
+        tracksZeroPercentOffers,
+        zeroPercentOfferMinimumPurchase,
+        zeroPercentOfferMonths,
       })
       showSuccess('Account created')
     }
