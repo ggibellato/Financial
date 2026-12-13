@@ -1,13 +1,21 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { AccountDetailDto, BankOption, CategoryDto, ExpenseDto, IncomeDto, IncomeSourceDto, PotOperationDto } from '../../api/types'
-import { accountDetail, cardAccount, potsAccount } from '../../test/account'
-import { accountTransactionRow } from '../../test/accountTransactionRow'
-import { pinDate } from '../../test-utils/pinDate'
-import type { AccountFormOptions } from '../useAccountFormOptions'
-import { useAccountActionForms } from '../useAccountActionForms'
-import { never } from '../../test-utils/deferred'
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FinancialApiClient } from "../../api/financialApiClient";
+import type {
+  AccountDetailDto,
+  BankOption,
+  CategoryDto,
+  ExpenseDto,
+  IncomeDto,
+  IncomeSourceDto,
+  PotOperationDto,
+} from "../../api/types";
+import { accountDetail, cardAccount, potsAccount } from "../../test/account";
+import { accountTransactionRow } from "../../test/accountTransactionRow";
+import { pinDate } from "../../test-utils/pinDate";
+import type { AccountFormOptions } from "../useAccountFormOptions";
+import { useAccountActionForms } from "../useAccountActionForms";
+import { never } from "../../test-utils/deferred";
 
 const {
   createExpenseMock,
@@ -20,18 +28,19 @@ const {
   getCardsInCreditMock,
   getPotsMock,
 } = vi.hoisted(() => ({
-  getPayableStatementsMock: vi.fn<FinancialApiClient['getPayableStatements']>(),
-  getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
-  getCardsInCreditMock: vi.fn<FinancialApiClient['getCardsInCredit']>(),
-  getPotsMock: vi.fn<FinancialApiClient['getPots']>(),
-  updateSettlementEntryMock: vi.fn<FinancialApiClient['updateSettlementEntry']>(),
-  createExpenseMock: vi.fn<FinancialApiClient['createExpense']>(),
-  createIncomeMock: vi.fn<FinancialApiClient['createIncome']>(),
-  getMensaisBillsMock: vi.fn<FinancialApiClient['getMensaisBills']>(),
-  getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
-}))
+  getPayableStatementsMock: vi.fn<FinancialApiClient["getPayableStatements"]>(),
+  getAccountStatementsMock: vi.fn<FinancialApiClient["getAccountStatements"]>(),
+  getCardsInCreditMock: vi.fn<FinancialApiClient["getCardsInCredit"]>(),
+  getPotsMock: vi.fn<FinancialApiClient["getPots"]>(),
+  updateSettlementEntryMock:
+    vi.fn<FinancialApiClient["updateSettlementEntry"]>(),
+  createExpenseMock: vi.fn<FinancialApiClient["createExpense"]>(),
+  createIncomeMock: vi.fn<FinancialApiClient["createIncome"]>(),
+  getMensaisBillsMock: vi.fn<FinancialApiClient["getMensaisBills"]>(),
+  getAccountsMock: vi.fn<FinancialApiClient["getAccounts"]>(),
+}));
 
-vi.mock('../../api/financialApiClient', () => ({
+vi.mock("../../api/financialApiClient", () => ({
   apiClient: {
     updateSettlementEntry: updateSettlementEntryMock,
     createExpense: createExpenseMock,
@@ -43,76 +52,103 @@ vi.mock('../../api/financialApiClient', () => ({
     getCardsInCredit: getCardsInCreditMock,
     getPots: getPotsMock,
   } as Partial<FinancialApiClient>,
-}))
+}));
 
 const BARCLAYS = accountDetail({
-  id: 'bank-barclays',
-  name: 'Barclays',
+  id: "bank-barclays",
+  name: "Barclays",
   balance: 1250,
-  allowedActions: ['AddExpense', 'AddIncome', 'TransferTo', 'TransferFrom', 'PayRecurringBill', 'Reconcile'],
-})
+  allowedActions: [
+    "AddExpense",
+    "AddIncome",
+    "TransferTo",
+    "TransferFrom",
+    "PayRecurringBill",
+    "Reconcile",
+  ],
+});
 
 const BANKS: BankOption[] = [
-  { id: 'bank-barclays', name: 'Barclays', roundUpEnabled: false, isActive: true },
-]
+  {
+    id: "bank-barclays",
+    name: "Barclays",
+    roundUpEnabled: false,
+    isActive: true,
+  },
+];
 const CATEGORIES: CategoryDto[] = [
-  { id: 'category-extras', name: 'Extras', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-]
+  {
+    id: "category-extras",
+    name: "Extras",
+    active: true,
+    isInvestment: false,
+    isTithe: false,
+    hasReferences: false,
+  },
+];
 const INCOME_SOURCES: IncomeSourceDto[] = [
-  { id: 'source-salary', name: 'Salary', isActive: true, group: 'Salary', potsAccountId: 'p1', hasReferences: false },
-]
+  {
+    id: "source-salary",
+    name: "Salary",
+    isActive: true,
+    group: "Salary",
+    potsAccountId: "p1",
+    hasReferences: false,
+  },
+];
 const OPTIONS: AccountFormOptions = {
   banks: BANKS,
   categories: CATEGORIES,
   incomeSources: INCOME_SOURCES,
-  destinations: [{ id: 'bank-chase', name: 'Chase', currency: 'GBP' }],
+  destinations: [{ id: "bank-chase", name: "Chase", currency: "GBP" }],
   sources: [],
-}
+};
 
 const EXPENSE: ExpenseDto = {
-  id: 'e1',
-  date: '2026-10-05',
-  description: 'Lidl',
+  id: "e1",
+  date: "2026-10-05",
+  description: "Lidl",
   value: 42.5,
-  categoryId: 'category-extras',
-  categoryName: 'Extras',
-  paymentSourceBankId: 'bank-barclays',
-  paymentSourceBankName: 'Barclays',
+  categoryId: "category-extras",
+  categoryName: "Extras",
+  paymentSourceBankId: "bank-barclays",
+  paymentSourceBankName: "Barclays",
   creditCardId: null,
   creditCardName: null,
   chargeDate: null,
   invoiceDate: null,
-  paymentStatus: 'ImmediatePayment',
+  paymentStatus: "ImmediatePayment",
   roundUpAmount: null,
   suggestedRoundUpAmount: null,
   cashbackAmount: null,
   suggestedCashbackAmount: null,
   countsAsTithe: true,
-}
+  offerEndDate: null,
+};
 
 const INCOME: IncomeDto = {
-  id: 'i1',
-  date: '2026-10-01',
-  incomeSourceId: 'source-salary',
-  incomeSourceName: 'Salary',
+  id: "i1",
+  date: "2026-10-01",
+  incomeSourceId: "source-salary",
+  incomeSourceName: "Salary",
   grossValue: null,
   netValue: 2450,
-  bankId: 'bank-barclays',
-  bankName: 'Barclays',
+  bankId: "bank-barclays",
+  bankName: "Barclays",
   description: null,
   potsAccountId: null,
   hasLinkedDeposit: false,
   fundingLines: [],
-}
+};
 
 const DEPOSIT_OPERATION: PotOperationDto = {
-  operationId: 'op-1',
-  kind: 'Deposit',
-  potsAccountId: 'p1',
-  date: '2026-10-05',
-  description: 'Bonus',
+  operationId: "op-1",
+  kind: "Deposit",
+  potsAccountId: "p1",
+  date: "2026-10-05",
+  description: "Bonus",
   amount: 30,
-  into: 'ActivePots',
+  into: "ActivePots",
   incomeId: null,
   creditCardId: null,
   statementYear: null,
@@ -125,599 +161,834 @@ const DEPOSIT_OPERATION: PotOperationDto = {
   bankId: null,
   categoryId: null,
   fundingLines: [],
-}
+};
 
-const EXPENSE_ROW = accountTransactionRow({ id: 'e1', kind: 'Expense', date: '2026-10-05', amount: -42.5, expense: EXPENSE })
-const INCOME_ROW = accountTransactionRow({ id: 'i1', kind: 'Income', date: '2026-10-01', amount: 2450, income: INCOME })
+const EXPENSE_ROW = accountTransactionRow({
+  id: "e1",
+  kind: "Expense",
+  date: "2026-10-05",
+  amount: -42.5,
+  expense: EXPENSE,
+});
+const INCOME_ROW = accountTransactionRow({
+  id: "i1",
+  kind: "Income",
+  date: "2026-10-01",
+  amount: 2450,
+  income: INCOME,
+});
 
 interface HookProps {
-  routeAccountId: string
-  account: AccountDetailDto | null
+  routeAccountId: string;
+  account: AccountDetailDto | null;
 }
 
 function renderActionForms(onSaved = vi.fn<(message: string) => void>()) {
   const rendered = renderHook(
-    ({ routeAccountId, account }: HookProps) => useAccountActionForms(routeAccountId, account, OPTIONS, { year: 2026, month: 10 }, onSaved),
-    { initialProps: { routeAccountId: 'bank-barclays', account: BARCLAYS } },
-  )
-  const formArea = document.createElement('div')
-  formArea.innerHTML = '<input name="date" /><input name="description" /><button>Save</button>'
-  document.body.appendChild(formArea)
-  rendered.result.current.formAreaRef.current = formArea
-  return { ...rendered, formArea, onSaved }
+    ({ routeAccountId, account }: HookProps) =>
+      useAccountActionForms(
+        routeAccountId,
+        account,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        onSaved,
+      ),
+    { initialProps: { routeAccountId: "bank-barclays", account: BARCLAYS } },
+  );
+  const formArea = document.createElement("div");
+  formArea.innerHTML =
+    '<input name="date" /><input name="description" /><button>Save</button>';
+  document.body.appendChild(formArea);
+  rendered.result.current.formAreaRef.current = formArea;
+  return { ...rendered, formArea, onSaved };
 }
 
 function openerButton(): HTMLButtonElement {
-  const button = document.createElement('button')
-  document.body.appendChild(button)
-  return button
+  const button = document.createElement("button");
+  document.body.appendChild(button);
+  return button;
 }
 
-describe('useAccountActionForms', () => {
+describe("useAccountActionForms", () => {
   beforeEach(() => {
-    pinDate('2026-10-15T12:00:00+01:00')
-    createExpenseMock.mockReset()
-    createIncomeMock.mockReset()
-    getMensaisBillsMock.mockReset()
-    getMensaisBillsMock.mockResolvedValue([])
-    getAccountsMock.mockReset().mockResolvedValue([potsAccount({ id: 'p1', name: 'Reserva' })])
-    getPayableStatementsMock.mockReset().mockReturnValue(never())
-    getAccountStatementsMock.mockReset().mockReturnValue(never())
-    getCardsInCreditMock.mockReset().mockReturnValue(never())
-    getPotsMock.mockReset().mockReturnValue(never())
-    sessionStorage.clear()
-  })
+    pinDate("2026-10-15T12:00:00+01:00");
+    createExpenseMock.mockReset();
+    createIncomeMock.mockReset();
+    getMensaisBillsMock.mockReset();
+    getMensaisBillsMock.mockResolvedValue([]);
+    getAccountsMock
+      .mockReset()
+      .mockResolvedValue([potsAccount({ id: "p1", name: "Reserva" })]);
+    getPayableStatementsMock.mockReset().mockReturnValue(never());
+    getAccountStatementsMock.mockReset().mockReturnValue(never());
+    getCardsInCreditMock.mockReset().mockReturnValue(never());
+    getPotsMock.mockReset().mockReturnValue(never());
+    sessionStorage.clear();
+  });
 
   afterEach(() => {
-    vi.useRealTimers()
-    document.body.innerHTML = ''
-  })
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
 
-  it('locks the forms to the route account, matching its id case-insensitively', () => {
+  it("locks the forms to the route account, matching its id case-insensitively", () => {
     const { result } = renderHook(() =>
-      useAccountActionForms('BANK-BARCLAYS', BARCLAYS, OPTIONS, { year: 2026, month: 10 }, vi.fn()),
-    )
+      useAccountActionForms(
+        "BANK-BARCLAYS",
+        BARCLAYS,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+      ),
+    );
 
-    expect(result.current.isAccountCurrent).toBe(true)
-    expect(result.current.lockedBank).toEqual({ id: 'bank-barclays', name: 'Barclays', currency: 'GBP' })
-  })
+    expect(result.current.isAccountCurrent).toBe(true);
+    expect(result.current.lockedBank).toEqual({
+      id: "bank-barclays",
+      name: "Barclays",
+      currency: "GBP",
+    });
+  });
 
-  it('locks nothing while the loaded account is still the previous route account', () => {
-    const { result } = renderHook(() => useAccountActionForms('bank-chase', BARCLAYS, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
+  it("locks nothing while the loaded account is still the previous route account", () => {
+    const { result } = renderHook(() =>
+      useAccountActionForms(
+        "bank-chase",
+        BARCLAYS,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+      ),
+    );
 
-    expect(result.current.isAccountCurrent).toBe(false)
-    expect(result.current.lockedBank).toBeUndefined()
-  })
+    expect(result.current.isAccountCurrent).toBe(false);
+    expect(result.current.lockedBank).toBeUndefined();
+  });
 
-  it('locks nothing before the account has loaded', () => {
-    const { result } = renderHook(() => useAccountActionForms('bank-barclays', null, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
+  it("locks nothing before the account has loaded", () => {
+    const { result } = renderHook(() =>
+      useAccountActionForms(
+        "bank-barclays",
+        null,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+      ),
+    );
 
-    expect(result.current.isAccountCurrent).toBe(false)
-    expect(result.current.lockedBank).toBeUndefined()
-  })
+    expect(result.current.isAccountCurrent).toBe(false);
+    expect(result.current.lockedBank).toBeUndefined();
+  });
 
   it.each([
-    ['AddExpense', (r: ReturnType<typeof useAccountActionForms>) => r.expenseForm.isOpen],
-    ['AddIncome', (r: ReturnType<typeof useAccountActionForms>) => r.incomeForm.isIncomeFormOpen],
-    ['TransferTo', (r: ReturnType<typeof useAccountActionForms>) => r.transferForm.isOpen && r.transferForm.direction === 'to'],
-    ['TransferFrom', (r: ReturnType<typeof useAccountActionForms>) => r.transferForm.isOpen && r.transferForm.direction === 'from'],
-    ['Reconcile', (r: ReturnType<typeof useAccountActionForms>) => r.adjustmentForm.isOpen],
-    ['PayRecurringBill', (r: ReturnType<typeof useAccountActionForms>) => r.payBillForm.isOpen],
-  ] as const)('opens the %s form as the active action and focuses its first field', (action, isOpen) => {
-    const { result, formArea } = renderActionForms()
+    [
+      "AddExpense",
+      (r: ReturnType<typeof useAccountActionForms>) => r.expenseForm.isOpen,
+    ],
+    [
+      "AddIncome",
+      (r: ReturnType<typeof useAccountActionForms>) =>
+        r.incomeForm.isIncomeFormOpen,
+    ],
+    [
+      "TransferTo",
+      (r: ReturnType<typeof useAccountActionForms>) =>
+        r.transferForm.isOpen && r.transferForm.direction === "to",
+    ],
+    [
+      "TransferFrom",
+      (r: ReturnType<typeof useAccountActionForms>) =>
+        r.transferForm.isOpen && r.transferForm.direction === "from",
+    ],
+    [
+      "Reconcile",
+      (r: ReturnType<typeof useAccountActionForms>) => r.adjustmentForm.isOpen,
+    ],
+    [
+      "PayRecurringBill",
+      (r: ReturnType<typeof useAccountActionForms>) => r.payBillForm.isOpen,
+    ],
+  ] as const)(
+    "opens the %s form as the active action and focuses its first field",
+    (action, isOpen) => {
+      const { result, formArea } = renderActionForms();
 
-    act(() => result.current.openAction(action, openerButton()))
+      act(() => result.current.openAction(action, openerButton()));
 
-    expect(isOpen(result.current)).toBe(true)
-    expect(result.current.activeAction).toBe(action)
-    expect(document.activeElement).toBe(formArea.querySelector('input[name="date"]'))
-  })
+      expect(isOpen(result.current)).toBe(true);
+      expect(result.current.activeAction).toBe(action);
+      expect(document.activeElement).toBe(
+        formArea.querySelector('input[name="date"]'),
+      );
+    },
+  );
 
-  describe('on a Settlement account', () => {
+  describe("on a Settlement account", () => {
     const MAE = accountDetail({
-      id: 'mae',
-      name: 'Mãe',
-      currency: 'BRL',
-      templateName: 'Settlement',
-      allowedActions: ['AddEntry', 'Settle'],
-      currentBalances: [{ currency: 'BRL', balance: 10 }, { currency: 'GBP', balance: 2 }],
-      otherParticipant: 'Mãe',
-    })
+      id: "mae",
+      name: "Mãe",
+      currency: "BRL",
+      templateName: "Settlement",
+      allowedActions: ["AddEntry", "Settle"],
+      currentBalances: [
+        { currency: "BRL", balance: 10 },
+        { currency: "GBP", balance: 2 },
+      ],
+      otherParticipant: "Mãe",
+    });
     const ENTRY_ROW = accountTransactionRow({
-      id: 's1',
-      kind: 'SettlementEntry',
-      date: '2026-10-05',
+      id: "s1",
+      kind: "SettlementEntry",
+      date: "2026-10-05",
       amount: 80,
-      settlement: { id: 's1', accountId: 'mae', date: '2026-10-05', description: 'Taxa', note: '', paidBy: 'You', currency: 'GBP', amount: 80, convertedCurrency: 'BRL', convertedValue: null, warning: null },
-    })
-    const renderSettlementForms = () => renderHook(() => useAccountActionForms('mae', MAE, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
+      settlement: {
+        id: "s1",
+        accountId: "mae",
+        date: "2026-10-05",
+        description: "Taxa",
+        note: "",
+        paidBy: "You",
+        currency: "GBP",
+        amount: 80,
+        convertedCurrency: "BRL",
+        convertedValue: null,
+        warning: null,
+      },
+    });
+    const renderSettlementForms = () =>
+      renderHook(() =>
+        useAccountActionForms(
+          "mae",
+          MAE,
+          OPTIONS,
+          { year: 2026, month: 10 },
+          vi.fn(),
+        ),
+      );
 
-    it('opens Add entry as the active action', () => {
-      const { result } = renderSettlementForms()
+    it("opens Add entry as the active action", () => {
+      const { result } = renderSettlementForms();
 
-      act(() => result.current.openAction('AddEntry', openerButton()))
+      act(() => result.current.openAction("AddEntry", openerButton()));
 
-      expect(result.current.settlementEntryForm.isOpen).toBe(true)
-      expect(result.current.activeAction).toBe('AddEntry')
-    })
+      expect(result.current.settlementEntryForm.isOpen).toBe(true);
+      expect(result.current.activeAction).toBe("AddEntry");
+    });
 
-    it('opens the Settle form as the active action', () => {
-      const { result } = renderSettlementForms()
+    it("opens the Settle form as the active action", () => {
+      const { result } = renderSettlementForms();
 
-      act(() => result.current.openAction('Settle', openerButton()))
+      act(() => result.current.openAction("Settle", openerButton()));
 
-      expect(result.current.settlementEntryForm.isSettling).toBe(true)
-      expect(result.current.activeAction).toBe('Settle')
-      expect(result.current.settlementEntryForm.isDirty).toBe(false)
-    })
+      expect(result.current.settlementEntryForm.isSettling).toBe(true);
+      expect(result.current.activeAction).toBe("Settle");
+      expect(result.current.settlementEntryForm.isDirty).toBe(false);
+    });
 
-    it('prompts before leaving an edited Settle form', () => {
-      const { result } = renderSettlementForms()
-      act(() => result.current.openAction('Settle', openerButton()))
-      act(() => result.current.settlementEntryForm.setField('amount', '1'))
-      const change = vi.fn()
+    it("prompts before leaving an edited Settle form", () => {
+      const { result } = renderSettlementForms();
+      act(() => result.current.openAction("Settle", openerButton()));
+      act(() => result.current.settlementEntryForm.setField("amount", "1"));
+      const change = vi.fn();
 
-      act(() => result.current.guardChange(change))
+      act(() => result.current.guardChange(change));
 
-      expect(result.current.discardPrompt.isPromptOpen).toBe(true)
-      expect(change).not.toHaveBeenCalled()
-    })
+      expect(result.current.discardPrompt.isPromptOpen).toBe(true);
+      expect(change).not.toHaveBeenCalled();
+    });
 
-    it('opens an entry row for editing without an active action', () => {
-      const { result } = renderSettlementForms()
+    it("opens an entry row for editing without an active action", () => {
+      const { result } = renderSettlementForms();
 
-      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()))
+      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()));
 
-      expect(result.current.settlementEntryForm.isEditing).toBe(true)
-      expect(result.current.settlementEntryForm.values.description).toBe('Taxa')
-      expect(result.current.activeAction).toBeNull()
-    })
+      expect(result.current.settlementEntryForm.isEditing).toBe(true);
+      expect(result.current.settlementEntryForm.values.description).toBe(
+        "Taxa",
+      );
+      expect(result.current.activeAction).toBeNull();
+    });
 
-    it('prompts before leaving a dirty entry, then closes it on discard', () => {
-      const { result } = renderSettlementForms()
-      act(() => result.current.openAction('AddEntry', openerButton()))
-      act(() => result.current.settlementEntryForm.setField('description', 'Mercado'))
-      const change = vi.fn()
+    it("prompts before leaving a dirty entry, then closes it on discard", () => {
+      const { result } = renderSettlementForms();
+      act(() => result.current.openAction("AddEntry", openerButton()));
+      act(() =>
+        result.current.settlementEntryForm.setField("description", "Mercado"),
+      );
+      const change = vi.fn();
 
-      act(() => result.current.guardChange(change))
-      expect(result.current.discardPrompt.isPromptOpen).toBe(true)
-      expect(change).not.toHaveBeenCalled()
+      act(() => result.current.guardChange(change));
+      expect(result.current.discardPrompt.isPromptOpen).toBe(true);
+      expect(change).not.toHaveBeenCalled();
 
-      act(() => result.current.discardPrompt.discard())
-      expect(change).toHaveBeenCalledTimes(1)
-      expect(result.current.settlementEntryForm.isOpen).toBe(false)
-    })
+      act(() => result.current.discardPrompt.discard());
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(result.current.settlementEntryForm.isOpen).toBe(false);
+    });
 
-    it('keeps an edit showing a warning open when its row left the viewed month', async () => {
-      updateSettlementEntryMock.mockResolvedValue({ ...ENTRY_ROW.settlement!, warning: 'The BRL value rounds to 0.00, so it was left empty.' })
-      const { result } = renderSettlementForms()
-      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()))
+    it("keeps an edit showing a warning open when its row left the viewed month", async () => {
+      updateSettlementEntryMock.mockResolvedValue({
+        ...ENTRY_ROW.settlement!,
+        warning: "The BRL value rounds to 0.00, so it was left empty.",
+      });
+      const { result } = renderSettlementForms();
+      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()));
 
       act(() => {
-        result.current.settlementEntryForm.submit()
-      })
-      await waitFor(() => expect(result.current.settlementEntryForm.warning).not.toBeNull())
-      act(() => result.current.closeFormOfRemovedRow([]))
+        result.current.settlementEntryForm.submit();
+      });
+      await waitFor(() =>
+        expect(result.current.settlementEntryForm.warning).not.toBeNull(),
+      );
+      act(() => result.current.closeFormOfRemovedRow([]));
 
-      expect(result.current.settlementEntryForm.isOpen).toBe(true)
-    })
+      expect(result.current.settlementEntryForm.isOpen).toBe(true);
+    });
 
-    it('closes the edit when its row disappears after a refresh', () => {
-      const { result } = renderSettlementForms()
-      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()))
+    it("closes the edit when its row disappears after a refresh", () => {
+      const { result } = renderSettlementForms();
+      act(() => result.current.openRowEdit(ENTRY_ROW, openerButton()));
 
-      act(() => result.current.closeFormOfRemovedRow([]))
+      act(() => result.current.closeFormOfRemovedRow([]));
 
-      expect(result.current.settlementEntryForm.isOpen).toBe(false)
-    })
-  })
+      expect(result.current.settlementEntryForm.isOpen).toBe(false);
+    });
+  });
 
-  it('[AC P71-F01-shared-cashflow-form-date-01] opens Add income on the date the last expense was saved with', async () => {
-    createExpenseMock.mockResolvedValue(EXPENSE)
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('description', 'Lidl'))
-    act(() => result.current.expenseForm.setField('value', '42.5'))
-    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
-    act(() => result.current.expenseForm.setField('date', '2026-10-03'))
-    await act(async () => result.current.expenseForm.submit())
-    await waitFor(() => expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-10-03' })))
+  it("[AC P71-F01-shared-cashflow-form-date-01] opens Add income on the date the last expense was saved with", async () => {
+    createExpenseMock.mockResolvedValue(EXPENSE);
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("description", "Lidl"));
+    act(() => result.current.expenseForm.setField("value", "42.5"));
+    act(() =>
+      result.current.expenseForm.setField("categoryId", "category-extras"),
+    );
+    act(() => result.current.expenseForm.setField("date", "2026-10-03"));
+    await act(async () => result.current.expenseForm.submit());
+    await waitFor(() =>
+      expect(createExpenseMock).toHaveBeenCalledWith(
+        expect.objectContaining({ date: "2026-10-03" }),
+      ),
+    );
 
-    act(() => result.current.openAction('AddIncome', openerButton()))
+    act(() => result.current.openAction("AddIncome", openerButton()));
 
-    expect(result.current.incomeForm.incomeDate).toBe('2026-10-03')
-  })
+    expect(result.current.incomeForm.incomeDate).toBe("2026-10-03");
+  });
 
-  it('[AC P71-F03-remembered-cashflow-month-07] [AC P71-CF-cross-feature-01] leaves the remembered month and the Investment date alone when an expense dated in another month is saved', async () => {
-    sessionStorage.setItem('financial.cashflow.month', '2026-10')
-    sessionStorage.setItem('financial.createFormDefault.investment.date', '2026-08-01')
-    createExpenseMock.mockResolvedValue(EXPENSE)
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('description', 'Lidl'))
-    act(() => result.current.expenseForm.setField('value', '42.5'))
-    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
-    act(() => result.current.expenseForm.setField('date', '2026-09-03'))
+  it("[AC P71-F03-remembered-cashflow-month-07] [AC P71-CF-cross-feature-01] leaves the remembered month and the Investment date alone when an expense dated in another month is saved", async () => {
+    sessionStorage.setItem("financial.cashflow.month", "2026-10");
+    sessionStorage.setItem(
+      "financial.createFormDefault.investment.date",
+      "2026-08-01",
+    );
+    createExpenseMock.mockResolvedValue(EXPENSE);
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("description", "Lidl"));
+    act(() => result.current.expenseForm.setField("value", "42.5"));
+    act(() =>
+      result.current.expenseForm.setField("categoryId", "category-extras"),
+    );
+    act(() => result.current.expenseForm.setField("date", "2026-09-03"));
 
-    await act(async () => result.current.expenseForm.submit())
+    await act(async () => result.current.expenseForm.submit());
 
-    await waitFor(() => expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-09-03' })))
-    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-10')
-    expect(sessionStorage.getItem('financial.createFormDefault.investment.date')).toBe('2026-08-01')
-  })
+    await waitFor(() =>
+      expect(createExpenseMock).toHaveBeenCalledWith(
+        expect.objectContaining({ date: "2026-09-03" }),
+      ),
+    );
+    expect(sessionStorage.getItem("financial.cashflow.month")).toBe("2026-10");
+    expect(
+      sessionStorage.getItem("financial.createFormDefault.investment.date"),
+    ).toBe("2026-08-01");
+  });
 
-  it('closes the open form when another action is opened', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
+  it("closes the open form when another action is opened", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
 
-    act(() => result.current.openAction('AddIncome', openerButton()))
+    act(() => result.current.openAction("AddIncome", openerButton()));
 
-    expect(result.current.expenseForm.isOpen).toBe(false)
-    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true)
-    expect(result.current.activeAction).toBe('AddIncome')
-  })
+    expect(result.current.expenseForm.isOpen).toBe(false);
+    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true);
+    expect(result.current.activeAction).toBe("AddIncome");
+  });
 
-  it('closes the form and returns focus to its button when the active action is opened again', () => {
-    const { result } = renderActionForms()
-    const button = openerButton()
-    act(() => result.current.openAction('AddExpense', button))
+  it("closes the form and returns focus to its button when the active action is opened again", () => {
+    const { result } = renderActionForms();
+    const button = openerButton();
+    act(() => result.current.openAction("AddExpense", button));
 
-    act(() => result.current.openAction('AddExpense', button))
+    act(() => result.current.openAction("AddExpense", button));
 
-    expect(result.current.expenseForm.isOpen).toBe(false)
-    expect(result.current.activeAction).toBeNull()
-    expect(document.activeElement).toBe(button)
-  })
+    expect(result.current.expenseForm.isOpen).toBe(false);
+    expect(result.current.activeAction).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
 
-  it('asks before discarding unsaved changes and opens the next action only once discarded', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('description', 'Tesco'))
+  it("asks before discarding unsaved changes and opens the next action only once discarded", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("description", "Tesco"));
 
-    act(() => result.current.openAction('AddIncome', openerButton()))
+    act(() => result.current.openAction("AddIncome", openerButton()));
 
-    expect(result.current.discardPrompt.isPromptOpen).toBe(true)
-    expect(result.current.expenseForm.isOpen).toBe(true)
-    expect(result.current.incomeForm.isIncomeFormOpen).toBe(false)
+    expect(result.current.discardPrompt.isPromptOpen).toBe(true);
+    expect(result.current.expenseForm.isOpen).toBe(true);
+    expect(result.current.incomeForm.isIncomeFormOpen).toBe(false);
 
-    act(() => result.current.discardPrompt.discard())
+    act(() => result.current.discardPrompt.discard());
 
-    expect(result.current.expenseForm.isOpen).toBe(false)
-    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true)
-  })
+    expect(result.current.expenseForm.isOpen).toBe(false);
+    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true);
+  });
 
-  it('keeps the edited form when the discard prompt is answered with keep editing', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('description', 'Tesco'))
-    act(() => result.current.openAction('AddIncome', openerButton()))
+  it("keeps the edited form when the discard prompt is answered with keep editing", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("description", "Tesco"));
+    act(() => result.current.openAction("AddIncome", openerButton()));
 
-    act(() => result.current.discardPrompt.keepEditing())
+    act(() => result.current.discardPrompt.keepEditing());
 
-    expect(result.current.discardPrompt.isPromptOpen).toBe(false)
-    expect(result.current.expenseForm.description).toBe('Tesco')
-    expect(result.current.incomeForm.isIncomeFormOpen).toBe(false)
-  })
+    expect(result.current.discardPrompt.isPromptOpen).toBe(false);
+    expect(result.current.expenseForm.description).toBe("Tesco");
+    expect(result.current.incomeForm.isIncomeFormOpen).toBe(false);
+  });
 
-  it('closes every form when the route moves to another account', () => {
-    const { result, rerender } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
+  it("closes every form when the route moves to another account", () => {
+    const { result, rerender } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
 
-    rerender({ routeAccountId: 'bank-chase', account: BARCLAYS })
+    rerender({ routeAccountId: "bank-chase", account: BARCLAYS });
 
-    expect(result.current.expenseForm.isOpen).toBe(false)
-    expect(result.current.activeAction).toBeNull()
-  })
+    expect(result.current.expenseForm.isOpen).toBe(false);
+    expect(result.current.activeAction).toBeNull();
+  });
 
-  it('opens a row edit without making it a create action', () => {
-    const { result } = renderActionForms()
+  it("opens a row edit without making it a create action", () => {
+    const { result } = renderActionForms();
 
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
 
-    expect(result.current.expenseForm.isOpen).toBe(true)
-    expect(result.current.expenseForm.isEditing).toBe(true)
-    expect(result.current.expenseForm.description).toBe('Lidl')
-    expect(result.current.activeAction).toBeNull()
-  })
+    expect(result.current.expenseForm.isOpen).toBe(true);
+    expect(result.current.expenseForm.isEditing).toBe(true);
+    expect(result.current.expenseForm.description).toBe("Lidl");
+    expect(result.current.activeAction).toBeNull();
+  });
 
-  it('opens the income form for an income row', () => {
-    const { result } = renderActionForms()
+  it("opens the income form for an income row", () => {
+    const { result } = renderActionForms();
 
-    act(() => result.current.openRowEdit(INCOME_ROW, openerButton()))
+    act(() => result.current.openRowEdit(INCOME_ROW, openerButton()));
 
-    expect(result.current.incomeForm.isIncomeEditing).toBe(true)
-    expect(result.current.expenseForm.isOpen).toBe(false)
-  })
+    expect(result.current.incomeForm.isIncomeEditing).toBe(true);
+    expect(result.current.expenseForm.isOpen).toBe(false);
+  });
 
-  it('closes the forms of the edited row only', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
+  it("closes the forms of the edited row only", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
 
-    act(() => result.current.closeFormsOf(INCOME_ROW))
-    expect(result.current.expenseForm.isOpen).toBe(true)
+    act(() => result.current.closeFormsOf(INCOME_ROW));
+    expect(result.current.expenseForm.isOpen).toBe(true);
 
-    act(() => result.current.closeFormsOf(EXPENSE_ROW))
-    expect(result.current.expenseForm.isOpen).toBe(false)
-  })
+    act(() => result.current.closeFormsOf(EXPENSE_ROW));
+    expect(result.current.expenseForm.isOpen).toBe(false);
+  });
 
-  it('closes the forms before running a guarded change', () => {
-    const { result } = renderActionForms()
-    const change = vi.fn(() => expect(result.current.expenseForm.isOpen).toBe(true))
-    act(() => result.current.openAction('AddExpense', openerButton()))
+  it("closes the forms before running a guarded change", () => {
+    const { result } = renderActionForms();
+    const change = vi.fn(() =>
+      expect(result.current.expenseForm.isOpen).toBe(true),
+    );
+    act(() => result.current.openAction("AddExpense", openerButton()));
 
-    act(() => result.current.guardChange(change))
+    act(() => result.current.guardChange(change));
 
-    expect(change).toHaveBeenCalledOnce()
-    expect(result.current.expenseForm.isOpen).toBe(false)
-  })
+    expect(change).toHaveBeenCalledOnce();
+    expect(result.current.expenseForm.isOpen).toBe(false);
+  });
 
-  it('returns focus to the opening button when the active form is closed', () => {
-    const { result } = renderActionForms()
-    const button = openerButton()
-    act(() => result.current.openAction('Reconcile', button))
+  it("returns focus to the opening button when the active form is closed", () => {
+    const { result } = renderActionForms();
+    const button = openerButton();
+    act(() => result.current.openAction("Reconcile", button));
 
-    act(() => result.current.closeActiveForm())
+    act(() => result.current.closeActiveForm());
 
-    expect(result.current.adjustmentForm.isOpen).toBe(false)
-    expect(document.activeElement).toBe(button)
-  })
+    expect(result.current.adjustmentForm.isOpen).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
 
-  it('announces a saved expense and moves focus to the description for the next entry', async () => {
-    createExpenseMock.mockResolvedValue({ ...EXPENSE, id: 'e2' })
-    const { result, formArea, onSaved } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('date', '2026-10-14'))
-    act(() => result.current.expenseForm.setField('description', 'Tesco'))
-    act(() => result.current.expenseForm.setField('value', '42.10'))
-    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
+  it("announces a saved expense and moves focus to the description for the next entry", async () => {
+    createExpenseMock.mockResolvedValue({ ...EXPENSE, id: "e2" });
+    const { result, formArea, onSaved } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("date", "2026-10-14"));
+    act(() => result.current.expenseForm.setField("description", "Tesco"));
+    act(() => result.current.expenseForm.setField("value", "42.10"));
+    act(() =>
+      result.current.expenseForm.setField("categoryId", "category-extras"),
+    );
 
-    await act(() => result.current.expenseForm.submit())
+    await act(() => result.current.expenseForm.submit());
 
-    expect(onSaved).toHaveBeenCalledWith('Expense added')
-    expect(result.current.expenseForm.isOpen).toBe(true)
-    expect(document.activeElement).toBe(formArea.querySelector('input[name="description"]'))
-  })
+    expect(onSaved).toHaveBeenCalledWith("Expense added");
+    expect(result.current.expenseForm.isOpen).toBe(true);
+    expect(document.activeElement).toBe(
+      formArea.querySelector('input[name="description"]'),
+    );
+  });
 
   it.each([
-    ['p1', 'Income added and split to Reserva'],
-    [null, 'Income added'],
-  ])('announces a saved income whose Pots account is %s', async (potsAccountId, message) => {
-    createIncomeMock.mockResolvedValue({ ...INCOME, id: 'i2', potsAccountId })
-    const { result, onSaved } = renderActionForms()
-    await waitFor(() => expect(result.current.incomeForm.potsAccountsStatus).toBe('ready'))
-    act(() => result.current.openAction('AddIncome', openerButton()))
-    act(() => result.current.incomeForm.setIncomeField('date', '2026-10-14'))
-    act(() => result.current.incomeForm.setIncomeField('netValue', '2450'))
+    ["p1", "Income added and split to Reserva"],
+    [null, "Income added"],
+  ])(
+    "announces a saved income whose Pots account is %s",
+    async (potsAccountId, message) => {
+      createIncomeMock.mockResolvedValue({
+        ...INCOME,
+        id: "i2",
+        potsAccountId,
+      });
+      const { result, onSaved } = renderActionForms();
+      await waitFor(() =>
+        expect(result.current.incomeForm.potsAccountsStatus).toBe("ready"),
+      );
+      act(() => result.current.openAction("AddIncome", openerButton()));
+      act(() => result.current.incomeForm.setIncomeField("date", "2026-10-14"));
+      act(() => result.current.incomeForm.setIncomeField("netValue", "2450"));
 
-    await act(async () => {
-      result.current.incomeForm.submitIncome()
-    })
+      await act(async () => {
+        result.current.incomeForm.submitIncome();
+      });
 
-    expect(onSaved).toHaveBeenCalledWith(message)
-  })
-
-  it.each(['PayRecurringBill', 'PayCardStatement', 'ReceiveCardCredit'] as const)(
-    'closes the %s form when another action is opened',
-    (action) => {
-      const { result } = renderActionForms()
-      act(() => result.current.openAction(action, openerButton()))
-      const openedAs = result.current.activeAction
-
-      act(() => result.current.openAction('AddExpense', openerButton()))
-
-      expect(openedAs).toBe(action)
-      expect([result.current.payBillForm.isOpen, result.current.payStatementForm.isOpen, result.current.creditRefundForm.isOpen]).toEqual([false, false, false])
+      expect(onSaved).toHaveBeenCalledWith(message);
     },
-  )
+  );
 
-  it('names a credit refund on a card account as a refund to a bank', () => {
-    const card: AccountDetailDto = { ...BARCLAYS, id: 'card-amex', name: 'Amex', templateName: 'CreditCard', hasStatements: true }
-    const { result } = renderHook(() => useAccountActionForms('card-amex', card, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
+  it.each([
+    "PayRecurringBill",
+    "PayCardStatement",
+    "ReceiveCardCredit",
+  ] as const)("closes the %s form when another action is opened", (action) => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction(action, openerButton()));
+    const openedAs = result.current.activeAction;
 
-    act(() => result.current.openAction('RefundCreditToBank', openerButton()))
+    act(() => result.current.openAction("AddExpense", openerButton()));
 
-    expect(result.current.activeAction).toBe('RefundCreditToBank')
-  })
+    expect(openedAs).toBe(action);
+    expect([
+      result.current.payBillForm.isOpen,
+      result.current.payStatementForm.isOpen,
+      result.current.creditRefundForm.isOpen,
+    ]).toEqual([false, false, false]);
+  });
+
+  it("names a credit refund on a card account as a refund to a bank", () => {
+    const card: AccountDetailDto = {
+      ...BARCLAYS,
+      id: "card-amex",
+      name: "Amex",
+      templateName: "CreditCard",
+      hasStatements: true,
+    };
+    const { result } = renderHook(() =>
+      useAccountActionForms(
+        "card-amex",
+        card,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+      ),
+    );
+
+    act(() => result.current.openAction("RefundCreditToBank", openerButton()));
+
+    expect(result.current.activeAction).toBe("RefundCreditToBank");
+  });
 
   it.each([
     [true, { minimumPurchase: 99, months: 4 }],
     [false, null],
-  ])('gives the locked card its 0% offer terms when tracking is %s', (tracks, expected) => {
-    const card: AccountDetailDto = { ...BARCLAYS, id: 'card-paypal', name: 'PayPal Credit', templateName: 'CreditCard', hasStatements: true }
-    const accounts = [
-      cardAccount({
-        id: 'card-paypal',
-        name: 'PayPal Credit',
-        tracksZeroPercentOffers: tracks,
-        zeroPercentOfferMinimumPurchase: tracks ? 99 : null,
-        zeroPercentOfferMonths: tracks ? 4 : null,
+  ])(
+    "gives the locked card its 0% offer terms when tracking is %s",
+    (tracks, expected) => {
+      const card: AccountDetailDto = {
+        ...BARCLAYS,
+        id: "card-paypal",
+        name: "PayPal Credit",
+        templateName: "CreditCard",
+        hasStatements: true,
+      };
+      const accounts = [
+        cardAccount({
+          id: "card-paypal",
+          name: "PayPal Credit",
+          tracksZeroPercentOffers: tracks,
+          zeroPercentOfferMinimumPurchase: tracks ? 99 : null,
+          zeroPercentOfferMonths: tracks ? 4 : null,
+        }),
+      ];
+
+      const { result } = renderHook(() =>
+        useAccountActionForms(
+          "card-paypal",
+          card,
+          OPTIONS,
+          { year: 2026, month: 10 },
+          vi.fn(),
+          undefined,
+          { accounts, hasPots: false },
+        ),
+      );
+
+      expect(result.current.lockedCard?.zeroPercentOffers).toEqual(expected);
+    },
+  );
+
+  it("closes a move form when an action is opened", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()));
+    const moveOpened = result.current.moveForm.isOpen;
+
+    act(() => result.current.openAction("AddIncome", openerButton()));
+
+    expect(moveOpened).toBe(true);
+    expect(result.current.moveForm.isOpen).toBe(false);
+  });
+
+  it("closes an open action before editing or moving a row", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddIncome", openerButton()));
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
+    const incomeOpenAfterEdit = result.current.incomeForm.isIncomeFormOpen;
+    act(() => result.current.openAction("Reconcile", openerButton()));
+
+    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()));
+
+    expect(incomeOpenAfterEdit).toBe(false);
+    expect(result.current.adjustmentForm.isOpen).toBe(false);
+    expect(result.current.moveForm.isOpen).toBe(true);
+  });
+
+  it("keeps a create action open when the row edited before it is closed", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
+    act(() => result.current.openAction("AddIncome", openerButton()));
+
+    act(() => result.current.closeFormsOf(EXPENSE_ROW));
+
+    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true);
+  });
+
+  it("closes the moved row's form, but not after another row is closed", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()));
+
+    act(() => result.current.closeFormsOf(INCOME_ROW));
+    const stillOpen = result.current.moveForm.isOpen;
+    act(() => result.current.closeFormsOf(EXPENSE_ROW));
+
+    expect(stillOpen).toBe(true);
+    expect(result.current.moveForm.isOpen).toBe(false);
+  });
+
+  it("closes an open action before opening an operation, and keeps the operation open when rows are refreshed", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+
+    act(() =>
+      result.current.openOperation({
+        operation: DEPOSIT_OPERATION,
+        income: null,
       }),
-    ]
+    );
+    act(() => result.current.closeFormOfRemovedRow([]));
 
+    expect(result.current.expenseForm.isOpen).toBe(false);
+    expect(result.current.depositForm.isEditing).toBe(true);
+  });
+
+  it("focuses the open operation instead of leaving it when that same operation is followed", () => {
+    const { result, formArea } = renderActionForms();
+    act(() =>
+      result.current.openOperation({
+        operation: DEPOSIT_OPERATION,
+        income: null,
+      }),
+    );
+    const navigate = vi.fn();
+    const opener = openerButton();
+    opener.focus();
+
+    act(() =>
+      result.current.followOperation(
+        DEPOSIT_OPERATION.operationId,
+        opener,
+        navigate,
+      ),
+    );
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(
+      formArea.querySelector('input[name="date"]'),
+    );
+  });
+
+  it("closes the open operation and navigates when a different operation is followed", () => {
+    const { result } = renderActionForms();
+    act(() =>
+      result.current.openOperation({
+        operation: DEPOSIT_OPERATION,
+        income: null,
+      }),
+    );
+    const navigate = vi.fn();
+
+    act(() =>
+      result.current.followOperation(
+        "another-operation",
+        openerButton(),
+        navigate,
+      ),
+    );
+
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(result.current.depositForm.isOpen).toBe(false);
+  });
+
+  it("navigates when an operation is followed while no operation is open", () => {
+    const { result } = renderActionForms();
+    const navigate = vi.fn();
+
+    act(() =>
+      result.current.followOperation(
+        DEPOSIT_OPERATION.operationId,
+        openerButton(),
+        navigate,
+      ),
+    );
+
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it("closes an edited row's form when the refreshed rows no longer hold it", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
+
+    act(() => result.current.closeFormOfRemovedRow([INCOME_ROW]));
+
+    expect(result.current.expenseForm.isOpen).toBe(false);
+  });
+
+  it("moves focus to the form again when a row being edited is moved instead", () => {
+    const { result, formArea } = renderActionForms();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
+    const elsewhere = openerButton();
+    elsewhere.focus();
+
+    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()));
+
+    expect(document.activeElement).toBe(
+      formArea.querySelector('input[name="date"]'),
+    );
+  });
+
+  it("returns focus to the opener when the form closes with focus on the page body", () => {
+    const { result } = renderActionForms();
+    const opener = openerButton();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, opener));
+    (document.activeElement as HTMLElement).blur();
+
+    act(() => result.current.closeFormsOf(EXPENSE_ROW));
+
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("leaves focus where it is when the form closes with focus elsewhere", () => {
+    const { result } = renderActionForms();
+    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()));
+    const elsewhere = openerButton();
+    elsewhere.focus();
+
+    act(() => result.current.closeFormsOf(EXPENSE_ROW));
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("moves focus to the next entry once only after a save", async () => {
+    createExpenseMock.mockResolvedValue({ ...EXPENSE, id: "e2" });
+    const { result, rerender, formArea } = renderActionForms();
+    act(() => result.current.openAction("AddExpense", openerButton()));
+    act(() => result.current.expenseForm.setField("date", "2026-10-14"));
+    act(() => result.current.expenseForm.setField("description", "Tesco"));
+    act(() => result.current.expenseForm.setField("value", "42.10"));
+    act(() =>
+      result.current.expenseForm.setField("categoryId", "category-extras"),
+    );
+    await act(() => result.current.expenseForm.submit());
+    const focusedAfterSave = document.activeElement;
+    const elsewhere = openerButton();
+    elsewhere.focus();
+
+    rerender({ routeAccountId: "bank-barclays", account: BARCLAYS });
+
+    expect(focusedAfterSave).toBe(
+      formArea.querySelector('input[name="description"]'),
+    );
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("treats an account that has not loaded yet as not a card", () => {
     const { result } = renderHook(() =>
-      useAccountActionForms('card-paypal', card, OPTIONS, { year: 2026, month: 10 }, vi.fn(), undefined, { accounts, hasPots: false }),
-    )
+      useAccountActionForms(
+        "bank-barclays",
+        null,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+      ),
+    );
 
-    expect(result.current.lockedCard?.zeroPercentOffers).toEqual(expected)
-  })
+    act(() => result.current.openAction("AddExpense", openerButton()));
 
-  it('closes a move form when an action is opened', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()))
-    const moveOpened = result.current.moveForm.isOpen
+    expect(result.current.activeAction).toBe("AddExpense");
+  });
 
-    act(() => result.current.openAction('AddIncome', openerButton()))
-
-    expect(moveOpened).toBe(true)
-    expect(result.current.moveForm.isOpen).toBe(false)
-  })
-
-  it('closes an open action before editing or moving a row', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddIncome', openerButton()))
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
-    const incomeOpenAfterEdit = result.current.incomeForm.isIncomeFormOpen
-    act(() => result.current.openAction('Reconcile', openerButton()))
-
-    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()))
-
-    expect(incomeOpenAfterEdit).toBe(false)
-    expect(result.current.adjustmentForm.isOpen).toBe(false)
-    expect(result.current.moveForm.isOpen).toBe(true)
-  })
-
-  it('keeps a create action open when the row edited before it is closed', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
-    act(() => result.current.openAction('AddIncome', openerButton()))
-
-    act(() => result.current.closeFormsOf(EXPENSE_ROW))
-
-    expect(result.current.incomeForm.isIncomeFormOpen).toBe(true)
-  })
-
-  it('closes the moved row\'s form, but not after another row is closed', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()))
-
-    act(() => result.current.closeFormsOf(INCOME_ROW))
-    const stillOpen = result.current.moveForm.isOpen
-    act(() => result.current.closeFormsOf(EXPENSE_ROW))
-
-    expect(stillOpen).toBe(true)
-    expect(result.current.moveForm.isOpen).toBe(false)
-  })
-
-  it('closes an open action before opening an operation, and keeps the operation open when rows are refreshed', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-
-    act(() => result.current.openOperation({ operation: DEPOSIT_OPERATION, income: null }))
-    act(() => result.current.closeFormOfRemovedRow([]))
-
-    expect(result.current.expenseForm.isOpen).toBe(false)
-    expect(result.current.depositForm.isEditing).toBe(true)
-  })
-
-  it('focuses the open operation instead of leaving it when that same operation is followed', () => {
-    const { result, formArea } = renderActionForms()
-    act(() => result.current.openOperation({ operation: DEPOSIT_OPERATION, income: null }))
-    const navigate = vi.fn()
-    const opener = openerButton()
-    opener.focus()
-
-    act(() => result.current.followOperation(DEPOSIT_OPERATION.operationId, opener, navigate))
-
-    expect(navigate).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(formArea.querySelector('input[name="date"]'))
-  })
-
-  it('closes the open operation and navigates when a different operation is followed', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openOperation({ operation: DEPOSIT_OPERATION, income: null }))
-    const navigate = vi.fn()
-
-    act(() => result.current.followOperation('another-operation', openerButton(), navigate))
-
-    expect(navigate).toHaveBeenCalledOnce()
-    expect(result.current.depositForm.isOpen).toBe(false)
-  })
-
-  it('navigates when an operation is followed while no operation is open', () => {
-    const { result } = renderActionForms()
-    const navigate = vi.fn()
-
-    act(() => result.current.followOperation(DEPOSIT_OPERATION.operationId, openerButton(), navigate))
-
-    expect(navigate).toHaveBeenCalledOnce()
-  })
-
-  it('closes an edited row\'s form when the refreshed rows no longer hold it', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
-
-    act(() => result.current.closeFormOfRemovedRow([INCOME_ROW]))
-
-    expect(result.current.expenseForm.isOpen).toBe(false)
-  })
-
-  it('moves focus to the form again when a row being edited is moved instead', () => {
-    const { result, formArea } = renderActionForms()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
-    const elsewhere = openerButton()
-    elsewhere.focus()
-
-    act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()))
-
-    expect(document.activeElement).toBe(formArea.querySelector('input[name="date"]'))
-  })
-
-  it('returns focus to the opener when the form closes with focus on the page body', () => {
-    const { result } = renderActionForms()
-    const opener = openerButton()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, opener))
-    ;(document.activeElement as HTMLElement).blur()
-
-    act(() => result.current.closeFormsOf(EXPENSE_ROW))
-
-    expect(document.activeElement).toBe(opener)
-  })
-
-  it('leaves focus where it is when the form closes with focus elsewhere', () => {
-    const { result } = renderActionForms()
-    act(() => result.current.openRowEdit(EXPENSE_ROW, openerButton()))
-    const elsewhere = openerButton()
-    elsewhere.focus()
-
-    act(() => result.current.closeFormsOf(EXPENSE_ROW))
-
-    expect(document.activeElement).toBe(elsewhere)
-  })
-
-  it('moves focus to the next entry once only after a save', async () => {
-    createExpenseMock.mockResolvedValue({ ...EXPENSE, id: 'e2' })
-    const { result, rerender, formArea } = renderActionForms()
-    act(() => result.current.openAction('AddExpense', openerButton()))
-    act(() => result.current.expenseForm.setField('date', '2026-10-14'))
-    act(() => result.current.expenseForm.setField('description', 'Tesco'))
-    act(() => result.current.expenseForm.setField('value', '42.10'))
-    act(() => result.current.expenseForm.setField('categoryId', 'category-extras'))
-    await act(() => result.current.expenseForm.submit())
-    const focusedAfterSave = document.activeElement
-    const elsewhere = openerButton()
-    elsewhere.focus()
-
-    rerender({ routeAccountId: 'bank-barclays', account: BARCLAYS })
-
-    expect(focusedAfterSave).toBe(formArea.querySelector('input[name="description"]'))
-
-    expect(document.activeElement).toBe(elsewhere)
-  })
-
-  it('treats an account that has not loaded yet as not a card', () => {
-    const { result } = renderHook(() => useAccountActionForms('bank-barclays', null, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
-
-    act(() => result.current.openAction('AddExpense', openerButton()))
-
-    expect(result.current.activeAction).toBe('AddExpense')
-  })
-
-  it('moves focus to the form again when a pots account deposit switches to an income deposit', () => {
-    const potsAccounts = [potsAccount({ id: 'p1', name: 'Reserva' })]
+  it("moves focus to the form again when a pots account deposit switches to an income deposit", () => {
+    const potsAccounts = [potsAccount({ id: "p1", name: "Reserva" })];
     const { result } = renderHook(() =>
-      useAccountActionForms('bank-barclays', BARCLAYS, OPTIONS, { year: 2026, month: 10 }, vi.fn(), undefined, { accounts: potsAccounts, hasPots: true }),
-    )
-    const formArea = document.createElement('div')
-    formArea.innerHTML = '<input name="date" /><input name="description" /><button>Save</button>'
-    document.body.appendChild(formArea)
-    result.current.formAreaRef.current = formArea
-    act(() => result.current.openAction('Deposit', openerButton()))
-    const elsewhere = openerButton()
-    elsewhere.focus()
+      useAccountActionForms(
+        "bank-barclays",
+        BARCLAYS,
+        OPTIONS,
+        { year: 2026, month: 10 },
+        vi.fn(),
+        undefined,
+        { accounts: potsAccounts, hasPots: true },
+      ),
+    );
+    const formArea = document.createElement("div");
+    formArea.innerHTML =
+      '<input name="date" /><input name="description" /><button>Save</button>';
+    document.body.appendChild(formArea);
+    result.current.formAreaRef.current = formArea;
+    act(() => result.current.openAction("Deposit", openerButton()));
+    const elsewhere = openerButton();
+    elsewhere.focus();
 
-    act(() => result.current.openDepositFromIncome())
+    act(() => result.current.openDepositFromIncome());
 
-    expect(result.current.activeAction).toBe('Deposit')
-    expect(document.activeElement).toBe(formArea.querySelector('input[name="date"]'))
-  })
-})
+    expect(result.current.activeAction).toBe("Deposit");
+    expect(document.activeElement).toBe(
+      formArea.querySelector('input[name="date"]'),
+    );
+  });
+});

@@ -51,6 +51,7 @@ const CHARGE: ExpenseDto = {
   cashbackAmount: null,
   suggestedCashbackAmount: null,
   countsAsTithe: true,
+  offerEndDate: null,
 }
 
 describe('moveTargetsFor', () => {
