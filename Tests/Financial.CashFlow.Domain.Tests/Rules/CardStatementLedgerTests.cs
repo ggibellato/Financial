@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -174,6 +175,41 @@ public class CardStatementLedgerTests
             rows[2].Should().BeEquivalentTo(new { Total = -5m, CreditIn = 0m, AmountToPay = 0m, CreditCarried = 25m, PaidAmount = 20m, Status = CardStatementLedgerStatus.Paid });
             rows[3].Should().BeEquivalentTo(new { CreditIn = 25m, CreditCarried = 25m, Status = CardStatementLedgerStatus.NothingDue });
         }
+    }
+
+    private Expense ZeroPercentCharge(int month, decimal value)
+    {
+        _amex.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var charge = Charge(month, value);
+        charge.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        return charge;
+    }
+
+    [Fact]
+    public void MonthRow_ZeroPercentCharge_IsInTheTotalButNotTheAmountToPay()
+    {
+        ZeroPercentCharge(10, 102.94m);
+        Charge(10, 20m);
+
+        Walk(10).Single().Should().BeEquivalentTo(new { Total = 122.94m, AmountToPay = 20m, Status = CardStatementLedgerStatus.Unpaid });
+    }
+
+    [Fact]
+    public void MonthRow_OnlyAZeroPercentCharge_HasNothingDue()
+    {
+        ZeroPercentCharge(10, 102.94m);
+
+        Walk(10).Single().Should().BeEquivalentTo(new { Total = 102.94m, AmountToPay = 0m, CreditCarried = 0m, Status = CardStatementLedgerStatus.NothingDue });
+    }
+
+    [Fact]
+    public void MonthRow_PaidStatement_CarriesNoCreditForTheZeroPercentCharge()
+    {
+        ZeroPercentCharge(10, 102.94m);
+        Charge(10, 20m);
+        PaidByTransfer(10, 20m);
+
+        Walk(10).Single().Should().BeEquivalentTo(new { PaidAmount = 20m, CreditCarried = 0m, Status = CardStatementLedgerStatus.Paid });
     }
 
     [Fact]

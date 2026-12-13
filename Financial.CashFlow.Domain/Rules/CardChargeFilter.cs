@@ -19,14 +19,14 @@ public static class CardChargeFilter
         ChargesFor(expenses, card, year, month).Where(expense => expense.PaymentStatus == ExpensePaymentStatus.CreditCardSettled);
 
     public static bool IsPaid(Expense expense, IEnumerable<CardStatement> statements) =>
-        expense.PaymentStatus == ExpensePaymentStatus.CreditCardSettled || IsOnPaidStatement(expense, statements);
+        expense.PaymentStatus == ExpensePaymentStatus.CreditCardSettled || IsPaidThroughStatement(expense, statements);
 
     public static bool IsOnPaidStatement(Expense expense, IEnumerable<CardStatement> statements) =>
         expense is { CreditCard: { } card, InvoiceDate: { } invoiceDate }
         && IsStatementPaid(statements, card, invoiceDate.Year, invoiceDate.Month);
 
     public static bool IsPaidThroughStatement(Expense expense, IEnumerable<CardStatement> statements) =>
-        expense.PaymentStatus == ExpensePaymentStatus.CreditCardCharge && IsOnPaidStatement(expense, statements);
+        expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, OfferEndDate: null } && IsOnPaidStatement(expense, statements);
 
     public static decimal PotLinkedOwed(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
         expenses
