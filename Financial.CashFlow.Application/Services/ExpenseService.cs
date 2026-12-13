@@ -47,6 +47,7 @@ public sealed class ExpenseService : IExpenseService
             var expense = Expense.Create(request.Date, request.Description, request.Value, category, paymentSource, creditCard, request.InvoiceDate, request.CountsAsTithe);
             expense.SetRoundUpAmount(request.RoundUpAmount);
             expense.SetCashbackAmount(request.CashbackAmount);
+            expense.SetOfferEndDate(request.OfferEndDate);
             if (CardChargeFilter.IsOnPaidStatement(expense, _repository.GetCardStatements()))
             {
                 throw new ArgumentException(PaidStatementMessage);
@@ -92,7 +93,9 @@ public sealed class ExpenseService : IExpenseService
 
             await _repository.ApplyAndSaveAsync(() =>
             {
+                ApplyOfferEndDateBeforeDetails(expense, request.OfferEndDate);
                 expense.UpdateDetails(request.Date, request.Description, request.Value, category, paymentSource, creditCard, request.CountsAsTithe);
+                expense.SetOfferEndDate(request.OfferEndDate);
                 expense.SetRoundUpAmount(request.RoundUpAmount);
                 expense.SetCashbackAmount(request.CashbackAmount);
 
@@ -241,11 +244,22 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
+    private static void ApplyOfferEndDateBeforeDetails(Expense expense, DateOnly? requestedEndDate)
+    {
+        if (requestedEndDate is null)
+        {
+            expense.SetOfferEndDate(null);
+        }
+        else if (expense.HasZeroPercentOffer && requestedEndDate > expense.Date)
+        {
+            expense.SetOfferEndDate(requestedEndDate);
+        }
+    }
+
     private void EnsurePaidStatementLocksHold(Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard)
     {
         var statements = _repository.GetCardStatements().ToList();
-        if (CardChargeFilter.IsOnPaidStatement(expense, statements)
-            && expense.ChangesLockedFields(request.Date, request.Value, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount))
+        if (CardChargeFilter.IsOnPaidStatement(expense, statements) && ChangesPaidStatement(expense, request, paymentSource, creditCard))
         {
             throw new ArgumentException(PaidStatementMessage);
         }
@@ -259,6 +273,19 @@ public sealed class ExpenseService : IExpenseService
         {
             throw new ArgumentException(PaidStatementMessage);
         }
+    }
+
+    private static bool ChangesPaidStatement(Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard)
+    {
+        if (!expense.HasZeroPercentOffer)
+        {
+            return request.OfferEndDate is not null
+                || expense.ChangesLockedFields(request.Date, request.Value, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount);
+        }
+
+        return request.OfferEndDate is null
+            || expense.ChangesLockedFields(expense.Date, expense.Value, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount)
+            || expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate) != expense.InvoiceDate;
     }
 
     private void EnsureStatementsOpenForMove(Expense expense, DateOnly target)
@@ -328,6 +355,7 @@ public sealed class ExpenseService : IExpenseService
         SuggestedRoundUpAmount = expense.SuggestedRoundUpAmount,
         CashbackAmount = expense.CashbackAmount,
         SuggestedCashbackAmount = expense.SuggestedCashbackAmount,
-        CountsAsTithe = expense.CountsAsTithe
+        CountsAsTithe = expense.CountsAsTithe,
+        OfferEndDate = expense.OfferEndDate
     };
 }

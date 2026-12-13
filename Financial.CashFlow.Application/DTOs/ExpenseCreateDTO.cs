@@ -31,4 +31,6 @@ public sealed class ExpenseCreateDTO
 
     /// <summary>Whether this expense counts toward the tithe-paid total. Only meaningful for a tithe-flagged category. Defaults to true.</summary>
     public bool CountsAsTithe { get; init; } = true;
+
+    public DateOnly? OfferEndDate { get; init; }
 }

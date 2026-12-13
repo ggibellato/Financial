@@ -3628,6 +3628,13 @@
               "string"
             ]
           },
+          "offerEndDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "paymentSourceBankId": {
             "format": "uuid",
             "type": [
@@ -3706,6 +3713,13 @@
             "type": "string"
           },
           "invoiceDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerEndDate": {
             "format": "date",
             "type": [
               "null",
@@ -3796,6 +3810,13 @@
             "type": "string"
           },
           "invoiceDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerEndDate": {
             "format": "date",
             "type": [
               "null",

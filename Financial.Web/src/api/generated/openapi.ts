@@ -8261,6 +8261,8 @@ export interface components {
             description: string;
             /** Format: date */
             invoiceDate?: null | string;
+            /** Format: date */
+            offerEndDate?: null | string;
             /** Format: uuid */
             paymentSourceBankId?: null | string;
             /** Format: double */
@@ -8287,6 +8289,8 @@ export interface components {
             id: string;
             /** Format: date */
             invoiceDate?: null | string;
+            /** Format: date */
+            offerEndDate?: null | string;
             /** Format: uuid */
             paymentSourceBankId?: null | string;
             paymentSourceBankName?: null | string;
@@ -8313,6 +8317,8 @@ export interface components {
             description: string;
             /** Format: date */
             invoiceDate?: null | string;
+            /** Format: date */
+            offerEndDate?: null | string;
             /** Format: uuid */
             paymentSourceBankId?: null | string;
             /** Format: double */

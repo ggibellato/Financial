@@ -7,6 +7,7 @@ using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -596,7 +597,8 @@ public class ExpenseServiceTests
         CreditCardId = ResolveCreditCardId(_repository, r.CardTag),
         InvoiceDate = r.InvoiceDate,
         RoundUpAmount = r.RoundUpAmount,
-        CountsAsTithe = r.CountsAsTithe
+        CountsAsTithe = r.CountsAsTithe,
+        OfferEndDate = r.OfferEndDate
     };
 
     private static ExpenseUpdateDTO ToUpdateDto(StubCashFlowRepository _repository, ExpenseCreateRequest r) => new()
@@ -609,7 +611,8 @@ public class ExpenseServiceTests
         CreditCardId = ResolveCreditCardId(_repository, r.CardTag),
         InvoiceDate = r.InvoiceDate,
         RoundUpAmount = r.RoundUpAmount,
-        CountsAsTithe = r.CountsAsTithe
+        CountsAsTithe = r.CountsAsTithe,
+        OfferEndDate = r.OfferEndDate
     };
 
     /// <summary>An unresolvable name maps to a random, never-seeded Guid so tests exercising an unrecognized reference still hit the "not found" path rather than the "omitted" path.</summary>
@@ -626,7 +629,7 @@ public class ExpenseServiceTests
 
     private sealed record ExpenseCreateRequest(
         DateOnly Date, string Description, decimal Value, string Category, string? PaymentSource, string? CardTag,
-        decimal? RoundUpAmount = null, DateOnly? InvoiceDate = null, bool CountsAsTithe = true);
+        decimal? RoundUpAmount = null, DateOnly? InvoiceDate = null, bool CountsAsTithe = true, DateOnly? OfferEndDate = null);
 
     [Fact]
     public async Task AddExpenseAsync_CreditCardExpense_ReturnsNonNullChargeDateAndInvoiceDate()
@@ -862,6 +865,149 @@ public class ExpenseServiceTests
         var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
 
         result.Description.Should().Be("Renamed");
+    }
+
+    private static readonly DateOnly OfferEnd = new(2027, 1, 4);
+
+    private ExpenseCreateRequest OfferChargeRequest()
+    {
+        foreach (var card in _repository.CardAccounts.Where(c => c.Name is "BaAmex" or "BarclaysPlatinumVisa8003"))
+        {
+            card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        }
+
+        return CardExpenseRequest(new DateOnly(2026, 9, 1)) with { Date = new DateOnly(2026, 9, 4), Value = 102.94m, OfferEndDate = OfferEnd };
+    }
+
+    private async Task<ExpenseDTO> AddOfferChargeOnPaidStatementAsync()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+        MarkStatementPaid("BaAmex", 2026, 9);
+        return added;
+    }
+
+    [Fact]
+    public async Task AddExpenseAsync_WithOfferEndDate_SavesIt()
+    {
+        var result = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+
+        using (new AssertionScope())
+        {
+            result.OfferEndDate.Should().Be(OfferEnd);
+            _repository.Expenses.Single().OfferEndDate.Should().Be(OfferEnd);
+        }
+    }
+
+    [Fact]
+    public async Task AddExpenseAsync_OfferBelowTheMinimum_ThrowsAndSavesNothing()
+    {
+        var act = async () => await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest() with { Value = 98.99m }));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("0% offers on this card need a purchase of at least £99.00.");
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Should().BeEmpty();
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.AddExpense");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_LowerValueAndRemoveOffer_Saves()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, OfferChargeRequest() with { Value = 50m, OfferEndDate = null }));
+
+        using (new AssertionScope())
+        {
+            result.Value.Should().Be(50m);
+            result.OfferEndDate.Should().BeNull();
+            _repository.Expenses.Single().OfferEndDate.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_KeptOffer_DateMovedPastTheOldEndDateWithANewEndDate_Saves()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+        var request = OfferChargeRequest() with
+        {
+            Date = new DateOnly(2027, 2, 4), InvoiceDate = new DateOnly(2027, 2, 1), OfferEndDate = new DateOnly(2027, 6, 4)
+        };
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        using (new AssertionScope())
+        {
+            result.Date.Should().Be(new DateOnly(2027, 2, 4));
+            result.OfferEndDate.Should().Be(new DateOnly(2027, 6, 4));
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_ZeroPercentChargeOnAPaidStatement_ChangesTheEndDateDateAndValue()
+    {
+        var added = await AddOfferChargeOnPaidStatementAsync();
+        var request = OfferChargeRequest() with
+        {
+            Date = new DateOnly(2026, 9, 10), Value = 120m, Description = "Renamed", OfferEndDate = new DateOnly(2027, 1, 10)
+        };
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        using (new AssertionScope())
+        {
+            result.Date.Should().Be(new DateOnly(2026, 9, 10));
+            result.Value.Should().Be(120m);
+            result.Description.Should().Be("Renamed");
+            result.OfferEndDate.Should().Be(new DateOnly(2027, 1, 10));
+            result.InvoiceDate.Should().Be(new DateOnly(2026, 9, 1));
+        }
+    }
+
+    public static TheoryData<string> LockedZeroPercentChargeChanges => new() { "remove offer", "card", "invoice month", "date into the next statement", "round-up" };
+
+    [Theory]
+    [MemberData(nameof(LockedZeroPercentChargeChanges))]
+    public async Task UpdateExpenseAsync_ZeroPercentChargeOnAPaidStatement_LockedChange_ThrowsAndChangesNothing(string change)
+    {
+        var added = await AddOfferChargeOnPaidStatementAsync();
+        var request = OfferChargeRequest();
+        request = change switch
+        {
+            "remove offer" => request with { OfferEndDate = null },
+            "card" => request with { CardTag = "BarclaysPlatinumVisa8003" },
+            "invoice month" => request with { InvoiceDate = new DateOnly(2026, 10, 1) },
+            "date into the next statement" => request with { Date = new DateOnly(2026, 10, 4), InvoiceDate = null },
+            _ => request with { RoundUpAmount = 0.06m }
+        };
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var act = async () => await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidStatementMessage);
+        var expense = _repository.Expenses.Single();
+        using (new AssertionScope())
+        {
+            expense.OfferEndDate.Should().Be(OfferEnd);
+            expense.CreditCard!.Name.Should().Be("BaAmex");
+            expense.InvoiceDate.Should().Be(new DateOnly(2026, 9, 1));
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.UpdateExpense");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_AddingAnOfferToAChargeOnAPaidStatement_Throws()
+    {
+        var request = OfferChargeRequest();
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, request with { OfferEndDate = null }));
+        MarkStatementPaid("BaAmex", 2026, 9);
+
+        var act = async () => await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidStatementMessage);
+        _repository.Expenses.Single().OfferEndDate.Should().BeNull();
     }
 
     [Fact]
