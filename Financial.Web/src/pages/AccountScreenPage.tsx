@@ -273,6 +273,7 @@ export default function AccountScreenPage() {
             cashbackRate={expenseForm.cashbackRate}
             showsCashbackField={expenseForm.showsCashbackField}
             countsAsTithe={expenseForm.countsAsTithe === 'true'}
+            offer={expenseForm.offer}
             paymentMode={expenseForm.paymentMode}
             banks={formOptions.options.banks}
             categories={formOptions.options.categories}

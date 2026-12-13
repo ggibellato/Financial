@@ -1731,6 +1731,7 @@ describe('AccountScreenPage actions', () => {
     cashbackAmount: null,
     suggestedCashbackAmount: null,
     countsAsTithe: true,
+    offerEndDate: null,
   }
 
   const SAVED_INCOME: IncomeDto = {
@@ -2227,6 +2228,7 @@ describe('AccountScreenPage transfers, reconcile and row actions', () => {
     cashbackAmount: null,
     suggestedCashbackAmount: null,
     countsAsTithe: true,
+    offerEndDate: null,
   }
 
   const TRANSFER: AccountTransferDto = {
@@ -2564,6 +2566,7 @@ describe('AccountScreenPage card screen', () => {
     cashbackAmount: null,
     suggestedCashbackAmount: null,
     countsAsTithe: true,
+    offerEndDate: null,
   }
 
   const CARD_ROWS: AccountTransactionDto[] = [
@@ -3680,6 +3683,7 @@ describe('AccountScreenPage expenses on a Savings account', () => {
     cashbackAmount: null,
     suggestedCashbackAmount: null,
     countsAsTithe: true,
+    offerEndDate: null,
   }
 
   const SAVINGS_EXPENSE_ROW = accountTransactionRow({
