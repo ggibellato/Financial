@@ -56,6 +56,11 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             account.SetStatementSchedule(StatementSchedule.Create(schedule.ClosingDay, schedule.DueDays));
         }
 
+        if (record.ZeroPercentOffers is { } offers)
+        {
+            account.SetZeroPercentOffers(ZeroPercentOfferRule.Create(offers.MinimumPurchase, offers.LengthMonths));
+        }
+
         if (account.Has(Capability.HasPots) != record.Pots is not null)
         {
             throw new JsonException($"Account {record.Id} must have Pots exactly when its template has pots.");
@@ -97,7 +102,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             value.Cashback?.RatePercent is { } cashbackRate ? new CashbackRecord(cashbackRate) : null,
             ToRecord(value.RoundUpDestination),
             ToRecord(value.CashbackDestination),
-            value.StatementSchedule is { } schedule ? new StatementScheduleRecord(schedule.ClosingDay, schedule.DueDays) : null);
+            value.StatementSchedule is { } schedule ? new StatementScheduleRecord(schedule.ClosingDay, schedule.DueDays) : null,
+            value.ZeroPercentOffers is { } offers ? new ZeroPercentOfferRuleRecord(offers.MinimumPurchase, offers.LengthMonths) : null);
 
         JsonSerializer.Serialize(writer, record, _recordOptions);
     }
@@ -206,7 +212,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CashbackRecord? Cashback,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? RoundUpDestination,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? CashbackDestination,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StatementScheduleRecord? StatementSchedule);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StatementScheduleRecord? StatementSchedule,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZeroPercentOfferRuleRecord? ZeroPercentOffers);
 
     private sealed record OpeningBalanceRecord(decimal Amount, DateOnly StartDate);
 
@@ -217,6 +224,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
     private sealed record StatementScheduleRecord(
         int ClosingDay,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DueDays);
+
+    private sealed record ZeroPercentOfferRuleRecord(decimal MinimumPurchase, int LengthMonths);
 
     private sealed record DestinationRecord(
         MoneyDestinationKind Kind,

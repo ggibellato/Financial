@@ -67,6 +67,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(Expense), nameof(Expense.OperationId)),
         (typeof(Expense), nameof(Expense.ReportingMonth)),
         (typeof(Expense), nameof(Expense.CashbackAmount)),
+        (typeof(Expense), nameof(Expense.OfferEndDate)),
         (typeof(PotTransaction), nameof(PotTransaction.OperationId)),
         (typeof(RecurringBill), nameof(RecurringBill.LastPaidCategoryId)),
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount))

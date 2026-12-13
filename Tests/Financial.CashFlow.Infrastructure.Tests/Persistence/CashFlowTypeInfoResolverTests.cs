@@ -1,8 +1,10 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.CashFlow.Infrastructure.Persistence;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Financial.TestUtilities;
@@ -141,6 +143,30 @@ public class CashFlowTypeInfoResolverTests
         var deserialized = JsonSerializer.Deserialize<Expense>(json, CreateOptions(context))!;
 
         deserialized.CashbackAmount.Should().Be(0.25m);
+    }
+
+    [Fact]
+    public void Expense_OfferEndDate_RoundTrips_AndIsOmittedWhenNull()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var category = Category.Create("Extras");
+        var context = new ReferenceResolutionContext();
+        context.Accounts[card.Id] = card;
+        context.Categories[category.Id] = category;
+        var withOffer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, category, null, card);
+        withOffer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        var withoutOffer = Expense.Create(new DateOnly(2026, 10, 4), "Lunch", 12.50m, category, null, card);
+
+        var json = JsonSerializer.Serialize(withOffer, CreateOptions());
+        var deserialized = JsonSerializer.Deserialize<Expense>(json, CreateOptions(context))!;
+
+        using (new AssertionScope())
+        {
+            json.Should().Contain("\"OfferEndDate\":\"2027-02-04\"");
+            deserialized.OfferEndDate.Should().Be(new DateOnly(2027, 2, 4));
+            JsonSerializer.Serialize(withoutOffer, CreateOptions()).Should().NotContain(nameof(Expense.OfferEndDate));
+        }
     }
 
     [Fact]
