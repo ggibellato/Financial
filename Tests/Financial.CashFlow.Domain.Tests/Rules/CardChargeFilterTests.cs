@@ -232,8 +232,7 @@ public class CardChargeFilterTests
 
     private Expense ZeroPercentCharge()
     {
-        var card = TestAccounts.CreditCard("Paypal Credit");
-        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
         var charge = Charge(card, new DateOnly(2026, 10, 4), 102.94m);
         charge.SetOfferEndDate(new DateOnly(2027, 2, 4));
         return charge;

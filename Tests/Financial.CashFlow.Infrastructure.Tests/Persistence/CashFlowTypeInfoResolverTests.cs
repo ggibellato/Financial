@@ -148,8 +148,7 @@ public class CashFlowTypeInfoResolverTests
     [Fact]
     public void Expense_OfferEndDate_RoundTrips_AndIsOmittedWhenNull()
     {
-        var card = TestAccounts.CreditCard("Paypal Credit");
-        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
         var category = Category.Create("Extras");
         var context = new ReferenceResolutionContext();
         context.Accounts[card.Id] = card;

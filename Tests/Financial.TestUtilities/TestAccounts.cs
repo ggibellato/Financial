@@ -48,10 +48,11 @@ public static class TestAccounts
         return created;
     }
 
-    public static Account CreditCard(string name, bool isActive = true)
+    public static Account CreditCard(string name, bool isActive = true, ZeroPercentOfferRule? zeroPercentOffers = null)
     {
         var account = Account.Create(name, AccountTemplate.CreditCard, Currency.GBP);
         account.SetActive(isActive);
+        account.SetZeroPercentOffers(zeroPercentOffers);
         return account;
     }
 
