@@ -58,6 +58,7 @@ public sealed class AccountQueryService : IAccountQueryService
         try
         {
             var referencedIds = AccountReferenceReader.ReferencedAccountIds(_repository);
+            var cardsWithOffers = CardsWithZeroPercentOfferCharges(_repository);
             var today = _timeProvider.GetLocalToday();
             var accounts = _repository.GetAccounts().ToList();
             var reservaId = ReservaAccount.Find(accounts)?.Id;
@@ -67,6 +68,7 @@ public sealed class AccountQueryService : IAccountQueryService
                 .Select(account => ToAccountDto(
                     account,
                     referencedIds.Contains(account.Id),
+                    cardsWithOffers.Contains(account.Id),
                     accounts,
                     account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,
                     ReplacedPage(account.Id, reservaId, maeId)))
@@ -589,7 +591,12 @@ public sealed class AccountQueryService : IAccountQueryService
     }
 
     internal static AccountDTO ToAccountDto(
-        Account account, bool hasRecords, IEnumerable<Account> accounts, DateOnly? dueDate = null, string? replacesPage = null) => new()
+        Account account,
+        bool hasRecords,
+        bool hasZeroPercentOfferCharges,
+        IEnumerable<Account> accounts,
+        DateOnly? dueDate = null,
+        string? replacesPage = null) => new()
     {
         Id = account.Id,
         Name = account.Name,
@@ -610,10 +617,21 @@ public sealed class AccountQueryService : IAccountQueryService
         Savings = SavingsTermsMapper.ToDto(account.Savings),
         StatementClosingDay = account.StatementSchedule?.ClosingDay,
         PaymentDueDays = account.StatementSchedule?.DueDays,
+        TracksZeroPercentOffers = account.TracksZeroPercentOffers,
+        ZeroPercentOfferMinimumPurchase = account.ZeroPercentOffers?.MinimumPurchase,
+        ZeroPercentOfferMonths = account.ZeroPercentOffers?.LengthMonths,
+        HasZeroPercentOfferCharges = hasZeroPercentOfferCharges,
         DueDate = dueDate,
         ReplacesPage = replacesPage,
         Capabilities = CapabilityNames(account.Has)
     };
+
+    internal static HashSet<Guid> CardsWithZeroPercentOfferCharges(ICashFlowRepository repository) =>
+    [
+        .. repository.GetExpenses()
+            .Where(expense => expense.HasZeroPercentOffer && expense.CreditCard is not null)
+            .Select(expense => expense.CreditCard!.Id)
+    ];
 
     internal static IReadOnlyList<string> CapabilityNames(Func<Capability, bool> has) =>
         Enum.GetValues<Capability>().Where(has).Select(capability => capability.ToString()).ToList();

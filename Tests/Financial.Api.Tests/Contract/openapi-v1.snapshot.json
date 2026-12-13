@@ -110,6 +110,23 @@
           },
           "templateName": {
             "type": "string"
+          },
+          "tracksZeroPercentOffers": {
+            "type": "boolean"
+          },
+          "zeroPercentOfferMinimumPurchase": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "zeroPercentOfferMonths": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
           }
         },
         "required": [
@@ -183,6 +200,9 @@
           "hasRecords": {
             "type": "boolean"
           },
+          "hasZeroPercentOfferCharges": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -254,6 +274,23 @@
           },
           "templateName": {
             "type": "string"
+          },
+          "tracksZeroPercentOffers": {
+            "type": "boolean"
+          },
+          "zeroPercentOfferMinimumPurchase": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "zeroPercentOfferMonths": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
           }
         },
         "required": [
@@ -264,6 +301,8 @@
           "currencies",
           "isActive",
           "hasRecords",
+          "tracksZeroPercentOffers",
+          "hasZeroPercentOfferCharges",
           "capabilities"
         ],
         "type": "object"
@@ -1295,6 +1334,23 @@
           },
           "templateName": {
             "type": "string"
+          },
+          "tracksZeroPercentOffers": {
+            "type": "boolean"
+          },
+          "zeroPercentOfferMinimumPurchase": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "zeroPercentOfferMonths": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
           }
         },
         "required": [
