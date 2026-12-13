@@ -607,7 +607,7 @@ describe('AccountFormDialog', () => {
 
   describe('0% offers', () => {
     const trackingSwitch = () => screen.getByRole('switch', { name: 'Track 0% offers and part payments' })
-    const minimumPurchase = () => screen.queryByRole('textbox', { name: 'Minimum purchase for a 0% offer' })
+    const minimumPurchase = () => screen.queryByRole('textbox', { name: 'Minimum purchase for a 0% offer (GBP)' })
     const offerMonths = () => screen.queryByRole('textbox', { name: '0% offer length in months' })
     const TRACKED_PAYPAL = cardAccount({
       id: 'c5',
@@ -658,6 +658,7 @@ describe('AccountFormDialog', () => {
 
       expect(screen.getByText(message)).toBeInTheDocument()
       expect(input()).toHaveAttribute('aria-invalid', 'true')
+      expect(input()).toHaveAccessibleDescription(message)
       expect(onSubmit).not.toHaveBeenCalled()
     })
 
@@ -670,6 +671,24 @@ describe('AccountFormDialog', () => {
       expect(screen.getByText('This card has 0% offers or part payments. Remove them before turning tracking off.')).toBeInTheDocument()
       expect(minimumPurchase()).toHaveValue('150.00')
       expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('saves after a refused switch-off without treating the refusal as an invalid field', async () => {
+      const { onSubmit } = renderDialog({ account: { ...TRACKED_PAYPAL, hasZeroPercentOfferCharges: true }, templates: [CREDIT_CARD] })
+
+      fireEvent.click(trackingSwitch())
+      save('Save')
+
+      expect(trackingSwitch()).not.toHaveAttribute('aria-invalid', 'true')
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tracksZeroPercentOffers: true })))
+    })
+
+    it('marks both rule values required and shows the card currency with the minimum', () => {
+      renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      expect(screen.getByRole('group', { name: '0% offer rule' })).toBeInTheDocument()
+      expect(minimumPurchase()).toBeRequired()
+      expect(offerMonths()).toBeRequired()
     })
 
     it("shows a tracked card's saved rule and sends no rule once tracking is turned off", async () => {

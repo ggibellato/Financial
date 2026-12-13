@@ -281,7 +281,6 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const currenciesHintId = useId()
   const currenciesMessageId = useId()
   const statementHeadingId = useId()
-  const offerRuleLabelId = useId()
   const offerMinimumMessageId = useId()
   const offerMonthsMessageId = useId()
   const styles = useStyles()
@@ -663,16 +662,21 @@ export default function AccountFormDialog({ account, templates, categories, acco
             validationState={trackingOffRefused ? 'error' : 'none'}
             validationMessage={trackingOffRefused ? TRACKING_OFF_WITH_OFFERS_MESSAGE : undefined}
           >
-            <Switch checked={values.tracksZeroPercentOffers} onChange={(_, data) => changeTracksZeroPercentOffers(data.checked)} />
+            <Switch
+              aria-invalid={false}
+              checked={values.tracksZeroPercentOffers}
+              onChange={(_, data) => changeTracksZeroPercentOffers(data.checked)}
+            />
           </Field>
           {values.tracksZeroPercentOffers && (
-            <div role="group" aria-labelledby={offerRuleLabelId}>
+            <div role="group" aria-label="0% offer rule">
               <div className={styles.offerRule}>
-                <Text id={offerRuleLabelId}>0% offers: purchases of at least</Text>
-                <Field validationState={fieldState('zeroPercentOfferMinimumPurchase')}>
+                <Text>0% offers: purchases of at least</Text>
+                <Field required validationState={fieldState('zeroPercentOfferMinimumPurchase')}>
                   <Input
                     className={styles.offerMinimumInput}
-                    aria-label="Minimum purchase for a 0% offer"
+                    aria-label={`Minimum purchase for a 0% offer (${values.currency})`}
+                    contentBefore={values.currency}
                     aria-describedby={offerMinimumMessage ? offerMinimumMessageId : undefined}
                     inputMode="decimal"
                     value={values.zeroPercentOfferMinimumPurchase}
@@ -680,7 +684,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
                   />
                 </Field>
                 <Text>for</Text>
-                <Field validationState={fieldState('zeroPercentOfferMonths')}>
+                <Field required validationState={fieldState('zeroPercentOfferMonths')}>
                   <Input
                     className={styles.offerMonthsInput}
                     aria-label="0% offer length in months"
