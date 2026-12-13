@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -227,6 +228,39 @@ public class CardChargeFilterTests
         var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
 
         CardChargeFilter.IsPaid(charge, [Statement(_amex, 2026, 10, isPaid: false), Statement(_visa, 2026, 10, isPaid: true)]).Should().BeFalse();
+    }
+
+    private Expense ZeroPercentCharge()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var charge = Charge(card, new DateOnly(2026, 10, 4), 102.94m);
+        charge.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        return charge;
+    }
+
+    [Fact]
+    public void IsPaid_ZeroPercentChargeOnAPaidStatement_IsFalse()
+    {
+        var charge = ZeroPercentCharge();
+
+        CardChargeFilter.IsPaid(charge, [Statement(charge.CreditCard!, 2026, 10, isPaid: true)]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsPaidThroughStatement_ZeroPercentChargeOnAPaidStatement_IsFalse()
+    {
+        var charge = ZeroPercentCharge();
+
+        CardChargeFilter.IsPaidThroughStatement(charge, [Statement(charge.CreditCard!, 2026, 10, isPaid: true)]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsOnPaidStatement_ZeroPercentChargeOnAPaidStatement_IsTrue()
+    {
+        var charge = ZeroPercentCharge();
+
+        CardChargeFilter.IsOnPaidStatement(charge, [Statement(charge.CreditCard!, 2026, 10, isPaid: true)]).Should().BeTrue();
     }
 
     [Fact]
