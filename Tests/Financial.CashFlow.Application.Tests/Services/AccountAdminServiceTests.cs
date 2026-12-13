@@ -657,10 +657,10 @@ public class AccountAdminServiceTests
         }
     }
 
-    private static AccountUpdateDTO EditTrackedCard(Account card, bool tracks, decimal? minimumPurchase, int? months, string? name = null) => new()
+    private static AccountUpdateDTO EditTrackedCard(bool tracks, decimal? minimumPurchase, int? months, string name = "Paypal Credit") => new()
     {
         TemplateName = "CreditCard",
-        Name = name ?? card.Name,
+        Name = name,
         Currency = "GBP",
         IsActive = true,
         TracksZeroPercentOffers = tracks,
@@ -668,12 +668,18 @@ public class AccountAdminServiceTests
         ZeroPercentOfferMonths = months
     };
 
-    private Account TrackedCardWithAnOffer()
+    private Account AddTrackedCard()
     {
         var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(card);
+        return card;
+    }
+
+    private Account TrackedCardWithAnOffer()
+    {
+        var card = AddTrackedCard();
         var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _holidays, null, card);
         offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
-        _repository.Accounts.Add(card);
         _repository.Expenses.Add(offer);
         return card;
     }
@@ -701,10 +707,9 @@ public class AccountAdminServiceTests
     [Fact]
     public async Task UpdateAsync_TrackingOff_ClearsTheRuleAndIgnoresItsValues()
     {
-        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
-        _repository.Accounts.Add(card);
+        var card = AddTrackedCard();
 
-        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: false, minimumPurchase: -5m, months: 0));
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: false, minimumPurchase: -5m, months: 0));
 
         using (new AssertionScope())
         {
@@ -717,20 +722,18 @@ public class AccountAdminServiceTests
     }
 
     [Theory]
-    [InlineData(-0.01, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
-    [InlineData(100000.01, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
-    [InlineData(99.001, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
-    [InlineData(null, 4, "Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.")]
-    [InlineData(99.0, 0, "Enter a number of months from 1 to 120.")]
-    [InlineData(99.0, 121, "Enter a number of months from 1 to 120.")]
-    [InlineData(99.0, null, "Enter a number of months from 1 to 120.")]
+    [InlineData(-0.01, 4, ZeroPercentOfferRule.MinimumPurchaseRangeMessage)]
+    [InlineData(100000.01, 4, ZeroPercentOfferRule.MinimumPurchaseRangeMessage)]
+    [InlineData(99.001, 4, ZeroPercentOfferRule.MinimumPurchaseRangeMessage)]
+    [InlineData(null, 4, ZeroPercentOfferRule.MinimumPurchaseRangeMessage)]
+    [InlineData(99.0, 0, ZeroPercentOfferRule.LengthMonthsRangeMessage)]
+    [InlineData(99.0, 121, ZeroPercentOfferRule.LengthMonthsRangeMessage)]
+    [InlineData(99.0, null, ZeroPercentOfferRule.LengthMonthsRangeMessage)]
     public async Task UpdateAsync_InvalidZeroPercentOfferRule_ThrowsAndSavesNothing(double? minimumPurchase, int? months, string message)
     {
-        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
-        _repository.Accounts.Add(card);
+        var card = AddTrackedCard();
 
-        var act = () => _sut.UpdateAsync(
-            card.Id, EditTrackedCard(card, tracks: true, (decimal?)minimumPurchase, months, name: "Paypal"));
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, (decimal?)minimumPurchase, months, name: "Paypal"));
 
         using (new AssertionScope())
         {
@@ -747,7 +750,7 @@ public class AccountAdminServiceTests
     {
         var card = TrackedCardWithAnOffer();
 
-        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: false, minimumPurchase: null, months: null, name: "Paypal"));
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: false, minimumPurchase: null, months: null, name: "Paypal"));
 
         using (new AssertionScope())
         {
@@ -764,7 +767,7 @@ public class AccountAdminServiceTests
     {
         var card = TrackedCardWithAnOffer();
 
-        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(card, tracks: true, minimumPurchase: 150m, months: 6));
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 150m, months: 6));
 
         using (new AssertionScope())
         {

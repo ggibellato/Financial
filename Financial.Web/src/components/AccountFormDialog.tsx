@@ -349,12 +349,12 @@ export default function AccountFormDialog({ account, templates, categories, acco
       setTrackingOffRefused(true)
       return
     }
+    const orDefault = (value: string, fallback: string) => (tracks && !value.trim() ? fallback : value)
     setValues((current) => ({
       ...current,
       tracksZeroPercentOffers: tracks,
-      zeroPercentOfferMinimumPurchase:
-        tracks && !current.zeroPercentOfferMinimumPurchase.trim() ? DEFAULT_OFFER_MINIMUM_PURCHASE : current.zeroPercentOfferMinimumPurchase,
-      zeroPercentOfferMonths: tracks && !current.zeroPercentOfferMonths.trim() ? DEFAULT_OFFER_MONTHS : current.zeroPercentOfferMonths,
+      zeroPercentOfferMinimumPurchase: orDefault(current.zeroPercentOfferMinimumPurchase, DEFAULT_OFFER_MINIMUM_PURCHASE),
+      zeroPercentOfferMonths: orDefault(current.zeroPercentOfferMonths, DEFAULT_OFFER_MONTHS),
     }))
   }
 

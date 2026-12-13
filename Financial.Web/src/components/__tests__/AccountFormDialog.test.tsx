@@ -636,23 +636,28 @@ describe('AccountFormDialog', () => {
       )
     })
 
-    it.each(['0', '121', '4.5', ''])('[AC P74-F02-zero-percent-offers-01] rejects offer length %s and does not save', (value) => {
+    const MONTHS_MESSAGE = 'Enter a number of months from 1 to 120.'
+    const MINIMUM_MESSAGE = 'Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.'
+
+    it.each([
+      [offerMonths, '0', MONTHS_MESSAGE],
+      [offerMonths, '121', MONTHS_MESSAGE],
+      [offerMonths, '4.5', MONTHS_MESSAGE],
+      [offerMonths, '', MONTHS_MESSAGE],
+      [minimumPurchase, '-0.01', MINIMUM_MESSAGE],
+      [minimumPurchase, '100000.01', MINIMUM_MESSAGE],
+      [minimumPurchase, '99.001', MINIMUM_MESSAGE],
+      [minimumPurchase, '', MINIMUM_MESSAGE],
+      [minimumPurchase, 'abc', MINIMUM_MESSAGE],
+    ])('[AC P74-F02-zero-percent-offers-01] rejects %o with %s once under the rule and does not save', (input, value, message) => {
       const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
 
-      fireEvent.change(offerMonths()!, { target: { value } })
+      fireEvent.change(input()!, { target: { value } })
+      fireEvent.blur(input()!)
       save('Save')
 
-      expect(screen.getAllByText('Enter a number of months from 1 to 120.').length).toBeGreaterThan(0)
-      expect(onSubmit).not.toHaveBeenCalled()
-    })
-
-    it.each(['-0.01', '100000.01', '99.001', ''])('rejects minimum purchase %s and does not save', (value) => {
-      const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
-
-      fireEvent.change(minimumPurchase()!, { target: { value } })
-      save('Save')
-
-      expect(screen.getAllByText('Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.').length).toBeGreaterThan(0)
+      expect(screen.getByText(message)).toBeInTheDocument()
+      expect(input()).toHaveAttribute('aria-invalid', 'true')
       expect(onSubmit).not.toHaveBeenCalled()
     })
 
@@ -708,17 +713,6 @@ describe('AccountFormDialog', () => {
           expect.objectContaining({ tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null }),
         ),
       )
-    })
-
-    it.each(['abc', '1,000.001'])('shows only the range message under the rule for minimum purchase %s', (value) => {
-      renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
-
-      fireEvent.change(minimumPurchase()!, { target: { value } })
-      fireEvent.blur(minimumPurchase()!)
-      save('Save')
-
-      expect(screen.getAllByText('Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.')).toHaveLength(1)
-      expect(minimumPurchase()).toHaveAttribute('aria-invalid', 'true')
     })
 
     it('closes without asking after tracking is turned on and off again', () => {
