@@ -9,14 +9,15 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   - A £5.00 copy is split off a charge so the minimum payment shows.
   - Payments to PayPal are recorded as categorised bank expenses, so no statement ever shows as paid.
 - **The goal.** The app's PayPal figures match PayPal's, period by period. At any moment you can see what must be paid, and by when, to avoid 23.9% interest.
-- **Four features, built in this order:**
+- **Five features, built in this order:**
 
   | Wave | Feature | What it adds |
   |---|---|---|
   | 1 | F01 Card statement settings | Statement closing day (5 for PayPal) and due N days after closing (25 for PayPal), on any credit card. Due dates are calculated live; a typed date wins |
-  | 2 | F02 0% offers on charges | Opt-in "Track 0% offers and part payments" switch and the 0% offer rule. Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. Refunds are applied from a suggestion you can edit or skip |
+  | 2 | F02 0% offers on charges | Opt-in "Track 0% offers and part payments" switch and the 0% offer rule. Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. On a tracked card it is left out of its statement's amount to pay |
   | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
   | 4 | F04 Balance breakdown | "What you owe" panel: the amount to pay by the next due date, each open offer with days left, and warnings |
+  | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit or skip, using F03's payment order. Until then a refund reduces its own statement, as today |
 
 - **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
 - **Cards you don't switch on work exactly as today.**
@@ -34,6 +35,11 @@ Nothing is open. Review the "By the AI" list below.
 - Each card can have **its own statement closing day**.
 - **Due dates fill in automatically** from "due N days after closing" (25 for PayPal: 5 Dec → 30 Dec). You can still type a different date for any statement, and a typed date wins.
 - **F01 holds only the closing day and the due days** (F01 review, 12 Dec 2026). The tracking switch and the 0% offer rule move to F02, the minimum payment rule to F03, so no setting ships before something uses it.
+- **Refund applications are their own feature, F05, after F03** (F02 review, 13 Dec 2026). Their suggestions need what each statement and offer still owes, which only exists once F03 adds part payments. Until F05, a refund on a tracked card reduces its own statement, as today.
+- **In F02 a 0% charge is left out of its statement's amount to pay and status** on a tracked card, so "Pay statement" pays the statement without it. It still counts in the statement's total, categories and the card's total owed. F03 replaces this with the standard balance.
+- **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
+- **Pot withdrawals paid by card are never 0% offers.** They are funded from the pot and settled separately.
+- **F02 is built in three stages:** domain and storage, account settings, then the offer on a charge.
 - **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
 - **With a closing day, a due date can fall up to 60 days after closing**, even in the next month. Without one, it stays in the statement's month, as today.
 - **No data version change.** The new settings are optional fields, as Cashback and SettledOn were.
@@ -58,9 +64,8 @@ Nothing is open. Review the "By the AI" list below.
 
 **0% offers**
 - The offer end date only has to be after the purchase date; it defaults to the card's offer length.
-- A charge can move to an earlier statement only while being marked as a 0% offer.
 
-**Refunds**
+**Refunds (F05)**
 - The "Apply refund" panel opens when you save a refund on a tracked card and stays in the refund's row actions for later changes.
 - A 0% purchase for exactly the refund's amount is suggested first; otherwise the suggestion follows the payment order on the refund date.
 - The part of a refund you don't apply reduces no balance but still counts in its statement's category totals. The grid shows "Applied", "Partly applied" or "Not applied".
@@ -92,6 +97,7 @@ Nothing is open. Review the "By the AI" list below.
 **Priorities**
 - F01–F03 are essential (priority 1).
 - The breakdown (F04) is priority 2.
+- Refund applications (F05) are priority 1, built in wave 4 alongside F04.
 
 ## Before implementation starts
 
