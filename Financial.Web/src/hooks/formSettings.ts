@@ -5,11 +5,17 @@ export interface LockedBank {
   name: string
 }
 
+export interface ZeroPercentOfferTerms {
+  minimumPurchase: number
+  months: number
+}
+
 export interface LockedCard {
   id: string
   name: string
   firstOpenStatementMonth?: string | null
   statementClosingDay?: number | null
+  zeroPercentOffers?: ZeroPercentOfferTerms | null
 }
 
 export interface AccountFormSettings {

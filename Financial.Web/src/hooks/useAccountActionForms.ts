@@ -76,10 +76,22 @@ export function useAccountActionForms(
   )
   const lockedBank = isCard || hasPots ? undefined : currentAccountOption
   const firstOpenStatementMonth = currentAccount?.firstOpenStatementMonth
-  const statementClosingDay = accounts.find((candidate) => candidate.id === accountId)?.statementClosingDay
+  const cardSettings = accounts.find((candidate) => candidate.id === accountId)
+  const statementClosingDay = cardSettings?.statementClosingDay
+  const offerMinimum = cardSettings?.tracksZeroPercentOffers ? cardSettings.zeroPercentOfferMinimumPurchase : null
+  const offerMonths = cardSettings?.tracksZeroPercentOffers ? cardSettings.zeroPercentOfferMonths : null
   const lockedCard = useMemo(
-    () => (isCard && accountId && accountName ? { id: accountId, name: accountName, firstOpenStatementMonth, statementClosingDay } : undefined),
-    [isCard, accountId, accountName, firstOpenStatementMonth, statementClosingDay],
+    () =>
+      isCard && accountId && accountName
+        ? {
+            id: accountId,
+            name: accountName,
+            firstOpenStatementMonth,
+            statementClosingDay,
+            zeroPercentOffers: offerMinimum != null && offerMonths != null ? { minimumPurchase: offerMinimum, months: offerMonths } : null,
+          }
+        : undefined,
+    [isCard, accountId, accountName, firstOpenStatementMonth, statementClosingDay, offerMinimum, offerMonths],
   )
   const balances = currentAccount ? [{ bankId: currentAccount.id, bank: currentAccount.name, balance: currentAccount.balance }] : []
   const isNextEntryFocusPending = useRef(false)

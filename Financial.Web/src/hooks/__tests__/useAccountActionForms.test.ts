@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountDetailDto, BankOption, CategoryDto, ExpenseDto, IncomeDto, IncomeSourceDto, PotOperationDto } from '../../api/types'
-import { accountDetail, potsAccount } from '../../test/account'
+import { accountDetail, cardAccount, potsAccount } from '../../test/account'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { pinDate } from '../../test-utils/pinDate'
 import type { AccountFormOptions } from '../useAccountFormOptions'
@@ -517,6 +517,28 @@ describe('useAccountActionForms', () => {
     act(() => result.current.openAction('RefundCreditToBank', openerButton()))
 
     expect(result.current.activeAction).toBe('RefundCreditToBank')
+  })
+
+  it.each([
+    [true, { minimumPurchase: 99, months: 4 }],
+    [false, null],
+  ])('gives the locked card its 0% offer terms when tracking is %s', (tracks, expected) => {
+    const card: AccountDetailDto = { ...BARCLAYS, id: 'card-paypal', name: 'PayPal Credit', templateName: 'CreditCard', hasStatements: true }
+    const accounts = [
+      cardAccount({
+        id: 'card-paypal',
+        name: 'PayPal Credit',
+        tracksZeroPercentOffers: tracks,
+        zeroPercentOfferMinimumPurchase: tracks ? 99 : null,
+        zeroPercentOfferMonths: tracks ? 4 : null,
+      }),
+    ]
+
+    const { result } = renderHook(() =>
+      useAccountActionForms('card-paypal', card, OPTIONS, { year: 2026, month: 10 }, vi.fn(), undefined, { accounts, hasPots: false }),
+    )
+
+    expect(result.current.lockedCard?.zeroPercentOffers).toEqual(expected)
   })
 
   it('closes a move form when an action is opened', () => {
