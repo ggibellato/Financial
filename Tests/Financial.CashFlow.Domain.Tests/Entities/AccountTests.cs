@@ -269,6 +269,56 @@ public class AccountTests
     }
 
     [Fact]
+    public void SetZeroPercentOffers_OnACard_TracksOffers()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        using (new AssertionScope())
+        {
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            card.TracksZeroPercentOffers.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void SetZeroPercentOffers_Null_StopsTracking()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        card.SetZeroPercentOffers(null);
+
+        card.TracksZeroPercentOffers.Should().BeFalse();
+    }
+
+    [Fact]
+    public void SetZeroPercentOffers_OnANonCardTemplate_Throws()
+    {
+        var account = CreateBank();
+
+        var act = () => account.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Only credit cards can track 0% offers.");
+            account.ZeroPercentOffers.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void SetZeroPercentOffers_TemplateChangeAwayFromCard_ClearsIt()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        card.ChangeSetup(AccountTemplate.Bank, [Currency.GBP], hasRecords: false);
+
+        card.ZeroPercentOffers.Should().BeNull();
+    }
+
+    [Fact]
     [Trait("AC", "P65-F01-cashback-setting-03")]
     public void SetCashback_WithoutCapability_ThrowsArgumentException()
     {

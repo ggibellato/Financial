@@ -19,6 +19,7 @@ public class Account
     public const string RoundUpDestinationMessage = "Round-ups can only go to an active round-up-only savings account.";
     public const string CashbackDestinationMessage = "Cashback can only go to an active savings account that isn't round-up only.";
     public const string StatementScheduleOnCardsOnlyMessage = "Only credit cards have a statement closing day.";
+    public const string ZeroPercentOffersOnCardsOnlyMessage = "Only credit cards can track 0% offers.";
     private const string SetupLockedMessage = "Template and currency can't change once the account has transactions.";
 
     private IReadOnlySet<Capability>? _capabilitiesOverride;
@@ -42,6 +43,8 @@ public class Account
     public IReadOnlyList<Pot>? Pots => Has(Capability.HasPots) ? _pots : null;
     public Category? Category { get; private set; }
     public StatementSchedule? StatementSchedule { get; private set; }
+    public ZeroPercentOfferRule? ZeroPercentOffers { get; private set; }
+    public bool TracksZeroPercentOffers => ZeroPercentOffers is not null;
     public bool RoundsUp => RoundUp?.Enabled == true;
     public bool EarnsCashback => Cashback?.Enabled == true;
     public MoneyDestination? RoundUpDestination => Has(Capability.SupportsRoundUp) ? _roundUpDestination ?? MoneyDestination.None : null;
@@ -201,10 +204,20 @@ public class Account
     {
         if (schedule is not null)
         {
-            EnsureHasStatements();
+            EnsureHasStatements(StatementScheduleOnCardsOnlyMessage);
         }
 
         StatementSchedule = schedule;
+    }
+
+    public void SetZeroPercentOffers(ZeroPercentOfferRule? rule)
+    {
+        if (rule is not null)
+        {
+            EnsureHasStatements(ZeroPercentOffersOnCardsOnlyMessage);
+        }
+
+        ZeroPercentOffers = rule;
     }
 
     public void SetRoundUpDestination(MoneyDestination destination, Account? target = null)
@@ -457,11 +470,11 @@ public class Account
 
     public static string PaysExpensesOnlyMessage(string name) => $"{name} can only pay expenses; choose a bank.";
 
-    private void EnsureHasStatements()
+    private void EnsureHasStatements(string message)
     {
         if (!Has(Capability.HasStatements))
         {
-            throw new ArgumentException(StatementScheduleOnCardsOnlyMessage);
+            throw new ArgumentException(message);
         }
     }
 
@@ -500,6 +513,7 @@ public class Account
         _currencies = Has(Capability.MultiCurrency) ? [Currency] : [];
         OtherParticipant = Has(Capability.HasParticipants) ? OtherParticipant : null;
         StatementSchedule = Has(Capability.HasStatements) ? StatementSchedule : null;
+        ZeroPercentOffers = Has(Capability.HasStatements) ? ZeroPercentOffers : null;
         if (!Has(Capability.HasPots))
         {
             _pots = [];
