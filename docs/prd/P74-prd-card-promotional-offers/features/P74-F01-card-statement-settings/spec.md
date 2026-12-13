@@ -64,7 +64,8 @@ stage 2 makes it editable; stage 3 makes due days do something; stage 4 shows it
 | Typing a due date | `CardDueDate.SetOn`: with due days set, sets only that statement; without, clears the later statements' typed dates as today | Same clearing everywhere | User decision; with due days each statement has its own date |
 | First open statement month | With a closing day: the month after the latest paid or settled statement, else null. Without: today's rule | Keep today's rule | Today's rule is built on the latest due date's month, which a next-month due date or a calculated date would shift |
 | Statement DTO | `AccountStatementDTO.DueDate` is the resolved date; new `DueDateSource` (`"Calculated"`, `"FromStatement"` or null), `DueDateEarliest` and `DueDateLatest` (the window, for the editor) | Web works out the window itself | One rule; the web shows what the API decides |
-| Web default statement | `computeDefaultInvoiceMonth(date, firstOpenStatementMonth, closingDay)`; `useExpenseForm` takes the closing day from the locked card or, when the card is picked in the form, from that card's `AccountDto` | Only for the locked card | PRD criterion `-12`: a card picked in the form gets the right default |
+| Web default statement | `computeDefaultInvoiceMonth(date, firstOpenStatementMonth, closingDay)`; `useExpenseForm` takes the closing day from the locked card (`LockedCard.statementClosingDay`, filled from the screen's `AccountDto`, as `AccountDetailDTO` has no closing day); a pot withdrawal takes it from the picked card's `AccountDto` | A closing-day lookup for an unlocked card in the expense form | User decision 2026-12-13: the expense form has no card picker (charges are added from the card's screen), so PRD criterion `-12`'s picker is the pot withdrawal's card select |
+| Editing a calculated due date | The editor opens with the calculated date and its hint says "Calculated from the card's closing day and due days. Saving it keeps this date for this statement." before the window; Clear is offered only for a typed date | Save as a no-op when unchanged | UI review: saving makes the date typed, so the form says so |
 
 ## 4. Component Overview
 
@@ -125,13 +126,16 @@ statement fixtures typed with `AccountStatementDto` (the three new fields, the s
 | `Financial.Web/src/components/StatementDueDateForm.tsx` | Modified | Due-date editor | `min`/`max` and hint from `dueDateEarliest`/`dueDateLatest` |
 | `Financial.Web/src/hooks/useStatementDueDateForm.ts` | Modified | Editor validation | Window check with the API's message |
 | `Financial.Web/src/utils/expenseDefaults.ts` | Modified | Default statement | Closing day argument |
-| `Financial.Web/src/hooks/useExpenseForm.ts` | Modified | Expense form | Closing day of the locked or picked card |
+| `Financial.Web/src/hooks/useExpenseForm.ts` | Modified | Expense form | Closing day of the locked card; an edited charge on its date's calendar or schedule month follows its date |
+| `Financial.Web/src/hooks/formSettings.ts` | Modified | Locked card | `LockedCard.statementClosingDay` |
+| `Financial.Web/src/hooks/useAccountActionForms.ts` | Modified | Account screen forms | Fills the locked card's closing day from the screen's `AccountDto` |
 | `Financial.Web/src/utils/statementMonths.ts` | Modified | Statement month rule | `statementMonthOf(date, closingDay)`; `statementMonthOptions` starts at the statement the date falls on |
 | `Financial.Web/src/hooks/useStatementMonthOptions.ts` | Modified | Statement options | Passes the card's closing day to `statementMonthOptions` |
 | `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Pot withdrawal by card | Closing day of the picked card from its `AccountDto`, so the default statement follows it (user decision 2026-12-12, matching stage 3's `PotWithdrawalValidator`) |
 
 Tests: `CardStatementsTab.test.tsx`, `useStatementDueDateForm.test.ts`, `useExpenseForm.test.ts`,
-`useStatementMonthOptions.test.ts`, `usePotWithdrawalForm.test.ts`. Eight code files. The PRD's F01 boxes are ticked
+`useStatementMonthOptions.test.ts`, `usePotWithdrawalForm.test.ts`. Ten code files (user-approved overage, 2026-12-13) and
+`AccountScreenPage.css` for the badge spacing. The PRD's F01 boxes are ticked
 here, in their own commit.
 
 ## 5. API Contracts
@@ -200,7 +204,7 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `StatementDueDateServiceTests`, `PaymentsDueServiceTests`, `CreditCardCalendarSyncServiceTests` | Unit | 3 | Window through the service; entry's statement month |
 | `PotsServiceTests` | Unit | 3 | Pot withdrawal by card defaults its statement by the closing day |
 | `Tests/Financial.Api.Tests/Acceptance/CardCalculatedDueDateAcceptanceTests.cs` | Integration (AC) | 3 | `-06`, `-07`, `-09` to `-11`, `-14` |
-| `CardStatementsTab.test.tsx`, `StatementDueDateForm.test.tsx`, `useStatementDueDateForm.test.ts`, `expenseDefaults.test.ts`, `useExpenseForm.test.ts` | Unit (Vitest) | 4 | Marker, window, default statement (`-06`, `-07`, `-09`, `-12`) |
+| `CardStatementsTab.test.tsx`, `useStatementDueDateForm.test.ts`, `useExpenseForm.test.ts`, `useStatementMonthOptions.test.ts`, `usePotWithdrawalForm.test.ts` | Unit (Vitest) | 4 | Marker, window, default statement (`-06`, `-07`, `-09`, `-12`) |
 
 | Test Function | Stage | Description | Assertions |
 |---|---|---|---|
@@ -237,9 +241,9 @@ written; a typed due date stays in `CardStatements[].DueDate` as today.
 | `CardCalculatedDueDateAcceptanceTests.PaymentsDue_FollowTheOldestClosedUnpaidStatement`; `…_OldestClosedStatementPaid_FollowTheNextToClose` `[AC -10]` | 3 | Clock 27 Nov (the banner shows dates up to 5 days ahead); Nov unpaid, or seeded paid | Banner, account due date and calendar event 30 Nov (£40); once paid, account due date and event 30 Dec (£15), no banner |
 | `CardCalculatedDueDateAcceptanceTests.CardWithoutDueDays_KeepsTodaysBehaviour` `[AC -11]` | 3 | No schedule | Same-month rule; latest typed date |
 | `CardStatementsTab`: `[AC -06]` shows "Calculated"; `[AC -07]` shows "From statement" | 4 | Rows | Text present |
-| `StatementDueDateForm` / `useStatementDueDateForm`: `[AC -09]` limits and validates the window | 4 | Editor | `min`/`max`; message |
-| `expenseDefaults` and `useExpenseForm`: `[AC -12]` a card picked in the form with closing day 5 and date 8 Nov defaults to December; editing the date follows it unless pinned | 4 | Default | `2026-12` |
-| `useStatementMonthOptions` / `usePotWithdrawalForm`: a pot withdrawal on a card closing on day 5 dated 8 Oct defaults to November; 5 Oct and a card without a closing day stay on October | 4 | Default | `2026-11`; `2026-10` |
+| `CardStatementsTab` / `useStatementDueDateForm`: `[AC -09]` limits and validates the window | 4 | Editor | `min`/`max`; message |
+| `useExpenseForm`: on the card's screen with closing day 5, a charge dated 8 Nov defaults to December; editing the date follows it unless pinned | 4 | Default | `2026-12` |
+| `usePotWithdrawalForm`: `[AC -12]` a withdrawal on a card picked in the form with closing day 5 dated 8 Nov defaults to December; 5 Nov and a card without a closing day stay on November; `useStatementMonthOptions` starts its options there | 4 | Default | `2026-12`; `2026-11` |
 
 `-NN` above abbreviates `P74-F01-card-statement-settings-NN`; every trait and test title uses the full id.
 
