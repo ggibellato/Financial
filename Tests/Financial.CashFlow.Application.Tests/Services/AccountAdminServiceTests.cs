@@ -759,6 +759,7 @@ public class AccountAdminServiceTests
             card.Name.Should().Be("Paypal Credit");
             card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
             _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
         }
     }
 
@@ -799,6 +800,8 @@ public class AccountAdminServiceTests
             _repository.Accounts.Should().HaveCount(2);
             _chase.Name.Should().Be("Chase");
             _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.CreateAccount");
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
         }
     }
 
