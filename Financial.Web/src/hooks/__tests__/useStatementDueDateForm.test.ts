@@ -4,7 +4,7 @@ import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { deferred, never } from '../../test-utils/deferred'
-import { dueDateRangeHint, dueDateRangeOf, useStatementDueDateForm } from '../useStatementDueDateForm'
+import { dueDateEditorHint, dueDateRangeHint, dueDateRangeOf, useStatementDueDateForm } from '../useStatementDueDateForm'
 
 const { setStatementDueDateMock } = vi.hoisted(() => ({
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
@@ -73,6 +73,15 @@ describe('useStatementDueDateForm', () => {
 
       expect(setStatementDueDateMock).toHaveBeenCalledWith(CARD_ID, 2026, 11, { dueDate: '2026-12-10' })
     })
+  })
+
+  it('says a calculated date is kept for the statement once saved, and says nothing extra for a typed one', () => {
+    const windowed = { ...OCTOBER, dueDateEarliest: '2026-10-06', dueDateLatest: '2026-12-04' }
+
+    expect(dueDateEditorHint({ ...windowed, dueDateSource: 'Calculated' })).toBe(
+      "Calculated from the card's closing day and due days. Saving it keeps this date for this statement. The due date must be between 6 October 2026 and 4 December 2026.",
+    )
+    expect(dueDateEditorHint({ ...windowed, dueDateSource: 'FromStatement' })).toBe('The due date must be between 6 October 2026 and 4 December 2026.')
   })
 
   it('names the statement month in the hint when the window is that month', () => {

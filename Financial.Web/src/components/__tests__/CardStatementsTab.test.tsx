@@ -588,7 +588,7 @@ describe('CardStatementsTab', () => {
       const input = screen.getByLabelText(/^Due date/)
       expect(input).toHaveAttribute('min', '2026-11-21')
       expect(input).toHaveAttribute('max', '2027-01-19')
-      expect(screen.getByText('The due date must be between 21 November 2026 and 19 January 2027.')).toBeInTheDocument()
+      expect(screen.getByText("Calculated from the card's closing day and due days. Saving it keeps this date for this statement. The due date must be between 21 November 2026 and 19 January 2027.")).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Clear due date' })).not.toBeInTheDocument()
     })
 

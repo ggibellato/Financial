@@ -37,6 +37,13 @@ export function dueDateRangeHint(statement: AccountStatementDto): string {
     : `The due date must be between ${formatLongDateUtc(min)} and ${formatLongDateUtc(max)}.`
 }
 
+export function dueDateEditorHint(statement: AccountStatementDto): string {
+  const rangeHint = dueDateRangeHint(statement)
+  return statement.dueDateSource === DUE_DATE_SOURCE.calculated
+    ? `Calculated from the card's closing day and due days. Saving it keeps this date for this statement. ${rangeHint}`
+    : rangeHint
+}
+
 function dueDateError(statement: AccountStatementDto, date: string): string | undefined {
   if (!date) return 'Enter a due date.'
   const { min, max } = dueDateRangeOf(statement)
