@@ -122,6 +122,9 @@ describe('AccountFormDialog', () => {
         savings: null,
         statementClosingDay: null,
         paymentDueDays: null,
+        tracksZeroPercentOffers: false,
+        zeroPercentOfferMinimumPurchase: null,
+        zeroPercentOfferMonths: null,
         isActive: true,
       }),
     )
@@ -415,6 +418,9 @@ describe('AccountFormDialog', () => {
         savings: null,
         statementClosingDay: null,
         paymentDueDays: null,
+        tracksZeroPercentOffers: false,
+        zeroPercentOfferMinimumPurchase: null,
+        zeroPercentOfferMonths: null,
         isActive: false,
       }),
     )
@@ -599,6 +605,122 @@ describe('AccountFormDialog', () => {
     })
   })
 
+  describe('0% offers', () => {
+    const trackingSwitch = () => screen.getByRole('switch', { name: 'Track 0% offers and part payments' })
+    const minimumPurchase = () => screen.queryByRole('textbox', { name: 'Minimum purchase for a 0% offer' })
+    const offerMonths = () => screen.queryByRole('textbox', { name: '0% offer length in months' })
+    const TRACKED_PAYPAL = cardAccount({
+      id: 'c5',
+      name: 'Paypal Credit',
+      tracksZeroPercentOffers: true,
+      zeroPercentOfferMinimumPurchase: 150,
+      zeroPercentOfferMonths: 6,
+    })
+
+    it('[AC P74-F02-zero-percent-offers-01] turning tracking on shows the rule prefilled with 99.00 and 4, and sends it', async () => {
+      const { onSubmit } = renderDialog({ templates: [CREDIT_CARD] })
+
+      expect(trackingSwitch()).not.toBeChecked()
+      expect(minimumPurchase()).not.toBeInTheDocument()
+      fireEvent.click(trackingSwitch())
+      expect(screen.getByText('0% offers: purchases of at least')).toBeInTheDocument()
+      expect(minimumPurchase()).toHaveValue('99.00')
+      expect(offerMonths()).toHaveValue('4')
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
+      save()
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({ tracksZeroPercentOffers: true, zeroPercentOfferMinimumPurchase: 99, zeroPercentOfferMonths: 4 }),
+        ),
+      )
+    })
+
+    it.each(['0', '121', '4.5', ''])('[AC P74-F02-zero-percent-offers-01] rejects offer length %s and does not save', (value) => {
+      const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(offerMonths()!, { target: { value } })
+      save('Save')
+
+      expect(screen.getAllByText('Enter a number of months from 1 to 120.').length).toBeGreaterThan(0)
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it.each(['-0.01', '100000.01', '99.001', ''])('rejects minimum purchase %s and does not save', (value) => {
+      const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(minimumPurchase()!, { target: { value } })
+      save('Save')
+
+      expect(screen.getAllByText('Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.').length).toBeGreaterThan(0)
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('[AC P74-F02-zero-percent-offers-02] puts the switch back on with the message for a card with 0% charges', () => {
+      const { onSubmit } = renderDialog({ account: { ...TRACKED_PAYPAL, hasZeroPercentOfferCharges: true }, templates: [CREDIT_CARD] })
+
+      fireEvent.click(trackingSwitch())
+
+      expect(trackingSwitch()).toBeChecked()
+      expect(screen.getByText('This card has 0% offers or part payments. Remove them before turning tracking off.')).toBeInTheDocument()
+      expect(minimumPurchase()).toHaveValue('150.00')
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it("shows a tracked card's saved rule and sends no rule once tracking is turned off", async () => {
+      const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      expect(trackingSwitch()).toBeChecked()
+      expect(minimumPurchase()).toHaveValue('150.00')
+      expect(offerMonths()).toHaveValue('6')
+      fireEvent.click(trackingSwitch())
+      expect(minimumPurchase()).not.toBeInTheDocument()
+      save('Save')
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({ tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null }),
+        ),
+      )
+    })
+
+    it('keeps the values entered while the switch is turned off and on again', () => {
+      renderDialog({ templates: [CREDIT_CARD] })
+
+      fireEvent.click(trackingSwitch())
+      fireEvent.change(offerMonths()!, { target: { value: '12' } })
+      fireEvent.click(trackingSwitch())
+      fireEvent.click(trackingSwitch())
+
+      expect(offerMonths()).toHaveValue('12')
+      expect(minimumPurchase()).toHaveValue('99.00')
+    })
+
+    it('has no tracking switch for a bank and sends tracking off', async () => {
+      const { onSubmit } = renderDialog()
+
+      expect(screen.queryByRole('switch', { name: 'Track 0% offers and part payments' })).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Monzo' } })
+      save()
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({ tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null }),
+        ),
+      )
+    })
+
+    it('asks before discarding a changed offer length', async () => {
+      const { onCancel } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+      fireEvent.change(offerMonths()!, { target: { value: '5' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Settlement', () => {
     const chooseSettlement = () => fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'Settlement' } })
     const currencyBox = (name: string) => screen.getByRole('checkbox', { name })
@@ -645,6 +767,9 @@ describe('AccountFormDialog', () => {
           savings: null,
           statementClosingDay: null,
           paymentDueDays: null,
+          tracksZeroPercentOffers: false,
+          zeroPercentOfferMinimumPurchase: null,
+          zeroPercentOfferMonths: null,
           isActive: true,
         }),
       )

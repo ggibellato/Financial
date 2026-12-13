@@ -47,6 +47,14 @@ const MIN_DUE_DAYS = 1
 const MAX_DUE_DAYS = 60
 const CLOSING_DAY_MESSAGE = `Enter a day from ${MIN_CLOSING_DAY} to ${MAX_CLOSING_DAY}.`
 const DUE_DAYS_MESSAGE = `Enter a number of days from ${MIN_DUE_DAYS} to ${MAX_DUE_DAYS}.`
+const MAX_OFFER_MINIMUM_PURCHASE = 100_000
+const MIN_OFFER_MONTHS = 1
+const MAX_OFFER_MONTHS = 120
+const DEFAULT_OFFER_MINIMUM_PURCHASE = '99.00'
+const DEFAULT_OFFER_MONTHS = '4'
+const OFFER_MINIMUM_PURCHASE_MESSAGE = 'Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.'
+const OFFER_MONTHS_MESSAGE = `Enter a number of months from ${MIN_OFFER_MONTHS} to ${MAX_OFFER_MONTHS}.`
+const TRACKING_OFF_WITH_OFFERS_MESSAGE = 'This card has 0% offers or part payments. Remove them before turning tracking off.'
 
 const useStyles = makeStyles({
   statementSection: {
@@ -57,6 +65,15 @@ const useStyles = makeStyles({
   },
   closingDayInput: { width: '12rem', maxWidth: '100%' },
   dueDaysInput: { width: '6rem' },
+  offerRule: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: tokens.spacingHorizontalS,
+    rowGap: tokens.spacingVerticalXS,
+  },
+  offerMinimumInput: { width: '8rem' },
+  offerMonthsInput: { width: '5rem' },
 })
 
 type FieldName =
@@ -71,6 +88,8 @@ type FieldName =
   | 'cashbackRate'
   | 'statementClosingDay'
   | 'paymentDueDays'
+  | 'zeroPercentOfferMinimumPurchase'
+  | 'zeroPercentOfferMonths'
 
 type FieldErrors = Partial<Record<FieldName, string>>
 
@@ -92,6 +111,9 @@ interface FormValues {
   cashbackDestination: string
   statementClosingDay: string
   paymentDueDays: string
+  tracksZeroPercentOffers: boolean
+  zeroPercentOfferMinimumPurchase: string
+  zeroPercentOfferMonths: string
   savings: SavingsFormValues
   isActive: boolean
 }
@@ -111,6 +133,9 @@ const FORM_FIELDS: readonly (keyof FormValues)[] = [
   'cashbackDestination',
   'statementClosingDay',
   'paymentDueDays',
+  'tracksZeroPercentOffers',
+  'zeroPercentOfferMinimumPurchase',
+  'zeroPercentOfferMonths',
   'isActive',
 ]
 
@@ -142,6 +167,9 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
       cashbackDestination: NO_DESTINATION,
       statementClosingDay: '',
       paymentDueDays: '',
+      tracksZeroPercentOffers: false,
+      zeroPercentOfferMinimumPurchase: '',
+      zeroPercentOfferMonths: '',
       savings: initialSavingsValues(null),
       isActive: true,
     }
@@ -162,6 +190,9 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
     cashbackDestination: destinationChoice(account.cashbackDestination),
     statementClosingDay: account.statementClosingDay?.toString() ?? '',
     paymentDueDays: account.paymentDueDays?.toString() ?? '',
+    tracksZeroPercentOffers: account.tracksZeroPercentOffers,
+    zeroPercentOfferMinimumPurchase: account.zeroPercentOfferMinimumPurchase?.toFixed(2) ?? '',
+    zeroPercentOfferMonths: account.zeroPercentOfferMonths?.toString() ?? '',
     savings: initialSavingsValues(account.savings),
     isActive: account.isActive,
   }
@@ -205,12 +236,23 @@ function validateAccountForm(
     if (closingDayOf(values) === null) errors.statementClosingDay = CLOSING_DAY_MESSAGE
     if (values.paymentDueDays.trim() && dueDaysOf(values) === null) errors.paymentDueDays = DUE_DAYS_MESSAGE
   }
+  if (template?.capabilities.includes('HasStatements') && values.tracksZeroPercentOffers) {
+    if (offerMinimumPurchaseOf(values) === null) errors.zeroPercentOfferMinimumPurchase = OFFER_MINIMUM_PURCHASE_MESSAGE
+    if (offerMonthsOf(values) === null) errors.zeroPercentOfferMonths = OFFER_MONTHS_MESSAGE
+  }
   return errors
 }
 
 const closingDayOf = (values: FormValues) => parseIntegerInRange(values.statementClosingDay, MIN_CLOSING_DAY, MAX_CLOSING_DAY)
 
 const dueDaysOf = (values: FormValues) => parseIntegerInRange(values.paymentDueDays, MIN_DUE_DAYS, MAX_DUE_DAYS)
+
+const offerMinimumPurchaseOf = (values: FormValues) =>
+  hasAtMostTwoDecimals(values.zeroPercentOfferMinimumPurchase)
+    ? parseValidatedNumber(values.zeroPercentOfferMinimumPurchase, { min: 0, max: MAX_OFFER_MINIMUM_PURCHASE })
+    : null
+
+const offerMonthsOf = (values: FormValues) => parseIntegerInRange(values.zeroPercentOfferMonths, MIN_OFFER_MONTHS, MAX_OFFER_MONTHS)
 
 function cashbackRateMessage(ratePercent: string): string | undefined {
   if (!ratePercent.trim()) return 'Enter the cashback rate.'
@@ -233,11 +275,13 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const [initial] = useState(() => initialValues(account, templates))
   const [values, setValues] = useState(initial)
   const [showValidation, setShowValidation] = useState(false)
+  const [trackingOffRefused, setTrackingOffRefused] = useState(false)
   const { isSaving, error, failure, submit } = useDialogSubmit("The account couldn't be saved. Try again.")
   const currenciesLabelId = useId()
   const currenciesHintId = useId()
   const currenciesMessageId = useId()
   const statementHeadingId = useId()
+  const offerRuleLabelId = useId()
   const styles = useStyles()
 
   const template = templates.find((candidate) => candidate.name === values.templateName)
@@ -251,6 +295,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const earnsInterest = capabilities.includes('EarnsInterest')
   const hasStatements = capabilities.includes('HasStatements')
   const hasClosingDay = hasStatements && values.statementClosingDay.trim().length > 0
+  const tracksZeroPercentOffers = hasStatements && values.tracksZeroPercentOffers
   const otherAccounts = accounts.filter((candidate) => candidate.id !== account?.id)
   const roundUpTargets = roundUpDestinationAccounts(otherAccounts, values.roundUpDestination)
   const cashbackTargets = cashbackDestinationAccounts(otherAccounts, values.cashbackDestination)
@@ -294,6 +339,20 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const changeCashbackEnabled = (cashbackEnabled: boolean) =>
     setValues((current) => ({ ...current, cashbackEnabled, cashbackRatePercent: cashbackEnabled ? current.cashbackRatePercent : '' }))
 
+  const changeTracksZeroPercentOffers = (tracks: boolean) => {
+    if (!tracks && account?.hasZeroPercentOfferCharges) {
+      setTrackingOffRefused(true)
+      return
+    }
+    setValues((current) => ({
+      ...current,
+      tracksZeroPercentOffers: tracks,
+      zeroPercentOfferMinimumPurchase:
+        tracks && !current.zeroPercentOfferMinimumPurchase.trim() ? DEFAULT_OFFER_MINIMUM_PURCHASE : current.zeroPercentOfferMinimumPurchase,
+      zeroPercentOfferMonths: tracks && !current.zeroPercentOfferMonths.trim() ? DEFAULT_OFFER_MONTHS : current.zeroPercentOfferMonths,
+    }))
+  }
+
   const toggleCurrency = (currency: string, ticked: boolean) =>
     setValues((current) => ({
       ...current,
@@ -317,6 +376,9 @@ export default function AccountFormDialog({ account, templates, categories, acco
     savings: earnsInterest ? toSavingsTermsDto(values.savings) : null,
     statementClosingDay: hasClosingDay ? closingDayOf(values) : null,
     paymentDueDays: hasClosingDay ? dueDaysOf(values) : null,
+    tracksZeroPercentOffers,
+    zeroPercentOfferMinimumPurchase: tracksZeroPercentOffers ? offerMinimumPurchaseOf(values) : null,
+    zeroPercentOfferMonths: tracksZeroPercentOffers ? offerMonthsOf(values) : null,
     isActive: values.isActive,
   })
 
@@ -590,6 +652,40 @@ export default function AccountFormDialog({ account, templates, categories, acco
                 onChange={(_, data) => setField('paymentDueDays', data.value)}
               />
             </Field>
+          )}
+          <Field
+            label="Track 0% offers and part payments"
+            validationState={trackingOffRefused ? 'error' : 'none'}
+            validationMessage={trackingOffRefused ? TRACKING_OFF_WITH_OFFERS_MESSAGE : undefined}
+          >
+            <Switch checked={values.tracksZeroPercentOffers} onChange={(_, data) => changeTracksZeroPercentOffers(data.checked)} />
+          </Field>
+          {values.tracksZeroPercentOffers && (
+            <div role="group" aria-labelledby={offerRuleLabelId} className={styles.offerRule}>
+              <Text id={offerRuleLabelId}>0% offers: purchases of at least</Text>
+              <NumberField
+                className={styles.offerMinimumInput}
+                aria-label="Minimum purchase for a 0% offer"
+                validationState={fieldState('zeroPercentOfferMinimumPurchase')}
+                validationMessage={fieldMessage('zeroPercentOfferMinimumPurchase')}
+                value={values.zeroPercentOfferMinimumPurchase}
+                onValueChange={(value) => setField('zeroPercentOfferMinimumPurchase', value)}
+              />
+              <Text>for</Text>
+              <Field
+                validationState={fieldState('zeroPercentOfferMonths')}
+                validationMessage={fieldMessage('zeroPercentOfferMonths')}
+              >
+                <Input
+                  className={styles.offerMonthsInput}
+                  aria-label="0% offer length in months"
+                  inputMode="numeric"
+                  value={values.zeroPercentOfferMonths}
+                  onChange={(_, data) => setField('zeroPercentOfferMonths', data.value)}
+                />
+              </Field>
+              <Text>months</Text>
+            </div>
           )}
         </div>
       )}
