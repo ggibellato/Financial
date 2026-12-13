@@ -90,14 +90,14 @@ const COLUMNS: StatementColumn[] = [
     accessor: (statement) => statement.dueDate,
     render: (statement) =>
       statement.dueDate ? (
-        <>
-          <span>{formatShortDateUtc(statement.dueDate)}</span>{' '}
-          {statement.dueDateSource && (
+        <span className="card-statements__with-badge">
+          <span>{formatShortDateUtc(statement.dueDate)}</span>
+          {statement.dueDateSource && DUE_DATE_SOURCE_LABELS[statement.dueDateSource] && (
             <Badge appearance="outline" color="informative">
-              {DUE_DATE_SOURCE_LABELS[statement.dueDateSource] ?? statement.dueDateSource}
+              {DUE_DATE_SOURCE_LABELS[statement.dueDateSource]}
             </Badge>
           )}
-        </>
+        </span>
       ) : (
         <MissingValue label="None" />
       ),
