@@ -411,6 +411,32 @@ public class AccountJsonConverterTests
     }
 
     [Fact]
+    public void ZeroPercentOffers_RoundTrips_AndIsOmittedWhenNull()
+    {
+        var json = WithStatementSchedule(PaypalCredit, ",\"ZeroPercentOffers\":{\"MinimumPurchase\":99.00,\"LengthMonths\":4}");
+
+        var tracked = JsonSerializer.Deserialize<Account>(json, _options)!;
+        var untracked = JsonSerializer.Deserialize<Account>(PaypalCredit, _options)!;
+
+        using (new AssertionScope())
+        {
+            tracked.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            JsonSerializer.Serialize(tracked, _options).Should().Be(json);
+            untracked.TracksZeroPercentOffers.Should().BeFalse();
+            JsonSerializer.Serialize(untracked, _options).Should().NotContain("ZeroPercentOffers");
+        }
+    }
+
+    [Fact]
+    public void Read_BankWithZeroPercentOffers_Fails()
+    {
+        var act = () => JsonSerializer.Deserialize<Account>(
+            WithStatementSchedule(V4Bank, ",\"ZeroPercentOffers\":{\"MinimumPurchase\":99.00,\"LengthMonths\":4}"), _options);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Only credit cards can track 0% offers.");
+    }
+
+    [Fact]
     public void Read_SavingsAccountWithCashback_Fails()
     {
         var act = () => JsonSerializer.Deserialize<Account>(ChaseSave.Replace(SavingsKey, SavingsKey + ",\"Cashback\":{\"RatePercent\":2}"), _options);
