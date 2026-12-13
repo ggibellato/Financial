@@ -1303,4 +1303,232 @@ public class ExpenseTests
 
         expense.InvoiceDateAfterUpdate(new DateOnly(2026, 9, 15), ChaseMaster4023).Should().Be(expense.InvoiceDate);
     }
+
+    private static readonly DateOnly OfferPurchaseDate = new(2026, 10, 4);
+    private static readonly DateOnly OfferEnd = new(2027, 2, 4);
+
+    private static Account TrackedCard(decimal minimumPurchase = 99m)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(minimumPurchase, 4));
+        return card;
+    }
+
+    private static Expense OfferCharge(Account card, decimal value = 102.94m) =>
+        Expense.Create(OfferPurchaseDate, "Robert Dyas", value, Extras, null, card);
+
+    private static Expense ChargeWithOffer(Account card)
+    {
+        var expense = OfferCharge(card);
+        expense.SetOfferEndDate(OfferEnd);
+        return expense;
+    }
+
+    [Fact]
+    public void SetOfferEndDate_OnATrackedCard_SetsIt()
+    {
+        var expense = OfferCharge(TrackedCard());
+
+        expense.SetOfferEndDate(OfferEnd);
+
+        expense.OfferEndDate.Should().Be(OfferEnd);
+    }
+
+    [Fact]
+    public void SetOfferEndDate_Null_RemovesTheOffer()
+    {
+        var expense = ChargeWithOffer(TrackedCard());
+
+        expense.SetOfferEndDate(null);
+
+        expense.OfferEndDate.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("refund", "A refund can't have an offer end date.")]
+    [InlineData("bank expense", "Only a card charge can have a 0% offer.")]
+    [InlineData("settled charge", "Only a card charge can have a 0% offer.")]
+    [InlineData("pot-withdrawal charge", "Only a card charge can have a 0% offer.")]
+    [InlineData("untracked card", "This card doesn't track 0% offers.")]
+    [InlineData("below the minimum", "0% offers on this card need a purchase of at least £99.00.")]
+    [InlineData("end on the charge date", "The offer must end after the purchase date.")]
+    [InlineData("end before the charge date", "The offer must end after the purchase date.")]
+    public void SetOfferEndDate_Rejected(string scenario, string message)
+    {
+        var card = TrackedCard();
+        var (expense, endDate) = scenario switch
+        {
+            "refund" => (OfferCharge(card, -102.94m), OfferEnd),
+            "bank expense" => (Expense.Create(OfferPurchaseDate, "Robert Dyas", 102.94m, Extras, Chase, null), OfferEnd),
+            "settled charge" => (SettledOfferCharge(card), OfferEnd),
+            "pot-withdrawal charge" => (Expense.Create(OfferPurchaseDate, "Pot", 102.94m, Extras, null, card, operationId: Guid.NewGuid()), OfferEnd),
+            "untracked card" => (OfferCharge(TestAccounts.CreditCard("Amex")), OfferEnd),
+            "below the minimum" => (OfferCharge(card, 98.99m), OfferEnd),
+            "end on the charge date" => (OfferCharge(card), OfferPurchaseDate),
+            _ => (OfferCharge(card), OfferPurchaseDate.AddDays(-1))
+        };
+
+        var act = () => expense.SetOfferEndDate(endDate);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+            expense.OfferEndDate.Should().BeNull();
+        }
+    }
+
+    private static Expense SettledOfferCharge(Account card)
+    {
+        var expense = OfferCharge(card);
+        expense.Settle(Barclays, new DateOnly(2026, 10, 31));
+        return expense;
+    }
+
+    [Fact]
+    public void SetOfferEndDate_AtTheMinimum_SetsIt()
+    {
+        var expense = OfferCharge(TrackedCard(), 99m);
+
+        expense.SetOfferEndDate(OfferEnd);
+
+        expense.OfferEndDate.Should().Be(OfferEnd);
+    }
+
+    [Fact]
+    public void SetOfferEndDate_TheDayAfterTheChargeDate_SetsIt()
+    {
+        var expense = OfferCharge(TrackedCard());
+
+        expense.SetOfferEndDate(OfferPurchaseDate.AddDays(1));
+
+        expense.OfferEndDate.Should().Be(OfferPurchaseDate.AddDays(1));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-05")]
+    public void SetOfferEndDate_YearsAfterTheChargeDate_IsAccepted()
+    {
+        var expense = OfferCharge(TrackedCard());
+
+        expense.SetOfferEndDate(new DateOnly(2031, 10, 4));
+
+        expense.OfferEndDate.Should().Be(new DateOnly(2031, 10, 4));
+    }
+
+    [Fact]
+    public void SetOfferEndDate_ChangingTheEndAfterTheCardMinimumWasRaised_KeepsTheOffer()
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(150m, 4));
+
+        expense.SetOfferEndDate(new DateOnly(2027, 3, 4));
+
+        expense.OfferEndDate.Should().Be(new DateOnly(2027, 3, 4));
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_ValueLoweredBelowTheMinimum_Throws()
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+
+        var act = () => expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", 98.99m, Extras, null, card);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("0% offers on this card need a purchase of at least £99.00.");
+            expense.Value.Should().Be(102.94m);
+        }
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_ValueMadeNegative_Throws()
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+
+        var act = () => expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", -102.94m, Extras, null, card);
+
+        act.Should().Throw<ArgumentException>().WithMessage("A refund can't have an offer end date.");
+    }
+
+    [Theory]
+    [InlineData(2027, 2, 4)]
+    [InlineData(2027, 2, 5)]
+    public void UpdateDetails_KeptOffer_DateOnOrAfterTheEndDate_Throws(int year, int month, int day)
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+
+        var act = () => expense.UpdateDetails(new DateOnly(year, month, day), "Robert Dyas", 102.94m, Extras, null, card);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("The offer must end after the purchase date.");
+            expense.Date.Should().Be(OfferPurchaseDate);
+        }
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_CardChangedToAnUntrackedCard_Throws()
+    {
+        var expense = ChargeWithOffer(TrackedCard());
+
+        var act = () => expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", 102.94m, Extras, null, TestAccounts.CreditCard("Amex"));
+
+        act.Should().Throw<ArgumentException>().WithMessage("This card doesn't track 0% offers.");
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_MovedToABank_Throws()
+    {
+        var expense = ChargeWithOffer(TrackedCard());
+
+        var act = () => expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", 102.94m, Extras, Chase, null);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Only a card charge can have a 0% offer.");
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_MinimumRaisedOnTheCardAfterwards_StillSaves()
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(150m, 4));
+
+        expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas homeware", 102.94m, Extras, null, card);
+
+        using (new AssertionScope())
+        {
+            expense.Description.Should().Be("Robert Dyas homeware");
+            expense.OfferEndDate.Should().Be(OfferEnd);
+        }
+    }
+
+    [Fact]
+    public void UpdateDetails_KeptOffer_ValueRaised_KeepsTheOffer()
+    {
+        var card = TrackedCard();
+        var expense = ChargeWithOffer(card);
+
+        expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", 120m, Extras, null, card);
+
+        using (new AssertionScope())
+        {
+            expense.Value.Should().Be(120m);
+            expense.OfferEndDate.Should().Be(OfferEnd);
+        }
+    }
+
+    [Fact]
+    public void UpdateDetails_WithoutAnOffer_IgnoresTheOfferRules()
+    {
+        var card = TrackedCard();
+        var expense = OfferCharge(card);
+
+        expense.UpdateDetails(OfferPurchaseDate, "Robert Dyas", 10m, Extras, null, card);
+
+        expense.Value.Should().Be(10m);
+    }
 }
