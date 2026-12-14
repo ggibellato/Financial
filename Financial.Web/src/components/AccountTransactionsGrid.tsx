@@ -58,16 +58,15 @@ const DATE_COLUMN: TransactionColumn = { key: 'date', header: 'Date', accessor: 
 
 const useOfferDescriptionStyles = makeStyles({
   cell: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, minWidth: 0 },
+  text: { minWidth: 0 },
   badge: { flexShrink: 0 },
 })
 
-function DescriptionWithOffer({ row }: { row: AccountTransactionDto }) {
+function DescriptionWithOffer({ row, offerEndDate }: { row: AccountTransactionDto; offerEndDate: string }) {
   const styles = useOfferDescriptionStyles()
-  const offerEndDate = row.expense?.offerEndDate
-  if (!offerEndDate) return <TruncatedText text={shownDescription(row)} />
   return (
     <span className={styles.cell}>
-      <TruncatedText text={shownDescription(row)} />
+      <TruncatedText text={shownDescription(row)} className={styles.text} />
       <Badge appearance="outline" color="informative" className={styles.badge}>
         0% until {formatDayMonthYearUtc(offerEndDate)}
       </Badge>
@@ -79,7 +78,8 @@ const DESCRIPTION_COLUMN: TransactionColumn = {
   key: 'description',
   header: 'Description',
   accessor: shownDescription,
-  render: (row) => <DescriptionWithOffer row={row} />,
+  render: (row) =>
+    row.expense?.offerEndDate ? <DescriptionWithOffer row={row} offerEndDate={row.expense.offerEndDate} /> : <TruncatedText text={shownDescription(row)} />,
   filter: 'text',
 }
 

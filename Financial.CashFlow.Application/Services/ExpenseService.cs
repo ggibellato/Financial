@@ -277,15 +277,11 @@ public sealed class ExpenseService : IExpenseService
 
     private static bool ChangesPaidStatement(Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard)
     {
-        if (!expense.HasZeroPercentOffer)
-        {
-            return request.OfferEndDate is not null
-                || expense.ChangesLockedFields(request.Date, request.Value, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount);
-        }
-
-        return request.OfferEndDate is null
-            || expense.ChangesLockedFields(expense.Date, expense.Value, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount)
-            || expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate) != expense.InvoiceDate;
+        var hasOffer = expense.HasZeroPercentOffer;
+        var (lockedDate, lockedValue) = hasOffer ? (expense.Date, expense.Value) : (request.Date, request.Value);
+        return hasOffer != request.OfferEndDate.HasValue
+            || expense.ChangesLockedFields(lockedDate, lockedValue, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount)
+            || (hasOffer && expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate) != expense.InvoiceDate);
     }
 
     private void EnsureStatementsOpenForMove(Expense expense, DateOnly target)

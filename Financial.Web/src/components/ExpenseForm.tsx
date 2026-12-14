@@ -272,7 +272,7 @@ export default function ExpenseForm({
             </Field>
           )}
 
-          {offer?.showsCheckbox && offer.isTicked && (
+          {offer?.isTicked && (
             <Field
               label="Offer ends on"
               required

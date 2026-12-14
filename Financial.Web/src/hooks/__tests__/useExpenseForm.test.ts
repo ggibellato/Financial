@@ -1524,6 +1524,18 @@ describe('useExpenseForm with a locked card', () => {
       expect(result.current.isDirty).toBe(false)
     })
 
+    it('saves a kept offer below a minimum raised since, while its value is unchanged', async () => {
+      updateExpenseMock.mockResolvedValue(OFFER_CHARGE)
+      const { result } = paypalForm({ ...PAYPAL, zeroPercentOffers: { minimumPurchase: 150, months: 4 } })
+      act(() => result.current.showEditForm(OFFER_CHARGE))
+      act(() => result.current.setField('description', 'Robert Dyas Ltd'))
+
+      await act(async () => result.current.submit())
+
+      expect(result.current.offer.minimumError).toBeNull()
+      expect(updateExpenseMock).toHaveBeenCalledWith('e9', expect.objectContaining({ offerEndDate: '2027-02-04' }))
+    })
+
     it('marks the form dirty when the offer is unticked, and sends no end date', async () => {
       updateExpenseMock.mockResolvedValue({ ...OFFER_CHARGE, offerEndDate: null })
       const { result } = paypalForm()
