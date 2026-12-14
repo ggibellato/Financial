@@ -51,6 +51,10 @@ public static class CardStatementLedger
         int month) =>
         For(card, expenses, statements, transfers, year, month).FirstOrDefault(row => row.Year == year && row.Month == month);
 
+    public static CardStatementLedgerMonth EmptyMonth(
+        Account card, IEnumerable<CardStatement> statements, IEnumerable<Transfer> transfers, int year, int month) =>
+        MonthRow(card, year, month, statements.ToList(), [], 0m, transfers.ToList(), 0m);
+
     public static CardStatementLedgerMonth? NextToPay(
         Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements, IEnumerable<Transfer> transfers) =>
         Walk(card, expenses, statements, transfers, NoThroughMonth).FirstOrDefault(row => row.IsUnpaid);

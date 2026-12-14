@@ -296,15 +296,8 @@ public sealed class AccountQueryService : IAccountQueryService
         return ledgerByMonth.Keys.Union(figuresByMonth.Keys)
             .Order()
             .Select(month => (
-                ledgerByMonth.GetValueOrDefault(month) ?? NoLedgerRow(month.Year, month.Month, records.Statements, card),
+                ledgerByMonth.GetValueOrDefault(month) ?? CardStatementLedger.EmptyMonth(card, records.Statements, records.Transfers, month.Year, month.Month),
                 figuresByMonth.GetValueOrDefault(month)));
-    }
-
-    private static CardStatementLedgerMonth NoLedgerRow(int year, int month, IReadOnlyList<CardStatement> statements, Account card)
-    {
-        var stored = statements.FirstOrDefault(statement => statement.IsFor(card.Id, year, month));
-        var status = stored?.IsPaid == true ? CardStatementLedgerStatus.Paid : CardStatementLedgerStatus.NothingDue;
-        return new(year, month, stored, 0m, 0m, 0m, 0m, null, status);
     }
 
     private static IReadOnlyList<CardStatementFigures> TrackedFiguresOf(Account card, CardRecords records, DateOnly today) =>
