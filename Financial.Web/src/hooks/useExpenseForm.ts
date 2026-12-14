@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { ExpenseFormField } from '../components/ExpenseForm'
 import type { BankOption, CategoryDto, ExpenseDto } from '../api/types'
-import { formatCurrency, getSaveErrorMessage, lastDayOfMonthIsoDate, pad, parseValidatedNumber, positiveAmount } from '../utils/formatters'
+import { formatCurrency, formatMonthInputValue, getSaveErrorMessage, pad, parseValidatedNumber, positiveAmount } from '../utils/formatters'
 import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { computeDefaultInvoiceMonth } from '../utils/expenseDefaults'
 import { statementMonthOf } from '../utils/statementMonths'
@@ -22,21 +22,24 @@ const CATEGORY_KEY = 'expense.categoryId'
 const CHARGE_SAVE_FAILED_MESSAGE = "The charge couldn't be saved. Try again."
 const OFFER_END_REQUIRED_MESSAGE = 'Offer end date is required.'
 const OFFER_ENDS_AFTER_PURCHASE_MESSAGE = 'The offer must end after the purchase date.'
+const EXPENSE_CURRENCY = 'GBP'
 
 function offerMinimumMessage(minimumPurchase: number): string {
-  return `0% offers on this card need a purchase of at least ${formatCurrency(minimumPurchase, 'GBP')}.`
+  return `0% offers on this card need a purchase of at least ${formatCurrency(minimumPurchase, EXPENSE_CURRENCY)}.`
 }
 
 function offerStartsAtHint(minimumPurchase: number): string {
-  return `0% offers start at ${formatCurrency(minimumPurchase, 'GBP')} on this card.`
+  return `0% offers start at ${formatCurrency(minimumPurchase, EXPENSE_CURRENCY)} on this card.`
 }
 
 function defaultOfferEndDate(date: string, offers: ZeroPercentOfferTerms | null | undefined): string {
   const [year, month, day] = date.split('-').map(Number)
   if (!offers || !year || !month || !day) return ''
   const monthIndex = month - 1 + offers.months
-  const lastDay = lastDayOfMonthIsoDate(year + Math.floor(monthIndex / 12), (monthIndex % 12) + 1)
-  return `${lastDay.slice(0, 8)}${pad(Math.min(day, Number(lastDay.slice(8))))}`
+  const endYear = year + Math.floor(monthIndex / 12)
+  const endMonth = (monthIndex % 12) + 1
+  const daysInEndMonth = new Date(Date.UTC(endYear, endMonth, 0)).getUTCDate()
+  return `${formatMonthInputValue(endYear, endMonth)}-${pad(Math.min(day, daysInEndMonth))}`
 }
 
 const EDITABLE_FIELDS = [
@@ -100,6 +103,7 @@ interface ExpenseFormState {
   hasOffer: string
   offerEndDate: string
   offerEndDatePinned: boolean
+  offerCheckboxKept: boolean
   paymentMode: PaymentMode
   isRefund: boolean
   isSettled: boolean
@@ -136,6 +140,7 @@ const BLANK_ENTRY = {
   hasOffer: 'false',
   offerEndDate: '',
   offerEndDatePinned: false,
+  offerCheckboxKept: false,
 } as const
 
 const BLANK_FORM = {
@@ -209,6 +214,7 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
         hasOffer: String(offerEndDate !== ''),
         offerEndDate,
         offerEndDatePinned: offerEndDate !== '' && offerEndDate !== defaultOfferEndDate(expense.date, offers),
+        offerCheckboxKept: offerEndDate !== '',
         paymentMode: isCardChargeStatus(expense.paymentStatus) ? 'card' : 'bank',
         isRefund,
         isSettled: isLockedByPaidStatement(expense.paymentStatus),
@@ -228,7 +234,10 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
       if (action.payload.field === 'invoiceDate') {
         return { ...state, invoiceDate: action.payload.value, invoiceMonthPinned: true }
       }
-      if (action.payload.field === 'hasOffer' && action.payload.value === 'false' && state.openedValues?.hasOffer !== 'true') {
+      if (action.payload.field === 'hasOffer' && action.payload.value === 'true') {
+        return { ...state, hasOffer: 'true', offerCheckboxKept: true }
+      }
+      if (action.payload.field === 'hasOffer' && state.openedValues?.hasOffer !== 'true') {
         return { ...state, hasOffer: 'false', offerEndDate: '', offerEndDatePinned: false }
       }
       if (action.payload.field === 'offerEndDate') {
@@ -312,9 +321,9 @@ export function useExpenseForm(
   const canHaveOffer = state.paymentMode === 'card' && !state.isRefund && !state.isSettled
   const enteredValue = parseValidatedNumber(state.value)
   const meetsOfferMinimum = offers != null && enteredValue !== null && enteredValue >= offers.minimumPurchase
-  const showsOfferCheckbox = canHaveOffer && (hasOffer || meetsOfferMinimum)
+  const showsOfferCheckbox = canHaveOffer && (hasOffer || state.offerCheckboxKept || meetsOfferMinimum)
   const sendsOffer = canHaveOffer && hasOffer
-  const keepsSavedOffer = state.openedValues?.hasOffer === 'true' && state.value === state.openedValues.value
+  const keepsSavedOffer = state.openedValues?.hasOffer === 'true' && enteredValue === parseValidatedNumber(state.openedValues.value)
   const offerMinimumError = sendsOffer && offers && !keepsSavedOffer && enteredValue !== null && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
   const offerHint = canHaveOffer && offers && !showsOfferCheckbox ? offerStartsAtHint(offers.minimumPurchase) : null
 

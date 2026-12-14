@@ -35,6 +35,7 @@ const baseProps = {
   cashbackRate: null,
   showsCashbackField: false,
   countsAsTithe: true,
+  offer: { isTicked: false, endDate: '', showsCheckbox: false, hint: null, minimumError: null },
   paymentMode: 'bank' as const,
   banks: BANKS,
   categories: CATEGORIES,
@@ -591,11 +592,11 @@ describe('ExpenseForm with a locked card', () => {
       expect(screen.getByRole('checkbox', { name: '0% offer' })).toHaveAccessibleDescription(MINIMUM_MESSAGE)
     })
 
-    it('[P74-F02-zero-percent-offers-06] shows the hint instead of the checkbox below the minimum', () => {
+    it('[P74-F02-zero-percent-offers-06] shows the hint on the value instead of the checkbox below the minimum', () => {
       render(<ExpenseForm {...cardProps} value="98.99" offer={{ ...OFFER, showsCheckbox: false, hint: '0% offers start at £99.00 on this card.' }} />)
 
       expect(screen.queryByRole('checkbox', { name: '0% offer' })).not.toBeInTheDocument()
-      expect(screen.getByText('0% offers start at £99.00 on this card.')).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Value/)).toHaveAccessibleDescription('0% offers start at £99.00 on this card.')
     })
   })
 })
