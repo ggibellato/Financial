@@ -104,7 +104,9 @@ and starts after every stage; untracked cards are unaffected throughout.
 2. *Standard items*: on each statement that isn't pre-tracking, the charges and refunds the existing ledger counts
    towards its amount to pay (0% charges excluded, as F02).
 3. *Offers*: every charge with an `OfferEndDate`, owing its value until money is applied.
-4. *Events* in date order: recorded payments (by date, then id), then statement closings. On a closing, unapplied credit
+4. *Events* in date order: credit from pre-tracking statements, recorded payments (by date, then id), credit refunds to a
+   bank, then statement closings; only events dated up to today run, and a statement closes only when its closing date
+   is before today. After the last event, unapplied credit is applied as of today. On a closing, unapplied credit
    is applied in the order as of the day after closing; then the statement's figures are taken: standard balance = its
    items less money applied to them (a negative total becomes credit); statement balance = the standard balance still
    owed on every closed statement that isn't pre-tracking plus every offer owed whose charge is dated on or before the
@@ -113,8 +115,10 @@ and starts after every stage; untracked cards are unaffected throughout.
    first; (2) offers whose charge is dated on or before d, soonest end date first, then charge date, then id; (3) items
    dated on or before d on statements not closed on d, oldest statement first; (4) the rest is credit. Each step's
    amounts are the payment's allocation lines (`Statement`, `Offer`, `NewPurchases`, `Credit`).
-6. *Credit refunds to a bank* (card to bank) reduce credit on their date; a refund on a pre-tracking statement adds to
-   credit on its date.
+6. *Credit refunds to a bank* (card to bank) reduce credit on their date; any part above the credit is an item, dated
+   on the refund date, of the statement that date belongs to. A pre-tracking statement adds to credit its linked
+   payment less its counted charges and refunds, when that is above 0.00, on the later of the payment date (settled:
+   the settled date) and its latest charge or refund.
 7. *Per statement*: minimum = typed, else the rule's estimate of the statement balance (0.00 without a rule); required =
    the larger of standard balance and minimum, capped at the statement balance; amount paid = payments dated after the
    closing date and on or before the due date, plus payments after the due date and before the next statement closes
@@ -124,7 +128,8 @@ and starts after every stage; untracked cards are unaffected throughout.
 8. *Per offer*: amount, amount paid, amount owed, end date; status `Open`, `EndingSoon` (30 days or fewer to the end
    date with money owed), `PaidOff`, `EndedUnpaid`.
 9. *Total owed* = standard balance still owed on every statement (items dated up to today) + offers owed − credit; it
-   equals the card's balance-based `CardChargeFilter.TotalOwed` when no pre-tracking statement carries credit.
+   equals the card's balance-based `CardChargeFilter.TotalOwed` when no pre-tracking statement was paid less than its
+   counted charges.
 
 ## 4. Component Overview
 
