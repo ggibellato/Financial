@@ -1,6 +1,8 @@
 import { useRef, type ReactNode } from 'react'
 import {
+  Badge,
   Button,
+  makeStyles,
   Skeleton,
   SkeletonItem,
   Table,
@@ -8,13 +10,14 @@ import {
   TableCell,
   TableHeader,
   TableRow,
+  tokens,
   Tooltip,
 } from '@fluentui/react-components'
 import { CalendarArrowRightRegular } from '@fluentui/react-icons'
 import type { AccountTransactionDto, AccountTransactionOperationDto } from '../api/types'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
-import { formatAmount, formatCurrency, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
+import { formatAmount, formatCurrency, formatDayMonthYearUtc, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
 import { focusFilterTrigger } from './grid/columnFilterText'
 import ColumnHeaderFilter, { type ColumnFilterKind } from './grid/ColumnHeaderFilter'
@@ -53,11 +56,30 @@ interface TransactionColumn {
 
 const DATE_COLUMN: TransactionColumn = { key: 'date', header: 'Date', accessor: (row) => row.date, render: (row) => formatShortDateUtc(row.date) }
 
+const useOfferDescriptionStyles = makeStyles({
+  cell: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, minWidth: 0 },
+  badge: { flexShrink: 0 },
+})
+
+function DescriptionWithOffer({ row }: { row: AccountTransactionDto }) {
+  const styles = useOfferDescriptionStyles()
+  const offerEndDate = row.expense?.offerEndDate
+  if (!offerEndDate) return <TruncatedText text={shownDescription(row)} />
+  return (
+    <span className={styles.cell}>
+      <TruncatedText text={shownDescription(row)} />
+      <Badge appearance="outline" color="informative" className={styles.badge}>
+        0% until {formatDayMonthYearUtc(offerEndDate)}
+      </Badge>
+    </span>
+  )
+}
+
 const DESCRIPTION_COLUMN: TransactionColumn = {
   key: 'description',
   header: 'Description',
   accessor: shownDescription,
-  render: (row) => <TruncatedText text={shownDescription(row)} />,
+  render: (row) => <DescriptionWithOffer row={row} />,
   filter: 'text',
 }
 
