@@ -23,11 +23,11 @@ const CHARGE_SAVE_FAILED_MESSAGE = "The charge couldn't be saved. Try again."
 const OFFER_END_REQUIRED_MESSAGE = 'Offer end date is required.'
 const OFFER_ENDS_AFTER_PURCHASE_MESSAGE = 'The offer must end after the purchase date.'
 
-export function offerMinimumMessage(minimumPurchase: number): string {
+function offerMinimumMessage(minimumPurchase: number): string {
   return `0% offers on this card need a purchase of at least ${formatCurrency(minimumPurchase, 'GBP')}.`
 }
 
-export function offerStartsAtHint(minimumPurchase: number): string {
+function offerStartsAtHint(minimumPurchase: number): string {
   return `0% offers start at ${formatCurrency(minimumPurchase, 'GBP')} on this card.`
 }
 
@@ -229,6 +229,9 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
       if (action.payload.field === 'invoiceDate') {
         return { ...state, invoiceDate: action.payload.value, invoiceMonthPinned: true }
       }
+      if (action.payload.field === 'hasOffer' && action.payload.value === 'false' && state.openedValues?.hasOffer !== 'true') {
+        return { ...state, hasOffer: 'false', offerEndDate: '', offerEndDatePinned: false }
+      }
       if (action.payload.field === 'offerEndDate') {
         return { ...state, offerEndDate: action.payload.value, offerEndDatePinned: true }
       }
@@ -312,7 +315,7 @@ export function useExpenseForm(
   const meetsOfferMinimum = offers != null && enteredValue !== null && enteredValue >= offers.minimumPurchase
   const showsOfferCheckbox = canHaveOffer && (hasOffer || meetsOfferMinimum)
   const sendsOffer = canHaveOffer && hasOffer
-  const offerMinimumError = sendsOffer && offers && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
+  const offerMinimumError = sendsOffer && offers && enteredValue !== null && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
   const offerHint = canHaveOffer && offers && !showsOfferCheckbox ? offerStartsAtHint(offers.minimumPurchase) : null
 
   const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth, closingDay)
