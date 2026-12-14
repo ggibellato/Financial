@@ -15,6 +15,9 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
     private const string BarclaysId = "7a1f0000-0000-0000-0000-000000000002";
     private const string ExtrasId = "7a1f0000-0000-0000-0000-000000000201";
     private const string PaymentId = "7a1f0000-0000-0000-0000-000000000401";
+    private const string RobertDyasId = "7a1f0000-0000-0000-0000-000000000301";
+    private const string ArgosId = "7a1f0000-0000-0000-0000-000000000302";
+    private const string OctoberStatementId = "7a1f0000-0000-0000-0000-000000000501";
     private const string MinimumRuleKey = """, "MinimumPayment": { "Percentage": 2.00, "LowestAmount": 5.00 }""";
     private const string PaymentTransfer = $$"""
         { "Id": "{{PaymentId}}", "Date": "2026-10-20", "SourceAccountId": "{{BarclaysId}}", "DestinationAccountId": "{{PaypalId}}", "Amount": 78.01 }
@@ -104,7 +107,7 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
         ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer, offerKey: ""));
 
         var refused = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: false, percentage: null, lowestAmount: null));
-        Repository.DeleteTransfer(Guid.Parse(PaymentId));
+        var deleted = await Client.DeleteAsync($"{Api}/accounts/card-payments/{PaymentId}");
         var allowed = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: false, percentage: null, lowestAmount: null));
         var paypal = await PaypalAsync();
 
@@ -113,12 +116,178 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
             refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             (await refused.Content.ReadAsStringAsync())
                 .Should().Contain("This card has 0% offers or part payments. Remove them before turning tracking off.");
+            deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
             allowed.IsSuccessStatusCode.Should().BeTrue();
             paypal.TracksZeroPercentOffers.Should().BeFalse();
             paypal.LowestMinimumPayment.Should().BeNull();
             paypal.HasRecordedCardPayments.Should().BeFalse();
         }
     }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-03")]
+    public async Task ThreePaymentsInAMonth_AreSeparateTransfers()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
+
+        var results = new List<CardPaymentResultDTO>();
+        foreach (var (day, amount) in new[] { (6, 5.00m), (10, 10.00m), (14, 20.00m) })
+        {
+            var response = await Client.PostAsJsonAsync($"{Api}/accounts/card-payments", Payment(new DateOnly(2026, 11, day), amount));
+            response.EnsureSuccessStatusCode();
+            results.Add((await response.Content.ReadFromJsonAsync<CardPaymentResultDTO>())!);
+        }
+
+        var bankRows = await Client.GetFromJsonAsync<List<AccountTransactionDTO>>($"{Api}/accounts/{BarclaysId}/transactions/2026/11");
+
+        using (new AssertionScope())
+        {
+            results.Select(result => result.TransferId).Should().OnlyHaveUniqueItems();
+            results.Select(result => result.Amount).Should().Equal(5.00m, 10.00m, 20.00m);
+            bankRows!.Where(row => row.Kind == "CardPartPayment").Select(row => row.Amount).Should().BeEquivalentTo([-5.00m, -10.00m, -20.00m]);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-16")]
+    public async Task DeletingAPayment_RestoresEveryFigure()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
+        var before = await StatementsAsync();
+        var offersOwedBefore = (await PaypalAsync()).ZeroPercentOffersOwed;
+
+        var response = await Client.PostAsJsonAsync($"{Api}/accounts/card-payments", Payment(new DateOnly(2026, 10, 20), 78.01m));
+        var recorded = (await response.Content.ReadFromJsonAsync<CardPaymentResultDTO>())!;
+        var during = await StatementsAsync();
+        var deleted = await Client.DeleteAsync($"{Api}/accounts/card-payments/{recorded.TransferId}");
+
+        using (new AssertionScope())
+        {
+            recorded.Lines.Should().BeEquivalentTo(new object[]
+            {
+                new { Kind = "Statement", Year = 2026, Month = 10, Amount = 52.93m },
+                new { Kind = "Offer", ExpenseId = Guid.Parse(RobertDyasId), OfferOwedAfter = 77.86m, Amount = 25.08m }
+            }, options => options.WithStrictOrdering());
+            during.Should().NotBeEquivalentTo(before);
+            deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await StatementsAsync()).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
+            (await PaypalAsync()).ZeroPercentOffersOwed.Should().Be(offersOwedBefore);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F03-part-payments-17")]
+    [InlineData(0, 10, "Transfer amount must be greater than zero.")]
+    [InlineData(10, 16, "Date must not be in the future.")]
+    public async Task ZeroOrFuturePayment_Returns400_NothingSaved(int amount, int day, string message)
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
+
+        var response = await Client.PostAsJsonAsync($"{Api}/accounts/card-payments", Payment(new DateOnly(2026, 11, day), amount));
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain(message);
+            Repository.GetTransfers().Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-09")]
+    public async Task LoweringAnOfferBelowPaid_Returns400()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/expenses/{RobertDyasId}", ChargeUpdate("Robert Dyas", 25.00m, new DateOnly(2026, 10, 4), new DateOnly(2027, 2, 4)));
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync())
+                .Should().Contain("£25.08 has already been paid towards this offer, so the amount can't be lower.");
+            Repository.GetExpenses().Single(expense => expense.Id == Guid.Parse(RobertDyasId)).Value.Should().Be(102.94m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-18")]
+    public async Task TrackedCard_HasNoPayAndIsNotPayable()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
+
+        var response = await MarkOctoberPaidAsync();
+        var payable = await Client.GetFromJsonAsync<List<PayableStatementDTO>>($"{Api}/accounts/payable-statements");
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("This card tracks part payments; record a payment instead.");
+            payable.Should().BeEmpty();
+            Repository.GetTransfers().Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-19")]
+    public async Task UntrackedCard_PaysAsBefore()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(minimumRuleKey: "", transfers: "", offerKey: ""));
+        (await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: false, percentage: null, lowestAmount: null)))
+            .EnsureSuccessStatusCode();
+
+        var payable = await Client.GetFromJsonAsync<List<PayableStatementDTO>>($"{Api}/accounts/payable-statements");
+        var response = await MarkOctoberPaidAsync();
+
+        using (new AssertionScope())
+        {
+            payable.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Id = Guid.Parse(OctoberStatementId), Total = 155.87m });
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            Repository.GetTransfers().Should().ContainSingle().Which.Amount.Should().Be(155.87m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-22")]
+    public async Task EditingAChargeOnAClosedStatement_Recalculates()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+
+        var response = await Client.PutAsJsonAsync($"{Api}/expenses/{ArgosId}", ChargeUpdate("Argos", 60.00m, new DateOnly(2026, 10, 3), offerEndDate: null));
+        var october = (await StatementsAsync()).Single(statement => statement.Month == 10);
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            october.Should().BeEquivalentTo(new { StandardBalance = 60.00m, RequiredAmount = 60.00m, AmountPaid = 78.01m, Status = "Paid" });
+        }
+    }
+
+    private static CardPaymentRequestDTO Payment(DateOnly date, decimal amount) => new()
+    {
+        CardId = Guid.Parse(PaypalId),
+        BankId = Guid.Parse(BarclaysId),
+        Date = date,
+        Amount = amount
+    };
+
+    private static ExpenseUpdateDTO ChargeUpdate(string description, decimal value, DateOnly date, DateOnly? offerEndDate) => new()
+    {
+        Date = date,
+        Description = description,
+        Value = value,
+        CategoryId = Guid.Parse(ExtrasId),
+        CreditCardId = Guid.Parse(PaypalId),
+        InvoiceDate = new DateOnly(2026, 10, 1),
+        OfferEndDate = offerEndDate
+    };
+
+    private Task<HttpResponseMessage> MarkOctoberPaidAsync() =>
+        Client.PostAsJsonAsync(
+            $"{Api}/card-statements/{OctoberStatementId}/mark-paid", new MarkCardStatementPaidDTO { PaymentSourceBankId = Guid.Parse(BarclaysId) });
+
+    private async Task<List<AccountStatementDTO>> StatementsAsync() =>
+        (await Client.GetFromJsonAsync<List<AccountStatementDTO>>($"{Api}/accounts/{PaypalId}/statements"))!;
 
     private static AccountUpdateDTO PaypalUpdate(bool tracks, decimal? percentage, decimal? lowestAmount) => new()
     {
@@ -152,6 +321,9 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
             { "Id": "7a1f0000-0000-0000-0000-000000000301", "Date": "2026-10-04", "Description": "Robert Dyas", "Value": 102.94, "CategoryId": "{{ExtrasId}}", "PaymentSourceAccountId": null, "CreditCardId": "{{PaypalId}}", "ChargeDate": "2026-10-04", "InvoiceDate": "2026-10-01", "RoundUpAmount": null, "CountsAsTithe": true{{offerKey}} },
             { "Id": "7a1f0000-0000-0000-0000-000000000302", "Date": "2026-10-03", "Description": "Argos", "Value": 52.93, "CategoryId": "{{ExtrasId}}", "PaymentSourceAccountId": null, "CreditCardId": "{{PaypalId}}", "ChargeDate": "2026-10-03", "InvoiceDate": "2026-10-01", "RoundUpAmount": null, "CountsAsTithe": true },
             { "Id": "7a1f0000-0000-0000-0000-000000000303", "Date": "2026-11-08", "Description": "Tesco", "Value": 20.00, "CategoryId": "{{ExtrasId}}", "PaymentSourceAccountId": null, "CreditCardId": "{{PaypalId}}", "ChargeDate": "2026-11-08", "InvoiceDate": "2026-12-01", "RoundUpAmount": null, "CountsAsTithe": true }
+          ],
+          "CardStatements": [
+            { "Id": "{{OctoberStatementId}}", "CreditCardId": "{{PaypalId}}", "Year": 2026, "Month": 10, "IsPaid": false, "DueDate": null }
           ],
           "Transfers": [
             {{transfers}}
