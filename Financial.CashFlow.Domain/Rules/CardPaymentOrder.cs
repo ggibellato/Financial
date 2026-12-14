@@ -283,7 +283,7 @@ public static class CardPaymentOrder
             statement.IsClosed = true;
             _credit = Apply(statement.ClosingDate.AddDays(1), _credit, null);
             statement.StandardAtClosing = statement.OwedOn(statement.ClosingDate);
-            statement.StatementBalance = ClosedStandardOwed() + OffersOwedOn(statement.ClosingDate);
+            statement.StatementBalance = ClosedStandardOwedOn(statement.ClosingDate) + OffersOwedOn(statement.ClosingDate);
             (statement.Minimum, statement.MinimumSource) = statement.Stored?.MinimumPayment is { } typed
                 ? (typed, MinimumPaymentSource.FromStatement)
                 : (_card.MinimumPayment?.Estimate(statement.StatementBalance) ?? 0m, MinimumPaymentSource.Estimated);
@@ -340,7 +340,7 @@ public static class CardPaymentOrder
                 .ThenBy(offer => offer.Charge.Date)
                 .ThenBy(offer => offer.Charge.Id);
 
-        private decimal ClosedStandardOwed() => OrderedStatements(closed: true).Sum(statement => statement.OwedOn(_today));
+        private decimal ClosedStandardOwedOn(DateOnly date) => OrderedStatements(closed: true).Sum(statement => statement.OwedOn(date));
 
         private decimal OffersOwedOn(DateOnly date) => _offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.Owed);
 
