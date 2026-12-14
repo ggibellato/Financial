@@ -116,9 +116,9 @@ and starts after every stage; untracked cards are unaffected throughout.
    dated on or before d on statements not closed on d, oldest statement first; (4) the rest is credit. Each step's
    amounts are the payment's allocation lines (`Statement`, `Offer`, `NewPurchases`, `Credit`).
 6. *Credit refunds to a bank* (card to bank) reduce credit on their date; any part above the credit is an item, dated
-   on the refund date, of the statement that date belongs to. A pre-tracking statement adds to credit its linked
-   payment less its counted charges and refunds, when that is above 0.00, on the later of the payment date (settled:
-   the settled date) and its latest charge or refund.
+   on the refund date, of the statement that date belongs to (ignored when that statement is pre-tracking). A
+   pre-tracking statement adds to credit its linked payment less its counted charges and refunds, when that is above
+   0.00, on the later of the payment date (settled: the settled date) and its latest charge or refund.
 7. *Per statement*: minimum = typed, else the rule's estimate of the statement balance (0.00 without a rule); required =
    the larger of standard balance and minimum, capped at the statement balance; amount paid = payments dated after the
    closing date and on or before the due date, plus payments after the due date and before the next statement closes
