@@ -1494,6 +1494,27 @@ describe('useExpenseForm with a locked card', () => {
       expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ offerEndDate }))
     })
 
+    it('is clean again after ticking and unticking on a new charge', () => {
+      const { result } = paypalForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('value', '102.94'))
+      act(() => result.current.setField('value', ''))
+      act(() => result.current.setField('hasOffer', 'true'))
+
+      act(() => result.current.setField('hasOffer', 'false'))
+
+      expect([result.current.offer.endDate, result.current.isDirty]).toEqual(['', false])
+    })
+
+    it('shows no minimum message while the value is empty', () => {
+      const { result } = openCharge('102.94')
+      act(() => result.current.setField('hasOffer', 'true'))
+
+      act(() => result.current.setField('value', ''))
+
+      expect(result.current.offer.minimumError).toBeNull()
+    })
+
     it('opens an edited 0% charge ticked with its end date, not dirty', () => {
       const { result } = paypalForm()
 
