@@ -37,11 +37,8 @@ public static class CardDueDate
         if (card.StatementSchedule is not { DueDays: not null } schedule)
             return LatestTypedDueDate(card, statementList);
 
-        var oldestClosedUnpaid = CardStatementLedger.For(card, expenses, statementList, transfers, today.Year, today.Month)
-            .FirstOrDefault(row => row.IsUnpaid && schedule.ClosingDate(row.Year, row.Month) <= today);
-        var (year, month, stored) = oldestClosedUnpaid is null
-            ? NextToClose(card, schedule, statementList, today)
-            : (oldestClosedUnpaid.Year, oldestClosedUnpaid.Month, oldestClosedUnpaid.Statement);
+        var (year, month, stored) = OldestClosedStillOwing(card, schedule, expenses, statementList, transfers, today)
+            ?? NextToClose(card, schedule, statementList, today);
 
         return ResolveFor(card, year, month, stored) is { } resolved ? new(new DateOnly(year, month, 1), resolved.Date) : null;
     }
@@ -97,6 +94,28 @@ public static class CardDueDate
         {
             EnsureWithinWindow(card, month.Year, month.Month, date);
         }
+    }
+
+    private static (int Year, int Month, CardStatement? Stored)? OldestClosedStillOwing(
+        Account card,
+        StatementSchedule schedule,
+        IEnumerable<Expense> expenses,
+        List<CardStatement> statements,
+        IEnumerable<Transfer> transfers,
+        DateOnly today)
+    {
+        if (card.TracksZeroPercentOffers)
+        {
+            return CardPaymentOrder.For(card, expenses, statements, transfers, today).Statements.FirstOrDefault(row => row.IsShort)
+                is { } stillShort
+                ? (stillShort.Year, stillShort.Month, stillShort.Statement)
+                : null;
+        }
+
+        return CardStatementLedger.For(card, expenses, statements, transfers, today.Year, today.Month)
+            .FirstOrDefault(row => row.IsUnpaid && schedule.ClosingDate(row.Year, row.Month) <= today) is { } unpaid
+            ? (unpaid.Year, unpaid.Month, unpaid.Statement)
+            : null;
     }
 
     private static (int Year, int Month, CardStatement? Stored) NextToClose(
