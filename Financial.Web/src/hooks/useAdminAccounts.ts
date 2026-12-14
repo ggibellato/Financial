@@ -57,6 +57,8 @@ function toUpdateRequest(account: AccountDto): AccountUpdateDto {
     tracksZeroPercentOffers: account.tracksZeroPercentOffers,
     zeroPercentOfferMinimumPurchase: account.zeroPercentOfferMinimumPurchase,
     zeroPercentOfferMonths: account.zeroPercentOfferMonths,
+    minimumPaymentPercentage: account.minimumPaymentPercentage,
+    lowestMinimumPayment: account.lowestMinimumPayment,
     isActive: account.isActive,
   }
 }

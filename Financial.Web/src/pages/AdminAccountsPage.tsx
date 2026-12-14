@@ -71,6 +71,8 @@ export default function AdminAccountsPage() {
         tracksZeroPercentOffers,
         zeroPercentOfferMinimumPurchase,
         zeroPercentOfferMonths,
+        minimumPaymentPercentage,
+        lowestMinimumPayment,
       } = request
       await createAccount({
         templateName,
@@ -92,6 +94,8 @@ export default function AdminAccountsPage() {
         tracksZeroPercentOffers,
         zeroPercentOfferMinimumPurchase,
         zeroPercentOfferMonths,
+        minimumPaymentPercentage,
+        lowestMinimumPayment,
       })
       showSuccess('Account created')
     }

@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { deferred, never } from '../../test-utils/deferred'
 import { dueDateEditorHint, dueDateRangeHint, dueDateRangeOf, useStatementDueDateForm } from '../useStatementDueDateForm'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { setStatementDueDateMock } = vi.hoisted(() => ({
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
@@ -19,7 +20,7 @@ const CARD_ID = 'card-amex'
 type SaveRequest = ReturnType<typeof deferred<void>>
 
 const OCTOBER: AccountStatementDto = {
-  id: 's-oct', year: 2026, month: 10, total: 210.45, creditIn: 0, outstandingTotal: 210.45, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-10-25', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [],
+  id: 's-oct', year: 2026, month: 10, total: 210.45, creditIn: 0, outstandingTotal: 210.45, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-10-25', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
 }
 const NOVEMBER_UNSTORED: AccountStatementDto = { ...OCTOBER, id: null, month: 11, status: 'NothingDue', dueDate: null }
 

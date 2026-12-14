@@ -7306,6 +7306,10 @@ export interface components {
             categoryId?: null | string;
             currencies?: null | string[];
             currency: string;
+            /** Format: double */
+            lowestMinimumPayment?: null | number;
+            /** Format: double */
+            minimumPaymentPercentage?: null | number;
             name: string;
             /** Format: double */
             openingBalance?: null | number;
@@ -7338,11 +7342,16 @@ export interface components {
             currency: string;
             /** Format: date */
             dueDate?: null | string;
+            hasRecordedCardPayments: boolean;
             hasRecords: boolean;
             hasZeroPercentOfferCharges: boolean;
             /** Format: uuid */
             id: string;
             isActive: boolean;
+            /** Format: double */
+            lowestMinimumPayment?: null | number;
+            /** Format: double */
+            minimumPaymentPercentage?: null | number;
             name: string;
             /** Format: double */
             openingBalance?: null | number;
@@ -7361,6 +7370,8 @@ export interface components {
             zeroPercentOfferMinimumPurchase?: null | number;
             /** Format: int32 */
             zeroPercentOfferMonths?: null | number;
+            /** Format: double */
+            zeroPercentOffersOwed?: null | number;
         };
         AccountDetailDTO: {
             allowedActions: string[];
@@ -7448,6 +7459,10 @@ export interface components {
         };
         AccountStatementDTO: {
             /** Format: double */
+            amountPaid?: null | number;
+            /** Format: date */
+            closingDate?: null | string;
+            /** Format: double */
             creditCarried: number;
             /** Format: double */
             creditIn: number;
@@ -7461,6 +7476,9 @@ export interface components {
             /** Format: uuid */
             id: null | string;
             isPaid: boolean;
+            /** Format: double */
+            minimumPayment?: null | number;
+            minimumPaymentSource?: null | string;
             /** Format: int32 */
             month: number;
             /** Format: double */
@@ -7473,8 +7491,16 @@ export interface components {
             /** Format: double */
             potLinkedTotal?: null | number;
             potWithdrawals: components["schemas"]["StatementPotWithdrawalDTO"][];
+            /** Format: double */
+            remainingRequired?: null | number;
+            /** Format: double */
+            requiredAmount?: null | number;
             /** Format: date */
             settledOn?: null | string;
+            /** Format: double */
+            standardBalance?: null | number;
+            /** Format: double */
+            statementBalance?: null | number;
             status: string;
             /** Format: double */
             total: number;
@@ -7610,6 +7636,10 @@ export interface components {
             currencies?: null | string[];
             currency: string;
             isActive: boolean;
+            /** Format: double */
+            lowestMinimumPayment?: null | number;
+            /** Format: double */
+            minimumPaymentPercentage?: null | number;
             name: string;
             /** Format: double */
             openingBalance?: null | number;

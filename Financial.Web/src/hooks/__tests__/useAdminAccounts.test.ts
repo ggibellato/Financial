@@ -70,7 +70,7 @@ describe('useAdminAccounts', () => {
     const { result } = renderHook(() => useAdminAccounts())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     getAccountsMock.mockResolvedValue([BARCLAYS, monzo])
-    const request = { templateName: 'Bank', name: 'Monzo', currency: 'GBP', openingBalance: 0, balanceStartDate: '2026-10-24', roundUpEnabled: false, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null, tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null }
+    const request = { templateName: 'Bank', name: 'Monzo', currency: 'GBP', openingBalance: 0, balanceStartDate: '2026-10-24', roundUpEnabled: false, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null, tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null, minimumPaymentPercentage: null, lowestMinimumPayment: null }
 
     await act(() => result.current.createAccount(request))
 
@@ -82,7 +82,7 @@ describe('useAdminAccounts', () => {
     updateAccountMock.mockResolvedValue(BARCLAYS)
     const { result } = renderHook(() => useAdminAccounts())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    const request = { templateName: 'Bank', name: 'Barclays UK', currency: 'GBP', openingBalance: 10, balanceStartDate: '2026-01-01', roundUpEnabled: true, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null, tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null, isActive: true }
+    const request = { templateName: 'Bank', name: 'Barclays UK', currency: 'GBP', openingBalance: 10, balanceStartDate: '2026-01-01', roundUpEnabled: true, cashbackEnabled: null, cashbackRatePercent: null, roundUpDestination: null, cashbackDestination: null, categoryId: null, savings: null, currencies: null, otherParticipant: null, statementClosingDay: null, paymentDueDays: null, tracksZeroPercentOffers: false, zeroPercentOfferMinimumPurchase: null, zeroPercentOfferMonths: null, minimumPaymentPercentage: null, lowestMinimumPayment: null, isActive: true }
 
     await act(() => result.current.updateAccount('a1', request))
 
@@ -117,17 +117,21 @@ describe('useAdminAccounts', () => {
       tracksZeroPercentOffers: false,
       zeroPercentOfferMinimumPurchase: null,
       zeroPercentOfferMonths: null,
+      minimumPaymentPercentage: null,
+      lowestMinimumPayment: null,
       isActive: false,
     })
   })
 
-  it("keeps a card's 0% offer rule when deactivating it", async () => {
+  it("keeps a card's 0% offer and minimum payment rules when deactivating it", async () => {
     const paypal = cardAccount({
       id: 'c5',
       name: 'Paypal Credit',
       tracksZeroPercentOffers: true,
       zeroPercentOfferMinimumPurchase: 99,
       zeroPercentOfferMonths: 4,
+      minimumPaymentPercentage: 2,
+      lowestMinimumPayment: 5,
     })
     updateAccountMock.mockResolvedValue({ ...paypal, isActive: false })
     const { result } = renderHook(() => useAdminAccounts())
@@ -141,6 +145,8 @@ describe('useAdminAccounts', () => {
         tracksZeroPercentOffers: true,
         zeroPercentOfferMinimumPurchase: 99,
         zeroPercentOfferMonths: 4,
+        minimumPaymentPercentage: 2,
+        lowestMinimumPayment: 5,
         isActive: false,
       }),
     )

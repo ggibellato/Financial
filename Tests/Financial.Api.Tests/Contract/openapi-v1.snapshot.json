@@ -52,6 +52,20 @@
           "currency": {
             "type": "string"
           },
+          "lowestMinimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "minimumPaymentPercentage": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "name": {
             "type": "string"
           },
@@ -197,6 +211,9 @@
               "string"
             ]
           },
+          "hasRecordedCardPayments": {
+            "type": "boolean"
+          },
           "hasRecords": {
             "type": "boolean"
           },
@@ -209,6 +226,20 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "lowestMinimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "minimumPaymentPercentage": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "name": {
             "type": "string"
@@ -291,6 +322,13 @@
               "null",
               "integer"
             ]
+          },
+          "zeroPercentOffersOwed": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           }
         },
         "required": [
@@ -303,6 +341,7 @@
           "hasRecords",
           "tracksZeroPercentOffers",
           "hasZeroPercentOfferCharges",
+          "hasRecordedCardPayments",
           "capabilities"
         ],
         "type": "object"
@@ -648,6 +687,20 @@
       },
       "AccountStatementDTO": {
         "properties": {
+          "amountPaid": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "closingDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "creditCarried": {
             "format": "double",
             "type": "number"
@@ -693,6 +746,19 @@
           "isPaid": {
             "type": "boolean"
           },
+          "minimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "minimumPaymentSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "month": {
             "format": "int32",
             "type": "integer"
@@ -734,11 +800,39 @@
             },
             "type": "array"
           },
+          "remainingRequired": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "requiredAmount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "settledOn": {
             "format": "date",
             "type": [
               "null",
               "string"
+            ]
+          },
+          "standardBalance": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "statementBalance": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
             ]
           },
           "status": {
@@ -1275,6 +1369,20 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "lowestMinimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "minimumPaymentPercentage": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "name": {
             "type": "string"
