@@ -8,6 +8,7 @@ namespace Financial.CashFlow.Domain.Entities.Transactions;
 public class Transfer : IAccountTransaction
 {
     public const int MaxNoteLength = 200;
+    public const string CardDoesNotTrackPartPaymentsMessage = "Only a card that tracks part payments can record a payment.";
 
     public Guid Id { get; private set; }
     public DateOnly Date { get; private set; }
@@ -37,15 +38,7 @@ public class Transfer : IAccountTransaction
 
     public static Transfer CreateStatementPayment(DateOnly date, Account bank, Account card, decimal amount, DateOnly today)
     {
-        EnsurePairIsValid(bank, card, TransferPairRules.StatementPayment);
-        ActiveAccountRule.EnsureUsable(null, bank);
-        if (bank.Currency != card.Currency)
-        {
-            throw new ArgumentException($"The paying account must be in the card's currency ({card.Currency}).");
-        }
-
-        EnsureAmountsAreValid(amount, null, bank.Currency, card.Currency);
-        EnsureDateAndNoteAreValid(date, null, today);
+        EnsureCardPaymentIsValid(date, null, bank, card, amount, null, today);
 
         return new Transfer
         {
@@ -55,6 +48,33 @@ public class Transfer : IAccountTransaction
             DestinationAccount = card,
             Amount = amount
         };
+    }
+
+    public static Transfer CreateCardPayment(DateOnly date, Account bank, Account card, decimal amount, string? note, DateOnly today)
+    {
+        EnsureCardTracksPartPayments(card);
+        EnsureCardPaymentIsValid(date, null, bank, card, amount, note, today);
+
+        return new Transfer
+        {
+            Id = Guid.NewGuid(),
+            Date = date,
+            SourceAccount = bank,
+            DestinationAccount = card,
+            Amount = amount,
+            Note = note
+        };
+    }
+
+    public void UpdateCardPayment(DateOnly date, Account bank, decimal amount, string? note, DateOnly today)
+    {
+        EnsureCardTracksPartPayments(DestinationAccount);
+        EnsureCardPaymentIsValid(date, SourceAccount, bank, DestinationAccount, amount, note, today);
+
+        Date = date;
+        SourceAccount = bank;
+        Amount = amount;
+        Note = note;
     }
 
     public static Transfer CreateCreditRefund(DateOnly date, Account card, Account bank, decimal amount, string? note, DateOnly today)
@@ -107,6 +127,28 @@ public class Transfer : IAccountTransaction
 
     public decimal ContributionTo(Account account) =>
         (DestinationAccount.Id == account.Id ? AmountReceived() : 0m) - (SourceAccount.Id == account.Id ? Amount : 0m);
+
+    private static void EnsureCardTracksPartPayments(Account card)
+    {
+        if (!card.TracksZeroPercentOffers)
+        {
+            throw new ArgumentException(CardDoesNotTrackPartPaymentsMessage);
+        }
+    }
+
+    private static void EnsureCardPaymentIsValid(
+        DateOnly date, Account? currentBank, Account bank, Account card, decimal amount, string? note, DateOnly today)
+    {
+        EnsurePairIsValid(bank, card, TransferPairRules.StatementPayment);
+        ActiveAccountRule.EnsureUsable(currentBank, bank);
+        if (bank.Currency != card.Currency)
+        {
+            throw new ArgumentException($"The paying account must be in the card's currency ({card.Currency}).");
+        }
+
+        EnsureAmountsAreValid(amount, null, bank.Currency, card.Currency);
+        EnsureDateAndNoteAreValid(date, note, today);
+    }
 
     private static void EnsurePairIsValid(Account sourceAccount, Account destinationAccount, TransferPairRules pairRules)
     {
