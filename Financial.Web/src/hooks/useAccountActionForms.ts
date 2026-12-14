@@ -78,8 +78,9 @@ export function useAccountActionForms(
   const firstOpenStatementMonth = currentAccount?.firstOpenStatementMonth
   const cardSettings = accounts.find((candidate) => candidate.id === accountId)
   const statementClosingDay = cardSettings?.statementClosingDay
-  const offerMinimum = cardSettings?.tracksZeroPercentOffers ? cardSettings.zeroPercentOfferMinimumPurchase : null
-  const offerMonths = cardSettings?.tracksZeroPercentOffers ? cardSettings.zeroPercentOfferMonths : null
+  const tracksOffers = cardSettings?.tracksZeroPercentOffers === true
+  const offerMinimum = tracksOffers ? cardSettings.zeroPercentOfferMinimumPurchase : null
+  const offerMonths = tracksOffers ? cardSettings.zeroPercentOfferMonths : null
   const lockedCard = useMemo(
     () =>
       isCard && accountId && accountName

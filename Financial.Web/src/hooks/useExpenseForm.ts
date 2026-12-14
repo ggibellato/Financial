@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { ExpenseFormField } from '../components/ExpenseForm'
 import type { BankOption, CategoryDto, ExpenseDto } from '../api/types'
-import { formatCurrency, getSaveErrorMessage, parseValidatedNumber, positiveAmount } from '../utils/formatters'
+import { formatCurrency, getSaveErrorMessage, lastDayOfMonthIsoDate, pad, parseValidatedNumber, positiveAmount } from '../utils/formatters'
 import { CASHFLOW_DATE_KEY, getCreateFormDate, getStoredDefault, notAfterToday, setStoredDefault } from '../utils/createFormDefaults'
 import { computeDefaultInvoiceMonth } from '../utils/expenseDefaults'
 import { statementMonthOf } from '../utils/statementMonths'
@@ -34,10 +34,9 @@ function offerStartsAtHint(minimumPurchase: number): string {
 function defaultOfferEndDate(date: string, offers: ZeroPercentOfferTerms | null | undefined): string {
   const [year, month, day] = date.split('-').map(Number)
   if (!offers || !year || !month || !day) return ''
-  const target = new Date(Date.UTC(year, month - 1 + offers.months, 1))
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
-  target.setUTCDate(Math.min(day, lastDay))
-  return target.toISOString().slice(0, 10)
+  const monthIndex = month - 1 + offers.months
+  const lastDay = lastDayOfMonthIsoDate(year + Math.floor(monthIndex / 12), (monthIndex % 12) + 1)
+  return `${lastDay.slice(0, 8)}${pad(Math.min(day, Number(lastDay.slice(8))))}`
 }
 
 const EDITABLE_FIELDS = [
@@ -315,7 +314,8 @@ export function useExpenseForm(
   const meetsOfferMinimum = offers != null && enteredValue !== null && enteredValue >= offers.minimumPurchase
   const showsOfferCheckbox = canHaveOffer && (hasOffer || meetsOfferMinimum)
   const sendsOffer = canHaveOffer && hasOffer
-  const offerMinimumError = sendsOffer && offers && enteredValue !== null && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
+  const keepsSavedOffer = state.openedValues?.hasOffer === 'true' && state.value === state.openedValues.value
+  const offerMinimumError = sendsOffer && offers && !keepsSavedOffer && enteredValue !== null && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
   const offerHint = canHaveOffer && offers && !showsOfferCheckbox ? offerStartsAtHint(offers.minimumPurchase) : null
 
   const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth, closingDay)
@@ -411,8 +411,8 @@ export function useExpenseForm(
     if (sendsOffer) {
       if (!state.offerEndDate) errors.offerEndDate = OFFER_END_REQUIRED_MESSAGE
       else if (state.date && state.offerEndDate <= state.date) errors.offerEndDate = OFFER_ENDS_AFTER_PURCHASE_MESSAGE
-      if (offerMinimumError) errors.hasOffer = offerMinimumError
     }
+    if (offerMinimumError) errors.hasOffer = offerMinimumError
 
     const isMissingCard = !state.isSettled && state.paymentMode === 'card' && state.creditCardId.trim() === ''
     if (Object.keys(errors).length > 0 || isMissingCard) {
@@ -463,8 +463,8 @@ export function useExpenseForm(
       })
       .catch((err: unknown) => {
         const record = state.isRefund ? 'refund' : 'expense'
-        const fallback =
-          lockedCard && !state.isRefund ? CHARGE_SAVE_FAILED_MESSAGE : state.isEditing ? `Failed to update ${record}.` : `Failed to create ${record}.`
+        const recordFallback = state.isEditing ? `Failed to update ${record}.` : `Failed to create ${record}.`
+        const fallback = lockedCard && !state.isRefund ? CHARGE_SAVE_FAILED_MESSAGE : recordFallback
         dispatch({ type: 'SAVE_ERROR', payload: { message: getSaveErrorMessage(err, fallback), fields: {} } })
       })
   }
@@ -487,7 +487,7 @@ export function useExpenseForm(
     cashbackRate: state.paymentMode === 'bank' ? cashbackRateOf(banks, state.paymentSource) : null,
     showsCashbackField: showsCashbackField(state, banks),
     countsAsTithe: state.countsAsTithe,
-    offer: { isTicked: hasOffer, endDate: state.offerEndDate, showsCheckbox: showsOfferCheckbox, hint: offerHint, minimumError: offerMinimumError },
+    offer: { isTicked: sendsOffer, endDate: state.offerEndDate, showsCheckbox: showsOfferCheckbox, hint: offerHint, minimumError: offerMinimumError },
     paymentMode: state.paymentMode,
     isRefund: state.isRefund,
     isSettled: state.isSettled,
