@@ -355,17 +355,17 @@ graph TD
 - [x] **P74-F01-card-statement-settings-14** On a card with due days set, typing a due date for one statement leaves every other statement's due date unchanged.
 
 ### F02. 0% Offers on Card Charges
-- [ ] **P74-F02-zero-percent-offers-01** Turning tracking on prefills the 0% offer rule with a minimum purchase of £99.00 and a length of 4 months; an offer length of 0 or 121 is rejected.
-- [ ] **P74-F02-zero-percent-offers-02** Turning tracking off on a card with a 0% offer charge is rejected with the message in F02 Error Handling.
-- [ ] **P74-F02-zero-percent-offers-03** On a tracked card, ticking "0% offer" for a charge dated 4 October 2026 prefills the end date as 4 February 2027.
-- [ ] **P74-F02-zero-percent-offers-04** A £102.94 0% charge on the October 2026 statement counts £102.94 in October 2026 category totals and in the card's total owed, and adds £0.00 to the October 2026 statement's amount to pay.
-- [ ] **P74-F02-zero-percent-offers-05** An end date on or before the charge date is rejected with the F02 message; an end date years after the charge date is accepted.
-- [ ] **P74-F02-zero-percent-offers-06** With a £99.00 minimum purchase, a £98.99 charge can't be marked as a 0% offer (checkbox hidden, API rejects it) and counts in its statement's amount to pay; a £99.00 charge can.
-- [ ] **P74-F02-zero-percent-offers-07** With an offer length of 6 months, ticking "0% offer" on a charge dated 4 October 2026 prefills 4 April 2027.
-- [ ] **P74-F02-zero-percent-offers-08** The "0% offer" checkbox doesn't appear for untracked cards or for refunds.
-- [ ] **P74-F02-zero-percent-offers-09** A charge on the February 2027 statement edited to the October 2026 statement and ticked "0% offer" is saved with its offer end date and adds £0.00 to the October 2026 statement's amount to pay.
-- [ ] **P74-F02-zero-percent-offers-10** A pot withdrawal paid by a tracked card offers no "0% offer" option, and its charge counts in its statement's amount to pay.
-- [ ] **P74-F02-zero-percent-offers-11** Removing the offer from an unpaid charge puts its full amount back into its statement's amount to pay.
+- [x] **P74-F02-zero-percent-offers-01** Turning tracking on prefills the 0% offer rule with a minimum purchase of £99.00 and a length of 4 months; an offer length of 0 or 121 is rejected.
+- [x] **P74-F02-zero-percent-offers-02** Turning tracking off on a card with a 0% offer charge is rejected with the message in F02 Error Handling.
+- [x] **P74-F02-zero-percent-offers-03** On a tracked card, ticking "0% offer" for a charge dated 4 October 2026 prefills the end date as 4 February 2027.
+- [x] **P74-F02-zero-percent-offers-04** A £102.94 0% charge on the October 2026 statement counts £102.94 in October 2026 category totals and in the card's total owed, and adds £0.00 to the October 2026 statement's amount to pay.
+- [x] **P74-F02-zero-percent-offers-05** An end date on or before the charge date is rejected with the F02 message; an end date years after the charge date is accepted.
+- [x] **P74-F02-zero-percent-offers-06** With a £99.00 minimum purchase, a £98.99 charge can't be marked as a 0% offer (checkbox hidden, API rejects it) and counts in its statement's amount to pay; a £99.00 charge can.
+- [x] **P74-F02-zero-percent-offers-07** With an offer length of 6 months, ticking "0% offer" on a charge dated 4 October 2026 prefills 4 April 2027.
+- [x] **P74-F02-zero-percent-offers-08** The "0% offer" checkbox doesn't appear for untracked cards or for refunds.
+- [x] **P74-F02-zero-percent-offers-09** A charge on the February 2027 statement edited to the October 2026 statement and ticked "0% offer" is saved with its offer end date and adds £0.00 to the October 2026 statement's amount to pay.
+- [x] **P74-F02-zero-percent-offers-10** A pot withdrawal paid by a tracked card offers no "0% offer" option, and its charge counts in its statement's amount to pay.
+- [x] **P74-F02-zero-percent-offers-11** Removing the offer from an unpaid charge puts its full amount back into its statement's amount to pay.
 
 ### F03. Part Payments and Minimum Payment
 - [ ] A tracked card can be saved with a minimum payment rule with no percentage and a lowest amount of £5.00, and the values are shown again after reload.
