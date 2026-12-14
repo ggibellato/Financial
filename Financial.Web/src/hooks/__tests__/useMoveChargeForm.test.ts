@@ -6,6 +6,7 @@ import type { AccountStatementDto, ExpenseDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { STATEMENTS_LOAD_ERROR } from '../useCardStatements'
 import { moveTargetsFor, useMoveChargeForm } from '../useMoveChargeForm'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { getAccountStatementsMock, moveChargeToStatementMock } = vi.hoisted(() => ({
   getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
@@ -20,7 +21,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 function statement(year: number, month: number, isPaid: boolean): AccountStatementDto {
-  return { id: `s-${year}-${month}`, year, month, total: 10, creditIn: 0, outstandingTotal: isPaid ? 0 : 10, creditCarried: 0, status: isPaid ? 'Paid' : 'Unpaid', isPaid, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: isPaid ? 10 : null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [] }
+  return { id: `s-${year}-${month}`, year, month, total: 10, creditIn: 0, outstandingTotal: isPaid ? 0 : 10, creditCarried: 0, status: isPaid ? 'Paid' : 'Unpaid', isPaid, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: isPaid ? 10 : null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES }
 }
 
 describe('moveTargetsFor with a listed month that has no stored statement', () => {

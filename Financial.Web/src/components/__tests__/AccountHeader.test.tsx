@@ -4,6 +4,7 @@ import type { AccountDetailDto, AccountDto, AccountStatementDto } from '../../ap
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import AccountHeader from '../AccountHeader'
 import { account, accountDetail, settlementAccount } from '../../test/account'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const ACCOUNTS: AccountDto[] = [
   account({ id: 'amex', name: 'BA Amex', templateName: 'CreditCard' }),
@@ -16,7 +17,7 @@ const ACCOUNTS: AccountDto[] = [
 ]
 
 const OCTOBER_UNPAID: AccountStatementDto = {
-  id: 's-oct', potLinkedTotal: null, potWithdrawals: [],
+  id: 's-oct', potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
   year: 2026,
   month: 10,
   total: 650.1,

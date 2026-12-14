@@ -11,6 +11,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import PotWithdrawalForm from '../PotWithdrawalForm'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { optionNames } from '../../test-utils/optionNames'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock, getAccountStatementsMock } = vi.hoisted(() => ({
   createPotWithdrawalMock: vi.fn<FinancialApiClient['createPotWithdrawal']>(),
@@ -74,7 +75,7 @@ const paidStatement = (year: number, month: number): AccountStatementDto => ({
   paidOn: '2026-11-03',
   paidAmount: 10,
   paidFromAccountName: 'Barclays',
-  potLinkedTotal: null, potWithdrawals: [],
+  potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
 })
 
 const BANKS: BankOption[] = [

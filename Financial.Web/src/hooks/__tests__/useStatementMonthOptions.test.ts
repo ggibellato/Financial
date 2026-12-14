@@ -4,6 +4,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { statementMonthOptions } from '../../utils/statementMonths'
 import { useStatementMonthOptions } from '../useStatementMonthOptions'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { getAccountStatementsMock } = vi.hoisted(() => ({
   getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
@@ -30,7 +31,7 @@ const statement = (year: number, month: number, isPaid: boolean): AccountStateme
   paidOn: null,
   paidAmount: null,
   paidFromAccountName: null,
-  potLinkedTotal: null, potWithdrawals: [],
+  potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
 })
 
 const values = (options: { value: string }[]) => options.map((option) => option.value)

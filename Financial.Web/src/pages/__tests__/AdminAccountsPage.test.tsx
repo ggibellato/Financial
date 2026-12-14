@@ -124,6 +124,8 @@ describe('AdminAccountsPage', () => {
         tracksZeroPercentOffers: false,
         zeroPercentOfferMinimumPurchase: null,
         zeroPercentOfferMonths: null,
+        minimumPaymentPercentage: null,
+        lowestMinimumPayment: null,
       }),
     )
   })
@@ -218,6 +220,8 @@ describe('AdminAccountsPage', () => {
       tracksZeroPercentOffers: false,
       zeroPercentOfferMinimumPurchase: null,
       zeroPercentOfferMonths: null,
+      minimumPaymentPercentage: null,
+      lowestMinimumPayment: null,
     })
     expect(within(rowOf('Travel')).getByText('Pots')).toBeInTheDocument()
   })

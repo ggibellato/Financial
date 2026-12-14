@@ -125,6 +125,8 @@ describe('AccountFormDialog', () => {
         tracksZeroPercentOffers: false,
         zeroPercentOfferMinimumPurchase: null,
         zeroPercentOfferMonths: null,
+        minimumPaymentPercentage: null,
+        lowestMinimumPayment: null,
         isActive: true,
       }),
     )
@@ -421,6 +423,8 @@ describe('AccountFormDialog', () => {
         tracksZeroPercentOffers: false,
         zeroPercentOfferMinimumPurchase: null,
         zeroPercentOfferMonths: null,
+        minimumPaymentPercentage: null,
+        lowestMinimumPayment: null,
         isActive: false,
       }),
     )
@@ -662,6 +666,20 @@ describe('AccountFormDialog', () => {
       expect(onSubmit).not.toHaveBeenCalled()
     })
 
+    it("keeps a tracked card's minimum payment rule when saving it", async () => {
+      const { onSubmit } = renderDialog({
+        account: { ...TRACKED_PAYPAL, minimumPaymentPercentage: 2, lowestMinimumPayment: 5 },
+        templates: [CREDIT_CARD],
+      })
+
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'PayPal Credit' } })
+      save('Save')
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: 2, lowestMinimumPayment: 5 })),
+      )
+    })
+
     it('[AC P74-F02-zero-percent-offers-02] puts the switch back on with the message for a card with 0% charges', () => {
       const { onSubmit } = renderDialog({ account: { ...TRACKED_PAYPAL, hasZeroPercentOfferCharges: true }, templates: [CREDIT_CARD] })
 
@@ -804,6 +822,8 @@ describe('AccountFormDialog', () => {
           tracksZeroPercentOffers: false,
           zeroPercentOfferMinimumPurchase: null,
           zeroPercentOfferMonths: null,
+          minimumPaymentPercentage: null,
+          lowestMinimumPayment: null,
           isActive: true,
         }),
       )

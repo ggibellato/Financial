@@ -7,6 +7,7 @@ import { account, cardAccount } from '../../test/account'
 import { never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { STATEMENTS_LOAD_ERROR, useCardStatements, type StoredStatement } from '../useCardStatements'
+import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { getAccountStatementsMock, getAccountsMock, markCardStatementPaidMock, unmarkCardStatementPaidMock, settlePotWithdrawalsMock, unsettlePotWithdrawalsMock } =
   vi.hoisted(() => ({
@@ -32,10 +33,10 @@ vi.mock('../../api/financialApiClient', () => ({
 const CARD_ID = 'card-amex'
 
 const OCTOBER: StoredStatement = {
-  creditIn: 0, creditCarried: 0, status: 'Unpaid', paidAmount: null, id: 's-oct', year: 2026, month: 10, total: 210.45, outstandingTotal: 210.45, isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [],
+  creditIn: 0, creditCarried: 0, status: 'Unpaid', paidAmount: null, id: 's-oct', year: 2026, month: 10, total: 210.45, outstandingTotal: 210.45, isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
 }
 const SEPTEMBER: StoredStatement = {
-  creditIn: 0, creditCarried: 0, status: 'Paid', paidAmount: 512.3, id: 's-sep', year: 2026, month: 9, total: 512.3, outstandingTotal: 0, isPaid: true, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidFromAccountName: 'Barclays', potLinkedTotal: null, potWithdrawals: [],
+  creditIn: 0, creditCarried: 0, status: 'Paid', paidAmount: 512.3, id: 's-sep', year: 2026, month: 9, total: 512.3, outstandingTotal: 0, isPaid: true, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidFromAccountName: 'Barclays', potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
 }
 const AUGUST: StoredStatement = {
   ...OCTOBER, id: 's-aug', month: 8, total: -35, outstandingTotal: 0, status: 'NothingDue', dueDate: null,

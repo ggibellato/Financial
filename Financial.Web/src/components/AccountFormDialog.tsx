@@ -383,6 +383,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
     tracksZeroPercentOffers,
     zeroPercentOfferMinimumPurchase: tracksZeroPercentOffers ? offerMinimumPurchaseOf(values) : null,
     zeroPercentOfferMonths: tracksZeroPercentOffers ? offerMonthsOf(values) : null,
+    minimumPaymentPercentage: account?.minimumPaymentPercentage ?? null,
+    lowestMinimumPayment: account?.lowestMinimumPayment ?? null,
     isActive: values.isActive,
   })
 
