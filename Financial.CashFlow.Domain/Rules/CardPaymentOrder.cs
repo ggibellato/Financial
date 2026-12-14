@@ -163,6 +163,8 @@ public static class CardPaymentOrder
                 action();
             }
 
+            _credit = Apply(_today, _credit, null);
+
             var figures = new StatementFiguresBuilder(_card, _statements, payments, LinkedPayment, _today).Build();
             return new(figures, OfferFigures(), _allocations, _credit, TotalOwed());
         }
@@ -203,7 +205,7 @@ public static class CardPaymentOrder
 
         private IEnumerable<(DateOnly Date, int Order, Action Action)> Events(IReadOnlyList<Transfer> payments)
         {
-            foreach (var statement in _statements.Where(statement => statement.ClosedBeforeTracking))
+            foreach (var statement in _statements.Where(statement => statement.ClosedBeforeTracking && CreditDateOf(statement) <= _today))
             {
                 yield return (CreditDateOf(statement), 0, () => _credit += CreditCarriedBy(statement));
             }
