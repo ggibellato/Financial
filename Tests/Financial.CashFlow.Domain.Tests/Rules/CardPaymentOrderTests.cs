@@ -1,0 +1,479 @@
+using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
+using Financial.TestUtilities;
+using FluentAssertions;
+using FluentAssertions.Execution;
+
+namespace Financial.CashFlow.Domain.Tests.Rules;
+
+[Trait("Category", "Unit")]
+public class CardPaymentOrderTests
+{
+    private static readonly DateOnly RobertDyasEnd = new(2027, 2, 5);
+
+    private readonly Account _paypal = TrackedCard();
+    private readonly Account _barclays = TestAccounts.Bank("Barclays");
+    private readonly Category _extras = Category.Create("Extras");
+    private readonly List<Expense> _expenses = [];
+    private readonly List<CardStatement> _statements = [];
+    private readonly List<Transfer> _transfers = [];
+
+    private static Account TrackedCard(MinimumPaymentRule? rule = null, int? dueDays = 25)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetStatementSchedule(StatementSchedule.Create(5, dueDays));
+        card.SetMinimumPayment(rule ?? MinimumPaymentRule.Create(2m, 5m));
+        return card;
+    }
+
+    private Expense Charge(int year, int month, int day, decimal value, string description = "Charge")
+    {
+        var charge = Expense.Create(new DateOnly(year, month, day), description, value, _extras, null, _paypal);
+        _expenses.Add(charge);
+        return charge;
+    }
+
+    private Expense Offer(int year, int month, int day, decimal value, DateOnly endDate, string description = "Robert Dyas")
+    {
+        var charge = Charge(year, month, day, value, description);
+        charge.SetOfferEndDate(endDate);
+        return charge;
+    }
+
+    private Transfer Payment(int year, int month, int day, decimal amount)
+    {
+        var date = new DateOnly(year, month, day);
+        var payment = Transfer.CreateCardPayment(date, _barclays, _paypal, amount, null, date);
+        _transfers.Add(payment);
+        return payment;
+    }
+
+    private CardStatement StoredStatement(int year, int month)
+    {
+        var statement = CardStatement.Create(_paypal, year, month);
+        _statements.Add(statement);
+        return statement;
+    }
+
+    private CardPaymentPicture PictureOn(int year, int month, int day) =>
+        CardPaymentOrder.For(_paypal, _expenses, _statements, _transfers, new DateOnly(year, month, day));
+
+    private static CardStatementFigures StatementOf(CardPaymentPicture picture, int year, int month) =>
+        picture.Statements.Single(statement => statement.Year == year && statement.Month == month);
+
+    private static CardPaymentLine[] LinesOf(CardPaymentPicture picture, Transfer payment) =>
+        [.. picture.Payments.Single(allocation => allocation.Payment == payment).Lines];
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-04")]
+    public void Payment_PaysClosedStandardBalanceThenTheOffer()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var payment = Payment(2026, 11, 17, 78.01m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            LinesOf(picture, payment).Should().Equal(
+                new CardPaymentLine(CardPaymentLineKind.Statement, 52.93m, 2026, 11),
+                new CardPaymentLine(CardPaymentLineKind.Offer, 25.08m, Offer: robertDyas, OfferOwedAfter: 77.86m));
+            picture.Offers.Single().AmountOwed.Should().Be(77.86m);
+            StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+            StatementOf(picture, 2026, 11).AmountPaid.Should().Be(78.01m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-05")]
+    public void PaymentBeforeClosing_GoesToTheSoonestOffer()
+    {
+        var endingFirst = Offer(2026, 10, 12, 100m, new DateOnly(2027, 1, 10), "Backmarket");
+        var endingLater = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 20, 40m);
+        var payment = Payment(2026, 11, 25, 30m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            LinesOf(picture, payment).Should().Equal(
+                new CardPaymentLine(CardPaymentLineKind.Offer, 30m, Offer: endingFirst, OfferOwedAfter: 70m));
+            picture.Offers.Single(offer => offer.Charge == endingFirst).AmountOwed.Should().Be(70m);
+            picture.Offers.Single(offer => offer.Charge == endingLater).AmountOwed.Should().Be(102.94m);
+            StatementOf(picture, 2026, 12).StandardBalance.Should().Be(40m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-06")]
+    public void LargePayment_CoversNewPurchasesThenCredit()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 10, 40m);
+        Charge(2026, 11, 19, 25m);
+        var payment = Payment(2026, 11, 17, 300m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            LinesOf(picture, payment).Should().Equal(
+                new CardPaymentLine(CardPaymentLineKind.Statement, 52.93m, 2026, 11),
+                new CardPaymentLine(CardPaymentLineKind.Offer, 102.94m, Offer: robertDyas, OfferOwedAfter: 0m),
+                new CardPaymentLine(CardPaymentLineKind.NewPurchases, 40m, 2026, 12),
+                new CardPaymentLine(CardPaymentLineKind.Credit, 104.13m));
+            picture.Credit.Should().Be(104.13m);
+            picture.TotalOwed.Should().Be(-79.13m);
+            picture.Offers.Single().Status.Should().Be(CardOfferStatus.PaidOff);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-07")]
+    public void MinimumOnly_RequiresTheMinimum()
+    {
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var payment = Payment(2026, 11, 30, 5m);
+
+        var picture = PictureOn(2026, 12, 1);
+
+        var november = StatementOf(picture, 2026, 11);
+        using (new AssertionScope())
+        {
+            november.StandardBalance.Should().Be(0m);
+            november.MinimumPayment.Should().Be(5m);
+            november.RequiredAmount.Should().Be(5m);
+            november.Status.Should().Be(CardStatementStatus.Paid);
+            LinesOf(picture, payment).Should().Equal(
+                new CardPaymentLine(CardPaymentLineKind.Offer, 5m, Offer: robertDyas, OfferOwedAfter: 97.94m));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-08")]
+    public void RefundBetweenClosingAndDue_IsNotPaid()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Charge(2026, 11, 10, -20m, "Refund");
+
+        var picture = PictureOn(2026, 12, 1);
+
+        var november = StatementOf(picture, 2026, 11);
+        using (new AssertionScope())
+        {
+            november.AmountPaid.Should().Be(0m);
+            november.RemainingRequired.Should().Be(52.93m);
+            november.Status.Should().Be(CardStatementStatus.Overdue);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-10")]
+    public void Status_PaidLate()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Payment(2026, 12, 2, 52.93m);
+
+        var november = StatementOf(PictureOn(2026, 12, 3), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.AmountPaid.Should().Be(52.93m);
+            november.RemainingRequired.Should().Be(0m);
+            november.Status.Should().Be(CardStatementStatus.PaidLate);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-11")]
+    public void Status_Overdue()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Payment(2026, 11, 20, 20m);
+
+        var november = StatementOf(PictureOn(2026, 12, 1), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.DueDate.Should().Be(new ResolvedDueDate(new DateOnly(2026, 11, 30), CardDueDateSource.Calculated));
+            november.AmountPaid.Should().Be(20m);
+            november.RemainingRequired.Should().Be(32.93m);
+            november.Status.Should().Be(CardStatementStatus.Overdue);
+        }
+    }
+
+    [Fact]
+    public void Status_TypedDueDate_DecidesOverdue()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        StoredStatement(2026, 11).SetDueDate(new DateOnly(2026, 11, 20));
+
+        var november = StatementOf(PictureOn(2026, 11, 25), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.DueDate.Should().Be(new ResolvedDueDate(new DateOnly(2026, 11, 20), CardDueDateSource.FromStatement));
+            november.Status.Should().Be(CardStatementStatus.Overdue);
+        }
+    }
+
+    [Fact]
+    public void Status_BeforeTheDueDate_IsUnpaid()
+    {
+        Charge(2026, 10, 20, 52.93m);
+
+        StatementOf(PictureOn(2026, 11, 30), 2026, 11).Status.Should().Be(CardStatementStatus.Unpaid);
+    }
+
+    [Fact]
+    public void Status_Open_OnTheClosingDate_ShowsTheStandardBalanceSoFarAndNoFigures()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Charge(2026, 11, 5, 10m);
+        Payment(2026, 10, 25, 2.93m);
+
+        var november = StatementOf(PictureOn(2026, 11, 5), 2026, 11);
+
+        november.Should().BeEquivalentTo(new
+        {
+            ClosingDate = new DateOnly(2026, 11, 5),
+            StandardBalance = 60m,
+            StatementBalance = (decimal?)null,
+            MinimumPayment = (decimal?)null,
+            RequiredAmount = (decimal?)null,
+            RemainingRequired = (decimal?)null,
+            AmountPaid = 0m,
+            Status = CardStatementStatus.Open
+        });
+    }
+
+    [Fact]
+    public void Status_NothingDue_WithoutARuleAndNoStandardBalance()
+    {
+        _paypal.SetMinimumPayment(null);
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+
+        var november = StatementOf(PictureOn(2026, 12, 1), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.MinimumPayment.Should().Be(0m);
+            november.RequiredAmount.Should().Be(0m);
+            november.Status.Should().Be(CardStatementStatus.NothingDue);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-14")]
+    public void TypedMinimum_ReplacesTheEstimate()
+    {
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        StoredStatement(2026, 11).SetMinimumPayment(7.50m);
+
+        var november = StatementOf(PictureOn(2026, 12, 1), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.MinimumPayment.Should().Be(7.50m);
+            november.MinimumPaymentSource.Should().Be(MinimumPaymentSource.FromStatement);
+            november.RequiredAmount.Should().Be(7.50m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-15")]
+    public void RuleChange_ChangesEstimatesButNotTypedMinimums()
+    {
+        Offer(2026, 9, 10, 500m, new DateOnly(2027, 1, 10), "Laptop");
+        StoredStatement(2026, 11).SetMinimumPayment(7.50m);
+        _paypal.SetMinimumPayment(MinimumPaymentRule.Create(3m, 5m));
+
+        var picture = PictureOn(2026, 12, 1);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 10).MinimumPayment.Should().Be(15m);
+            StatementOf(picture, 2026, 10).MinimumPaymentSource.Should().Be(MinimumPaymentSource.Estimated);
+            StatementOf(picture, 2026, 11).MinimumPayment.Should().Be(7.50m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-21")]
+    public void PreTrackingStatement_TakesNoMoney()
+    {
+        Charge(2026, 9, 20, 60m);
+        var linked = Transfer.CreateStatementPayment(new DateOnly(2026, 10, 10), _barclays, _paypal, 60m, new DateOnly(2026, 10, 10));
+        _transfers.Add(linked);
+        StoredStatement(2026, 10).MarkPaidBy(linked.Id);
+        Charge(2026, 10, 20, 52.93m);
+        var payment = Payment(2026, 11, 17, 52.93m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 10).Should().BeEquivalentTo(new
+            {
+                ClosedBeforeTracking = true,
+                AmountPaid = 60m,
+                StandardBalance = (decimal?)null,
+                Status = CardStatementStatus.Paid
+            });
+            LinesOf(picture, payment).Should().Equal(new CardPaymentLine(CardPaymentLineKind.Statement, 52.93m, 2026, 11));
+            StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+            picture.TotalOwed.Should().Be(0m);
+            CardPaymentOrder.RecordedPaymentsOn(_paypal, _transfers, _statements).Should().Equal(payment);
+        }
+    }
+
+    [Fact]
+    public void SettledStatement_KeepsItsSettledStatus()
+    {
+        Charge(2026, 9, 20, 60m);
+        StoredStatement(2026, 10).SettleWithoutPayment(new DateOnly(2026, 10, 8), new DateOnly(2026, 10, 8));
+
+        var october = StatementOf(PictureOn(2026, 11, 20), 2026, 10);
+
+        using (new AssertionScope())
+        {
+            october.Status.Should().Be(CardStatementStatus.Settled);
+            october.AmountPaid.Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    public void PaymentAfterTheDueDate_CountsTowardsTheOldestStatementStillShort()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Charge(2026, 11, 20, 30m);
+        Payment(2026, 12, 3, 52.93m);
+        Payment(2026, 12, 10, 30m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.PaidLate);
+            StatementOf(picture, 2026, 12).AmountPaid.Should().Be(30m);
+            StatementOf(picture, 2026, 12).Status.Should().Be(CardStatementStatus.Paid);
+        }
+    }
+
+    [Fact]
+    public void Offers_ShowEndingSoonAndEndedUnpaid()
+    {
+        var endingSoon = Offer(2026, 9, 10, 120m, new DateOnly(2027, 1, 10), "Ending soon");
+        var ended = Offer(2026, 9, 11, 130m, new DateOnly(2026, 12, 10), "Ended");
+        var open = Offer(2026, 9, 12, 140m, new DateOnly(2027, 1, 11), "Open");
+
+        var offers = PictureOn(2026, 12, 11).Offers;
+
+        offers.Select(offer => (offer.Charge, offer.Status)).Should().Equal(
+            (endingSoon, CardOfferStatus.EndingSoon), (ended, CardOfferStatus.EndedUnpaid), (open, CardOfferStatus.Open));
+    }
+
+    [Fact]
+    public void CreditRefundToABank_UsesCreditFirstThenAddsToTheStatement()
+    {
+        Charge(2026, 10, 20, 50m);
+        Payment(2026, 10, 25, 80m);
+        var refundDate = new DateOnly(2026, 10, 28);
+        _transfers.Add(Transfer.CreateCreditRefund(refundDate, _paypal, _barclays, 40m, null, refundDate));
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            picture.Credit.Should().Be(0m);
+            StatementOf(picture, 2026, 11).StandardBalance.Should().Be(10m);
+            picture.TotalOwed.Should().Be(10m);
+        }
+    }
+
+    [Fact]
+    public void PayPalDecember2026_WithoutRefundApplications()
+    {
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 8, 19.76m);
+        Charge(2026, 11, 14, 18.27m);
+        Charge(2026, 11, 22, 14.90m);
+        Charge(2026, 11, 28, 1.36m);
+        Charge(2026, 12, 3, 58.95m);
+        Payment(2026, 11, 30, 5m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).Should().BeEquivalentTo(new
+            {
+                StandardBalance = 0m,
+                StatementBalance = 102.94m,
+                MinimumPayment = 5m,
+                RequiredAmount = 5m,
+                AmountPaid = 5m,
+                RemainingRequired = 0m,
+                Status = CardStatementStatus.Paid
+            });
+            picture.Offers.Single().Should().BeEquivalentTo(
+                new { Charge = robertDyas, AmountOwed = 97.94m, Status = CardOfferStatus.Open });
+            StatementOf(picture, 2026, 12).Should().BeEquivalentTo(new
+            {
+                ClosingDate = new DateOnly(2026, 12, 5),
+                DueDate = new ResolvedDueDate(new DateOnly(2026, 12, 30), CardDueDateSource.Calculated),
+                StandardBalance = 113.24m,
+                StatementBalance = 211.18m,
+                MinimumPayment = 5m,
+                MinimumPaymentSource = MinimumPaymentSource.Estimated,
+                RequiredAmount = 113.24m,
+                AmountPaid = 0m,
+                RemainingRequired = 113.24m,
+                Status = CardStatementStatus.Unpaid
+            });
+            StatementOf(picture, 2027, 1).Status.Should().Be(CardStatementStatus.Open);
+            picture.TotalOwed.Should().Be(211.18m);
+        }
+    }
+
+    [Fact]
+    public void TotalOwed_EqualsTheBalance()
+    {
+        Charge(2026, 9, 20, 60m);
+        var linked = Transfer.CreateStatementPayment(new DateOnly(2026, 10, 10), _barclays, _paypal, 60m, new DateOnly(2026, 10, 10));
+        _transfers.Add(linked);
+        StoredStatement(2026, 10).MarkPaidBy(linked.Id);
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 10, 20, 52.93m);
+        Charge(2026, 11, 10, -12.50m, "Refund");
+        Charge(2026, 11, 20, 33.10m);
+        Charge(2026, 12, 8, 7.45m);
+        Payment(2026, 11, 17, 78.01m);
+        Payment(2026, 12, 2, 40m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            picture.TotalOwed.Should().Be(65.91m);
+            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+        }
+    }
+
+    [Fact]
+    public void For_CardWithoutRecords_HasNoStatements()
+    {
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            picture.Statements.Should().BeEmpty();
+            picture.TotalOwed.Should().Be(0m);
+        }
+    }
+}
