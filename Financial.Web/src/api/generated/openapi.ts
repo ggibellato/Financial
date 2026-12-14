@@ -82,6 +82,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/card-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["CardPaymentRequestDTO"];
+                    "application/json": null | components["schemas"]["CardPaymentRequestDTO"];
+                    "text/json": null | components["schemas"]["CardPaymentRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardPaymentResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/card-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["CardPaymentRequestDTO"];
+                    "application/json": null | components["schemas"]["CardPaymentRequestDTO"];
+                    "text/json": null | components["schemas"]["CardPaymentRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardPaymentResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/cards-in-credit": {
         parameters: {
             query?: never;
@@ -8028,6 +8167,40 @@ export interface components {
             currency: string;
             isActive: boolean;
             name: string;
+        };
+        CardPaymentLineDTO: {
+            /** Format: double */
+            amount: number;
+            description?: null | string;
+            /** Format: uuid */
+            expenseId?: null | string;
+            kind: string;
+            /** Format: int32 */
+            month?: null | number;
+            /** Format: date */
+            offerEndDate?: null | string;
+            /** Format: double */
+            offerOwedAfter?: null | number;
+            /** Format: int32 */
+            year?: null | number;
+        };
+        CardPaymentRequestDTO: {
+            /** Format: double */
+            amount: number;
+            /** Format: uuid */
+            bankId: string;
+            /** Format: uuid */
+            cardId: string;
+            /** Format: date */
+            date: string;
+            note?: null | string;
+        };
+        CardPaymentResultDTO: {
+            /** Format: double */
+            amount: number;
+            lines: components["schemas"]["CardPaymentLineDTO"][];
+            /** Format: uuid */
+            transferId: string;
         };
         CardStatementDTO: {
             /** Format: double */
