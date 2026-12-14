@@ -956,6 +956,26 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetStatements_TrackedCardWithAPaidStatementAndNothingOnIt_ShowsItPaid()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        var august = CardStatement.Create(paypal, 2026, 8);
+        august.MarkLegacyPaid();
+        _repository.CardStatements.Add(august);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 3), "Taxi", 12m, _groceries, null, paypal));
+
+        var row = _sut.GetStatements(paypal.Id).Single(statement => statement.Month == 8);
+
+        using (new AssertionScope())
+        {
+            row.Status.Should().Be("Paid");
+            row.IsPaid.Should().BeTrue();
+            row.Total.Should().Be(0m);
+        }
+    }
+
+    [Fact]
     public void GetStatements_UntrackedCard_HasNoTrackedFigures()
     {
         _repository.Accounts.Add(_amex);

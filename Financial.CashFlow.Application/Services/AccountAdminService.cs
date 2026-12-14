@@ -145,7 +145,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 targetHas, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
             var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
             var hasZeroPercentOfferCharges = AccountQueryService.HasZeroPercentOfferCharges(_repository, id);
-            if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || CardPaymentFactsOf(account).HasRecordedPayments))
+            if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || HasRecordedCardPayments(account)))
             {
                 throw new ArgumentException(TrackingOffWithOffersMessage);
             }
@@ -363,6 +363,9 @@ public sealed class AccountAdminService : IAccountAdminService
 
         return MinimumPaymentRule.Create(percentage, lowestAmount ?? throw new ArgumentException(MinimumPaymentRule.AmountRangeMessage));
     }
+
+    private bool HasRecordedCardPayments(Account account) =>
+        CardPaymentOrder.RecordedPaymentsOn(account, _repository.GetTransfers(), _repository.GetCardStatements()).Count > 0;
 
     private CardPaymentFacts CardPaymentFactsOf(Account account) =>
         AccountQueryService.CardPaymentFactsOf(account, CardRecords.Read(_repository), _timeProvider.GetLocalToday());
