@@ -629,6 +629,27 @@ describe('PotWithdrawalForm paid by credit card', () => {
     })
   })
 
+  it('[P74-F02-zero-percent-offers-10] offers no 0% offer on a withdrawal paid by a tracked card', async () => {
+    const tracked = ACCOUNTS.map((candidate) =>
+      candidate.id === 'amex' ? { ...candidate, tracksZeroPercentOffers: true, zeroPercentOfferMinimumPurchase: 99, zeroPercentOfferMonths: 4 } : candidate,
+    )
+    const onSaved = vi.fn()
+    render(<Harness accounts={tracked} onSaved={onSaved} />)
+    await potsLoaded()
+    setValue(/^Description/, 'Flights')
+    setValue(/^Amount/, '150')
+    choosePaidWith('Credit card')
+    fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'amex' } })
+    await waitFor(() => expect(statementSelect()).toHaveValue('2026-10'))
+    const offerShown = [screen.queryByRole('checkbox', { name: '0% offer' }), screen.queryByText(/0% offer/)]
+
+    save()
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    expect(offerShown).toEqual([null, null])
+    expect(createPotWithdrawalMock).toHaveBeenCalledWith('reserva', expect.not.objectContaining({ offerEndDate: expect.anything() }))
+  })
+
   it('asks for a card before saving', async () => {
     render(<Harness />)
     await potsLoaded()

@@ -38,6 +38,31 @@ function shownDescriptions() {
 }
 
 describe('AccountTransactionsGrid', () => {
+  describe('0% offer tag', () => {
+    const chargeRow = (offerEndDate: string | null) =>
+      accountTransactionRow({
+        id: 'c9',
+        kind: 'Expense',
+        date: '2026-10-04',
+        description: 'Robert Dyas',
+        amount: -102.94,
+        canEdit: true,
+        expense: { ...AMAZON_ON_AMEX, id: 'c9', offerEndDate },
+      })
+
+    it('shows "0% until 4 Feb 2027" next to a 0% charge\'s description', () => {
+      render(<AccountTransactionsGrid accountId="card-1" transactions={[chargeRow('2027-02-04')]} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+
+      expect(shownDescriptions()).toEqual(['Description:Robert Dyas0% until 4 Feb 2027'])
+    })
+
+    it('shows no tag on a charge without an offer', () => {
+      render(<AccountTransactionsGrid accountId="card-1" transactions={[chargeRow(null)]} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+
+      expect(shownDescriptions()).toEqual(['Description:Robert Dyas'])
+    })
+  })
+
   describe('a credit refund row', () => {
     const CREDIT_REFUND = accountTransactionRow({ id: 'cr1', kind: 'CardCreditRefund', date: '2026-10-15', description: 'BA Amex credit refund', amount: -35, canEdit: false })
 
