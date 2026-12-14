@@ -189,6 +189,15 @@ keep the ledger's values on tracked rows until stages 3 and 4 move their readers
 Tests: `AccountTransferServiceTests`, `ExpenseServiceTests`, `CardStatementServiceTests`, `AccountQueryServiceTests`,
 the acceptance class. Eight code files, two generated.
 
+As built: the result's lines are their own `CardPaymentLineDTO.cs` (one class per file), and the offers owed as of a
+date moved into `CardPaymentPicture.OffersOwedOn`, so `CardPaymentOrder.cs` changes too; a tracked statement month the ledger doesn't list takes its row from
+`CardStatementLedger.EmptyMonth`, the ledger's own rule for a month with nothing on it (11 code files, approved by the
+user). A `CardPartPayment` row needs
+the card to track part payments: an unlinked bank-to-card transfer on an untracked card keeps today's read-only
+`CardPayment` row. An update whose `CardId` is not the payment's card is not found (404). The offer floor applies only
+while the update keeps the offer; removing it lowers the charge freely. Until stage 6 the web treats a `CardPartPayment`
+row as an ordinary transfer, which the generic routes refuse; the web can't create one before then.
+
 **Stage 4 — Web figures** (branch `feat/p74-f03-statement-figures-web`)
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
