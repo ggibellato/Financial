@@ -47,6 +47,40 @@ public class CardStatementTests
     }
 
     [Fact]
+    public void SetMinimumPayment_SetsAndClearsTheTypedMinimum()
+    {
+        var statement = CardStatement.Create(BaAmex, 2026, 11);
+
+        statement.SetMinimumPayment(7.50m);
+        var set = statement.MinimumPayment;
+        statement.SetMinimumPayment(null);
+
+        using (new AssertionScope())
+        {
+            set.Should().Be(7.50m);
+            statement.MinimumPayment.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData(-0.01)]
+    [InlineData(10_000.01)]
+    [InlineData(7.501)]
+    public void SetMinimumPayment_OutOfRange_ThrowsAndKeepsTheMinimum(double amount)
+    {
+        var statement = CardStatement.Create(BaAmex, 2026, 11);
+        statement.SetMinimumPayment(5m);
+
+        var act = () => statement.SetMinimumPayment((decimal)amount);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.");
+            statement.MinimumPayment.Should().Be(5m);
+        }
+    }
+
+    [Fact]
     public void MarkPaidBy_SetsIsPaidAndLinksTheTransfer()
     {
         var statement = CardStatement.Create(ChaseMaster4023, 2026, 7);

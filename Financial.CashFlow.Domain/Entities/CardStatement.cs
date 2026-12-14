@@ -1,5 +1,6 @@
 using System;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 
 namespace Financial.CashFlow.Domain.Entities;
 
@@ -13,6 +14,7 @@ public class CardStatement
     public DateOnly? DueDate { get; private set; }
     public Guid? PaymentTransferId { get; private set; }
     public DateOnly? SettledOn { get; private set; }
+    public decimal? MinimumPayment { get; private set; }
     public bool IsPaidByTransfer => PaymentTransferId is not null;
     public bool IsSettled => SettledOn is not null;
     public bool IsClosed => IsPaid || IsSettled;
@@ -79,5 +81,15 @@ public class CardStatement
     public void SetDueDate(DateOnly? dueDate)
     {
         DueDate = dueDate;
+    }
+
+    public void SetMinimumPayment(decimal? minimumPayment)
+    {
+        if (minimumPayment is { } amount)
+        {
+            MinimumPaymentRule.EnsureAmountInRange(amount);
+        }
+
+        MinimumPayment = minimumPayment;
     }
 }

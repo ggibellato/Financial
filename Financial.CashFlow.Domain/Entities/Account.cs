@@ -20,6 +20,7 @@ public class Account
     public const string CashbackDestinationMessage = "Cashback can only go to an active savings account that isn't round-up only.";
     public const string StatementScheduleOnCardsOnlyMessage = "Only credit cards have a statement closing day.";
     public const string ZeroPercentOffersOnCardsOnlyMessage = "Only credit cards can track 0% offers.";
+    public const string MinimumPaymentOnTrackedCardsOnlyMessage = "Only a card that tracks part payments has a minimum payment rule.";
     private const string SetupLockedMessage = "Template and currency can't change once the account has transactions.";
 
     private IReadOnlySet<Capability>? _capabilitiesOverride;
@@ -45,6 +46,7 @@ public class Account
     public StatementSchedule? StatementSchedule { get; private set; }
     public ZeroPercentOfferRule? ZeroPercentOffers { get; private set; }
     public bool TracksZeroPercentOffers => ZeroPercentOffers is not null;
+    public MinimumPaymentRule? MinimumPayment { get; private set; }
     public bool RoundsUp => RoundUp?.Enabled == true;
     public bool EarnsCashback => Cashback?.Enabled == true;
     public MoneyDestination? RoundUpDestination => Has(Capability.SupportsRoundUp) ? _roundUpDestination ?? MoneyDestination.None : null;
@@ -218,6 +220,20 @@ public class Account
         }
 
         ZeroPercentOffers = rule;
+        if (rule is null)
+        {
+            MinimumPayment = null;
+        }
+    }
+
+    public void SetMinimumPayment(MinimumPaymentRule? rule)
+    {
+        if (rule is not null && !TracksZeroPercentOffers)
+        {
+            throw new ArgumentException(MinimumPaymentOnTrackedCardsOnlyMessage);
+        }
+
+        MinimumPayment = rule;
     }
 
     public void SetRoundUpDestination(MoneyDestination destination, Account? target = null)
@@ -514,6 +530,7 @@ public class Account
         OtherParticipant = Has(Capability.HasParticipants) ? OtherParticipant : null;
         StatementSchedule = Has(Capability.HasStatements) ? StatementSchedule : null;
         ZeroPercentOffers = Has(Capability.HasStatements) ? ZeroPercentOffers : null;
+        MinimumPayment = TracksZeroPercentOffers ? MinimumPayment : null;
         if (!Has(Capability.HasPots))
         {
             _pots = [];
