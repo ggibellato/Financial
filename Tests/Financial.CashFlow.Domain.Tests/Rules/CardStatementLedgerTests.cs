@@ -448,4 +448,32 @@ public class CardStatementLedgerTests
     {
         RefundKeepsAmounts(10, 20m).Should().BeFalse();
     }
+
+    [Fact]
+    public void EmptyMonth_WithoutAStoredStatement_IsNothingDue()
+    {
+        var row = CardStatementLedger.EmptyMonth(_amex, _statements, _transfers, 2026, 8);
+
+        row.Should().BeEquivalentTo(new { Year = 2026, Month = 8, Statement = (CardStatement?)null, Total = 0m, AmountToPay = 0m, Status = CardStatementLedgerStatus.NothingDue });
+    }
+
+    [Fact]
+    public void EmptyMonth_LegacyPaidStatement_IsPaid()
+    {
+        var statement = StoredStatement(8).MarkLegacyPaid();
+
+        var row = CardStatementLedger.EmptyMonth(_amex, _statements, _transfers, 2026, 8);
+
+        row.Should().BeEquivalentTo(new { Statement = statement, AmountToPay = 0m, Status = CardStatementLedgerStatus.Paid });
+    }
+
+    [Fact]
+    public void EmptyMonth_PaidByTransfer_IsPaidWithThePaymentCarriedAsCredit()
+    {
+        PaidByTransfer(8, 30m);
+
+        var row = CardStatementLedger.EmptyMonth(_amex, _statements, _transfers, 2026, 8);
+
+        row.Should().BeEquivalentTo(new { PaidAmount = 30m, CreditCarried = 30m, Status = CardStatementLedgerStatus.Paid });
+    }
 }
