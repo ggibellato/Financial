@@ -1455,6 +1455,17 @@ describe('useExpenseForm with a locked card', () => {
       expect(createExpenseMock).not.toHaveBeenCalled()
     })
 
+    it('asks for the end date when the box is ticked and the date is cleared', () => {
+      const { result } = openCharge('102.94')
+      act(() => result.current.setField('hasOffer', 'true'))
+      act(() => result.current.setField('offerEndDate', ''))
+
+      act(() => result.current.submit())
+
+      expect(result.current.saveErrorFields.offerEndDate).toBe('Offer end date is required.')
+      expect(createExpenseMock).not.toHaveBeenCalled()
+    })
+
     it('shows the end-date message when the offer ends on the charge date', () => {
       const { result } = openCharge('102.94')
       act(() => result.current.setField('hasOffer', 'true'))
@@ -1504,6 +1515,16 @@ describe('useExpenseForm with a locked card', () => {
       act(() => result.current.setField('hasOffer', 'false'))
 
       expect([result.current.offer.endDate, result.current.isDirty]).toEqual(['', false])
+    })
+
+    it('keeps the checkbox, unticked, when it is unticked below the minimum', () => {
+      const { result } = openCharge('102.94')
+      act(() => result.current.setField('hasOffer', 'true'))
+      act(() => result.current.setField('value', '50'))
+
+      act(() => result.current.setField('hasOffer', 'false'))
+
+      expect(result.current.offer).toMatchObject({ isTicked: false, showsCheckbox: true, hint: null, minimumError: null })
     })
 
     it('shows no minimum message while the value is empty', () => {

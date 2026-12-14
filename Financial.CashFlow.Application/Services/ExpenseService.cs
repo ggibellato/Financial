@@ -259,12 +259,13 @@ public sealed class ExpenseService : IExpenseService
     private void EnsurePaidStatementLocksHold(Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard)
     {
         var statements = _repository.GetCardStatements().ToList();
-        if (CardChargeFilter.IsOnPaidStatement(expense, statements) && ChangesPaidStatement(expense, request, paymentSource, creditCard))
+        var targetInvoiceDate = expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate);
+        if (CardChargeFilter.IsOnPaidStatement(expense, statements)
+            && ChangesPaidStatement(expense, request, paymentSource, creditCard, targetInvoiceDate))
         {
             throw new ArgumentException(PaidStatementMessage);
         }
 
-        var targetInvoiceDate = expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate);
         var movesStatement = creditCard?.Id != expense.CreditCard?.Id || targetInvoiceDate != expense.InvoiceDate;
         if (movesStatement
             && creditCard is not null
@@ -275,13 +276,14 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
-    private static bool ChangesPaidStatement(Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard)
+    private static bool ChangesPaidStatement(
+        Expense expense, ExpenseUpdateDTO request, Account? paymentSource, Account? creditCard, DateOnly? targetInvoiceDate)
     {
         var hasOffer = expense.HasZeroPercentOffer;
         var (lockedDate, lockedValue) = hasOffer ? (expense.Date, expense.Value) : (request.Date, request.Value);
         return hasOffer != request.OfferEndDate.HasValue
             || expense.ChangesLockedFields(lockedDate, lockedValue, paymentSource, creditCard, request.InvoiceDate, request.RoundUpAmount)
-            || (hasOffer && expense.InvoiceDateAfterUpdate(request.Date, creditCard, request.InvoiceDate) != expense.InvoiceDate);
+            || (hasOffer && targetInvoiceDate != expense.InvoiceDate);
     }
 
     private void EnsureStatementsOpenForMove(Expense expense, DateOnly target)

@@ -49,7 +49,7 @@ interface ExpenseFormProps {
   cashbackRate: number | null
   showsCashbackField: boolean
   countsAsTithe: boolean
-  offer?: ExpenseOffer
+  offer: ExpenseOffer
   paymentMode: PaymentMode
   banks: BankOption[]
   categories: CategoryDto[]
@@ -209,7 +209,7 @@ export default function ExpenseForm({
           <NumberField
             label={isRefund ? 'Amount' : 'Value'}
             required={!isSettled}
-            hint={isSettled ? SETTLED_FIELD_HINT : undefined}
+            hint={isSettled ? SETTLED_FIELD_HINT : (offer.hint ?? undefined)}
             validationState={fieldError('value') ? 'error' : 'none'}
             validationMessage={fieldError('value')}
             value={value}
@@ -258,7 +258,7 @@ export default function ExpenseForm({
             </>
           )}
 
-          {offer?.showsCheckbox && (
+          {offer.showsCheckbox && (
             <Field
               className={styles.spanTwo}
               validationState={offer.minimumError ? 'error' : 'none'}
@@ -272,7 +272,7 @@ export default function ExpenseForm({
             </Field>
           )}
 
-          {offer?.isTicked && (
+          {offer.isTicked && (
             <Field
               label="Offer ends on"
               required
@@ -282,13 +282,6 @@ export default function ExpenseForm({
               <Input type="date" value={offer.endDate} onChange={(e) => onFieldChange('offerEndDate', e.target.value)} />
             </Field>
           )}
-
-          {offer?.hint && (
-            <Text as="p" size={200} className={styles.spanTwo}>
-              {offer.hint}
-            </Text>
-          )}
-
           {showCountsAsTitheField && (
             <div className={styles.spanTwo}>
               <Checkbox

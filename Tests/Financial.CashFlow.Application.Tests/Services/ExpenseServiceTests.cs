@@ -869,7 +869,7 @@ public class ExpenseServiceTests
 
     private static readonly DateOnly OfferEnd = new(2027, 1, 4);
 
-    private ExpenseCreateRequest OfferChargeRequest()
+    private ExpenseCreateRequest OfferChargeRequestOnTrackedCards()
     {
         foreach (var card in _repository.CardAccounts.Where(c => c.Name is "BaAmex" or "BarclaysPlatinumVisa8003"))
         {
@@ -881,7 +881,7 @@ public class ExpenseServiceTests
 
     private async Task<ExpenseDTO> AddOfferChargeOnPaidStatementAsync()
     {
-        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
         MarkStatementPaid("BaAmex", 2026, 9);
         return added;
     }
@@ -889,7 +889,7 @@ public class ExpenseServiceTests
     [Fact]
     public async Task AddExpenseAsync_WithOfferEndDate_SavesIt()
     {
-        var result = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+        var result = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
 
         using (new AssertionScope())
         {
@@ -901,7 +901,7 @@ public class ExpenseServiceTests
     [Fact]
     public async Task AddExpenseAsync_OfferBelowTheMinimum_ThrowsAndSavesNothing()
     {
-        var act = async () => await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest() with { Value = 98.99m }));
+        var act = async () => await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 98.99m }));
 
         await act.Should().ThrowAsync<ArgumentException>().WithMessage("0% offers on this card need a purchase of at least £99.00.");
         using (new AssertionScope())
@@ -914,9 +914,9 @@ public class ExpenseServiceTests
     [Fact]
     public async Task UpdateExpenseAsync_LowerValueAndRemoveOffer_Saves()
     {
-        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
 
-        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, OfferChargeRequest() with { Value = 50m, OfferEndDate = null }));
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 50m, OfferEndDate = null }));
 
         using (new AssertionScope())
         {
@@ -929,8 +929,8 @@ public class ExpenseServiceTests
     [Fact]
     public async Task UpdateExpenseAsync_KeptOffer_DateMovedPastTheOldEndDateWithANewEndDate_Saves()
     {
-        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequest()));
-        var request = OfferChargeRequest() with
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
+        var request = OfferChargeRequestOnTrackedCards() with
         {
             Date = new DateOnly(2027, 2, 4), InvoiceDate = new DateOnly(2027, 2, 1), OfferEndDate = new DateOnly(2027, 6, 4)
         };
@@ -948,7 +948,7 @@ public class ExpenseServiceTests
     public async Task UpdateExpenseAsync_ZeroPercentChargeOnAPaidStatement_ChangesTheEndDateDateAndValue()
     {
         var added = await AddOfferChargeOnPaidStatementAsync();
-        var request = OfferChargeRequest() with
+        var request = OfferChargeRequestOnTrackedCards() with
         {
             Date = new DateOnly(2026, 9, 10), Value = 120m, Description = "Renamed", OfferEndDate = new DateOnly(2027, 1, 10)
         };
@@ -972,14 +972,15 @@ public class ExpenseServiceTests
     public async Task UpdateExpenseAsync_ZeroPercentChargeOnAPaidStatement_LockedChange_ThrowsAndChangesNothing(string change)
     {
         var added = await AddOfferChargeOnPaidStatementAsync();
-        var request = OfferChargeRequest();
+        var request = OfferChargeRequestOnTrackedCards();
         request = change switch
         {
             "remove offer" => request with { OfferEndDate = null },
             "card" => request with { CardTag = "BarclaysPlatinumVisa8003" },
             "invoice month" => request with { InvoiceDate = new DateOnly(2026, 10, 1) },
             "date into the next statement" => request with { Date = new DateOnly(2026, 10, 4), InvoiceDate = null },
-            _ => request with { RoundUpAmount = 0.06m }
+            "round-up" => request with { RoundUpAmount = 0.06m },
+            _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
         var savesBefore = _repository.SaveChangesCallCount;
 
@@ -1000,14 +1001,38 @@ public class ExpenseServiceTests
     [Fact]
     public async Task UpdateExpenseAsync_AddingAnOfferToAChargeOnAPaidStatement_Throws()
     {
-        var request = OfferChargeRequest();
+        var request = OfferChargeRequestOnTrackedCards();
         var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, request with { OfferEndDate = null }));
         MarkStatementPaid("BaAmex", 2026, 9);
+        var savesBefore = _repository.SaveChangesCallCount;
 
         var act = async () => await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
 
         await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidStatementMessage);
-        _repository.Expenses.Single().OfferEndDate.Should().BeNull();
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Single().OfferEndDate.Should().BeNull();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.UpdateExpense");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_KeptOffer_DateMovedEarlierWithAnEndDateBeforeTheOldDate_Saves()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
+        var request = OfferChargeRequestOnTrackedCards() with
+        {
+            Date = new DateOnly(2026, 8, 1), InvoiceDate = new DateOnly(2026, 8, 1), OfferEndDate = new DateOnly(2026, 9, 2)
+        };
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        using (new AssertionScope())
+        {
+            result.Date.Should().Be(new DateOnly(2026, 8, 1));
+            result.OfferEndDate.Should().Be(new DateOnly(2026, 9, 2));
+        }
     }
 
     [Fact]
