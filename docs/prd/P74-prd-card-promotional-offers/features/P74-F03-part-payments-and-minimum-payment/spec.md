@@ -158,11 +158,19 @@ Tests: `MinimumPaymentRuleTests` (new), `AccountTests`, `CardStatementTests`, `T
 | `Financial.CashFlow.Application/DTOs/AccountStatementDTO.cs` | Modified | Statement figures | The eight fields of §3 |
 | `Financial.CashFlow.Application/Services/AccountAdminService.cs` | Modified | Create/update | Build the rule before saving; refuse tracking off with recorded payments |
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Read mapping | Statement figures and status from `CardPaymentOrder` on tracked cards; account fields |
+| `Financial.Web/src/components/AccountFormDialog.tsx`, `hooks/useAdminAccounts.ts`, `pages/AdminAccountsPage.tsx` | Modified | Requests | Send the two rule fields, which the generated request types require: an edit keeps the card's current rule, a create sends none, a deactivation carries them (stage 4 adds the form line) |
 | contract snapshot, `openapi.ts` | Regenerated | Contract | Schemas gain the fields |
 
 Tests: `AccountAdminServiceTests`, `AccountQueryServiceTests`, new
 `Tests/Financial.Api.Tests/Acceptance/CardPartPaymentAcceptanceTests.cs` (seeded payments), web fixtures typed with
-`AccountDto` / `AccountStatementDto`. Six code files, two generated.
+`AccountDto` / `AccountStatementDto` (`src/test/statement.ts` holds an untracked statement's null figures). Nine code
+files, two generated.
+
+As built: a tracked card's statements list runs through the payment order's last statement (the open one, which can
+be the month after today's), so the open row is listed; a pre-tracking row carries `ClosingDate` and `AmountPaid` and
+keeps the ledger's status and `IsPaid`; `AccountDetailDTO.ViewedStatement` carries the same figures;
+`ZeroPercentOffersOwed` counts offers whose charge is dated today or earlier. `Total`, `OutstandingTotal` and `IsPaid`
+keep the ledger's values on tracked rows until stages 3 and 4 move their readers to the new fields.
 
 **Stage 3 — API payments** (branch `feat/p74-f03-card-payments-api`)
 
