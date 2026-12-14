@@ -319,6 +319,63 @@ public class AccountTests
     }
 
     [Fact]
+    public void SetMinimumPayment_OnATrackedCard_KeepsTheRule()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        card.MinimumPayment.Should().Be(MinimumPaymentRule.Create(2m, 5m));
+    }
+
+    [Fact]
+    public void SetMinimumPayment_OnAnUntrackedCard_Throws()
+    {
+        var card = TestAccounts.CreditCard("Platinum Visa 8003");
+
+        var act = () => card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Only a card that tracks part payments has a minimum payment rule.");
+            card.MinimumPayment.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void SetMinimumPayment_TrackingCleared_ClearsIt()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        card.SetZeroPercentOffers(null);
+
+        card.MinimumPayment.Should().BeNull();
+    }
+
+    [Fact]
+    public void SetMinimumPayment_OfferRuleChanged_KeepsIt()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(150m, 6));
+
+        card.MinimumPayment.Should().Be(MinimumPaymentRule.Create(2m, 5m));
+    }
+
+    [Fact]
+    public void SetMinimumPayment_TemplateChangeAwayFromCard_ClearsIt()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        card.ChangeSetup(AccountTemplate.Bank, [Currency.GBP], hasRecords: false);
+
+        card.MinimumPayment.Should().BeNull();
+    }
+
+    [Fact]
     [Trait("AC", "P65-F01-cashback-setting-03")]
     public void SetCashback_WithoutCapability_ThrowsArgumentException()
     {
