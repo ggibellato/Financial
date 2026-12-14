@@ -1,16 +1,6 @@
 import type { AccountStatementDto } from '../api/types'
 
-export const UNTRACKED_STATEMENT_FIGURES: Pick<
-  AccountStatementDto,
-  | 'closingDate'
-  | 'statementBalance'
-  | 'standardBalance'
-  | 'minimumPayment'
-  | 'minimumPaymentSource'
-  | 'requiredAmount'
-  | 'amountPaid'
-  | 'remainingRequired'
-> = {
+export const UNTRACKED_STATEMENT_FIGURES = {
   closingDate: null,
   statementBalance: null,
   standardBalance: null,
@@ -19,4 +9,4 @@ export const UNTRACKED_STATEMENT_FIGURES: Pick<
   requiredAmount: null,
   amountPaid: null,
   remainingRequired: null,
-}
+} satisfies Partial<AccountStatementDto>
