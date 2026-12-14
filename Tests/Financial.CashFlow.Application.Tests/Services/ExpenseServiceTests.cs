@@ -965,6 +965,53 @@ public class ExpenseServiceTests
         }
     }
 
+    private async Task<ExpenseDTO> AddOfferChargeWithAPaymentTowardsItAsync()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, OfferChargeRequestOnTrackedCards()));
+        var card = _repository.CardAccounts.Single(c => c.Name == "BaAmex");
+        var bank = _repository.Accounts.First(b => b.Name == "Chase");
+        _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 2), bank, card, 100m, null, TestClock.Today));
+        return added;
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_ZeroPercentChargeBelowPaid_ThrowsAndChangesNothing()
+    {
+        var added = await AddOfferChargeWithAPaymentTowardsItAsync();
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var act = async () => await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 99.99m }));
+
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("£100.00 has already been paid towards this offer, so the amount can't be lower.");
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Single().Value.Should().Be(102.94m);
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_ZeroPercentChargeDownToPaid_Saves()
+    {
+        var added = await AddOfferChargeWithAPaymentTowardsItAsync();
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 100m }));
+
+        result.Value.Should().Be(100m);
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_ZeroPercentChargeBelowPaidWithTheOfferRemoved_Saves()
+    {
+        var added = await AddOfferChargeWithAPaymentTowardsItAsync();
+
+        var result = await _sut.UpdateExpenseAsync(
+            added.Id, ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 20m, OfferEndDate = null }));
+
+        result.Value.Should().Be(20m);
+    }
+
     public static TheoryData<string> LockedZeroPercentChargeChanges => new() { "remove offer", "card", "invoice month", "date into the next statement", "round-up" };
 
     [Theory]

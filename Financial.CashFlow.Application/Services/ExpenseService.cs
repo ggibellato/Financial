@@ -88,6 +88,7 @@ public sealed class ExpenseService : IExpenseService
                 request.Description, request.CategoryId, request.PaymentSourceBankId, request.CreditCardId);
             EnsurePaidStatementLocksHold(expense, request, paymentSource, creditCard);
             EnsureRefundIsNotFutureDated(request.Value, creditCard, request.Date);
+            EnsureOfferKeepsItsPaidAmount(expense, request);
             var previousCardId = expense.CreditCard?.Id;
             var previousInvoiceDate = expense.InvoiceDate;
 
@@ -241,6 +242,25 @@ public sealed class ExpenseService : IExpenseService
         if (creditCard is not null && value < 0)
         {
             TransactionDateRule.EnsureNotInFuture(date, _timeProvider.GetLocalToday());
+        }
+    }
+
+    private void EnsureOfferKeepsItsPaidAmount(Expense charge, ExpenseUpdateDTO request)
+    {
+        if (charge is not { HasZeroPercentOffer: true, CreditCard: { TracksPartPayments: true } card }
+            || request.OfferEndDate is null
+            || request.Value >= charge.Value)
+        {
+            return;
+        }
+
+        var paid = CardPaymentOrder.For(
+                card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday())
+            .PaidTowardsOffer(charge.Id);
+        if (request.Value < paid)
+        {
+            throw new ArgumentException(
+                FormattableString.Invariant($"£{paid:F2} has already been paid towards this offer, so the amount can't be lower."));
         }
     }
 
