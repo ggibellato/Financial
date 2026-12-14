@@ -77,6 +77,7 @@ public sealed class AccountAdminService : IAccountAdminService
             var statementSchedule = RequestedStatementSchedule(account.Has, request.StatementClosingDay, request.PaymentDueDays);
             var zeroPercentOffers = RequestedZeroPercentOffers(
                 account.Has, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
+            var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
             account.ApplyCurrencies(currencies);
             ApplyOtherParticipant(account, request.OtherParticipant);
             ApplyCapabilityFields(account, request.OpeningBalance, request.BalanceStartDate, request.RoundUpEnabled);
@@ -85,6 +86,7 @@ public sealed class AccountAdminService : IAccountAdminService
             ApplyCategory(account, category);
             account.SetStatementSchedule(statementSchedule);
             account.SetZeroPercentOffers(zeroPercentOffers);
+            account.SetMinimumPayment(minimumPayment);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -97,7 +99,8 @@ public sealed class AccountAdminService : IAccountAdminService
             span.SetAttribute(TelemetryAttributeKeys.EntityId, account.Id.ToString());
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "CreateAccount");
-            return AccountQueryService.ToAccountDto(account, hasRecords: false, hasZeroPercentOfferCharges: false, _repository.GetAccounts());
+            return AccountQueryService.ToAccountDto(
+                account, hasRecords: false, hasZeroPercentOfferCharges: false, CardPaymentFactsOf(account), _repository.GetAccounts());
         }
         catch (Exception ex)
         {
@@ -140,8 +143,9 @@ public sealed class AccountAdminService : IAccountAdminService
             var statementSchedule = RequestedStatementSchedule(targetHas, request.StatementClosingDay, request.PaymentDueDays);
             var zeroPercentOffers = RequestedZeroPercentOffers(
                 targetHas, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
+            var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
             var hasZeroPercentOfferCharges = AccountQueryService.HasZeroPercentOfferCharges(_repository, id);
-            if (zeroPercentOffers is null && hasZeroPercentOfferCharges)
+            if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || CardPaymentFactsOf(account).HasRecordedPayments))
             {
                 throw new ArgumentException(TrackingOffWithOffersMessage);
             }
@@ -157,6 +161,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 ApplyCategory(account, category);
                 account.SetStatementSchedule(statementSchedule);
                 account.SetZeroPercentOffers(zeroPercentOffers);
+                account.SetMinimumPayment(minimumPayment);
                 account.SetActive(request.IsActive);
                 return true;
             }).ConfigureAwait(false);
@@ -165,7 +170,8 @@ public sealed class AccountAdminService : IAccountAdminService
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateAccount");
-            return AccountQueryService.ToAccountDto(account, hasRecords, hasZeroPercentOfferCharges, _repository.GetAccounts());
+            return AccountQueryService.ToAccountDto(
+                account, hasRecords, hasZeroPercentOfferCharges, CardPaymentFactsOf(account), _repository.GetAccounts());
         }
         catch (Exception ex)
         {
@@ -346,6 +352,20 @@ public sealed class AccountAdminService : IAccountAdminService
             minimumPurchase ?? throw new ArgumentException(ZeroPercentOfferRule.MinimumPurchaseRangeMessage),
             lengthMonths ?? throw new ArgumentException(ZeroPercentOfferRule.LengthMonthsRangeMessage));
     }
+
+    private static MinimumPaymentRule? RequestedMinimumPayment(
+        ZeroPercentOfferRule? zeroPercentOffers, decimal? percentage, decimal? lowestAmount)
+    {
+        if (zeroPercentOffers is null || (percentage is null && lowestAmount is null))
+        {
+            return null;
+        }
+
+        return MinimumPaymentRule.Create(percentage, lowestAmount ?? throw new ArgumentException(MinimumPaymentRule.AmountRangeMessage));
+    }
+
+    private CardPaymentFacts CardPaymentFactsOf(Account account) =>
+        AccountQueryService.CardPaymentFactsOf(account, CardRecords.Read(_repository), _timeProvider.GetLocalToday());
 
     private static void ApplyDestinations(Account account, (RequestedDestination? RoundUp, RequestedDestination? Cashback) destinations)
     {

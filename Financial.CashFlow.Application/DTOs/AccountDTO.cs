@@ -24,7 +24,11 @@ public sealed class AccountDTO
     public required bool TracksZeroPercentOffers { get; init; }
     public decimal? ZeroPercentOfferMinimumPurchase { get; init; }
     public int? ZeroPercentOfferMonths { get; init; }
+    public decimal? MinimumPaymentPercentage { get; init; }
+    public decimal? LowestMinimumPayment { get; init; }
     public required bool HasZeroPercentOfferCharges { get; init; }
+    public required bool HasRecordedCardPayments { get; init; }
+    public decimal? ZeroPercentOffersOwed { get; init; }
     public DateOnly? DueDate { get; init; }
     public string? ReplacesPage { get; init; }
     public required IReadOnlyList<string> Capabilities { get; init; }

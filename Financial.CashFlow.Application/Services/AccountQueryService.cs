@@ -14,6 +14,17 @@ namespace Financial.CashFlow.Application.Services;
 
 internal delegate IReadOnlyList<StatementPotWithdrawalDTO> PotWithdrawalsOn(Account card, int year, int month);
 
+internal sealed record CardPaymentFacts(bool HasRecordedPayments, decimal? ZeroPercentOffersOwed)
+{
+    public static readonly CardPaymentFacts None = new(false, null);
+}
+
+internal sealed record CardRecords(IReadOnlyList<Expense> Expenses, IReadOnlyList<CardStatement> Statements, IReadOnlyList<Transfer> Transfers)
+{
+    public static CardRecords Read(ICashFlowRepository repository) =>
+        new(repository.GetExpenses().ToList(), repository.GetCardStatements().ToList(), repository.GetTransfers().ToList());
+}
+
 public sealed class AccountQueryService : IAccountQueryService
 {
     private const string EntityType = "Account";
@@ -61,6 +72,7 @@ public sealed class AccountQueryService : IAccountQueryService
             var cardsWithOffers = CardsWithZeroPercentOfferCharges(_repository);
             var today = _timeProvider.GetLocalToday();
             var accounts = _repository.GetAccounts().ToList();
+            var cardRecords = CardRecords.Read(_repository);
             var reservaId = ReservaAccount.Find(accounts)?.Id;
             var maeId = MaeAccount.Find(accounts)?.Id;
             var result = accounts
@@ -69,6 +81,7 @@ public sealed class AccountQueryService : IAccountQueryService
                     account,
                     referencedIds.Contains(account.Id),
                     cardsWithOffers.Contains(account.Id),
+                    CardPaymentFactsOf(account, cardRecords, today),
                     accounts,
                     account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,
                     ReplacedPage(account.Id, reservaId, maeId)))
@@ -198,14 +211,12 @@ public sealed class AccountQueryService : IAccountQueryService
         {
             var card = FindAccountOrThrow(id);
             CardAccountRule.EnsureIsCard(card);
-            var expenses = _repository.GetExpenses().ToList();
-            var transfers = _repository.GetTransfers().ToList();
-            var today = _timeProvider.GetLocalToday();
-            var potWithdrawalsOn = PotWithdrawalsReader(expenses);
+            var records = CardRecords.Read(_repository);
+            var potWithdrawalsOn = PotWithdrawalsReader(records.Expenses);
 
-            var result = CardStatementLedger.For(card, expenses, _repository.GetCardStatements(), transfers, today.Year, today.Month)
+            var result = StatementRowsOf(card, records, _timeProvider.GetLocalToday())
                 .Reverse()
-                .Select(row => ToStatementDto(card, row, expenses, transfers, potWithdrawalsOn))
+                .Select(row => ToStatementDto(card, row.Ledger, row.Figures, records, potWithdrawalsOn))
                 .ToList();
 
             span.MarkSuccess();
@@ -264,16 +275,41 @@ public sealed class AccountQueryService : IAccountQueryService
 
     private AccountStatementDTO? ViewedStatementOf(Account card, int year, int month)
     {
-        var expenses = _repository.GetExpenses().ToList();
-        var transfers = _repository.GetTransfers().ToList();
-        return CardStatementLedger.MonthOf(card, expenses, _repository.GetCardStatements(), transfers, year, month) is { } row
-            ? ToStatementDto(card, row, expenses, transfers, PotWithdrawalsReader(expenses))
+        var records = CardRecords.Read(_repository);
+        var figures = TrackedFiguresOf(card, records, _timeProvider.GetLocalToday())
+            .FirstOrDefault(statement => statement.Year == year && statement.Month == month);
+        return CardStatementLedger.MonthOf(card, records.Expenses, records.Statements, records.Transfers, year, month) is { } row
+            ? ToStatementDto(card, row, figures, records, PotWithdrawalsReader(records.Expenses))
             : null;
     }
 
-    private static AccountStatementDTO ToStatementDto(
-        Account card, CardStatementLedgerMonth row, IReadOnlyList<Expense> expenses, IReadOnlyList<Transfer> transfers, PotWithdrawalsOn potWithdrawalsOn)
+    private static IEnumerable<(CardStatementLedgerMonth Ledger, CardStatementFigures? Figures)> StatementRowsOf(
+        Account card, CardRecords records, DateOnly today)
     {
+        var figures = TrackedFiguresOf(card, records, today);
+        var through = figures.Count > 0 ? new DateOnly(figures[^1].Year, figures[^1].Month, 1) : today;
+        var ledger = CardStatementLedger.For(card, records.Expenses, records.Statements, records.Transfers, through.Year, through.Month);
+        return ledger.Select(row => (row.Year, row.Month))
+            .Union(figures.Select(statement => (statement.Year, statement.Month)))
+            .Order()
+            .Select(month => (
+                ledger.FirstOrDefault(row => (row.Year, row.Month) == month) ?? NoLedgerRow(month.Year, month.Month, records.Statements, card),
+                figures.FirstOrDefault(statement => (statement.Year, statement.Month) == month)));
+    }
+
+    private static CardStatementLedgerMonth NoLedgerRow(int year, int month, IReadOnlyList<CardStatement> statements, Account card) =>
+        new(year, month, statements.FirstOrDefault(statement => statement.IsFor(card.Id, year, month)), 0m, 0m, 0m, 0m, null, CardStatementLedgerStatus.NothingDue);
+
+    private static IReadOnlyList<CardStatementFigures> TrackedFiguresOf(Account card, CardRecords records, DateOnly today) =>
+        card.TracksPartPayments
+            ? CardPaymentOrder.For(card, records.Expenses, records.Statements, records.Transfers, today).Statements
+            : [];
+
+    private static AccountStatementDTO ToStatementDto(
+        Account card, CardStatementLedgerMonth row, CardStatementFigures? figures, CardRecords records, PotWithdrawalsOn potWithdrawalsOn)
+    {
+        var (expenses, transfers) = (records.Expenses, records.Transfers);
+        var tracked = figures is { ClosedBeforeTracking: false };
         var payment = row.Statement is { } statement ? PaymentOf(statement, expenses, transfers) : null;
         var dueDate = CardDueDate.ResolveFor(card, row.Year, row.Month, row.Statement);
         var (dueDateEarliest, dueDateLatest) = CardDueDate.DueDateWindow(card, row.Year, row.Month);
@@ -286,7 +322,7 @@ public sealed class AccountQueryService : IAccountQueryService
             CreditIn = row.CreditIn,
             OutstandingTotal = row.AmountToPay,
             CreditCarried = row.CreditCarried,
-            Status = row.Status.ToString(),
+            Status = tracked ? figures!.Status.ToString() : row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,
             DueDate = dueDate?.Date,
@@ -297,7 +333,15 @@ public sealed class AccountQueryService : IAccountQueryService
             PaidAmount = row.PaidAmount,
             PaidFromAccountName = payment?.Account.Name,
             PotWithdrawals = potWithdrawalsOn(card, row.Year, row.Month),
-            PotLinkedTotal = row.IsUnpaid ? CardChargeFilter.PotLinkedOnStatement(card, expenses, row.Year, row.Month) : null
+            PotLinkedTotal = row.IsUnpaid ? CardChargeFilter.PotLinkedOnStatement(card, expenses, row.Year, row.Month) : null,
+            ClosingDate = figures?.ClosingDate,
+            StatementBalance = figures?.StatementBalance,
+            StandardBalance = figures?.StandardBalance,
+            MinimumPayment = figures?.MinimumPayment,
+            MinimumPaymentSource = figures?.MinimumPaymentSource?.ToString(),
+            RequiredAmount = figures?.RequiredAmount,
+            AmountPaid = figures?.AmountPaid,
+            RemainingRequired = figures?.RemainingRequired
         };
     }
 
@@ -594,6 +638,7 @@ public sealed class AccountQueryService : IAccountQueryService
         Account account,
         bool hasRecords,
         bool hasZeroPercentOfferCharges,
+        CardPaymentFacts cardPayments,
         IEnumerable<Account> accounts,
         DateOnly? dueDate = null,
         string? replacesPage = null) => new()
@@ -621,10 +666,27 @@ public sealed class AccountQueryService : IAccountQueryService
         ZeroPercentOfferMinimumPurchase = account.ZeroPercentOffers?.MinimumPurchase,
         ZeroPercentOfferMonths = account.ZeroPercentOffers?.LengthMonths,
         HasZeroPercentOfferCharges = hasZeroPercentOfferCharges,
+        MinimumPaymentPercentage = account.MinimumPayment?.Percentage,
+        LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
+        HasRecordedCardPayments = cardPayments.HasRecordedPayments,
+        ZeroPercentOffersOwed = cardPayments.ZeroPercentOffersOwed,
         DueDate = dueDate,
         ReplacesPage = replacesPage,
         Capabilities = CapabilityNames(account.Has)
     };
+
+    internal static CardPaymentFacts CardPaymentFactsOf(Account account, CardRecords records, DateOnly today)
+    {
+        if (!account.TracksPartPayments)
+        {
+            return CardPaymentFacts.None;
+        }
+
+        var offers = CardPaymentOrder.For(account, records.Expenses, records.Statements, records.Transfers, today).Offers;
+        return new(
+            CardPaymentOrder.RecordedPaymentsOn(account, records.Transfers, records.Statements).Count > 0,
+            offers.Where(offer => offer.Charge.Date <= today).Sum(offer => offer.AmountOwed));
+    }
 
     internal static bool HasZeroPercentOfferCharges(ICashFlowRepository repository, Guid cardId) =>
         ZeroPercentOfferCardIds(repository).Contains(cardId);

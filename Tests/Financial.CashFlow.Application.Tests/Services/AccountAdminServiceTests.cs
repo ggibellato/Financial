@@ -777,6 +777,140 @@ public class AccountAdminServiceTests
         }
     }
 
+    private static AccountUpdateDTO EditMinimumPayment(bool tracks, decimal? percentage, decimal? lowestAmount) => new()
+    {
+        TemplateName = "CreditCard",
+        Name = "Paypal Credit",
+        Currency = "GBP",
+        IsActive = true,
+        TracksZeroPercentOffers = tracks,
+        ZeroPercentOfferMinimumPurchase = 99m,
+        ZeroPercentOfferMonths = 4,
+        MinimumPaymentPercentage = percentage,
+        LowestMinimumPayment = lowestAmount
+    };
+
+    [Fact]
+    public async Task CreateAsync_TrackedCardWithAMinimumPaymentRule_SavesAndReturnsIt()
+    {
+        var result = await _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "CreditCard", Name = "Paypal Credit", Currency = "GBP",
+            TracksZeroPercentOffers = true, ZeroPercentOfferMinimumPurchase = 99m, ZeroPercentOfferMonths = 4,
+            MinimumPaymentPercentage = 2m, LowestMinimumPayment = 5m
+        });
+
+        using (new AssertionScope())
+        {
+            _repository.Accounts.Single(account => account.Id == result.Id).MinimumPayment.Should().Be(MinimumPaymentRule.Create(2m, 5m));
+            result.MinimumPaymentPercentage.Should().Be(2m);
+            result.LowestMinimumPayment.Should().Be(5m);
+            result.HasRecordedCardPayments.Should().BeFalse();
+            result.ZeroPercentOffersOwed.Should().Be(0m);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 5.0)]
+    [InlineData(2.5, 0.0)]
+    public async Task UpdateAsync_TrackedCard_SavesTheMinimumPaymentRule(double? percentage, double lowestAmount)
+    {
+        var card = AddTrackedCard();
+
+        var result = await _sut.UpdateAsync(card.Id, EditMinimumPayment(tracks: true, (decimal?)percentage, (decimal)lowestAmount));
+
+        using (new AssertionScope())
+        {
+            card.MinimumPayment.Should().Be(MinimumPaymentRule.Create((decimal?)percentage, (decimal)lowestAmount));
+            result.MinimumPaymentPercentage.Should().Be((decimal?)percentage);
+            result.LowestMinimumPayment.Should().Be((decimal)lowestAmount);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackedCardWithoutMinimumPaymentValues_ClearsTheRule()
+    {
+        var card = AddTrackedCard();
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        var result = await _sut.UpdateAsync(card.Id, EditMinimumPayment(tracks: true, percentage: null, lowestAmount: null));
+
+        using (new AssertionScope())
+        {
+            card.MinimumPayment.Should().BeNull();
+            result.LowestMinimumPayment.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOff_IgnoresTheMinimumPaymentValuesAndClearsTheRule()
+    {
+        var card = AddTrackedCard();
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+
+        var result = await _sut.UpdateAsync(card.Id, EditMinimumPayment(tracks: false, percentage: 0m, lowestAmount: -1m));
+
+        using (new AssertionScope())
+        {
+            card.MinimumPayment.Should().BeNull();
+            result.MinimumPaymentPercentage.Should().BeNull();
+            result.LowestMinimumPayment.Should().BeNull();
+            result.ZeroPercentOffersOwed.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData(2.0, null, MinimumPaymentRule.AmountRangeMessage)]
+    [InlineData(null, 10000.01, MinimumPaymentRule.AmountRangeMessage)]
+    [InlineData(0.0, 5.0, MinimumPaymentRule.PercentageRangeMessage)]
+    [InlineData(100.01, 5.0, MinimumPaymentRule.PercentageRangeMessage)]
+    public async Task UpdateAsync_InvalidMinimumPaymentRule_ThrowsAndSavesNothing(double? percentage, double? lowestAmount, string message)
+    {
+        var card = AddTrackedCard();
+
+        var act = () => _sut.UpdateAsync(card.Id, EditMinimumPayment(tracks: true, (decimal?)percentage, (decimal?)lowestAmount));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(message);
+            card.MinimumPayment.Should().BeNull();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOffWithARecordedCardPayment_ThrowsAndSavesNothing()
+    {
+        var card = AddTrackedCard();
+        _repository.Transfers.Add(Transfer.CreateCardPayment(Today, _barclays, card, 20m, null, Today));
+
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: false, minimumPurchase: null, months: null));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>())
+                .WithMessage("This card has 0% offers or part payments. Remove them before turning tracking off.");
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackedCardWithARecordedPaymentAndAnOffer_ReportsThemOnTheResult()
+    {
+        var card = TrackedCardWithAnOffer();
+        _repository.Transfers.Add(Transfer.CreateCardPayment(Today, _barclays, card, 20m, null, Today));
+
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4));
+
+        using (new AssertionScope())
+        {
+            result.HasRecordedCardPayments.Should().BeTrue();
+            result.ZeroPercentOffersOwed.Should().Be(82.94m);
+        }
+    }
+
     [Fact]
     public async Task CreateAndUpdate_ZeroPercentOffersOnABank_ThrowAndSaveNothing()
     {

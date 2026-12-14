@@ -885,6 +885,127 @@ public class AccountQueryServiceTests
         }
     }
 
+    private Account TrackedPaypal()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _groceries, null, paypal);
+        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.AddRange([
+            offer,
+            Expense.Create(new DateOnly(2026, 10, 3), "Argos", 52.93m, _groceries, null, paypal),
+            Expense.Create(new DateOnly(2026, 11, 8), "Tesco", 20m, _groceries, null, paypal)]);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, paypal, 78.01m, null, Today));
+        return paypal;
+    }
+
+    [Fact]
+    public void GetStatements_TrackedCard_MapsThePaymentOrderFiguresAndTheOpenStatement()
+    {
+        var paypal = TrackedPaypal();
+
+        var rows = _sut.GetStatements(paypal.Id);
+
+        using (new AssertionScope())
+        {
+            rows.Select(row => (row.Year, row.Month)).Should().Equal((2026, 12), (2026, 11), (2026, 10));
+            rows[0].Should().BeEquivalentTo(new
+            {
+                ClosingDate = new DateOnly(2026, 12, 5), DueDate = new DateOnly(2026, 12, 30), Status = "Open",
+                StandardBalance = 20m, AmountPaid = 0m, StatementBalance = (decimal?)null, MinimumPayment = (decimal?)null,
+                MinimumPaymentSource = (string?)null, RequiredAmount = (decimal?)null, RemainingRequired = (decimal?)null
+            });
+            rows[1].Should().BeEquivalentTo(new
+            {
+                ClosingDate = new DateOnly(2026, 11, 5), DueDate = new DateOnly(2026, 11, 30), Status = "Unpaid",
+                StatementBalance = 77.86m, StandardBalance = 0m, MinimumPayment = 5m, MinimumPaymentSource = "Estimated",
+                RequiredAmount = 5m, AmountPaid = 0m, RemainingRequired = 5m
+            });
+            rows[2].Should().BeEquivalentTo(new
+            {
+                ClosingDate = new DateOnly(2026, 10, 5), Status = "Paid", StatementBalance = 155.87m, StandardBalance = 52.93m,
+                MinimumPayment = 5m, RequiredAmount = 52.93m, AmountPaid = 78.01m, RemainingRequired = 0m
+            });
+        }
+    }
+
+    [Fact]
+    public void GetStatements_TrackedCardWithAStatementPaidBeforeTracking_KeepsItsLedgerStatus()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 9, 3), "Taxi", 40m, _groceries, null, paypal));
+        var september = CardStatement.Create(paypal, 2026, 9);
+        var payment = Transfer.CreateStatementPayment(new DateOnly(2026, 10, 2), _barclays, paypal, 40m, Today);
+        september.MarkPaidBy(payment.Id);
+        _repository.CardStatements.Add(september);
+        _repository.Transfers.Add(payment);
+
+        var row = _sut.GetStatements(paypal.Id).Single(statement => statement.Month == 9);
+
+        using (new AssertionScope())
+        {
+            row.Status.Should().Be("Paid");
+            row.IsPaid.Should().BeTrue();
+            row.ClosingDate.Should().Be(new DateOnly(2026, 9, 30));
+            row.AmountPaid.Should().Be(40m);
+            row.RequiredAmount.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void GetStatements_UntrackedCard_HasNoTrackedFigures()
+    {
+        _repository.Accounts.Add(_amex);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 11, 3), "Taxi", 12m, _groceries, null, _amex));
+
+        var row = _sut.GetStatements(_amex.Id).Single();
+
+        row.Should().BeEquivalentTo(new
+        {
+            Status = "Unpaid", ClosingDate = (DateOnly?)null, StatementBalance = (decimal?)null, StandardBalance = (decimal?)null,
+            MinimumPayment = (decimal?)null, MinimumPaymentSource = (string?)null, RequiredAmount = (decimal?)null,
+            AmountPaid = (decimal?)null, RemainingRequired = (decimal?)null
+        });
+    }
+
+    [Fact]
+    public void GetAccount_TrackedCard_ViewedStatementCarriesItsFigures()
+    {
+        var paypal = TrackedPaypal();
+
+        var detail = _sut.GetAccount(paypal.Id, 2026, 11);
+
+        detail.ViewedStatement!.Should().BeEquivalentTo(new { Status = "Unpaid", RequiredAmount = 5m, RemainingRequired = 5m });
+    }
+
+    [Fact]
+    public void GetAccounts_TrackedCard_ReportsRecordedPaymentsAndWhatItsOffersOweToday()
+    {
+        var paypal = TrackedPaypal();
+        var later = Expense.Create(new DateOnly(2026, 11, 20), "Currys", 300m, _groceries, null, paypal);
+        later.SetOfferEndDate(new DateOnly(2027, 5, 20));
+        _repository.Expenses.Add(later);
+        _repository.Accounts.Add(_amex);
+
+        var accounts = _sut.GetAccounts();
+
+        using (new AssertionScope())
+        {
+            accounts.Single(account => account.Id == paypal.Id).Should().BeEquivalentTo(new
+            {
+                MinimumPaymentPercentage = 2m, LowestMinimumPayment = 5m, HasRecordedCardPayments = true, ZeroPercentOffersOwed = 77.86m
+            });
+            accounts.Single(account => account.Id == _amex.Id).Should().BeEquivalentTo(new
+            {
+                MinimumPaymentPercentage = (decimal?)null, LowestMinimumPayment = (decimal?)null,
+                HasRecordedCardPayments = false, ZeroPercentOffersOwed = (decimal?)null
+            });
+        }
+    }
+
     [Fact]
     public void GetAccount_Card_ViewedStatementIsTheViewedMonthsLedgerRow_AndBalanceAndTotalOwedAreUnchanged()
     {
