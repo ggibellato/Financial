@@ -37,6 +37,7 @@ public sealed class AccountQueryService : IAccountQueryService
         CardCharge,
         CardRefund,
         CardPayment,
+        CardPartPayment,
         CardCreditRefund,
         Income,
         TransferIn,
@@ -242,6 +243,7 @@ public sealed class AccountQueryService : IAccountQueryService
             var potWithdrawalsOn = PotWithdrawalsReader(expenses);
 
             var result = _repository.GetCreditCardAccounts()
+                .Where(card => !card.TracksPartPayments)
                 .SelectMany(card => CardStatementLedger.For(card, expenses, statements, transfers, today.Year, today.Month))
                 .Where(row => row is { IsUnpaid: true, Statement: not null })
                 .Select(row => ToPayableDto(row.Statement!, row.AmountToPay, potWithdrawalsOn))
@@ -551,18 +553,21 @@ public sealed class AccountQueryService : IAccountQueryService
         var paidStatement = statements.FirstOrDefault(statement => statement.PaymentTransferId == transfer.Id);
 
         if (transfer.SourceAccount.Id == account.Id)
-            yield return ToRow(transfer, account, TransferRowKind(transfer, TransactionKind.TransferOut), transfer.DestinationAccount, -transfer.Amount, paidStatement);
+            yield return ToRow(transfer, account, TransferRowKind(transfer, TransactionKind.TransferOut, paidStatement), transfer.DestinationAccount, -transfer.Amount, paidStatement);
 
         if (transfer.DestinationAccount.Id == account.Id)
-            yield return ToRow(transfer, account, TransferRowKind(transfer, TransactionKind.TransferIn), transfer.SourceAccount, transfer.AmountReceived(), paidStatement);
+            yield return ToRow(transfer, account, TransferRowKind(transfer, TransactionKind.TransferIn, paidStatement), transfer.SourceAccount, transfer.AmountReceived(), paidStatement);
     }
 
-    private static TransactionKind TransferRowKind(Transfer transfer, TransactionKind ordinaryKind)
+    private static TransactionKind TransferRowKind(Transfer transfer, TransactionKind ordinaryKind, CardStatement? paidStatement)
     {
         if (transfer.IsCreditRefund)
             return TransactionKind.CardCreditRefund;
 
-        return transfer.IsStatementPayment ? TransactionKind.CardPayment : ordinaryKind;
+        if (!transfer.IsStatementPayment)
+            return ordinaryKind;
+
+        return paidStatement is null && transfer.DestinationAccount.TracksPartPayments ? TransactionKind.CardPartPayment : TransactionKind.CardPayment;
     }
 
     private static AccountTransactionDTO ToRow(
@@ -575,13 +580,20 @@ public sealed class AccountQueryService : IAccountQueryService
         Counterpart = counterpart.Name,
         Amount = amount,
         Currency = account.Currency.ToString(),
-        CanEdit = account.IsActive && !transfer.IsStatementPayment && !transfer.IsCreditRefund,
+        CanEdit = account.IsActive && kind is not (TransactionKind.CardPayment or TransactionKind.CardCreditRefund),
         Statement = paidStatement is null ? null : ToStatementLink(paidStatement),
         Transfer = AccountTransferService.ToDto(transfer)
     };
 
-    private static string? TransferDescription(Transfer transfer) =>
-        transfer.IsCreditRefund ? transfer.Note ?? $"{transfer.SourceAccount.Name} credit refund" : transfer.Note;
+    private static string? TransferDescription(Transfer transfer)
+    {
+        if (transfer.IsCreditRefund)
+            return transfer.Note ?? $"{transfer.SourceAccount.Name} credit refund";
+
+        return transfer is { IsStatementPayment: true, DestinationAccount.TracksPartPayments: true }
+            ? $"{transfer.DestinationAccount.Name} payment"
+            : transfer.Note;
+    }
 
     private static string PaymentDescription(CardStatement statement) =>
         $"{statement.CreditCard.Name} payment – {new DateOnly(statement.Year, statement.Month, 1).ToString("MMM yyyy", CultureInfo.InvariantCulture)} statement";
@@ -685,10 +697,8 @@ public sealed class AccountQueryService : IAccountQueryService
             return CardPaymentFacts.None;
         }
 
-        var offers = CardPaymentOrder.For(account, records.Expenses, records.Statements, records.Transfers, today).Offers;
-        return new(
-            CardPaymentOrder.RecordedPaymentsOn(account, records.Transfers, records.Statements).Count > 0,
-            offers.Where(offer => offer.Charge.Date <= today).Sum(offer => offer.AmountOwed));
+        var picture = CardPaymentOrder.For(account, records.Expenses, records.Statements, records.Transfers, today);
+        return new(picture.Payments.Count > 0, picture.OffersOwedOn(today));
     }
 
     internal static bool HasZeroPercentOfferCharges(ICashFlowRepository repository, Guid cardId) =>

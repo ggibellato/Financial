@@ -1201,6 +1201,36 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetTransactions_RecordedCardPayment_IsAnEditablePartPaymentRowOnBothAccounts()
+    {
+        var paypal = TrackedPaypal();
+        var payment = _repository.Transfers.Single();
+
+        var bankRow = _sut.GetTransactions(_barclays.Id, 2026, 10).Should().ContainSingle().Subject;
+        var cardRow = _sut.GetTransactions(paypal.Id, 2026, 10).Single(row => row.Id == payment.Id);
+
+        using (new AssertionScope())
+        {
+            bankRow.Should().BeEquivalentTo(new
+            {
+                payment.Id, Kind = "CardPartPayment", Description = "Paypal Credit payment", Counterpart = "Paypal Credit", Amount = -78.01m, CanEdit = true
+            });
+            bankRow.Statement.Should().BeNull();
+            bankRow.Transfer!.Id.Should().Be(payment.Id);
+            cardRow.Should().BeEquivalentTo(new { Kind = "CardPartPayment", Description = "Paypal Credit payment", Amount = 78.01m, CanEdit = true });
+        }
+    }
+
+    [Fact]
+    public void GetTransactions_RecordedCardPaymentOnAnInactiveCard_IsReadOnlyThere()
+    {
+        var paypal = TrackedPaypal();
+        paypal.SetActive(false);
+
+        _sut.GetTransactions(paypal.Id, 2026, 10).Single(row => row.Kind == "CardPartPayment").CanEdit.Should().BeFalse();
+    }
+
+    [Fact]
     public void GetTransactions_CreditRefundWithANote_ShowsTheNote()
     {
         _repository.Accounts.Add(_amex);
@@ -1324,6 +1354,15 @@ public class AccountQueryServiceTests
         var row = _sut.GetPayableStatements().Should().ContainSingle().Subject;
 
         row.Should().BeEquivalentTo(new { Id = november.Id, Year = 2026, Month = 11, Total = 15m });
+    }
+
+    [Fact]
+    public void GetPayableStatements_TrackedCard_IsLeftOut()
+    {
+        var paypal = TrackedPaypal();
+        _repository.CardStatements.Add(CardStatement.Create(paypal, 2026, 10));
+
+        _sut.GetPayableStatements().Should().BeEmpty();
     }
 
     [Fact]
