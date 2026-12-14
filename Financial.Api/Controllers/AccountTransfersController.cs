@@ -44,6 +44,7 @@ public sealed class AccountTransfersController : ControllerBase
     [HttpPost("card-payments")]
     [ProducesResponseType(typeof(CardPaymentResultDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CardPaymentResultDTO>> AddCardPayment([FromBody] CardPaymentRequestDTO? request)
     {
         if (request is null)
