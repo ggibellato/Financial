@@ -17,6 +17,7 @@ public sealed class CardStatementService : ICardStatementService
     private const string EntityType = "CardStatement";
     private const string PaymentChangedElsewhereMessage = "The payment for this statement was changed elsewhere. Reload and try again.";
     private const string SettledMessage = "This statement is settled; unmark it as settled first.";
+    private const string TracksPartPaymentsMessage = "This card tracks part payments; record a payment instead.";
 
     private readonly ICashFlowRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -40,6 +41,11 @@ public sealed class CardStatementService : ICardStatementService
             ArgumentNullException.ThrowIfNull(request);
 
             var statement = FindStatementOrThrow(id);
+
+            if (statement.CreditCard.TracksPartPayments)
+            {
+                throw new ArgumentException(TracksPartPaymentsMessage);
+            }
 
             if (statement.IsSettled)
             {

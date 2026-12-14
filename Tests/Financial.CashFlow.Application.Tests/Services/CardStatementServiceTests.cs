@@ -7,6 +7,7 @@ using Financial.TestUtilities;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -381,6 +382,40 @@ public class CardStatementServiceTests
         var act = async () => await _sut.MarkStatementPaidAsync(Guid.NewGuid(), PaidBy(_repository, "Barclays"));
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task MarkStatementPaidAsync_TrackedCard_ThrowsAndSavesNothing()
+    {
+        var statement = SeedJulyVisaStatementWithCharge();
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        var act = async () => await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("This card tracks part payments; record a payment instead.");
+        using (new AssertionScope())
+        {
+            statement.IsPaid.Should().BeFalse();
+            _repository.Transfers.Should().BeEmpty();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.MarkStatementPaid");
+        }
+    }
+
+    [Fact]
+    public async Task UnmarkStatementPaidAsync_PreTrackingStatement_StillWorks()
+    {
+        var statement = SeedJulyVisaStatementWithCharge();
+        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        var result = await _sut.UnmarkStatementPaidAsync(statement.Id);
+
+        using (new AssertionScope())
+        {
+            result.IsPaid.Should().BeFalse();
+            _repository.Transfers.Should().BeEmpty();
+        }
     }
 
     [Fact]
