@@ -21,5 +21,7 @@ public sealed class AccountUpdateDTO
     public bool TracksZeroPercentOffers { get; init; }
     public decimal? ZeroPercentOfferMinimumPurchase { get; init; }
     public int? ZeroPercentOfferMonths { get; init; }
+    public decimal? MinimumPaymentPercentage { get; init; }
+    public decimal? LowestMinimumPayment { get; init; }
     public required bool IsActive { get; init; }
 }

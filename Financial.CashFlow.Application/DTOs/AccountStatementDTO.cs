@@ -21,4 +21,12 @@ public sealed class AccountStatementDTO
     public string? PaidFromAccountName { get; init; }
     public decimal? PotLinkedTotal { get; init; }
     public required IReadOnlyList<StatementPotWithdrawalDTO> PotWithdrawals { get; init; }
+    public DateOnly? ClosingDate { get; init; }
+    public decimal? StatementBalance { get; init; }
+    public decimal? StandardBalance { get; init; }
+    public decimal? MinimumPayment { get; init; }
+    public string? MinimumPaymentSource { get; init; }
+    public decimal? RequiredAmount { get; init; }
+    public decimal? AmountPaid { get; init; }
+    public decimal? RemainingRequired { get; init; }
 }
