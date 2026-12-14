@@ -131,7 +131,7 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
         ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
 
         var results = new List<CardPaymentResultDTO>();
-        foreach (var (day, amount) in new[] { (6, 5.00m), (10, 10.00m), (14, 20.00m) })
+        foreach (var (day, amount) in new[] { (6, 50.00m), (10, 6.51m), (14, 78.01m) })
         {
             var response = await Client.PostAsJsonAsync($"{Api}/accounts/card-payments", Payment(new DateOnly(2026, 11, day), amount));
             response.EnsureSuccessStatusCode();
@@ -143,8 +143,8 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             results.Select(result => result.TransferId).Should().OnlyHaveUniqueItems();
-            results.Select(result => result.Amount).Should().Equal(5.00m, 10.00m, 20.00m);
-            bankRows!.Where(row => row.Kind == "CardPartPayment").Select(row => row.Amount).Should().BeEquivalentTo([-5.00m, -10.00m, -20.00m]);
+            results.Select(result => result.Amount).Should().Equal(50.00m, 6.51m, 78.01m);
+            bankRows!.Where(row => row.Kind == "CardPartPayment").Select(row => row.Amount).Should().BeEquivalentTo([-50.00m, -6.51m, -78.01m]);
         }
     }
 
@@ -211,7 +211,7 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P74-F03-part-payments-18")]
+    [Trait("AC", "P74-F03-part-payments-19")]
     public async Task TrackedCard_HasNoPayAndIsNotPayable()
     {
         ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, transfers: ""));
@@ -229,7 +229,7 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P74-F03-part-payments-19")]
+    [Trait("AC", "P74-F03-part-payments-18")]
     public async Task UntrackedCard_PaysAsBefore()
     {
         ReplaceCashFlowDataBeforeStart(SeededData(minimumRuleKey: "", transfers: "", offerKey: ""));
