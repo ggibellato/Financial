@@ -127,7 +127,8 @@ public class CardPaymentOrderTests
                 new CardPaymentLine(CardPaymentLineKind.Offer, 102.94m, Offer: robertDyas, OfferOwedAfter: 0m),
                 new CardPaymentLine(CardPaymentLineKind.NewPurchases, 40m, 2026, 12),
                 new CardPaymentLine(CardPaymentLineKind.Credit, 104.13m));
-            picture.Credit.Should().Be(104.13m);
+            picture.Credit.Should().Be(79.13m);
+            StatementOf(picture, 2026, 12).StandardBalance.Should().Be(0m);
             picture.TotalOwed.Should().Be(-79.13m);
             picture.Offers.Single().Status.Should().Be(CardOfferStatus.PaidOff);
         }
