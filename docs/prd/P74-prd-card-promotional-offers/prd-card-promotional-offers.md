@@ -372,28 +372,28 @@ graph TD
 - [x] **P74-F02-zero-percent-offers-11** Removing the offer from an unpaid charge puts its full amount back into its statement's amount to pay.
 
 ### F03. Part Payments and Minimum Payment
-- [ ] A tracked card can be saved with a minimum payment rule with no percentage and a lowest amount of £5.00, and the values are shown again after reload.
-- [ ] A percentage of 0 or 100.01 is rejected with the F03 percentage message; an empty percentage is accepted.
-- [ ] A tracked card accepts 3 payments in the same month (£50.00, £6.51, £78.01), each saved as a separate transfer from the chosen bank.
-- [ ] With a statement standard balance of £52.93 and an open £102.94 offer, a £78.01 payment pays the statement £52.93 and the offer £25.08 (leaving £77.86 owed on the offer), and the statement shows Paid.
-- [ ] With all closed statements covered and an offer open, a payment dated before the next statement closes reduces the soonest-ending offer and leaves that next statement's standard balance unchanged.
-- [ ] A payment larger than every closed standard balance and every offer then covers the charges since the last closing, and only the rest becomes card credit.
-- [ ] A statement with standard balance £0.00, minimum £5.00 and an open offer requires £5.00. A £5.00 payment between closing and due date makes it Paid and reduces the soonest-ending offer by £5.00.
-- [ ] A refund dated between a statement's closing and due dates doesn't count towards that statement's required amount.
-- [ ] Lowering a 0% charge's amount below what payments have already paid towards its offer is rejected with the F03 message.
-- [ ] A statement whose required amount is reached only by a payment after its due date shows Paid late.
-- [ ] A statement whose due date has passed without its required amount shows Overdue.
-- [ ] With a 2 % rule and lowest amount £5.00, statements whose balances at closing are £500.00, £211.14 and £3.20 show estimated minimums of £10.00, £5.00 and £3.20, each marked "Estimated".
-- [ ] With no percentage set, every estimated minimum equals the lowest amount (capped at the statement balance).
-- [ ] Typing £7.50 as a statement's minimum marks it "From statement" and changes its required amount to max(standard balance, £7.50) at once; clearing it returns to the estimate.
-- [ ] Changing the card's percentage changes estimated minimums but not typed ones.
-- [ ] Deleting a payment recalculates every statement and offer to the values they had before that payment was recorded.
-- [ ] A payment of 0 or dated in the future is rejected with the F03 messages, and nothing is saved.
-- [ ] Untracked cards still show "Pay statement" and are paid with one transfer per statement, as before.
-- [ ] A tracked card's statements tab shows no row "Pay" action, and the bank screen's "Pay card statement" action doesn't list tracked cards.
-- [ ] Turning tracking off on a card with a payment recorded with "Record payment" is rejected with the F02 message; once every such payment and offer is removed, it is allowed.
-- [ ] A statement marked paid before tracking is turned on keeps its status and linked payment, and its charges take no money from the payment order.
-- [ ] On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
+- [ ] **P74-F03-part-payments-01** A tracked card can be saved with a minimum payment rule with no percentage and a lowest amount of £5.00, and the values are shown again after reload.
+- [ ] **P74-F03-part-payments-02** A percentage of 0 or 100.01 is rejected with the F03 percentage message; an empty percentage is accepted.
+- [ ] **P74-F03-part-payments-03** A tracked card accepts 3 payments in the same month (£50.00, £6.51, £78.01), each saved as a separate transfer from the chosen bank.
+- [ ] **P74-F03-part-payments-04** With a statement standard balance of £52.93 and an open £102.94 offer, a £78.01 payment pays the statement £52.93 and the offer £25.08 (leaving £77.86 owed on the offer), and the statement shows Paid.
+- [ ] **P74-F03-part-payments-05** With all closed statements covered and an offer open, a payment dated before the next statement closes reduces the soonest-ending offer and leaves that next statement's standard balance unchanged.
+- [ ] **P74-F03-part-payments-06** A payment larger than every closed standard balance and every offer then covers the charges since the last closing, and only the rest becomes card credit.
+- [ ] **P74-F03-part-payments-07** A statement with standard balance £0.00, minimum £5.00 and an open offer requires £5.00. A £5.00 payment between closing and due date makes it Paid and reduces the soonest-ending offer by £5.00.
+- [ ] **P74-F03-part-payments-08** A refund dated between a statement's closing and due dates doesn't count towards that statement's required amount.
+- [ ] **P74-F03-part-payments-09** Lowering a 0% charge's amount below what payments have already paid towards its offer is rejected with the F03 message.
+- [ ] **P74-F03-part-payments-10** A statement whose required amount is reached only by a payment after its due date shows Paid late.
+- [ ] **P74-F03-part-payments-11** A statement whose due date has passed without its required amount shows Overdue.
+- [ ] **P74-F03-part-payments-12** With a 2 % rule and lowest amount £5.00, statements whose balances at closing are £500.00, £211.14 and £3.20 show estimated minimums of £10.00, £5.00 and £3.20, each marked "Estimated".
+- [ ] **P74-F03-part-payments-13** With no percentage set, every estimated minimum equals the lowest amount (capped at the statement balance).
+- [ ] **P74-F03-part-payments-14** Typing £7.50 as a statement's minimum marks it "From statement" and changes its required amount to max(standard balance, £7.50) at once; clearing it returns to the estimate.
+- [ ] **P74-F03-part-payments-15** Changing the card's percentage changes estimated minimums but not typed ones.
+- [ ] **P74-F03-part-payments-16** Deleting a payment recalculates every statement and offer to the values they had before that payment was recorded.
+- [ ] **P74-F03-part-payments-17** A payment of 0 or dated in the future is rejected with the F03 messages, and nothing is saved.
+- [ ] **P74-F03-part-payments-18** Untracked cards still show "Pay statement" and are paid with one transfer per statement, as before.
+- [ ] **P74-F03-part-payments-19** A tracked card's statements tab shows no row "Pay" action, and the bank screen's "Pay card statement" action doesn't list tracked cards.
+- [ ] **P74-F03-part-payments-20** Turning tracking off on a card with a payment recorded with "Record payment" is rejected with the F02 message; once every such payment and offer is removed, it is allowed.
+- [ ] **P74-F03-part-payments-21** A statement marked paid before tracking is turned on keeps its status and linked payment, and its charges take no money from the payment order.
+- [ ] **P74-F03-part-payments-22** On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
 
 ### F04. Balance Breakdown and Warnings
 - [ ] For a tracked card, the panel's statement lines, offer lines and "Not yet on a statement" line add up exactly to the total owed shown on the card.
