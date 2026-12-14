@@ -72,7 +72,15 @@ public sealed record CardPaymentPicture(
     IReadOnlyList<CardOfferFigures> Offers,
     IReadOnlyList<CardPaymentAllocation> Payments,
     decimal Credit,
-    decimal TotalOwed);
+    decimal TotalOwed)
+{
+    public decimal OffersOwedOn(DateOnly date) => Offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.AmountOwed);
+
+    public decimal PaidTowardsOffer(Guid chargeId) => Offers.FirstOrDefault(offer => offer.Charge.Id == chargeId)?.AmountPaid ?? 0m;
+
+    public IReadOnlyList<CardPaymentLine> LinesOf(Guid paymentId) =>
+        Payments.FirstOrDefault(allocation => allocation.Payment.Id == paymentId)?.Lines ?? [];
+}
 
 public static class CardPaymentOrder
 {

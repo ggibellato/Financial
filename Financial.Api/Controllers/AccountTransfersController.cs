@@ -41,6 +41,42 @@ public sealed class AccountTransfersController : ControllerBase
         return Ok(await _accountTransferService.AddCreditRefundAsync(request));
     }
 
+    [HttpPost("card-payments")]
+    [ProducesResponseType(typeof(CardPaymentResultDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CardPaymentResultDTO>> AddCardPayment([FromBody] CardPaymentRequestDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        return Ok(await _accountTransferService.AddCardPaymentAsync(request));
+    }
+
+    [HttpPut("card-payments/{id:guid}")]
+    [ProducesResponseType(typeof(CardPaymentResultDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CardPaymentResultDTO>> UpdateCardPayment(Guid id, [FromBody] CardPaymentRequestDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        return Ok(await _accountTransferService.UpdateCardPaymentAsync(id, request));
+    }
+
+    [HttpDelete("card-payments/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteCardPayment(Guid id)
+    {
+        await _accountTransferService.DeleteCardPaymentAsync(id);
+        return NoContent();
+    }
+
     [HttpGet("cards-in-credit")]
     [ProducesResponseType(typeof(IReadOnlyList<CardCreditDTO>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<CardCreditDTO>> GetCardsInCredit()

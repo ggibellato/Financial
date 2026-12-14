@@ -5,6 +5,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Tests;
@@ -662,5 +663,162 @@ public class AccountTransferServiceTests
 
         act.Should().Throw<InvalidOperationException>();
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.AccountTransferService.GetCardsInCredit");
+    }
+
+    private Account SeedTrackedCardWithAStatementAndAnOffer()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(card);
+        var offer = Expense.Create(new DateOnly(2026, 9, 4), "Robert Dyas", 102.94m, Category.Create("Mercado"), null, card);
+        offer.SetOfferEndDate(new DateOnly(2027, 1, 4));
+        _repository.Expenses.AddRange([offer, Expense.Create(new DateOnly(2026, 9, 3), "Argos", 52.93m, Category.Create("Mercado"), null, card)]);
+        return card;
+    }
+
+    private CardPaymentRequestDTO CardPaymentRequest(Account card, decimal amount, string bank = "Barclays") => new()
+    {
+        CardId = card.Id,
+        BankId = IdOf(bank),
+        Date = new DateOnly(2026, 10, 2),
+        Amount = amount,
+        Note = null
+    };
+
+    private Transfer SeedRecordedPayment(Account card, decimal amount)
+    {
+        var payment = Transfer.CreateCardPayment(new DateOnly(2026, 10, 2), Named("Barclays"), card, amount, null, TestClock.Today);
+        _repository.Transfers.Add(payment);
+        return payment;
+    }
+
+    private Transfer SeedLinkedPayment(Account card)
+    {
+        var payment = Transfer.CreateStatementPayment(new DateOnly(2026, 10, 2), Named("Barclays"), card, 52.93m, TestClock.Today);
+        var september = CardStatement.Create(card, 2026, 9);
+        september.MarkPaidBy(payment.Id);
+        _repository.CardStatements.Add(september);
+        _repository.Transfers.Add(payment);
+        return payment;
+    }
+
+    [Fact]
+    public async Task AddCardPaymentAsync_TrackedCard_SavesThePaymentAndReturnsItsAllocation()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+
+        var result = await _sut.AddCardPaymentAsync(CardPaymentRequest(card, 78.01m));
+
+        using (new AssertionScope())
+        {
+            result.Amount.Should().Be(78.01m);
+            result.Lines.Should().BeEquivalentTo(new object[]
+            {
+                new { Kind = "Statement", Year = 2026, Month = 9, Amount = 52.93m },
+                new { Kind = "Offer", Description = "Robert Dyas", OfferEndDate = new DateOnly(2027, 1, 4), OfferOwedAfter = 77.86m, Amount = 25.08m }
+            }, options => options.WithStrictOrdering());
+            _repository.Transfers.Should().ContainSingle().Which.Id.Should().Be(result.TransferId);
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _calendarSync.TriggeredCreditCardIds.Should().Equal(card.Id);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AccountTransferService.AddCardPayment").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(result.TransferId.ToString());
+        }
+    }
+
+    [Fact]
+    public async Task AddCardPaymentAsync_UntrackedCard_IsRefusedAndNothingSaved()
+    {
+        var card = TestAccounts.CreditCard("Amex");
+        _repository.Accounts.Add(card);
+
+        var act = () => _sut.AddCardPaymentAsync(CardPaymentRequest(card, 20m));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(Transfer.CardDoesNotTrackPartPaymentsMessage);
+        ShouldHaveRejected("AddCardPayment");
+    }
+
+    [Fact]
+    public async Task UpdateCardPaymentAsync_RecordedPayment_SavesAndReturnsTheNewAllocation()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+        var payment = SeedRecordedPayment(card, 78.01m);
+
+        var result = await _sut.UpdateCardPaymentAsync(payment.Id, CardPaymentRequest(card, 52.93m));
+
+        using (new AssertionScope())
+        {
+            result.Lines.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Kind = "Statement", Amount = 52.93m });
+            payment.Amount.Should().Be(52.93m);
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _calendarSync.TriggeredCreditCardIds.Should().Equal(card.Id);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateCardPaymentAsync_StatementLinkedTransfer_IsNotFoundAndKept()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+        var linked = SeedLinkedPayment(card);
+
+        var act = () => _sut.UpdateCardPaymentAsync(linked.Id, CardPaymentRequest(card, 10m));
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        using (new AssertionScope())
+        {
+            linked.Amount.Should().Be(52.93m);
+            _repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateCardPaymentAsync_RequestNamesAnotherCard_IsNotFound()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+        var payment = SeedRecordedPayment(card, 78.01m);
+        var other = TestAccounts.CreditCard("Amex", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(other);
+
+        var act = () => _sut.UpdateCardPaymentAsync(payment.Id, CardPaymentRequest(other, 10m));
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        payment.Amount.Should().Be(78.01m);
+    }
+
+    [Fact]
+    public async Task DeleteCardPaymentAsync_RecordedPayment_RemovesItAndTriggersTheCardSync()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+        var payment = SeedRecordedPayment(card, 78.01m);
+
+        await _sut.DeleteCardPaymentAsync(payment.Id);
+
+        using (new AssertionScope())
+        {
+            _repository.Transfers.Should().BeEmpty();
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _calendarSync.TriggeredCreditCardIds.Should().Equal(card.Id);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AccountTransferService.DeleteCardPayment");
+        }
+    }
+
+    [Fact]
+    public async Task DeleteCardPaymentAsync_OfAStatementPayment_IsNotFound()
+    {
+        var card = SeedTrackedCardWithAStatementAndAnOffer();
+        var linked = SeedLinkedPayment(card);
+
+        var act = () => _sut.DeleteCardPaymentAsync(linked.Id);
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        _repository.Transfers.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task DeleteCardPaymentAsync_OrdinaryTransfer_IsNotFound()
+    {
+        var transfer = SeedTransfer(Named("Barclays"), Named("Chase"), 10m);
+
+        var act = () => _sut.DeleteCardPaymentAsync(transfer.Id);
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        _repository.Transfers.Should().ContainSingle();
     }
 }
