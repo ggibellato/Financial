@@ -361,7 +361,12 @@ public sealed class AccountAdminService : IAccountAdminService
             return null;
         }
 
-        return MinimumPaymentRule.Create(percentage, lowestAmount ?? throw new ArgumentException(MinimumPaymentRule.AmountRangeMessage));
+        if (lowestAmount is not { } lowest)
+        {
+            throw new ArgumentException(MinimumPaymentRule.AmountRangeMessage);
+        }
+
+        return MinimumPaymentRule.Create(percentage, lowest);
     }
 
     private bool HasRecordedCardPayments(Account account) =>

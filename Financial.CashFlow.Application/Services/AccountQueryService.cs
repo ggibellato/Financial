@@ -72,7 +72,7 @@ public sealed class AccountQueryService : IAccountQueryService
             var cardsWithOffers = CardsWithZeroPercentOfferCharges(_repository);
             var today = _timeProvider.GetLocalToday();
             var accounts = _repository.GetAccounts().ToList();
-            var cardRecords = CardRecords.Read(_repository);
+            var cardRecords = new Lazy<CardRecords>(() => CardRecords.Read(_repository));
             var reservaId = ReservaAccount.Find(accounts)?.Id;
             var maeId = MaeAccount.Find(accounts)?.Id;
             var result = accounts
@@ -81,7 +81,7 @@ public sealed class AccountQueryService : IAccountQueryService
                     account,
                     referencedIds.Contains(account.Id),
                     cardsWithOffers.Contains(account.Id),
-                    CardPaymentFactsOf(account, cardRecords, today),
+                    account.TracksPartPayments ? CardPaymentFactsOf(account, cardRecords.Value, today) : CardPaymentFacts.None,
                     accounts,
                     account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,
                     ReplacedPage(account.Id, reservaId, maeId)))
@@ -288,13 +288,14 @@ public sealed class AccountQueryService : IAccountQueryService
     {
         var figures = TrackedFiguresOf(card, records, today);
         var through = figures.Count > 0 ? new DateOnly(figures[^1].Year, figures[^1].Month, 1) : today;
-        var ledger = CardStatementLedger.For(card, records.Expenses, records.Statements, records.Transfers, through.Year, through.Month);
-        return ledger.Select(row => (row.Year, row.Month))
-            .Union(figures.Select(statement => (statement.Year, statement.Month)))
+        var ledgerByMonth = CardStatementLedger.For(card, records.Expenses, records.Statements, records.Transfers, through.Year, through.Month)
+            .ToDictionary(row => (row.Year, row.Month));
+        var figuresByMonth = figures.ToDictionary(statement => (statement.Year, statement.Month));
+        return ledgerByMonth.Keys.Union(figuresByMonth.Keys)
             .Order()
             .Select(month => (
-                ledger.FirstOrDefault(row => (row.Year, row.Month) == month) ?? NoLedgerRow(month.Year, month.Month, records.Statements, card),
-                figures.FirstOrDefault(statement => (statement.Year, statement.Month) == month)));
+                ledgerByMonth.GetValueOrDefault(month) ?? NoLedgerRow(month.Year, month.Month, records.Statements, card),
+                figuresByMonth.GetValueOrDefault(month)));
     }
 
     private static CardStatementLedgerMonth NoLedgerRow(int year, int month, IReadOnlyList<CardStatement> statements, Account card)
@@ -312,9 +313,7 @@ public sealed class AccountQueryService : IAccountQueryService
     private static AccountStatementDTO ToStatementDto(
         Account card, CardStatementLedgerMonth row, CardStatementFigures? figures, CardRecords records, PotWithdrawalsOn potWithdrawalsOn)
     {
-        var (expenses, transfers) = (records.Expenses, records.Transfers);
-        var tracked = figures is { ClosedBeforeTracking: false };
-        var payment = row.Statement is { } statement ? PaymentOf(statement, expenses, transfers) : null;
+        var payment = row.Statement is { } statement ? PaymentOf(statement, records.Expenses, records.Transfers) : null;
         var dueDate = CardDueDate.ResolveFor(card, row.Year, row.Month, row.Statement);
         var (dueDateEarliest, dueDateLatest) = CardDueDate.DueDateWindow(card, row.Year, row.Month);
         return new AccountStatementDTO
@@ -326,7 +325,7 @@ public sealed class AccountQueryService : IAccountQueryService
             CreditIn = row.CreditIn,
             OutstandingTotal = row.AmountToPay,
             CreditCarried = row.CreditCarried,
-            Status = tracked ? figures!.Status.ToString() : row.Status.ToString(),
+            Status = figures is { ClosedBeforeTracking: false } tracked ? tracked.Status.ToString() : row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,
             DueDate = dueDate?.Date,
@@ -337,7 +336,7 @@ public sealed class AccountQueryService : IAccountQueryService
             PaidAmount = row.PaidAmount,
             PaidFromAccountName = payment?.Account.Name,
             PotWithdrawals = potWithdrawalsOn(card, row.Year, row.Month),
-            PotLinkedTotal = row.IsUnpaid ? CardChargeFilter.PotLinkedOnStatement(card, expenses, row.Year, row.Month) : null,
+            PotLinkedTotal = row.IsUnpaid ? CardChargeFilter.PotLinkedOnStatement(card, records.Expenses, row.Year, row.Month) : null,
             ClosingDate = figures?.ClosingDate,
             StatementBalance = figures?.StatementBalance,
             StandardBalance = figures?.StandardBalance,
