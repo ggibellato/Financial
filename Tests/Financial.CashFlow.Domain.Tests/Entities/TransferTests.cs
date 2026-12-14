@@ -2,6 +2,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -514,5 +515,101 @@ public class TransferTests
             CreateValidTransfer().IsCreditRefund.Should().BeFalse();
             Transfer.CreateStatementPayment(Date, _barclays, TestAccounts.CreditCard("Amex"), 40m, Today).IsCreditRefund.Should().BeFalse();
         }
+    }
+
+    private static Account TrackedCard(bool isActive = true) =>
+        TestAccounts.CreditCard("Paypal Credit", isActive, ZeroPercentOfferRule.Create(99m, 4));
+
+    [Fact]
+    public void CreateCardPayment_BankToTrackedCard_AssignsFieldsAndNote()
+    {
+        var card = TrackedCard();
+
+        var payment = Transfer.CreateCardPayment(Date, _barclays, card, 78.01m, "Part payment", Today);
+
+        using (new AssertionScope())
+        {
+            payment.Id.Should().NotBeEmpty();
+            payment.Date.Should().Be(Date);
+            payment.SourceAccount.Should().Be(_barclays);
+            payment.DestinationAccount.Should().Be(card);
+            payment.Amount.Should().Be(78.01m);
+            payment.Note.Should().Be("Part payment");
+            payment.DestinationAmount.Should().BeNull();
+        }
+    }
+
+    public static TheoryData<string, string> RejectedCardPayments => new()
+    {
+        { "untracked card", "Only a card that tracks part payments can record a payment." },
+        { "inactive bank", "Closed is inactive." },
+        { "other currency", "The paying account must be in the card's currency (GBP)." },
+        { "zero amount", "Transfer amount must be greater than zero." },
+        { "future date", "Date must not be in the future." },
+        { "long note", "Note must be 200 characters or fewer." },
+        { "card to card", "Transfers from Amex to Paypal Credit are not allowed." }
+    };
+
+    [Theory]
+    [Trait("AC", "P74-F03-part-payments-17")]
+    [MemberData(nameof(RejectedCardPayments))]
+    public void CreateCardPayment_Rejected(string scenario, string message)
+    {
+        var card = TrackedCard();
+        Action act = scenario switch
+        {
+            "untracked card" => () => Transfer.CreateCardPayment(Date, _barclays, TestAccounts.CreditCard("Amex"), 40m, null, Today),
+            "inactive bank" => () => Transfer.CreateCardPayment(Date, _closed, card, 40m, null, Today),
+            "other currency" => () => Transfer.CreateCardPayment(Date, _itau, card, 40m, null, Today),
+            "zero amount" => () => Transfer.CreateCardPayment(Date, _barclays, card, 0m, null, Today),
+            "future date" => () => Transfer.CreateCardPayment(Today.AddDays(1), _barclays, card, 40m, null, Today),
+            "long note" => () => Transfer.CreateCardPayment(Date, _barclays, card, 40m, new string('x', 201), Today),
+            _ => () => Transfer.CreateCardPayment(Date, TestAccounts.CreditCard("Amex"), card, 40m, null, Today)
+        };
+
+        act.Should().Throw<ArgumentException>().WithMessage(message);
+    }
+
+    [Fact]
+    public void UpdateCardPayment_ChangesDateBankAmountAndNote()
+    {
+        var card = TrackedCard();
+        var payment = Transfer.CreateCardPayment(Date, _barclays, card, 78.01m, null, Today);
+
+        payment.UpdateCardPayment(Date.AddDays(1), _chase, 5m, "Minimum", Today);
+
+        using (new AssertionScope())
+        {
+            payment.Date.Should().Be(Date.AddDays(1));
+            payment.SourceAccount.Should().Be(_chase);
+            payment.DestinationAccount.Should().Be(card);
+            payment.Amount.Should().Be(5m);
+            payment.Note.Should().Be("Minimum");
+        }
+    }
+
+    [Fact]
+    public void UpdateCardPayment_FromAnotherInactiveBank_ThrowsAndKeepsThePayment()
+    {
+        var payment = Transfer.CreateCardPayment(Date, _barclays, TrackedCard(), 78.01m, null, Today);
+
+        var act = () => payment.UpdateCardPayment(Date, _closed, 5m, null, Today);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Closed is inactive.");
+            payment.SourceAccount.Should().Be(_barclays);
+            payment.Amount.Should().Be(78.01m);
+        }
+    }
+
+    [Fact]
+    public void UpdateCardPayment_NegativeAmount_Throws()
+    {
+        var payment = Transfer.CreateCardPayment(Date, _barclays, TrackedCard(), 78.01m, null, Today);
+
+        var act = () => payment.UpdateCardPayment(Date, _barclays, -1m, null, Today);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Transfer amount must be greater than zero.");
     }
 }
