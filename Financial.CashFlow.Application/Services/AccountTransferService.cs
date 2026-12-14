@@ -186,6 +186,94 @@ public sealed class AccountTransferService : IAccountTransferService
         }
     }
 
+    public async Task<CardPaymentResultDTO> AddCardPaymentAsync(CardPaymentRequestDTO request)
+    {
+        using var span = StartSpan("AddCardPayment");
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            var (bank, card) = ResolveAccounts(request.BankId, request.CardId);
+            var payment = Transfer.CreateCardPayment(request.Date, bank, card, request.Amount, request.Note, _timeProvider.GetLocalToday());
+
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                _repository.AddTransfer(payment);
+                return true;
+            }).ConfigureAwait(false);
+
+            _calendarSync.TriggerSync(card.Id);
+
+            span.SetAttribute(TelemetryAttributeKeys.EntityId, payment.Id.ToString());
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "AddCardPayment");
+            return CardPaymentResultOf(payment);
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    public async Task<CardPaymentResultDTO> UpdateCardPaymentAsync(Guid id, CardPaymentRequestDTO request)
+    {
+        using var span = StartSpan("UpdateCardPayment");
+        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            var (bank, card) = ResolveAccounts(request.BankId, request.CardId);
+            var payment = RecordedCardPaymentOrThrow(card, id);
+
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                payment.UpdateCardPayment(request.Date, bank, request.Amount, request.Note, _timeProvider.GetLocalToday());
+                _repository.UpdateTransfer(payment);
+                return true;
+            }).ConfigureAwait(false);
+
+            _calendarSync.TriggerSync(card.Id);
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "UpdateCardPayment");
+            return CardPaymentResultOf(payment);
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    public async Task DeleteCardPaymentAsync(Guid id)
+    {
+        using var span = StartSpan("DeleteCardPayment");
+        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
+        try
+        {
+            var card = _repository.GetTransfers().FirstOrThrow(t => t.Id == id, EntityType, id).DestinationAccount;
+            RecordedCardPaymentOrThrow(card, id);
+
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                _repository.DeleteTransfer(id);
+                return true;
+            }).ConfigureAwait(false);
+
+            _calendarSync.TriggerSync(card.Id);
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "DeleteCardPayment");
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
     public IReadOnlyList<TransferAccountOptionDTO> GetDestinations(Guid accountId) =>
         ListCounterparts("GetTransferDestinations", accountId, TransferPairRules.Default.DestinationsFor);
 
@@ -256,6 +344,35 @@ public sealed class AccountTransferService : IAccountTransferService
         StatementPaymentConflictException.ThrowIfLinkedToCard(transfer);
         return transfer;
     }
+
+    private Transfer RecordedCardPaymentOrThrow(Account card, Guid id) =>
+        CardPaymentOrder.RecordedPaymentsOn(card, _repository.GetTransfers(), _repository.GetCardStatements())
+            .FirstOrThrow(t => t.Id == id, EntityType, id);
+
+    private CardPaymentResultDTO CardPaymentResultOf(Transfer payment)
+    {
+        var card = payment.DestinationAccount;
+        var picture = CardPaymentOrder.For(
+            card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday());
+        return new CardPaymentResultDTO
+        {
+            TransferId = payment.Id,
+            Amount = payment.Amount,
+            Lines = picture.LinesOf(payment.Id).Select(ToLineDto).ToList()
+        };
+    }
+
+    private static CardPaymentLineDTO ToLineDto(CardPaymentLine line) => new()
+    {
+        Kind = line.Kind.ToString(),
+        Year = line.Year,
+        Month = line.Month,
+        ExpenseId = line.Offer?.Id,
+        Description = line.Offer?.Description,
+        OfferEndDate = line.Offer?.OfferEndDate,
+        OfferOwedAfter = line.OfferOwedAfter,
+        Amount = line.Amount
+    };
 
     private void EnsureWithinCredit(Transfer refund)
     {
