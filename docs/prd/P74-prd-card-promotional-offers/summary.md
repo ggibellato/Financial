@@ -40,6 +40,14 @@ Nothing is open. Review the "By the AI" list below.
 - **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
 - **Pot withdrawals paid by card are never 0% offers.** They are funded from the pot and settled separately.
 - **F02 is built in three stages:** domain and storage, account settings, then the offer on a charge.
+- **F03 decisions** (F03 review, 14 Dec 2026):
+  - A payment is a new kind of card transfer, not tied to a statement, edited or deleted from the card's transactions. On a tracked card, "Record payment" replaces the row "Pay", and the bank's "Pay card statement" leaves tracked cards out.
+  - Statements already closed when tracking starts stay as they are; nothing is rebuilt.
+  - A tracked card's statements are never marked paid, so editing their charges isn't locked; only an offer's amount can't go below what was paid to it.
+  - Tracking can't be turned off while the card has any recorded payment; no tracking-on date is stored.
+  - Settled statements keep today's Settled status. The payment order uses each charge's stored statement.
+  - Each offer's amount owed comes from the API and the payment toast in F03; F04's panel shows it.
+  - F03 is built in four stages: domain and storage, API, then two web stages.
 - **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
 - **With a closing day, a due date can fall up to 60 days after closing**, even in the next month. Without one, it stays in the statement's month, as today.
 - **No data version change.** The new settings are optional fields, as Cashback and SettledOn were.

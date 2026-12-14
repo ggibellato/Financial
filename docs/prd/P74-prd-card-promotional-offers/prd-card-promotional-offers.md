@@ -142,7 +142,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 
 **Capabilities:**
 - New settings on an account with the Credit card template, in the account form: "Track 0% offers and part payments" (on/off, default off) and, when it is on, the 0% offer rule: "Minimum purchase for a 0% offer" (amount 0.00–100,000.00, two decimal places, default 99.00 when tracking is first turned on) and "0% offer length" (whole months 1–120, default 4). Both are the provider's terms for the card, so they are settings, not fixed values. Changing them affects only charges marked as an offer afterwards; existing offers keep their end dates.
-- Turning tracking off is allowed only when the card has no charge marked as a 0% offer (F03 adds: and no payment recorded after tracking was turned on; F05 adds: and no refund application). Otherwise the form shows why.
+- Turning tracking off is allowed only when the card has no charge marked as a 0% offer (F03 adds: and no payment recorded with "Record payment"; F05 adds: and no refund application). Otherwise the form shows why.
 - The settings are optional fields in the CashFlow data file, left out when empty, with no data version change.
 - A charge on a tracked card whose value is at least the card's minimum purchase for a 0% offer (£99.00 for PayPal) can carry a 0% offer end date. The end date must be after the charge date.
 - A charge below the minimum purchase can't be an offer: it is an ordinary charge in its statement's amount to pay (F03: standard balance), owed by that statement's due date, after which the provider charges interest.
@@ -184,16 +184,19 @@ Any credit card can get a statement closing day and a "payment due N days after 
 **Capabilities:**
 - A minimum payment rule on tracked cards, in the account form: "Minimum payment percentage" (0.01–100.00 %, two decimal places, optional) and "Lowest minimum payment" (amount 0.00–10,000.00, two decimal places, default 5.00 when first shown). Optional fields in the data file, with no data version change.
 - The percentage is optional because providers rarely publish it. For PayPal the November 2026 statement (£5.00 minimum on £211.14) fits 2 % (2 % × £211.14 = £4.22, raised to the £5.00 lowest amount) and rules out 2.5 % (£5.28), so PayPal's percentage is set to 2. Leaving the percentage empty makes every estimate equal the lowest amount, and the user types the real figure per statement.
-- Turning tracking off (F02) is also refused while the card has a payment recorded after tracking was turned on.
+- Turning tracking off (F02) is also refused while the card has any payment recorded with "Record payment". No date for turning tracking on is stored.
 - Once payments have reduced an offer's amount owed, the charge's amount can't be lowered below the amount already paid towards it.
 - Until F05, a refund on a tracked card is a negative charge in its own statement's standard balance.
-- On a tracked card, a payment is a transfer from a bank account to the card with a date and amount, not tied to one statement. Any number of payments a month. The existing "pay this statement" flow stays for untracked cards.
+- On a tracked card, a payment is a new kind of transfer from a bank account to the card with a date and amount, not tied to one statement. Any number of payments a month. A payment is edited or deleted from the card's transactions, like other transfers. The existing "pay this statement" flow, which creates one transfer linked to one statement, stays for untracked cards.
+- Statements closed before tracking is turned on (marked paid with their linked payment, or settled) stay as they are: their charges count as paid and are left out of the payment order, which runs over every other charge and offer. No history is rebuilt.
+- A tracked card's statements are never marked paid: their status is worked out from the payments. Editing a charge or a due date on them isn't locked as it is on a paid statement today; the edit recalculates every figure. The only limit is the offer amount rule above.
+- A charge belongs to its stored statement (F01), which the user can change by hand. The payment order, standard balances and statement balances use that statement, not the month of the charge date.
 - Minimum payment: each statement of a tracked card has a minimum payment. Until the user types one, it is an estimate worked out live from the card's rule: the larger of the lowest amount and the percentage × the statement balance (the total owed on the card when the statement closed, 0% offers included), rounded up to the penny and never more than that statement balance. Example: 2 % rule, lowest £5.00, statement balance £500.00 → £10.00; statement balance £211.14 → £5.00; statement balance £3.20 → £3.20.
 - The user can type the provider's figure for a statement (0.00–10,000.00). A typed figure is stored and replaces the estimate; clearing it returns to the estimate. Changing the card's rule changes only estimates, never typed figures.
 - Payment order (worked out live, never stored). Payments are taken in date order, after the refund applications (F05, once it ships) dated on or before them, and each payment is applied in this order:
   1. The standard balance of closed statements still unpaid, oldest first.
   2. 0% offers, soonest end date first.
-  3. Charges without an offer dated after the last statement closed and on or before the payment date, i.e. purchases that will be on the next statement.
+  3. Charges without an offer on statements not yet closed and dated on or before the payment date, i.e. purchases that will be on the next statement.
   4. Anything left after everything owed is paid is card credit, as today.
 - This is the order PayPal's 5 December 2026 statement shows. The November statement closed on 5 November with a standard balance of £0.00 and two offers, Backmarket £108.20 (ending first) and Robert Dyas £102.94. The £18.27 and £11.92 SHEIN refunds and the £78.01 payment of 17 November cleared Backmarket, and the £5.00 payment of 30 November reduced Robert Dyas to £97.94. The purchases made since 5 November (£113.24) stayed in full on the December statement.
 - So a payment made before a statement closes does not reduce that statement: while any offer is owed, it goes to the offers. To clear a statement's standard balance, pay after it closes.
@@ -201,24 +204,25 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Statement balance at closing = the total owed on the card at the closing date: the standard balance of every closed statement still unpaid plus every offer's amount owed. December 2026: £113.24 + £97.94 = £211.18.
 - Required amount of a statement = the larger of its standard balance and its minimum payment, but no more than its statement balance. The November 2026 statement (standard £0.00, minimum £5.00) required £5.00; the December 2026 statement (standard £113.24, minimum £5.00) requires £113.24 by 30 December. Paying only the minimum keeps the 0% offers, and the provider charges interest on the standard balance left unpaid.
 - Paid towards a statement = the payments dated after its closing date and on or before its due date. Payments dated after the due date and before the next statement closes count towards it only while it is still short. Each payment counts towards one statement at most. Refunds don't count, even when applied: they reduce the balance but are not a payment. November 2026: £78.01 + £5.00 = £83.01 between 6 and 30 November, against £5.00 required.
-- Statement status: **Paid** when the amount paid towards it reaches its required amount by its due date; **Paid late** when it reaches it after the due date; **Unpaid** when the due date hasn't passed and it doesn't; **Overdue** when the due date has passed and it doesn't; **Nothing due** when the required amount is 0.00. Statements closed by hand without a payment ("settled") stay Paid, as today.
+- Statement status: **Paid** when the amount paid towards it reaches its required amount by its due date; **Paid late** when it reaches it after the due date; **Unpaid** when the due date hasn't passed and it doesn't; **Overdue** when the due date has passed and it doesn't; **Nothing due** when the required amount is 0.00. Settled statements (closed by pot withdrawals only) keep today's Settled status with nothing due.
 - Offer status: **Open**, **Ending soon** (30 days or fewer to the end date with money owed), **Paid off** (amount owed 0.00), **Ended unpaid** (end date passed with money owed).
+- Each 0% offer's amount owed is returned by the API and named in the payment toast; F04's balance panel shows it on the card's screen.
 - Deleting or editing a payment or charge recalculates every status. Nothing is stored except the payments, charges, refund applications (F05), offer end dates, and the due dates and minimum payments typed from the provider's statements.
 
 **Experience:**
 - In the account form, with tracking on, "Minimum payment" appears as one line: "[percentage] % of the statement balance, at least [amount]", with the amount prefilled with £5.00 in the card's currency and the percentage empty (placeholder "Unknown").
-- On a tracked card's screen the action bar shows "Record payment" (instead of "Pay statement"). The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
+- On a tracked card's screen the action bar shows "Record payment". The statements tab has no row "Pay" action for a tracked card (statements marked paid before tracking started keep their existing row actions), and the bank screen's "Pay card statement" action doesn't list tracked cards. The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
 - After saving, the statement list updates without a page reload. The success toast says how the payment was applied: "£78.01 recorded: £52.93 to the November statement, £25.08 to Robert Dyas (0% until 5 Feb 2027)."
 - When the payment date is before the next statement closes and an offer is owed, the form shows a hint: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>."
 - The statements tab for a tracked card shows one row per statement with columns Statement, Closes, Due, Statement balance, Standard balance, Minimum, Required, Paid, Remaining, Status. Numbers are right-aligned. Status is shown with text and an icon, not colour alone.
-- The statement's minimum payment is edited in place from the statement row (same pattern as today's due-date editing). An estimate is marked "Estimated" with a tooltip showing the rule used ("2 % of £500.00, at least £5.00"); a typed figure is marked "From statement".
+- The statement's minimum payment is edited from a row button that opens a small form above the table, like today's due-date editing. An estimate is marked "Estimated" with a tooltip showing the rule used ("2 % of £500.00, at least £5.00"); a typed figure is marked "From statement".
 - The statements tab shows loading, empty ("No statements yet") and error states using the existing components.
 
 **Error Handling:**
 - Lowest minimum payment negative or with more than 2 decimals → "Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places."
 - Percentage 0, above 100 or with more than 2 decimals → "Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty."
 - Payment amount 0 or negative → "Enter an amount greater than 0."
-- Payment dated in the future → "A payment can't be dated in the future." (the existing transaction date rule).
+- Payment dated in the future → "Date must not be in the future." (the existing transaction date rule).
 - Paying from an inactive bank account → the existing inactive-account message; the payment is not saved.
 - Payment larger than everything owed → saved; the toast says "£X is more than the card owes; it is kept as card credit." so the user can check the amount.
 - Lowering an offer's amount below what was already paid to it → "£X has already been paid towards this offer, so the amount can't be lower."
@@ -386,6 +390,10 @@ graph TD
 - [ ] Deleting a payment recalculates every statement and offer to the values they had before that payment was recorded.
 - [ ] A payment of 0 or dated in the future is rejected with the F03 messages, and nothing is saved.
 - [ ] Untracked cards still show "Pay statement" and are paid with one transfer per statement, as before.
+- [ ] A tracked card's statements tab shows no row "Pay" action, and the bank screen's "Pay card statement" action doesn't list tracked cards.
+- [ ] Turning tracking off on a card with a payment recorded with "Record payment" is rejected with the F02 message; once every such payment and offer is removed, it is allowed.
+- [ ] A statement marked paid before tracking is turned on keeps its status and linked payment, and its charges take no money from the payment order.
+- [ ] On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
 
 ### F04. Balance Breakdown and Warnings
 - [ ] For a tracked card, the panel's statement lines, offer lines and "Not yet on a statement" line add up exactly to the total owed shown on the card.
