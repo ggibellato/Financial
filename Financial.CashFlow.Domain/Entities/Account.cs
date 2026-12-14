@@ -46,6 +46,7 @@ public class Account
     public StatementSchedule? StatementSchedule { get; private set; }
     public ZeroPercentOfferRule? ZeroPercentOffers { get; private set; }
     public bool TracksZeroPercentOffers => ZeroPercentOffers is not null;
+    public bool TracksPartPayments => TracksZeroPercentOffers;
     public MinimumPaymentRule? MinimumPayment { get; private set; }
     public bool RoundsUp => RoundUp?.Enabled == true;
     public bool EarnsCashback => Cashback?.Enabled == true;
@@ -228,7 +229,7 @@ public class Account
 
     public void SetMinimumPayment(MinimumPaymentRule? rule)
     {
-        if (rule is not null && !TracksZeroPercentOffers)
+        if (rule is not null && !TracksPartPayments)
         {
             throw new ArgumentException(MinimumPaymentOnTrackedCardsOnlyMessage);
         }
@@ -530,7 +531,7 @@ public class Account
         OtherParticipant = Has(Capability.HasParticipants) ? OtherParticipant : null;
         StatementSchedule = Has(Capability.HasStatements) ? StatementSchedule : null;
         ZeroPercentOffers = Has(Capability.HasStatements) ? ZeroPercentOffers : null;
-        MinimumPayment = TracksZeroPercentOffers ? MinimumPayment : null;
+        MinimumPayment = TracksPartPayments ? MinimumPayment : null;
         if (!Has(Capability.HasPots))
         {
             _pots = [];
