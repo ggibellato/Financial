@@ -429,6 +429,34 @@ public class AccountJsonConverterTests
         }
     }
 
+    [Theory]
+    [InlineData(""","MinimumPayment":{"Percentage":2,"LowestAmount":5.00}""", 2.0)]
+    [InlineData(""","MinimumPayment":{"LowestAmount":5.00}""", null)]
+    public void MinimumPayment_RoundTrips_AndIsOmittedWhenNull(string minimumPaymentKey, double? percentage)
+    {
+        var json = WithExtraKey(PaypalCredit, ZeroPercentOffersKey + minimumPaymentKey);
+
+        var tracked = JsonSerializer.Deserialize<Account>(json, _options)!;
+        var withoutRule = JsonSerializer.Deserialize<Account>(WithExtraKey(PaypalCredit, ZeroPercentOffersKey), _options)!;
+
+        using (new AssertionScope())
+        {
+            tracked.MinimumPayment.Should().Be(MinimumPaymentRule.Create((decimal?)percentage, 5m));
+            JsonSerializer.Serialize(tracked, _options).Should().Be(json);
+            withoutRule.MinimumPayment.Should().BeNull();
+            JsonSerializer.Serialize(withoutRule, _options).Should().NotContain("MinimumPayment");
+        }
+    }
+
+    [Fact]
+    public void Read_UntrackedCardWithMinimumPayment_Fails()
+    {
+        var act = () => JsonSerializer.Deserialize<Account>(
+            WithExtraKey(PaypalCredit, ""","MinimumPayment":{"LowestAmount":5.00}"""), _options);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Only a card that tracks part payments has a minimum payment rule.");
+    }
+
     [Fact]
     public void Read_BankWithZeroPercentOffers_Fails()
     {

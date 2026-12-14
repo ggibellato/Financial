@@ -64,6 +64,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(Transfer), nameof(Transfer.DestinationAmount)),
         (typeof(CardStatement), nameof(CardStatement.PaymentTransferId)),
         (typeof(CardStatement), nameof(CardStatement.SettledOn)),
+        (typeof(CardStatement), nameof(CardStatement.MinimumPayment)),
         (typeof(Expense), nameof(Expense.OperationId)),
         (typeof(Expense), nameof(Expense.ReportingMonth)),
         (typeof(Expense), nameof(Expense.CashbackAmount)),

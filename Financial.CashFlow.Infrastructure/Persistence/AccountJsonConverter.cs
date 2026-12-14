@@ -61,6 +61,11 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             account.SetZeroPercentOffers(ZeroPercentOfferRule.Create(offers.MinimumPurchase, offers.LengthMonths));
         }
 
+        if (record.MinimumPayment is { } minimumPayment)
+        {
+            account.SetMinimumPayment(MinimumPaymentRule.Create(minimumPayment.Percentage, minimumPayment.LowestAmount));
+        }
+
         if (account.Has(Capability.HasPots) != record.Pots is not null)
         {
             throw new JsonException($"Account {record.Id} must have Pots exactly when its template has pots.");
@@ -103,7 +108,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             ToRecord(value.RoundUpDestination),
             ToRecord(value.CashbackDestination),
             value.StatementSchedule is { } schedule ? new StatementScheduleRecord(schedule.ClosingDay, schedule.DueDays) : null,
-            value.ZeroPercentOffers is { } offers ? new ZeroPercentOfferRuleRecord(offers.MinimumPurchase, offers.LengthMonths) : null);
+            value.ZeroPercentOffers is { } offers ? new ZeroPercentOfferRuleRecord(offers.MinimumPurchase, offers.LengthMonths) : null,
+            value.MinimumPayment is { } minimumPayment ? new MinimumPaymentRuleRecord(minimumPayment.Percentage, minimumPayment.LowestAmount) : null);
 
         JsonSerializer.Serialize(writer, record, _recordOptions);
     }
@@ -213,7 +219,8 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? RoundUpDestination,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DestinationRecord? CashbackDestination,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StatementScheduleRecord? StatementSchedule,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZeroPercentOfferRuleRecord? ZeroPercentOffers);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZeroPercentOfferRuleRecord? ZeroPercentOffers,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MinimumPaymentRuleRecord? MinimumPayment);
 
     private sealed record OpeningBalanceRecord(decimal Amount, DateOnly StartDate);
 
@@ -226,6 +233,10 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DueDays);
 
     private sealed record ZeroPercentOfferRuleRecord(decimal MinimumPurchase, int LengthMonths);
+
+    private sealed record MinimumPaymentRuleRecord(
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Percentage,
+        decimal LowestAmount);
 
     private sealed record DestinationRecord(
         MoneyDestinationKind Kind,

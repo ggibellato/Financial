@@ -169,6 +169,27 @@ public class CashFlowTypeInfoResolverTests
     }
 
     [Fact]
+    public void CardStatement_MinimumPayment_RoundTrips_AndIsOmittedWhenNull()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        var context = new ReferenceResolutionContext();
+        context.Accounts[card.Id] = card;
+        var typed = CardStatement.Create(card, 2026, 12);
+        typed.SetMinimumPayment(7.50m);
+        var estimated = CardStatement.Create(card, 2026, 12);
+
+        var json = JsonSerializer.Serialize(typed, CreateOptions());
+        var deserialized = JsonSerializer.Deserialize<CardStatement>(json, CreateOptions(context))!;
+
+        using (new AssertionScope())
+        {
+            json.Should().Contain("\"MinimumPayment\":7.50");
+            deserialized.MinimumPayment.Should().Be(7.50m);
+            JsonSerializer.Serialize(estimated, CreateOptions()).Should().NotContain(nameof(CardStatement.MinimumPayment));
+        }
+    }
+
+    [Fact]
     public void GetTypeInfo_RoundTripsExpense_RecomputesPaymentStatusFromCreditCardAndPaymentSource()
     {
         var creditCard = TestAccounts.CreditCard("Chase Mastercard 4023");
