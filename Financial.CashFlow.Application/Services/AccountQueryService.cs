@@ -576,7 +576,7 @@ public sealed class AccountQueryService : IAccountQueryService
         Id = transfer.Id,
         Kind = kind.ToString(),
         Date = transfer.Date,
-        Description = paidStatement is null ? TransferDescription(transfer) : PaymentDescription(paidStatement),
+        Description = paidStatement is null ? TransferDescription(transfer, kind) : PaymentDescription(paidStatement),
         Counterpart = counterpart.Name,
         Amount = amount,
         Currency = account.Currency.ToString(),
@@ -585,15 +585,12 @@ public sealed class AccountQueryService : IAccountQueryService
         Transfer = AccountTransferService.ToDto(transfer)
     };
 
-    private static string? TransferDescription(Transfer transfer)
+    private static string? TransferDescription(Transfer transfer, TransactionKind kind) => kind switch
     {
-        if (transfer.IsCreditRefund)
-            return transfer.Note ?? $"{transfer.SourceAccount.Name} credit refund";
-
-        return transfer is { IsStatementPayment: true, DestinationAccount.TracksPartPayments: true }
-            ? $"{transfer.DestinationAccount.Name} payment"
-            : transfer.Note;
-    }
+        TransactionKind.CardCreditRefund => transfer.Note ?? $"{transfer.SourceAccount.Name} credit refund",
+        TransactionKind.CardPartPayment => $"{transfer.DestinationAccount.Name} payment",
+        _ => transfer.Note
+    };
 
     private static string PaymentDescription(CardStatement statement) =>
         $"{statement.CreditCard.Name} payment – {new DateOnly(statement.Year, statement.Month, 1).ToString("MMM yyyy", CultureInfo.InvariantCulture)} statement";
