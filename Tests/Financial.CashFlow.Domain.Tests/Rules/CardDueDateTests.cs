@@ -4,6 +4,7 @@ using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 using FluentAssertions;
+using FluentAssertions.Execution;
 
 namespace Financial.CashFlow.Domain.Tests.Rules;
 
@@ -250,6 +251,26 @@ public class CardDueDateTests
 
         whileNovemberIsUnpaid.Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
         onceNovemberIsPaid.Should().Be(new CardDueDateEntry(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 30)));
+    }
+
+    [Fact]
+    public void TrackedCard_UsesTheOldestStatementStillShort()
+    {
+        var card = CardWithSchedule(5, 25);
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var bank = TestAccounts.Bank("Barclays");
+        var expenses = new[] { Charge(card, new DateOnly(2026, 10, 20)) };
+        var today = new DateOnly(2026, 12, 12);
+        var payment = Transfer.CreateCardPayment(new DateOnly(2026, 11, 17), bank, card, 40m, null, today);
+
+        var whileNovemberIsShort = CardDueDate.For(card, expenses, [], [], today);
+        var onceNovemberIsPaid = CardDueDate.For(card, expenses, [], [payment], today);
+
+        using (new AssertionScope())
+        {
+            whileNovemberIsShort.Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
+            onceNovemberIsPaid.Should().Be(new CardDueDateEntry(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 30)));
+        }
     }
 
     [Fact]
