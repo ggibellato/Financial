@@ -104,7 +104,7 @@ public static class CardDueDate
         IEnumerable<Transfer> transfers,
         DateOnly today)
     {
-        if (card.TracksZeroPercentOffers)
+        if (card.TracksPartPayments)
         {
             return CardPaymentOrder.For(card, expenses, statements, transfers, today).Statements.FirstOrDefault(row => row.IsShort)
                 is { } stillShort

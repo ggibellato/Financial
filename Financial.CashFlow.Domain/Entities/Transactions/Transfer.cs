@@ -39,31 +39,14 @@ public class Transfer : IAccountTransaction
     public static Transfer CreateStatementPayment(DateOnly date, Account bank, Account card, decimal amount, DateOnly today)
     {
         EnsureCardPaymentIsValid(date, null, bank, card, amount, null, today);
-
-        return new Transfer
-        {
-            Id = Guid.NewGuid(),
-            Date = date,
-            SourceAccount = bank,
-            DestinationAccount = card,
-            Amount = amount
-        };
+        return NewCardPayment(date, bank, card, amount, null);
     }
 
     public static Transfer CreateCardPayment(DateOnly date, Account bank, Account card, decimal amount, string? note, DateOnly today)
     {
         EnsureCardTracksPartPayments(card);
         EnsureCardPaymentIsValid(date, null, bank, card, amount, note, today);
-
-        return new Transfer
-        {
-            Id = Guid.NewGuid(),
-            Date = date,
-            SourceAccount = bank,
-            DestinationAccount = card,
-            Amount = amount,
-            Note = note
-        };
+        return NewCardPayment(date, bank, card, amount, note);
     }
 
     public void UpdateCardPayment(DateOnly date, Account bank, decimal amount, string? note, DateOnly today)
@@ -128,9 +111,20 @@ public class Transfer : IAccountTransaction
     public decimal ContributionTo(Account account) =>
         (DestinationAccount.Id == account.Id ? AmountReceived() : 0m) - (SourceAccount.Id == account.Id ? Amount : 0m);
 
+    private static Transfer NewCardPayment(DateOnly date, Account bank, Account card, decimal amount, string? note) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Date = date,
+            SourceAccount = bank,
+            DestinationAccount = card,
+            Amount = amount,
+            Note = note
+        };
+
     private static void EnsureCardTracksPartPayments(Account card)
     {
-        if (!card.TracksZeroPercentOffers)
+        if (!card.TracksPartPayments)
         {
             throw new ArgumentException(CardDoesNotTrackPartPaymentsMessage);
         }

@@ -46,16 +46,16 @@ public sealed record CardStatementFigures(
     CardStatement? Statement,
     DateOnly ClosingDate,
     ResolvedDueDate? DueDate,
-    bool ClosedBeforeTracking,
-    decimal? StatementBalance,
-    decimal? StandardBalance,
-    decimal? MinimumPayment,
-    MinimumPaymentSource? MinimumPaymentSource,
-    decimal? RequiredAmount,
-    decimal AmountPaid,
-    decimal? RemainingRequired,
-    CardStatementStatus Status)
+    CardStatementStatus Status,
+    decimal AmountPaid = 0m,
+    decimal? StatementBalance = null,
+    decimal? StandardBalance = null,
+    decimal? MinimumPayment = null,
+    MinimumPaymentSource? MinimumPaymentSource = null,
+    decimal? RequiredAmount = null,
+    decimal? RemainingRequired = null)
 {
+    public bool ClosedBeforeTracking => Statement?.IsClosed == true;
     public bool IsShort => RemainingRequired > 0m;
 }
 
@@ -106,18 +106,31 @@ public static class CardPaymentOrder
     private static List<Expense> ChargesOn(Account card, IEnumerable<Expense> expenses) =>
         expenses.Where(expense => expense.IsUnpaidChargeOn(card) && expense.InvoiceDate is not null).ToList();
 
-    private sealed class StatementState(int year, int month, DateOnly closingDate, CardStatement? stored)
+    private sealed class StatementState(
+        int year,
+        int month,
+        DateOnly closingDate,
+        DateOnly nextClosingDate,
+        ResolvedDueDate? dueDate,
+        CardStatement? stored,
+        Transfer? linkedPayment)
     {
         public int Year { get; } = year;
         public int Month { get; } = month;
         public DateOnly ClosingDate { get; } = closingDate;
+        public DateOnly NextClosingDate { get; } = nextClosingDate;
+        public ResolvedDueDate? DueDate { get; } = dueDate;
         public CardStatement? Stored { get; } = stored;
+        public Transfer? LinkedPayment { get; } = linkedPayment;
         public bool ClosedBeforeTracking => Stored?.IsClosed == true;
         public List<(DateOnly Date, decimal Value)> Items { get; } = [];
         public decimal Applied { get; set; }
         public bool IsClosed { get; set; }
-        public decimal? StatementBalance { get; set; }
-        public decimal? StandardAtClosing { get; set; }
+        public decimal StatementBalance { get; set; }
+        public decimal StandardAtClosing { get; set; }
+        public decimal Minimum { get; set; }
+        public MinimumPaymentSource MinimumSource { get; set; }
+        public decimal Required { get; set; }
 
         public decimal Total => Items.Sum(item => item.Value);
 
@@ -125,6 +138,8 @@ public static class CardPaymentOrder
             (IsClosed ? Total : Items.Where(item => item.Date <= date).Sum(item => item.Value)) - Applied;
 
         public decimal OwedOn(DateOnly date) => Math.Max(0m, BalanceOn(date));
+
+        public bool PaysOnTime(DateOnly date) => DueDate is not { } due || date <= due.Date;
     }
 
     private sealed class OfferState(Expense charge)
@@ -137,8 +152,7 @@ public static class CardPaymentOrder
     private sealed class CardPaymentWalk
     {
         private readonly Account _card;
-        private readonly List<Expense> _charges;
-        private readonly List<Transfer> _transfers;
+        private readonly List<Transfer> _creditRefunds;
         private readonly DateOnly _today;
         private readonly List<StatementState> _statements;
         private readonly List<OfferState> _offers;
@@ -148,12 +162,11 @@ public static class CardPaymentOrder
         public CardPaymentWalk(Account card, List<Expense> charges, List<CardStatement> stored, List<Transfer> transfers, DateOnly today)
         {
             _card = card;
-            _charges = charges;
-            _transfers = transfers;
             _today = today;
-            _statements = BuildStatements(charges, stored);
+            _creditRefunds = transfers.Where(transfer => transfer.SourceAccount.Id == card.Id && transfer.IsCreditRefund).ToList();
+            _statements = BuildStatements(charges, stored, transfers);
             _offers = charges.Where(charge => charge.HasZeroPercentOffer).Select(charge => new OfferState(charge)).ToList();
-            AddStandardItems();
+            AddStandardItems(charges);
         }
 
         public CardPaymentPicture Run(IReadOnlyList<Transfer> payments)
@@ -165,14 +178,14 @@ public static class CardPaymentOrder
 
             _credit = Apply(_today, _credit, null);
 
-            var figures = new StatementFiguresBuilder(_card, _statements, payments, LinkedPayment, _today).Build();
+            var figures = new StatementFiguresBuilder(_statements, payments, _today).Build();
             return new(figures, OfferFigures(), _allocations, _credit, TotalOwed());
         }
 
-        private List<StatementState> BuildStatements(List<Expense> charges, List<CardStatement> stored)
+        private List<StatementState> BuildStatements(List<Expense> charges, List<CardStatement> stored, List<Transfer> transfers)
         {
             var months = charges.Select(charge => charge.InvoiceDate!.Value)
-                .Concat(CreditRefunds().Select(refund => StatementMonthOf(refund.Date)))
+                .Concat(_creditRefunds.Select(refund => StatementMonthOf(refund.Date)))
                 .Concat(stored.Select(statement => new DateOnly(statement.Year, statement.Month, 1)))
                 .ToList();
             if (months.Count == 0)
@@ -185,29 +198,37 @@ public static class CardPaymentOrder
             for (var month = months.Min(); month <= last; month = month.AddMonths(1))
             {
                 var storedStatement = stored.FirstOrDefault(statement => statement.Year == month.Year && statement.Month == month.Month);
-                result.Add(new StatementState(month.Year, month.Month, ClosingDateOf(_card, month.Year, month.Month), storedStatement));
+                var next = month.AddMonths(1);
+                result.Add(new StatementState(
+                    month.Year,
+                    month.Month,
+                    ClosingDateOf(month),
+                    ClosingDateOf(next),
+                    CardDueDate.ResolveFor(_card, month.Year, month.Month, storedStatement),
+                    storedStatement,
+                    transfers.FirstOrDefault(transfer => transfer.Id == storedStatement?.PaymentTransferId)));
             }
 
             return result;
         }
 
-        private void AddStandardItems()
+        private void AddStandardItems(List<Expense> charges)
         {
-            foreach (var charge in _charges.Where(charge => !charge.HasZeroPercentOffer))
+            foreach (var charge in charges.Where(charge => !charge.HasZeroPercentOffer))
             {
-                var statement = StatementFor(charge.InvoiceDate!.Value);
-                if (statement is { ClosedBeforeTracking: false })
-                {
-                    statement.Items.Add((charge.Date, charge.Value));
-                }
+                StatementFor(charge.InvoiceDate!.Value)?.Items.Add((charge.Date, charge.Value));
             }
         }
 
         private IEnumerable<(DateOnly Date, int Order, Action Action)> Events(IReadOnlyList<Transfer> payments)
         {
-            foreach (var statement in _statements.Where(statement => statement.ClosedBeforeTracking && CreditDateOf(statement) <= _today))
+            foreach (var statement in _statements.Where(statement => statement.ClosedBeforeTracking))
             {
-                yield return (CreditDateOf(statement), 0, () => _credit += CreditCarriedBy(statement));
+                var date = CreditDateOf(statement);
+                if (date <= _today)
+                {
+                    yield return (date, 0, () => _credit += CreditCarriedBy(statement));
+                }
             }
 
             foreach (var payment in payments)
@@ -215,7 +236,7 @@ public static class CardPaymentOrder
                 yield return (payment.Date, 1, () => ApplyPayment(payment));
             }
 
-            foreach (var refund in CreditRefunds().Where(refund => refund.Date <= _today))
+            foreach (var refund in _creditRefunds.Where(refund => refund.Date <= _today))
             {
                 yield return (refund.Date, 2, () => ApplyCreditRefund(refund));
             }
@@ -263,13 +284,17 @@ public static class CardPaymentOrder
             _credit = Apply(statement.ClosingDate.AddDays(1), _credit, null);
             statement.StandardAtClosing = statement.OwedOn(statement.ClosingDate);
             statement.StatementBalance = ClosedStandardOwed() + OffersOwedOn(statement.ClosingDate);
+            (statement.Minimum, statement.MinimumSource) = statement.Stored?.MinimumPayment is { } typed
+                ? (typed, MinimumPaymentSource.FromStatement)
+                : (_card.MinimumPayment?.Estimate(statement.StatementBalance) ?? 0m, MinimumPaymentSource.Estimated);
+            statement.Required = Math.Min(Math.Max(statement.StandardAtClosing, statement.Minimum), statement.StatementBalance);
         }
 
         private decimal Apply(DateOnly date, decimal money, List<CardPaymentLine>? lines)
         {
             foreach (var statement in OrderedStatements(closed: true))
             {
-                money = Pay(statement, date, money, CardPaymentLineKind.Statement, lines);
+                money = Pay(statement, date, money, lines);
             }
 
             foreach (var offer in OffersOwedBy(date))
@@ -285,14 +310,13 @@ public static class CardPaymentOrder
 
             foreach (var statement in OrderedStatements(closed: false))
             {
-                money = Pay(statement, date, money, CardPaymentLineKind.NewPurchases, lines);
+                money = Pay(statement, date, money, lines);
             }
 
             return money;
         }
 
-        private static decimal Pay(
-            StatementState statement, DateOnly date, decimal money, CardPaymentLineKind kind, List<CardPaymentLine>? lines)
+        private static decimal Pay(StatementState statement, DateOnly date, decimal money, List<CardPaymentLine>? lines)
         {
             var amount = Math.Min(money, statement.OwedOn(date));
             if (amount <= 0m)
@@ -301,6 +325,7 @@ public static class CardPaymentOrder
             }
 
             statement.Applied += amount;
+            var kind = statement.IsClosed ? CardPaymentLineKind.Statement : CardPaymentLineKind.NewPurchases;
             lines?.Add(new(kind, amount, statement.Year, statement.Month));
             return money - amount;
         }
@@ -346,39 +371,26 @@ public static class CardPaymentOrder
             return endDate.DayNumber - _today.DayNumber <= EndingSoonDays ? CardOfferStatus.EndingSoon : CardOfferStatus.Open;
         }
 
-        private decimal CreditCarriedBy(StatementState statement) =>
-            Math.Max(0m, (LinkedPayment(statement)?.Amount ?? 0m) - StandardChargesOf(statement).Sum(charge => charge.Value));
+        private static decimal CreditCarriedBy(StatementState statement) =>
+            Math.Max(0m, (statement.LinkedPayment?.Amount ?? 0m) - statement.Total);
 
-        private DateOnly CreditDateOf(StatementState statement) =>
-            StandardChargesOf(statement)
-                .Select(charge => charge.Date)
-                .Append(LinkedPayment(statement)?.Date ?? statement.Stored!.SettledOn ?? statement.ClosingDate)
+        private static DateOnly CreditDateOf(StatementState statement) =>
+            statement.Items
+                .Select(item => item.Date)
+                .Append(statement.LinkedPayment?.Date ?? statement.Stored!.SettledOn ?? statement.ClosingDate)
                 .Max();
-
-        private IEnumerable<Expense> StandardChargesOf(StatementState statement) =>
-            _charges.Where(charge => !charge.HasZeroPercentOffer
-                && charge.InvoiceDate!.Value.Year == statement.Year
-                && charge.InvoiceDate.Value.Month == statement.Month);
-
-        private Transfer? LinkedPayment(StatementState statement) =>
-            _transfers.FirstOrDefault(transfer => transfer.Id == statement.Stored?.PaymentTransferId);
-
-        private IEnumerable<Transfer> CreditRefunds() =>
-            _transfers.Where(transfer => transfer.SourceAccount.Id == _card.Id && transfer.IsCreditRefund);
 
         private StatementState? StatementFor(DateOnly month) =>
             _statements.FirstOrDefault(statement => statement.Year == month.Year && statement.Month == month.Month);
 
         private DateOnly StatementMonthOf(DateOnly date) =>
             _card.StatementSchedule?.StatementMonthOf(date) ?? new DateOnly(date.Year, date.Month, 1);
+
+        private DateOnly ClosingDateOf(DateOnly month) =>
+            _card.StatementSchedule?.ClosingDate(month.Year, month.Month) ?? month.AddMonths(1).AddDays(-1);
     }
 
-    private sealed class StatementFiguresBuilder(
-        Account card,
-        List<StatementState> statements,
-        IReadOnlyList<Transfer> payments,
-        Func<StatementState, Transfer?> linkedPayment,
-        DateOnly today)
+    private sealed class StatementFiguresBuilder(List<StatementState> statements, IReadOnlyList<Transfer> payments, DateOnly today)
     {
         private readonly Dictionary<StatementState, (decimal Total, decimal ByDueDate)> _paid = [];
 
@@ -398,8 +410,7 @@ public static class CardPaymentOrder
                 }
 
                 var (total, byDueDate) = PaidTowards(statement);
-                var onTime = DueDateOf(statement) is not { } due || payment.Date <= due;
-                _paid[statement] = (total + payment.Amount, byDueDate + (onTime ? payment.Amount : 0m));
+                _paid[statement] = (total + payment.Amount, byDueDate + (statement.PaysOnTime(payment.Date) ? payment.Amount : 0m));
             }
         }
 
@@ -407,95 +418,65 @@ public static class CardPaymentOrder
         {
             var candidates = statements
                 .Where(statement => statement.IsClosed && statement.ClosingDate < date)
-                .Where(statement => IsInWindow(statement, date) || (date <= NextClosingDate(statement) && IsShort(statement)))
+                .Where(statement => IsInWindow(statement, date) || (date <= statement.NextClosingDate && IsShort(statement)))
                 .ToList();
             return candidates.FirstOrDefault(IsShort) ?? candidates.FirstOrDefault(statement => IsInWindow(statement, date));
         }
 
-        private bool IsInWindow(StatementState statement, DateOnly date) => date <= (DueDateOf(statement) ?? NextClosingDate(statement));
+        private static bool IsInWindow(StatementState statement, DateOnly date) =>
+            date <= (statement.DueDate?.Date ?? statement.NextClosingDate);
 
-        private bool IsShort(StatementState statement) => PaidTowards(statement).Total < RequiredAmount(statement);
+        private bool IsShort(StatementState statement) => PaidTowards(statement).Total < statement.Required;
 
         private (decimal Total, decimal ByDueDate) PaidTowards(StatementState statement) => _paid.GetValueOrDefault(statement);
 
         private CardStatementFigures Figures(StatementState statement)
         {
-            var dueDate = CardDueDate.ResolveFor(card, statement.Year, statement.Month, statement.Stored);
-            var figures = new CardStatementFigures(
-                statement.Year, statement.Month, statement.Stored, statement.ClosingDate, dueDate, statement.ClosedBeforeTracking,
-                null, null, null, null, null, 0m, null, CardStatementStatus.Open);
-
             if (statement.ClosedBeforeTracking)
             {
-                return figures with
-                {
-                    AmountPaid = linkedPayment(statement)?.Amount ?? 0m,
-                    Status = statement.Stored!.IsSettled ? CardStatementStatus.Settled : CardStatementStatus.Paid
-                };
+                var status = statement.Stored!.IsSettled ? CardStatementStatus.Settled : CardStatementStatus.Paid;
+                return FiguresOf(statement, status) with { AmountPaid = statement.LinkedPayment?.Amount ?? 0m };
             }
 
-            return statement.IsClosed ? ClosedFigures(statement, figures) : figures with { StandardBalance = statement.BalanceOn(today) };
-        }
-
-        private CardStatementFigures ClosedFigures(StatementState statement, CardStatementFigures figures)
-        {
-            var (minimum, source) = MinimumOf(statement);
-            var required = RequiredAmount(statement);
-            var (paid, byDueDate) = PaidTowards(statement);
-            return figures with
+            if (!statement.IsClosed)
             {
+                return FiguresOf(statement, CardStatementStatus.Open) with { StandardBalance = statement.BalanceOn(today) };
+            }
+
+            var (paid, byDueDate) = PaidTowards(statement);
+            return FiguresOf(statement, Status(statement, paid, byDueDate)) with
+            {
+                AmountPaid = paid,
                 StatementBalance = statement.StatementBalance,
                 StandardBalance = statement.StandardAtClosing,
-                MinimumPayment = minimum,
-                MinimumPaymentSource = source,
-                RequiredAmount = required,
-                AmountPaid = paid,
-                RemainingRequired = Math.Max(0m, required - paid),
-                Status = Status(statement, required, paid, byDueDate)
+                MinimumPayment = statement.Minimum,
+                MinimumPaymentSource = statement.MinimumSource,
+                RequiredAmount = statement.Required,
+                RemainingRequired = Math.Max(0m, statement.Required - paid)
             };
         }
 
-        private CardStatementStatus Status(StatementState statement, decimal required, decimal paid, decimal byDueDate)
+        private static CardStatementFigures FiguresOf(StatementState statement, CardStatementStatus status) =>
+            new(statement.Year, statement.Month, statement.Stored, statement.ClosingDate, statement.DueDate, status);
+
+        private CardStatementStatus Status(StatementState statement, decimal paid, decimal byDueDate)
         {
-            if (required == 0m)
+            if (statement.Required == 0m)
             {
                 return CardStatementStatus.NothingDue;
             }
 
-            if (byDueDate >= required)
+            if (byDueDate >= statement.Required)
             {
                 return CardStatementStatus.Paid;
             }
 
-            if (paid >= required)
+            if (paid >= statement.Required)
             {
                 return CardStatementStatus.PaidLate;
             }
 
-            return DueDateOf(statement) is { } due && due < today ? CardStatementStatus.Overdue : CardStatementStatus.Unpaid;
-        }
-
-        private decimal RequiredAmount(StatementState statement)
-        {
-            var balance = statement.StatementBalance ?? 0m;
-            return Math.Min(Math.Max(statement.StandardAtClosing ?? 0m, MinimumOf(statement).Amount), balance);
-        }
-
-        private (decimal Amount, MinimumPaymentSource Source) MinimumOf(StatementState statement) =>
-            statement.Stored?.MinimumPayment is { } typed
-                ? (typed, MinimumPaymentSource.FromStatement)
-                : (card.MinimumPayment?.Estimate(statement.StatementBalance ?? 0m) ?? 0m, MinimumPaymentSource.Estimated);
-
-        private DateOnly? DueDateOf(StatementState statement) =>
-            CardDueDate.ResolveFor(card, statement.Year, statement.Month, statement.Stored)?.Date;
-
-        private DateOnly NextClosingDate(StatementState statement)
-        {
-            var next = new DateOnly(statement.Year, statement.Month, 1).AddMonths(1);
-            return ClosingDateOf(card, next.Year, next.Month);
+            return statement.PaysOnTime(today) ? CardStatementStatus.Unpaid : CardStatementStatus.Overdue;
         }
     }
-
-    private static DateOnly ClosingDateOf(Account card, int year, int month) =>
-        card.StatementSchedule?.ClosingDate(year, month) ?? new DateOnly(year, month, 1).AddMonths(1).AddDays(-1);
 }
