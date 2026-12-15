@@ -125,9 +125,11 @@ and starts after every stage; untracked cards are unaffected throughout.
    while still short (the oldest statement it can, at most one). Once the next statement has closed, a statement still
    short is missed: a later payment first counts towards what each missed statement still asks for, oldest first, and
    only the rest towards the statement above, so no money counts twice. Remaining = required less paid, not below 0.00;
-   on a missed statement, no more than its standard balance still owed plus the part of its required amount above its
-   standard balance at closing, so a refund that cleared it leaves 0.00. Status: `Open` (closing date today or later),
-   `NothingDue` (required 0.00), `Paid` (paid by the due date), `PaidLate` (nothing remaining), `Unpaid` (due date not
+   on a missed statement it is also less the credit applied to it since it closed, and no more than its standard balance
+   still owed plus the part of its required amount above its standard balance at closing, so a refund that cleared it
+   leaves 0.00. Status: `Open` (closing date today or later),
+   `NothingDue` (required 0.00), `Paid` (paid by the due date), `PaidLate` (nothing remaining
+   after a due date), `Unpaid` (due date not
    passed, or no due date), `Overdue`. Refunds never count as paid.
 8. *Per offer*: amount, amount paid, amount owed, end date; status `Open`, `EndingSoon` (30 days or fewer to the end
    date with money owed), `PaidOff`, `EndedUnpaid`.
@@ -339,7 +341,11 @@ becomes Paid late once later payments cover what it was short, and those payment
 A missed minimum works the same way: £14.90 paid after missing November's £5.00 minimum leaves £5.00 of December's £14.90
 to pay. The account header, the accounts list's "Next statement", the calendar due date and the form's suggested amount
 read the same figures, so they move on too. The counting moved into the walk, because what a missed statement still asks for
-depends on what is owed on the payment's date. Tests: `CardPaymentOrderTests`, `CardDueDateTests`. One code file.
+depends on what is owed on the payment's date. A cleared statement without a due date shows Paid, as it can't be late.
+
+Consequence to know when existing records are fixed by hand (PRD §7): an old statement whose minimum was paid outside
+"Record payment" counts as missed and takes the next payments, so each later month looks short by the same amount. Typing
+0.00 as that statement's minimum clears it. Tests: `CardPaymentOrderTests`, `CardDueDateTests`. One code file.
 
 ## 5. API Contracts
 
