@@ -245,6 +245,15 @@ Tests: `StatementMinimumPaymentServiceTests` (new), the acceptance class, `useSt
 `StatementMinimumPaymentForm.test.tsx`, `TrackedStatementsTable.test.tsx`. Nine code files (one over the limit; needs
 the user's approval at the spec review).
 
+As built: the row button and the panel are in `CardStatementsTab.tsx` (stage 4 put the tracked columns in
+`statementColumns.tsx`, and there is no `TrackedStatementsTable.tsx`), with tests in `CardStatementsTab.test.tsx` (no
+separate `StatementMinimumPaymentForm.test.tsx`).
+`useCardStatements.ts` also changes: the panel joins it so that it closes with the other forms and counts as unsaved
+changes. That makes ten code files, approved by the user. "Minimum" shows only on statements closed since tracking
+started, not on the open row or a pre-tracking row (user decision); the server enforces only the two refusals of §5, and
+refuses an inactive card as the due date does. Saving triggers the calendar sync, as a typed minimum can change which
+statement is due next. `setStatementMinimumPayment` takes the amount and builds the body itself.
+
 **Stage 6 — Record payment** (branch `feat/p74-f03-record-payment`)
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
