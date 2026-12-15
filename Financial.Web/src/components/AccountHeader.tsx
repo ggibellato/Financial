@@ -11,7 +11,6 @@ import {
   nothingDueText,
   statementAmount,
   statementStatusText,
-  trackedStatusText,
 } from '../utils/owedBalance'
 import { settlementBalanceText, settlementCounterparty } from '../utils/settlementBalance'
 import SavingsTermsSummary from './SavingsTermsSummary'
@@ -38,12 +37,6 @@ function groupActiveByTemplate(accounts: AccountDto[]): [string, AccountDto[]][]
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([templateName, members]) => [accountTemplateLabel(templateName), members])
-}
-
-function viewedStatementStatus({ viewedStatement, tracksPartPayments }: AccountDetailDto): string {
-  if (!viewedStatement) return nothingDueText(0)
-  const trackedText = tracksPartPayments ? trackedStatusText(viewedStatement) : undefined
-  return trackedText ?? statementStatusText(viewedStatement)
 }
 
 function potLinkedText(amount: number | null | undefined, currency: string): string | null {
@@ -75,7 +68,7 @@ function firstFigure(account: AccountDetailDto, hasParticipants: boolean): { lab
   return {
     label: `${viewedMonth} statement`,
     value: `${formatN2(statement ? statementAmount(statement) : 0)} ${account.currency}`,
-    status: viewedStatementStatus(account),
+    status: statement ? statementStatusText(statement) : nothingDueText(0),
   }
 }
 

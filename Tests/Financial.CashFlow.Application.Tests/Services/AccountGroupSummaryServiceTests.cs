@@ -651,21 +651,7 @@ public class AccountGroupSummaryServiceTests
     private void Pay(Account card, DateOnly date, decimal amount) =>
         _repository.Transfers.Add(Transfer.CreateCardPayment(date, _barclays, card, amount, null, new DateOnly(2026, 11, 15)));
 
-    private Account AddTrackedPaypal()
-    {
-        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
-        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
-        paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
-        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _groceries, null, paypal);
-        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
-        _repository.Accounts.Add(paypal);
-        _repository.Expenses.AddRange([
-            offer,
-            Expense.Create(new DateOnly(2026, 10, 3), "Argos", 52.93m, _groceries, null, paypal),
-            Expense.Create(new DateOnly(2026, 11, 8), "Tesco", 20m, _groceries, null, paypal)]);
-        Pay(paypal, new DateOnly(2026, 10, 20), 78.01m);
-        return paypal;
-    }
+    private Account AddTrackedPaypal() => TestAccounts.SeedTrackedPaypal(_repository, _barclays, _groceries);
 
     private void AddCardPotWithdrawal(Account potsAccount, Account card, decimal amount, DateOnly statementMonth)
     {

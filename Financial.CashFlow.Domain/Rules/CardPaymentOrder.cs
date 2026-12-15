@@ -77,8 +77,7 @@ public sealed record CardPaymentPicture(
     decimal Credit,
     decimal TotalOwed)
 {
-    public CardStatementFigures? NextToPay =>
-        Statements.FirstOrDefault(statement => statement.IsShort) ?? Statements.FirstOrDefault(statement => statement.AmountToPay > 0m);
+    public CardStatementFigures? NextToPay => Statements.FirstOrDefault(statement => statement.AmountToPay > 0m);
 
     public decimal OffersOwedOn(DateOnly date) => Offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.AmountOwed);
 
