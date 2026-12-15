@@ -288,6 +288,8 @@ convention for computed DTOs):
 | `MarketValue` | `decimal` | Same weight-basis sum, grouped by `Broker.Name`. |
 | `Percentage` | `decimal` | `MarketValue / ByBroker total * 100`, unrounded. |
 
+**Amendment 2026-12-15 (invested value).** Every entry DTO above also carries `InvestedValue` (`decimal`: the sum of the open-position cost, `AssetAmountBases.InvestedAmount` for the Active scope, over the same priced holdings that make up `MarketValue`) and `InvestedPercentage` (`decimal`: `InvestedValue / dimension invested total * 100`, unrounded, `0` when that total is `0`). Unpriced holdings stay out of both figures. With a display currency, `InvestedValue` is converted at the same as-of rate as `MarketValue`, not at purchase-date rates. Entries are still sorted by `MarketValue`.
+
 ## 6. Requirements / Business Rules
 
 All rules below operate over `activeAssets = investments.ActiveBrokers.SelectMany(b =>

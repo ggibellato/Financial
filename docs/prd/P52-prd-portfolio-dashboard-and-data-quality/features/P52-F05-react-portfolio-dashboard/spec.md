@@ -172,6 +172,13 @@ available to ask (Auto Mode). Ordered by where they surface in the rest of this 
     `AllocationBreakdownPanel.tsx` renders one `AllocationPieChart` per selected tab, mapping each
     dimension's entry shape (`AssetClassAllocationEntryDTO.Class`, `CurrencyAllocationEntryDTO
     .Currency`, etc.) to the shared `{label, marketValue, percentage}` shape at the call site.
+    **Amendment 2026-12-15 (invested value).** An entry may also carry `invested: { value,
+    percentage }`. When any entry does, the legend table adds right-aligned "Invested value" and
+    "% of invested" columns, the percentage header reads "% of market value", and the
+    table sizes to its content in its own horizontal scroll area, stacked under the pie instead
+    of beside it. `AllocationBreakdownPanel` always passes it; `BrokerBreakdownCharts` does not
+    and keeps three columns. The pie still charts market value, and its tooltip names the value
+    it shows.
 12. **Warnings panel uses Fluent's `Accordion`/`AccordionItem`, `multiple` (more than one category
     can be expanded at once).** No expand/collapse precedent exists elsewhere in this codebase to
     follow instead (confirmed: no other page has a collapsible finding list). Fluent's `Accordion`
