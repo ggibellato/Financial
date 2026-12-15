@@ -5,6 +5,7 @@
   min-height: 0;
   padding: 24px 24px 0;
   gap: 24px;
+  position: relative;
   overflow-y: auto;
 }
 
@@ -112,8 +113,9 @@
   padding-bottom: 24px;
 }
 
-.data-table tbody tr.card-statements__row--viewed {
+.data-table tbody tr.account-screen__row--viewed {
   background-color: var(--colorBrandBackground2);
+  scroll-margin-top: var(--data-table-header-row-height);
 }
 
 .pots-tab__name,
@@ -153,6 +155,11 @@
 }
 
 @media (min-width: 600px) {
+  .data-table tbody tr.account-screen__row--viewed > td:first-child {
+    padding-left: 7px;
+    border-left: 3px solid var(--colorBrandForeground1);
+  }
+
   .account-screen__transactions--below-panel,
   .account-screen__transactions--below-panel .account-screen__grid {
     flex: 1 0 auto;
@@ -169,6 +176,10 @@
 }
 
 @media (max-width: 599px) {
+  .data-table tbody tr.account-screen__row--viewed {
+    border-left: 3px solid var(--colorBrandForeground1);
+  }
+
   .account-screen {
     padding: 16px 16px 0;
     overflow: visible;

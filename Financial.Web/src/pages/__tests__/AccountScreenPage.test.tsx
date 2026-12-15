@@ -27,7 +27,7 @@ import { WithAppToaster } from '../../test/withAppToaster'
 import { pinDate } from '../../test-utils/pinDate'
 import AccountScreenPage from '../AccountScreenPage'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
-import { cardBreakdown, cardWarning } from '../../test/cardBreakdown'
+import { cardBreakdown, cardBreakdownLine, cardWarning } from '../../test/cardBreakdown'
 import { recurringBill } from '../../test/recurringBill'
 import { account, accountDetail, cardAccount, potsAccount, savingsAccount, settlementAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
@@ -381,8 +381,12 @@ async function dialogButton(dialogTitle: string, buttonName: string) {
   return within(await findDialog(dialogTitle)).getByText(buttonName, { selector: 'button' })
 }
 
+const scrollIntoView = vi.fn()
+
 beforeEach(() => {
   pinDate('2026-10-15T12:00:00+01:00')
+  scrollIntoView.mockReset()
+  Element.prototype.scrollIntoView = scrollIntoView
   getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
   getAccountMock.mockReset().mockImplementation((id, year, month) => Promise.resolve(detailFor(id, year, month)))
   getAccountTransactionsMock.mockReset().mockResolvedValue(TRANSACTIONS)
@@ -3199,6 +3203,7 @@ describe('AccountScreenPage card screen', () => {
 
     expect(screen.getByText(`/cashflow/accounts/${AMEX_ID}?month=2026-10&tab=statements`)).toBeInTheDocument()
     expect(await screen.findByRole('row', { current: true })).toHaveTextContent('October 2026')
+    expect(scrollIntoView).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-09' } })
 
@@ -3330,6 +3335,128 @@ describe('AccountScreenPage card screen', () => {
       expect(await screen.findByText('Taxi')).toBeInTheDocument()
       expect(screen.queryByRole('region', { name: 'What you owe today' })).not.toBeInTheDocument()
       expect(getCardBreakdownMock).not.toHaveBeenCalled()
+    })
+
+    describe('links', () => {
+      const CARD = `/cashflow/accounts/${AMEX_ID}`
+      const OCTOBER_CHARGES = [
+        accountTransactionRow({ id: 'c-dyas', kind: 'CardCharge', date: '2026-10-04', description: 'Dyas kettle', amount: -97.94, canEdit: true }),
+        accountTransactionRow({ id: 'c-taxi', kind: 'CardCharge', date: '2026-10-10', description: 'Taxi', amount: -30, canEdit: true }),
+      ]
+      const JANUARY_CHARGE = accountTransactionRow({ id: 'c-jan', kind: 'CardCharge', date: '2027-01-02', description: 'New year', amount: -5, canEdit: true })
+      const transactionsHeading = () => screen.getByRole('heading', { name: 'Transactions' })
+      const followLink = async (name: RegExp) => userEvent.click(await within(await panel()).findByRole('link', { name }))
+
+      beforeEach(() => {
+        getAccountTransactionsMock.mockImplementation((_, year) => Promise.resolve(year === 2027 ? [JANUARY_CHARGE] : OCTOBER_CHARGES))
+        getCardBreakdownMock.mockResolvedValue(
+          cardBreakdown({
+            lines: [
+              cardBreakdownLine({ kind: 'Statement', amount: 113.24, year: 2026, month: 9 }),
+              cardBreakdownLine({ kind: 'Offer', amount: 97.94, year: 2026, month: 10, expenseId: 'c-dyas', description: 'Robert Dyas' }),
+              cardBreakdownLine({ kind: 'Offer', amount: 10, year: 2026, month: 10, expenseId: 'c-gone', description: 'Moved charge' }),
+              cardBreakdownLine({ kind: 'NewPurchases', amount: 5, year: 2027, month: 1 }),
+            ],
+          }),
+        )
+      })
+
+      it('[AC P74-F04-balance-breakdown-15] opens a statement line on its row, with focus on the Statements heading', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+
+        await followLink(/^September statement/)
+
+        expect(screen.getByText(`${CARD}?month=2026-09&tab=statements`)).toBeInTheDocument()
+        const row = await screen.findByRole('row', { current: true })
+        expect(row).toHaveTextContent('September 2026')
+        expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+        expect(scrollIntoView.mock.contexts).toEqual([row])
+      })
+
+      it('[AC P74-F04-balance-breakdown-15] opens an offer line on its highlighted charge, without its edit form, and drops it with the month', async () => {
+        renderScreen(`${CARD}?month=2026-09&tab=statements`)
+
+        await followLink(/^Robert Dyas/)
+
+        expect(screen.getByText(`${CARD}?month=2026-10&charge=c-dyas`)).toBeInTheDocument()
+        const row = await screen.findByRole('row', { current: true })
+        expect(row).toHaveTextContent('Dyas kettle')
+        expect(transactionsHeading()).toHaveFocus()
+        expect(scrollIntoView).toHaveBeenCalled()
+        expect(screen.queryByRole('form')).not.toBeInTheDocument()
+
+        fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } })
+
+        expect(await screen.findByText(`${CARD}?month=2026-08`)).toBeInTheDocument()
+        expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
+      })
+
+      it('opens the new purchases on the transactions of their month', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+
+        await followLink(/^Not yet on a statement/)
+
+        expect(await screen.findByText('New year')).toBeInTheDocument()
+        expect(screen.getByText(`${CARD}?month=2027-01`)).toBeInTheDocument()
+        expect(transactionsHeading()).toHaveFocus()
+      })
+
+      it('shows the month with nothing highlighted, and no error, when the charge is no longer in it', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+
+        await followLink(/^Moved charge/)
+
+        expect(await screen.findByText('Dyas kettle')).toBeInTheDocument()
+        expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        expect(transactionsHeading()).toHaveFocus()
+      })
+
+      it('shows the charge again when its link is already the URL and a filter hides it', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+        await followLink(/^Robert Dyas/)
+        await userEvent.click(screen.getByRole('button', { name: 'Filter by Description' }))
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Description contains' }), { target: { value: 'Taxi' } })
+        expect(screen.queryByText('Dyas kettle')).not.toBeInTheDocument()
+
+        await followLink(/^Robert Dyas/)
+
+        expect(screen.getByRole('row', { current: true })).toHaveTextContent('Dyas kettle')
+        expect(transactionsHeading()).toHaveFocus()
+        expect(scrollIntoView).toHaveBeenCalledTimes(2)
+      })
+
+      it('keeps a filter typed after the link when the month changes', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+        await followLink(/^Robert Dyas/)
+        await userEvent.click(screen.getByRole('button', { name: 'Filter by Description' }))
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Description contains' }), { target: { value: 'Taxi' } })
+
+        fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } })
+
+        expect(await screen.findByText('Taxi')).toBeInTheDocument()
+        expect(screen.queryByText('Dyas kettle')).not.toBeInTheDocument()
+      })
+
+      it('[AC P74-F04-balance-breakdown-15] asks before a link discards unsaved changes, and follows it only on Discard', async () => {
+        const user = userEvent.setup()
+        renderScreen(`${CARD}?month=2026-10`)
+        await user.click(await enabledButton('Record payment'))
+        const amount = await screen.findByRole('textbox', { name: /^Amount/ })
+        fireEvent.change(amount, { target: { value: '12' } })
+
+        await followLink(/^September statement/)
+        await user.click(await dialogButton('Discard unsaved changes?', 'Keep editing'))
+
+        expect(screen.getByText(`${CARD}?month=2026-10`)).toBeInTheDocument()
+        expect(amount).toHaveValue('12')
+
+        await followLink(/^September statement/)
+        await user.click(await dialogButton('Discard unsaved changes?', 'Discard'))
+
+        expect(await screen.findByText(`${CARD}?month=2026-09&tab=statements`)).toBeInTheDocument()
+        expect(screen.queryByRole('form', { name: 'Record payment' })).not.toBeInTheDocument()
+      })
     })
 
     it('leaves the rest of the screen usable when the breakdown fails, and retries it alone', async () => {
@@ -3577,6 +3704,10 @@ describe('AccountScreenPage bank side card payments', () => {
     await user.click(edit)
 
     expect(await screen.findByText(`/cashflow/accounts/${AMEX_ID}?month=2026-09&tab=statements`)).toBeInTheDocument()
+    const statement = await screen.findByRole('row', { current: true })
+    expect(statement).toHaveTextContent('September 2026')
+    expect(scrollIntoView.mock.contexts).toEqual([statement])
+    expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
   })
 
   it('keeps Pay card statement available when the expense form options fail to load', async () => {

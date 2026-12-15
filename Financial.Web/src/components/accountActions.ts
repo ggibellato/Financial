@@ -173,6 +173,14 @@ export function statementPath(statement: AccountTransactionStatementDto): string
   return `/cashflow/accounts/${statement.accountId}?month=${formatMonthInputValue(statement.year, statement.month)}&tab=statements`
 }
 
+export function transactionsPath(accountId: string, year: number, month: number): string {
+  return `/cashflow/accounts/${accountId}?month=${formatMonthInputValue(year, month)}`
+}
+
+export function chargePath(accountId: string, year: number, month: number, chargeId: string): string {
+  return `${transactionsPath(accountId, year, month)}&charge=${chargeId}`
+}
+
 function isOnPotsScreen(operation: AccountTransactionOperationDto, screenAccountId: string): boolean {
   return operation.potsAccountId.toLowerCase() === screenAccountId.toLowerCase()
 }

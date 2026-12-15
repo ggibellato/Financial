@@ -320,6 +320,78 @@ describe('useAccountScreen', () => {
     expect(result.current.navigationType).toBe('REPLACE')
   })
 
+  describe('links into the screen', () => {
+    const ACCOUNT = `/cashflow/accounts/${BARCLAYS_ID}`
+    const CHARGE = `${ACCOUNT}?month=2026-10&charge=c1`
+
+    async function renderCard(entry: string) {
+      getAccountMock.mockResolvedValue({ ...DETAIL, hasStatements: true })
+      const view = renderAccountScreen(entry)
+      await waitFor(() => expect(view.result.current.screen.isLoading).toBe(false))
+      return view.result
+    }
+
+    it.each([
+      ['the month', (screen: ReturnType<typeof useAccountScreen>) => screen.setMonthInputValue('2026-08'), '?month=2026-08'],
+      ['the tab', (screen: ReturnType<typeof useAccountScreen>) => screen.setTab('statements'), '?month=2026-10&tab=statements'],
+    ])('[AC P74-F04-balance-breakdown-15] reads the linked charge from the URL and drops it when %s changes', async (_, change, search) => {
+      const result = await renderCard(CHARGE)
+      expect(result.current.screen.chargeId).toBe('c1')
+
+      act(() => change(result.current.screen))
+
+      expect(result.current.screen.chargeId).toBeNull()
+      expect(result.current.location.search).toBe(search)
+    })
+
+    it('marks a followed link until the screen changes by other means, without counting the first load', async () => {
+      const result = await renderCard(CHARGE)
+      expect(result.current.screen.linkKey).toBeNull()
+
+      act(() => result.current.screen.followLink(`${ACCOUNT}?month=2026-09`))
+
+      expect(result.current.navigationType).toBe('PUSH')
+      expect(result.current.screen.linkKey).not.toBeNull()
+      act(() => result.current.screen.setMonthInputValue('2026-08'))
+      expect(result.current.screen.linkKey).toBeNull()
+    })
+
+    it('marks a link to the URL already shown as followed again, without another history entry', async () => {
+      const result = await renderCard(`${ACCOUNT}?month=2026-10`)
+      act(() => result.current.screen.followLink(CHARGE))
+      const firstKey = result.current.screen.linkKey
+
+      act(() => result.current.screen.followLink(CHARGE))
+
+      expect(result.current.navigationType).toBe('REPLACE')
+      expect(result.current.screen.linkKey).not.toBeNull()
+      expect(result.current.screen.linkKey).not.toBe(firstKey)
+    })
+
+    it('does not mark Back to a followed link', async () => {
+      const result = await renderCard(`${ACCOUNT}?month=2026-10`)
+      act(() => result.current.screen.followLink(CHARGE))
+      act(() => result.current.screen.followLink(`${ACCOUNT}?month=2026-09`))
+
+      act(() => result.current.navigate(-1))
+
+      expect(result.current.screen.chargeId).toBe('c1')
+      expect(result.current.screen.linkKey).toBeNull()
+    })
+
+    it("marks a transaction's link to its statement, but not the Statements tab or a link to the account", async () => {
+      const result = await renderCard(`${ACCOUNT}?month=2026-10`)
+      act(() => result.current.screen.setTab('statements'))
+      expect(result.current.screen.linkKey).toBeNull()
+      act(() => result.current.navigate(`${ACCOUNT}?month=2026-09`))
+      expect(result.current.screen.linkKey).toBeNull()
+
+      act(() => result.current.navigate(`${ACCOUNT}?month=2026-09&tab=statements`))
+
+      expect(result.current.screen.linkKey).not.toBeNull()
+    })
+  })
+
   it('keeps a month chosen since when the operation is cleared', async () => {
     const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10&operation=op-1`)
     await waitFor(() => expect(result.current.screen.isLoading).toBe(false))

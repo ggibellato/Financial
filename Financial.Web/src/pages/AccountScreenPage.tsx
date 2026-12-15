@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, MessageBar, MessageBarActions, MessageBarBody, Skeleton, SkeletonItem, Spinner, Tab, Text } from '@fluentui/react-components'
 import { Link, useNavigate } from 'react-router-dom'
 import type { AccountDetailDto, AccountTransactionDto } from '../api/types'
@@ -141,6 +141,8 @@ export default function AccountScreenPage() {
     open: (row) => openRowEdit(row, null),
   })
   const transactionsHeadingRef = useRef<HTMLHeadingElement | null>(null)
+  const [lastLinkKey, setLastLinkKey] = useState(screen.linkKey)
+  if (screen.linkKey !== null && screen.linkKey !== lastLinkKey) setLastLinkKey(screen.linkKey)
   const transactionsRegionRef = useRef<HTMLElement | null>(null)
   // Must run before the post-save effect below, or a deleted row's focus goes to the heading instead of its neighbour.
   const recordRowFocus = useRowFocusRecovery(transactionsRegionRef, transactionsHeadingRef, screen.isLoading)
@@ -166,6 +168,11 @@ export default function AccountScreenPage() {
     else forms.restoreFocus()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only when a refresh brings new rows
   }, [screen.transactions])
+
+  // A layout effect, so the heading takes focus before the grid scrolls to the linked charge, not after.
+  useLayoutEffect(() => {
+    if (screen.linkKey !== null) transactionsHeadingRef.current?.focus()
+  }, [screen.linkKey])
 
   if (screen.isNotFound) {
     return (
@@ -204,7 +211,13 @@ export default function AccountScreenPage() {
         </Skeleton>
       )}
 
-      {isTrackedCard && <CardBreakdownPanel resource={cardBreakdown} />}
+      {isTrackedCard && (
+        <CardBreakdownPanel
+          resource={cardBreakdown}
+          accountId={screen.accountId}
+          onFollowLink={(path) => guardChange(() => screen.followLink(path))}
+        />
+      )}
 
       {account && (
         <AccountActionBar
@@ -459,6 +472,7 @@ export default function AccountScreenPage() {
             tracksPartPayments={isTrackedCard}
             minimumPaymentRule={minimumPaymentRuleOf(account)}
             canAct={isAccountActive}
+            linkKey={screen.linkKey}
             guardChange={guardChange}
           />
         ) : activeTab === 'pots' ? (
@@ -476,9 +490,10 @@ export default function AccountScreenPage() {
             </Text>
             {pots.error && <ErrorState message={POTS_LOAD_ERROR} onRetry={pots.retry} />}
             <AccountTransactionsGrid
-              key={screen.accountId}
+              key={`${screen.accountId}-${lastLinkKey}`}
               accountId={screen.accountId}
               transactions={screen.transactions}
+              highlightedChargeId={screen.chargeId}
               {...gridColumns}
               isLoading={screen.isLoading}
               emptyMessage={`No transactions in ${formatLongMonthYear(screen.year, screen.month)}.`}

@@ -76,6 +76,7 @@ interface CardStatementsTabProps {
   tracksPartPayments: boolean
   minimumPaymentRule: MinimumPaymentRule | null
   canAct: boolean
+  linkKey: string | null
   guardChange: (change: () => void) => void
 }
 
@@ -289,6 +290,7 @@ export default function CardStatementsTab({
   tracksPartPayments,
   minimumPaymentRule,
   canAct,
+  linkKey,
   guardChange,
 }: CardStatementsTabProps) {
   const { statements, isLoading, error, retry, payForm, dueDateForm, minimumPaymentForm, savedCount, closeForms, unmark, cancelUnmark, confirmUnmark } =
@@ -298,6 +300,7 @@ export default function CardStatementsTab({
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const viewedRowRef = useRef<HTMLTableRowElement | null>(null)
   const tableAreaRef = useRef<HTMLDivElement | null>(null)
+  const shownLinkRef = useRef<string | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
   const { columns, accessors } = statementTableFor(tracksPartPayments)
   const columnCount = columns.length + 1
@@ -310,8 +313,17 @@ export default function CardStatementsTab({
   }
 
   useEffect(() => {
-    if (tableAreaRef.current && viewedRowRef.current) scrollRowIntoTable(tableAreaRef.current, viewedRowRef.current)
-  }, [statements, viewedYear, viewedMonth])
+    if (linkKey !== null) headingRef.current?.focus()
+  }, [linkKey])
+
+  useEffect(() => {
+    const row = viewedRowRef.current
+    if (!tableAreaRef.current || !row) return
+    scrollRowIntoTable(tableAreaRef.current, row)
+    if (linkKey === null || linkKey === shownLinkRef.current) return
+    shownLinkRef.current = linkKey
+    row.scrollIntoView({ block: 'nearest' })
+  }, [statements, viewedYear, viewedMonth, linkKey])
 
   useEffect(() => {
     if (savedCount > 0) headingRef.current?.focus()
@@ -424,7 +436,7 @@ export default function CardStatementsTab({
                         key={`${statement.year}-${statement.month}`}
                         ref={viewed ? viewedRowRef : undefined}
                         aria-current={viewed ? 'true' : undefined}
-                        className={viewed ? 'card-statements__row--viewed' : undefined}
+                        className={viewed ? 'account-screen__row--viewed' : undefined}
                       >
                         {columns.map((column) => (
                           <DataTableCell
