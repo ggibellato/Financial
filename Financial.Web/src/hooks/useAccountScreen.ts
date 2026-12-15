@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/financialApiClient'
 import { isNotFound } from '../api/apiError'
@@ -47,13 +47,16 @@ function useFollowedLink(tabParam: string | null) {
   const { key, pathname, search, state } = useLocation()
   const navigationType = useNavigationType()
   const navigate = useNavigate()
-  const isPanelLink = navigationType !== 'POP' && state === FOLLOWED_LINK_STATE
+  const isScreenLink = navigationType !== 'POP' && state === FOLLOWED_LINK_STATE
   const isStatementLink = navigationType === 'PUSH' && tabParam === 'statements'
+  const linkKey = isScreenLink || isStatementLink ? key : null
+  const [lastLinkKey, setLastLinkKey] = useState(linkKey)
+  if (linkKey !== null && linkKey !== lastLinkKey) setLastLinkKey(linkKey)
 
   const followLink = (path: string) =>
     void navigate(path, { replace: path === `${pathname}${search}`, state: FOLLOWED_LINK_STATE })
 
-  return { linkKey: isPanelLink || isStatementLink ? key : null, followLink }
+  return { linkKey, lastLinkKey, followLink }
 }
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -93,6 +96,7 @@ export interface AccountScreen {
   setTab: (tab: AccountScreenTab) => void
   chargeId: string | null
   linkKey: string | null
+  lastLinkKey: string | null
   followLink: (path: string) => void
   operationId: string | null
   clearOperation: () => void
@@ -161,7 +165,7 @@ export function useAccountScreen(): AccountScreen {
   const tabs = tabsOf(routeAccount, hasPots)
   const defaultTab: AccountScreenTab = tabs[0]?.value ?? 'transactions'
   const tabParam = searchParams.get('tab')
-  const { linkKey, followLink } = useFollowedLink(tabParam)
+  const { linkKey, lastLinkKey, followLink } = useFollowedLink(tabParam)
 
   const setTab = (nextTab: AccountScreenTab) =>
     setSearchParams((params) => withParam(withoutCharge(params), 'tab', nextTab === defaultTab ? null : nextTab), { replace: true })
@@ -187,6 +191,7 @@ export function useAccountScreen(): AccountScreen {
     setTab,
     chargeId: searchParams.get(CHARGE_PARAM),
     linkKey,
+    lastLinkKey,
     followLink,
     operationId: searchParams.get('operation'),
     clearOperation,

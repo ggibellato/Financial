@@ -169,12 +169,12 @@ export function canMoveToStatement(row: AccountTransactionDto): boolean {
   return row.kind === 'CardCharge' || row.kind === 'CardRefund'
 }
 
-export function statementPath(statement: AccountTransactionStatementDto): string {
-  return `/cashflow/accounts/${statement.accountId}?month=${formatMonthInputValue(statement.year, statement.month)}&tab=statements`
-}
-
 export function transactionsPath(accountId: string, year: number, month: number): string {
   return `/cashflow/accounts/${accountId}?month=${formatMonthInputValue(year, month)}`
+}
+
+export function statementPath({ accountId, year, month }: AccountTransactionStatementDto): string {
+  return `${transactionsPath(accountId, year, month)}&tab=statements`
 }
 
 export function chargePath(accountId: string, year: number, month: number, chargeId: string): string {
