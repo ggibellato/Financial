@@ -244,10 +244,17 @@ Pre-tracking statements and untracked cards are unchanged. The amount still to p
 so the list's footer total follows and the contract doesn't change. The list's "Next statement" is
 `CardPaymentPicture.NextToPay`: the oldest closed statement with remaining required above 0.00, else the first open one
 with a standard balance, else none. A tracked statement's `PotLinkedTotal` is set only while it awaits payment (Open,
-Unpaid, Overdue). Not changed: "Next from Pots" and "Owed from Pots" still count pot-linked charges that payments have
-covered, because the payment order doesn't say which charges a payment covers; the payment-due banner is F04's. Tests:
-`CardPaymentOrderTests`, `AccountQueryServiceTests`, `AccountGroupSummaryServiceTests`, `CardPartPaymentAcceptanceTests`,
-`AccountHeader.test.tsx`, `CardStatementsTab.test.tsx`. Six code files.
+Unpaid, Overdue), so the header hides "X from Pots" once it is paid or has nothing due; its `CreditIn` and
+`CreditCarried` are 0.00, since the ledger's credit doesn't know the payments. `AccountStatementDTO.IsPaid` stays the
+ledger's "marked paid", while the list's `IsPaid` means covered. The header also finds a stored statement in a month the
+ledger has no row for, as the statements tab does.
+
+Not changed, and needing a decision before F03 is deployed: the pot amounts of a tracked card ("Next from Pots" and "Owed
+from Pots" in the list, and "X from Pots" in the header) are the full pot-linked charges. They don't go down as payments
+cover them, so after a part payment they can be more than the amount still to pay, because the payment order doesn't say
+which charges a payment covers. The payment-due banner is F04's. Tests: `CardPaymentOrderTests`,
+`AccountQueryServiceTests`, `AccountGroupSummaryServiceTests`, `CardPartPaymentAcceptanceTests`, `AccountHeader.test.tsx`,
+`CardStatementsTab.test.tsx`. Six code files.
 
 **Stage 5 — Typed minimum** (branch `feat/p74-f03-typed-minimum`)
 
