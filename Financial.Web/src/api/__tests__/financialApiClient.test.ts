@@ -84,6 +84,7 @@ import type {
 } from '../types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { account, accountDetail } from '../../test/account'
+import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 
 const okResponse = <T,>(payload: T) =>
@@ -1783,6 +1784,16 @@ describe('financialApiClient', () => {
     await client.getAccountStatements('a1')
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/accounts/a1/statements`)
+  })
+
+  it('gets the breakdown of one card account', async () => {
+    const responseBody = cardBreakdown()
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await expect(client.getCardBreakdown('a1')).resolves.toEqual(responseBody)
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/accounts/a1/breakdown`)
   })
 
   it('puts a statement due date by account, year and month', async () => {
