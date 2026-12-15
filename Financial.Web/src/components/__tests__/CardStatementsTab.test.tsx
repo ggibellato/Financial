@@ -181,14 +181,29 @@ describe('CardStatementsTab', () => {
     expect(shownMonths()).toEqual([expect.stringContaining('July'), expect.stringContaining('September'), expect.stringContaining('August')])
   })
 
-  it('scrolls the viewed month into view once the statements arrive', () => {
-    Element.prototype.scrollIntoView = vi.fn()
-    const statements = renderTab({ statements: [], isLoading: true })
+  it.each([
+    ['below the table area', { top: 380, bottom: 420 }, 170],
+    ['behind the sticky header', { top: 110, bottom: 150 }, 110],
+    ['already in view', { top: 200, bottom: 240 }, 150],
+  ])('scrolls only the table when the viewed month is %s', (_where, viewedRow, scrollTop) => {
+    const scrollIntoView = (Element.prototype.scrollIntoView = vi.fn())
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.tagName === 'THEAD') return new DOMRect(0, 100, 800, 50)
+      if (this.tagName === 'TR') return new DOMRect(0, viewedRow.top, 800, viewedRow.bottom - viewedRow.top)
+      return new DOMRect(0, 100, 800, 300)
+    })
+    try {
+      const statements = renderTab({ statements: [], isLoading: true })
+      const tableArea = screen.getByRole('table', { name: 'Statements' }).parentElement!
+      tableArea.scrollTop = 150
 
-    statements.rerenderWith({ statements: [NOVEMBER, OCTOBER, SEPTEMBER], isLoading: false })
+      statements.rerenderWith({ statements: [NOVEMBER, OCTOBER, SEPTEMBER], isLoading: false })
 
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
-    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(rowOf('October 2026'))
+      expect(tableArea.scrollTop).toBe(scrollTop)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      rect.mockRestore()
+    }
   })
 
   it('lets the Statements heading take focus without adding it to the tab order', () => {
