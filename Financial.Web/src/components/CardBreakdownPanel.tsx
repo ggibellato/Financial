@@ -1,6 +1,7 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, type MouseEvent } from 'react'
 import {
   Button,
+  Link,
   makeStyles,
   mergeClasses,
   MessageBar,
@@ -11,9 +12,11 @@ import {
   Text,
   tokens,
 } from '@fluentui/react-components'
+import { useHref } from 'react-router-dom'
 import type { CardBreakdownDto, CardBreakdownLineDto } from '../api/types'
 import { BREAKDOWN_LOAD_ERROR, breakdownDate, breakdownStatementName, type CardBreakdownResource } from '../hooks/useCardBreakdown'
-import { formatCurrency, formatDayMonthYearUtc } from '../utils/formatters'
+import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear } from '../utils/formatters'
+import { chargePath, statementPath, transactionsPath } from './accountActions'
 import CardWarningBars from './CardWarningBars'
 import ErrorState from './ErrorState'
 
@@ -120,6 +123,46 @@ function lineText(line: CardBreakdownLineDto): { label: string; details?: string
   }
 }
 
+interface LineLink {
+  path: string
+  destination: string
+}
+
+function lineLink({ kind, year, month, expenseId }: CardBreakdownLineDto, accountId: string): LineLink | null {
+  if (year == null || month == null) return null
+  const transactions = `${formatLongMonthYear(year, month)} transactions`
+  switch (kind) {
+    case 'Statement':
+      return { path: statementPath({ accountId, year, month }), destination: 'show it in the Statements tab' }
+    case 'Offer':
+      return expenseId ? { path: chargePath(accountId, year, month, expenseId), destination: `show the charge in the ${transactions}` } : null
+    case 'NewPurchases':
+      return { path: transactionsPath(accountId, year, month), destination: `show the ${transactions}` }
+    default:
+      return null
+  }
+}
+
+interface BreakdownLineLinkProps extends LineLink {
+  label: string
+  onFollowLink: (path: string) => void
+}
+
+function BreakdownLineLink({ path, destination, label, onFollowLink }: BreakdownLineLinkProps) {
+  const href = useHref(path)
+  const follow = (event: MouseEvent) => {
+    const opensElsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+    if (opensElsewhere) return
+    event.preventDefault()
+    onFollowLink(path)
+  }
+  return (
+    <Link inline href={href} aria-label={`${label}, ${destination}`} onClick={follow}>
+      {label}
+    </Link>
+  )
+}
+
 function toPayLabel({ dueDate, year, month }: NonNullable<CardBreakdownDto['toPay']>): string {
   return dueDate ? `To pay by ${breakdownDate(dueDate)}` : `To pay on the ${breakdownStatementName(year, month)}`
 }
@@ -128,7 +171,12 @@ function owesNothing({ addsUp, toPay, lines }: CardBreakdownDto): boolean {
   return addsUp && !toPay && lines.every((line) => line.kind === 'Credit')
 }
 
-function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
+interface BreakdownLinks {
+  accountId: string
+  onFollowLink: (path: string) => void
+}
+
+function BreakdownFigures({ breakdown, accountId, onFollowLink }: BreakdownLinks & { breakdown: CardBreakdownDto }) {
   const styles = useStyles()
   const totalLabelId = useId()
   const { toPay, lines, totalOwed, addsUp, currency } = breakdown
@@ -148,10 +196,11 @@ function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
         <ul className={styles.lines} aria-labelledby={HEADING_ID}>
           {lines.map((line, index) => {
             const { label, details } = lineText(line)
+            const link = lineLink(line, accountId)
             return (
               <li key={line.expenseId ?? `${line.kind}-${index}`} className={styles.line}>
                 <span className={styles.label}>
-                  <Text>{label}</Text>
+                  {link ? <BreakdownLineLink {...link} label={label} onFollowLink={onFollowLink} /> : <Text>{label}</Text>}
                   {details && <Text className={styles.details}>{details}</Text>}
                 </span>
                 <Text className={styles.amount}>{money(line.amount)}</Text>
@@ -177,11 +226,11 @@ function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
   )
 }
 
-interface CardBreakdownPanelProps {
+interface CardBreakdownPanelProps extends BreakdownLinks {
   resource: CardBreakdownResource
 }
 
-export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps) {
+export default function CardBreakdownPanel({ resource, accountId, onFollowLink }: CardBreakdownPanelProps) {
   const styles = useStyles()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const { breakdown, isLoading, isRetrying, error, retry } = resource
@@ -216,7 +265,7 @@ export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps
             </MessageBarActions>
           </MessageBar>
         )}
-        {breakdown && <BreakdownFigures breakdown={breakdown} />}
+        {breakdown && <BreakdownFigures breakdown={breakdown} accountId={accountId} onFollowLink={onFollowLink} />}
       </div>
     </section>
   )

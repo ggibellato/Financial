@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/financialApiClient'
 import { isNotFound } from '../api/apiError'
 import type { AccountDetailDto, AccountDto, AccountTransactionDto } from '../api/types'
@@ -33,6 +33,27 @@ function withParam(params: URLSearchParams, key: string, value: string | null): 
   if (value === null) next.delete(key)
   else next.set(key, value)
   return next
+}
+
+const CHARGE_PARAM = 'charge'
+
+function withoutCharge(params: URLSearchParams): URLSearchParams {
+  return withParam(params, CHARGE_PARAM, null)
+}
+
+const FOLLOWED_LINK_STATE = 'followed-link'
+
+function useFollowedLink(tabParam: string | null) {
+  const { key, pathname, search, state } = useLocation()
+  const navigationType = useNavigationType()
+  const navigate = useNavigate()
+  const isPanelLink = navigationType !== 'POP' && state === FOLLOWED_LINK_STATE
+  const isStatementLink = navigationType === 'PUSH' && tabParam === 'statements'
+
+  const followLink = (path: string) =>
+    void navigate(path, { replace: path === `${pathname}${search}`, state: FOLLOWED_LINK_STATE })
+
+  return { linkKey: isPanelLink || isStatementLink ? key : null, followLink }
 }
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -70,6 +91,9 @@ export interface AccountScreen {
   tabs: ScreenTab[]
   tab: AccountScreenTab
   setTab: (tab: AccountScreenTab) => void
+  chargeId: string | null
+  linkKey: string | null
+  followLink: (path: string) => void
   operationId: string | null
   clearOperation: () => void
   selectAccount: (accountId: string) => void
@@ -126,7 +150,7 @@ export function useAccountScreen(): AccountScreen {
 
   const setMonthInputValue = useCallback(
     (value: string) => {
-      if (parseMonthInputValue(value)) setSearchParams((params) => withParam(params, 'month', value), { replace: true })
+      if (parseMonthInputValue(value)) setSearchParams((params) => withParam(withoutCharge(params), 'month', value), { replace: true })
     },
     [setSearchParams],
   )
@@ -137,9 +161,10 @@ export function useAccountScreen(): AccountScreen {
   const tabs = tabsOf(routeAccount, hasPots)
   const defaultTab: AccountScreenTab = tabs[0]?.value ?? 'transactions'
   const tabParam = searchParams.get('tab')
+  const { linkKey, followLink } = useFollowedLink(tabParam)
 
   const setTab = (nextTab: AccountScreenTab) =>
-    setSearchParams((params) => withParam(params, 'tab', nextTab === defaultTab ? null : nextTab), { replace: true })
+    setSearchParams((params) => withParam(withoutCharge(params), 'tab', nextTab === defaultTab ? null : nextTab), { replace: true })
 
   const clearOperation = useCallback(
     () => setSearchParams((params) => withParam(params, 'operation', null), { replace: true }),
@@ -160,6 +185,9 @@ export function useAccountScreen(): AccountScreen {
     tabs,
     tab: tabs.find((candidate) => candidate.value === tabParam)?.value ?? defaultTab,
     setTab,
+    chargeId: searchParams.get(CHARGE_PARAM),
+    linkKey,
+    followLink,
     operationId: searchParams.get('operation'),
     clearOperation,
     selectAccount,

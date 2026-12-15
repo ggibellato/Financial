@@ -1,16 +1,23 @@
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CardBreakdownDto } from '../../api/types'
 import type { CardBreakdownResource } from '../../hooks/useCardBreakdown'
 import { cardBreakdown, cardBreakdownLine, cardWarning, DECEMBER_STATEMENT_LINE, ROBERT_DYAS_LINE } from '../../test/cardBreakdown'
-import { render, screen, within } from '../../test/renderWithFluent'
+import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import { pinDate } from '../../test-utils/pinDate'
 import CardBreakdownPanel from '../CardBreakdownPanel'
 
 const retry = vi.fn()
+const onFollowLink = vi.fn()
 
 function renderPanel(state: Partial<CardBreakdownResource>) {
-  return render(<CardBreakdownPanel resource={{ breakdown: null, isLoading: false, isRetrying: false, error: null, retry, refresh: vi.fn(), ...state }} />)
+  const resource = { breakdown: null, isLoading: false, isRetrying: false, error: null, retry, refresh: vi.fn(), ...state }
+  return render(
+    <MemoryRouter>
+      <CardBreakdownPanel resource={resource} accountId="card-1" onFollowLink={onFollowLink} />
+    </MemoryRouter>,
+  )
 }
 
 const renderBreakdown = (overrides: Partial<CardBreakdownDto> = {}) => renderPanel({ breakdown: cardBreakdown(overrides) })
@@ -24,6 +31,7 @@ const total = () => screen.getByRole('group', { name: 'Total owed' })
 beforeEach(() => {
   pinDate('2026-12-11T12:00:00Z')
   retry.mockReset()
+  onFollowLink.mockReset()
 })
 
 describe('CardBreakdownPanel figures', () => {
@@ -87,6 +95,61 @@ describe('CardBreakdownPanel figures', () => {
 
     const warning = within(panel()).getByText('£113.24 is due by 30 Dec for the December statement.')
     expect(warning.compareDocumentPosition(screen.getByRole('heading', { level: 2 }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+})
+
+describe('CardBreakdownPanel links', () => {
+  const NEW_PURCHASES_LINE = cardBreakdownLine({ kind: 'NewPurchases', amount: 12.5, year: 2027, month: 1 })
+  const LINKS = [
+    ['December statement, show it in the Statements tab', '/cashflow/accounts/card-1?month=2026-12&tab=statements'],
+    [
+      'Robert Dyas, show the charge in the October 2026 transactions',
+      '/cashflow/accounts/card-1?month=2026-10&charge=550e8400-e29b-41d4-a716-446655440000',
+    ],
+    ['Not yet on a statement, show the January 2027 transactions', '/cashflow/accounts/card-1?month=2027-01'],
+  ]
+
+  const renderLinkedLines = () => renderBreakdown({ lines: [DECEMBER_STATEMENT_LINE, ROBERT_DYAS_LINE, NEW_PURCHASES_LINE] })
+
+  it('[AC P74-F04-balance-breakdown-15] links each line to its place, with a name that says where it goes', () => {
+    renderLinkedLines()
+
+    expect(screen.getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual(LINKS)
+  })
+
+  it('[AC P74-F04-balance-breakdown-15] follows each link from the keyboard', async () => {
+    const user = userEvent.setup()
+    renderLinkedLines()
+
+    for (const [name, path] of LINKS) {
+      await user.tab()
+      expect(screen.getByRole('link', { name })).toHaveFocus()
+      await user.keyboard('{Enter}')
+      expect(onFollowLink).toHaveBeenLastCalledWith(path)
+    }
+  })
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('leaves a click with %s to the browser', (modifier) => {
+    renderLinkedLines()
+    const link = screen.getByRole('link', { name: /^December statement/ })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true })
+    let wasPrevented: boolean | undefined
+    const stopJsdomNavigation = (event: Event) => {
+      wasPrevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    document.addEventListener('click', stopJsdomNavigation, { once: true })
+
+    fireEvent(link, click)
+
+    expect(wasPrevented).toBe(false)
+    expect(onFollowLink).not.toHaveBeenCalled()
+  })
+
+  it('links neither earlier statements nor card credit', () => {
+    renderBreakdown({ lines: [cardBreakdownLine({ kind: 'EarlierStatements', amount: 20 }), cardBreakdownLine({ kind: 'Credit', amount: -7.5 })] })
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
 

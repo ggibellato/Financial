@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountTransactionDto, ExpenseDto, MonthTransactionDto, ReserveMovementDto } from '../../api/types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
-import { ACTION_LABELS, canMoveToStatement, deleteConfirmation, deletedMessage, formActionsOf, isOlderIncomeLine, kindLabel, rowKindLabel, monthRowEdit, rowDeleteBlockedReason, rowEdit, needsFormOptions, operationPath, recordNoun, recordTitle, transactionRowName } from '../accountActions'
+import { ACTION_LABELS, canMoveToStatement, chargePath, deleteConfirmation, deletedMessage, formActionsOf, isOlderIncomeLine, kindLabel, rowKindLabel, monthRowEdit, rowDeleteBlockedReason, rowEdit, needsFormOptions, operationPath, recordNoun, recordTitle, transactionRowName, transactionsPath } from '../accountActions'
 
 const SINGLE_LINE = 'Delete this pot transaction? This cannot be undone.'
 
@@ -31,6 +31,13 @@ describe('operationPath', () => {
 
   it('keeps an income deposit on the Pots screen when it is opened from there', () => {
     expect(operationPath({ ...OPERATION, incomeId: 'i1' }, 'P1')).toBe('/cashflow/accounts/p1?month=2026-03&tab=transactions&operation=op1')
+  })
+})
+
+describe('card breakdown paths', () => {
+  it("opens a month's transactions, naming the charge to show when there is one", () => {
+    expect(transactionsPath('card-1', 2027, 1)).toBe('/cashflow/accounts/card-1?month=2027-01')
+    expect(chargePath('card-1', 2026, 9, 'e1')).toBe('/cashflow/accounts/card-1?month=2026-09&charge=e1')
   })
 })
 

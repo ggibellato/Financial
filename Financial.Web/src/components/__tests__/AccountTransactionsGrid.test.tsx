@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountTransactionDto, ExpenseDto, SettlementEntryDto } from '../../api/types'
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import AccountTransactionsGrid from '../AccountTransactionsGrid'
@@ -38,6 +38,42 @@ function shownDescriptions() {
 }
 
 describe('AccountTransactionsGrid', () => {
+  describe('a linked charge', () => {
+    const scrollIntoView = vi.fn()
+    const grid = (transactions: AccountTransactionDto[], highlightedChargeId: string | null, isLoading = false) => (
+      <AccountTransactionsGrid accountId="card-1" transactions={transactions} highlightedChargeId={highlightedChargeId} isLoading={isLoading} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />
+    )
+
+    beforeEach(() => {
+      scrollIntoView.mockReset()
+      Element.prototype.scrollIntoView = scrollIntoView
+    })
+
+    it('[AC P74-F04-balance-breakdown-15] marks its row and brings it into view once it has loaded, then leaves the page alone', () => {
+      const { rerender } = render(grid([], 'c1', true))
+      expect(scrollIntoView).not.toHaveBeenCalled()
+
+      rerender(grid(ROWS, 'c1'))
+
+      const row = screen.getByRole('row', { current: true })
+      expect(row).toHaveTextContent('Amazon')
+      expect(scrollIntoView.mock.contexts).toEqual([row])
+      rerender(grid([...ROWS], 'c1'))
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['is no longer in the month', 'gone'],
+      ['is not asked for', null],
+    ])('marks no row and scrolls nowhere when the charge %s', (_, chargeId) => {
+      render(grid(ROWS, chargeId))
+
+      expect(bodyRows()).toHaveLength(ROWS.length)
+      expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
   describe('0% offer tag', () => {
     const chargeRow = (offerEndDate: string | null) =>
       accountTransactionRow({

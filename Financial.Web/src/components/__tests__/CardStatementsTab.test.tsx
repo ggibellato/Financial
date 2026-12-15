@@ -103,6 +103,7 @@ function tabElement(
   canAct: boolean,
   guardChange: (change: () => void) => void = runAtOnce,
   tracking: TrackingProps = UNTRACKED,
+  linkKey: string | null = null,
 ) {
   return (
     <CardStatementsTab
@@ -113,6 +114,7 @@ function tabElement(
       tracksPartPayments={tracking.tracksPartPayments}
       minimumPaymentRule={tracking.minimumPaymentRule}
       canAct={canAct}
+      linkKey={linkKey}
       guardChange={guardChange}
     />
   )
@@ -204,6 +206,52 @@ describe('CardStatementsTab', () => {
     } finally {
       rect.mockRestore()
     }
+  })
+
+  describe('opened by a link', () => {
+    const scrollIntoView = vi.fn()
+    const linkedTab = (linkKey: string | null, overrides: Partial<CardStatements> = {}) =>
+      tabElement(cardStatements(overrides), true, runAtOnce, UNTRACKED, linkKey)
+
+    beforeEach(() => {
+      scrollIntoView.mockReset()
+      Element.prototype.scrollIntoView = scrollIntoView
+    })
+
+    it('[AC P74-F04-balance-breakdown-15] focuses the heading, then brings the row into view once the statements load', () => {
+      const { rerender } = render(linkedTab('link-1', { statements: [], isLoading: true }))
+      expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+
+      rerender(linkedTab('link-1'))
+
+      expect(scrollIntoView.mock.contexts).toEqual([rowOf('October 2026')])
+    })
+
+    it('leaves the page where it is when the statements reload after the link', () => {
+      const { rerender } = render(linkedTab('link-1'))
+
+      rerender(linkedTab('link-1', { statements: [OCTOBER, SEPTEMBER] }))
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it('answers the same link again', () => {
+      const { rerender } = render(linkedTab('link-1'))
+      screen.getByRole('button', { name: 'Pay October 2026 statement' }).focus()
+
+      rerender(linkedTab('link-2'))
+
+      expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+
+    it('moves neither focus nor the page when no link opened it', () => {
+      render(linkedTab(null))
+
+      expect(document.body).toHaveFocus()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
   })
 
   it('lets the Statements heading take focus without adding it to the tab order', () => {

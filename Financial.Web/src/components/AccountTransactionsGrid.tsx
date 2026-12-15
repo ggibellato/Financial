@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import {
   Badge,
   Button,
@@ -209,6 +209,7 @@ function actionColumnClass(hasMove: boolean): string {
 type AccountTransactionsGridProps = ColumnSelection & {
   accountId: string
   transactions: AccountTransactionDto[]
+  highlightedChargeId?: string | null
   isLoading?: boolean
   emptyMessage: string
   dateHeader?: string
@@ -226,6 +227,7 @@ type AccountTransactionsGridProps = ColumnSelection & {
 export default function AccountTransactionsGrid({
   accountId,
   transactions,
+  highlightedChargeId = null,
   isLoading = false,
   emptyMessage,
   dateHeader = 'Date',
@@ -249,6 +251,15 @@ export default function AccountTransactionsGrid({
   const { filteredRows, isFiltered, clearFilters, filterSummary } = filters
   const { sortedRows, sortState, requestSort } = useSortableRows(filteredRows, accessors, DATE_DESC_SORT)
   const tableRef = useRef<HTMLTableElement>(null)
+  const highlightedRowRef = useRef<HTMLTableRowElement | null>(null)
+  const hasShownHighlightRef = useRef(false)
+
+  useEffect(() => {
+    if (hasShownHighlightRef.current || !highlightedRowRef.current) return
+    hasShownHighlightRef.current = true
+    highlightedRowRef.current.scrollIntoView({ block: 'nearest' })
+  }, [sortedRows, isLoading])
+
   const clearAllFilters = () => {
     clearFilters()
     focusFilterTrigger(tableRef.current, DESCRIPTION_COLUMN.header)
@@ -342,20 +353,28 @@ export default function AccountTransactionsGrid({
                 </TableCell>
               </TableRow>
             ) : (
-              sortedRows.map((row) => (
-                <TableRow key={rowKey(row)}>
-                  {columns.map((column) => (
-                    <DataTableCell
-                      key={column.key}
-                      label={headerOf(column)}
-                      className={column.numeric ? 'data-table__col--numeric' : undefined}
-                    >
-                      {column.render(row)}
-                    </DataTableCell>
-                  ))}
-                  {renderActions(row)}
-                </TableRow>
-              ))
+              sortedRows.map((row) => {
+                const isHighlighted = row.id === highlightedChargeId
+                return (
+                  <TableRow
+                    key={rowKey(row)}
+                    ref={isHighlighted ? highlightedRowRef : undefined}
+                    aria-current={isHighlighted ? 'true' : undefined}
+                    className={isHighlighted ? 'account-screen__row--viewed' : undefined}
+                  >
+                    {columns.map((column) => (
+                      <DataTableCell
+                        key={column.key}
+                        label={headerOf(column)}
+                        className={column.numeric ? 'data-table__col--numeric' : undefined}
+                      >
+                        {column.render(row)}
+                      </DataTableCell>
+                    ))}
+                    {renderActions(row)}
+                  </TableRow>
+                )
+              })
             )}
           </TableBody>
         </Table>
