@@ -316,9 +316,13 @@ amount paid, but a payment counts towards one statement only, while the order ca
 are paid late, the old statement still looks owed: the hint stays hidden, and the form (like the header and the accounts
 list, which use the same "oldest statement still short" rule) keeps suggesting the old amount. An exact hint needs the
 standard balance still owed per statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment
-paid off the last offer, the hint doesn't show. Not decided yet, before F03 is deployed: how an old statement's remaining
-required clears once its arrears are paid, and how the bank's investment withdrawal of a pot withdrawal charged to a
-tracked card is recorded, now that neither marking paid nor settling is possible there.
+paid off the last offer, the hint doesn't show.
+
+Decided with the user (2026-12-15), for its own PR after this stage and before F03 is deployed: a missed statement becomes
+Paid late once later payments cover what it was short, and "Next statement" moves on. Criterion `-10` stays unticked until
+then. Still to decide before the deploy, besides the pot amounts: how the bank's investment withdrawal of a pot withdrawal
+charged to a tracked card is recorded, now that neither marking paid nor settling is possible there. Eleven code files,
+approved by the user.
 
 ## 5. API Contracts
 
