@@ -252,7 +252,8 @@ separate `StatementMinimumPaymentForm.test.tsx`).
 changes. That makes ten code files, approved by the user. "Minimum" shows only on statements closed since tracking
 started, not on the open row or a pre-tracking row (user decision); the server enforces only the two refusals of §5, and
 refuses an inactive card as the due date does. Saving triggers the calendar sync, as a typed minimum can change which
-statement is due next. `setStatementMinimumPayment` takes the amount and builds the body itself.
+statement is due next. `setStatementMinimumPayment` takes the amount and builds the body itself, typed from
+the generated contract rather than an alias in `types.ts`, to stay within the approved ten files.
 
 **Stage 6 — Record payment** (branch `feat/p74-f03-record-payment`)
 
