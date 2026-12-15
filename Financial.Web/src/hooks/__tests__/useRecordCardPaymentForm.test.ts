@@ -175,9 +175,7 @@ describe('useRecordCardPaymentForm', () => {
     act(() => result.current.setField('amount', '78.01'))
     act(() => result.current.setField('bankId', 'barclays'))
 
-    act(() => {
-      expect(result.current.submit()).toBeNull()
-    })
+    act(() => result.current.submit())
 
     expect(result.current.isSaving).toBe(true)
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
@@ -191,13 +189,9 @@ describe('useRecordCardPaymentForm', () => {
     const { result } = renderForm()
     await openLoaded(result)
     act(() => result.current.setField('bankId', 'barclays'))
-    act(() => {
-      result.current.submit()
-    })
+    act(() => result.current.submit())
 
-    act(() => {
-      result.current.submit()
-    })
+    act(() => result.current.submit())
 
     expect(createCardPaymentMock).toHaveBeenCalledTimes(1)
   })
@@ -207,23 +201,18 @@ describe('useRecordCardPaymentForm', () => {
     await openLoaded(result)
     act(() => result.current.setField('amount', '0'))
 
-    act(() => {
-      expect(result.current.submit()).toBe('amount')
-    })
+    act(() => result.current.submit())
     expect(result.current.fieldErrors).toMatchObject({ amount: 'Enter an amount greater than 0.', bankId: 'Select a bank.' })
 
     act(() => result.current.setField('date', '2026-11-18'))
-    act(() => {
-      expect(result.current.submit()).toBe('date')
-    })
+    act(() => result.current.submit())
     expect(result.current.fieldErrors.date).toBe('Date must not be in the future.')
 
     act(() => result.current.setField('date', '2026-11-17'))
     expect(result.current.fieldErrors).toMatchObject({ date: undefined, amount: 'Enter an amount greater than 0.' })
     act(() => result.current.setField('amount', '5'))
-    act(() => {
-      expect(result.current.submit()).toBe('bankId')
-    })
+    act(() => result.current.submit())
+    expect(result.current.fieldErrors).toEqual({ date: undefined, amount: undefined, bankId: 'Select a bank.' })
     expect(createCardPaymentMock).not.toHaveBeenCalled()
   })
 
@@ -236,9 +225,7 @@ describe('useRecordCardPaymentForm', () => {
     await openLoaded(result)
     act(() => result.current.setField('bankId', 'barclays'))
 
-    act(() => {
-      result.current.submit()
-    })
+    act(() => result.current.submit())
 
     await waitFor(() => expect(result.current.saveError).toBe(message))
     await waitFor(() => expect(result.current.isSaving).toBe(false))
@@ -284,9 +271,7 @@ describe('useRecordCardPaymentForm', () => {
 
       act(() => result.current.setField('note', '  '))
       expect(result.current.isDirty).toBe(true)
-      act(() => {
-        result.current.submit()
-      })
+      act(() => result.current.submit())
 
       await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
       expect(updateCardPaymentMock).toHaveBeenCalledWith('pay-1', { cardId: 'paypal', bankId: 'barclays', date: '2026-11-17', amount: 78.01, note: null })
@@ -300,6 +285,27 @@ describe('useRecordCardPaymentForm', () => {
 
       expect(getAccountStatementsMock).toHaveBeenCalledWith('paypal')
       expect(result.current.values.note).toBe('')
+    })
+
+    it('does not count a statement another payment covers to the penny as owed', async () => {
+      getAccountStatementsMock.mockResolvedValue([OPEN_DECEMBER, { ...COVERED_NOVEMBER, amountPaid: 130.94 }])
+      const { result } = renderForm()
+
+      await openEditLoaded(result)
+
+      expect(130.94 - PAYMENT.amount).toBeLessThan(52.93)
+      expect(result.current.offersFirstUntil).toBe('2026-12-05')
+    })
+
+    it('counts towards only the last statement closed before it, so an older covered one stays covered', async () => {
+      pinDate('2026-12-15T12:00:00Z')
+      const coveredDecember = { ...OPEN_DECEMBER, status: 'Paid', standardBalance: 0, amountPaid: 78.01, remainingRequired: 0 }
+      getAccountStatementsMock.mockResolvedValue([statement(2027, 1, { status: 'Open' }), coveredDecember, COVERED_NOVEMBER])
+      const { result } = renderForm()
+
+      await openEditLoaded(result, { ...PAYMENT, date: '2026-12-10' })
+
+      expect(result.current.offersFirstUntil).toBe('2027-01-05')
     })
 
     it('counts the statement this payment covers as owed again, unless the payment came before it closed', async () => {

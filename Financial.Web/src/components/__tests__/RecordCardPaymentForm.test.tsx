@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RecordCardPaymentForm as RecordCardPaymentFormState } from '../../hooks/useRecordCardPaymentForm'
 import { account } from '../../test/account'
-import { fireEvent, render, screen } from '../../test/renderWithFluent'
+import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import RecordCardPaymentForm from '../RecordCardPaymentForm'
 
@@ -29,7 +29,7 @@ function formState(overrides: Partial<RecordCardPaymentFormState> = {}): RecordC
     openEdit: vi.fn(),
     cancel: vi.fn(),
     setField: vi.fn(),
-    submit: vi.fn(() => null),
+    submit: vi.fn(),
     ...overrides,
   }
 }
@@ -54,17 +54,18 @@ describe('RecordCardPaymentForm', () => {
   it('titles an edit, keeping the bank it was paid from even when that is now inactive', () => {
     renderForm({ isEditing: true, openedBankId: 'closed', values: { date: '2026-11-17', amount: '5', bankId: 'closed', note: '' } })
 
-    expect(screen.getByRole('form', { name: 'Edit payment' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Edit card payment' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: /^From/ })).toHaveDisplayValue('Old Bank (inactive)')
   })
 
-  it('explains under the date that the offers are paid first', () => {
+  it('explains, for the date and in a status, that the offers are paid first', () => {
     renderForm({ offersFirstUntil: '2026-12-05' })
 
     expect(screen.getByLabelText(/^Date/)).toHaveAccessibleDescription(
       "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after 5 Dec 2026.",
     )
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContainEqual(expect.stringMatching(/pay after 5 Dec 2026\.$/))
   })
 
   it('gives no hint when the payment does not go to the offers first', () => {
@@ -73,10 +74,26 @@ describe('RecordCardPaymentForm', () => {
     expect(screen.queryByText(/^Paid before the statement closes/)).not.toBeInTheDocument()
   })
 
-  it('says when no bank can pay this card', () => {
-    renderForm({ banks: [] })
+  it.each([
+    ['there is none', []],
+    ['the only one is inactive', [CLOSED_BANK]],
+  ])('says that no active bank can pay this card, and blocks saving, when %s', (_, banks) => {
+    renderForm({ banks })
 
-    expect(screen.getByText('No bank in GBP can pay this card.')).toBeInTheDocument()
+    expect(screen.getByText('No active bank in GBP can pay this card.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Record payment' })).toBeDisabled()
+  })
+
+  it.each([
+    ['waits for the suggested amount', { values: { date: '2026-11-17', amount: '', bankId: '', note: '' } }, true],
+    ['saves an amount typed before the statements load', {}, false],
+    ['saves an edit before the statements load', { isEditing: true }, false],
+  ])('%s', (_, overrides, isWaiting) => {
+    renderForm({ isLoading: true, ...overrides })
+
+    const save = screen.getByRole('button', { name: /^(Record payment|Save)$/ })
+    expect(save.hasAttribute('disabled')).toBe(isWaiting)
+    expect(screen.getByRole('textbox', { name: /^Amount/ })).toHaveAttribute('aria-busy', String(isWaiting))
   })
 
   it('passes every change on', () => {
@@ -97,18 +114,23 @@ describe('RecordCardPaymentForm', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    ['date', () => screen.getByLabelText(/^Date/)],
-    ['amount', () => screen.getByRole('textbox', { name: /^Amount/ })],
-    ['bankId', () => screen.getByRole('combobox', { name: /^From/ })],
-  ] as const)('focuses %s when it is the first invalid field, with its message', (field, control) => {
-    renderForm({ submit: vi.fn(() => field), fieldErrors: { [field]: 'Fix this.' } })
+  it('focuses the only invalid field, with its message', () => {
+    renderForm({ fieldErrors: { bankId: 'Select a bank.' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Record payment' }))
 
-    expect(control()).toHaveFocus()
-    expect(control()).toBeInvalid()
-    expect(screen.getByText('Fix this.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: /^From/ })).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: /^From/ })).toBeInvalid()
+    expect(screen.queryByText(/^Fix \d fields/)).not.toBeInTheDocument()
+  })
+
+  it('lists several invalid fields in the order they are shown', () => {
+    renderForm({ fieldErrors: { amount: 'Enter an amount greater than 0.', bankId: 'Select a bank.' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }))
+
+    expect(screen.getByText('Fix 2 fields before saving')).toBeInTheDocument()
+    expect(within(screen.getByRole('list')).getAllByRole('button').map((link) => link.textContent)).toEqual(['Select a bank.', 'Enter an amount greater than 0.'])
   })
 
   it('announces a failed save', () => {
