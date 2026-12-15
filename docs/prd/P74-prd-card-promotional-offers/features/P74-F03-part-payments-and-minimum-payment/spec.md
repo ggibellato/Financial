@@ -105,8 +105,9 @@ and starts after every stage; untracked cards are unaffected throughout.
    towards its amount to pay (0% charges excluded, as F02).
 3. *Offers*: every charge with an `OfferEndDate`, owing its value until money is applied.
 4. *Events* in date order: credit from pre-tracking statements, recorded payments (by date, then id), credit refunds to a
-   bank, then statement closings (credit from a pre-tracking statement is applied on its own date); only events dated up to today run, and a statement closes only when its closing date
-   is before today. After the last event, unapplied credit is applied as of today. On a closing, unapplied credit
+   bank, then statement closings (on its own date, credit from a pre-tracking statement pays only
+   statements already closed; the rest waits as unapplied credit for the next event); only events dated up to today run,
+   and a statement closes only when its closing date is before today. After the last event, unapplied credit is applied as of today. On a closing, unapplied credit
    is applied in the order as of the day after closing; then the statement's figures are taken: standard balance = its
    items less money applied to them (a negative total becomes credit); statement balance = the standard balance still
    owed on every closed statement that isn't pre-tracking plus every offer owed whose charge is dated on or before the
@@ -125,7 +126,8 @@ and starts after every stage; untracked cards are unaffected throughout.
    statement still asks for, oldest first, so no money counts twice; the rest counts towards the first statement still short
    that isn't missed, else the first one whose due date hasn't passed. Remaining = required
    less paid, at most what is still owed of the statement's own balance (its standard balance and the older ones' still
-   owed, plus what is owed on offers it includes). A missed statement (still short after the next closing and its due
+   owed, plus what is owed on offers it includes). It only goes down, so paying exactly what a statement asks for
+   always clears it. A missed statement (still short after the next closing and its due
    date) also has the credit applied to it since it closed taken off. Status: `Open` (closing date today or later),
    `NothingDue` (required 0.00), `Paid` (nothing remaining by the due date, or no due date), `PaidLate` (nothing remaining
    after the due date), `Unpaid` (due date not passed, or no due date), `Overdue`. Refunds never count as paid.
