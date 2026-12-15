@@ -79,6 +79,16 @@ interface CardStatementsTabProps {
   guardChange: (change: () => void) => void
 }
 
+function scrollRowIntoTable(tableArea: HTMLElement, row: HTMLTableRowElement) {
+  const area = tableArea.getBoundingClientRect()
+  const { top, bottom } = row.getBoundingClientRect()
+  const stickyHeaderHeight = tableArea.querySelector('thead')?.getBoundingClientRect().height ?? 0
+  const hiddenAbove = area.top + stickyHeaderHeight - top
+  const hiddenBelow = bottom - area.bottom
+  if (hiddenAbove > 0) tableArea.scrollTop -= hiddenAbove
+  else if (hiddenBelow > 0) tableArea.scrollTop += hiddenBelow
+}
+
 function investmentWithdrawalsText(statement: AccountStatementDto): string {
   const count = statement.potWithdrawals.length
   return `${count} investment withdrawal${count === 1 ? '' : 's'}`
@@ -287,6 +297,7 @@ export default function CardStatementsTab({
   const hidden = useVisuallyHiddenStyles()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const viewedRowRef = useRef<HTMLTableRowElement | null>(null)
+  const tableAreaRef = useRef<HTMLDivElement | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
   const { columns, accessors } = statementTableFor(tracksPartPayments)
   const columnCount = columns.length + 1
@@ -299,7 +310,7 @@ export default function CardStatementsTab({
   }
 
   useEffect(() => {
-    viewedRowRef.current?.scrollIntoView?.({ block: 'nearest' })
+    if (tableAreaRef.current && viewedRowRef.current) scrollRowIntoTable(tableAreaRef.current, viewedRowRef.current)
   }, [statements, viewedYear, viewedMonth])
 
   useEffect(() => {
@@ -371,7 +382,7 @@ export default function CardStatementsTab({
               </MessageBarActions>
             </MessageBar>
           )}
-          <div className="account-screen__grid-scroll">
+          <div ref={tableAreaRef} className="account-screen__grid-scroll">
             <Table className={tracksPartPayments ? 'data-table data-table--fit-content' : 'data-table'} aria-label="Statements">
               <TableHeader>
                 <TableRow>
