@@ -1,6 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import {
-  Badge,
   Button,
   Field,
   Input,
@@ -19,115 +18,44 @@ import {
 } from '@fluentui/react-components'
 import type { AccountStatementDto } from '../api/types'
 import { isStoredStatement, type CardStatements, type PayForm, type PayFormKind } from '../hooks/useCardStatements'
-import { useSortableRows, type SortAccessor, type SortState } from '../hooks/useSortableRows'
-import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear, formatN2, formatShortDateUtc, todayIsoDate, sumPence } from '../utils/formatters'
+import { useSortableRows, type SortState } from '../hooks/useSortableRows'
+import { formatCurrency, todayIsoDate, sumPence } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDialog from './ConfirmDialog'
 import ErrorState from './ErrorState'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import DataTableCell from './grid/DataTableCell'
+import { monthOf, STATEMENT_COLUMNS, TRACKED_STATEMENT_COLUMNS, type MinimumPaymentRule, type StatementColumn } from './statementColumns'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import ReadOnlyInput from './ReadOnlyInput'
 import StatementDueDateForm from './StatementDueDateForm'
-import { DUE_DATE_SOURCE } from '../hooks/useStatementDueDateForm'
 import StatementPotWithdrawalsNote from './StatementPotWithdrawalsNote'
-import TruncatedText from './TruncatedText'
-import { canSettleStatement, isClosedStatement, isSettledStatement, statementStatusText, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
+import { canSettleStatement, isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
-import MissingValue from './MissingValue'
-
-const DUE_DATE_SOURCE_LABELS: Record<string, string> = {
-  [DUE_DATE_SOURCE.calculated]: 'Calculated',
-  [DUE_DATE_SOURCE.fromStatement]: 'From statement',
-}
 
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
-interface StatementColumn {
-  key: string
-  header: string
-  numeric?: boolean
-  accessor: SortAccessor<AccountStatementDto>
-  render: (statement: AccountStatementDto, isViewed: boolean) => ReactNode
+function accessorsOf(columns: StatementColumn[]) {
+  return Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
 }
 
-const COLUMNS: StatementColumn[] = [
-  {
-    key: 'month',
-    header: 'Month',
-    accessor: (statement) => statement.year * 100 + statement.month,
-    render: (statement, isViewed) => (
-      <span className="card-statements__month">
-        {monthOf(statement)}
-        {isViewed && (
-          <Badge appearance="outline" color="brand">
-            Viewed month
-          </Badge>
-        )}
-      </span>
-    ),
-  },
-  { key: 'total', header: 'Total', numeric: true, accessor: (statement) => statement.total, render: (statement) => formatN2(statement.total) },
-  {
-    key: 'creditIn',
-    header: 'Credit in',
-    numeric: true,
-    accessor: (statement) => statement.creditIn,
-    render: (statement) => (statement.creditIn === 0 ? <MissingValue label="None" /> : formatN2(statement.creditIn)),
-  },
-  {
-    key: 'toPay',
-    header: 'To pay',
-    numeric: true,
-    accessor: (statement) => statement.outstandingTotal,
-    render: (statement) => formatN2(statement.outstandingTotal),
-  },
-  {
-    key: 'dueDate',
-    header: 'Due date',
-    accessor: (statement) => statement.dueDate,
-    render: (statement) => {
-      if (!statement.dueDate) return <MissingValue label="None" />
-      const sourceLabel = DUE_DATE_SOURCE_LABELS[statement.dueDateSource ?? '']
-      return (
-        <span className="card-statements__with-badge">
-          <span>{formatShortDateUtc(statement.dueDate)}</span>
-          {sourceLabel && (
-            <Badge appearance="outline" color="informative">
-              {sourceLabel}
-            </Badge>
-          )}
-        </span>
-      )
-    },
-  },
-  {
-    key: 'status',
-    header: 'Status',
-    accessor: (statement) => `${isSettledStatement(statement) ? 'Settled' : statement.status} ${statement.paidOn ?? statement.settledOn ?? ''}`,
-    render: (statement) => <TruncatedText text={statusOf(statement)} />,
-  },
-]
+const ACCESSORS = accessorsOf(STATEMENT_COLUMNS)
 
-const ACCESSORS = Object.fromEntries(COLUMNS.map((column) => [column.key, column.accessor]))
+const TRACKED_ACCESSORS = accessorsOf(TRACKED_STATEMENT_COLUMNS)
 
 const MONTH_DESC_SORT: SortState = { columnKey: 'month', direction: 'descending' }
-
-const COLUMN_COUNT = COLUMNS.length + 1
 
 interface CardStatementsTabProps {
   cardStatements: CardStatements
   viewedYear: number
   viewedMonth: number
   currency: string
+  tracksPartPayments: boolean
+  minimumPaymentRule: MinimumPaymentRule | null
   canAct: boolean
   guardChange: (change: () => void) => void
-}
-
-function monthOf(statement: AccountStatementDto): string {
-  return formatLongMonthYear(statement.year, statement.month)
 }
 
 function investmentWithdrawalsText(statement: AccountStatementDto): string {
@@ -155,13 +83,6 @@ function potWithdrawalsTotal(statement: AccountStatementDto): number {
 const BANK_FORM_TEXT: Record<PayFormKind, { title: (month: string) => string; amountLabel: string; saveLabel: string }> = {
   pay: { title: (month) => `Pay ${month} statement`, amountLabel: 'Amount', saveLabel: 'Pay statement' },
   settle: { title: (month) => `Settle ${month} pot withdrawals`, amountLabel: 'Total from pots', saveLabel: 'Settle pot withdrawals' },
-}
-
-function statusOf(statement: AccountStatementDto): string {
-  if (!statement.isPaid) return statementStatusText(statement)
-  const paidOn = statement.paidOn ? ` on ${formatDayMonthYearUtc(statement.paidOn)}` : ''
-  const paidFrom = statement.paidFromAccountName ? ` from ${statement.paidFromAccountName}` : ''
-  return `Paid ${formatN2(statement.paidAmount ?? 0)}${paidOn}${paidFrom}`
 }
 
 interface StatementBankFormProps {
@@ -259,11 +180,12 @@ function StatementBankForm({ payForm, cardStatements, currency, onCancel }: Stat
 interface StatementRowActionsProps {
   statement: AccountStatementDto
   cardStatements: CardStatements
+  canPay: boolean
   disabled: boolean
   openFormFrom: (button: HTMLButtonElement, openForm: () => void) => void
 }
 
-function StatementRowActions({ statement, cardStatements, disabled, openFormFrom }: StatementRowActionsProps) {
+function StatementRowActions({ statement, cardStatements, canPay, disabled, openFormFrom }: StatementRowActionsProps) {
   const { openPayForm, openSettleForm, requestUnmark, dueDateForm } = cardStatements
   const month = monthOf(statement)
   if (isClosedStatement(statement)) {
@@ -282,7 +204,7 @@ function StatementRowActions({ statement, cardStatements, disabled, openFormFrom
   }
   return (
     <>
-      {isStoredStatement(statement) && statement.status === UNPAID_STATEMENT_STATUS && (
+      {canPay && isStoredStatement(statement) && statement.status === UNPAID_STATEMENT_STATUS && (
         <Button
           appearance="primary"
           aria-label={`Pay ${month} statement`}
@@ -319,6 +241,8 @@ export default function CardStatementsTab({
   viewedYear,
   viewedMonth,
   currency,
+  tracksPartPayments,
+  minimumPaymentRule,
   canAct,
   guardChange,
 }: CardStatementsTabProps) {
@@ -326,7 +250,9 @@ export default function CardStatementsTab({
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const viewedRowRef = useRef<HTMLTableRowElement | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
-  const { sortedRows, sortState, requestSort } = useSortableRows(statements, ACCESSORS, MONTH_DESC_SORT)
+  const columns = tracksPartPayments ? TRACKED_STATEMENT_COLUMNS : STATEMENT_COLUMNS
+  const columnCount = columns.length + 1
+  const { sortedRows, sortState, requestSort } = useSortableRows(statements, tracksPartPayments ? TRACKED_ACCESSORS : ACCESSORS, MONTH_DESC_SORT)
 
   useEffect(() => {
     viewedRowRef.current?.scrollIntoView?.({ block: 'nearest' })
@@ -395,7 +321,7 @@ export default function CardStatementsTab({
             <Table className="data-table" aria-label="Statements">
               <TableHeader>
                 <TableRow>
-                  {COLUMNS.map((column) => (
+                  {columns.map((column) => (
                     <SortableColumnHeader
                       key={column.key}
                       label={column.header}
@@ -411,7 +337,7 @@ export default function CardStatementsTab({
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={COLUMN_COUNT}>
+                    <TableCell colSpan={columnCount}>
                       <Skeleton aria-label="Loading statements" className="account-screen__grid-skeleton">
                         <SkeletonItem />
                         <SkeletonItem />
@@ -421,7 +347,7 @@ export default function CardStatementsTab({
                   </TableRow>
                 ) : sortedRows.length === 0 ? (
                   <TableRow>
-                    <TableCell className="data-table__cell--message" colSpan={COLUMN_COUNT}>
+                    <TableCell className="data-table__cell--message" colSpan={columnCount}>
                       No statements yet.
                     </TableCell>
                   </TableRow>
@@ -435,19 +361,25 @@ export default function CardStatementsTab({
                         aria-current={viewed ? 'true' : undefined}
                         className={viewed ? 'card-statements__row--viewed' : undefined}
                       >
-                        {COLUMNS.map((column) => (
+                        {columns.map((column) => (
                           <DataTableCell
                             key={column.key}
                             label={column.header}
                             className={column.numeric ? 'data-table__col--numeric' : undefined}
                           >
-                            {column.render(statement, viewed)}
+                            {column.render(statement, { isViewed: viewed, currency, minimumPaymentRule })}
                           </DataTableCell>
                         ))}
                         <TableCell className="data-table__col--action-wide">
                           {canAct && (
                             <div className="data-table__actions-cell">
-                              <StatementRowActions statement={statement} cardStatements={cardStatements} disabled={isFormSaving} openFormFrom={openFormFrom} />
+                              <StatementRowActions
+                                statement={statement}
+                                cardStatements={cardStatements}
+                                canPay={!tracksPartPayments}
+                                disabled={isFormSaving}
+                                openFormFrom={openFormFrom}
+                              />
                             </div>
                           )}
                         </TableCell>

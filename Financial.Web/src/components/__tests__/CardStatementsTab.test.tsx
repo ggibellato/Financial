@@ -7,6 +7,7 @@ import { useCardStatements, type CardStatements, type StoredStatement } from '..
 import type { DueDateFormState, StatementDueDateFormHandle } from '../../hooks/useStatementDueDateForm'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import CardStatementsTab from '../CardStatementsTab'
+import type { MinimumPaymentRule } from '../statementColumns'
 import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
@@ -82,13 +83,27 @@ function cardStatements(overrides: Partial<CardStatements> = {}): CardStatements
 
 const runAtOnce = (change: () => void) => change()
 
-function tabElement(statements: CardStatements, canAct: boolean, guardChange: (change: () => void) => void = runAtOnce) {
+interface TrackingProps {
+  tracksPartPayments: boolean
+  minimumPaymentRule: MinimumPaymentRule | null
+}
+
+const UNTRACKED: TrackingProps = { tracksPartPayments: false, minimumPaymentRule: null }
+
+function tabElement(
+  statements: CardStatements,
+  canAct: boolean,
+  guardChange: (change: () => void) => void = runAtOnce,
+  tracking: TrackingProps = UNTRACKED,
+) {
   return (
     <CardStatementsTab
       cardStatements={statements}
       viewedYear={2026}
       viewedMonth={10}
       currency="GBP"
+      tracksPartPayments={tracking.tracksPartPayments}
+      minimumPaymentRule={tracking.minimumPaymentRule}
       canAct={canAct}
       guardChange={guardChange}
     />
@@ -731,5 +746,140 @@ describe('CardStatementsTab', () => {
     expect(
       screen.getByText('Unmark September 2026 as paid? The payment will be deleted. This also removes 2 investment withdrawals.'),
     ).toBeInTheDocument()
+  })
+
+  describe('tracked card', () => {
+    const PAYPAL_RULE: MinimumPaymentRule = { percentage: 2, lowestAmount: 5 }
+    const TRACKED: TrackingProps = { tracksPartPayments: true, minimumPaymentRule: PAYPAL_RULE }
+    const TRACKED_DECEMBER: AccountStatementDto = {
+      ...NOVEMBER, month: 12, status: 'Open', dueDate: '2026-12-30', dueDateSource: 'Calculated',
+      closingDate: '2026-12-05', standardBalance: 113.24, amountPaid: 0,
+    }
+    const TRACKED_NOVEMBER: StoredStatement = {
+      ...OCTOBER, id: 's-nov', month: 11, status: 'Paid', dueDate: '2026-11-30', dueDateSource: 'Calculated',
+      closingDate: '2026-11-05', statementBalance: 102.94, standardBalance: 0, minimumPayment: 5, minimumPaymentSource: 'Estimated',
+      requiredAmount: 5, amountPaid: 5, remainingRequired: 0,
+    }
+    const TRACKED_OCTOBER: StoredStatement = {
+      ...OCTOBER, status: 'Overdue', dueDate: '2026-10-30', dueDateSource: 'FromStatement',
+      closingDate: '2026-10-05', statementBalance: 211.18, standardBalance: 113.24, minimumPayment: 7.5, minimumPaymentSource: 'FromStatement',
+      requiredAmount: 113.24, amountPaid: 0, remainingRequired: 113.24,
+    }
+    const TRACKED_SEPTEMBER: StoredStatement = {
+      ...TRACKED_NOVEMBER, id: 's-sep', month: 9, status: 'PaidLate', closingDate: '2026-09-05', dueDate: '2026-09-30',
+    }
+    const PRE_TRACKING_AUGUST: StoredStatement = { ...SEPTEMBER, id: 's-aug', month: 8, closingDate: '2026-08-31', amountPaid: 512.3 }
+    const ALL = [TRACKED_DECEMBER, TRACKED_NOVEMBER, TRACKED_OCTOBER, TRACKED_SEPTEMBER, PRE_TRACKING_AUGUST]
+
+    function renderTracked(statements: AccountStatementDto[] = ALL, tracking: TrackingProps = TRACKED) {
+      render(tabElement(cardStatements({ statements }), true, runAtOnce, tracking))
+    }
+
+    const cellOf = (month: string, column: string) =>
+      within(rowOf(month)).getAllByRole('cell')[screen.getAllByRole('columnheader').findIndex((header) => header.textContent?.startsWith(column))]
+
+    it('shows the ten tracked columns in order, with every amount right-aligned', () => {
+      renderTracked()
+
+      const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+      expect(headers.slice(0, 10)).toEqual([
+        'Statement', 'Closes', 'Due', 'Statement balance', 'Standard balance', 'Minimum', 'Required', 'Paid', 'Remaining', 'Status',
+      ])
+      for (const column of ['Statement balance', 'Standard balance', 'Minimum', 'Required', 'Paid', 'Remaining'])
+        expect(cellOf('October 2026', column)).toHaveClass('data-table__col--numeric')
+      expect(cellOf('October 2026', 'Closes')).toHaveTextContent('05/10/2026')
+    })
+
+    it('shows a closed statement’s figures', () => {
+      renderTracked()
+
+      expect(cellOf('October 2026', 'Statement balance')).toHaveTextContent('211.18')
+      expect(cellOf('October 2026', 'Standard balance')).toHaveTextContent('113.24')
+      expect(cellOf('October 2026', 'Required')).toHaveTextContent('113.24')
+      expect(cellOf('October 2026', 'Paid')).toHaveTextContent('0.00')
+      expect(cellOf('October 2026', 'Remaining')).toHaveTextContent('113.24')
+    })
+
+    it('shows the open statement’s closing date, due date and standard balance so far, with dashes for the rest and status Open', () => {
+      renderTracked()
+
+      expect(cellOf('December 2026', 'Closes')).toHaveTextContent('05/12/2026')
+      expect(cellOf('December 2026', 'Due')).toHaveTextContent('30/12/2026')
+      expect(cellOf('December 2026', 'Standard balance')).toHaveTextContent('113.24')
+      for (const column of ['Statement balance', 'Minimum', 'Required', 'Remaining'])
+        expect(within(cellOf('December 2026', column)).getByRole('img', { name: 'Not closed yet' })).toHaveTextContent('—')
+      expect(cellOf('December 2026', 'Status')).toHaveTextContent('Open')
+    })
+
+    it('[AC P74-F03-part-payments-12] marks an estimated minimum and explains it from the rule', () => {
+      renderTracked()
+
+      const minimum = cellOf('November 2026', 'Minimum')
+      expect(minimum).toHaveTextContent('5.00')
+      expect(within(minimum).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription('2.00% of £102.94, at least £5.00')
+    })
+
+    it('[AC P74-F03-part-payments-13] explains an estimate without a percentage', () => {
+      renderTracked(ALL, { tracksPartPayments: true, minimumPaymentRule: { percentage: null, lowestAmount: 5 } })
+
+      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription(
+        'At least £5.00, percentage unknown',
+      )
+    })
+
+    it('says when the card has no minimum payment rule yet', () => {
+      renderTracked(ALL, { tracksPartPayments: true, minimumPaymentRule: null })
+
+      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription(
+        'No minimum payment rule set',
+      )
+    })
+
+    it('[AC P74-F03-part-payments-14] marks a minimum typed from the statement', () => {
+      renderTracked()
+
+      expect(cellOf('October 2026', 'Minimum')).toHaveTextContent('From statement7.50')
+    })
+
+    it.each([
+      ['November 2026', 'Paid'],
+      ['September 2026', 'Paid late'],
+      ['October 2026', 'Overdue'],
+    ])('[AC P74-F03-part-payments-10] [AC P74-F03-part-payments-11] shows %s as %s in words', (month, status) => {
+      renderTracked()
+
+      expect(cellOf(month, 'Status')).toHaveTextContent(new RegExp(`^Status:${status}$`))
+    })
+
+    it('[AC P74-F03-part-payments-19] offers no Pay on a tracked statement, only its due date', () => {
+      renderTracked()
+
+      expect(screen.queryByRole('button', { name: /^Pay / })).not.toBeInTheDocument()
+      expect(within(rowOf('October 2026')).getByRole('button', { name: 'Set the October 2026 due date' })).toBeInTheDocument()
+      expect(within(rowOf('October 2026')).queryByRole('button', { name: /Unmark/ })).not.toBeInTheDocument()
+    })
+
+    it('keeps a statement closed before tracking as it was: its payment, status and Unmark', () => {
+      renderTracked()
+
+      expect(cellOf('August 2026', 'Paid')).toHaveTextContent('512.30')
+      expect(cellOf('August 2026', 'Status')).toHaveTextContent('Paid 512.30 on 12 Oct 2026 from Barclays')
+      expect(within(cellOf('August 2026', 'Statement balance')).getByRole('img', { name: 'Closed before tracking' })).toBeInTheDocument()
+      expect(within(rowOf('August 2026')).getByRole('button', { name: 'Unmark August 2026 statement' })).toBeInTheDocument()
+    })
+
+    it('[AC P74-F03-part-payments-18] keeps the untracked columns and Pay for a card that does not track part payments', () => {
+      renderTracked([OCTOBER], UNTRACKED)
+
+      expect(screen.getByRole('columnheader', { name: /To pay/ })).toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Standard balance/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Pay October 2026 statement' })).toBeInTheDocument()
+    })
+
+    it('spans the tracked columns with the loading skeleton and the empty message', () => {
+      render(tabElement(cardStatements({ statements: [] }), true, runAtOnce, TRACKED))
+
+      expect(screen.getByText('No statements yet.')).toHaveAttribute('colspan', '11')
+    })
   })
 })
