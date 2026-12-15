@@ -57,11 +57,17 @@ public static class TestAccounts
         return account;
     }
 
-    public static Account SeedTrackedPaypal(StubCashFlowRepository repository, Account bank, Category category)
+    public static Account TrackedPaypal()
     {
         var paypal = CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
         paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
         paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+        return paypal;
+    }
+
+    public static Account SeedTrackedPaypal(StubCashFlowRepository repository, Account bank, Category category)
+    {
+        var paypal = TrackedPaypal();
         var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, category, null, paypal);
         offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
         var paymentDate = new DateOnly(2026, 10, 20);
