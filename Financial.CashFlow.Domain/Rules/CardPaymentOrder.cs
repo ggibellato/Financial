@@ -145,8 +145,8 @@ public static class CardPaymentOrder
         public MinimumPaymentSource MinimumSource { get; set; }
         public decimal Required { get; set; }
         public decimal Paid { get; set; }
-        public decimal PaidByDueDate { get; set; }
         public decimal CreditedSinceClosing { get; set; }
+        public DateOnly? ClearedOn { get; set; }
 
         public decimal Shortfall => Math.Max(0m, Required - Paid);
         public decimal Total => Items.Sum(item => item.Value);
@@ -156,22 +156,11 @@ public static class CardPaymentOrder
 
         public decimal OwedOn(DateOnly date) => Math.Max(0m, BalanceOn(date));
 
-        public bool PaysOnTime(DateOnly date) => DueDate is not { } due || date <= due.Date;
+        public bool IsOnTime(DateOnly date) => DueDate is not { } due || date <= due.Date;
 
         public bool IsInWindow(DateOnly date) => date <= (DueDate?.Date ?? NextClosingDate);
 
         public bool IsMissedOn(DateOnly date) => Shortfall > 0m && date > NextClosingDate && !IsInWindow(date);
-
-        public decimal RemainingOn(DateOnly date) =>
-            IsMissedOn(date)
-                ? Math.Max(0m, Math.Min(Shortfall - CreditedSinceClosing, OwedOn(date) + Required - StandardAtClosing))
-                : Shortfall;
-
-        public void CountPayment(DateOnly date, decimal amount)
-        {
-            Paid += amount;
-            PaidByDueDate += PaysOnTime(date) ? amount : 0m;
-        }
     }
 
     private sealed class OfferState(Expense charge)
@@ -209,8 +198,9 @@ public static class CardPaymentOrder
             }
 
             _credit = Apply(_today, _credit, null);
+            MarkCleared(_today);
 
-            var figures = _statements.Select(statement => Figures(statement, _today)).ToList();
+            var figures = _statements.Select(Figures).ToList();
             return new(figures, OfferFigures(), _allocations, _credit, TotalOwed());
         }
 
@@ -292,25 +282,44 @@ public static class CardPaymentOrder
             }
 
             _allocations.Add(new(payment, lines));
+            MarkCleared(payment.Date);
         }
 
         private void CountTowardsStatements(Transfer payment)
         {
             var left = payment.Amount;
-            foreach (var missed in OrderedStatements(closed: true).Where(statement => statement.IsMissedOn(payment.Date)))
+            var statementTakingTheRest = StatementTakingTheRestOn(payment.Date);
+            foreach (var statement in OrderedStatements(closed: true))
             {
-                var amount = Math.Min(left, missed.RemainingOn(payment.Date));
-                missed.CountPayment(payment.Date, amount);
+                var amount = Math.Min(left, RemainingOn(statement, payment.Date));
+                statement.Paid += amount;
                 left -= amount;
             }
 
-            if (left > 0m)
+            if (statementTakingTheRest is not null)
             {
-                StatementCountingOn(payment.Date)?.CountPayment(payment.Date, left);
+                statementTakingTheRest.Paid += left;
             }
         }
 
-        private StatementState? StatementCountingOn(DateOnly date)
+        private decimal RemainingOn(StatementState statement, DateOnly date)
+        {
+            var asked = statement.IsMissedOn(date) ? statement.Shortfall - statement.CreditedSinceClosing : statement.Shortfall;
+            var stillOwed = OrderedStatements(closed: true)
+                .Where(other => other.ClosingDate <= statement.ClosingDate)
+                .Sum(other => other.OwedOn(date)) + OffersOwedOn(statement.ClosingDate);
+            return Math.Max(0m, Math.Min(asked, stillOwed));
+        }
+
+        private void MarkCleared(DateOnly date)
+        {
+            foreach (var statement in OrderedStatements(closed: true).Where(statement => RemainingOn(statement, date) == 0m))
+            {
+                statement.ClearedOn ??= date;
+            }
+        }
+
+        private StatementState? StatementTakingTheRestOn(DateOnly date)
         {
             var closed = OrderedStatements(closed: true).ToList();
             return closed.FirstOrDefault(statement => statement.Shortfall > 0m && !statement.IsMissedOn(date))
@@ -345,6 +354,7 @@ public static class CardPaymentOrder
                 ? (typed, MinimumPaymentSource.FromStatement)
                 : (_card.MinimumPayment?.Estimate(statement.StatementBalance) ?? 0m, MinimumPaymentSource.Estimated);
             statement.Required = Math.Min(Math.Max(statement.StandardAtClosing, statement.Minimum), statement.StatementBalance);
+            MarkCleared(statement.ClosingDate.AddDays(1));
         }
 
         private decimal Apply(DateOnly date, decimal money, List<CardPaymentLine>? lines)
@@ -450,50 +460,48 @@ public static class CardPaymentOrder
 
         private DateOnly ClosingDateOf(DateOnly month) =>
             _card.StatementSchedule?.ClosingDate(month.Year, month.Month) ?? month.AddMonths(1).AddDays(-1);
-    }
 
-    private static CardStatementFigures Figures(StatementState statement, DateOnly today)
-    {
-        if (statement.ClosedBeforeTracking)
+        private CardStatementFigures Figures(StatementState statement)
         {
-            var status = statement.Stored!.IsSettled ? CardStatementStatus.Settled : CardStatementStatus.Paid;
-            return FiguresOf(statement, status) with { AmountPaid = statement.LinkedPayment?.Amount ?? 0m };
+            if (statement.ClosedBeforeTracking)
+            {
+                var status = statement.Stored!.IsSettled ? CardStatementStatus.Settled : CardStatementStatus.Paid;
+                return FiguresOf(statement, status) with { AmountPaid = statement.LinkedPayment?.Amount ?? 0m };
+            }
+
+            if (!statement.IsClosed)
+            {
+                return FiguresOf(statement, CardStatementStatus.Open) with { StandardBalance = statement.BalanceOn(_today) };
+            }
+
+            return FiguresOf(statement, ClosedStatus(statement)) with
+            {
+                AmountPaid = statement.Paid,
+                StatementBalance = statement.StatementBalance,
+                StandardBalance = statement.StandardAtClosing,
+                MinimumPayment = statement.Minimum,
+                MinimumPaymentSource = statement.MinimumSource,
+                RequiredAmount = statement.Required,
+                RemainingRequired = RemainingOn(statement, _today)
+            };
         }
 
-        if (!statement.IsClosed)
+        private static CardStatementFigures FiguresOf(StatementState statement, CardStatementStatus status) =>
+            new(statement.Year, statement.Month, statement.Stored, statement.ClosingDate, statement.DueDate, status);
+
+        private CardStatementStatus ClosedStatus(StatementState statement)
         {
-            return FiguresOf(statement, CardStatementStatus.Open) with { StandardBalance = statement.BalanceOn(today) };
+            if (statement.Required == 0m)
+            {
+                return CardStatementStatus.NothingDue;
+            }
+
+            if (statement.ClearedOn is { } clearedOn)
+            {
+                return statement.IsOnTime(clearedOn) ? CardStatementStatus.Paid : CardStatementStatus.PaidLate;
+            }
+
+            return statement.IsOnTime(_today) ? CardStatementStatus.Unpaid : CardStatementStatus.Overdue;
         }
-
-        var remaining = statement.RemainingOn(today);
-        return FiguresOf(statement, Status(statement, remaining, today)) with
-        {
-            AmountPaid = statement.Paid,
-            StatementBalance = statement.StatementBalance,
-            StandardBalance = statement.StandardAtClosing,
-            MinimumPayment = statement.Minimum,
-            MinimumPaymentSource = statement.MinimumSource,
-            RequiredAmount = statement.Required,
-            RemainingRequired = remaining
-        };
-    }
-
-    private static CardStatementFigures FiguresOf(StatementState statement, CardStatementStatus status) =>
-        new(statement.Year, statement.Month, statement.Stored, statement.ClosingDate, statement.DueDate, status);
-
-    private static CardStatementStatus Status(StatementState statement, decimal remaining, DateOnly today)
-    {
-        if (statement.Required == 0m)
-        {
-            return CardStatementStatus.NothingDue;
-        }
-
-        if (remaining == 0m)
-        {
-            var isOnTime = statement.DueDate is null || statement.PaidByDueDate >= statement.Required;
-            return isOnTime ? CardStatementStatus.Paid : CardStatementStatus.PaidLate;
-        }
-
-        return statement.PaysOnTime(today) ? CardStatementStatus.Unpaid : CardStatementStatus.Overdue;
     }
 }

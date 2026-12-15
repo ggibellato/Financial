@@ -569,10 +569,111 @@ public class CardPaymentOrderTests
     public void StatementDueAfterTheNextClosing_IsNotMissedUntilItsDueDate()
     {
         _paypal.SetStatementSchedule(StatementSchedule.Create(5, 40));
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
         Charge(2026, 10, 20, 52.93m);
-        Payment(2026, 12, 10, 52.93m);
+        Charge(2026, 11, 10, -52.93m, "Refund");
 
-        StatementOf(PictureOn(2026, 12, 11), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+        using (new AssertionScope())
+        {
+            StatementOf(PictureOn(2026, 12, 15), 2026, 11).RemainingRequired.Should().Be(52.93m);
+            StatementOf(PictureOn(2026, 12, 16), 2026, 11).RemainingRequired.Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    public void PaymentWhileTwoStatementsAreDue_CoversEachWithItsOwnAmount()
+    {
+        _paypal.SetStatementSchedule(StatementSchedule.Create(5, 40));
+        Charge(2026, 10, 20, 100m);
+        Charge(2026, 11, 20, 50m);
+        Payment(2026, 12, 14, 150m);
+
+        var picture = PictureOn(2026, 12, 14);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).AmountPaid.Should().Be(100m);
+            StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+            StatementOf(picture, 2026, 12).AmountPaid.Should().Be(50m);
+            StatementOf(picture, 2026, 12).Status.Should().Be(CardStatementStatus.Paid);
+        }
+    }
+
+    [Theory]
+    [InlineData(2026, 12, 11)]
+    [InlineData(2026, 12, 31)]
+    [InlineData(2027, 1, 6)]
+    public void ArrearsPaidInFull_LeaveNoMinimumOnTheNextStatement(int year, int month, int day)
+    {
+        Charge(2026, 10, 20, 100m);
+        Payment(2026, 12, 10, 100m);
+
+        var picture = PictureOn(year, month, day);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.PaidLate);
+            StatementOf(picture, 2026, 12).Should().BeEquivalentTo(new
+            {
+                RequiredAmount = 5m,
+                AmountPaid = 0m,
+                RemainingRequired = 0m,
+                Status = CardStatementStatus.Paid
+            });
+            picture.NextToPay.Should().BeNull();
+            picture.TotalOwed.Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    public void ArrearsAndNewChargesPaidInFull_LeaveNoPartOfTheMinimum()
+    {
+        Charge(2026, 10, 20, 30m);
+        Charge(2026, 11, 20, 3m);
+        Payment(2026, 12, 10, 33m);
+
+        var december = StatementOf(PictureOn(2026, 12, 11), 2026, 12);
+
+        using (new AssertionScope())
+        {
+            december.AmountPaid.Should().Be(3m);
+            december.RemainingRequired.Should().Be(0m);
+            december.Status.Should().Be(CardStatementStatus.Paid);
+        }
+    }
+
+    [Fact]
+    public void MissedMinimum_OfferFullyRefunded_AsksForNothing()
+    {
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 10, -102.94m, "Refund");
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).RemainingRequired.Should().Be(0m);
+            picture.NextToPay.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void StatementLeftShortByArrears_StaysShortUntilItIsPaid()
+    {
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 20, 14.90m);
+        Payment(2026, 12, 15, 14.90m);
+        var missed = StatementOf(PictureOn(2027, 1, 6), 2026, 12);
+        Payment(2027, 1, 7, 5m);
+        var paid = StatementOf(PictureOn(2027, 1, 7), 2026, 12);
+
+        using (new AssertionScope())
+        {
+            missed.RemainingRequired.Should().Be(5m);
+            missed.Status.Should().Be(CardStatementStatus.Overdue);
+            paid.AmountPaid.Should().Be(14.90m);
+            paid.Status.Should().Be(CardStatementStatus.PaidLate);
+        }
     }
 
     [Fact]

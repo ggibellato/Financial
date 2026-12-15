@@ -258,6 +258,7 @@ public class CardDueDateTests
     {
         var card = CardWithSchedule(5, 25);
         card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
         var bank = TestAccounts.Bank("Barclays");
         var expenses = new[] { Charge(card, new DateOnly(2026, 10, 20)) };
         var today = new DateOnly(2026, 12, 12);
