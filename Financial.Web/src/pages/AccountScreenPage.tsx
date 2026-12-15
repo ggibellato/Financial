@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Button, MessageBar, MessageBarActions, MessageBarBody, Skeleton, SkeletonItem, Spinner, Tab, Text } from '@fluentui/react-components'
 import { Link, useNavigate } from 'react-router-dom'
-import type { AccountTransactionDto } from '../api/types'
+import type { AccountDetailDto, AccountTransactionDto } from '../api/types'
 import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
 import AccountActionBar from '../components/AccountActionBar'
@@ -11,6 +11,7 @@ import AccountTransactionsGrid from '../components/AccountTransactionsGrid'
 import CardCreditRefundForm from '../components/CardCreditRefundForm'
 import ExternalPaymentForm from '../components/ExternalPaymentForm'
 import CardStatementsTab from '../components/CardStatementsTab'
+import type { MinimumPaymentRule } from '../components/statementColumns'
 import BalanceAdjustmentForm from '../components/BalanceAdjustmentForm'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import DiscardChangesDialog from '../components/DiscardChangesDialog'
@@ -42,6 +43,11 @@ import { settlementCounterparty } from '../utils/settlementBalance'
 import './AccountScreenPage.css'
 
 const FORM_AREA_ID = 'account-screen-form'
+
+function minimumPaymentRuleOf(account: AccountDetailDto | null): MinimumPaymentRule | null {
+  if (account?.lowestMinimumPayment == null) return null
+  return { percentage: account.minimumPaymentPercentage ?? null, lowestAmount: account.lowestMinimumPayment }
+}
 const EDITED_ROW_UNAVAILABLE = 'This transaction is no longer in this month or can no longer be edited.'
 
 export default function AccountScreenPage() {
@@ -439,6 +445,8 @@ export default function AccountScreenPage() {
             viewedYear={screen.year}
             viewedMonth={screen.month}
             currency={account?.currency ?? 'GBP'}
+            tracksPartPayments={account?.tracksPartPayments ?? false}
+            minimumPaymentRule={minimumPaymentRuleOf(account)}
             canAct={isAccountActive}
             guardChange={guardChange}
           />

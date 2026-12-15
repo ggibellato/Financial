@@ -3220,6 +3220,24 @@ describe('AccountScreenPage card screen', () => {
     expect(screen.queryByRole('button', { name: 'Pay statement' })).not.toBeInTheDocument()
   })
 
+  it('[AC P74-F03-part-payments-19] shows a tracked card’s statements with its minimum payment rule and no Pay', async () => {
+    getAccountMock.mockImplementation((id, year, month) =>
+      Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true, minimumPaymentPercentage: null, lowestMinimumPayment: 5 }),
+    )
+    getAccountStatementsMock.mockResolvedValue([
+      {
+        ...CARD_STATEMENTS[1], status: 'Unpaid', closingDate: '2026-10-31', statementBalance: 210.45, standardBalance: 210.45,
+        minimumPayment: 5, minimumPaymentSource: 'Estimated', requiredAmount: 210.45, amountPaid: 0, remainingRequired: 210.45,
+      },
+    ])
+    renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10&tab=statements`)
+
+    const estimated = await screen.findByText('Estimated')
+    expect(estimated.closest('[tabindex="0"]')).toHaveAccessibleDescription('At least £5.00, percentage unknown')
+    expect(screen.getByRole('columnheader', { name: /Standard balance/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pay October 2026 statement' })).not.toBeInTheDocument()
+  })
+
   it('asks before a tab change discards an unsaved payment', async () => {
     const user = userEvent.setup()
     renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10&tab=statements`)

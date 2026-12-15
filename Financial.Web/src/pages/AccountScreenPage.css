@@ -123,6 +123,33 @@
   gap: 8px;
 }
 
+.card-statements__status-icon {
+  display: inline-flex;
+  font-size: 16px;
+}
+
+.card-statements__status--paid .card-statements__status-icon {
+  color: var(--colorStatusSuccessForeground1);
+}
+
+.card-statements__status--late .card-statements__status-icon {
+  color: var(--colorStatusWarningForeground3);
+}
+
+.card-statements__status--overdue .card-statements__status-icon {
+  color: var(--colorStatusDangerForeground3);
+}
+
+.card-statements__badge-target {
+  display: inline-flex;
+  border-radius: var(--borderRadiusMedium);
+}
+
+.card-statements__badge-target:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
+}
+
 .pots-tab__name {
   max-width: 100%;
   min-width: 0;
