@@ -91,8 +91,8 @@ Any credit card can get a statement closing day and a "payment due N days after 
 ### F04. Balance Breakdown and Warnings
 - As the user, I want the card screen to split the total owed into standard balance per statement and each open 0% offer so that I can see what the total is made of.
 - As the user, I want to see the amount to pay by the next due date to avoid interest so that I pay the right amount on time.
-- As the user, I want a warning when an offer ends within 30 days with money still owed, and an alert when an offer has ended unpaid, so that I clear it before interest starts.
-- As the user, I want tracked-card amounts due to appear in the existing payment-due banner so that I see them without opening the card.
+- As the user, I want a warning on the card screen when an offer ends within 30 days with money still owed, and an alert when an offer has ended unpaid, so that I clear it before interest starts.
+- As the user, I want tracked-card amounts due or overdue, and offers about to end, to appear in the existing payment-due banner so that I see them without opening the card.
 
 ### F05. Refund Applications
 - As the user, I want the app to suggest where a refund goes, in date order, and to edit the suggestion, apply it or leave the refund unapplied, so that the balance follows what the provider did even when the provider used the refund on something not in the app.
@@ -179,7 +179,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 **Provides:**
 - Per statement: statement balance, standard balance, minimum payment, required amount, amount paid, remaining required, due date, status (used by F04)
 - Per 0% offer: amount, amount paid, amount owed, end date, status (used by F04)
-- Total owed on the card (used by F04)
+- Payment order (what is still owed on each statement today, card credit) and total owed on the card (used by F04, F05)
 
 **Capabilities:**
 - A minimum payment rule on tracked cards, in the account form: "Minimum payment percentage" (0.01–100.00 %, two decimal places, optional) and "Lowest minimum payment" (amount 0.00–10,000.00, two decimal places, default 5.00 when first shown). Optional fields in the data file, with no data version change.
@@ -232,21 +232,42 @@ Any credit card can get a statement closing day and a "payment due N days after 
 
 **Consumes:**
 - F01: each statement's due date and the card's due date (for the payment-due banner)
-- F03: per-statement standard balance, required amount, remaining required, due date, status; per-offer amount owed, end date, status; total owed on the card
+- F03: payment order (the standard balance still owed on each statement today, card credit); per-statement minimum, remaining required, due date, status; per-offer amount owed, end date, status; total owed on the card
 
 **Capabilities:**
-- The breakdown shows, for a tracked card: total owed; one line per statement with a remaining required amount above 0.00 (statement month, due date, amount); one line per 0% offer that isn't paid off (description, purchase date, end date, amount owed, days left); and the new spending not yet on a closed statement, less what payments in the period have already covered.
-- The breakdown lines add up exactly to the total owed. If they don't, the breakdown shows "These figures don't add up — please report this" instead of a wrong total.
-- "To pay by <next due date>" = the remaining required amount of the next statement due.
-- Warnings: a statement within 7 days of its due date with money still required; a statement within 3 days of its due date whose minimum payment isn't yet covered ("Pay at least £X by <due date> to keep your 0% offers"); an offer ending within 30 days with money owed (Ending soon); an offer whose end date passed with money owed (Ended unpaid, "interest may now be charged"); an Overdue statement whose minimum wasn't paid by its due date ("Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now."), shown while the card has any open offer, and without the 0% sentence when it has none.
-- The existing payment-due banner includes tracked cards: the next statement's remaining required amount and due date, and the count of offers ending within 30 days.
+- The breakdown shows, for a tracked card and always as of today, the total owed and the lines it is made of:
+  - one line per closed statement with standard balance still owed (statement month, due date, amount still owed);
+  - one line per 0% offer that isn't paid off (description, purchase date, end date, amount owed, days left);
+  - "Not yet on a statement": the purchases on statements not yet closed, less what payments and refunds have already covered;
+  - "Card credit", as a negative amount, only when the card has credit;
+  - "Earlier statements", only when a statement marked paid before tracking started was paid less than its charges.
+- The lines add up exactly to the total owed shown on the card. If they don't, the breakdown shows "These figures don't add up — please report this" instead of a wrong total. Each line is worked out on its own, never as the difference that makes the sum match.
+- A statement's minimum payment is never a line: it is paid into the standard balance or the offers, so adding it would count the same money twice.
+- "To pay by <due date>" = the remaining required amount of the oldest closed statement that still asks for money and whose due date hasn't passed. It is shown above the lines and isn't part of the sum. A statement without a due date reads "To pay on the <month> statement". It is left out when no such statement exists.
+- Warnings, worked out on the server with the breakdown:
+  - **Due soon** (warning): a statement due in 7 days or fewer with money still required.
+  - **Minimum at risk** (error): a statement due in 3 days or fewer whose minimum payment isn't covered, while the card has an open offer: "Pay at least £X by <due date> to keep your 0% offers", where £X is what is missing from the minimum. It replaces that statement's Due soon warning.
+  - **Ending soon** (warning): an offer ending in 30 days or fewer with money owed.
+  - **Ended unpaid** (error): an offer whose end date passed with money owed; "interest may now be charged".
+  - **Overdue** (error): one message per card, however many statements are overdue. It names the oldest one's due date, and £X is the total the overdue statements still ask for, never more than the card owes. If any of them hasn't had its minimum paid: "Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now.", without the part about 0% offers when the card has no open offer. If every minimum was paid: "£X wasn't paid by <due date>, so interest may be charged on it. Pay £X now."
+- A missed minimum keeps later statements short until the extra amount is paid (F03 "Paid towards a statement"). The single Overdue message covers this, so a missed £5.00 doesn't bring one message per month.
+- The payment-due banner uses F03's figures for tracked cards:
+  - a closed statement due in 5 days or fewer (the banner's existing window) with money still required, with its due date and remaining required amount. This includes a statement whose only required amount is its minimum because everything else is on 0% offers;
+  - overdue statements, as one row per card with the oldest due date and the total still asked for;
+  - an offer with money owed, as its own row, when it ends in 5 days or fewer or has ended unpaid;
+  - "N offers end within 30 days" as text on the card's statement row when there are any. It never opens the banner by itself; the 30-day warning is on the card screen.
+- Amounts appear in the banner only for tracked cards. Recurring bills and untracked cards keep their rows as they are today.
 
 **Experience:**
-- On the card screen's summary, below the total owed, a "What you owe" panel lists, on 11 December 2026 with the 5 December statement recorded: "To pay by 30 Dec: £113.24 (standard balance, December statement; minimum £5.00)", "Robert Dyas — 0% until 5 Feb 2027 — £97.94 — 56 days left", and "Not yet on a statement: <new charges since 5 Dec>".
-- Each statement line links to its statement row, and each offer line to its charge.
-- Warnings appear as Fluent message bars above the panel: warning for Ending soon and statements due within 7 days, error for the 3-day minimum-payment warning, Ended unpaid and Overdue. An Overdue statement's message bar is shown first. Each has text and an icon.
+- A "What you owe today" panel sits between the card's header and its tabs. The header's statement figure follows the selected month; the panel doesn't, which is why its title says "today".
+- On 11 December 2026 with the 5 December statement recorded, the panel shows "To pay by 30 Dec: £113.24 (minimum £5.00)", then the lines "December statement — due 30 Dec — £113.24", "Robert Dyas — 0% until 5 Feb 2027 — 56 days left — £97.94" and "Not yet on a statement — <new charges since 5 Dec>", then the total.
+- A statement line links to its row in the statements tab. An offer line links to the transactions of its purchase statement's month, with the charge highlighted. Following a link with unsaved changes opens the existing discard-changes dialog. The "Not yet on a statement" line links to the transactions of the next statement to close; "Card credit" and "Earlier statements" have no link.
+- Warnings appear as Fluent message bars above the panel, errors before warnings and Overdue first. Each has text and an icon.
 - On narrow screens the panel stacks into one line per item, with the amount on its own line and right-aligned.
-- Loading and error states reuse the card screen's existing ones. A tracked card that owes nothing shows "Nothing owed on this card."
+- The panel and the warnings update without a page reload after a payment, charge, due date or minimum is saved or deleted.
+- Loading and error states reuse the card screen's existing ones; an error offers a retry and leaves the rest of the screen usable. A tracked card that owes nothing shows "Nothing owed on this card.", followed by the "Card credit" line when it has credit.
+- In the banner an overdue row reads "Overdue since <due date>", and an offer row reads "0% offer ends <end date>" or "0% offer ended <end date>", each with text and an icon.
+- Untracked cards show no panel and no card-screen warnings.
 
 ### F05. Refund Applications
 
@@ -396,14 +417,21 @@ graph TD
 - [x] **P74-F03-part-payments-22** On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
 
 ### F04. Balance Breakdown and Warnings
-- [ ] For a tracked card, the panel's statement lines, offer lines and "Not yet on a statement" line add up exactly to the total owed shown on the card.
+- [ ] For a tracked card, the panel's lines add up exactly to the total owed shown on the card, including with a statement whose only required amount is its £5.00 minimum, with card credit, and with a statement paid short before tracking started.
+- [ ] With the 5 December 2026 statement recorded, on 11 December 2026 the panel shows £113.24 to pay by 30 December, a £113.24 December statement line and a £97.94 Robert Dyas line with 56 days left.
+- [ ] The panel's figures don't change when another month is selected on the card screen.
 - [ ] An offer ending in 30 days or fewer with money owed shows an "Ending soon" warning with text and icon; at 31 days no warning shows.
 - [ ] An offer whose end date has passed with money owed shows "Ended unpaid" as an error message bar.
-- [ ] A statement within 7 days of its due date with money still required shows a warning; once paid, the warning disappears without a reload.
-- [ ] With an open offer and a statement due in 3 days whose £5.00 minimum isn't covered, an error message bar reads "Pay at least £5.00 by <due date> to keep your 0% offers"; at 4 days only the 7-day warning shows.
-- [ ] An Overdue statement on a card with an open offer shows "Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now." first among the message bars; on a card with no open offer the 0% sentence is left out.
-- [ ] The payment-due banner shows a tracked card's next remaining required amount and due date.
-- [ ] The panel is usable by keyboard, each line's link has an accessible name, and at 375 px wide the lines stack with amounts right-aligned.
+- [ ] A statement due in 7 days or fewer with money still required shows a warning, and at 8 days none; once paid, the warning disappears without a reload.
+- [ ] With an open offer and a statement due in 3 days whose £5.00 minimum isn't covered, an error message bar reads "Pay at least £5.00 by <due date> to keep your 0% offers" in place of the 7-day warning; at 4 days only the 7-day warning shows.
+- [ ] An Overdue statement whose minimum wasn't paid shows "Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now." first among the message bars; on a card with no open offer the part about 0% offers is left out.
+- [ ] An Overdue statement requiring £113.24 of which £5.00 was paid, covering its £5.00 minimum, shows "£108.24 wasn't paid by <due date>, so interest may be charged on it. Pay £108.24 now."
+- [ ] A card with two or more Overdue statements shows one Overdue message, with the oldest due date and the total still asked for.
+- [ ] The payment-due banner shows a tracked card's statement due in 5 days or fewer with its due date and remaining required amount, including a statement with only 0% offers and a £5.00 minimum, and shows no row once that amount is paid.
+- [ ] The payment-due banner shows a tracked card's overdue statements as one "Overdue since <due date>" row with the total still asked for.
+- [ ] The payment-due banner shows an offer with money owed as its own row when it ends in 5 days or fewer or has ended unpaid; an offer ending in 6 to 30 days is only counted on the card's statement row and doesn't open the banner by itself.
+- [ ] Recurring bills and untracked cards keep their payment-due banner rows, with no amount, and untracked cards show no panel.
+- [ ] The panel is usable by keyboard, each line's link has an accessible name and opens its statement row or its charge, and at 375 px wide the lines stack with amounts right-aligned.
 
 ### F05. Refund Applications
 - [ ] Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
