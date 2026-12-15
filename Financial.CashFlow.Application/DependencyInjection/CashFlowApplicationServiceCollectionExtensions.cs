@@ -18,6 +18,7 @@ public static class CashFlowApplicationServiceCollectionExtensions
         services.AddSingleton<IInvestmentSnapshotService, InvestmentSnapshotService>();
         services.AddSingleton<ICardStatementService, CardStatementService>();
         services.AddSingleton<IStatementDueDateService, StatementDueDateService>();
+        services.AddSingleton<IStatementMinimumPaymentService, StatementMinimumPaymentService>();
         services.AddSingleton<IIncomeSummaryService, IncomeSummaryService>();
         services.AddSingleton<ICategorySummaryService, CategorySummaryService>();
         services.AddSingleton<IInvestmentAnnualResultService, InvestmentAnnualResultService>();
