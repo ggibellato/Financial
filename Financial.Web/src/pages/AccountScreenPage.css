@@ -5,6 +5,7 @@
   min-height: 0;
   padding: 24px 24px 0;
   gap: 24px;
+  overflow-y: auto;
 }
 
 .account-screen__header {
@@ -164,6 +165,7 @@
 @media (max-width: 599px) {
   .account-screen {
     padding: 16px 16px 0;
+    overflow: visible;
   }
 
   .account-screen__controls {
