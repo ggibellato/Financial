@@ -3391,6 +3391,19 @@ describe('AccountScreenPage card screen', () => {
         expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
       })
 
+      it('keeps its links on the card it shows when another account fails to load', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+        const link = await within(await panel()).findByRole('link', { name: /^September statement/ })
+        getAccountMock.mockRejectedValue(new Error('down'))
+
+        await userEvent.click(screen.getByRole('combobox', { name: 'Account' }))
+        await userEvent.click(await screen.findByRole('option', { name: /Barclays/ }))
+
+        expect(await screen.findByRole('alert')).toBeInTheDocument()
+        expect(link).toBeInTheDocument()
+        expect(link).toHaveAttribute('href', `${CARD}?month=2026-09&tab=statements`)
+      })
+
       it('opens the new purchases on the transactions of their month', async () => {
         renderScreen(`${CARD}?month=2026-10`)
 

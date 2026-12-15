@@ -211,10 +211,10 @@ export default function AccountScreenPage() {
         </Skeleton>
       )}
 
-      {isTrackedCard && (
+      {account && isTrackedCard && (
         <CardBreakdownPanel
           resource={cardBreakdown}
-          accountId={screen.accountId}
+          accountId={account.id}
           onFollowLink={(path) => guardChange(() => screen.followLink(path))}
         />
       )}
