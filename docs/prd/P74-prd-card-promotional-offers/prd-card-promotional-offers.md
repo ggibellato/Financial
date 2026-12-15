@@ -426,5 +426,5 @@ graph TD
 - [x] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
 - [x] A 0% offer charge from F02 (amount, purchase date, end date) is owed through its offer in F03's payment order, not through its statement.
 - [ ] A refund application from F05 reduces its targets in F03 on the refund date; a refund not applied changes no F03 figure.
-- [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
+- [ ] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
 - [ ] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
