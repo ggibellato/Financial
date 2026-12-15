@@ -592,7 +592,9 @@ Totals must:
   label its row header and its value right-aligned and signed as it is applied
   (a figure taken off is negative), with the result in a bold `<tfoot>` row.
   The result's label says what it means in words ("Surplus", "Balance owed");
-  its green or red tone only repeats that.
+  its green or red tone only repeats that. The account screen's "What you owe
+  today" panel (`CardBreakdownPanel`) is the exception: its lines carry dates
+  and links, so they are a list, followed by a `role="group"` named "Total owed".
 - Use consistent calculation and formatting rules.
 - Update after relevant changes.
 - Avoid appearing editable unless they genuinely are editable.
