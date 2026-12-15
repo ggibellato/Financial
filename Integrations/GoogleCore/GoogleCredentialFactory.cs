@@ -1,7 +1,6 @@
 #nullable enable
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;
-using System.IO;
 
 namespace Financial.Integrations.GoogleCore;
 
@@ -27,8 +26,9 @@ public sealed class GoogleCredentialFactory
             return _unscopedCredential;
         }
 
-        using var stream = new FileStream(_credentialsFilePath, FileMode.Open, FileAccess.Read);
-        _unscopedCredential = GoogleCredential.FromStream(stream);
+        _unscopedCredential = CredentialFactory
+            .FromFile<ServiceAccountCredential>(_credentialsFilePath)
+            .ToGoogleCredential();
         return _unscopedCredential;
     }
 
