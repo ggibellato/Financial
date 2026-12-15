@@ -101,6 +101,23 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    public async Task HeaderAndAccountsList_ShowWhatIsStillToPay()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+
+        var detail = await Client.GetFromJsonAsync<AccountDetailDTO>($"{Api}/accounts/{PaypalId}/2026/11");
+        var groups = await Client.GetFromJsonAsync<List<AccountTemplateGroupDTO>>($"{Api}/accounts/groups/by-template/2026/11");
+        var listed = groups!.SelectMany(group => group.Members).Single(member => member.AccountId == Guid.Parse(PaypalId));
+
+        using (new AssertionScope())
+        {
+            detail!.ViewedStatement.Should().BeEquivalentTo(new { Status = "Unpaid", OutstandingTotal = 5.00m });
+            listed.Statement.Should().BeEquivalentTo(new { OutstandingTotal = 5.00m, IsPaid = false });
+            listed.NextStatement.Should().BeEquivalentTo(new { Year = 2026, Month = 11, OutstandingTotal = 5.00m });
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P74-F03-part-payments-20")]
     public async Task TrackingOffWithPayments_Returns400_AllowedOnceRemoved()
     {

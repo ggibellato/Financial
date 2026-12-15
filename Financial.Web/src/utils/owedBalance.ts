@@ -6,6 +6,17 @@ const OWED_LABEL = 'Owed'
 export const UNPAID_STATEMENT_STATUS = 'Unpaid'
 const NOTHING_DUE_STATEMENT_STATUS = 'NothingDue'
 const PAID_STATEMENT_STATUS = 'Paid'
+const PAID_LATE_STATEMENT_STATUS = 'PaidLate'
+const OVERDUE_STATEMENT_STATUS = 'Overdue'
+
+const TRACKED_STATUS_TEXT: Record<string, string> = {
+  Open: 'Open',
+  [NOTHING_DUE_STATEMENT_STATUS]: 'Nothing due',
+  [PAID_STATEMENT_STATUS]: 'Paid',
+  [PAID_LATE_STATEMENT_STATUS]: 'Paid late',
+  [UNPAID_STATEMENT_STATUS]: 'Unpaid',
+  [OVERDUE_STATEMENT_STATUS]: 'Overdue',
+}
 
 export function balanceLabel(balanceIsOwed: boolean): string {
   return balanceIsOwed ? OWED_LABEL : 'Balance'
@@ -39,6 +50,19 @@ export function isClosedStatement(statement: AccountStatementDto): boolean {
 
 export function canSettleStatement(statement: AccountStatementDto): boolean {
   return statement.status === NOTHING_DUE_STATEMENT_STATUS && !isSettledStatement(statement) && statement.potWithdrawals.length > 0
+}
+
+export function isStatementDue(statement: AccountStatementDto): boolean {
+  return statement.status === UNPAID_STATEMENT_STATUS || statement.status === OVERDUE_STATEMENT_STATUS
+}
+
+export function statementAmount(statement: AccountStatementDto): number {
+  if (statement.status !== PAID_STATEMENT_STATUS && statement.status !== PAID_LATE_STATEMENT_STATUS) return statement.outstandingTotal
+  return statement.amountPaid ?? statement.paidAmount ?? 0
+}
+
+export function trackedStatusText(statement: AccountStatementDto): string | undefined {
+  return statement.closedBeforeTracking ? undefined : TRACKED_STATUS_TEXT[statement.status]
 }
 
 export function statementStatusText(statement: AccountStatementDto): string {

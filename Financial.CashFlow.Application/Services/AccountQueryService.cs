@@ -311,6 +311,7 @@ public sealed class AccountQueryService : IAccountQueryService
     private static AccountStatementDTO ToStatementDto(
         Account card, CardStatementLedgerMonth row, CardStatementFigures? figures, CardRecords records, PotWithdrawalsOn potWithdrawalsOn)
     {
+        var tracked = figures is { ClosedBeforeTracking: false } ? figures : null;
         var payment = row.Statement is { } statement ? PaymentOf(statement, records.Expenses, records.Transfers) : null;
         var dueDate = CardDueDate.ResolveFor(card, row.Year, row.Month, row.Statement);
         var (dueDateEarliest, dueDateLatest) = CardDueDate.DueDateWindow(card, row.Year, row.Month);
@@ -321,9 +322,9 @@ public sealed class AccountQueryService : IAccountQueryService
             Month = row.Month,
             Total = row.Total,
             CreditIn = row.CreditIn,
-            OutstandingTotal = row.AmountToPay,
+            OutstandingTotal = tracked?.AmountToPay ?? row.AmountToPay,
             CreditCarried = row.CreditCarried,
-            Status = figures is { ClosedBeforeTracking: false } tracked ? tracked.Status.ToString() : row.Status.ToString(),
+            Status = tracked?.Status.ToString() ?? row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,
             DueDate = dueDate?.Date,
@@ -334,7 +335,9 @@ public sealed class AccountQueryService : IAccountQueryService
             PaidAmount = row.PaidAmount,
             PaidFromAccountName = payment?.Account.Name,
             PotWithdrawals = potWithdrawalsOn(card, row.Year, row.Month),
-            PotLinkedTotal = row.IsUnpaid ? CardChargeFilter.PotLinkedOnStatement(card, records.Expenses, row.Year, row.Month) : null,
+            PotLinkedTotal = row.IsUnpaid && tracked?.AwaitsPayment != false
+                ? CardChargeFilter.PotLinkedOnStatement(card, records.Expenses, row.Year, row.Month)
+                : null,
             ClosingDate = figures?.ClosingDate,
             StatementBalance = figures?.StatementBalance,
             StandardBalance = figures?.StandardBalance,

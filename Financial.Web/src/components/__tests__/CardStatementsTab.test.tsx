@@ -1020,8 +1020,10 @@ describe('CardStatementsTab', () => {
     })
 
     it('spans the tracked columns with the loading skeleton and the empty message', () => {
-      render(tabElement(cardStatements({ statements: [] }), true, runAtOnce, TRACKED))
+      const { rerender } = render(tabElement(cardStatements({ statements: [], isLoading: true }), true, runAtOnce, TRACKED))
+      expect(screen.getByLabelText('Loading statements').closest('td')).toHaveAttribute('colspan', '11')
 
+      rerender(tabElement(cardStatements({ statements: [] }), true, runAtOnce, TRACKED))
       expect(screen.getByText('No statements yet.')).toHaveAttribute('colspan', '11')
     })
   })

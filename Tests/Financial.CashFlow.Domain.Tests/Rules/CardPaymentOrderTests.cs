@@ -209,6 +209,38 @@ public class CardPaymentOrderTests
     }
 
     [Fact]
+    public void NextToPay_IsTheOldestStatementStillShort_EvenOverdue()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        Charge(2026, 11, 20, 30m);
+        Payment(2026, 11, 20, 20m);
+
+        var next = PictureOn(2026, 12, 10).NextToPay!;
+
+        using (new AssertionScope())
+        {
+            (next.Year, next.Month).Should().Be((2026, 11));
+            next.AmountToPay.Should().Be(32.93m);
+            next.AwaitsPayment.Should().BeTrue();
+            next.IsCovered.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void NextToPay_OnlyARefundOnTheOpenStatement_IsNone()
+    {
+        Charge(2026, 11, 8, -35m);
+
+        var picture = PictureOn(2026, 11, 15);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 12).AmountToPay.Should().Be(0m);
+            picture.NextToPay.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void Status_TypedDueDate_DecidesOverdue()
     {
         Charge(2026, 10, 20, 52.93m);

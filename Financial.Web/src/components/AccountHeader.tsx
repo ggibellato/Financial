@@ -3,7 +3,16 @@ import { Badge, Dropdown, Field, Input, Option, OptionGroup, Text } from '@fluen
 import type { AccountDetailDto, AccountDto, AccountStatementDto } from '../api/types'
 import { accountTemplateLabel } from '../utils/accountTemplateLabel'
 import { formatDayMonthYearUtc, formatLongMonthYear, formatN2 } from '../utils/formatters'
-import { balanceLabel, formatOwedOrCredit, formatShownBalance, nothingDueText, statementStatusText, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
+import {
+  balanceLabel,
+  formatOwedOrCredit,
+  formatShownBalance,
+  isStatementDue,
+  nothingDueText,
+  statementAmount,
+  statementStatusText,
+  trackedStatusText,
+} from '../utils/owedBalance'
 import { settlementBalanceText, settlementCounterparty } from '../utils/settlementBalance'
 import SavingsTermsSummary from './SavingsTermsSummary'
 import { destinationsSummary } from '../utils/moneyDestination'
@@ -31,9 +40,10 @@ function groupActiveByTemplate(accounts: AccountDto[]): [string, AccountDto[]][]
     .map(([templateName, members]) => [accountTemplateLabel(templateName), members])
 }
 
-function viewedStatementAmount(statement: AccountStatementDto | null): number {
-  if (statement?.status === UNPAID_STATEMENT_STATUS) return statement.outstandingTotal
-  return statement?.paidAmount ?? 0
+function viewedStatementStatus({ viewedStatement, tracksPartPayments }: AccountDetailDto): string {
+  if (!viewedStatement) return nothingDueText(0)
+  const trackedText = tracksPartPayments ? trackedStatusText(viewedStatement) : undefined
+  return trackedText ?? statementStatusText(viewedStatement)
 }
 
 function potLinkedText(amount: number | null | undefined, currency: string): string | null {
@@ -41,7 +51,7 @@ function potLinkedText(amount: number | null | undefined, currency: string): str
 }
 
 function statementDueText(statement: AccountStatementDto | null): string | null {
-  if (statement?.status !== UNPAID_STATEMENT_STATUS || !statement.dueDate) return null
+  if (!statement?.dueDate || !isStatementDue(statement)) return null
   return `Statement due ${formatDayMonthYearUtc(statement.dueDate)}`
 }
 
@@ -64,8 +74,8 @@ function firstFigure(account: AccountDetailDto, hasParticipants: boolean): { lab
   const statement = account.viewedStatement
   return {
     label: `${viewedMonth} statement`,
-    value: `${formatN2(viewedStatementAmount(statement))} ${account.currency}`,
-    status: statement ? statementStatusText(statement) : nothingDueText(0),
+    value: `${formatN2(statement ? statementAmount(statement) : 0)} ${account.currency}`,
+    status: viewedStatementStatus(account),
   }
 }
 

@@ -177,6 +177,55 @@ describe('AccountHeader', () => {
     expect(screen.getByText('Settled 3 Nov 2026 — pot withdrawals only')).toBeInTheDocument()
   })
 
+  describe('on a card that tracks part payments', () => {
+    const TRACKED_UNPAID: AccountStatementDto = {
+      ...OCTOBER_UNPAID, creditCarried: 35, outstandingTotal: 38.24, statementBalance: 211.18, standardBalance: 113.24,
+      requiredAmount: 113.24, amountPaid: 75, remainingRequired: 38.24,
+    }
+    const renderTracked = (statement: Partial<AccountStatementDto>) =>
+      renderHeader({ ...AMEX, tracksPartPayments: true, viewedStatement: { ...TRACKED_UNPAID, ...statement } })
+    const statementFigure = () => screen.getByText('October 2026 statement').parentElement?.textContent
+
+    it.each([
+      ['Unpaid', 'Unpaid'],
+      ['Overdue', 'Overdue'],
+    ])('shows an %s statement with what is still to pay and its due date', (status, text) => {
+      renderTracked({ status })
+
+      expect(statementFigure()).toBe(`October 2026 statement38.24 GBP${text}`)
+      expect(screen.getByText('Statement due 3 Nov 2026')).toBeInTheDocument()
+    })
+
+    it('shows an Open statement with its spending so far and no due line', () => {
+      renderTracked({ status: 'Open', outstandingTotal: 20, standardBalance: 20, requiredAmount: null, amountPaid: 0, remainingRequired: null })
+
+      expect(statementFigure()).toBe('October 2026 statement20.00 GBPOpen')
+      expect(screen.queryByText(/^Statement due/)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['Paid', 'Paid'],
+      ['PaidLate', 'Paid late'],
+    ])('shows a %s statement with the amount paid and no due line', (status, text) => {
+      renderTracked({ status, outstandingTotal: 0, amountPaid: 120, remainingRequired: 0 })
+
+      expect(statementFigure()).toBe(`October 2026 statement120.00 GBP${text}`)
+      expect(screen.queryByText(/^Statement due/)).not.toBeInTheDocument()
+    })
+
+    it('shows a Nothing due statement without the ledger credit', () => {
+      renderTracked({ status: 'NothingDue', outstandingTotal: 0, amountPaid: 0, requiredAmount: 0, remainingRequired: 0 })
+
+      expect(statementFigure()).toBe('October 2026 statement0.00 GBPNothing due')
+    })
+
+    it('keeps the payment date of a statement paid before tracking', () => {
+      renderTracked({ status: 'Paid', isPaid: true, outstandingTotal: 0, amountPaid: 650.1, paidAmount: 650.1, paidOn: '2026-11-12', closedBeforeTracking: true })
+
+      expect(statementFigure()).toBe('October 2026 statement650.10 GBPPaid 12 Nov 2026')
+    })
+  })
+
   it('shows a month before the card\'s first statement as 0.00 Nothing due', () => {
     renderHeader({ ...AMEX, viewedStatement: null })
 

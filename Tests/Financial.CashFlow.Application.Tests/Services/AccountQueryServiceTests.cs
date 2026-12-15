@@ -1023,6 +1023,39 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetStatements_TrackedCard_OutstandingTotalIsWhatIsStillToPay()
+    {
+        var paypal = TrackedPaypal();
+
+        var rows = _sut.GetStatements(paypal.Id);
+
+        rows.Select(row => (row.Month, row.OutstandingTotal)).Should().Equal((12, 20m), (11, 5m), (10, 0m));
+    }
+
+    [Fact]
+    public void GetStatements_TrackedCardWithPotWithdrawals_ShowsTheirPartOnlyWhileTheStatementAwaitsPayment()
+    {
+        var paypal = TrackedPaypal();
+        var reserva = TestAccounts.Pots("Reserva", category: Category.Create("Reserva"));
+        reserva.AddPot(Pot.Create("Viagem", 100m));
+        foreach (var month in new[] { 10, 12 })
+        {
+            var withdrawal = PotWithdrawal.Build(
+                reserva, reserva.Pots![0], 10m, new DateOnly(2026, 10, 2), "Flights", bank: null, _groceries, Guid.NewGuid(),
+                Today, new PotWithdrawalCard(paypal, new DateOnly(2026, month, 1)));
+            _repository.Expenses.AddRange(withdrawal.Expenses);
+        }
+
+        var rows = _sut.GetStatements(paypal.Id);
+
+        using (new AssertionScope())
+        {
+            rows.Single(row => row.Month == 10).Should().BeEquivalentTo(new { Status = "Paid", PotLinkedTotal = (decimal?)null });
+            rows.Single(row => row.Month == 12).Should().BeEquivalentTo(new { Status = "Open", PotLinkedTotal = 10m });
+        }
+    }
+
+    [Fact]
     public void GetAccount_TrackedCard_CarriesTrackingAndTheMinimumPaymentRule()
     {
         var paypal = TrackedPaypal();
