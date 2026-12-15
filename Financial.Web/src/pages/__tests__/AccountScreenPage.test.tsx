@@ -3417,6 +3417,16 @@ describe('AccountScreenPage card screen', () => {
         expect(transactionsHeading()).toHaveFocus()
       })
 
+      it('brings the charge into view when the user scrolled before following its link', async () => {
+        renderScreen(`${CARD}?month=2026-10`)
+        await within(await panel()).findByRole('link', { name: /^Robert Dyas/ })
+        fireEvent.wheel(document.body)
+
+        await followLink(/^Robert Dyas/)
+
+        expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('row', { current: true })])
+      })
+
       describe('reached before what you owe today has loaded', () => {
         const breakdown = cardBreakdown()
         const CHARGE_URL = `${CARD}?month=2026-10&charge=c-dyas`
