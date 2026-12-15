@@ -48,7 +48,7 @@
   overflow-x: auto;
 }
 
-.allocation-chart__grid--stacked {
+.allocation-chart--wide .allocation-chart__grid {
   grid-template-columns: minmax(0, 1fr);
 }
 

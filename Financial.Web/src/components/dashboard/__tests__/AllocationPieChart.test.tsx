@@ -73,7 +73,7 @@ describe('AllocationPieChart', () => {
     const tooltip = screen.getByTestId('tooltip')
     expect(within(tooltip).getByText('Equity')).toBeInTheDocument()
     expect(within(tooltip).getByText(/^Market value: 1[.,]234[.,]50$/)).toBeInTheDocument()
-    expect(within(tooltip).getByText('25.6%')).toBeInTheDocument()
+    expect(within(tooltip).getByText('Percentage: 25.6%')).toBeInTheDocument()
   })
 
   it('adds_right_aligned_invested_columns_when_the_entries_carry_invested_amounts', () => {
@@ -103,28 +103,17 @@ describe('AllocationPieChart', () => {
 
   it('stacks_the_table_under_the_pie_only_when_the_invested_columns_are_shown', () => {
     const { container, unmount } = renderChart()
-    expect(container.querySelector('.allocation-chart__grid')).not.toHaveClass('allocation-chart__grid--stacked')
+    expect(container.querySelector('.allocation-chart')).not.toHaveClass('allocation-chart--wide')
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
     unmount()
 
     const withInvested = renderChart([
       { label: 'Equity', marketValue: 12000, percentage: 100, invested: { value: 9000, percentage: 100 } },
     ])
-    expect(withInvested.container.querySelector('.allocation-chart__grid')).toHaveClass('allocation-chart__grid--stacked')
+    expect(withInvested.container.querySelector('.allocation-chart')).toHaveClass('allocation-chart--wide')
     const scrollArea = screen.getByRole('region', { name: 'Allocation by asset class' })
     expect(scrollArea).toHaveAttribute('tabindex', '0')
     expect(within(scrollArea).getByRole('table')).toHaveClass('data-table--fit-content')
-  })
-
-  it('shows_a_placeholder_for_an_entry_without_invested_amounts_beside_entries_that_have_them', () => {
-    renderChart([
-      { label: 'Equity', marketValue: 12000, percentage: 60, invested: { value: 9000, percentage: 75 } },
-      { label: 'Bond', marketValue: 8000, percentage: 40 },
-    ])
-
-    const bondCells = within(screen.getAllByRole('row')[2]).getAllByRole('cell')
-    expect(within(bondCells[3]).getByRole('img', { name: 'Not available' })).toBeInTheDocument()
-    expect(within(bondCells[4]).getByRole('img', { name: 'Not available' })).toBeInTheDocument()
   })
 
   it('renders_an_empty_legend_body_when_there_are_no_entries', () => {

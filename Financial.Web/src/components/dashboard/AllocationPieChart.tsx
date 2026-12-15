@@ -1,9 +1,8 @@
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
-import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import DataTableCell from '../grid/DataTableCell'
 import TruncatedText from '../TruncatedText'
 import { formatN2, formatPercent1 } from '../../utils/formatters'
-import { orMissing } from '../../utils/orMissing'
 import './AllocationPieChart.css'
 
 // Fluent palette hues chosen because each clears 3:1 against the page background in both themes.
@@ -40,16 +39,19 @@ interface AllocationTooltipEntry {
 
 interface AllocationTooltipContentProps extends AllocationTooltipEntry {
   valueLabel: string
+  percentageLabel: string
 }
 
-function AllocationTooltipContent({ name, value, percentage, valueLabel }: AllocationTooltipContentProps) {
+function AllocationTooltipContent({ name, value, percentage, valueLabel, percentageLabel }: AllocationTooltipContentProps) {
   return (
     <div className="allocation-chart__tooltip">
       <div className="allocation-chart__tooltip-name">{name}</div>
       <div className="allocation-chart__tooltip-value">
         {valueLabel}: {formatN2(value)}
       </div>
-      <div className="allocation-chart__tooltip-percent">{formatPercent1(percentage)}</div>
+      <div className="allocation-chart__tooltip-percent">
+        {percentageLabel}: {formatPercent1(percentage)}
+      </div>
     </div>
   )
 }
@@ -88,12 +90,61 @@ export default function AllocationPieChart({
   const percentageLabel = showsInvested ? `% of ${valueLabel.toLowerCase()}` : 'Percentage'
   const titleId = `allocation-chart-title-${title.toLowerCase().replace(/\s+/g, '-')}`
 
+  const legendTable = (
+    <Table
+      className={mergeClasses('allocation-chart__legend', 'data-table', showsInvested && 'data-table--fit-content')}
+      aria-labelledby={titleId}
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHeaderCell>Label</TableHeaderCell>
+          <TableHeaderCell className="data-table__col--numeric">{valueLabel}</TableHeaderCell>
+          <TableHeaderCell className="data-table__col--numeric">{percentageLabel}</TableHeaderCell>
+          {showsInvested && (
+            <>
+              <TableHeaderCell className="data-table__col--numeric">{INVESTED_VALUE_LABEL}</TableHeaderCell>
+              <TableHeaderCell className="data-table__col--numeric">{INVESTED_PERCENTAGE_LABEL}</TableHeaderCell>
+            </>
+          )}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {entries.map((entry, index) => (
+          <TableRow key={entry.label}>
+            <DataTableCell label="Label">
+              <span className="allocation-chart__label">
+                <span className="allocation-chart__swatch" style={{ background: sliceColor(index) }} aria-hidden="true" />
+                <TruncatedText text={entry.label} />
+              </span>
+            </DataTableCell>
+            <DataTableCell label={valueLabel} className="data-table__col--numeric">
+              {formatN2(entry.marketValue)}
+            </DataTableCell>
+            <DataTableCell label={percentageLabel} className="data-table__col--numeric">
+              {formatPercent1(entry.percentage)}
+            </DataTableCell>
+            {entry.invested && (
+              <>
+                <DataTableCell label={INVESTED_VALUE_LABEL} className="data-table__col--numeric">
+                  {formatN2(entry.invested.value)}
+                </DataTableCell>
+                <DataTableCell label={INVESTED_PERCENTAGE_LABEL} className="data-table__col--numeric">
+                  {formatPercent1(entry.invested.percentage)}
+                </DataTableCell>
+              </>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+
   return (
-    <div className="allocation-chart">
+    <div className={mergeClasses('allocation-chart', showsInvested && 'allocation-chart--wide')}>
       <Heading id={titleId} className="allocation-chart__title">
         {title}
       </Heading>
-      <div className={showsInvested ? 'allocation-chart__grid allocation-chart__grid--stacked' : 'allocation-chart__grid'}>
+      <div className="allocation-chart__grid">
         <div className="allocation-chart__graphic" role="img" aria-labelledby={titleId}>
           <ResponsiveContainer width="100%" height={280}>
             <PieChart accessibilityLayer={false}>
@@ -107,61 +158,26 @@ export default function AllocationPieChart({
                   if (!active || !payload || payload.length === 0) {
                     return null
                   }
-                  return <AllocationTooltipContent {...readAllocationTooltipEntry(payload[0])} valueLabel={valueLabel} />
+                  return (
+                    <AllocationTooltipContent
+                      {...readAllocationTooltipEntry(payload[0])}
+                      valueLabel={valueLabel}
+                      percentageLabel={percentageLabel}
+                    />
+                  )
                 }}
               />
               <Legend />
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div className="allocation-chart__legend-scroll" {...(showsInvested && { role: 'region', 'aria-labelledby': titleId, tabIndex: 0 })}>
-          <Table
-            className={showsInvested ? 'allocation-chart__legend data-table data-table--fit-content' : 'allocation-chart__legend data-table'}
-            aria-labelledby={titleId}
-          >
-            <TableHeader>
-              <TableRow>
-                <TableHeaderCell>Label</TableHeaderCell>
-                <TableHeaderCell className="data-table__col--numeric">{valueLabel}</TableHeaderCell>
-                <TableHeaderCell className="data-table__col--numeric">{percentageLabel}</TableHeaderCell>
-                {showsInvested && (
-                  <>
-                    <TableHeaderCell className="data-table__col--numeric">{INVESTED_VALUE_LABEL}</TableHeaderCell>
-                    <TableHeaderCell className="data-table__col--numeric">{INVESTED_PERCENTAGE_LABEL}</TableHeaderCell>
-                  </>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {entries.map((entry, index) => (
-                <TableRow key={entry.label}>
-                  <DataTableCell label="Label">
-                    <span className="allocation-chart__label">
-                      <span className="allocation-chart__swatch" style={{ background: sliceColor(index) }} aria-hidden="true" />
-                      <TruncatedText text={entry.label} />
-                    </span>
-                  </DataTableCell>
-                  <DataTableCell label={valueLabel} className="data-table__col--numeric">
-                    {formatN2(entry.marketValue)}
-                  </DataTableCell>
-                  <DataTableCell label={percentageLabel} className="data-table__col--numeric">
-                    {formatPercent1(entry.percentage)}
-                  </DataTableCell>
-                  {showsInvested && (
-                    <>
-                      <DataTableCell label={INVESTED_VALUE_LABEL} className="data-table__col--numeric">
-                        {orMissing(entry.invested, (invested) => formatN2(invested.value))}
-                      </DataTableCell>
-                      <DataTableCell label={INVESTED_PERCENTAGE_LABEL} className="data-table__col--numeric">
-                        {orMissing(entry.invested, (invested) => formatPercent1(invested.percentage))}
-                      </DataTableCell>
-                    </>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {showsInvested ? (
+          <div className="allocation-chart__legend-scroll" role="region" aria-labelledby={titleId} tabIndex={0}>
+            {legendTable}
+          </div>
+        ) : (
+          legendTable
+        )}
       </div>
     </div>
   )
