@@ -131,6 +131,9 @@ import type {
   WatchlistItemDto,
 } from './types'
 
+export type CardPaymentRequest = components['schemas']['CardPaymentRequestDTO']
+export type CardPaymentResult = components['schemas']['CardPaymentResultDTO']
+
 export interface FinancialApiClient {
   getNavigationTree: (scope?: InvestmentScope) => Promise<TreeNodeDto>
   getBrokers: () => Promise<BrokerNodeDto[]>
@@ -251,6 +254,9 @@ export interface FinancialApiClient {
   createAccountTransfer: (request: AccountTransferCreateDto) => Promise<AccountTransferDto>
   updateAccountTransfer: (id: string, request: AccountTransferUpdateDto) => Promise<AccountTransferDto>
   deleteAccountTransfer: (id: string) => Promise<void>
+  createCardPayment: (request: CardPaymentRequest) => Promise<CardPaymentResult>
+  updateCardPayment: (id: string, request: CardPaymentRequest) => Promise<CardPaymentResult>
+  deleteCardPayment: (id: string) => Promise<void>
   createCardCreditRefund: (request: AccountTransferCreateDto) => Promise<AccountTransferDto>
   deleteCardCreditRefund: (id: string) => Promise<void>
   createSettlementEntry: (accountId: string, requestBody: SettlementEntryCreateDto) => Promise<SettlementEntryDto>
@@ -708,6 +714,11 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         body: JSON.stringify(requestBody),
       }),
     deleteAccountTransfer: (id) => requestVoid(`/accounts/transfers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    createCardPayment: (requestBody) =>
+      request<CardPaymentResult>('/accounts/card-payments', { method: 'POST', body: JSON.stringify(requestBody) }),
+    updateCardPayment: (id, requestBody) =>
+      request<CardPaymentResult>(`/accounts/card-payments/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(requestBody) }),
+    deleteCardPayment: (id) => requestVoid(`/accounts/card-payments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     createCardCreditRefund: (requestBody) =>
       request<AccountTransferDto>('/accounts/credit-refunds', {
         method: 'POST',

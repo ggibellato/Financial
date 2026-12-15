@@ -542,6 +542,52 @@ describe('useAccountActionForms', () => {
     expect(result.current.lockedCard?.zeroPercentOffers).toEqual(expected)
   })
 
+  describe('recorded card payments', () => {
+    const PAYPAL: AccountDetailDto = { ...BARCLAYS, id: 'card-paypal', name: 'PayPal Credit', templateName: 'CreditCard', hasStatements: true }
+    const PAYMENT_ROW = accountTransactionRow({
+      id: 'pay1',
+      kind: 'CardPartPayment',
+      date: '2026-10-10',
+      amount: 78.01,
+      transfer: {
+        id: 'pay1', date: '2026-10-10', sourceAccountId: 'bank-barclays', sourceAccountName: 'Barclays', sourceCurrency: 'GBP',
+        destinationAccountId: 'card-paypal', destinationAccountName: 'PayPal Credit', destinationCurrency: 'GBP', amount: 78.01, destinationAmount: 78.01, note: null,
+      },
+    })
+    const renderOn = (account: AccountDetailDto) =>
+      renderHook(() => useAccountActionForms(account.id, account, OPTIONS, { year: 2026, month: 10 }, vi.fn()))
+
+    it('opens Record payment as the active action, asks before leaving it changed, then closes it', () => {
+      const { result } = renderOn(PAYPAL)
+      act(() => result.current.openAction('RecordCardPayment', openerButton()))
+      expect(result.current.activeAction).toBe('RecordCardPayment')
+      act(() => result.current.recordPaymentForm.setField('amount', '5'))
+
+      act(() => result.current.openAction('AddCharge', openerButton()))
+      expect(result.current.discardPrompt.isPromptOpen).toBe(true)
+      act(() => result.current.discardPrompt.discard())
+
+      expect(result.current.recordPaymentForm.isOpen).toBe(false)
+      expect(result.current.activeAction).toBe('AddCharge')
+    })
+
+    it.each([
+      ['the card', PAYPAL],
+      ['the bank', BARCLAYS],
+    ])('edits a recorded payment from %s in the payment form, not the transfer form', (_, account) => {
+      const { result } = renderOn(account)
+
+      act(() => result.current.openRowEdit(PAYMENT_ROW, openerButton()))
+
+      expect(result.current.recordPaymentForm.isEditing).toBe(true)
+      expect(result.current.transferForm.isOpen).toBe(false)
+      expect(result.current.activeAction).toBeNull()
+
+      act(() => result.current.closeFormsOf(PAYMENT_ROW))
+      expect(result.current.recordPaymentForm.isOpen).toBe(false)
+    })
+  })
+
   it('closes a move form when an action is opened', () => {
     const { result } = renderActionForms()
     act(() => result.current.openRowMove(EXPENSE_ROW, openerButton()))

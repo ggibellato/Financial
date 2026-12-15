@@ -1978,6 +1978,34 @@ describe('financialApiClient', () => {
     expect(init?.method).toBe('DELETE')
   })
 
+  it.each([
+    ['records', 'POST', '/accounts/card-payments', null],
+    ['updates', 'PUT', '/accounts/card-payments/p1', 'p1'],
+  ])('%s a card payment through its own route', async (_, method, path, id) => {
+    const requestBody = { cardId: 'paypal', bankId: 'barclays', date: '2026-11-17', amount: 78.01, note: null }
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transferId: 'p1', amount: 78.01, lines: [] }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    const result = await (id ? client.updateCardPayment(id, requestBody) : client.createCardPayment(requestBody))
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}${path}`)
+    expect(init?.method).toBe(method)
+    expect(JSON.parse(init?.body as string)).toEqual(requestBody)
+    expect(result.transferId).toBe('p1')
+  })
+
+  it('deletes a card payment through its own route', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(undefined))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.deleteCardPayment('p1')
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/accounts/card-payments/p1`)
+    expect(init?.method).toBe('DELETE')
+  })
+
   it('posts a card credit refund to its own route', async () => {
     const responseBody = { id: 't7' }
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(responseBody), { status: 200, headers: { 'Content-Type': 'application/json' } }))

@@ -49,6 +49,7 @@ const {
   updateAccountTransferMock,
   deleteAccountTransferMock,
   createCardCreditRefundMock,
+  createCardPaymentMock,
   deleteCardCreditRefundMock,
   getCardsInCreditMock,
   createBalanceAdjustmentMock,
@@ -99,6 +100,7 @@ const {
   createAccountTransferMock: vi.fn<FinancialApiClient['createAccountTransfer']>(),
   updateAccountTransferMock: vi.fn<FinancialApiClient['updateAccountTransfer']>(),
   deleteAccountTransferMock: vi.fn<FinancialApiClient['deleteAccountTransfer']>(),
+  createCardPaymentMock: vi.fn<FinancialApiClient['createCardPayment']>(),
   createCardCreditRefundMock: vi.fn<FinancialApiClient['createCardCreditRefund']>(),
   deleteCardCreditRefundMock: vi.fn<FinancialApiClient['deleteCardCreditRefund']>(),
   getCardsInCreditMock: vi.fn<FinancialApiClient['getCardsInCredit']>(),
@@ -148,6 +150,7 @@ vi.mock('../../api/financialApiClient', () => ({
     updateAccountTransfer: updateAccountTransferMock,
     deleteAccountTransfer: deleteAccountTransferMock,
     createCardCreditRefund: createCardCreditRefundMock,
+    createCardPayment: createCardPaymentMock,
     deleteCardCreditRefund: deleteCardCreditRefundMock,
     getCardsInCredit: getCardsInCreditMock,
     createBalanceAdjustment: createBalanceAdjustmentMock,
@@ -3235,6 +3238,35 @@ describe('AccountScreenPage card screen', () => {
     expect(await screen.findByText('Estimated: At least £5.00, percentage unknown')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /Standard balance/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pay October 2026 statement' })).not.toBeInTheDocument()
+  })
+
+  it('[AC P74-F03-part-payments-04] records a payment on a tracked card, says how it was applied and refreshes the statements', async () => {
+    const user = userEvent.setup()
+    getAccountMock.mockImplementation((id, year, month) =>
+      Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true, allowedActions: ['AddCharge', 'RecordCardPayment'] }),
+    )
+    getAccountStatementsMock.mockResolvedValue([
+      {
+        ...CARD_STATEMENTS[1], status: 'Unpaid', closingDate: '2026-10-05', statementBalance: 210.45, standardBalance: 210.45,
+        minimumPayment: 5, minimumPaymentSource: 'Estimated', requiredAmount: 210.45, amountPaid: 0, remainingRequired: 210.45,
+      },
+    ])
+    createCardPaymentMock.mockReset().mockResolvedValue({ transferId: 'p1', amount: 210.45, lines: [{ kind: 'Statement', year: 2026, month: 10, amount: 210.45 }] })
+    renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10&tab=statements`)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record payment' })).toBeEnabled())
+
+    await user.click(screen.getByRole('button', { name: 'Record payment' }))
+    const form = screen.getByRole('form', { name: 'Record payment' })
+    expect(within(form).getByLabelText(/^Date/)).toHaveFocus()
+    await waitFor(() => expect(within(form).getByRole('textbox', { name: /^Amount/ })).toHaveValue('210.45'))
+    await user.selectOptions(within(form).getByRole('combobox', { name: /^From/ }), BARCLAYS_ID)
+    const loadsBefore = getAccountStatementsMock.mock.calls.length
+    await user.click(within(form).getByRole('button', { name: 'Record payment' }))
+
+    expect(await screen.findByText('£210.45 recorded: £210.45 to the October statement.')).toBeInTheDocument()
+    expect(createCardPaymentMock).toHaveBeenCalledWith({ cardId: AMEX_ID, bankId: BARCLAYS_ID, date: '2026-10-15', amount: 210.45, note: null })
+    await waitFor(() => expect(getAccountStatementsMock.mock.calls.length).toBeGreaterThan(loadsBefore))
+    expect(screen.queryByRole('form', { name: 'Record payment' })).not.toBeInTheDocument()
   })
 
   it('asks before a tab change discards an unsaved payment', async () => {

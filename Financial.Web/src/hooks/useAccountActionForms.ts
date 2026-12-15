@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AccountDetailDto, AccountDto, AccountTransactionDto } from '../api/types'
-import { operationDeletedMessage, rowKey, type AccountFormAction, type PotOperationNoun } from '../components/accountActions'
+import { isRecordedCardPayment, operationDeletedMessage, rowKey, type AccountFormAction, type PotOperationNoun } from '../components/accountActions'
 import type { AccountFormOptions } from './useAccountFormOptions'
 import { useAccountTransferForm } from './useAccountTransferForm'
 import { useBalanceAdjustmentForm } from './useBalanceAdjustmentForm'
@@ -18,6 +18,7 @@ import type { OperationToOpen } from './useOperationRoute'
 import { usePotDepositForm } from './usePotDepositForm'
 import { usePotTransactionEditForm } from './usePotTransactionEditForm'
 import { usePotWithdrawalForm } from './usePotWithdrawalForm'
+import { useRecordCardPaymentForm } from './useRecordCardPaymentForm'
 import { useSettlementEntryForm } from './useSettlementEntryForm'
 import type { YearMonth } from './useMonthSelection'
 import { deleteFailedMessage } from '../utils/formatters'
@@ -134,6 +135,7 @@ export function useAccountActionForms(
 
   const payBillForm = usePayRecurringBill(lockedBank, options.categories, () => saved('Bill paid'), settings)
   const payStatementForm = usePayCardStatementForm(lockedBank, () => saved('Statement paid'))
+  const recordPaymentForm = useRecordCardPaymentForm(isCard ? currentAccountOption : undefined, accounts, saved)
   const creditRefundForm = useCardCreditRefundForm(
     isCard ? 'card' : 'bank',
     currentAccountOption,
@@ -153,6 +155,7 @@ export function useAccountActionForms(
     AddExpense: () => expenseForm.showCreateForm('bank'),
     AddCharge: () => expenseForm.showCreateForm('card'),
     AddRefund: () => expenseForm.showCreateRefundForm(),
+    RecordCardPayment: () => recordPaymentForm.open(),
     RefundCreditToBank: () => creditRefundForm.open(),
     ReceiveCardCredit: () => creditRefundForm.open(),
     AddIncome: () => incomeForm.showCreateIncomeForm(),
@@ -182,6 +185,7 @@ export function useAccountActionForms(
     if (adjustmentForm.isOpen && !adjustmentForm.isEditing) return 'Reconcile'
     if (payBillForm.isOpen) return 'PayRecurringBill'
     if (payStatementForm.isOpen) return 'PayCardStatement'
+    if (recordPaymentForm.isOpen && !recordPaymentForm.isEditing) return 'RecordCardPayment'
     if (creditRefundForm.isOpen) return creditRefundForm.mode === 'card' ? 'RefundCreditToBank' : 'ReceiveCardCredit'
     if (settlementEntryForm.isOpen && !settlementEntryForm.isEditing) return settlementEntryForm.isSettling ? 'Settle' : 'AddEntry'
     if (paymentForm.isOpen && !paymentForm.isEditing) return paymentForm.direction === 'In' ? 'PayIn' : 'PayOut'
@@ -193,6 +197,7 @@ export function useAccountActionForms(
     expenseForm.isOpen ||
     incomeForm.isIncomeFormOpen ||
     transferForm.isOpen ||
+    recordPaymentForm.isOpen ||
     adjustmentForm.isOpen ||
     moveForm.isOpen ||
     potTransactionForm.isOpen ||
@@ -213,6 +218,7 @@ export function useAccountActionForms(
     adjustmentForm.isDirty ||
     payBillForm.isDirty ||
     payStatementForm.isDirty ||
+    recordPaymentForm.isDirty ||
     creditRefundForm.isDirty ||
     moveForm.isDirty ||
     potTransactionForm.isDirty ||
@@ -232,6 +238,7 @@ export function useAccountActionForms(
     if (adjustmentForm.isOpen) adjustmentForm.cancel()
     if (payBillForm.isOpen) payBillForm.cancel()
     if (payStatementForm.isOpen) payStatementForm.cancel()
+    if (recordPaymentForm.isOpen) recordPaymentForm.cancel()
     if (creditRefundForm.isOpen) creditRefundForm.cancel()
     if (moveForm.isOpen) moveForm.cancel()
     if (potTransactionForm.isOpen) potTransactionForm.cancel()
@@ -304,6 +311,7 @@ export function useAccountActionForms(
       setEditedRowKey(rowKey(row))
       if (row.expense) expenseForm.showEditForm(row.expense)
       else if (row.income) incomeForm.showEditIncomeForm(row.income, row.isInterest)
+      else if (row.transfer && isRecordedCardPayment(row)) recordPaymentForm.openEdit(row.transfer)
       else if (row.transfer) transferForm.openEditForm(row.transfer)
       else if (row.adjustment) adjustmentForm.openEditForm(row.adjustment)
       else if (row.movement) potTransactionForm.open(row.movement)
@@ -372,6 +380,7 @@ export function useAccountActionForms(
     transferForm,
     payBillForm,
     payStatementForm,
+    recordPaymentForm,
     creditRefundForm,
     moveForm,
     potTransactionForm,

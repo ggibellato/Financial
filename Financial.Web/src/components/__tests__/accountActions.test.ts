@@ -61,6 +61,23 @@ describe('credit refund wording', () => {
   })
 })
 
+describe('a recorded card payment', () => {
+  const PAYMENT = accountTransactionRow({ id: 'pay1', kind: 'CardPartPayment', date: '2026-11-17', description: 'PayPal Credit payment', amount: 78.01, canEdit: true })
+
+  it('reads as a card payment, and Record payment waits for the form options', () => {
+    expect(ACTION_LABELS.RecordCardPayment).toBe('Record payment')
+    expect(needsFormOptions('RecordCardPayment')).toBe(true)
+    expect(kindLabel('CardPartPayment')).toBe('Card payment')
+    expect(deleteConfirmation(PAYMENT)).toBe('Delete this card payment? This cannot be undone.')
+    expect(deletedMessage(PAYMENT)).toBe('Card payment deleted')
+  })
+
+  it('is edited and deleted from its own row', () => {
+    expect(rowEdit(PAYMENT, 'paypal', true)).toEqual({ kind: 'record' })
+    expect(rowDeleteBlockedReason(PAYMENT, 'paypal', true)).toBeUndefined()
+  })
+})
+
 describe('refund wording', () => {
   const REFUND = accountTransactionRow({ id: 'r1', kind: 'CardRefund', date: '2026-10-08', description: 'Shoes returned', amount: 40, canEdit: true })
 

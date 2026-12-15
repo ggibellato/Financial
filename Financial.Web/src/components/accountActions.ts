@@ -5,6 +5,7 @@ export type AccountFormAction =
   | 'AddExpense'
   | 'AddCharge'
   | 'AddRefund'
+  | 'RecordCardPayment'
   | 'RefundCreditToBank'
   | 'ReceiveCardCredit'
   | 'AddIncome'
@@ -27,6 +28,7 @@ export const ACTION_LABELS: Record<AccountFormAction, string> = {
   AddExpense: 'New expense',
   AddCharge: 'New charge',
   AddRefund: 'New refund',
+  RecordCardPayment: 'Record payment',
   RefundCreditToBank: 'Refund credit to bank',
   ReceiveCardCredit: 'Receive card credit',
   AddIncome: 'New income',
@@ -53,6 +55,7 @@ const KIND_LABELS: Record<string, string> = {
   CardCharge: 'Card charge',
   CardRefund: 'Refund',
   CardPayment: 'Card payment',
+  CardPartPayment: 'Card payment',
   CardCreditRefund: 'Card credit refund',
   TransferIn: 'Transfer in',
   TransferOut: 'Transfer out',
@@ -71,6 +74,7 @@ const RECORD_NOUNS: Record<string, string> = {
   CardCharge: 'card charge',
   CardRefund: 'refund',
   CardPayment: 'card payment',
+  CardPartPayment: 'card payment',
   CardCreditRefund: 'credit refund',
   Income: 'income',
   TransferIn: 'transfer',
@@ -136,6 +140,10 @@ function linesDeletedWith(row: AccountTransactionDto): number {
 
 export function isCreditRefund(row: AccountTransactionDto): boolean {
   return row.kind === 'CardCreditRefund'
+}
+
+export function isRecordedCardPayment(row: AccountTransactionDto): boolean {
+  return row.kind === 'CardPartPayment'
 }
 
 export function deleteConfirmation(row: AccountTransactionDto): string {
