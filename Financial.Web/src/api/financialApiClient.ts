@@ -1,5 +1,6 @@
 import { ApiError, NETWORK_FAILURE_STATUS } from './apiError'
 import { API_BASE_URL } from './config'
+import type { components } from './generated/openapi'
 import type {
   AccountCreateDto,
   AccountDetailDto,
@@ -668,7 +669,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     setStatementMinimumPayment: (accountId, year, month, minimumPayment) =>
       requestVoid(`/accounts/${encodeURIComponent(accountId)}/statements/${year}/${month}/minimum-payment`, {
         method: 'PUT',
-        body: JSON.stringify({ minimumPayment }),
+        body: JSON.stringify({ minimumPayment } satisfies components['schemas']['StatementMinimumPaymentUpdateDTO']),
       }),
     getMonthTransactions: (year, month) => request<MonthTransactionDto[]>(`/accounts/transactions/${year}/${month}`),
     getPots: (potsAccountId, year, month) =>

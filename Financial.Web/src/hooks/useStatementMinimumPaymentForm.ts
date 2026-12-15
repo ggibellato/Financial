@@ -41,15 +41,16 @@ export function useStatementMinimumPaymentForm(cardId: string | null, onSaved: (
 
   const send = (current: MinimumPaymentFormState, minimumPayment: number | null) => {
     if (!cardId) return
-    setForm({ ...current, pendingAction: minimumPayment === null ? 'clear' : 'save', error: null, amountError: undefined })
+    const action = minimumPayment === null ? 'clear' : 'save'
+    setForm({ ...current, pendingAction: action, error: null, amountError: undefined })
     apiClient
       .setStatementMinimumPayment(cardId, current.statement.year, current.statement.month, minimumPayment)
       .then(() => {
         setForm((latest) => (latest?.statement === current.statement ? null : latest))
-        onSaved(minimumPayment === null ? 'Minimum cleared' : 'Minimum saved')
+        onSaved(action === 'clear' ? 'Minimum cleared' : 'Minimum saved')
       })
       .catch((err: unknown) => {
-        const error = getSaveErrorMessage(err, `Couldn't ${minimumPayment === null ? 'clear' : 'save'} the minimum payment. Try again.`)
+        const error = getSaveErrorMessage(err, `Couldn't ${action} the minimum payment. Try again.`)
         setForm((latest) => (latest?.statement === current.statement ? { ...latest, pendingAction: null, error } : latest))
       })
   }

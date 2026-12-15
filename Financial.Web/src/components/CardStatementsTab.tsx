@@ -220,6 +220,7 @@ function StatementRowActions({ statement, cardStatements, canPay, disabled, open
       </Button>
     )
   }
+  const isClosedSinceTrackingStarted = statement.minimumPayment !== null
   return (
     <>
       {canPay && isStoredStatement(statement) && statement.status === UNPAID_STATEMENT_STATUS && (
@@ -250,7 +251,7 @@ function StatementRowActions({ statement, cardStatements, canPay, disabled, open
       >
         Due date
       </Button>
-      {statement.minimumPayment !== null && (
+      {isClosedSinceTrackingStarted && (
         <Button
           appearance="primary"
           aria-label={`Set the ${month} minimum payment`}
@@ -310,7 +311,8 @@ export default function CardStatementsTab({
       openForm()
     })
 
-  const isFormSaving = (payForm?.isSaving ?? false) || Boolean(dueDateForm.form?.pendingAction ?? minimumPaymentForm.form?.pendingAction)
+  const isFormSaving =
+    (payForm?.isSaving ?? false) || [dueDateForm, minimumPaymentForm].some((panel) => Boolean(panel.form?.pendingAction))
 
   const retryKeepingFocus = () => {
     headingRef.current?.focus()
