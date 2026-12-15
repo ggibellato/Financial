@@ -21,7 +21,9 @@ import NumberField from './NumberField'
 
 const PAID_WITH_LABELS: Record<PaidWith, string> = { none: 'None', bank: 'Bank', card: 'Credit card' }
 const ROUND_UP_HINT = 'Charged to the bank, not taken from the pot.'
-const NO_ACTIVE_CARD = 'No active credit card.'
+const NO_PAYING_CARD = "No active credit card can pay a withdrawal. Cards that track part payments can't."
+const PENDING_ON_TRACKED_CARD =
+  "Investment withdrawal: Pending — this card tracks part payments, so it won't be recorded. Change the withdrawal to a bank or another card."
 const PAID_STATEMENT_LOCK = 'Its card statement is paid. Unmark the statement to change it.'
 const PAID_STATEMENT_DELETE = 'Unmark the statement to delete this withdrawal.'
 const BANK_INFO =
@@ -56,7 +58,11 @@ function saveLabel(form: PotWithdrawalFormModel): string {
 function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOption[], statementMonth: string): string | null {
   const withdrawal = form.investmentWithdrawal
   if (!withdrawal) return null
-  if (!form.isStatementPaidLocked) return `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
+  if (!form.isStatementPaidLocked) {
+    return form.openedOnTrackedCard
+      ? PENDING_ON_TRACKED_CARD
+      : `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
+  }
   const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
   const date = withdrawal.date ? formatDayMonthYearUtc(withdrawal.date) : null
   const details = [bank, date].filter(Boolean).join(', ')
@@ -77,7 +83,7 @@ function PaidWithField({ form }: { form: PotWithdrawalFormModel }) {
   if (form.isPaymentLocked) return null
   const hasCards = form.cards.length > 0
   return (
-    <Field className={styles.spanTwo} label="Paid with" hint={hasCards ? undefined : NO_ACTIVE_CARD}>
+    <Field className={styles.spanTwo} label="Paid with" hint={hasCards ? undefined : NO_PAYING_CARD}>
       <RadioGroup className={styles.radioRow} layout="horizontal" value={form.paidWith} onChange={(_, data) => form.setField('paidWith', data.value)}>
         <Radio value="none" label={PAID_WITH_LABELS.none} />
         <Radio value="bank" label={PAID_WITH_LABELS.bank} />

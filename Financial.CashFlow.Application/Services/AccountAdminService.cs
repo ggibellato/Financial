@@ -20,7 +20,7 @@ public sealed class AccountAdminService : IAccountAdminService
     private const string DisplayName = "An account";
     private const string TrackingOffWithOffersMessage = "This card has 0% offers or part payments. Remove them before turning tracking off.";
     private const string TrackingOnWithPotWithdrawalsMessage =
-        "This card has pot withdrawals on unpaid statements. Pay those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
+        "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
 
     private readonly ICashFlowRepository _repository;
     private readonly ICreditCardCalendarSyncService _calendarSyncTrigger;

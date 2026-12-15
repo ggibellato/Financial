@@ -241,6 +241,9 @@ public class StatementDueDateServiceTests
         }
     }
 
+    private StatementDueDateService ServiceAfterNovemberCloses() =>
+        CreateService(TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+
     private Account TrackedPaypal()
     {
         var paypal = TestAccounts.CreditCard("PayPal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
@@ -254,7 +257,7 @@ public class StatementDueDateServiceTests
     public async Task SetDueDateAsync_TrackedCardsOpenStatementWithoutCharges_CreatesItWithTheDate()
     {
         var paypal = TrackedPaypal();
-        var sut = CreateService(TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+        var sut = ServiceAfterNovemberCloses();
 
         await sut.SetDueDateAsync(paypal.Id, 2026, 12, new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 20) });
 
@@ -272,7 +275,7 @@ public class StatementDueDateServiceTests
     public async Task SetDueDateAsync_TrackedCardsMonthTheStatementsTabDoesNotList_IsRefused(int year, int month, string label)
     {
         var paypal = TrackedPaypal();
-        var sut = CreateService(TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+        var sut = ServiceAfterNovemberCloses();
 
         var act = () => sut.SetDueDateAsync(paypal.Id, year, month, new StatementDueDateUpdateDTO { DueDate = null });
 
