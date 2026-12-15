@@ -17,6 +17,9 @@ namespace Financial.CashFlow.Application.Tests.Services;
 [Trait("Category", "Unit")]
 public class CardStatementServiceTests
 {
+    private const string UnmarkWithPotWithdrawalsMessage =
+        "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments.";
+
     private readonly StubCashFlowRepository _repository;
     private readonly RecordingTelemetryTracer _tracer;
     private readonly CardStatementService _sut;
@@ -717,8 +720,7 @@ public class CardStatementServiceTests
 
         using (new AssertionScope())
         {
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage(
-                "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it.");
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage(UnmarkWithPotWithdrawalsMessage);
             statement.IsPaid.Should().BeTrue();
             _repository.Transfers.Should().ContainSingle();
             InvestmentWithdrawalsOf(flights).Should().ContainSingle();
@@ -836,8 +838,7 @@ public class CardStatementServiceTests
 
         using (new AssertionScope())
         {
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage(
-                "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it.");
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage(UnmarkWithPotWithdrawalsMessage);
             statement.IsSettled.Should().BeTrue();
             InvestmentWithdrawalsOf(flights).Should().ContainSingle();
             _repository.SaveChangesCallCount.Should().Be(savesBefore);

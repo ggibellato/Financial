@@ -36,6 +36,7 @@ public sealed class CardStatementsController : ControllerBase
     /// <param name="id">The statement's identifier.</param>
     [HttpPost("{id:guid}/unmark-paid")]
     [ProducesResponseType(typeof(CardStatementDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CardStatementDTO>> UnmarkStatementPaid(Guid id)
@@ -62,6 +63,7 @@ public sealed class CardStatementsController : ControllerBase
     /// <param name="id">The statement's identifier.</param>
     [HttpPost("{id:guid}/unsettle-pot-withdrawals")]
     [ProducesResponseType(typeof(CardStatementDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CardStatementDTO>> UnsettlePotWithdrawals(Guid id)
