@@ -15,10 +15,10 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BREAKDOWN: AllocationBreakdownDto = {
-  byClass: [{ class: 'Equity', marketValue: 18000, percentage: 100 }],
-  byCurrency: [{ currency: 'GBP', marketValue: 18000, percentage: 100 }],
-  byCountry: [{ country: 'UK', marketValue: 18000, percentage: 100 }],
-  byBroker: [{ brokerName: 'Trading212', marketValue: 18000, percentage: 100 }],
+  byClass: [{ class: 'Equity', marketValue: 18000, percentage: 100, investedValue: 9000, investedPercentage: 100 }],
+  byCurrency: [{ currency: 'GBP', marketValue: 18000, percentage: 100, investedValue: 9000, investedPercentage: 100 }],
+  byCountry: [{ country: 'UK', marketValue: 18000, percentage: 100, investedValue: 9000, investedPercentage: 100 }],
+  byBroker: [{ brokerName: 'Trading212', marketValue: 18000, percentage: 100, investedValue: 9000, investedPercentage: 100 }],
   displayCurrency: 'GBP',
   isPartial: false,
   isUnavailable: false,

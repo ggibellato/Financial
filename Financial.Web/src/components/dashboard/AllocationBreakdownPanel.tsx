@@ -28,6 +28,7 @@ const DIMENSIONS: DimensionDefinition[] = [
         label: entry.class,
         marketValue: entry.marketValue,
         percentage: entry.percentage,
+        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
       })),
   },
   {
@@ -39,6 +40,7 @@ const DIMENSIONS: DimensionDefinition[] = [
         label: entry.currency,
         marketValue: entry.marketValue,
         percentage: entry.percentage,
+        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
       })),
   },
   {
@@ -50,6 +52,7 @@ const DIMENSIONS: DimensionDefinition[] = [
         label: entry.country,
         marketValue: entry.marketValue,
         percentage: entry.percentage,
+        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
       })),
   },
   {
@@ -61,6 +64,7 @@ const DIMENSIONS: DimensionDefinition[] = [
         label: entry.brokerName,
         marketValue: entry.marketValue,
         percentage: entry.percentage,
+        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
       })),
   },
 ]

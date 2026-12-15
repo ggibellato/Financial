@@ -8,12 +8,12 @@ vi.mock('recharts', () => import('../../../test/rechartsPieMock'))
 
 const BREAKDOWN: AllocationBreakdownDto = {
   byClass: [
-    { class: 'Equity', marketValue: 12000, percentage: 60 },
-    { class: 'Bond', marketValue: 8000, percentage: 40 },
+    { class: 'Equity', marketValue: 12000, percentage: 60, investedValue: 9000, investedPercentage: 75 },
+    { class: 'Bond', marketValue: 8000, percentage: 40, investedValue: 3000, investedPercentage: 25 },
   ],
-  byCurrency: [{ currency: 'GBP', marketValue: 20000, percentage: 100 }],
-  byCountry: [{ country: 'UK', marketValue: 20000, percentage: 100 }],
-  byBroker: [{ brokerName: 'Trading212', marketValue: 20000, percentage: 100 }],
+  byCurrency: [{ currency: 'GBP', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
+  byCountry: [{ country: 'UK', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
+  byBroker: [{ brokerName: 'Trading212', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
   displayCurrency: 'GBP',
   isPartial: false,
   isUnavailable: false,
@@ -55,6 +55,21 @@ describe('AllocationBreakdownPanel', () => {
 
     expect(screen.getByRole('tab', { name: 'Class' })).toHaveAttribute('aria-selected', 'true')
     expect(legendLabels()).toEqual(['Equity', 'Bond'])
+  })
+
+  it('shows_each_entrys_invested_value_and_its_share_beside_the_market_value', () => {
+    renderPanel()
+
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Label',
+      'Market value',
+      '% of market value',
+      'Invested value',
+      '% of invested',
+    ])
+    const equityCells = within(screen.getAllByRole('row')[1]).getAllByRole('cell')
+    expect(equityCells[3].textContent).toMatch(/^Invested value:9[.,]000[.,]00$/)
+    expect(equityCells[4].textContent).toBe('% of invested:75.0%')
   })
 
   it('switching_tabs_swaps_the_rendered_chart_data', () => {

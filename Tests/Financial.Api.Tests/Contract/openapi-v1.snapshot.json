@@ -1987,6 +1987,14 @@
           "class": {
             "$ref": "#/components/schemas/GlobalAssetClass"
           },
+          "investedPercentage": {
+            "format": "double",
+            "type": "number"
+          },
+          "investedValue": {
+            "format": "double",
+            "type": "number"
+          },
           "marketValue": {
             "format": "double",
             "type": "number"
@@ -1999,7 +2007,9 @@
         "required": [
           "class",
           "marketValue",
-          "percentage"
+          "percentage",
+          "investedValue",
+          "investedPercentage"
         ],
         "type": "object"
       },
@@ -2609,6 +2619,14 @@
           "brokerName": {
             "type": "string"
           },
+          "investedPercentage": {
+            "format": "double",
+            "type": "number"
+          },
+          "investedValue": {
+            "format": "double",
+            "type": "number"
+          },
           "marketValue": {
             "format": "double",
             "type": "number"
@@ -2621,7 +2639,9 @@
         "required": [
           "brokerName",
           "marketValue",
-          "percentage"
+          "percentage",
+          "investedValue",
+          "investedPercentage"
         ],
         "type": "object"
       },
@@ -3286,6 +3306,14 @@
           "country": {
             "$ref": "#/components/schemas/CountryCode"
           },
+          "investedPercentage": {
+            "format": "double",
+            "type": "number"
+          },
+          "investedValue": {
+            "format": "double",
+            "type": "number"
+          },
           "marketValue": {
             "format": "double",
             "type": "number"
@@ -3298,7 +3326,9 @@
         "required": [
           "country",
           "marketValue",
-          "percentage"
+          "percentage",
+          "investedValue",
+          "investedPercentage"
         ],
         "type": "object"
       },
@@ -3585,6 +3615,14 @@
           "currency": {
             "type": "string"
           },
+          "investedPercentage": {
+            "format": "double",
+            "type": "number"
+          },
+          "investedValue": {
+            "format": "double",
+            "type": "number"
+          },
           "marketValue": {
             "format": "double",
             "type": "number"
@@ -3597,7 +3635,9 @@
         "required": [
           "currency",
           "marketValue",
-          "percentage"
+          "percentage",
+          "investedValue",
+          "investedPercentage"
         ],
         "type": "object"
       },
