@@ -46,7 +46,9 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
             Directory.CreateDirectory(_webRootPath);
             foreach (var (name, content) in webRootFiles)
             {
-                File.WriteAllText(Path.Combine(_webRootPath, name), content);
+                var filePath = Path.Combine(_webRootPath, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+                File.WriteAllText(filePath, content);
             }
         }
 
