@@ -69,13 +69,9 @@ public sealed class StatementDueDateService : IStatementDueDateService
         return card;
     }
 
-    private CardStatementLedgerMonth FindListedMonthOrThrow(Account card, int year, int month)
-    {
-        var today = _timeProvider.GetLocalToday();
-        return CardStatementLedger
-            .For(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), today.Year, today.Month)
+    private CardStatementLedgerMonth FindListedMonthOrThrow(Account card, int year, int month) =>
+        AccountQueryService.ListedStatementMonths(card, _repository, _timeProvider.GetLocalToday())
             .FirstOrThrow(row => row.Year == year && row.Month == month, "Card statement", $"{year}-{month:00}");
-    }
 
     private bool ApplyDueDate(Account card, CardStatementLedgerMonth listedMonth, DateOnly? dueDate)
     {
