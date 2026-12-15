@@ -7539,6 +7539,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             isActive: boolean;
+            /** Format: double */
+            lowestMinimumPayment: null | number;
+            /** Format: double */
+            minimumPaymentPercentage: null | number;
             /** Format: int32 */
             month: number;
             name: string;
@@ -7550,6 +7554,7 @@ export interface components {
             templateName: string;
             /** Format: double */
             totalOwed: null | number;
+            tracksPartPayments: boolean;
             viewedStatement: null | components["schemas"]["AccountStatementDTO"];
             /** Format: int32 */
             year: number;

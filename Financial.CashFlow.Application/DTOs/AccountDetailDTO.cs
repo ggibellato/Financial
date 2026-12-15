@@ -12,6 +12,9 @@ public sealed class AccountDetailDTO
     public required decimal Balance { get; init; }
     public required bool BalanceIsOwed { get; init; }
     public required bool HasStatements { get; init; }
+    public required bool TracksPartPayments { get; init; }
+    public required decimal? MinimumPaymentPercentage { get; init; }
+    public required decimal? LowestMinimumPayment { get; init; }
     public required decimal? TotalOwed { get; init; }
     public required AccountStatementDTO? ViewedStatement { get; init; }
     public required DateOnly? FirstOpenStatementMonth { get; init; }

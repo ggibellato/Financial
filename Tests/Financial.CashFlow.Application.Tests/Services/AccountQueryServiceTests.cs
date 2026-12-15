@@ -1002,6 +1002,25 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetAccount_TrackedCard_CarriesTrackingAndTheMinimumPaymentRule()
+    {
+        var paypal = TrackedPaypal();
+        _repository.Accounts.Add(_amex);
+
+        var tracked = _sut.GetAccount(paypal.Id, 2026, 11);
+        var untracked = _sut.GetAccount(_amex.Id, 2026, 11);
+
+        using (new AssertionScope())
+        {
+            tracked.Should().BeEquivalentTo(new { TracksPartPayments = true, MinimumPaymentPercentage = 2m, LowestMinimumPayment = 5m });
+            untracked.Should().BeEquivalentTo(new
+            {
+                TracksPartPayments = false, MinimumPaymentPercentage = (decimal?)null, LowestMinimumPayment = (decimal?)null
+            });
+        }
+    }
+
+    [Fact]
     public void GetAccounts_TrackedCard_ReportsRecordedPaymentsAndWhatItsOffersOweToday()
     {
         var paypal = TrackedPaypal();

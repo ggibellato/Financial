@@ -406,6 +406,20 @@
           "isActive": {
             "type": "boolean"
           },
+          "lowestMinimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "minimumPaymentPercentage": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "month": {
             "format": "int32",
             "type": "integer"
@@ -456,6 +470,9 @@
               "number"
             ]
           },
+          "tracksPartPayments": {
+            "type": "boolean"
+          },
           "viewedStatement": {
             "oneOf": [
               {
@@ -482,6 +499,9 @@
           "balance",
           "balanceIsOwed",
           "hasStatements",
+          "tracksPartPayments",
+          "minimumPaymentPercentage",
+          "lowestMinimumPayment",
           "totalOwed",
           "viewedStatement",
           "firstOpenStatementMonth",
