@@ -19,6 +19,7 @@ import {
   Text,
 } from '@fluentui/react-components'
 import type { AccountStatementDto } from '../api/types'
+import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { isStoredStatement, type CardStatements, type PayForm, type PayFormKind } from '../hooks/useCardStatements'
 import { useSortableRows, type SortState } from '../hooks/useSortableRows'
 import { formatCurrency, todayIsoDate, sumPence } from '../utils/formatters'
@@ -77,6 +78,7 @@ interface CardStatementsTabProps {
   minimumPaymentRule: MinimumPaymentRule | null
   canAct: boolean
   linkKey: string | null
+  showLinkedRow: ShowLinkedRow | null
   guardChange: (change: () => void) => void
 }
 
@@ -291,6 +293,7 @@ export default function CardStatementsTab({
   minimumPaymentRule,
   canAct,
   linkKey,
+  showLinkedRow,
   guardChange,
 }: CardStatementsTabProps) {
   const { statements, isLoading, error, retry, payForm, dueDateForm, minimumPaymentForm, savedCount, closeForms, unmark, cancelUnmark, confirmUnmark } =
@@ -317,13 +320,14 @@ export default function CardStatementsTab({
   }, [linkKey])
 
   useEffect(() => {
-    const row = viewedRowRef.current
-    if (!tableAreaRef.current || !row) return
-    scrollRowIntoTable(tableAreaRef.current, row)
-    if (linkKey === null || linkKey === shownLinkRef.current) return
+    if (tableAreaRef.current && viewedRowRef.current) scrollRowIntoTable(tableAreaRef.current, viewedRowRef.current)
+  }, [statements, viewedYear, viewedMonth])
+
+  useEffect(() => {
+    if (!showLinkedRow || linkKey === null || linkKey === shownLinkRef.current || !viewedRowRef.current) return
     shownLinkRef.current = linkKey
-    row.scrollIntoView({ block: 'nearest' })
-  }, [statements, viewedYear, viewedMonth, linkKey])
+    showLinkedRow(viewedRowRef.current)
+  }, [statements, viewedYear, viewedMonth, linkKey, showLinkedRow])
 
   useEffect(() => {
     if (savedCount > 0) headingRef.current?.focus()

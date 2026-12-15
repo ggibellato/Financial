@@ -4,6 +4,7 @@ import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { useCardStatements, type CardStatements, type StoredStatement } from '../../hooks/useCardStatements'
+import type { ShowLinkedRow } from '../../hooks/useAccountScreen'
 import type { DueDateFormState, StatementDueDateFormHandle } from '../../hooks/useStatementDueDateForm'
 import type { StatementMinimumPaymentFormHandle } from '../../hooks/useStatementMinimumPaymentForm'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
@@ -104,6 +105,7 @@ function tabElement(
   guardChange: (change: () => void) => void = runAtOnce,
   tracking: TrackingProps = UNTRACKED,
   linkKey: string | null = null,
+  showLinkedRow: ShowLinkedRow | null = null,
 ) {
   return (
     <CardStatementsTab
@@ -115,6 +117,7 @@ function tabElement(
       minimumPaymentRule={tracking.minimumPaymentRule}
       canAct={canAct}
       linkKey={linkKey}
+      showLinkedRow={showLinkedRow}
       guardChange={guardChange}
     />
   )
@@ -209,23 +212,31 @@ describe('CardStatementsTab', () => {
   })
 
   describe('opened by a link', () => {
-    const scrollIntoView = vi.fn()
-    const linkedTab = (linkKey: string | null, overrides: Partial<CardStatements> = {}) =>
-      tabElement(cardStatements(overrides), true, runAtOnce, UNTRACKED, linkKey)
+    const showLinkedRow = vi.fn<ShowLinkedRow>()
+    const linkedTab = (linkKey: string | null, overrides: Partial<CardStatements> = {}, show: ShowLinkedRow | null = showLinkedRow) =>
+      tabElement(cardStatements(overrides), true, runAtOnce, UNTRACKED, linkKey, show)
 
     beforeEach(() => {
-      scrollIntoView.mockReset()
-      Element.prototype.scrollIntoView = scrollIntoView
+      showLinkedRow.mockReset()
     })
 
     it('[AC P74-F04-balance-breakdown-15] focuses the heading, then brings the row into view once the statements load', () => {
       const { rerender } = render(linkedTab('link-1', { statements: [], isLoading: true }))
       expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(showLinkedRow).not.toHaveBeenCalled()
 
       rerender(linkedTab('link-1'))
 
-      expect(scrollIntoView.mock.contexts).toEqual([rowOf('October 2026')])
+      expect(showLinkedRow.mock.calls).toEqual([[rowOf('October 2026')]])
+    })
+
+    it('waits for the rest of the screen before bringing the row into view', () => {
+      const { rerender } = render(linkedTab('link-1', {}, null))
+      expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+
+      rerender(linkedTab('link-1'))
+
+      expect(showLinkedRow.mock.calls).toEqual([[rowOf('October 2026')]])
     })
 
     it('leaves the page where it is when the statements reload after the link', () => {
@@ -233,7 +244,7 @@ describe('CardStatementsTab', () => {
 
       rerender(linkedTab('link-1', { statements: [OCTOBER, SEPTEMBER] }))
 
-      expect(scrollIntoView).toHaveBeenCalledOnce()
+      expect(showLinkedRow).toHaveBeenCalledOnce()
     })
 
     it('answers the same link again', () => {
@@ -243,14 +254,14 @@ describe('CardStatementsTab', () => {
       rerender(linkedTab('link-2'))
 
       expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
-      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+      expect(showLinkedRow).toHaveBeenCalledTimes(2)
     })
 
     it('moves neither focus nor the page when no link opened it', () => {
       render(linkedTab(null))
 
       expect(document.body).toHaveFocus()
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(showLinkedRow).not.toHaveBeenCalled()
     })
   })
 

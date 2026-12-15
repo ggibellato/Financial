@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import { apiClient } from '../api/financialApiClient'
 import { isNotFound } from '../api/apiError'
@@ -59,6 +59,41 @@ function useFollowedLink(tabParam: string | null) {
   return { linkKey, lastLinkKey, followLink }
 }
 
+const SCROLL_EVENTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+const SCROLL_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']
+
+function isOnScrollbar({ target, offsetX }: PointerEvent): boolean {
+  return target instanceof Element && target.clientWidth > 0 && offsetX >= target.clientWidth
+}
+
+function isUserScroll(event: Event): boolean {
+  if (event instanceof KeyboardEvent) return SCROLL_KEYS.includes(event.key)
+  return event.type !== 'pointerdown' || isOnScrollbar(event as PointerEvent)
+}
+
+export type ShowLinkedRow = (row: HTMLTableRowElement) => void
+
+function useShowLinkedRow(linkKey: string | null, chargeId: string | null): ShowLinkedRow {
+  const hasUserScrolledRef = useRef(false)
+
+  useLayoutEffect(() => {
+    hasUserScrolledRef.current = false
+  }, [linkKey, chargeId])
+
+  useEffect(() => {
+    const noteUserScroll = (event: Event) => {
+      if (isUserScroll(event)) hasUserScrolledRef.current = true
+    }
+    const options = { capture: true, passive: true }
+    SCROLL_EVENTS.forEach((type) => window.addEventListener(type, noteUserScroll, options))
+    return () => SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, noteUserScroll, options))
+  }, [])
+
+  return useCallback((row) => {
+    if (!hasUserScrolledRef.current) row.scrollIntoView({ block: 'nearest' })
+  }, [])
+}
+
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 interface AccountScreenData {
@@ -98,6 +133,7 @@ export interface AccountScreen {
   linkKey: string | null
   lastLinkKey: string | null
   followLink: (path: string) => void
+  showLinkedRow: ShowLinkedRow
   operationId: string | null
   clearOperation: () => void
   selectAccount: (accountId: string) => void
@@ -166,6 +202,8 @@ export function useAccountScreen(): AccountScreen {
   const defaultTab: AccountScreenTab = tabs[0]?.value ?? 'transactions'
   const tabParam = searchParams.get('tab')
   const { linkKey, lastLinkKey, followLink } = useFollowedLink(tabParam)
+  const chargeId = searchParams.get(CHARGE_PARAM)
+  const showLinkedRow = useShowLinkedRow(linkKey, chargeId)
 
   const setTab = (nextTab: AccountScreenTab) =>
     setSearchParams((params) => withParam(withoutCharge(params), 'tab', nextTab === defaultTab ? null : nextTab), { replace: true })
@@ -189,10 +227,11 @@ export function useAccountScreen(): AccountScreen {
     tabs,
     tab: tabs.find((candidate) => candidate.value === tabParam)?.value ?? defaultTab,
     setTab,
-    chargeId: searchParams.get(CHARGE_PARAM),
+    chargeId,
     linkKey,
     lastLinkKey,
     followLink,
+    showLinkedRow,
     operationId: searchParams.get('operation'),
     clearOperation,
     selectAccount,
