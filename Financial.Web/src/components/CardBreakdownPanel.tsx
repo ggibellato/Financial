@@ -45,6 +45,9 @@ const useStyles = makeStyles({
     margin: 0,
     padding: 0,
     listStyleType: 'none',
+    '@media (max-width: 599px)': {
+      gap: tokens.spacingVerticalS,
+    },
   },
   line: {
     display: 'flex',
