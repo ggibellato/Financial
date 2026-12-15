@@ -1,4 +1,4 @@
-import { MessageBar } from '@fluentui/react-components'
+import { MessageBar, messageBarClassNames } from '@fluentui/react-components'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CardWarningDto } from '../../api/types'
 import { cardWarning } from '../../test/cardBreakdown'
@@ -14,7 +14,7 @@ const iconOf = (bar: HTMLElement) => bar.querySelector('svg')?.innerHTML
 
 function fluentBarOf(intent: Intent) {
   render(<MessageBar intent={intent}>{intent}</MessageBar>)
-  return screen.getByText(intent).closest<HTMLElement>('.fui-MessageBar')!
+  return screen.getByText(intent).closest<HTMLElement>(`.${messageBarClassNames.root}`)!
 }
 
 describe('CardWarningBars', () => {

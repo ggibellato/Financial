@@ -88,10 +88,6 @@
   min-height: 0;
 }
 
-.account-screen__transactions--below-panel {
-  min-height: 320px;
-}
-
 .account-screen__transactions h2 {
   margin: 0;
 }
@@ -157,6 +153,16 @@
 }
 
 @media (min-width: 600px) {
+  .account-screen__transactions--below-panel,
+  .account-screen__transactions--below-panel .account-screen__grid {
+    flex: 1 0 auto;
+  }
+
+  .account-screen__transactions--below-panel .account-screen__grid-scroll {
+    flex: 1 0 0px;
+    min-height: 240px;
+  }
+
   .account-screen__grid-scroll .data-table {
     min-width: 720px;
   }

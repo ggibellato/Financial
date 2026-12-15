@@ -10,7 +10,7 @@ import CardBreakdownPanel from '../CardBreakdownPanel'
 const retry = vi.fn()
 
 function renderPanel(state: Partial<CardBreakdownResource>) {
-  return render(<CardBreakdownPanel resource={{ breakdown: null, isLoading: false, error: null, retry, refresh: vi.fn(), ...state }} />)
+  return render(<CardBreakdownPanel resource={{ breakdown: null, isLoading: false, isRetrying: false, error: null, retry, refresh: vi.fn(), ...state }} />)
 }
 
 const renderBreakdown = (overrides: Partial<CardBreakdownDto> = {}) => renderPanel({ breakdown: cardBreakdown(overrides) })
@@ -19,7 +19,7 @@ const panel = () => screen.getByRole('region', { name: 'What you owe today' })
 
 const lineTexts = () => within(panel()).queryAllByRole('listitem').map((line) => line.textContent)
 
-const total = () => screen.getByText('Total owed').parentElement
+const total = () => screen.getByRole('group', { name: 'Total owed' })
 
 beforeEach(() => {
   pinDate('2026-12-11T12:00:00Z')
@@ -99,7 +99,7 @@ describe('CardBreakdownPanel states', () => {
   })
 
   it('offers a retry that keeps focus in the panel when the load fails', async () => {
-    renderPanel({ error: 'Unable to load what you owe today.' })
+    renderPanel({ error: 'Failed to fetch' })
     expect(within(panel()).getByRole('alert')).toHaveTextContent('Unable to load what you owe today.')
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -117,6 +117,13 @@ describe('CardBreakdownPanel states', () => {
 
     expect(retry).toHaveBeenCalledOnce()
     expect(screen.getByRole('heading', { name: 'What you owe today' })).toHaveFocus()
+  })
+
+  it('keeps saying the figures may be out of date while it tries again', () => {
+    renderPanel({ breakdown: cardBreakdown(), isRetrying: true })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('may be out of date')
+    expect(screen.getByRole('button', { name: 'Trying again…' })).toBeDisabled()
   })
 
   it('says when nothing is owed', () => {
@@ -160,7 +167,7 @@ describe('CardBreakdownPanel states', () => {
   it.each([[[DECEMBER_STATEMENT_LINE]], [[]]])("asks to report figures that don't add up in place of the total", (lines) => {
     renderBreakdown({ addsUp: false, toPay: null, lines })
 
-    expect(screen.getByText("These figures don't add up — please report this")).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent("These figures don't add up — please report this")
     expect(lineTexts()).toHaveLength(lines.length)
     expect(screen.queryByText('Total owed')).not.toBeInTheDocument()
     expect(screen.queryByText('Nothing owed on this card.')).not.toBeInTheDocument()

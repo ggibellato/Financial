@@ -73,7 +73,14 @@ describe('useCardBreakdown', () => {
 
     refreshed.reject(new Error('down'))
     await act(() => refresh)
-    expect(result.current).toMatchObject({ breakdown: before, isLoading: false, error: 'down' })
+    expect(result.current).toMatchObject({ breakdown: before, isLoading: false, isRetrying: false, error: 'down' })
+
+    const after = cardBreakdown({ totalOwed: 1 })
+    getCardBreakdownMock.mockResolvedValueOnce(after)
+    act(() => result.current.retry())
+    expect(result.current).toMatchObject({ breakdown: before, isLoading: false, isRetrying: true })
+    await waitFor(() => expect(result.current.breakdown).toEqual(after))
+    expect(result.current.isRetrying).toBe(false)
   })
 
   it("never shows one card's figures on another", async () => {

@@ -31,7 +31,7 @@ function dueSoonText({ date, year, month }: CardWarningDto, amount: string): str
   return `${amount} is due by ${breakdownDate(date)}${statement}.`
 }
 
-const WARNING_LOOKS: Record<string, WarningLook> = {
+const WARNING_LOOKS: Partial<Record<string, WarningLook>> = {
   Overdue: { intent: 'error', text: overdueText },
   MinimumAtRisk: {
     intent: 'error',
