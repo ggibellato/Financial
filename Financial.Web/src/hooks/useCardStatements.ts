@@ -7,6 +7,7 @@ import { paymentDateError } from '../utils/validators'
 import { billPayingAccounts } from './useAccountFormOptions'
 import { useAsyncResource } from './useAsyncResource'
 import { useStatementDueDateForm } from './useStatementDueDateForm'
+import { useStatementMinimumPaymentForm } from './useStatementMinimumPaymentForm'
 
 export const STATEMENTS_LOAD_ERROR = 'Unable to load the statements.'
 export const PAYERS_LOAD_ERROR = 'Unable to load the banks.'
@@ -68,12 +69,14 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
   }
 
   const dueDateForm = useStatementDueDateForm(cardId, afterSave)
+  const minimumPaymentForm = useStatementMinimumPaymentForm(cardId, afterSave)
 
   if (formsCardId !== cardId) {
     setFormsCardId(cardId)
     setPayForm(null)
     setUnmark(null)
     dueDateForm.close()
+    minimumPaymentForm.close()
   }
 
   const openForm = (kind: PayFormKind, statement: StoredStatement) => {
@@ -90,6 +93,7 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
   const closeForms = () => {
     closePayForm()
     dueDateForm.close()
+    minimumPaymentForm.close()
   }
 
   const setPayField = (field: PayStatementField, value: string) =>
@@ -157,8 +161,10 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
     payForm,
     savedCount,
     failedSubmit,
-    isFormDirty: dueDateForm.isDirty || (payForm !== null && (payForm.bankId !== '' || payForm.date !== todayIsoDate())),
+    isFormDirty:
+      dueDateForm.isDirty || minimumPaymentForm.isDirty || (payForm !== null && (payForm.bankId !== '' || payForm.date !== todayIsoDate())),
     dueDateForm,
+    minimumPaymentForm,
     openPayForm,
     openSettleForm,
     closeForms,

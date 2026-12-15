@@ -286,12 +286,14 @@ describe('useCardStatements', () => {
     act(() => result.current.openPayForm(OCTOBER))
     act(() => result.current.requestUnmark(SEPTEMBER))
     act(() => result.current.dueDateForm.open(OCTOBER))
+    act(() => result.current.minimumPaymentForm.open(OCTOBER))
 
     rerender({ cardId: null })
 
     expect(result.current.payForm).toBeNull()
     expect(result.current.unmark).toBeNull()
     expect(result.current.dueDateForm.form).toBeNull()
+    expect(result.current.minimumPaymentForm.form).toBeNull()
   })
 
   it('closes the pay and due date forms together', async () => {
@@ -310,6 +312,25 @@ describe('useCardStatements', () => {
     act(() => result.current.dueDateForm.open(OCTOBER))
 
     act(() => result.current.dueDateForm.setDate('2026-11-05'))
+
+    expect(result.current.isFormDirty).toBe(true)
+  })
+
+  it('closes the minimum payment form with the others', async () => {
+    const { result } = await renderLoaded()
+    act(() => result.current.minimumPaymentForm.open(OCTOBER))
+
+    act(() => result.current.closeForms())
+
+    expect(result.current.minimumPaymentForm.form).toBeNull()
+  })
+
+  it('is dirty while the minimum payment form has changes', async () => {
+    const { result } = await renderLoaded()
+    act(() => result.current.minimumPaymentForm.open(OCTOBER))
+    expect(result.current.isFormDirty).toBe(false)
+
+    act(() => result.current.minimumPaymentForm.setAmount('7.50'))
 
     expect(result.current.isFormDirty).toBe(true)
   })
