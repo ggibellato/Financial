@@ -312,6 +312,7 @@ public sealed class AccountQueryService : IAccountQueryService
         Account card, CardStatementLedgerMonth row, CardStatementFigures? figures, CardRecords records, PotWithdrawalsOn potWithdrawalsOn)
     {
         var tracked = figures is { ClosedBeforeTracking: false } ? figures : null;
+        var usesLedgerCredit = !card.TracksPartPayments || figures is { ClosedBeforeTracking: true };
         var payment = row.Statement is { } statement ? PaymentOf(statement, records.Expenses, records.Transfers) : null;
         var dueDate = CardDueDate.ResolveFor(card, row.Year, row.Month, row.Statement);
         var (dueDateEarliest, dueDateLatest) = CardDueDate.DueDateWindow(card, row.Year, row.Month);
@@ -321,9 +322,9 @@ public sealed class AccountQueryService : IAccountQueryService
             Year = row.Year,
             Month = row.Month,
             Total = row.Total,
-            CreditIn = tracked is null ? row.CreditIn : 0m,
+            CreditIn = usesLedgerCredit ? row.CreditIn : 0m,
             OutstandingTotal = tracked?.AmountToPay ?? row.AmountToPay,
-            CreditCarried = tracked is null ? row.CreditCarried : 0m,
+            CreditCarried = usesLedgerCredit ? row.CreditCarried : 0m,
             Status = tracked?.Status.ToString() ?? row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,

@@ -1022,6 +1022,18 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetAccount_TrackedCardWithARefund_ViewedAfterTheOpenStatement_DoesNotCarryTheLedgersCredit()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 9, 3), "Refund", -35m, _groceries, null, paypal));
+
+        var statement = _sut.GetAccount(paypal.Id, 2027, 1).ViewedStatement;
+
+        statement.Should().BeEquivalentTo(new { Status = "NothingDue", CreditIn = 0m, CreditCarried = 0m, ClosingDate = (DateOnly?)null });
+    }
+
+    [Fact]
     public void GetStatements_TrackedCard_OutstandingTotalIsWhatIsStillToPay()
     {
         var paypal = TrackedPaypal();
