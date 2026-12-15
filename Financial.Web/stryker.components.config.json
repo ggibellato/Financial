@@ -34,6 +34,7 @@
     "src/components/QuotaRecalculationDialog.tsx",
     "src/components/Sidebar.tsx",
     "src/components/statementColumns.tsx",
+    "src/components/StatementMinimumPaymentForm.tsx",
     "src/components/TickerCombobox.tsx",
     "src/components/TransactionsTab.tsx",
     "src/components/TransferForm.tsx",

@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountStatementDto } from '../../api/types'
 import { useCardStatements, type CardStatements, type StoredStatement } from '../../hooks/useCardStatements'
 import type { DueDateFormState, StatementDueDateFormHandle } from '../../hooks/useStatementDueDateForm'
+import type { StatementMinimumPaymentFormHandle } from '../../hooks/useStatementMinimumPaymentForm'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import CardStatementsTab from '../CardStatementsTab'
 import type { MinimumPaymentRule } from '../statementColumns'
@@ -12,10 +13,11 @@ import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
-const { getAccountStatementsMock, getAccountsMock, setStatementDueDateMock } = vi.hoisted(() => ({
+const { getAccountStatementsMock, getAccountsMock, setStatementDueDateMock, setStatementMinimumPaymentMock } = vi.hoisted(() => ({
   getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
   getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
+  setStatementMinimumPaymentMock: vi.fn<FinancialApiClient['setStatementMinimumPayment']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
@@ -23,6 +25,7 @@ vi.mock('../../api/financialApiClient', () => ({
     getAccountStatements: getAccountStatementsMock,
     getAccounts: getAccountsMock,
     setStatementDueDate: setStatementDueDateMock,
+    setStatementMinimumPayment: setStatementMinimumPaymentMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -44,6 +47,10 @@ const CARRYING_JULY: AccountStatementDto = { ...CARRYING, id: 's-jul', month: 7 
 
 function dueDateHandle(overrides: Partial<StatementDueDateFormHandle> = {}): StatementDueDateFormHandle {
   return { form: null, failedValidations: 0, isDirty: false, open: vi.fn(), close: vi.fn(), setDate: vi.fn(), save: vi.fn(), clear: vi.fn(), ...overrides }
+}
+
+function minimumPaymentHandle(overrides: Partial<StatementMinimumPaymentFormHandle> = {}): StatementMinimumPaymentFormHandle {
+  return { form: null, failedValidations: 0, isDirty: false, open: vi.fn(), close: vi.fn(), setAmount: vi.fn(), save: vi.fn(), clear: vi.fn(), ...overrides }
 }
 
 function dueDateFormState(overrides: Partial<DueDateFormState> = {}): DueDateFormState {
@@ -68,6 +75,7 @@ function cardStatements(overrides: Partial<CardStatements> = {}): CardStatements
     failedSubmit: null,
     isFormDirty: false,
     dueDateForm: dueDateHandle(),
+    minimumPaymentForm: minimumPaymentHandle(),
     openPayForm: vi.fn(),
     openSettleForm: vi.fn(),
     closeForms: vi.fn(),
@@ -895,7 +903,112 @@ describe('CardStatementsTab', () => {
     it('says what an inactive tracked card cannot do here, without mentioning Pay', () => {
       render(tabElement(cardStatements({ statements: ALL }), false, runAtOnce, TRACKED))
 
-      expect(screen.getByText("This card is inactive, so its statements can't be settled, unmarked or given a due date here.")).toBeInTheDocument()
+      expect(screen.getByText("This card is inactive, so its statements can't be settled, unmarked or given a due date or minimum here.")).toBeInTheDocument()
+    })
+
+    describe('minimum payment', () => {
+      const minimumButton = (month: string) => screen.queryByRole('button', { name: `Set the ${month} minimum payment` })
+      const amountInput = () => screen.getByRole('textbox', { name: /^Minimum payment \(GBP\)/ })
+
+      beforeEach(() => {
+        getAccountsMock.mockReset().mockResolvedValue([])
+        setStatementMinimumPaymentMock.mockReset().mockResolvedValue(undefined)
+      })
+
+      function RealTab({ onChanged }: { onChanged: (message: string) => void }) {
+        return tabElement(useCardStatements('card-paypal', onChanged), true, runAtOnce, TRACKED)
+      }
+
+      it('offers Minimum only on statements closed since tracking started', () => {
+        renderTracked()
+
+        expect(minimumButton('November 2026')).toBeInTheDocument()
+        expect(minimumButton('October 2026')).toBeInTheDocument()
+        expect(minimumButton('December 2026')).not.toBeInTheDocument()
+        expect(minimumButton('August 2026')).not.toBeInTheDocument()
+      })
+
+      it('offers no Minimum on an untracked card', () => {
+        renderTracked([OCTOBER], UNTRACKED)
+
+        expect(minimumButton('October 2026')).not.toBeInTheDocument()
+      })
+
+      it('[AC P74-F03-part-payments-14] replaces an estimate with the typed minimum and returns focus to the heading', async () => {
+        getAccountStatementsMock.mockReset().mockResolvedValue([TRACKED_NOVEMBER])
+        const onChanged = vi.fn()
+        render(<RealTab onChanged={onChanged} />)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set the November 2026 minimum payment' }))
+        expect(screen.getByRole('heading', { name: 'November 2026 minimum payment' })).toBeInTheDocument()
+        expect(amountInput()).toHaveFocus()
+        expect(amountInput()).toHaveValue('5.00')
+        expect(screen.queryByRole('button', { name: 'Clear minimum' })).not.toBeInTheDocument()
+        fireEvent.change(amountInput(), { target: { value: '7.50' } })
+        await userEvent.click(screen.getByRole('button', { name: 'Save minimum' }))
+
+        expect(setStatementMinimumPaymentMock).toHaveBeenCalledWith('card-paypal', 2026, 11, 7.5)
+        await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Minimum saved'))
+        await waitFor(() => expect(getAccountStatementsMock).toHaveBeenCalledTimes(2))
+        expect(screen.queryByRole('button', { name: 'Save minimum' })).not.toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+      })
+
+      it('[AC P74-F03-part-payments-14] clears a typed minimum', async () => {
+        getAccountStatementsMock.mockReset().mockResolvedValue([TRACKED_OCTOBER])
+        const onChanged = vi.fn()
+        render(<RealTab onChanged={onChanged} />)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set the October 2026 minimum payment' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Clear minimum' }))
+
+        expect(setStatementMinimumPaymentMock).toHaveBeenCalledWith('card-paypal', 2026, 10, null)
+        await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Minimum cleared'))
+      })
+
+      it('shows a refused save in the panel and keeps the amount for another try', async () => {
+        getAccountStatementsMock.mockReset().mockResolvedValue([TRACKED_NOVEMBER])
+        setStatementMinimumPaymentMock.mockRejectedValue(new ApiError('Paypal Credit is inactive.', 400))
+        render(<RealTab onChanged={vi.fn()} />)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set the November 2026 minimum payment' }))
+        fireEvent.change(amountInput(), { target: { value: '7.50' } })
+        await userEvent.click(screen.getByRole('button', { name: 'Save minimum' }))
+
+        expect(await findErrorAlert()).toHaveTextContent('Paypal Credit is inactive.')
+        expect(amountInput()).toHaveValue('7.50')
+        expect(screen.getByRole('button', { name: 'Save minimum' })).toBeEnabled()
+      })
+
+      it('shows the range message on the focused field, and Cancel returns focus to the row button', async () => {
+        getAccountStatementsMock.mockReset().mockResolvedValue([TRACKED_NOVEMBER])
+        render(<RealTab onChanged={vi.fn()} />)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set the November 2026 minimum payment' }))
+        fireEvent.change(amountInput(), { target: { value: '10000.01' } })
+        await userEvent.click(screen.getByRole('button', { name: 'Save minimum' }))
+
+        expect(amountInput()).toHaveAccessibleDescription(
+          'Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.',
+        )
+        expect(amountInput()).toHaveFocus()
+        expect(setStatementMinimumPaymentMock).not.toHaveBeenCalled()
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+        expect(minimumButton('November 2026')).toHaveFocus()
+      })
+
+      it.each([
+        ['save', 'Saving…'],
+        ['clear', 'Clearing…'],
+      ] as const)('disables the field and every row action during a %s', (pendingAction, label) => {
+        const form = { statement: TRACKED_OCTOBER, amount: '7.50', pendingAction, error: null, amountError: undefined }
+        render(tabElement(cardStatements({ statements: ALL, minimumPaymentForm: minimumPaymentHandle({ form }) }), true, runAtOnce, TRACKED))
+
+        expect(amountInput()).toBeDisabled()
+        expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+        expect(minimumButton('November 2026')).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Set the November 2026 due date' })).toBeDisabled()
+      })
     })
 
     it('sorts the status by the words shown', async () => {

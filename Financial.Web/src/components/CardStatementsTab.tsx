@@ -40,6 +40,7 @@ import {
 import DashLegend from './DashLegend'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import StatementDueDateForm from './StatementDueDateForm'
+import StatementMinimumPaymentForm from './StatementMinimumPaymentForm'
 import StatementPotWithdrawalsNote from './StatementPotWithdrawalsNote'
 import { canSettleStatement, isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
@@ -60,7 +61,7 @@ const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list
 
 const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."
 
-const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be settled, unmarked or given a due date here."
+const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be settled, unmarked or given a due date or minimum here."
 
 const MONTH_DESC_SORT: SortState = { columnKey: 'month', direction: 'descending' }
 
@@ -203,7 +204,7 @@ interface StatementRowActionsProps {
 }
 
 function StatementRowActions({ statement, cardStatements, canPay, disabled, openFormFrom }: StatementRowActionsProps) {
-  const { openPayForm, openSettleForm, requestUnmark, dueDateForm } = cardStatements
+  const { openPayForm, openSettleForm, requestUnmark, dueDateForm, minimumPaymentForm } = cardStatements
   const month = monthOf(statement)
   if (isClosedStatement(statement)) {
     if (!isStoredStatement(statement)) return null
@@ -249,6 +250,16 @@ function StatementRowActions({ statement, cardStatements, canPay, disabled, open
       >
         Due date
       </Button>
+      {statement.minimumPayment !== null && (
+        <Button
+          appearance="primary"
+          aria-label={`Set the ${month} minimum payment`}
+          disabled={disabled}
+          onClick={(event) => openFormFrom(event.currentTarget, () => minimumPaymentForm.open(statement))}
+        >
+          Minimum
+        </Button>
+      )}
     </>
   )
 }
@@ -263,7 +274,8 @@ export default function CardStatementsTab({
   canAct,
   guardChange,
 }: CardStatementsTabProps) {
-  const { statements, isLoading, error, retry, payForm, dueDateForm, savedCount, closeForms, unmark, cancelUnmark, confirmUnmark } = cardStatements
+  const { statements, isLoading, error, retry, payForm, dueDateForm, minimumPaymentForm, savedCount, closeForms, unmark, cancelUnmark, confirmUnmark } =
+    cardStatements
   const styles = useStyles()
   const hidden = useVisuallyHiddenStyles()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
@@ -298,7 +310,7 @@ export default function CardStatementsTab({
       openForm()
     })
 
-  const isFormSaving = (payForm?.isSaving ?? false) || Boolean(dueDateForm.form?.pendingAction)
+  const isFormSaving = (payForm?.isSaving ?? false) || Boolean(dueDateForm.form?.pendingAction ?? minimumPaymentForm.form?.pendingAction)
 
   const retryKeepingFocus = () => {
     headingRef.current?.focus()
@@ -325,6 +337,15 @@ export default function CardStatementsTab({
           key={`${dueDateForm.form.statement.year}-${dueDateForm.form.statement.month}`}
           form={dueDateForm.form}
           dueDateForm={dueDateForm}
+          onCancel={cancelForm}
+        />
+      )}
+      {minimumPaymentForm.form && (
+        <StatementMinimumPaymentForm
+          key={`${minimumPaymentForm.form.statement.year}-${minimumPaymentForm.form.statement.month}`}
+          form={minimumPaymentForm.form}
+          minimumPaymentForm={minimumPaymentForm}
+          currency={currency}
           onCancel={cancelForm}
         />
       )}

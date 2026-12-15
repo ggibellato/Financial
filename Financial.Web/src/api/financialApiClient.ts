@@ -234,6 +234,7 @@ export interface FinancialApiClient {
   getAccountTransactions: (id: string, year: number, month: number) => Promise<AccountTransactionDto[]>
   getAccountStatements: (id: string) => Promise<AccountStatementDto[]>
   setStatementDueDate: (accountId: string, year: number, month: number, request: StatementDueDateUpdateDto) => Promise<void>
+  setStatementMinimumPayment: (accountId: string, year: number, month: number, minimumPayment: number | null) => Promise<void>
   getMonthTransactions: (year: number, month: number) => Promise<MonthTransactionDto[]>
   getPots: (potsAccountId: string, year: number, month: number) => Promise<PotsSummaryDto>
   updatePots: (potsAccountId: string, request: PotsUpdateDto) => Promise<void>
@@ -664,6 +665,11 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     getAccountStatements: (id) => request<AccountStatementDto[]>(`/accounts/${encodeURIComponent(id)}/statements`),
     setStatementDueDate: (accountId, year, month, requestBody) =>
       requestVoid(`/accounts/${encodeURIComponent(accountId)}/statements/${year}/${month}/due-date`, { method: 'PUT', body: JSON.stringify(requestBody) }),
+    setStatementMinimumPayment: (accountId, year, month, minimumPayment) =>
+      requestVoid(`/accounts/${encodeURIComponent(accountId)}/statements/${year}/${month}/minimum-payment`, {
+        method: 'PUT',
+        body: JSON.stringify({ minimumPayment }),
+      }),
     getMonthTransactions: (year, month) => request<MonthTransactionDto[]>(`/accounts/transactions/${year}/${month}`),
     getPots: (potsAccountId, year, month) =>
       request<PotsSummaryDto>(`/accounts/${encodeURIComponent(potsAccountId)}/pots/${year}/${month}`),

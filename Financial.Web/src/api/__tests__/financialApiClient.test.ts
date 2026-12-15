@@ -1797,6 +1797,20 @@ describe('financialApiClient', () => {
     expect(init?.body).toBe(JSON.stringify({ dueDate: null }))
   })
 
+  it('puts a statement minimum payment, and null to clear it', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.setStatementMinimumPayment('a1', 2026, 11, 7.5)
+    await client.setStatementMinimumPayment('a1', 2026, 11, null)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/accounts/a1/statements/2026/11/minimum-payment`)
+    expect(init?.method).toBe('PUT')
+    expect(init?.body).toBe(JSON.stringify({ minimumPayment: 7.5 }))
+    expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({ minimumPayment: null }))
+  })
+
   it('reads every account\'s rows of a month', async () => {
     const responseBody = [{ accountId: 'a1', accountName: 'Barclays', accountCurrency: 'GBP', accountIsActive: true, transaction: { id: 'e1' } }]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
