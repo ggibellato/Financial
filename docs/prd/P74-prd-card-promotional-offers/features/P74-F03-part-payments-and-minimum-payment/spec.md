@@ -87,7 +87,7 @@ and starts after every stage; untracked cards are unaffected throughout.
 | Payment endpoints | `AccountTransferService` gains `AddCardPaymentAsync`, `UpdateCardPaymentAsync`, `DeleteCardPaymentAsync`; `AccountTransfersController` gains `POST accounts/card-payments`, `PUT accounts/card-payments/{id}`, `DELETE accounts/card-payments/{id}`; add and update return `CardPaymentResultDTO` | A new service | Credit refunds already live there; the generic `transfers/{id}` routes keep refusing bank-to-card transfers with today's message |
 | Payment result | `CardPaymentResultDTO { TransferId, Amount, Lines[] }`, each line `{ Kind: Statement \| NewPurchases \| Offer \| Credit, Year?, Month?, ExpenseId?, Description?, OfferEndDate?, OfferOwedAfter?, Amount }`, the payment's allocation after saving | Text from the server | The web formats the toast (currency and dates as elsewhere) |
 | Offer amount floor | `ExpenseService.UpdateExpenseAsync`: a 0% charge whose new value is below its offer's amount paid (from the calculator before the change) → "£X has already been paid towards this offer, so the amount can't be lower." (£ and `F2`, invariant culture, like F02's minimum message) | A domain check on `Expense` | The amount paid comes from the card's payments, which `Expense` doesn't see |
-| No "Pay" on tracked cards | `CardStatementService.MarkStatementPaidAsync` refuses a tracked card: "This card tracks part payments; record a payment instead." (400). Unmarking a pre-tracking statement keeps working. `AccountQueryService.GetPayableStatements` leaves tracked cards out, so the bank's "Pay card statement" doesn't list them | Hide it only in the web | The server enforces it |
+| No "Pay" on tracked cards | `CardStatementService.MarkStatementPaidAsync` refuses a tracked card: "This card tracks part payments; record a payment instead." (400). Unmarking a pre-tracking statement keeps working, unless it has pot withdrawals (changed after stage 6, see "Fix after stage 6: unmarking a statement with pot withdrawals"). `AccountQueryService.GetPayableStatements` leaves tracked cards out, so the bank's "Pay card statement" doesn't list them | Hide it only in the web | The server enforces it |
 | Grid rows | A recorded payment row gets `Kind` `CardPartPayment`, description "{Card} payment", no `Statement`, `Transfer` set, `CanEdit` when the account is active | Reuse `CardPayment` | Its edit and delete differ from a statement payment's |
 | Record payment action | `AccountAction.RecordCardPayment`, allowed on an active card that tracks part payments; label "Record payment" | A row action | PRD: the card's action bar |
 | Record payment form | Date (default today), Amount (default: the oldest closed statement's remaining required, else empty), From (banks that can pay, in the card's currency, from the existing transfer-sources list), optional Note. Hint under the date when the date is before the next statement's closing date and `ZeroPercentOffersOwed` > 0: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>." | A dialog per statement | PRD Experience |
@@ -309,7 +309,8 @@ F03 boxes, and the cross-feature boxes whose features have all shipped, are tick
 
 As built: the delete route is chosen in `useAccountRowDelete.ts`, not `accountActions.ts`. "Settle pot withdrawals" is
 refused on a tracked card by `CardStatementService` with the no-Pay message, and `CardStatementsTab.tsx` doesn't offer it
-there (user decision from stage 3); unmarking a statement settled before tracking still works. The contract doesn't
+there (user decision from stage 3); unmarking a statement settled before tracking still worked, until the fix
+"unmarking a statement with pot withdrawals" below. The contract doesn't
 change, because `allowedActions` is a list of strings. The From list comes from the accounts already loaded on the screen
 (banks that can pay bills, in the card's currency), because the transfer-sources list leaves out cards' payers. The form
 also names the card, so that it reads the same when a payment is edited from the bank's screen. The hint shows only when
@@ -366,9 +367,7 @@ the withdrawal from the investment and the "from Pots" amounts would never clear
 a new withdrawal and for one changed to a tracked card: "PayPal Credit tracks part payments, so it can't pay a pot
 withdrawal. Choose a bank or another card." (400). The form doesn't offer tracked cards, and `AccountActions` gives them no
 "Withdraw from pots". A withdrawal already on a tracked card keeps it: it can be edited, moved to a bank or another card,
-or deleted, and the form says that its investment withdrawal won't be recorded until it moves. Known limit: unmarking a
-statement paid or settled before tracking started (still allowed, as decided in stage 3) leaves its pot withdrawals in
-that state.
+or deleted, and the form says that its investment withdrawal won't be recorded until it moves.
 
 *Turning tracking on.* Also decided with the user: `AccountAdminService.UpdateAsync` refuses it while the card has pot
 withdrawals on unpaid statements, the same amount the card shows as "from Pots" (`CardChargeFilter.PotLinkedOwed`):
@@ -376,6 +375,16 @@ withdrawals on unpaid statements, the same amount the card shows as "from Pots" 
 another card, before turning tracking on." (400). A card that already tracks can still be saved. Tests:
 `StatementDueDateServiceTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `AccountActionsTests`,
 `CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`. Eight code files.
+
+**Fix after stage 6: unmarking a statement with pot withdrawals** (branch `fix/p74-f03-unmark-pot-withdrawals`). Decided
+with the user (2026-12-15), changing the stage 3 decision: on a tracked card, `CardStatementService` refuses to unmark a
+statement paid or settled before tracking started when it has pot withdrawals: "This statement has pot withdrawals, and this
+card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking
+it." (400). Unmarking deletes the bank's investment withdrawals, and "Record payment" doesn't write them again, so the
+bank's balance would stay wrong by their amount. A statement without pot withdrawals can still be unmarked. In the pot
+withdrawal form, the note that the investment withdrawal won't be recorded now follows the card chosen in the form, and no
+"Pending" note shows while no statement is chosen. Tests: `CardStatementServiceTests`, `PotWithdrawalForm.test.tsx`. Three
+code files.
 
 ## 5. API Contracts
 
@@ -425,6 +434,7 @@ another card, before turning tracking on." (400). A card that already tracks can
 | Payment not found, or not a recorded payment (update, delete) | 404 | Existing not-found shape |
 | Lowering a 0% charge below its amount paid | 400 | "£25.08 has already been paid towards this offer, so the amount can't be lower." |
 | Pay statement on a tracked card | 400 | "This card tracks part payments; record a payment instead." |
+| Unmark a paid or settled statement with pot withdrawals on a tracked card | 400 | "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it." |
 | Typed minimum out of range | 400 | The lowest-amount message |
 | Typed minimum on an untracked card / a pre-tracking statement | 400 | "Only a card that tracks part payments has a minimum payment." / "This statement closed before tracking started." |
 | Save or delete fails (web) | — | The server's message or the app's connection message, else "The payment couldn't be saved. Try again." (delete: "The record could not be deleted. Try again."); the screen changes only after the server confirms |
@@ -492,7 +502,8 @@ into a payment dated 30 November, together.
 | `CardPartPaymentAcceptanceTests.TypedMinimum_SavesAndClears` `[AC -14]`; `PercentageChange_LeavesTypedMinimums` `[AC -15]` | 5 | Minimum API | Source and values |
 | `AccountTransferServiceTests.AddCardPayment_ReturnsTheAllocation`; `UpdateCardPayment_…`; `DeleteCardPayment_OfAStatementPayment_IsNotFound` | 3 | Service | Lines; 404 |
 | `ExpenseServiceTests.Update_ZeroPercentChargeBelowPaid_Throws` | 3 | Floor | Message |
-| `CardStatementServiceTests.MarkPaid_TrackedCard_Throws`; `Unmark_PreTrackingStatement_StillWorks` | 3 | No Pay | Message; unmarked |
+| `CardStatementServiceTests.MarkPaid_TrackedCard_Throws`; `Unmark_PreTrackingStatementWithoutPotWithdrawals_StillWorks` | 3 | No Pay | Message; unmarked |
+| `CardStatementServiceTests.Unmark_TrackedCardWithPotWithdrawals_Throws`; `Unsettle_TrackedCard_Throws` | After 6 | Pot withdrawals | Message; nothing saved |
 | `AccountFormDialog`: `[AC -01]` minimum line with tracking on, £5.00 prefilled, percentage empty with "Unknown"; `[AC -02]` 0 and 100.01 show the message, empty accepted; switch returns to on with recorded payments; request carries both values | 4 | Form | Names, messages, payload |
 | `TrackedStatementsTable`: ten columns, numbers right-aligned, "Estimated" with tooltip and "From statement", Paid late / Overdue / Open with text and icon, dashes on the open row, no "Pay" `[AC -18]`; `CardStatementsTab`: untracked cards keep today's table and "Pay" `[AC -19]` | 4 | Columns | Text present / absent |
 | `StatementMinimumPaymentForm` / hook: save £7.50, clear, out-of-range message, toasts `[AC -14]` | 5 | Panel | Request; messages |
