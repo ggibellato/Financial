@@ -145,10 +145,10 @@ public static class CardPaymentOrder
         public MinimumPaymentSource MinimumSource { get; set; }
         public decimal Required { get; set; }
         public decimal Paid { get; set; }
+        public decimal Remaining { get; set; }
         public decimal CreditedSinceClosing { get; set; }
         public DateOnly? ClearedOn { get; set; }
 
-        public decimal Shortfall => Math.Max(0m, Required - Paid);
         public decimal Total => Items.Sum(item => item.Value);
 
         public decimal BalanceOn(DateOnly date) =>
@@ -160,7 +160,7 @@ public static class CardPaymentOrder
 
         public bool IsInWindow(DateOnly date) => date <= (DueDate?.Date ?? NextClosingDate);
 
-        public bool IsMissedOn(DateOnly date) => Shortfall > 0m && date > NextClosingDate && !IsInWindow(date);
+        public bool IsMissedOn(DateOnly date) => date > NextClosingDate && !IsInWindow(date);
     }
 
     private sealed class OfferState(Expense charge)
@@ -198,7 +198,7 @@ public static class CardPaymentOrder
             }
 
             _credit = Apply(_today, _credit, null);
-            MarkCleared(_today);
+            UpdateRemaining(_today);
 
             var figures = _statements.Select(Figures).ToList();
             return new(figures, OfferFigures(), _allocations, _credit, TotalOwed());
@@ -271,13 +271,19 @@ public static class CardPaymentOrder
 
         private void AddPreTrackingCredit(StatementState statement, DateOnly date)
         {
-            _credit = Apply(date, _credit + CreditCarriedBy(statement), null);
-            MarkCleared(date);
+            _credit += CreditCarriedBy(statement);
+            foreach (var closed in OrderedStatements(closed: true))
+            {
+                _credit = Pay(closed, date, _credit, null);
+            }
+
+            UpdateRemaining(date);
         }
 
         private void ApplyPayment(Transfer payment)
         {
             _credit = Apply(payment.Date, _credit, null);
+            UpdateRemaining(payment.Date);
             CountTowardsStatements(payment);
             var lines = new List<CardPaymentLine>();
             var left = Apply(payment.Date, payment.Amount, lines);
@@ -288,7 +294,7 @@ public static class CardPaymentOrder
             }
 
             _allocations.Add(new(payment, lines));
-            MarkCleared(payment.Date);
+            UpdateRemaining(payment.Date);
         }
 
         private void CountTowardsStatements(Transfer payment)
@@ -297,8 +303,9 @@ public static class CardPaymentOrder
             var statementTakingTheRest = StatementTakingTheRestOn(payment.Date);
             foreach (var statement in OrderedStatements(closed: true))
             {
-                var amount = Math.Min(left, RemainingOn(statement, payment.Date));
+                var amount = Math.Min(left, statement.Remaining);
                 statement.Paid += amount;
+                statement.Remaining -= amount;
                 left -= amount;
             }
 
@@ -308,27 +315,31 @@ public static class CardPaymentOrder
             }
         }
 
-        private decimal RemainingOn(StatementState statement, DateOnly date)
+        private void UpdateRemaining(DateOnly date)
         {
-            var asked = statement.IsMissedOn(date) ? statement.Shortfall - statement.CreditedSinceClosing : statement.Shortfall;
+            foreach (var statement in OrderedStatements(closed: true))
+            {
+                statement.Remaining = Math.Max(0m, Math.Min(statement.Remaining, MostItCanAskOn(statement, date)));
+                if (statement.Remaining == 0m)
+                {
+                    statement.ClearedOn ??= date;
+                }
+            }
+        }
+
+        private decimal MostItCanAskOn(StatementState statement, DateOnly date)
+        {
+            var shortfall = statement.Required - statement.Paid - (statement.IsMissedOn(date) ? statement.CreditedSinceClosing : 0m);
             var stillOwed = OrderedStatements(closed: true)
                 .Where(other => other.ClosingDate <= statement.ClosingDate)
                 .Sum(other => other.OwedOn(date)) + OffersOwedOn(statement.ClosingDate);
-            return Math.Max(0m, Math.Min(asked, stillOwed));
-        }
-
-        private void MarkCleared(DateOnly date)
-        {
-            foreach (var statement in OrderedStatements(closed: true).Where(statement => RemainingOn(statement, date) == 0m))
-            {
-                statement.ClearedOn ??= date;
-            }
+            return Math.Min(shortfall, stillOwed);
         }
 
         private StatementState? StatementTakingTheRestOn(DateOnly date)
         {
             var closed = OrderedStatements(closed: true).ToList();
-            return closed.FirstOrDefault(statement => RemainingOn(statement, date) > 0m && !statement.IsMissedOn(date))
+            return closed.FirstOrDefault(statement => statement.Remaining > 0m && !statement.IsMissedOn(date))
                 ?? closed.FirstOrDefault(statement => statement.IsInWindow(date));
         }
 
@@ -360,7 +371,8 @@ public static class CardPaymentOrder
                 ? (typed, MinimumPaymentSource.FromStatement)
                 : (_card.MinimumPayment?.Estimate(statement.StatementBalance) ?? 0m, MinimumPaymentSource.Estimated);
             statement.Required = Math.Min(Math.Max(statement.StandardAtClosing, statement.Minimum), statement.StatementBalance);
-            MarkCleared(statement.ClosingDate.AddDays(1));
+            statement.Remaining = statement.Required;
+            UpdateRemaining(statement.ClosingDate.AddDays(1));
         }
 
         private decimal Apply(DateOnly date, decimal money, List<CardPaymentLine>? lines)
@@ -488,7 +500,7 @@ public static class CardPaymentOrder
                 MinimumPayment = statement.Minimum,
                 MinimumPaymentSource = statement.MinimumSource,
                 RequiredAmount = statement.Required,
-                RemainingRequired = RemainingOn(statement, _today)
+                RemainingRequired = statement.Remaining
             };
         }
 
