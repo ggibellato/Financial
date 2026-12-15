@@ -288,6 +288,9 @@ public sealed class AccountQueryService : IAccountQueryService
         return row is null ? null : ToStatementDto(card, row, figures, records, PotWithdrawalsReader(records.Expenses));
     }
 
+    internal static IEnumerable<CardStatementLedgerMonth> ListedStatementMonths(Account card, ICashFlowRepository repository, DateOnly today) =>
+        StatementRowsOf(card, CardRecords.Read(repository), today).Select(row => row.Ledger);
+
     private static IEnumerable<(CardStatementLedgerMonth Ledger, CardStatementFigures? Figures)> StatementRowsOf(
         Account card, CardRecords records, DateOnly today)
     {

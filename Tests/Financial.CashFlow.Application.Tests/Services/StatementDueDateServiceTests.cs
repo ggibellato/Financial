@@ -241,6 +241,45 @@ public class StatementDueDateServiceTests
         }
     }
 
+    private Account TrackedPaypal()
+    {
+        var paypal = TestAccounts.CreditCard("PayPal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        _repository.Accounts.Add(paypal);
+        AddChargeInvoiced(paypal, 2026, 10);
+        return paypal;
+    }
+
+    [Fact]
+    public async Task SetDueDateAsync_TrackedCardsOpenStatementWithoutCharges_CreatesItWithTheDate()
+    {
+        var paypal = TrackedPaypal();
+        var sut = CreateService(TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+
+        await sut.SetDueDateAsync(paypal.Id, 2026, 12, new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 20) });
+
+        using (new AssertionScope())
+        {
+            _repository.CardStatements.Should().ContainSingle(statement => statement.IsFor(paypal.Id, 2026, 12))
+                .Which.DueDate.Should().Be(new DateOnly(2026, 12, 20));
+            _calendarSync.TriggeredCreditCardIds.Should().Equal(paypal.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData(2027, 1, "2027-01")]
+    [InlineData(2026, 9, "2026-09")]
+    public async Task SetDueDateAsync_TrackedCardsMonthTheStatementsTabDoesNotList_IsRefused(int year, int month, string label)
+    {
+        var paypal = TrackedPaypal();
+        var sut = CreateService(TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)));
+
+        var act = () => sut.SetDueDateAsync(paypal.Id, year, month, new StatementDueDateUpdateDTO { DueDate = null });
+
+        await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage($"Card statement '{label}' was not found.");
+        ShouldHaveRefused<KeyNotFoundException>();
+    }
+
     [Fact]
     public async Task SetDueDateAsync_SaveFails_DoesNotSyncAndMarksTheSpanFailed()
     {
