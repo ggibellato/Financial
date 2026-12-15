@@ -150,7 +150,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - A 0% offer charge keeps its purchase statement for category totals, reports and listing, like any other charge (the existing reporting date rules are unchanged). It is left out of what its statement asks to be paid and owed through its offer instead.
 - On a tracked card, a 0% offer charge is left out of its statement's amount to pay and status, so "Pay statement" pays the statement without it. It still counts in the statement's total, in category totals and in the card's total owed. F03 replaces the amount to pay with the standard balance and required amount.
 - Until F05, a refund on a tracked card reduces its own statement's amount to pay, as refunds do today.
-- A charge created by a pot withdrawal paid by card is never a 0% offer: it is funded from the pot and settled separately, so the pot withdrawal form has no offer option.
+- A tracked card can't pay a pot withdrawal: its statements are never marked paid, so nothing would record the withdrawal from the investment and the "from Pots" amounts would never clear. The pot withdrawal form doesn't offer tracked cards, and a tracked card has no "Withdraw from pots". A pot withdrawal already on the card when tracking starts can still be edited or deleted, and its charge is never a 0% offer.
 - A refund is never itself an offer: it has no end date. Refunds on untracked cards work as today.
 - The offer end date can be added, changed or removed on an unpaid charge.
 
@@ -368,7 +368,7 @@ graph TD
 - [x] **P74-F02-zero-percent-offers-07** With an offer length of 6 months, ticking "0% offer" on a charge dated 4 October 2026 prefills 4 April 2027.
 - [x] **P74-F02-zero-percent-offers-08** The "0% offer" checkbox doesn't appear for untracked cards or for refunds.
 - [x] **P74-F02-zero-percent-offers-09** A charge on the February 2027 statement edited to the October 2026 statement and ticked "0% offer" is saved with its offer end date and adds £0.00 to the October 2026 statement's amount to pay.
-- [x] **P74-F02-zero-percent-offers-10** A pot withdrawal paid by a tracked card offers no "0% offer" option, and its charge counts in its statement's amount to pay.
+- [x] **P74-F02-zero-percent-offers-10** A pot withdrawal can't be paid by a tracked card: the form doesn't offer it and the API refuses it. One already on the card can still be edited or deleted, and offers no "0% offer" option.
 - [x] **P74-F02-zero-percent-offers-11** Removing the offer from an unpaid charge puts its full amount back into its statement's amount to pay.
 
 ### F03. Part Payments and Minimum Payment
