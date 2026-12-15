@@ -1414,6 +1414,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{accountId}/statements/{year}/{month}/minimum-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                    year: number;
+                    month: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["StatementMinimumPaymentUpdateDTO"];
+                    "application/json": null | components["schemas"]["StatementMinimumPaymentUpdateDTO"];
+                    "text/json": null | components["schemas"]["StatementMinimumPaymentUpdateDTO"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}": {
         parameters: {
             query?: never;
@@ -9529,6 +9590,10 @@ export interface components {
         StatementDueDateUpdateDTO: {
             /** Format: date */
             dueDate: null | string;
+        };
+        StatementMinimumPaymentUpdateDTO: {
+            /** Format: double */
+            minimumPayment: null | number;
         };
         StatementPotWithdrawalDTO: {
             /** Format: double */

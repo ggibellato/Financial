@@ -263,6 +263,64 @@ public class CardPartPaymentAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-14")]
+    public async Task TypedMinimum_SavesAndClears()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+
+        var saved = await SetNovemberMinimumAsync(7.50m);
+        var typed = (await StatementsAsync()).Single(statement => statement.Month == 11);
+        var cleared = await SetNovemberMinimumAsync(null);
+        var estimated = (await StatementsAsync()).Single(statement => statement.Month == 11);
+
+        using (new AssertionScope())
+        {
+            new[] { saved.StatusCode, cleared.StatusCode }.Should().AllBeEquivalentTo(HttpStatusCode.NoContent);
+            typed.Should().BeEquivalentTo(new
+            {
+                MinimumPayment = 7.50m, MinimumPaymentSource = "FromStatement", StandardBalance = 0m, RequiredAmount = 7.50m, RemainingRequired = 7.50m
+            });
+            estimated.Should().BeEquivalentTo(new { MinimumPayment = 5.00m, MinimumPaymentSource = "Estimated", RequiredAmount = 5.00m });
+        }
+    }
+
+    [Fact]
+    public async Task TypedMinimum_OutOfRange_Returns400()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+
+        var response = await SetNovemberMinimumAsync(10000.01m);
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-15")]
+    public async Task PercentageChange_LeavesTypedMinimums()
+    {
+        ReplaceCashFlowDataBeforeStart(SeededData(MinimumRuleKey, PaymentTransfer));
+        await SetNovemberMinimumAsync(7.50m);
+
+        var response = await Client.PutAsJsonAsync($"{Api}/accounts/{PaypalId}", PaypalUpdate(tracks: true, percentage: 10.00m, lowestAmount: 5.00m));
+        var statements = await StatementsAsync();
+
+        using (new AssertionScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            statements.Single(statement => statement.Month == 11).MinimumPayment.Should().Be(7.50m);
+            statements.Single(statement => statement.Month == 10).Should().BeEquivalentTo(new { MinimumPayment = 15.59m, MinimumPaymentSource = "Estimated" });
+        }
+    }
+
+    private Task<HttpResponseMessage> SetNovemberMinimumAsync(decimal? minimumPayment) =>
+        Client.PutAsJsonAsync(
+            $"{Api}/accounts/{PaypalId}/statements/2026/11/minimum-payment", new StatementMinimumPaymentUpdateDTO { MinimumPayment = minimumPayment });
+
     private static CardPaymentRequestDTO Payment(DateOnly date, decimal amount) => new()
     {
         CardId = Guid.Parse(PaypalId),

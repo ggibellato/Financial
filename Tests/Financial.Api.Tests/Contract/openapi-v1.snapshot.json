@@ -7350,6 +7350,21 @@
         ],
         "type": "object"
       },
+      "StatementMinimumPaymentUpdateDTO": {
+        "properties": {
+          "minimumPayment": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "minimumPayment"
+        ],
+        "type": "object"
+      },
       "StatementPotWithdrawalDTO": {
         "properties": {
           "amount": {
@@ -10194,6 +10209,113 @@
         "summary": "",
         "tags": [
           "StatementDueDates"
+        ]
+      }
+    },
+    "/accounts/{accountId}/statements/{year}/{month}/minimum-payment": {
+      "put": {
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "",
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "",
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StatementMinimumPaymentUpdateDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StatementMinimumPaymentUpdateDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StatementMinimumPaymentUpdateDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "StatementMinimumPayments"
         ]
       }
     },
@@ -17530,6 +17652,9 @@
     },
     {
       "name": "StatementDueDates"
+    },
+    {
+      "name": "StatementMinimumPayments"
     },
     {
       "name": "Summary"
