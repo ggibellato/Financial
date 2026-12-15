@@ -311,6 +311,15 @@ closing day itself counts as before closing, as in the walk. When a payment is e
 the statement has been paid. A failed save shows the server's message when there is one, else the §5 text. A payment on
 purchases of several statements is one "purchases since" amount in the toast.
 
+Known limits of the hint and of the default amount: the web compares each closed statement's standard balance with its
+amount paid, but a payment counts towards one statement only, while the order can split it over several. So after arrears
+are paid late, the old statement still looks owed: the hint stays hidden, and the form (like the header and the accounts
+list, which use the same "oldest statement still short" rule) keeps suggesting the old amount. An exact hint needs the
+standard balance still owed per statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment
+paid off the last offer, the hint doesn't show. Not decided yet, before F03 is deployed: how an old statement's remaining
+required clears once its arrears are paid, and how the bank's investment withdrawal of a pot withdrawal charged to a
+tracked card is recorded, now that neither marking paid nor settling is possible there.
+
 ## 5. API Contracts
 
 **Account requests and read model** (`POST /api/v1/financial/accounts`, `PUT /api/v1/financial/accounts/{id}`,
@@ -361,7 +370,7 @@ purchases of several statements is one "purchases since" amount in the toast.
 | Pay statement on a tracked card | 400 | "This card tracks part payments; record a payment instead." |
 | Typed minimum out of range | 400 | The lowest-amount message |
 | Typed minimum on an untracked card / a pre-tracking statement | 400 | "Only a card that tracks part payments has a minimum payment." / "This statement closed before tracking started." |
-| Save or delete fails (web) | — | "The payment couldn't be saved. Try again."; the screen changes only after the server confirms |
+| Save or delete fails (web) | — | The server's message or the app's connection message, else "The payment couldn't be saved. Try again." (delete: "The record could not be deleted. Try again."); the screen changes only after the server confirms |
 
 ## 6. Data Model
 

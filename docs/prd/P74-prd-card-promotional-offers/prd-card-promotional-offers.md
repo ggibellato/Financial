@@ -213,7 +213,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - In the account form, with tracking on, "Minimum payment" appears as one line: "[percentage] % of the statement balance, at least [amount]", with the amount prefilled with £5.00 in the card's currency and the percentage empty (placeholder "Unknown").
 - On a tracked card's screen the action bar shows "Record payment". The statements tab has no row "Pay" action for a tracked card (statements marked paid before tracking started keep their existing row actions), and the bank screen's "Pay card statement" action doesn't list tracked cards. The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
 - After saving, the statement list updates without a page reload. The success toast says how the payment was applied: "£78.01 recorded: £52.93 to the November statement, £25.08 to Robert Dyas (0% until 5 Feb 2027)."
-- When the payment date is before the next statement closes and an offer is owed, the form shows a hint: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>."
+- When the payment date is before the next statement closes, an offer is owed and no closed statement still owes its standard balance (which the payment would pay first), the form shows a hint: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>."
 - The statements tab for a tracked card shows one row per statement with columns Statement, Closes, Due, Statement balance, Standard balance, Minimum, Required, Paid, Remaining, Status. Numbers are right-aligned. Status is shown with text and an icon, not colour alone.
 - The statement's minimum payment is edited from a row button that opens a small form above the table, like today's due-date editing. An estimate is marked "Estimated" with a tooltip showing the rule used ("2 % of £500.00, at least £5.00"); a typed figure is marked "From statement".
 - The statements tab shows loading, empty ("No statements yet") and error states using the existing components.
@@ -226,7 +226,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Paying from an inactive bank account → the existing inactive-account message; the payment is not saved.
 - Payment larger than everything owed → saved; the toast says "£X is more than the card owes; it is kept as card credit." so the user can check the amount.
 - Lowering an offer's amount below what was already paid to it → "£X has already been paid towards this offer, so the amount can't be lower."
-- Save or delete fails on the server → "The payment couldn't be saved. Try again."; nothing changes on screen until the server confirms.
+- Save fails on the server → the server's message, the app's connection message, or "The payment couldn't be saved. Try again."; a failed delete shows the app's existing delete messages. Nothing changes on screen until the server confirms.
 
 ### F04. Balance Breakdown and Warnings
 
