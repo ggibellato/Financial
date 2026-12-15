@@ -1,0 +1,217 @@
+import { useRef } from 'react'
+import {
+  Button,
+  makeStyles,
+  mergeClasses,
+  MessageBar,
+  MessageBarActions,
+  MessageBarBody,
+  Skeleton,
+  SkeletonItem,
+  Text,
+  tokens,
+} from '@fluentui/react-components'
+import type { CardBreakdownDto, CardBreakdownLineDto, CardWarningDto } from '../api/types'
+import { breakdownDate, breakdownStatementName, type CardBreakdownResource } from '../hooks/useCardBreakdown'
+import { formatCurrency, formatDayMonthYearUtc } from '../utils/formatters'
+import CardWarningBars from './CardWarningBars'
+import ErrorState from './ErrorState'
+
+const HEADING_ID = 'card-breakdown-title'
+const STALE_BREAKDOWN_MESSAGE = 'Couldn’t refresh these figures, so they may be out of date.'
+const DOES_NOT_ADD_UP_MESSAGE = "These figures don't add up — please report this"
+const NO_WARNINGS: CardWarningDto[] = []
+
+const useStyles = makeStyles({
+  section: {
+    flexShrink: 0,
+    maxWidth: '800px',
+  },
+  panel: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusMedium,
+  },
+  heading: {
+    margin: 0,
+  },
+  lines: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXS,
+    margin: 0,
+    padding: 0,
+    listStyleType: 'none',
+  },
+  line: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: tokens.spacingHorizontalL,
+    '@media (max-width: 599px)': {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
+  },
+  total: {
+    paddingTop: tokens.spacingVerticalS,
+    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  label: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: tokens.spacingHorizontalS,
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+  },
+  details: {
+    color: tokens.colorNeutralForeground2,
+  },
+  amount: {
+    flexShrink: 0,
+    textAlign: 'right',
+    fontVariantNumeric: 'tabular-nums',
+  },
+})
+
+function daysLeftText(daysLeft: number): string {
+  if (daysLeft === 0) return 'ends today'
+  const days = Math.abs(daysLeft)
+  const count = `${days} day${days === 1 ? '' : 's'}`
+  return daysLeft > 0 ? `${count} left` : `ended ${count} ago`
+}
+
+function offerDetails({ offerEndDate, daysLeft, purchaseDate }: CardBreakdownLineDto): string {
+  return [
+    offerEndDate && `0% until ${formatDayMonthYearUtc(offerEndDate)}`,
+    daysLeft != null && daysLeftText(daysLeft),
+    purchaseDate && `bought ${formatDayMonthYearUtc(purchaseDate)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function lineText(line: CardBreakdownLineDto): { label: string; details?: string } {
+  switch (line.kind) {
+    case 'Statement':
+      return {
+        label: breakdownStatementName(line.year ?? 0, line.month ?? 1),
+        details: line.dueDate ? `due ${breakdownDate(line.dueDate)}` : undefined,
+      }
+    case 'Offer':
+      return { label: line.description ?? '0% offer', details: offerDetails(line) }
+    case 'NewPurchases':
+      return { label: 'Not yet on a statement' }
+    case 'EarlierStatements':
+      return { label: 'Earlier statements' }
+    case 'Credit':
+      return { label: 'Card credit' }
+    default:
+      return { label: 'Other' }
+  }
+}
+
+function toPayLabel({ dueDate, year, month }: NonNullable<CardBreakdownDto['toPay']>): string {
+  return dueDate ? `To pay by ${breakdownDate(dueDate)}` : `To pay on the ${breakdownStatementName(year, month)}`
+}
+
+function owesNothing({ addsUp, toPay, lines }: CardBreakdownDto): boolean {
+  return addsUp && !toPay && lines.every((line) => line.kind === 'Credit')
+}
+
+function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
+  const styles = useStyles()
+  const { toPay, lines, totalOwed, addsUp, currency } = breakdown
+  const money = (amount: number) => formatCurrency(amount, currency)
+  const isNothingOwed = owesNothing(breakdown)
+
+  return (
+    <>
+      {toPay && (
+        <Text size={400}>
+          {toPayLabel(toPay)}: <strong>{money(toPay.amount)}</strong>
+          {toPay.minimumPayment > 0 && ` (minimum ${money(toPay.minimumPayment)})`}
+        </Text>
+      )}
+      {isNothingOwed && <Text>Nothing owed on this card.</Text>}
+      {lines.length > 0 && (
+        <ul className={styles.lines} aria-labelledby={HEADING_ID}>
+          {lines.map((line, index) => {
+            const { label, details } = lineText(line)
+            return (
+              <li key={line.expenseId ?? `${line.kind}-${index}`} className={styles.line}>
+                <span className={styles.label}>
+                  <Text>{label}</Text>
+                  {details && <Text className={styles.details}>{details}</Text>}
+                </span>
+                <Text className={styles.amount}>{money(line.amount)}</Text>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!addsUp && (
+        <MessageBar intent="error" layout="multiline">
+          <MessageBarBody>{DOES_NOT_ADD_UP_MESSAGE}</MessageBarBody>
+        </MessageBar>
+      )}
+      {addsUp && !isNothingOwed && (
+        <div className={mergeClasses(styles.line, styles.total)}>
+          <Text weight="semibold">Total owed</Text>
+          <Text weight="semibold" className={styles.amount}>
+            {totalOwed < 0 ? `Credit ${money(-totalOwed)}` : money(totalOwed)}
+          </Text>
+        </div>
+      )}
+    </>
+  )
+}
+
+interface CardBreakdownPanelProps {
+  resource: CardBreakdownResource
+}
+
+export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps) {
+  const styles = useStyles()
+  const headingRef = useRef<HTMLHeadingElement | null>(null)
+  const { breakdown, isLoading, error, retry } = resource
+
+  const retryKeepingFocus = () => {
+    headingRef.current?.focus()
+    retry()
+  }
+
+  return (
+    <section aria-labelledby={HEADING_ID} className={styles.section}>
+      <CardWarningBars warnings={breakdown?.warnings ?? NO_WARNINGS} currency={breakdown?.currency ?? 'GBP'} />
+      <div className={styles.panel}>
+        <Text as="h2" id={HEADING_ID} ref={headingRef} tabIndex={-1} size={400} weight="semibold" className={styles.heading}>
+          What you owe today
+        </Text>
+        {isLoading && (
+          <Skeleton aria-label="Loading what you owe today" className={styles.lines}>
+            <SkeletonItem />
+            <SkeletonItem />
+            <SkeletonItem />
+          </Skeleton>
+        )}
+        {error && !breakdown && <ErrorState message={error} onRetry={retryKeepingFocus} />}
+        {error && breakdown && (
+          <MessageBar role="alert" intent="error" layout="multiline">
+            <MessageBarBody>{STALE_BREAKDOWN_MESSAGE}</MessageBarBody>
+            <MessageBarActions>
+              <Button appearance="primary" aria-label="Try again to load what you owe today" onClick={retryKeepingFocus}>
+                Try again
+              </Button>
+            </MessageBarActions>
+          </MessageBar>
+        )}
+        {breakdown && <BreakdownFigures breakdown={breakdown} />}
+      </div>
+    </section>
+  )
+}

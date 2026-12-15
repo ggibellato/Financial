@@ -87,6 +87,10 @@
   min-height: 0;
 }
 
+.account-screen__transactions--below-panel {
+  min-height: 320px;
+}
+
 .account-screen__transactions h2 {
   margin: 0;
 }

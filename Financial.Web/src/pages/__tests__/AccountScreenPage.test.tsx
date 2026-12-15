@@ -27,6 +27,7 @@ import { WithAppToaster } from '../../test/withAppToaster'
 import { pinDate } from '../../test-utils/pinDate'
 import AccountScreenPage from '../AccountScreenPage'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
+import { cardBreakdown, cardWarning } from '../../test/cardBreakdown'
 import { recurringBill } from '../../test/recurringBill'
 import { account, accountDetail, cardAccount, potsAccount, savingsAccount, settlementAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
@@ -57,6 +58,7 @@ const {
   getMensaisBillsMock,
   markMensaisBillPaidMock,
   getAccountStatementsMock,
+  getCardBreakdownMock,
   setStatementDueDateMock,
   markCardStatementPaidMock,
   unmarkCardStatementPaidMock,
@@ -108,6 +110,7 @@ const {
   deleteBalanceAdjustmentMock: vi.fn<FinancialApiClient['deleteBalanceAdjustment']>(),
   getMensaisBillsMock: vi.fn<FinancialApiClient['getMensaisBills']>(),
   markMensaisBillPaidMock: vi.fn<FinancialApiClient['markMensaisBillPaid']>(),
+  getCardBreakdownMock: vi.fn<FinancialApiClient['getCardBreakdown']>(),
   getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
   markCardStatementPaidMock: vi.fn<FinancialApiClient['markCardStatementPaid']>(),
@@ -158,6 +161,7 @@ vi.mock('../../api/financialApiClient', () => ({
     getMensaisBills: getMensaisBillsMock,
     markMensaisBillPaid: markMensaisBillPaidMock,
     getAccountStatements: getAccountStatementsMock,
+    getCardBreakdown: getCardBreakdownMock,
     setStatementDueDate: setStatementDueDateMock,
     markCardStatementPaid: markCardStatementPaidMock,
     unmarkCardStatementPaid: unmarkCardStatementPaidMock,
@@ -405,6 +409,7 @@ beforeEach(() => {
   getMensaisBillsMock.mockReset().mockResolvedValue(BILLS)
   markMensaisBillPaidMock.mockReset()
   getAccountStatementsMock.mockReset().mockResolvedValue(CARD_STATEMENTS)
+  getCardBreakdownMock.mockReset().mockResolvedValue(cardBreakdown())
   setStatementDueDateMock.mockReset().mockResolvedValue(undefined)
   markCardStatementPaidMock.mockReset()
   unmarkCardStatementPaidMock.mockReset()
@@ -3267,6 +3272,78 @@ describe('AccountScreenPage card screen', () => {
     expect(createCardPaymentMock).toHaveBeenCalledWith({ cardId: AMEX_ID, bankId: BARCLAYS_ID, date: '2026-10-15', amount: 210.45, note: null })
     await waitFor(() => expect(getAccountStatementsMock.mock.calls.length).toBeGreaterThan(loadsBefore))
     expect(screen.queryByRole('form', { name: 'Record payment' })).not.toBeInTheDocument()
+  })
+
+  describe('what you owe today', () => {
+    const panel = () => screen.findByRole('region', { name: 'What you owe today' })
+
+    beforeEach(() => {
+      getAccountMock.mockImplementation((id, year, month) =>
+        Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: id === AMEX_ID, allowedActions: ['AddCharge', 'RecordCardPayment'] }),
+      )
+    })
+
+    it('sits between the header and the action bar', async () => {
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      const region = await panel()
+      const header = screen.getByRole('heading', { level: 1, name: 'BA Amex' })
+      const action = screen.getByRole('button', { name: 'Record payment' })
+      expect(header.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(region.compareDocumentPosition(action)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it('[AC P74-F04-balance-breakdown-03] keeps the breakdown when the month changes', async () => {
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      expect(await within(await panel()).findByText('£211.18')).toBeInTheDocument()
+
+      fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } })
+      expect(await screen.findByText('August 2026 statement')).toBeInTheDocument()
+
+      expect(within(await panel()).getByText('£211.18')).toBeInTheDocument()
+      expect(getCardBreakdownMock).toHaveBeenCalledExactlyOnceWith(AMEX_ID)
+    })
+
+    it('[AC P74-F04-balance-breakdown-06] updates the warnings after a payment', async () => {
+      const user = userEvent.setup()
+      getCardBreakdownMock
+        .mockResolvedValueOnce(cardBreakdown({ warnings: [cardWarning({ kind: 'DueSoon', date: '2026-10-20', year: 2026, month: 9 })] }))
+        .mockResolvedValue(cardBreakdown({ toPay: null, totalOwed: 97.94 }))
+      createCardPaymentMock.mockReset().mockResolvedValue({ transferId: 'p1', amount: 113.24, lines: [] })
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      expect(await screen.findByText('£113.24 is due by 20 Oct for the September statement.')).toBeInTheDocument()
+
+      await user.click(await enabledButton('Record payment'))
+      const form = screen.getByRole('form', { name: 'Record payment' })
+      await user.type(await within(form).findByRole('textbox', { name: /^Amount/ }), '113.24')
+      await user.selectOptions(within(form).getByRole('combobox', { name: /^From/ }), BARCLAYS_ID)
+      await user.click(within(form).getByRole('button', { name: 'Record payment' }))
+
+      await waitFor(() => expect(screen.queryByText(/is due by 20 Oct/)).not.toBeInTheDocument())
+      expect(getCardBreakdownMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('[AC P74-F04-balance-breakdown-14] shows no panel on an untracked card and asks for no breakdown', async () => {
+      getAccountMock.mockImplementation((id, year, month) => Promise.resolve(detailFor(id, year, month)))
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      expect(await screen.findByText('Taxi')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'What you owe today' })).not.toBeInTheDocument()
+      expect(getCardBreakdownMock).not.toHaveBeenCalled()
+    })
+
+    it('leaves the rest of the screen usable when the breakdown fails, and retries it alone', async () => {
+      const user = userEvent.setup()
+      getCardBreakdownMock.mockRejectedValueOnce(new Error('down'))
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      const region = await panel()
+      expect(await screen.findByText('Taxi')).toBeInTheDocument()
+      await user.click(await within(region).findByRole('button', { name: 'Try again' }))
+
+      expect(await within(region).findByText('£211.18')).toBeInTheDocument()
+      expect(getAccountMock).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('asks before a tab change discards an unsaved payment', async () => {

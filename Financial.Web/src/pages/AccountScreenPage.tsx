@@ -8,6 +8,7 @@ import AccountActionBar from '../components/AccountActionBar'
 import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, recordNoun, rowKey } from '../components/accountActions'
 import AccountHeader from '../components/AccountHeader'
 import AccountTransactionsGrid from '../components/AccountTransactionsGrid'
+import CardBreakdownPanel from '../components/CardBreakdownPanel'
 import CardCreditRefundForm from '../components/CardCreditRefundForm'
 import ExternalPaymentForm from '../components/ExternalPaymentForm'
 import CardStatementsTab from '../components/CardStatementsTab'
@@ -33,6 +34,7 @@ import { useAccountActionForms } from '../hooks/useAccountActionForms'
 import { FORM_OPTIONS_LOAD_ERROR, useAccountFormOptions } from '../hooks/useAccountFormOptions'
 import { useAccountRowDelete } from '../hooks/useAccountRowDelete'
 import { ACCOUNT_LOAD_ERROR, useAccountScreen, type AccountScreenTab } from '../hooks/useAccountScreen'
+import { useCardBreakdown } from '../hooks/useCardBreakdown'
 import { useCardStatements } from '../hooks/useCardStatements'
 import { OPERATION_LOAD_ERROR, OPERATION_NOT_FOUND, useOperationRoute } from '../hooks/useOperationRoute'
 import { POTS_LOAD_ERROR, usePots } from '../hooks/usePots'
@@ -61,10 +63,13 @@ export default function AccountScreenPage() {
   const { showSuccess } = useSuccessToast()
   const isRefreshAfterSavePending = useRef(false)
   const pots = usePots(hasPots ? screen.accountId : null, screen.year, screen.month)
+  const isTrackedCard = account?.tracksPartPayments ?? false
+  const cardBreakdown = useCardBreakdown(account && isTrackedCard ? account.id : null)
   const notifySaved = (message: string) => {
     isRefreshAfterSavePending.current = true
     void screen.refreshSilently()
     void pots.refresh()
+    void cardBreakdown.refresh()
     showSuccess(message)
   }
   const isCard = account?.hasStatements ?? false
@@ -198,6 +203,8 @@ export default function AccountScreenPage() {
           <SkeletonItem size={16} />
         </Skeleton>
       )}
+
+      {isTrackedCard && <CardBreakdownPanel resource={cardBreakdown} />}
 
       {account && (
         <AccountActionBar
@@ -431,7 +438,7 @@ export default function AccountScreenPage() {
       <section
         {...(hasTabs ? tabPanel.panelProps : { 'aria-labelledby': 'account-screen-transactions' })}
         ref={transactionsRegionRef}
-        className="account-screen__transactions"
+        className={`account-screen__transactions${isTrackedCard ? ' account-screen__transactions--below-panel' : ''}`}
         onFocus={activeTab === 'statements' || activeTab === 'pots' ? undefined : recordRowFocus}
       >
         {!isAccountCurrent && !screen.error ? (
@@ -449,7 +456,7 @@ export default function AccountScreenPage() {
             viewedYear={screen.year}
             viewedMonth={screen.month}
             currency={account?.currency ?? 'GBP'}
-            tracksPartPayments={account?.tracksPartPayments ?? false}
+            tracksPartPayments={isTrackedCard}
             minimumPaymentRule={minimumPaymentRuleOf(account)}
             canAct={isAccountActive}
             guardChange={guardChange}
