@@ -127,7 +127,8 @@ and starts after every stage; untracked cards are unaffected throughout.
    that isn't missed, else the first one whose due date hasn't passed. Remaining = required
    less paid, at most what is still owed of the statement's own balance (its standard balance and the older ones' still
    owed, plus what is owed on offers it includes). It only goes down, so paying exactly what a statement asks for
-   always clears it. A missed statement (still short after the next closing and its due
+   always clears it; the one exception is credit from a pre-tracking statement that is still unapplied: it counts as of
+   today, and purchases on the next statement to close can take it first. A missed statement (still short after the next closing and its due
    date) also has the credit applied to it since it closed taken off. Status: `Open` (closing date today or later),
    `NothingDue` (required 0.00), `Paid` (nothing remaining by the due date, or no due date), `PaidLate` (nothing remaining
    after the due date), `Unpaid` (due date not passed, or no due date), `Overdue`. Refunds never count as paid.
@@ -255,7 +256,8 @@ Unpaid, Overdue), so the header hides "X from Pots" once it is paid or has nothi
 ledger's "marked paid", while the list's `IsPaid` means covered. The header also finds a stored statement in a month the
 ledger has no row for, as the statements tab does.
 
-Not changed, and needing a decision before F03 is deployed: the pot amounts of a tracked card ("Next from Pots" and "Owed
+Not changed here, and closed later by not allowing pot withdrawals on tracked cards ("Fix after stage 6: due dates and
+pot withdrawals"): the pot amounts of a tracked card ("Next from Pots" and "Owed
 from Pots" in the list, and "X from Pots" in the header) are the full pot-linked charges. They don't go down as payments
 cover them, so after a part payment they can be more than the amount still to pay, because the payment order doesn't say
 which charges a payment covers. The payment-due banner is F04's. Tests: `CardPaymentOrderTests`,
@@ -323,9 +325,9 @@ hidden. An exact hint needs the standard balance still owed per
 statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment paid off the last offer, the hint
 doesn't show.
 
-Still to decide before F03 is deployed, besides the pot amounts: how the bank's investment withdrawal of a pot withdrawal
-charged to a tracked card is recorded, now that neither marking paid nor settling is possible there. Eleven code files,
-approved by the user.
+The bank's investment withdrawal of a pot withdrawal charged to a tracked card can't be recorded, now that neither marking
+paid nor settling is possible there; closed by not allowing those withdrawals ("Fix after stage 6: due dates and pot
+withdrawals"). Eleven code files, approved by the user.
 
 **Fix after stage 6: missed statements** (branch `fix/p74-f03-missed-statement`). A statement still short when the next one
 closed stayed Overdue for good, because later payments no longer counted towards it. Decided with the user (2026-12-15): it
@@ -352,6 +354,19 @@ statement asks for them too. Type the minimum without the arrears.
 Consequence to know when existing records are fixed by hand (PRD §7): an old statement whose minimum was paid outside
 "Record payment" counts as missed and takes the next payments, so each later month looks short by the same amount. Typing
 0.00 as that statement's minimum clears it. Tests: `CardPaymentOrderTests`, `CardDueDateTests`. One code file.
+
+**Fix after stage 6: due dates and pot withdrawals** (branch `fix/p74-f03-due-date-and-pots`).
+
+*Due dates.* Saving a due date on a tracked card's open next-month statement with no charges gave a 404: the statements tab
+lists the months of the payment order, while `StatementDueDateService` looked only through today's month. Both now read the
+same list, `AccountQueryService.ListedStatementMonths`; a month the tab doesn't list is still refused.
+
+*Pot withdrawals.* Decided with the user (2026-12-15): a tracked card can't pay a pot withdrawal, as nothing would record
+the withdrawal from the investment and the "from Pots" amounts would never clear. `PotWithdrawalValidator` refuses it, for
+a new withdrawal and for one changed to a tracked card: "PayPal Credit tracks part payments, so it can't pay a pot
+withdrawal. Choose a bank or another card." (400). The form doesn't offer tracked cards, and `AccountActions` gives them no
+"Withdraw from pots". A withdrawal already on the card when tracking starts keeps it: it can be edited, moved to a bank or
+another card, or deleted.
 
 ## 5. API Contracts
 
