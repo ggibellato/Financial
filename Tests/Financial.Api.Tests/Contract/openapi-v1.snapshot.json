@@ -2866,6 +2866,155 @@
         ],
         "type": "object"
       },
+      "CardBreakdownDTO": {
+        "properties": {
+          "addsUp": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CardBreakdownLineDTO"
+            },
+            "type": "array"
+          },
+          "toPay": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardBreakdownToPayDTO"
+              }
+            ]
+          },
+          "totalOwed": {
+            "format": "double",
+            "type": "number"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/CardWarningDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "totalOwed",
+          "addsUp",
+          "lines",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "CardBreakdownLineDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "daysLeft": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expenseId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "month": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "offerEndDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "purchaseDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "CardBreakdownToPayDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "dueDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minimumPayment": {
+            "format": "double",
+            "type": "number"
+          },
+          "month": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "amount",
+          "minimumPayment"
+        ],
+        "type": "object"
+      },
       "CardCreditDTO": {
         "properties": {
           "accountId": {
@@ -3058,6 +3207,55 @@
           "isPaid",
           "outstandingTotal",
           "accumulatedOutstandingTotal"
+        ],
+        "type": "object"
+      },
+      "CardWarningDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasOpenOffer": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "minimumMissed": {
+            "type": "boolean"
+          },
+          "month": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "year": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "date",
+          "amount",
+          "minimumMissed",
+          "hasOpenOffer"
         ],
         "type": "object"
       },
@@ -10456,6 +10654,58 @@
               }
             },
             "description": "Conflict"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}/breakdown": {
+      "get": {
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardBreakdownDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "",
