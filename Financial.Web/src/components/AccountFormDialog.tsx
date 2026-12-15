@@ -81,6 +81,7 @@ const useStyles = makeStyles({
   offerMinimumInput: { width: '8rem' },
   offerMonthsInput: { width: '5rem' },
   minimumPercentageInput: { width: '7rem' },
+  minimumHint: { display: 'block', color: tokens.colorNeutralForeground3 },
 })
 
 type FieldName =
@@ -321,6 +322,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const offerMonthsMessageId = useId()
   const minimumPercentageMessageId = useId()
   const lowestMinimumMessageId = useId()
+  const minimumHintId = useId()
   const styles = useStyles()
 
   const template = templates.find((candidate) => candidate.name === values.templateName)
@@ -752,22 +754,24 @@ export default function AccountFormDialog({ account, templates, categories, acco
             <div role="group" aria-label="Minimum payment rule">
               <div className={styles.offerRule}>
                 <Text>Minimum payment:</Text>
-                <NumberField
-                  showsInvalidNumberMessage={false}
-                  className={styles.minimumPercentageInput}
-                  aria-label="Minimum payment percentage of the statement balance"
-                  placeholder="Unknown"
-                  contentAfter="%"
-                  aria-describedby={minimumPercentageMessage ? minimumPercentageMessageId : undefined}
-                  validationState={fieldState('minimumPaymentPercentage')}
-                  value={values.minimumPaymentPercentage}
-                  onValueChange={(value) => setField('minimumPaymentPercentage', value)}
-                />
+                <Field validationState={fieldState('minimumPaymentPercentage')}>
+                  <Input
+                    className={styles.minimumPercentageInput}
+                    aria-label="Minimum payment percentage of the statement balance"
+                    aria-describedby={[minimumPercentageMessage && minimumPercentageMessageId, minimumHintId].filter(Boolean).join(' ')}
+                    placeholder="Unknown"
+                    contentAfter="%"
+                    inputMode="decimal"
+                    value={values.minimumPaymentPercentage}
+                    onChange={(_, data) => setField('minimumPaymentPercentage', data.value)}
+                  />
+                </Field>
                 <Text>of the statement balance, at least</Text>
                 <NumberField
+                  required={values.minimumPaymentPercentage.trim().length > 0}
                   showsInvalidNumberMessage={false}
                   className={styles.offerMinimumInput}
-                  aria-label={`Lowest minimum payment (${values.currency})`}
+                  aria-label={`At least (${values.currency}), lowest minimum payment`}
                   contentBefore={values.currency}
                   aria-describedby={lowestMinimumMessage ? lowestMinimumMessageId : undefined}
                   validationState={fieldState('lowestMinimumPayment')}
@@ -775,6 +779,9 @@ export default function AccountFormDialog({ account, templates, categories, acco
                   onValueChange={(value) => setField('lowestMinimumPayment', value)}
                 />
               </div>
+              <Text id={minimumHintId} size={200} className={styles.minimumHint}>
+                Leave the percentage empty if the provider doesn't state one; the amount is needed when a percentage is set.
+              </Text>
               {minimumPercentageMessage && (
                 <Field validationState="error" validationMessage={{ children: minimumPercentageMessage, id: minimumPercentageMessageId }} />
               )}

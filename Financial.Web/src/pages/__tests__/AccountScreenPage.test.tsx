@@ -3232,8 +3232,7 @@ describe('AccountScreenPage card screen', () => {
     ])
     renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10&tab=statements`)
 
-    const estimated = await screen.findByText('Estimated')
-    expect(estimated.closest('[tabindex="0"]')).toHaveAccessibleDescription('At least £5.00, percentage unknown')
+    expect(await screen.findByText('Estimated: At least £5.00, percentage unknown')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /Standard balance/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pay October 2026 statement' })).not.toBeInTheDocument()
   })

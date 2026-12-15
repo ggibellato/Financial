@@ -25,6 +25,8 @@ export interface StatementRowContext {
   isViewed: boolean
   currency: string
   minimumPaymentRule: MinimumPaymentRule | null
+  visuallyHiddenClassName: string
+  badgeTriggerClassName: string
 }
 
 export interface StatementColumn {
@@ -40,10 +42,13 @@ const DUE_DATE_SOURCE_LABELS: Record<string, string> = {
   [DUE_DATE_SOURCE.fromStatement]: 'From statement',
 }
 
-const OPEN_STATEMENT_STATUS = 'Open'
 const ESTIMATED_MINIMUM_SOURCE = 'Estimated'
 const NOT_CLOSED_YET = 'Not closed yet'
 const CLOSED_BEFORE_TRACKING = 'Closed before tracking'
+const DASH_MEANINGS = {
+  notClosedYet: `${NOT_CLOSED_YET}: the statement hasn't closed, so its balance, minimum and required amount aren't known yet.`,
+  closedBeforeTracking: `${CLOSED_BEFORE_TRACKING}: this statement was paid or settled before part payments were tracked.`,
+}
 
 const TRACKED_STATUSES: Record<string, { text: string; icon: ReactNode; className?: string }> = {
   Open: { text: 'Open', icon: <ClockRegular /> },
@@ -65,20 +70,20 @@ function statusOf(statement: AccountStatementDto): string {
   return `Paid ${formatN2(statement.paidAmount ?? 0)}${paidOn}${paidFrom}`
 }
 
-function isPreTrackingStatement(statement: AccountStatementDto): boolean {
-  return statement.standardBalance === null && statement.status !== OPEN_STATEMENT_STATUS
-}
-
 function trackedAmount(amount: number | null | undefined, statement: AccountStatementDto): ReactNode {
   if (amount != null) return formatN2(amount)
-  return <MissingValue label={isPreTrackingStatement(statement) ? CLOSED_BEFORE_TRACKING : NOT_CLOSED_YET} />
+  return <MissingValue label={statement.closedBeforeTracking ? CLOSED_BEFORE_TRACKING : NOT_CLOSED_YET} />
 }
 
 function estimatedMinimumText(statement: AccountStatementDto, { currency, minimumPaymentRule }: StatementRowContext): string {
   if (!minimumPaymentRule) return 'No minimum payment rule set'
   const lowest = formatCurrency(minimumPaymentRule.lowestAmount, currency)
-  if (minimumPaymentRule.percentage === null) return `At least ${lowest}, percentage unknown`
-  return `${formatPercentN2(minimumPaymentRule.percentage)} of ${formatCurrency(statement.statementBalance ?? 0, currency)}, at least ${lowest}`
+  const rule =
+    minimumPaymentRule.percentage === null
+      ? `At least ${lowest}, percentage unknown`
+      : `${formatPercentN2(minimumPaymentRule.percentage)} of ${formatCurrency(statement.statementBalance ?? 0, currency)}, at least ${lowest}`
+  const isCapped = (statement.minimumPayment ?? 0) < minimumPaymentRule.lowestAmount
+  return isCapped ? `${rule}, capped at the statement balance` : rule
 }
 
 function minimumCell(statement: AccountStatementDto, context: StatementRowContext): ReactNode {
@@ -87,11 +92,12 @@ function minimumCell(statement: AccountStatementDto, context: StatementRowContex
   return (
     <span className="card-statements__with-badge">
       {isEstimated ? (
-        <Tooltip content={estimatedMinimumText(statement, context)} relationship="description" withArrow>
-          <span className="card-statements__badge-target" tabIndex={0}>
-            <Badge appearance="outline" color="informative">
+        <Tooltip content={estimatedMinimumText(statement, context)} relationship="inaccessible" withArrow>
+          <span className={context.badgeTriggerClassName} tabIndex={0}>
+            <Badge appearance="outline" color="informative" aria-hidden="true">
               Estimated
             </Badge>
+            <span className={context.visuallyHiddenClassName}>Estimated: {estimatedMinimumText(statement, context)}</span>
           </span>
         </Tooltip>
       ) : (
@@ -104,9 +110,21 @@ function minimumCell(statement: AccountStatementDto, context: StatementRowContex
   )
 }
 
+function trackedStatusText(statement: AccountStatementDto): string {
+  const status = TRACKED_STATUSES[statement.status]
+  return statement.closedBeforeTracking || !status ? statusOf(statement) : status.text
+}
+
+export function trackedDashMeanings(statements: readonly AccountStatementDto[]): string[] {
+  return [
+    ...(statements.some((statement) => statement.status === 'Open') ? [DASH_MEANINGS.notClosedYet] : []),
+    ...(statements.some((statement) => statement.closedBeforeTracking) ? [DASH_MEANINGS.closedBeforeTracking] : []),
+  ]
+}
+
 function trackedStatus(statement: AccountStatementDto): ReactNode {
   const status = TRACKED_STATUSES[statement.status]
-  if (isPreTrackingStatement(statement) || !status) return <TruncatedText text={statusOf(statement)} />
+  if (statement.closedBeforeTracking || !status) return <TruncatedText text={statusOf(statement)} />
   return (
     <span className={`card-statements__with-badge ${status.className ?? ''}`}>
       <span aria-hidden="true" className="card-statements__status-icon">
@@ -206,12 +224,12 @@ export const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
     render: minimumCell,
   },
   trackedAmountColumn('requiredAmount', 'Required', (statement) => statement.requiredAmount),
-  trackedAmountColumn('amountPaid', 'Paid', (statement) => (isPreTrackingStatement(statement) ? statement.paidAmount : statement.amountPaid)),
+  trackedAmountColumn('amountPaid', 'Paid', (statement) => statement.amountPaid),
   trackedAmountColumn('remainingRequired', 'Remaining', (statement) => statement.remainingRequired),
   {
     key: 'status',
     header: 'Status',
-    accessor: (statement) => statement.status,
+    accessor: trackedStatusText,
     render: trackedStatus,
   },
 ]

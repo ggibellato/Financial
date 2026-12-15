@@ -43,12 +43,12 @@ import { settlementCounterparty } from '../utils/settlementBalance'
 import './AccountScreenPage.css'
 
 const FORM_AREA_ID = 'account-screen-form'
+const EDITED_ROW_UNAVAILABLE = 'This transaction is no longer in this month or can no longer be edited.'
 
 function minimumPaymentRuleOf(account: AccountDetailDto | null): MinimumPaymentRule | null {
   if (account?.lowestMinimumPayment == null) return null
   return { percentage: account.minimumPaymentPercentage ?? null, lowestAmount: account.lowestMinimumPayment }
 }
-const EDITED_ROW_UNAVAILABLE = 'This transaction is no longer in this month or can no longer be edited.'
 
 export default function AccountScreenPage() {
   const screen = useAccountScreen()
@@ -441,6 +441,7 @@ export default function AccountScreenPage() {
           <ErrorState message={ACCOUNT_LOAD_ERROR} onRetry={screen.retry} />
         ) : activeTab === 'statements' ? (
           <CardStatementsTab
+            key={screen.accountId}
             cardStatements={cardStatements}
             viewedYear={screen.year}
             viewedMonth={screen.month}
