@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { apiClient, type CardPaymentResult } from '../api/financialApiClient'
 import type { AccountDto, AccountStatementDto, AccountTransferDto, TransferAccountOptionDto } from '../api/types'
-import { APP_LOCALE, formatCurrency, formatDayMonthYearUtc, getSaveErrorMessage, sumPence, todayIsoDate } from '../utils/formatters'
+import { APP_LOCALE, formatCurrency, formatDayMonthYearUtc, getSaveErrorMessage, sumPence, todayIsoDate, toPence } from '../utils/formatters'
 import { amountError, MAX_AMOUNT, paymentDateError } from '../utils/validators'
 import { billPayingAccounts } from './useAccountFormOptions'
+import { hasChangedFields, type FieldErrors } from './inlineFormSlice'
 import { useAsyncResource } from './useAsyncResource'
+import { STATEMENTS_LOAD_ERROR } from './useCardStatements'
 
-const STATEMENTS_LOAD_ERROR = 'Unable to load the statements.'
 const SAVE_ERROR = "The payment couldn't be saved. Try again."
 const FIELDS = ['date', 'amount', 'bankId', 'note'] as const
 
 export type RecordCardPaymentField = (typeof FIELDS)[number]
 
-type FieldErrors = Partial<Record<RecordCardPaymentField, string>>
+type PaymentLineKind = 'Statement' | 'Offer' | 'NewPurchases' | 'Credit'
 
 type PaymentValues = Record<RecordCardPaymentField, string>
 
@@ -37,14 +38,16 @@ function defaultAmount(statements: readonly ClosingStatement[]): string {
   return next?.remainingRequired?.toFixed(2) ?? ''
 }
 
-function paidWithout(edited: AccountTransferDto | null, statement: ClosingStatement): number {
-  const isCounted = edited !== null && edited.date > statement.closingDate
-  return (statement.amountPaid ?? 0) - (isCounted ? edited.amount : 0)
+function lastClosedBefore(statements: readonly ClosingStatement[], date: string): ClosingStatement | undefined {
+  return statements.filter((statement) => statement.closingDate < date).at(-1)
 }
 
 function offersFirstClosingDate(statements: readonly ClosingStatement[], date: string, edited: AccountTransferDto | null): string | null {
+  const countedTowards = edited && lastClosedBefore(statements, edited.date)
+  const penceWithoutEdited = (statement: ClosingStatement) =>
+    toPence(statement.amountPaid ?? 0) - (edited && statement === countedTowards ? toPence(edited.amount) : 0)
   const isStandardOwed = statements.some(
-    (statement) => statement.closingDate < date && (statement.standardBalance ?? 0) > paidWithout(edited, statement),
+    (statement) => statement.closingDate < date && toPence(statement.standardBalance ?? 0) > penceWithoutEdited(statement),
   )
   if (!date || isStandardOwed) return null
   return statements.find((statement) => statement.closingDate >= date)?.closingDate ?? null
@@ -52,21 +55,19 @@ function offersFirstClosingDate(statements: readonly ClosingStatement[], date: s
 
 export function paymentSavedMessage({ amount, lines }: CardPaymentResult, date: string, statements: readonly ClosingStatement[], currency: string): string {
   const money = (value: number) => formatCurrency(value, currency)
-  const linesOf = (kind: string) => lines.filter((line) => line.kind === kind)
-  const totalOf = (kind: string) => sumPence(linesOf(kind), (line) => line.amount) / 100
+  const linesOf = (kind: PaymentLineKind) => lines.filter((line) => line.kind === kind)
+  const totalOf = (kind: PaymentLineKind) => sumPence(linesOf(kind), (line) => line.amount) / 100
 
   const toStatements = linesOf('Statement').map((line) => `${money(line.amount)} to the ${monthName(line.month ?? 1)} statement`)
   const toOffers = linesOf('Offer').map(
     (line) => `${money(line.amount)} to ${line.description}${line.offerEndDate ? ` (0% until ${formatDayMonthYearUtc(line.offerEndDate)})` : ''}`,
   )
   const newPurchases = totalOf('NewPurchases')
-  const lastClosed = statements.filter((statement) => statement.closingDate < date).at(-1)
-  const toPurchases =
-    newPurchases > 0
-      ? [`${money(newPurchases)} to ${lastClosed ? `purchases since ${formatDayMonthYearUtc(lastClosed.closingDate)}` : 'new purchases'}`]
-      : []
+  const lastClosed = lastClosedBefore(statements, date)
+  const purchases = lastClosed ? `purchases since ${formatDayMonthYearUtc(lastClosed.closingDate)}` : 'new purchases'
 
-  const applied = [...toStatements, ...toOffers, ...toPurchases]
+  const applied = [...toStatements, ...toOffers]
+  if (newPurchases > 0) applied.push(`${money(newPurchases)} to ${purchases}`)
   const recorded = applied.length > 0 ? `${money(amount)} recorded: ${applied.join(', ')}.` : `${money(amount)} recorded.`
   const credit = totalOf('Credit')
   return credit > 0 ? `${recorded} ${money(credit)} is more than the card owes; it is kept as card credit.` : recorded
@@ -78,7 +79,7 @@ function openedValues(edited: AccountTransferDto | null, statements: readonly Cl
     : { date: todayIsoDate(), amount: defaultAmount(statements), bankId: '', note: '' }
 }
 
-function validate(values: PaymentValues): FieldErrors {
+function validate(values: PaymentValues): FieldErrors<RecordCardPaymentField> {
   return {
     date: paymentDateError(values.date),
     amount: amountError(values.amount, { max: MAX_AMOUNT }),
@@ -94,7 +95,7 @@ export function useRecordCardPaymentForm(
   const [payment, setPayment] = useState<OpenPayment | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<RecordCardPaymentField>>({})
   const cardId = payment?.card.id
   const loaded = useAsyncResource(() => (cardId ? apiClient.getAccountStatements(cardId) : null), [cardId], STATEMENTS_LOAD_ERROR)
   const statements = oldestFirst(loaded.data ?? [])
@@ -129,14 +130,13 @@ export function useRecordCardPaymentForm(
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  const submit = (): RecordCardPaymentField | null => {
-    if (isSaving || !payment) return null
+  const submit = () => {
+    if (isSaving || !payment) return
     const errors = validate(values)
-    const firstInvalid = FIELDS.find((field) => errors[field])
-    if (firstInvalid) {
+    if (FIELDS.some((field) => errors[field])) {
       setFieldErrors(errors)
       setSaveError(null)
-      return firstInvalid
+      return
     }
 
     const request = {
@@ -156,7 +156,6 @@ export function useRecordCardPaymentForm(
       })
       .catch((err: unknown) => setSaveError(getSaveErrorMessage(err, SAVE_ERROR)))
       .finally(() => setIsSaving(false))
-    return null
   }
 
   return {
@@ -174,7 +173,7 @@ export function useRecordCardPaymentForm(
     isSaving,
     saveError,
     fieldErrors,
-    isDirty: payment !== null && FIELDS.some((field) => values[field] !== opened[field]),
+    isDirty: hasChangedFields(values, opened, FIELDS),
     open,
     openEdit,
     cancel,

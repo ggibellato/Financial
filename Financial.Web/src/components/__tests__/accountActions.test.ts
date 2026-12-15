@@ -64,9 +64,9 @@ describe('credit refund wording', () => {
 describe('a recorded card payment', () => {
   const PAYMENT = accountTransactionRow({ id: 'pay1', kind: 'CardPartPayment', date: '2026-11-17', description: 'PayPal Credit payment', amount: 78.01, canEdit: true })
 
-  it('reads as a card payment, and Record payment waits for the form options', () => {
+  it('reads as a card payment, and Record payment waits for no form options', () => {
     expect(ACTION_LABELS.RecordCardPayment).toBe('Record payment')
-    expect(needsFormOptions('RecordCardPayment')).toBe(true)
+    expect(needsFormOptions('RecordCardPayment')).toBe(false)
     expect(kindLabel('CardPartPayment')).toBe('Card payment')
     expect(deleteConfirmation(PAYMENT)).toBe('Delete this card payment? This cannot be undone.')
     expect(deletedMessage(PAYMENT)).toBe('Card payment deleted')

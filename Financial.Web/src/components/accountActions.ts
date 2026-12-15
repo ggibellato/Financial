@@ -49,7 +49,7 @@ export const ACTION_LABELS: Record<AccountFormAction, string> = {
 }
 
 const TRANSFER_ACTIONS: readonly AccountFormAction[] = ['TransferTo', 'TransferFrom']
-const ACTIONS_WITHOUT_FORM_OPTIONS: readonly AccountFormAction[] = ['PayCardStatement', 'ManagePots', 'RefundCreditToBank', 'ReceiveCardCredit', 'AddEntry', 'Settle', 'PayIn', 'PayOut']
+const ACTIONS_WITHOUT_FORM_OPTIONS: readonly AccountFormAction[] = ['PayCardStatement', 'RecordCardPayment', 'ManagePots', 'RefundCreditToBank', 'ReceiveCardCredit', 'AddEntry', 'Settle', 'PayIn', 'PayOut']
 
 const KIND_LABELS: Record<string, string> = {
   CardCharge: 'Card charge',

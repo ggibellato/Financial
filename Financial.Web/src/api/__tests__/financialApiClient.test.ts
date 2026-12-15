@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../apiError'
 import { API_BASE_URL } from '../config'
-import { createFinancialApiClient, type FinancialApiClient } from '../financialApiClient'
+import { createFinancialApiClient, type CardPaymentRequest, type FinancialApiClient } from '../financialApiClient'
 import type {
   AccountCreateDto,
   AccountDto,
@@ -1979,14 +1979,14 @@ describe('financialApiClient', () => {
   })
 
   it.each([
-    ['records', 'POST', '/accounts/card-payments', null],
-    ['updates', 'PUT', '/accounts/card-payments/p1', 'p1'],
-  ])('%s a card payment through its own route', async (_, method, path, id) => {
+    ['records', 'POST', '/accounts/card-payments', (client: FinancialApiClient, body: CardPaymentRequest) => client.createCardPayment(body)],
+    ['updates', 'PUT', '/accounts/card-payments/p1', (client: FinancialApiClient, body: CardPaymentRequest) => client.updateCardPayment('p1', body)],
+  ])('%s a card payment through its own route', async (_, method, path, send) => {
     const requestBody = { cardId: 'paypal', bankId: 'barclays', date: '2026-11-17', amount: 78.01, note: null }
     const fetchMock = vi.fn().mockResolvedValue(okResponse({ transferId: 'p1', amount: 78.01, lines: [] }))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
-    const result = await (id ? client.updateCardPayment(id, requestBody) : client.createCardPayment(requestBody))
+    const result = await send(client, requestBody)
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe(`${API_BASE_URL}${path}`)
