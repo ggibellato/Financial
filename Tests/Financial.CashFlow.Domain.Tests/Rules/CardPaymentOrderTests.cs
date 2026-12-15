@@ -57,6 +57,13 @@ public class CardPaymentOrderTests
         return statement;
     }
 
+    private void PreTrackingPayment(int year, int month, DateOnly date, decimal amount)
+    {
+        var linked = Transfer.CreateStatementPayment(date, _barclays, _paypal, amount, date);
+        _transfers.Add(linked);
+        StoredStatement(year, month).MarkPaidBy(linked.Id);
+    }
+
     private CardPaymentPicture PictureOn(int year, int month, int day) =>
         CardPaymentOrder.For(_paypal, _expenses, _statements, _transfers, new DateOnly(year, month, day));
 
@@ -680,6 +687,57 @@ public class CardPaymentOrderTests
         Charge(2026, 10, 20, 20m);
 
         StatementOf(PictureOn(year, month, day), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+    }
+
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(2, 1)]
+    public void PayingExactlyWhatAMissedStatementAsksFor_ClearsIt(decimal first, decimal second)
+    {
+        Offer(2026, 9, 10, 102m, new DateOnly(2027, 2, 10));
+        Charge(2026, 10, 20, 100m);
+        Charge(2026, 12, 20, 50m);
+        Payment(2026, 10, 10, 99m);
+        Payment(2026, 12, 10, 100m);
+        var asked = StatementOf(PictureOn(2027, 1, 7), 2026, 12).RemainingRequired;
+        Payment(2027, 1, 8, first);
+        if (second > 0m)
+        {
+            Payment(2027, 1, 8, second);
+        }
+
+        var picture = PictureOn(2027, 1, 8);
+
+        using (new AssertionScope())
+        {
+            asked.Should().Be(3m);
+            StatementOf(picture, 2026, 12).RemainingRequired.Should().Be(0m);
+            StatementOf(picture, 2026, 12).Status.Should().Be(CardStatementStatus.PaidLate);
+            (picture.NextToPay!.Year, picture.NextToPay.Month, picture.NextToPay.AmountToPay).Should().Be((2027, 1, 50m));
+        }
+    }
+
+    [Fact]
+    public void PreTrackingCredit_WaitsForTheNextClosing_WhenNoClosedStatementOwes()
+    {
+        Charge(2026, 10, 20, 10m);
+        PreTrackingPayment(2026, 11, new DateOnly(2026, 11, 20), 60m);
+        Offer(2026, 11, 10, 200m, RobertDyasEnd);
+        Charge(2026, 11, 20, 60m);
+
+        StatementOf(PictureOn(2026, 12, 6), 2026, 12).RequiredAmount.Should().Be(10m);
+    }
+
+    [Fact]
+    public void PreTrackingCredit_RefundedToTheBank_LeavesTheOfferOwed()
+    {
+        Offer(2026, 10, 1, 200m, RobertDyasEnd);
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 20), 50m);
+        StoredStatement(2026, 11).SettleWithoutPayment(new DateOnly(2026, 11, 8), new DateOnly(2026, 11, 8));
+        var refundDate = new DateOnly(2026, 10, 25);
+        _transfers.Add(Transfer.CreateCreditRefund(refundDate, _paypal, _barclays, 50m, null, refundDate));
+
+        PictureOn(2026, 11, 20).TotalOwed.Should().Be(200m);
     }
 
     [Fact]
