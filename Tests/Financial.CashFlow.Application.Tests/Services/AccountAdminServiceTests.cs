@@ -763,6 +763,59 @@ public class AccountAdminServiceTests
         }
     }
 
+    private Account CardWithAPotWithdrawal(bool tracks)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: tracks ? ZeroPercentOfferRule.Create(99m, 4) : null);
+        _repository.Accounts.Add(card);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 4), "Flights", 120m, _holidays, null, card, operationId: Guid.NewGuid()));
+        return card;
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOnWithAPotWithdrawalOnAnUnpaidStatement_ThrowsAndSavesNothing()
+    {
+        var card = CardWithAPotWithdrawal(tracks: false);
+
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(
+                "This card has pot withdrawals on unpaid statements. Pay those statements, or change the withdrawals to a bank or another card, before turning tracking on.");
+            card.Name.Should().Be("Paypal Credit");
+            card.TracksPartPayments.Should().BeFalse();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TrackingOnOncePotWithdrawalsAreOnPaidStatements_IsAccepted()
+    {
+        var card = CardWithAPotWithdrawal(tracks: false);
+        var october = CardStatement.Create(card, 2026, 10);
+        october.MarkPaidBy(Guid.NewGuid());
+        _repository.CardStatements.Add(october);
+
+        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4));
+
+        card.TracksPartPayments.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CardAlreadyTrackingWithAPotWithdrawal_CanStillBeSaved()
+    {
+        var card = CardWithAPotWithdrawal(tracks: true);
+
+        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 150m, months: 6, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            card.Name.Should().Be("Paypal");
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(150m, 6));
+        }
+    }
+
     [Fact]
     public async Task UpdateAsync_TrackedCardWithZeroPercentCharges_ChangesTheRuleAndReportsTheCharges()
     {

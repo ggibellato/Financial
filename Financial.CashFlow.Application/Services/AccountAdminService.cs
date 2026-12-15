@@ -19,6 +19,8 @@ public sealed class AccountAdminService : IAccountAdminService
     private const string EntityType = "Account";
     private const string DisplayName = "An account";
     private const string TrackingOffWithOffersMessage = "This card has 0% offers or part payments. Remove them before turning tracking off.";
+    private const string TrackingOnWithPotWithdrawalsMessage =
+        "This card has pot withdrawals on unpaid statements. Pay those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
 
     private readonly ICashFlowRepository _repository;
     private readonly ICreditCardCalendarSyncService _calendarSyncTrigger;
@@ -148,6 +150,11 @@ public sealed class AccountAdminService : IAccountAdminService
             if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || HasRecordedCardPayments(account)))
             {
                 throw new ArgumentException(TrackingOffWithOffersMessage);
+            }
+
+            if (zeroPercentOffers is not null && !account.TracksPartPayments && HasUnpaidPotWithdrawals(account))
+            {
+                throw new ArgumentException(TrackingOnWithPotWithdrawalsMessage);
             }
 
             await _repository.ApplyAndSaveAsync(() =>
@@ -371,6 +378,9 @@ public sealed class AccountAdminService : IAccountAdminService
 
     private bool HasRecordedCardPayments(Account account) =>
         CardPaymentOrder.RecordedPaymentsOn(account, _repository.GetTransfers(), _repository.GetCardStatements()).Count > 0;
+
+    private bool HasUnpaidPotWithdrawals(Account account) =>
+        CardChargeFilter.PotLinkedOwed(account, _repository.GetExpenses(), _repository.GetCardStatements()) > 0m;
 
     private CardPaymentFacts CardPaymentFactsOf(Account account) =>
         AccountQueryService.CardPaymentFactsOf(account, CardRecords.Read(_repository), _timeProvider.GetLocalToday());
