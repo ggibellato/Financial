@@ -682,7 +682,7 @@ describe('AccountFormDialog', () => {
 
     describe('minimum payment rule', () => {
       const percentage = () => screen.queryByRole('textbox', { name: 'Minimum payment percentage of the statement balance' })
-      const lowestAmount = () => screen.queryByRole('textbox', { name: 'Lowest minimum payment (GBP)' })
+      const lowestAmount = () => screen.queryByRole('textbox', { name: 'At least (GBP), lowest minimum payment' })
       const PERCENTAGE_MESSAGE = 'Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty.'
       const LOWEST_MESSAGE = 'Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.'
 
@@ -696,6 +696,9 @@ describe('AccountFormDialog', () => {
         expect(within(line).getByText('of the statement balance, at least')).toBeInTheDocument()
         expect(percentage()).toHaveValue('')
         expect(percentage()).toHaveAttribute('placeholder', 'Unknown')
+        expect(percentage()).toHaveAccessibleDescription(
+          "Leave the percentage empty if the provider doesn't state one; the amount is needed when a percentage is set.",
+        )
         expect(lowestAmount()).toHaveValue('5.00')
         fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
         save()
@@ -756,7 +759,7 @@ describe('AccountFormDialog', () => {
 
         expect(screen.getByText(message)).toBeInTheDocument()
         expect(input()).toHaveAttribute('aria-invalid', 'true')
-        expect(input()).toHaveAccessibleDescription(message)
+        expect(input()).toHaveAccessibleDescription(expect.stringContaining(message))
         expect(onSubmit).not.toHaveBeenCalled()
       })
 
@@ -768,6 +771,7 @@ describe('AccountFormDialog', () => {
         save('Save')
 
         expect(lowestAmount()).toHaveAccessibleDescription(LOWEST_MESSAGE)
+        expect(lowestAmount()).toBeRequired()
         expect(onSubmit).not.toHaveBeenCalled()
       })
 

@@ -768,7 +768,7 @@ describe('CardStatementsTab', () => {
     const TRACKED_SEPTEMBER: StoredStatement = {
       ...TRACKED_NOVEMBER, id: 's-sep', month: 9, status: 'PaidLate', closingDate: '2026-09-05', dueDate: '2026-09-30',
     }
-    const PRE_TRACKING_AUGUST: StoredStatement = { ...SEPTEMBER, id: 's-aug', month: 8, closingDate: '2026-08-31', amountPaid: 0 }
+    const PRE_TRACKING_AUGUST: StoredStatement = { ...SEPTEMBER, id: 's-aug', month: 8, closingDate: '2026-08-31', amountPaid: 512.3, closedBeforeTracking: true }
     const ALL = [TRACKED_DECEMBER, TRACKED_NOVEMBER, TRACKED_OCTOBER, TRACKED_SEPTEMBER, PRE_TRACKING_AUGUST]
 
     function renderTracked(statements: AccountStatementDto[] = ALL, tracking: TrackingProps = TRACKED) {
@@ -816,23 +816,25 @@ describe('CardStatementsTab', () => {
 
       const minimum = cellOf('November 2026', 'Minimum')
       expect(minimum).toHaveTextContent('5.00')
-      expect(within(minimum).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription('2.00% of £102.94, at least £5.00')
+      expect(within(minimum).getByText('Estimated: 2.00% of £102.94, at least £5.00')).toBeInTheDocument()
     })
 
     it('[AC P74-F03-part-payments-13] explains an estimate without a percentage', () => {
       renderTracked(ALL, { tracksPartPayments: true, minimumPaymentRule: { percentage: null, lowestAmount: 5 } })
 
-      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription(
-        'At least £5.00, percentage unknown',
-      )
+      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated: At least £5.00, percentage unknown')).toBeInTheDocument()
+    })
+
+    it('says when an estimate is capped at a statement balance below the lowest amount', () => {
+      renderTracked([{ ...TRACKED_NOVEMBER, statementBalance: 3.2, minimumPayment: 3.2 }])
+
+      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated: 2.00% of £3.20, at least £5.00, capped at the statement balance')).toBeInTheDocument()
     })
 
     it('says when the card has no minimum payment rule yet', () => {
       renderTracked(ALL, { tracksPartPayments: true, minimumPaymentRule: null })
 
-      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated').closest('[tabindex="0"]')).toHaveAccessibleDescription(
-        'No minimum payment rule set',
-      )
+      expect(within(cellOf('November 2026', 'Minimum')).getByText('Estimated: No minimum payment rule set')).toBeInTheDocument()
     })
 
     it('[AC P74-F03-part-payments-14] marks a minimum typed from the statement', () => {
@@ -874,6 +876,34 @@ describe('CardStatementsTab', () => {
       expect(screen.getByRole('columnheader', { name: /To pay/ })).toBeInTheDocument()
       expect(screen.queryByRole('columnheader', { name: /Standard balance/ })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Pay October 2026 statement' })).toBeInTheDocument()
+    })
+
+    it('explains under the table what each kind of dash means, only for the rows shown', () => {
+      renderTracked()
+
+      expect(screen.getByText(/^Not closed yet: the statement hasn't closed/)).toBeInTheDocument()
+      expect(screen.getByText(/^Closed before tracking: this statement was paid or settled/)).toBeInTheDocument()
+    })
+
+    it('shows no dash legend line when no row needs it', () => {
+      renderTracked([TRACKED_OCTOBER])
+
+      expect(screen.queryByText(/^Not closed yet:/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/^Closed before tracking:/)).not.toBeInTheDocument()
+    })
+
+    it('says what an inactive tracked card cannot do here, without mentioning Pay', () => {
+      render(tabElement(cardStatements({ statements: ALL }), false, runAtOnce, TRACKED))
+
+      expect(screen.getByText("This card is inactive, so its statements can't be settled, unmarked or given a due date here.")).toBeInTheDocument()
+    })
+
+    it('sorts the status by the words shown', async () => {
+      renderTracked()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Status' }))
+
+      expect(shownMonths().map((text) => text?.match(/[A-Z][a-z]+ \d{4}/)?.[0])).toEqual(['December 2026', 'October 2026', 'November 2026', 'August 2026', 'September 2026'])
     })
 
     it('spans the tracked columns with the loading skeleton and the empty message', () => {

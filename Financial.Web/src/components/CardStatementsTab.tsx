@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import {
   Button,
+  makeStyles,
+  tokens,
   Field,
   Input,
   MessageBar,
@@ -26,14 +28,34 @@ import ErrorState from './ErrorState'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import DataTableCell from './grid/DataTableCell'
-import { monthOf, STATEMENT_COLUMNS, TRACKED_STATEMENT_COLUMNS, type MinimumPaymentRule, type StatementColumn } from './statementColumns'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import ReadOnlyInput from './ReadOnlyInput'
+import {
+  monthOf,
+  STATEMENT_COLUMNS,
+  TRACKED_STATEMENT_COLUMNS,
+  trackedDashMeanings,
+  type MinimumPaymentRule,
+  type StatementColumn,
+} from './statementColumns'
+import DashLegend from './DashLegend'
+import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import StatementDueDateForm from './StatementDueDateForm'
 import StatementPotWithdrawalsNote from './StatementPotWithdrawalsNote'
 import { canSettleStatement, isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
+
+const useStyles = makeStyles({
+  badgeTrigger: {
+    display: 'inline-flex',
+    borderRadius: tokens.borderRadiusMedium,
+    ':focus-visible': {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: '1px',
+    },
+  },
+})
 
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
@@ -247,6 +269,8 @@ export default function CardStatementsTab({
   guardChange,
 }: CardStatementsTabProps) {
   const { statements, isLoading, error, retry, payForm, dueDateForm, savedCount, closeForms, unmark, cancelUnmark, confirmUnmark } = cardStatements
+  const styles = useStyles()
+  const hidden = useVisuallyHiddenStyles()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const viewedRowRef = useRef<HTMLTableRowElement | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
@@ -291,7 +315,11 @@ export default function CardStatementsTab({
       </Text>
       {!canAct && (
         <MessageBar intent="info">
-          <MessageBarBody>This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here.</MessageBarBody>
+          <MessageBarBody>
+            {tracksPartPayments
+              ? "This card is inactive, so its statements can't be settled, unmarked or given a due date here."
+              : "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."}
+          </MessageBarBody>
         </MessageBar>
       )}
       {payForm && <StatementBankForm key={payForm.statement.id} payForm={payForm} cardStatements={cardStatements} currency={currency} onCancel={cancelForm} />}
@@ -367,7 +395,13 @@ export default function CardStatementsTab({
                             label={column.header}
                             className={column.numeric ? 'data-table__col--numeric' : undefined}
                           >
-                            {column.render(statement, { isViewed: viewed, currency, minimumPaymentRule })}
+                            {column.render(statement, {
+                              isViewed: viewed,
+                              currency,
+                              minimumPaymentRule,
+                              visuallyHiddenClassName: hidden.visuallyHidden,
+                              badgeTriggerClassName: styles.badgeTrigger,
+                            })}
                           </DataTableCell>
                         ))}
                         <TableCell className="data-table__col--action-wide">
@@ -390,6 +424,7 @@ export default function CardStatementsTab({
               </TableBody>
             </Table>
           </div>
+          {tracksPartPayments && !isLoading && <DashLegend meanings={trackedDashMeanings(statements)} />}
         </>
       )}
       <ConfirmDialog
