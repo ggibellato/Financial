@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -100,6 +101,30 @@ public class AccountActionsTests
     public void AllowedFor_CreditCardAccount_ReturnsChargeRefundAndWithdrawFromPots()
     {
         AccountActions.AllowedFor(TestAccounts.CreditCard("BA Amex")).Should().Equal(AccountAction.AddCharge, AccountAction.AddRefund, AccountAction.WithdrawFromPots);
+    }
+
+    [Fact]
+    public void AllowedFor_CardTrackingPartPayments_AddsRecordCardPaymentAfterAddRefund()
+    {
+        var card = TestAccounts.CreditCard("PayPal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        AccountActions.AllowedFor(card, isInCredit: true).Should().Equal(
+            AccountAction.AddCharge,
+            AccountAction.AddRefund,
+            AccountAction.RecordCardPayment,
+            AccountAction.RefundCreditToBank,
+            AccountAction.WithdrawFromPots);
+    }
+
+    [Fact]
+    public void AllowedFor_InactiveCardTrackingPartPayments_ReturnsNone()
+    {
+        var card = TestAccounts.CreditCard("PayPal Credit");
+        card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        card.SetActive(false);
+
+        AccountActions.AllowedFor(card).Should().BeEmpty();
     }
 
     [Fact]

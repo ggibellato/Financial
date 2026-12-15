@@ -14,6 +14,7 @@ public static class AccountActions
         (AccountAction.AddExpense, (account, _) => account.CanPay),
         (AccountAction.AddCharge, (account, _) => account.Has(Capability.HasStatements)),
         (AccountAction.AddRefund, (account, _) => account.Has(Capability.HasStatements)),
+        (AccountAction.RecordCardPayment, (account, _) => account.TracksPartPayments),
         (AccountAction.RefundCreditToBank, (account, isInCredit) => account.Has(Capability.HasStatements) && isInCredit),
         (AccountAction.AddIncome, (account, _) => account.Has(Capability.ReceivesIncome) && !account.ReceivesOnlyRoundUps),
         (AccountAction.AddInterest, (account, _) => account.Has(Capability.EarnsInterest)),

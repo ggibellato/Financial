@@ -42,10 +42,7 @@ public sealed class CardStatementService : ICardStatementService
 
             var statement = FindStatementOrThrow(id);
 
-            if (statement.CreditCard.TracksPartPayments)
-            {
-                throw new ArgumentException(TracksPartPaymentsMessage);
-            }
+            EnsureDoesNotTrackPartPayments(statement);
 
             if (statement.IsSettled)
             {
@@ -124,6 +121,8 @@ public sealed class CardStatementService : ICardStatementService
             ArgumentNullException.ThrowIfNull(request);
 
             var statement = FindStatementOrThrow(id);
+            EnsureDoesNotTrackPartPayments(statement);
+
             if (statement.IsClosed)
             {
                 throw new StatementPaymentConflictException("This statement is already paid or settled.");
@@ -224,6 +223,14 @@ public sealed class CardStatementService : ICardStatementService
 
     private CardStatement FindStatementOrThrow(Guid id) =>
         _repository.GetCardStatements().FirstOrThrow(s => s.Id == id, "Card statement", id);
+
+    private static void EnsureDoesNotTrackPartPayments(CardStatement statement)
+    {
+        if (statement.CreditCard.TracksPartPayments)
+        {
+            throw new ArgumentException(TracksPartPaymentsMessage);
+        }
+    }
 
     private Func<bool> TransferPaymentReversal(CardStatement statement)
     {

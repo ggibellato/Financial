@@ -61,7 +61,7 @@ const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list
 
 const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."
 
-const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be settled, unmarked or given a due date or minimum here."
+const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be unmarked or given a due date or minimum here."
 
 const MONTH_DESC_SORT: SortState = { columnKey: 'month', direction: 'descending' }
 
@@ -233,7 +233,7 @@ function StatementRowActions({ statement, cardStatements, canPay, disabled, open
           Pay
         </Button>
       )}
-      {isStoredStatement(statement) && canSettleStatement(statement) && (
+      {canPay && isStoredStatement(statement) && canSettleStatement(statement) && (
         <Button
           appearance="primary"
           aria-label={`Settle pot withdrawals for ${month}`}
