@@ -657,6 +657,22 @@ describe('PotWithdrawalForm paid by credit card', () => {
       ).toBeInTheDocument()
     })
 
+    it('drops its warning once another card or a bank is chosen', async () => {
+      const warning = /this card tracks part payments/
+      render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} edit={CARD_OPERATION} />)
+      await potsLoaded()
+      expect(screen.getByText(warning)).toBeInTheDocument()
+
+      fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'visa' } })
+
+      expect(await screen.findByText(/^Investment withdrawal: Pending — taken when the \w+ \d{4} statement is paid$/)).toBeInTheDocument()
+      expect(screen.queryByText(warning)).not.toBeInTheDocument()
+
+      choosePaidWith('Bank')
+
+      expect(screen.queryByText(/^Investment withdrawal/)).not.toBeInTheDocument()
+    })
+
     it('leaves Credit card disabled, saying why, when it is the only active card', async () => {
       render(<Harness accounts={tracked} />)
       await potsLoaded()

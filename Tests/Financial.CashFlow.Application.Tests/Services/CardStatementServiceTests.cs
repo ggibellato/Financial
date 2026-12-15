@@ -403,7 +403,7 @@ public class CardStatementServiceTests
     }
 
     [Fact]
-    public async Task UnmarkStatementPaidAsync_PreTrackingStatement_StillWorks()
+    public async Task UnmarkStatementPaidAsync_PreTrackingStatementWithoutPotWithdrawals_StillWorks()
     {
         var statement = SeedJulyVisaStatementWithCharge();
         await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
@@ -703,6 +703,30 @@ public class CardStatementServiceTests
         }
     }
 
+    [Fact]
+    public async Task UnmarkStatementPaidAsync_TrackedCardWithPotWithdrawals_ThrowsAndSavesNothing()
+    {
+        var reserva = AddPotsAccount(Category.Create("Reserva"));
+        var flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
+        var statement = SeedStatement(Visa, 2026, 7);
+        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var act = async () => await _sut.UnmarkStatementPaidAsync(statement.Id);
+
+        using (new AssertionScope())
+        {
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage(
+                "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it.");
+            statement.IsPaid.Should().BeTrue();
+            _repository.Transfers.Should().ContainSingle();
+            InvestmentWithdrawalsOf(flights).Should().ContainSingle();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.UnmarkStatementPaid");
+        }
+    }
+
     private CardStatement SeedNothingDueStatementWithPotCharge(out PotOperation flights, string? potsCategory = "Reserva")
     {
         var reserva = AddPotsAccount(potsCategory is null ? null : Category.Create(potsCategory));
@@ -801,15 +825,24 @@ public class CardStatementServiceTests
     }
 
     [Fact]
-    public async Task UnsettlePotWithdrawalsAsync_StatementSettledBeforeTracking_StillWorks()
+    public async Task UnsettlePotWithdrawalsAsync_TrackedCard_ThrowsAndSavesNothing()
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
+        var statement = SeedNothingDueStatementWithPotCharge(out var flights);
         await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
         Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        var savesBefore = _repository.SaveChangesCallCount;
 
-        var result = await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
+        var act = async () => await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
 
-        result.SettledOn.Should().BeNull();
+        using (new AssertionScope())
+        {
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage(
+                "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it.");
+            statement.IsSettled.Should().BeTrue();
+            InvestmentWithdrawalsOf(flights).Should().ContainSingle();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.UnsettlePotWithdrawals");
+        }
     }
 
     [Fact]

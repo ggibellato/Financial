@@ -59,8 +59,9 @@ function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOptio
   const withdrawal = form.investmentWithdrawal
   if (!withdrawal) return null
   if (!form.isStatementPaidLocked) {
-    return form.openedOnTrackedCard
-      ? PENDING_ON_TRACKED_CARD
+    if (form.cardTracksPartPayments) return PENDING_ON_TRACKED_CARD
+    return statementMonth === ''
+      ? null
       : `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
   }
   const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
