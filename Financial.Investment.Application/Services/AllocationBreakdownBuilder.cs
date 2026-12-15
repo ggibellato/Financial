@@ -43,10 +43,11 @@ internal static class AllocationBreakdownBuilder
 
             foreach (var holding in group)
             {
-                var convertedValue = await context.ConvertAsync(holding.MarketValue, asOf).ConfigureAwait(false);
-                if (convertedValue is decimal marketValue)
+                var marketValue = await context.ConvertAsync(holding.MarketValue, asOf).ConfigureAwait(false);
+                var investedValue = await context.ConvertAsync(holding.InvestedValue, asOf).ConfigureAwait(false);
+                if (marketValue.HasValue && investedValue.HasValue)
                 {
-                    converted.Add(holding with { MarketValue = marketValue });
+                    converted.Add(holding with { MarketValue = marketValue.Value, InvestedValue = investedValue.Value });
                 }
             }
         }
@@ -61,16 +62,20 @@ internal static class AllocationBreakdownBuilder
     {
         ByClass = Group(
             priced, holding => holding.Class, key => key.ToString(),
-            (key, marketValue, percentage) => new AssetClassAllocationEntryDTO(key, marketValue, percentage)),
+            (key, share) => new AssetClassAllocationEntryDTO(
+                key, share.MarketValue, share.Percentage, share.InvestedValue, share.InvestedPercentage)),
         ByCurrency = Group(
             priced, holding => holding.Currency, key => key.ToString(),
-            (key, marketValue, percentage) => new CurrencyAllocationEntryDTO(key.ToString(), marketValue, percentage)),
+            (key, share) => new CurrencyAllocationEntryDTO(
+                key.ToString(), share.MarketValue, share.Percentage, share.InvestedValue, share.InvestedPercentage)),
         ByCountry = Group(
             priced, holding => holding.Country, key => key.ToString(),
-            (key, marketValue, percentage) => new CountryAllocationEntryDTO(key, marketValue, percentage)),
+            (key, share) => new CountryAllocationEntryDTO(
+                key, share.MarketValue, share.Percentage, share.InvestedValue, share.InvestedPercentage)),
         ByBroker = Group(
             priced, holding => holding.BrokerName, key => key,
-            (key, marketValue, percentage) => new BrokerAllocationEntryDTO(key, marketValue, percentage)),
+            (key, share) => new BrokerAllocationEntryDTO(
+                key, share.MarketValue, share.Percentage, share.InvestedValue, share.InvestedPercentage)),
         DisplayCurrency = displayCurrency,
         IsPartial = isPartial,
         IsUnavailable = isUnavailable,
@@ -80,36 +85,44 @@ internal static class AllocationBreakdownBuilder
         AllocationHolding holding, IHoldingValuationService holdingValuationService)
     {
         var valuation = holdingValuationService.GetValuation(holding.Asset, InvestmentScope.Active);
-        var weightBasis = AssetAmountBases
-            .For(InvestmentScope.Active, AssetTotals.For(holding.Asset), valuation.MarketValue)
-            .WeightBasis;
+        var bases = AssetAmountBases.For(InvestmentScope.Active, AssetTotals.For(holding.Asset), valuation.MarketValue);
 
-        return weightBasis is null
+        return bases.WeightBasis is null
             ? null
             : new PricedHolding(
-                holding.Asset.Class, holding.Asset.Country, holding.Currency, holding.BrokerName, weightBasis.Value);
+                holding.Asset.Class, holding.Asset.Country, holding.Currency, holding.BrokerName,
+                bases.WeightBasis.Value, bases.InvestedAmount);
     }
 
     private static IReadOnlyList<TEntry> Group<TKey, TEntry>(
         IReadOnlyList<PricedHolding> holdings,
         Func<PricedHolding, TKey> selectKey,
         Func<TKey, string> selectLabel,
-        Func<TKey, decimal, decimal, TEntry> createEntry)
+        Func<TKey, AllocationShare, TEntry> createEntry)
     {
-        var dimensionTotal = holdings.Sum(holding => holding.MarketValue);
+        var marketValueTotal = holdings.Sum(holding => holding.MarketValue);
+        var investedValueTotal = holdings.Sum(holding => holding.InvestedValue);
 
         return holdings
             .GroupBy(selectKey)
-            .Select(group => (group.Key, MarketValue: group.Sum(holding => holding.MarketValue)))
+            .Select(group => (
+                group.Key,
+                MarketValue: group.Sum(holding => holding.MarketValue),
+                InvestedValue: group.Sum(holding => holding.InvestedValue)))
             .OrderByDescending(group => group.MarketValue)
             .ThenBy(group => selectLabel(group.Key), StringComparer.OrdinalIgnoreCase)
-            .Select(group => createEntry(group.Key, group.MarketValue, Percentage(group.MarketValue, dimensionTotal)))
+            .Select(group => createEntry(group.Key, new AllocationShare(
+                group.MarketValue, Percentage(group.MarketValue, marketValueTotal),
+                group.InvestedValue, Percentage(group.InvestedValue, investedValueTotal))))
             .ToList();
     }
 
-    private static decimal Percentage(decimal marketValue, decimal dimensionTotal) =>
-        dimensionTotal == 0m ? 0m : marketValue / dimensionTotal * 100m;
+    private static decimal Percentage(decimal value, decimal dimensionTotal) =>
+        dimensionTotal == 0m ? 0m : value / dimensionTotal * 100m;
 
     private readonly record struct PricedHolding(
-        GlobalAssetClass Class, CountryCode Country, Currency Currency, string BrokerName, decimal MarketValue);
+        GlobalAssetClass Class, CountryCode Country, Currency Currency, string BrokerName, decimal MarketValue, decimal InvestedValue);
+
+    private readonly record struct AllocationShare(
+        decimal MarketValue, decimal Percentage, decimal InvestedValue, decimal InvestedPercentage);
 }

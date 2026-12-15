@@ -78,12 +78,12 @@ const SUMMARY: PortfolioDashboardDto = {
 
 const BREAKDOWN: AllocationBreakdownDto = {
   byClass: [
-    { class: 'Equity', marketValue: 12000, percentage: 60 },
-    { class: 'Bond', marketValue: 8000, percentage: 40 },
+    { class: 'Equity', marketValue: 12000, percentage: 60, investedValue: 6000, investedPercentage: 60 },
+    { class: 'Bond', marketValue: 8000, percentage: 40, investedValue: 4000, investedPercentage: 40 },
   ],
-  byCurrency: [{ currency: 'GBP', marketValue: 20000, percentage: 100 }],
-  byCountry: [{ country: 'UK', marketValue: 20000, percentage: 100 }],
-  byBroker: [{ brokerName: 'Trading212', marketValue: 20000, percentage: 100 }],
+  byCurrency: [{ currency: 'GBP', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
+  byCountry: [{ country: 'UK', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
+  byBroker: [{ brokerName: 'Trading212', marketValue: 20000, percentage: 100, investedValue: 10000, investedPercentage: 100 }],
   displayCurrency: 'GBP',
   isPartial: false,
   isUnavailable: false,

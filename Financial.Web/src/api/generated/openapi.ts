@@ -8018,6 +8018,10 @@ export interface components {
         AssetClassAllocationEntryDTO: {
             class: components["schemas"]["GlobalAssetClass"];
             /** Format: double */
+            investedPercentage: number;
+            /** Format: double */
+            investedValue: number;
+            /** Format: double */
             marketValue: number;
             /** Format: double */
             percentage: number;
@@ -8192,6 +8196,10 @@ export interface components {
         };
         BrokerAllocationEntryDTO: {
             brokerName: string;
+            /** Format: double */
+            investedPercentage: number;
+            /** Format: double */
+            investedValue: number;
             /** Format: double */
             marketValue: number;
             /** Format: double */
@@ -8377,6 +8385,10 @@ export interface components {
         CountryAllocationEntryDTO: {
             country: components["schemas"]["CountryCode"];
             /** Format: double */
+            investedPercentage: number;
+            /** Format: double */
+            investedValue: number;
+            /** Format: double */
             marketValue: number;
             /** Format: double */
             percentage: number;
@@ -8470,6 +8482,10 @@ export interface components {
         };
         CurrencyAllocationEntryDTO: {
             currency: string;
+            /** Format: double */
+            investedPercentage: number;
+            /** Format: double */
+            investedValue: number;
             /** Format: double */
             marketValue: number;
             /** Format: double */

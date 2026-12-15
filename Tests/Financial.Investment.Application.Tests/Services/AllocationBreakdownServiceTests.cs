@@ -41,6 +41,68 @@ public class AllocationBreakdownServiceTests
     }
 
     [Fact]
+    public async Task GetAllocationBreakdown_EachDimension_ReportsInvestedValueAndItsShareOfTheInvestedTotal()
+    {
+        SeedThreeDimensionPortfolio();
+
+        var result = await CreateService().GetAllocationBreakdownAsync();
+
+        using var _ = new AssertionScope();
+        var equity = result.ByClass.Single(entry => entry.Class == GlobalAssetClass.Equity);
+        equity.InvestedValue.Should().Be(50m);
+        equity.InvestedPercentage.Should().Be(50m);
+        result.ByClass.Single(entry => entry.Class == GlobalAssetClass.Bond).InvestedPercentage.Should().Be(30m);
+        var alpha = result.ByBroker.Single(entry => entry.BrokerName == "Alpha");
+        alpha.InvestedValue.Should().Be(70m);
+        alpha.InvestedPercentage.Should().Be(70m);
+        result.ByCurrency.Single(entry => entry.Currency == "BRL").InvestedValue.Should().Be(30m);
+        result.ByCountry.Single(entry => entry.Country == CountryCode.UK).InvestedPercentage.Should().Be(40m);
+        InvestedPercentageTotals(result).Should().AllBeEquivalentTo(100m);
+    }
+
+    [Fact]
+    public async Task GetAllocationBreakdown_InvestedShare_IsIndependentOfTheMarketValueShare()
+    {
+        SeedActive(MakeBroker("Alpha", "GBP",
+            PricedAsset("A1", GlobalAssetClass.Equity, CountryCode.UK, 10m, 1m, 30m),
+            PricedAsset("A2", GlobalAssetClass.Bond, CountryCode.UK, 10m, 3m, 10m)));
+
+        var result = await CreateService().GetAllocationBreakdownAsync();
+
+        using var _ = new AssertionScope();
+        var equity = result.ByClass.Single(entry => entry.Class == GlobalAssetClass.Equity);
+        equity.Percentage.Should().Be(75m);
+        equity.InvestedValue.Should().Be(10m);
+        equity.InvestedPercentage.Should().Be(25m);
+    }
+
+    [Fact]
+    public async Task GetAllocationBreakdown_InvestedValue_CountsOnlyTheUnitsStillHeld()
+    {
+        var partlySold = PricedAsset("A1", GlobalAssetClass.Equity, CountryCode.UK, 10m, 4m, 40m);
+        partlySold.AddTransaction(Transaction.Create(SaleDate, Transaction.TransactionType.Sell, 5m, 6m, 0m));
+        SeedActive(MakeBroker("Alpha", "GBP", partlySold));
+
+        var result = await CreateService().GetAllocationBreakdownAsync();
+
+        result.ByClass.Should().ContainSingle(entry => entry.MarketValue == 200m && entry.InvestedValue == 20m);
+    }
+
+    [Fact]
+    public async Task GetAllocationBreakdown_WithDisplayCurrency_ConvertsInvestedValueAtTheSameRate()
+    {
+        SeedThreeDimensionPortfolio();
+
+        var result = await CreateService(exchangeRateProvider: new StubExchangeRateProvider(0.2m))
+            .GetAllocationBreakdownAsync(displayCurrency: Currency.GBP);
+
+        using var _ = new AssertionScope();
+        result.ByBroker.Single(entry => entry.BrokerName == "Alpha").InvestedValue.Should().Be(70m);
+        result.ByBroker.Single(entry => entry.BrokerName == "Beta").InvestedValue.Should().Be(6m);
+        InvestedPercentageTotals(result).Should().AllSatisfy(total => total.Should().BeApproximately(100m, 0.0001m));
+    }
+
+    [Fact]
     public async Task GetAllocationBreakdown_ByClass_UnknownClassHolding_AppearsAsUnknownEntry()
     {
         SeedActive(MakeBroker("Alpha", "GBP",
@@ -325,6 +387,14 @@ public class AllocationBreakdownServiceTests
         result.ByCurrency.Sum(entry => entry.Percentage),
         result.ByCountry.Sum(entry => entry.Percentage),
         result.ByBroker.Sum(entry => entry.Percentage)
+    ];
+
+    private static IEnumerable<decimal> InvestedPercentageTotals(AllocationBreakdownDTO result) =>
+    [
+        result.ByClass.Sum(entry => entry.InvestedPercentage),
+        result.ByCurrency.Sum(entry => entry.InvestedPercentage),
+        result.ByCountry.Sum(entry => entry.InvestedPercentage),
+        result.ByBroker.Sum(entry => entry.InvestedPercentage)
     ];
 
     private AllocationBreakdownService CreateService(IExchangeRateProvider? exchangeRateProvider = null) =>

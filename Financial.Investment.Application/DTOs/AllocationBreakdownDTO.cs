@@ -5,15 +5,17 @@ namespace Financial.Investment.Application.DTOs;
 
 public sealed record AssetClassAllocationEntryDTO(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] GlobalAssetClass Class,
-    decimal MarketValue, decimal Percentage);
+    decimal MarketValue, decimal Percentage, decimal InvestedValue, decimal InvestedPercentage);
 
-public sealed record CurrencyAllocationEntryDTO(string Currency, decimal MarketValue, decimal Percentage);
+public sealed record CurrencyAllocationEntryDTO(
+    string Currency, decimal MarketValue, decimal Percentage, decimal InvestedValue, decimal InvestedPercentage);
 
 public sealed record CountryAllocationEntryDTO(
     [property: JsonConverter(typeof(JsonStringEnumConverter))] CountryCode Country,
-    decimal MarketValue, decimal Percentage);
+    decimal MarketValue, decimal Percentage, decimal InvestedValue, decimal InvestedPercentage);
 
-public sealed record BrokerAllocationEntryDTO(string BrokerName, decimal MarketValue, decimal Percentage);
+public sealed record BrokerAllocationEntryDTO(
+    string BrokerName, decimal MarketValue, decimal Percentage, decimal InvestedValue, decimal InvestedPercentage);
 
 public sealed class AllocationBreakdownDTO
 {
