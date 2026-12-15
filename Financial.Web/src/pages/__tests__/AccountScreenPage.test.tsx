@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type {
@@ -3415,6 +3415,90 @@ describe('AccountScreenPage card screen', () => {
 
         expect(await screen.findByRole('row', { current: true })).toHaveTextContent('Dyas kettle')
         expect(transactionsHeading()).toHaveFocus()
+      })
+
+      describe('reached before what you owe today has loaded', () => {
+        const breakdown = cardBreakdown()
+        const CHARGE_URL = `${CARD}?month=2026-10&charge=c-dyas`
+
+        async function openChargeBeforePanel() {
+          const request = deferred<typeof breakdown>()
+          getCardBreakdownMock.mockReturnValue(request.promise)
+          renderScreen(CHARGE_URL)
+          const row = await screen.findByRole('row', { current: true })
+          expect(scrollIntoView).not.toHaveBeenCalled()
+          return { request, row }
+        }
+
+        it('brings the charge of the address into view once the panel has its final size', async () => {
+          const { request, row } = await openChargeBeforePanel()
+
+          await act(async () => request.resolve(breakdown))
+
+          expect(scrollIntoView.mock.contexts).toEqual([row])
+        })
+
+        it('brings the charge into view when the panel fails to load, and stays there when it loads on Try again', async () => {
+          const { request, row } = await openChargeBeforePanel()
+          await act(async () => request.reject(new Error('down')))
+          expect(scrollIntoView.mock.contexts).toEqual([row])
+          getCardBreakdownMock.mockResolvedValue(breakdown)
+
+          await userEvent.click(within(await panel()).getByRole('button', { name: 'Try again' }))
+
+          expect(await screen.findByText('£211.18')).toBeInTheDocument()
+          expect(scrollIntoView).toHaveBeenCalledOnce()
+        })
+
+        it('brings the statement a bank payment links to into view once the panel has loaded, with focus moved at once', async () => {
+          const request = deferred<typeof breakdown>()
+          getCardBreakdownMock.mockReturnValue(request.promise)
+          getAccountTransactionsMock.mockResolvedValue([CARD_PAYMENT_ROW])
+          renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
+          await userEvent.click(await screen.findByRole('button', { name: CARD_PAYMENT_EDIT }))
+          const row = await screen.findByRole('row', { current: true })
+          expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+          expect(scrollIntoView).not.toHaveBeenCalled()
+
+          await act(async () => request.resolve(breakdown))
+
+          expect(scrollIntoView.mock.contexts).toEqual([row])
+        })
+
+        const pressAt = (offsetX: number) => {
+          vi.spyOn(document.body, 'clientWidth', 'get').mockReturnValue(100)
+          const press = new MouseEvent('pointerdown', { bubbles: true })
+          Object.defineProperty(press, 'offsetX', { value: offsetX })
+          fireEvent(document.body, press)
+        }
+
+        afterEach(() => {
+          vi.restoreAllMocks()
+        })
+
+        it.each([
+          ['the scrollbar', () => pressAt(100)],
+          ['the wheel', () => fireEvent.wheel(document.body)],
+          ['a finger', () => fireEvent.touchMove(document.body)],
+          ['the keyboard', () => fireEvent.keyDown(document.body, { key: 'PageDown' })],
+        ])('leaves the screen where the user scrolled it with %s meanwhile', async (_, scroll) => {
+          const { request } = await openChargeBeforePanel()
+          scroll()
+
+          await act(async () => request.resolve(breakdown))
+
+          expect(scrollIntoView).not.toHaveBeenCalled()
+        })
+
+        it('still brings the charge into view after a press that scrolls nothing', async () => {
+          const { request } = await openChargeBeforePanel()
+          pressAt(99)
+          fireEvent.keyDown(document.body, { key: 'Tab' })
+
+          await act(async () => request.resolve(breakdown))
+
+          expect(scrollIntoView).toHaveBeenCalledOnce()
+        })
       })
 
       it('opens the new purchases on the transactions of their month', async () => {

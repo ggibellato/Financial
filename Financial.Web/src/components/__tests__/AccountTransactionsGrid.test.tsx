@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountTransactionDto, ExpenseDto, SettlementEntryDto } from '../../api/types'
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
+import type { ShowLinkedRow } from '../../hooks/useAccountScreen'
 import AccountTransactionsGrid from '../AccountTransactionsGrid'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { pinDate } from '../../test-utils/pinDate'
@@ -39,27 +40,26 @@ function shownDescriptions() {
 
 describe('AccountTransactionsGrid', () => {
   describe('a linked charge', () => {
-    const scrollIntoView = vi.fn()
+    const showLinkedRow = vi.fn<ShowLinkedRow>()
     const grid = (transactions: AccountTransactionDto[], highlightedChargeId: string | null, isLoading = false) => (
-      <AccountTransactionsGrid accountId="card-1" transactions={transactions} highlightedChargeId={highlightedChargeId} isLoading={isLoading} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />
+      <AccountTransactionsGrid accountId="card-1" transactions={transactions} highlightedChargeId={highlightedChargeId} showLinkedRow={showLinkedRow} isLoading={isLoading} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />
     )
 
     beforeEach(() => {
-      scrollIntoView.mockReset()
-      Element.prototype.scrollIntoView = scrollIntoView
+      showLinkedRow.mockReset()
     })
 
     it('[AC P74-F04-balance-breakdown-15] marks its row and brings it into view once it has loaded, then leaves the page alone', () => {
       const { rerender } = render(grid([], 'c1', true))
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(showLinkedRow).not.toHaveBeenCalled()
 
       rerender(grid(ROWS, 'c1'))
 
       const row = screen.getByRole('row', { current: true })
       expect(row).toHaveTextContent('Amazon')
-      expect(scrollIntoView.mock.contexts).toEqual([row])
+      expect(showLinkedRow.mock.calls).toEqual([[row]])
       rerender(grid([...ROWS], 'c1'))
-      expect(scrollIntoView).toHaveBeenCalledOnce()
+      expect(showLinkedRow).toHaveBeenCalledOnce()
     })
 
     it('brings the other charge into view when the address changes to it, as on Back', () => {
@@ -67,8 +67,8 @@ describe('AccountTransactionsGrid', () => {
 
       rerender(grid(ROWS, 'e1'))
 
-      expect(scrollIntoView.mock.contexts).toHaveLength(2)
-      expect(scrollIntoView.mock.contexts[1]).toHaveTextContent('Tesco')
+      expect(showLinkedRow).toHaveBeenCalledTimes(2)
+      expect(showLinkedRow.mock.lastCall?.[0]).toHaveTextContent('Tesco')
     })
 
     it.each([
@@ -79,7 +79,7 @@ describe('AccountTransactionsGrid', () => {
 
       expect(bodyRows()).toHaveLength(ROWS.length)
       expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(showLinkedRow).not.toHaveBeenCalled()
     })
   })
 

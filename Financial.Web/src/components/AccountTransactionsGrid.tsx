@@ -16,6 +16,7 @@ import {
 import { CalendarArrowRightRegular } from '@fluentui/react-icons'
 import type { AccountTransactionDto, AccountTransactionOperationDto } from '../api/types'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
+import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { formatAmount, formatCurrency, formatDayMonthYearUtc, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
@@ -210,6 +211,7 @@ type AccountTransactionsGridProps = ColumnSelection & {
   accountId: string
   transactions: AccountTransactionDto[]
   highlightedChargeId?: string | null
+  showLinkedRow?: ShowLinkedRow | null
   isLoading?: boolean
   emptyMessage: string
   dateHeader?: string
@@ -228,6 +230,7 @@ export default function AccountTransactionsGrid({
   accountId,
   transactions,
   highlightedChargeId = null,
+  showLinkedRow = null,
   isLoading = false,
   emptyMessage,
   dateHeader = 'Date',
@@ -255,10 +258,10 @@ export default function AccountTransactionsGrid({
   const shownChargeIdRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (highlightedChargeId === shownChargeIdRef.current || !highlightedRowRef.current) return
+    if (!showLinkedRow || highlightedChargeId === shownChargeIdRef.current || !highlightedRowRef.current) return
     shownChargeIdRef.current = highlightedChargeId
-    highlightedRowRef.current.scrollIntoView({ block: 'nearest' })
-  }, [sortedRows, isLoading, highlightedChargeId])
+    showLinkedRow(highlightedRowRef.current)
+  }, [sortedRows, isLoading, highlightedChargeId, showLinkedRow])
 
   const clearAllFilters = () => {
     clearFilters()

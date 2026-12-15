@@ -65,6 +65,7 @@ export default function AccountScreenPage() {
   const pots = usePots(hasPots ? screen.accountId : null, screen.year, screen.month)
   const isTrackedCard = account?.tracksPartPayments ?? false
   const cardBreakdown = useCardBreakdown(account?.tracksPartPayments ? account.id : null)
+  const showLinkedRow = cardBreakdown.isLoading ? null : screen.showLinkedRow
   const notifySaved = (message: string) => {
     isRefreshAfterSavePending.current = true
     void screen.refreshSilently()
@@ -475,6 +476,7 @@ export default function AccountScreenPage() {
             minimumPaymentRule={minimumPaymentRuleOf(account)}
             canAct={isAccountActive}
             linkKey={screen.linkKey}
+            showLinkedRow={showLinkedRow}
             guardChange={guardChange}
           />
         ) : activeTab === 'pots' ? (
@@ -496,6 +498,7 @@ export default function AccountScreenPage() {
               accountId={screen.accountId}
               transactions={screen.transactions}
               highlightedChargeId={screen.chargeId}
+              showLinkedRow={showLinkedRow}
               {...gridColumns}
               isLoading={screen.isLoading}
               emptyMessage={`No transactions in ${formatLongMonthYear(screen.year, screen.month)}.`}
