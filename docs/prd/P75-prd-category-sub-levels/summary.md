@@ -1,0 +1,78 @@
+# P75 Category Sub-Levels: summary
+
+Full PRD: [prd-category-sub-levels.md](prd-category-sub-levels.md)
+
+## What matters
+
+- **The idea.** A category can have a parent. An expense still has exactly one category, at any depth. Each category shows a **direct** amount and a rolled-up **total**; a top-level total is the figure the app shows today.
+- **Nothing changes until you add a sub-level.** The 14 categories become top-level as they are. No migration, no data version change (stays 5): the parent is an optional field.
+- **How the proposal differs from the code:**
+  - Only expenses have categories. Income is grouped by income source, so there is no income tree.
+  - There is no category "type". There are two flags, Investment and Tithe; sub-levels inherit them from their top-level category.
+  - Budgets, charts and import rules by category don't exist, so those points are out of scope.
+  - Month totals are grouped by category **name** today and the totals rows carry only a name. They move to category id plus full path, otherwise two `Clothes` would merge.
+- **Seven features:**
+
+  | Wave | Feature | What it adds |
+  |---|---|---|
+  | 1 | F01 Category tree | Optional parent, sibling-unique names, derived path, inherited flags, storage and API |
+  | 2 | F02 Manage sub-levels | Tree on the Categories page, "Add sub-category", move by changing Parent |
+  | 2 | F04 Pickers with paths | Every category picker lists `Gleison › Clothes › Sportswear`, with type-to-filter |
+  | 2 | F05 Month totals breakdown | Expandable rows in the month's Category totals, with a "(direct)" line |
+  | 2 | F07 Transaction filters | Category column shows the path; filter includes sub-levels, "Direct only" option |
+  | 3 | F03 Delete a sub-level in use | Moves its expenses and sub-categories to the parent |
+  | 3 | F06 Annual totals breakdown | Expandable rows in Annual summary › Category totals |
+
+## What you need to decide
+
+Nothing is open. Review the "By the AI" list below.
+
+## Decisions already taken
+
+### By you
+
+- A transaction can be assigned to any node, including a parent that has sub-levels; it counts as direct for that parent.
+- The breakdown shows in the **month Category totals grid and the Annual "Category totals" tab**. The Historic summary average stays top-level, rolled up. Category filters on transaction grids include sub-levels.
+- **Investment and Tithe flags are set on the top level only** and inherited by every sub-level.
+- **Deleting a sub-level in use offers to move its expenses to the parent.** A top-level category in use stays refused, as today.
+- **No depth limit.**
+
+### By the AI (review these)
+
+**Tree rules**
+- Path separator is ` › `; a category name can't contain it.
+- Names are unique among siblings, case-insensitive, like today's flat rule.
+- Active is per category but effective down the tree: deactivating a parent hides its sub-levels from pickers; they keep their own value for when it is reactivated.
+- Children are listed in creation order; no reordering.
+
+**Moving**
+- Moving is done with a Parent field in the edit dialog, not drag and drop.
+- A top-level category with Investment or Tithe on can't be moved under another until the flag is turned off.
+- A sub-level moved to the top level starts with both flags off.
+- A Pots account's category (Reserva) can't end up under an Investment category.
+
+**Deleting**
+- A top-level category with sub-categories is refused: delete or move them first.
+- Deleting a sub-level also moves its own sub-categories up to the parent; refused on a name clash there.
+- A recurring bill that remembered the deleted category remembers the parent instead.
+- A sub-level that is a Pots account's category can't be deleted, as today.
+
+**Pickers**
+- The plain select becomes a combobox with type-to-filter on any part of the path.
+- Pot withdrawals don't offer a Pots account's category **or anything below it**, nor anything in an Investment tree.
+- The pot withdrawal default (category named like the pot) prefers the match nearest the top level.
+
+**Totals**
+- The direct line is labelled "Gleison (direct)" and is hidden when zero. (The proposal called it "(unallocated)".)
+- Rows are collapsed by default, so the grids look the same as today until you expand.
+- The annual tab sorts top-level rows only; sub-levels stay under their parent.
+- Tithe keeps the per-expense "counts as tithe" switch; a sub-level such as `Dizimo › Offer` is still a tithe category.
+
+**Filters**
+- "Direct only" appears only for a category that has sub-levels and is off by default.
+
+**Out of scope**
+- Budgets, charts, income categories, import by path, bulk re-categorising of old expenses, merging categories, per-sub-level flags, a stored path or closure table.
+
+**Priorities**
+- F01, F02, F04 and F05 are essential (priority 1). F03, F06 and F07 are priority 2.
