@@ -122,9 +122,13 @@ and starts after every stage; untracked cards are unaffected throughout.
 7. *Per statement*: minimum = typed, else the rule's estimate of the statement balance (0.00 without a rule); required =
    the larger of standard balance and minimum, capped at the statement balance; amount paid = payments dated after the
    closing date and on or before the due date, plus payments after the due date and before the next statement closes
-   while still short (each payment counts towards the oldest statement it can, at most one); remaining = required less
-   paid, not below 0.00. Status: `Open` (closing date today or later), `NothingDue` (required 0.00), `Paid` (paid by the
-   due date), `PaidLate`, `Unpaid` (due date not passed, or no due date), `Overdue`. Refunds never count as paid.
+   while still short (the oldest statement it can, at most one). Once the next statement has closed, a statement still
+   short is missed: a later payment first counts towards what each missed statement still asks for, oldest first, and
+   only the rest towards the statement above, so no money counts twice. Remaining = required less paid, not below 0.00;
+   on a missed statement, no more than its standard balance still owed plus the part of its required amount above its
+   standard balance at closing, so a refund that cleared it leaves 0.00. Status: `Open` (closing date today or later),
+   `NothingDue` (required 0.00), `Paid` (paid by the due date), `PaidLate` (nothing remaining), `Unpaid` (due date not
+   passed, or no due date), `Overdue`. Refunds never count as paid.
 8. *Per offer*: amount, amount paid, amount owed, end date; status `Open`, `EndingSoon` (30 days or fewer to the end
    date with money owed), `PaidOff`, `EndedUnpaid`.
 9. *Total owed* = standard balance still owed on every statement (items dated up to today) + offers owed − credit; it
@@ -311,18 +315,31 @@ closing day itself counts as before closing, as in the walk. When a payment is e
 the statement has been paid. A failed save shows the server's message when there is one, else the §5 text. A payment on
 purchases of several statements is one "purchases since" amount in the toast.
 
-Known limits of the hint and of the default amount: the web compares each closed statement's standard balance with its
-amount paid, but a payment counts towards one statement only, while the order can split it over several. So after arrears
-are paid late, the old statement still looks owed: the hint stays hidden, and the form (like the header and the accounts
-list, which use the same "oldest statement still short" rule) keeps suggesting the old amount. An exact hint needs the
-standard balance still owed per statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment
-paid off the last offer, the hint doesn't show.
+Known limits of the hint: the web compares each closed statement's standard balance with its amount paid, so a statement
+cleared by a refund still looks owed and the hint stays hidden. An exact hint needs the standard balance still owed per
+statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment paid off the last offer, the hint
+doesn't show.
 
-Decided with the user (2026-12-15), for its own PR after this stage and before F03 is deployed: a missed statement becomes
-Paid late once later payments cover what it was short, and "Next statement" moves on. Criterion `-10` stays unticked until
-then. Still to decide before the deploy, besides the pot amounts: how the bank's investment withdrawal of a pot withdrawal
+Still to decide before F03 is deployed, besides the pot amounts: how the bank's investment withdrawal of a pot withdrawal
 charged to a tracked card is recorded, now that neither marking paid nor settling is possible there. Eleven code files,
 approved by the user.
+
+**Fix after stage 6: missed statements** (branch `fix/p74-f03-missed-statement`). A statement still short when the next one
+closed stayed Overdue for good, because later payments no longer counted towards it. Decided with the user (2026-12-15): it
+becomes Paid late once later payments cover what it was short, and those payments count once, oldest missed statement first
+(§3, walk rule 7). January requires £100.00 with £70.00 paid, and February requires £50.00:
+
+| Later payment | January | February |
+|---|---|---|
+| £20.00 | £90.00 paid, £10.00 remaining, Overdue | £50.00 remaining |
+| £30.00 | £100.00 paid, Paid late | £50.00 remaining |
+| £50.00 | £100.00 paid, Paid late | £20.00 paid, £30.00 remaining |
+| £80.00 | £100.00 paid, Paid late | £50.00 paid, Paid |
+
+A missed minimum works the same way: £14.90 paid after missing November's £5.00 minimum leaves £5.00 of December's £14.90
+to pay. The account header, the accounts list's "Next statement", the calendar due date and the form's suggested amount
+read the same figures, so they move on too. The counting moved into the walk, because what a missed statement still asks for
+depends on what is owed on the payment's date. Tests: `CardPaymentOrderTests`, `CardDueDateTests`. One code file.
 
 ## 5. API Contracts
 
