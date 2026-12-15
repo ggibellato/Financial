@@ -353,6 +353,8 @@ First run creates `scripts/deploy.local.json` from `scripts/deploy.local.example
 
 After deploying, start it with `deploy/start-web.ps1`. It also starts (or creates) a `financial-jaeger` Docker container and enables tracing for the app — trace UI at `http://localhost:16686`, OTLP ingest bound to `127.0.0.1:4317` only — and keeps it across reboots (`--restart unless-stopped`). Traces live in memory, so they are lost when the container restarts. If Docker isn't running it warns and starts the app anyway; the app keeps working with tracing unreachable. The Swagger UI is served in every environment at `http://localhost:8080/swagger` (document at `/openapi/v1.json`).
 
+The API serves the SPA itself, with no proxy in front. Content-hashed files under `/assets/` are cached by the browser for a year, `index.html` is revalidated on every load so a deploy shows up at once, and JS and CSS are compressed. API responses are neither cached nor compressed.
+
 When a release changes the data file version, migrate the Drive copy before starting it:
 
 1. Stop the running app, so it can't save its copy of the data back to Google Drive while you migrate.

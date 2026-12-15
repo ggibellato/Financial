@@ -16,8 +16,10 @@ using Financial.Shared.Infrastructure.DependencyInjection;
 using Financial.Shared.Infrastructure.Hosting;
 using Financial.Shared.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.OpenApi;
 using Serilog;
+using System.IO.Compression;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
@@ -113,6 +115,22 @@ builder.Services.AddHostedService<ShutdownFlushHostedService<ICashFlowRepository
 builder.Services.AddHostedService<ShutdownFlushHostedService<IInvestmentRepository>>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<IFxRateStore>>();
 
+const string HashedAssetsPath = "/assets";
+const string HashedAssetCacheControl = "public, max-age=31536000, immutable";
+const string RevalidateCacheControl = "no-cache";
+
+var spaFileOptions = new StaticFileOptions
+{
+    OnPrepareResponse = file =>
+        file.Context.Response.Headers.CacheControl = file.Context.Request.Path.StartsWithSegments(HashedAssetsPath)
+            ? HashedAssetCacheControl
+            : RevalidateCacheControl
+};
+
+builder.Services.AddResponseCompression(options => options.MimeTypes = ["text/javascript", "text/css"]);
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+
 var app = builder.Build();
 
 app.MapOpenApi().WithDocumentPerVersion();
@@ -134,13 +152,14 @@ else
 app.UseMiddleware<DomainExceptionMappingMiddleware>();
 
 app.UseCors();
-app.UseStaticFiles();
+app.UseResponseCompression();
+app.UseStaticFiles(spaFileOptions);
 
 var api = app.MapGroup($"/api/v{{version:apiVersion}}/{ApiRouteSegment}");
 api.MapControllers();
 
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", spaFileOptions);
 
 app.Run();
 

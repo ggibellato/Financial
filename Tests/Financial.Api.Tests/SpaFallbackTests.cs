@@ -11,7 +11,9 @@ public sealed class SpaFallbackFixture : IDisposable
     private readonly ApiTestFactory _factory = new(webRootFiles: new Dictionary<string, string>
     {
         ["index.html"] = $"<html><body>{SpaMarker}</body></html>",
-        ["app.js"] = $"console.log('{AssetMarker}');"
+        ["app.js"] = $"console.log('{AssetMarker}');",
+        ["assets/index-Ab12Cd34.js"] = $"console.log('{AssetMarker}');",
+        ["assets/index-Ef56Gh78.css"] = "body { margin: 0; }"
     });
 
     public SpaFallbackFixture()
