@@ -318,7 +318,7 @@ export default function CardStatementsTab({
             </MessageBar>
           )}
           <div className="account-screen__grid-scroll">
-            <Table className="data-table" aria-label="Statements">
+            <Table className={tracksPartPayments ? 'data-table data-table--fit-content' : 'data-table'} aria-label="Statements">
               <TableHeader>
                 <TableRow>
                   {columns.map((column) => (

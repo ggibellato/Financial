@@ -768,7 +768,7 @@ describe('CardStatementsTab', () => {
     const TRACKED_SEPTEMBER: StoredStatement = {
       ...TRACKED_NOVEMBER, id: 's-sep', month: 9, status: 'PaidLate', closingDate: '2026-09-05', dueDate: '2026-09-30',
     }
-    const PRE_TRACKING_AUGUST: StoredStatement = { ...SEPTEMBER, id: 's-aug', month: 8, closingDate: '2026-08-31', amountPaid: 512.3 }
+    const PRE_TRACKING_AUGUST: StoredStatement = { ...SEPTEMBER, id: 's-aug', month: 8, closingDate: '2026-08-31', amountPaid: 0 }
     const ALL = [TRACKED_DECEMBER, TRACKED_NOVEMBER, TRACKED_OCTOBER, TRACKED_SEPTEMBER, PRE_TRACKING_AUGUST]
 
     function renderTracked(statements: AccountStatementDto[] = ALL, tracking: TrackingProps = TRACKED) {
@@ -859,7 +859,7 @@ describe('CardStatementsTab', () => {
       expect(within(rowOf('October 2026')).queryByRole('button', { name: /Unmark/ })).not.toBeInTheDocument()
     })
 
-    it('keeps a statement closed before tracking as it was: its payment, status and Unmark', () => {
+    it('keeps a statement closed before tracking as it was: its own payment, status and Unmark', () => {
       renderTracked()
 
       expect(cellOf('August 2026', 'Paid')).toHaveTextContent('512.30')
