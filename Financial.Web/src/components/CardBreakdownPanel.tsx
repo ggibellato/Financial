@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import {
   Button,
   makeStyles,
@@ -11,8 +11,8 @@ import {
   Text,
   tokens,
 } from '@fluentui/react-components'
-import type { CardBreakdownDto, CardBreakdownLineDto, CardWarningDto } from '../api/types'
-import { breakdownDate, breakdownStatementName, type CardBreakdownResource } from '../hooks/useCardBreakdown'
+import type { CardBreakdownDto, CardBreakdownLineDto } from '../api/types'
+import { BREAKDOWN_LOAD_ERROR, breakdownDate, breakdownStatementName, type CardBreakdownResource } from '../hooks/useCardBreakdown'
 import { formatCurrency, formatDayMonthYearUtc } from '../utils/formatters'
 import CardWarningBars from './CardWarningBars'
 import ErrorState from './ErrorState'
@@ -20,7 +20,6 @@ import ErrorState from './ErrorState'
 const HEADING_ID = 'card-breakdown-title'
 const STALE_BREAKDOWN_MESSAGE = 'Couldn’t refresh these figures, so they may be out of date.'
 const DOES_NOT_ADD_UP_MESSAGE = "These figures don't add up — please report this"
-const NO_WARNINGS: CardWarningDto[] = []
 
 const useStyles = makeStyles({
   section: {
@@ -70,6 +69,9 @@ const useStyles = makeStyles({
     columnGap: tokens.spacingHorizontalS,
     minWidth: 0,
     overflowWrap: 'anywhere',
+    '@media (max-width: 599px)': {
+      flexDirection: 'column',
+    },
   },
   details: {
     color: tokens.colorNeutralForeground2,
@@ -102,7 +104,7 @@ function lineText(line: CardBreakdownLineDto): { label: string; details?: string
   switch (line.kind) {
     case 'Statement':
       return {
-        label: breakdownStatementName(line.year ?? 0, line.month ?? 1),
+        label: line.year != null && line.month != null ? breakdownStatementName(line.year, line.month) : 'Statement',
         details: line.dueDate ? `due ${breakdownDate(line.dueDate)}` : undefined,
       }
     case 'Offer':
@@ -128,6 +130,7 @@ function owesNothing({ addsUp, toPay, lines }: CardBreakdownDto): boolean {
 
 function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
   const styles = useStyles()
+  const totalLabelId = useId()
   const { toPay, lines, totalOwed, addsUp, currency } = breakdown
   const money = (amount: number) => formatCurrency(amount, currency)
   const isNothingOwed = owesNothing(breakdown)
@@ -158,13 +161,13 @@ function BreakdownFigures({ breakdown }: { breakdown: CardBreakdownDto }) {
         </ul>
       )}
       {!addsUp && (
-        <MessageBar intent="error" layout="multiline">
+        <MessageBar role="alert" intent="error" layout="multiline">
           <MessageBarBody>{DOES_NOT_ADD_UP_MESSAGE}</MessageBarBody>
         </MessageBar>
       )}
       {addsUp && !isNothingOwed && (
-        <div className={mergeClasses(styles.line, styles.total)}>
-          <Text weight="semibold">Total owed</Text>
+        <div role="group" aria-labelledby={totalLabelId} className={mergeClasses(styles.line, styles.total)}>
+          <Text id={totalLabelId} weight="semibold">Total owed</Text>
           <Text weight="semibold" className={styles.amount}>
             {totalOwed < 0 ? `Credit ${money(-totalOwed)}` : money(totalOwed)}
           </Text>
@@ -181,7 +184,7 @@ interface CardBreakdownPanelProps {
 export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps) {
   const styles = useStyles()
   const headingRef = useRef<HTMLHeadingElement | null>(null)
-  const { breakdown, isLoading, error, retry } = resource
+  const { breakdown, isLoading, isRetrying, error, retry } = resource
 
   const retryKeepingFocus = () => {
     headingRef.current?.focus()
@@ -190,7 +193,7 @@ export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps
 
   return (
     <section aria-labelledby={HEADING_ID} className={styles.section}>
-      <CardWarningBars warnings={breakdown?.warnings ?? NO_WARNINGS} currency={breakdown?.currency ?? 'GBP'} />
+      <CardWarningBars warnings={breakdown?.warnings ?? []} currency={breakdown?.currency ?? 'GBP'} />
       <div className={styles.panel}>
         <Text as="h2" id={HEADING_ID} ref={headingRef} tabIndex={-1} size={400} weight="semibold" className={styles.heading}>
           What you owe today
@@ -202,13 +205,13 @@ export default function CardBreakdownPanel({ resource }: CardBreakdownPanelProps
             <SkeletonItem />
           </Skeleton>
         )}
-        {error && !breakdown && <ErrorState message={error} onRetry={retryKeepingFocus} />}
-        {error && breakdown && (
+        {error && !breakdown && <ErrorState message={BREAKDOWN_LOAD_ERROR} onRetry={retryKeepingFocus} />}
+        {(error || isRetrying) && breakdown && (
           <MessageBar role="alert" intent="error" layout="multiline">
             <MessageBarBody>{STALE_BREAKDOWN_MESSAGE}</MessageBarBody>
             <MessageBarActions>
-              <Button appearance="primary" aria-label="Try again to load what you owe today" onClick={retryKeepingFocus}>
-                Try again
+              <Button appearance="primary" aria-label={isRetrying ? undefined : 'Try again to load what you owe today'} disabled={isRetrying} onClick={retryKeepingFocus}>
+                {isRetrying ? 'Trying again…' : 'Try again'}
               </Button>
             </MessageBarActions>
           </MessageBar>

@@ -64,7 +64,7 @@ export default function AccountScreenPage() {
   const isRefreshAfterSavePending = useRef(false)
   const pots = usePots(hasPots ? screen.accountId : null, screen.year, screen.month)
   const isTrackedCard = account?.tracksPartPayments ?? false
-  const cardBreakdown = useCardBreakdown(account && isTrackedCard ? account.id : null)
+  const cardBreakdown = useCardBreakdown(account?.tracksPartPayments ? account.id : null)
   const notifySaved = (message: string) => {
     isRefreshAfterSavePending.current = true
     void screen.refreshSilently()

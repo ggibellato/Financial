@@ -18,7 +18,7 @@ export function breakdownStatementName(year: number, month: number): string {
 }
 
 export function useCardBreakdown(cardId: string | null) {
-  const { data, error, retry, refresh } = useAsyncResource(
+  const { data, isLoading, error, retry, refresh } = useAsyncResource(
     () => (cardId ? apiClient.getCardBreakdown(cardId).then((breakdown) => ({ cardId, breakdown })) : null),
     [cardId],
     BREAKDOWN_LOAD_ERROR,
@@ -26,7 +26,14 @@ export function useCardBreakdown(cardId: string | null) {
   )
   const breakdown = data?.cardId === cardId ? (data?.breakdown ?? null) : null
 
-  return { breakdown, isLoading: cardId !== null && breakdown === null && error === null, error, retry, refresh }
+  return {
+    breakdown,
+    isLoading: cardId !== null && breakdown === null && error === null,
+    isRetrying: isLoading && breakdown !== null,
+    error,
+    retry,
+    refresh,
+  }
 }
 
 export type CardBreakdownResource = ReturnType<typeof useCardBreakdown>
