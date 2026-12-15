@@ -151,11 +151,12 @@ export function usePotWithdrawalForm(
   const eligibleCategories = eligibleWithdrawalCategories(categories, accountCategoryIds(accounts))
   const openedCardId = form?.opened.creditCardId
   const statementCardId = form?.values.paidWith === 'card' ? form.values.creditCardId : ''
+  const statementCard = accounts.find((account) => account.id === statementCardId)
   const statementMonths = useStatementMonthOptions(
     statementCardId,
     form?.values.date ?? '',
     form?.opened.statementMonth ?? '',
-    accounts.find((account) => account.id === statementCardId)?.statementClosingDay,
+    statementCard?.statementClosingDay,
   )
 
   const potId = form ? form.values.potId || (pots?.find((pot) => pot.isActive)?.id ?? '') : ''
@@ -295,7 +296,7 @@ export function usePotWithdrawalForm(
     isOpen: form !== null,
     isEditing: form?.operationId != null,
     isPaymentLocked: form?.isPaymentLocked ?? false,
-    openedOnTrackedCard: accounts.some((account) => account.id === openedCardId && account.tracksZeroPercentOffers),
+    cardTracksPartPayments: statementCard?.tracksZeroPercentOffers ?? false,
     isStatementPaidLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,
