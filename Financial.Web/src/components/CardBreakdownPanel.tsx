@@ -128,14 +128,16 @@ interface LineLink {
   destination: string
 }
 
-function lineLink({ kind, year, month, expenseId }: CardBreakdownLineDto, accountId: string): LineLink | null {
+function lineLink({ kind, year, month, expenseId, purchaseDate }: CardBreakdownLineDto, accountId: string): LineLink | null {
   if (year == null || month == null) return null
   const transactions = `${formatLongMonthYear(year, month)} transactions`
   switch (kind) {
     case 'Statement':
       return { path: statementPath({ accountId, year, month }), destination: 'show it in the Statements tab' }
-    case 'Offer':
-      return expenseId ? { path: chargePath(accountId, year, month, expenseId), destination: `show the charge in the ${transactions}` } : null
+    case 'Offer': {
+      const charge = purchaseDate ? `${formatDayMonthYearUtc(purchaseDate)} charge` : 'charge'
+      return expenseId ? { path: chargePath(accountId, year, month, expenseId), destination: `show the ${charge} in the ${transactions}` } : null
+    }
     case 'NewPurchases':
       return { path: transactionsPath(accountId, year, month), destination: `show the ${transactions}` }
     default:

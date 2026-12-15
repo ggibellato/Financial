@@ -252,13 +252,13 @@ export default function AccountTransactionsGrid({
   const { sortedRows, sortState, requestSort } = useSortableRows(filteredRows, accessors, DATE_DESC_SORT)
   const tableRef = useRef<HTMLTableElement>(null)
   const highlightedRowRef = useRef<HTMLTableRowElement | null>(null)
-  const hasShownHighlightRef = useRef(false)
+  const shownChargeIdRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (hasShownHighlightRef.current || !highlightedRowRef.current) return
-    hasShownHighlightRef.current = true
+    if (highlightedChargeId === shownChargeIdRef.current || !highlightedRowRef.current) return
+    shownChargeIdRef.current = highlightedChargeId
     highlightedRowRef.current.scrollIntoView({ block: 'nearest' })
-  }, [sortedRows, isLoading])
+  }, [sortedRows, isLoading, highlightedChargeId])
 
   const clearAllFilters = () => {
     clearFilters()

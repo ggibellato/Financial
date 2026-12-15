@@ -142,6 +142,7 @@ export default function AccountScreenPage() {
     open: (row) => openRowEdit(row, null),
   })
   const transactionsHeadingRef = useRef<HTMLHeadingElement | null>(null)
+  const focusedLinkRef = useRef<string | null>(null)
   const transactionsRegionRef = useRef<HTMLElement | null>(null)
   // Must run before the post-save effect below, or a deleted row's focus goes to the heading instead of its neighbour.
   const recordRowFocus = useRowFocusRecovery(transactionsRegionRef, transactionsHeadingRef, screen.isLoading)
@@ -170,8 +171,10 @@ export default function AccountScreenPage() {
 
   // A layout effect, so the heading takes focus before the grid scrolls to the linked charge, not after.
   useLayoutEffect(() => {
-    if (screen.linkKey !== null) transactionsHeadingRef.current?.focus()
-  }, [screen.linkKey])
+    if (screen.linkKey === null || screen.linkKey === focusedLinkRef.current || !transactionsHeadingRef.current) return
+    focusedLinkRef.current = screen.linkKey
+    transactionsHeadingRef.current.focus()
+  }, [screen.linkKey, screen.error, activeTab, isAccountCurrent])
 
   if (screen.isNotFound) {
     return (

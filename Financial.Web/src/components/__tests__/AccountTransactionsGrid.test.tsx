@@ -62,6 +62,15 @@ describe('AccountTransactionsGrid', () => {
       expect(scrollIntoView).toHaveBeenCalledOnce()
     })
 
+    it('brings the other charge into view when the address changes to it, as on Back', () => {
+      const { rerender } = render(grid(ROWS, 'c1'))
+
+      rerender(grid(ROWS, 'e1'))
+
+      expect(scrollIntoView.mock.contexts).toHaveLength(2)
+      expect(scrollIntoView.mock.contexts[1]).toHaveTextContent('Tesco')
+    })
+
     it.each([
       ['is no longer in the month', 'gone'],
       ['is not asked for', null],
