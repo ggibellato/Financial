@@ -47,9 +47,9 @@ Nothing is open. Review the "By the AI" list below.
 
 **Moving**
 - Moving is done with a Parent field in the edit dialog, not drag and drop.
-- A top-level category with Investment or Tithe on can't be moved under another until the flag is turned off.
-- A sub-level moved to the top level starts with both flags off.
-- A Pots account's category (Reserva) can't end up under an Investment category.
+- A move can never change a category's effective Investment or Tithe flag; such a move is refused. So a sub-level can't leave or enter the Dizimo or Investimento tree, and past tithe and Resultado figures never change because of a move. To do it anyway, change the category on the expenses.
+- Turning Investment on, or deactivating, a category above a Pots account's category (Reserva) is not refused, as today for the Pots category itself.
+- The Parent field is a plain select by path; only the pickers of F04 get type-to-filter.
 
 **Deleting**
 - A top-level category with sub-categories is refused: delete or move them first.

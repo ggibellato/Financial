@@ -142,12 +142,11 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 **Capabilities:**
 - The Admin › CashFlow › Categories page shows the categories as an indented tree in one table: Name (indented by depth, with an expand/collapse control on categories that have sub-levels), Active, Investment, Tithe and the row actions.
 - Row actions: **Add sub-category**, Edit, Delete. "Add category" in the page header keeps creating a top-level category.
-- The create/edit dialog gains a **Parent** field: "None (top level)" or any category shown by its full path. In edit, the category itself and its descendants are not offered.
+- The create/edit dialog gains a **Parent** field: "None (top level)" or any category shown by its full path, in a plain select in tree order (the type-to-filter combobox belongs to F04). In edit, the category itself and its descendants are not offered.
 - **Moving** is changing the Parent in the edit dialog. The whole subtree moves with the category, and its expenses follow because they point to the category, not to its path.
 - The Investment and Tithe switches are editable only when Parent is "None (top level)". For a sub-level they show the inherited values, disabled, with the hint "Inherited from Gleison".
-- A top-level category with Investment or Tithe turned on can't be moved under another category until the flag is turned off, so the app never loses its Investment or Tithe category by a move.
-- A sub-level moved to the top level starts with both flags off.
-- A category can't be moved under an Investment tree while it, or a category below it, is a Pots account's category (that category must not be an investment category, as today).
+- **A move never changes a category's effective Investment or Tithe flag.** A move that would is refused, so tithe and Resultado figures of past months never change because of a move. This covers every case: a sub-level can't leave or enter the `Dizimo` or `Investimento` tree, a top-level category with a flag on can't go under a category without it, and a Pots account's category can't go under an Investment category. A sub-level of an unflagged tree can become top-level, with both flags off.
+- Turning Investment on for a top-level category, or deactivating a category, is not refused when a Pots account's category is below it. This is today's rule for the Pots account's own category, which can be edited freely after the account is saved.
 - Deactivating a category makes its whole subtree effectively inactive. The sub-levels keep their own Active value, so reactivating the parent brings them back as they were.
 - "Show inactive" works as today, on effective active state: an inactive branch is hidden unless the switch is on.
 - Rename changes only the name; paths everywhere update because they are derived.
@@ -157,14 +156,13 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - "Add sub-category" opens the dialog with Parent prefilled with that row's category and focus on Name.
 - On save the dialog closes, the table reloads and the saved row is visible (its ancestors are expanded).
 - When Parent changes in edit and the category has expenses or sub-levels, the dialog shows a note before saving: "Moves this category and its 3 sub-categories to Ariana. Totals of Gleison and Ariana will change for every month."
-- States: loading skeleton for the table; empty state with the "Add category" action; inline field errors for name and parent; the Save button shows progress and is disabled while saving; a server error shows in the dialog and keeps the typed values; closing a dialog with unsaved changes asks for confirmation, as the other Admin dialogs do.
+- States: loading skeleton for the table; empty state with the "Add category" action; inline field errors for name and parent; the Save button shows progress and is disabled while saving; a server error shows in the dialog and keeps the typed values; closing a dialog with unsaved changes asks for confirmation, as the other Admin dialogs do (the category dialog keeps using the shared entity form dialog, which already provides it).
 - Keyboard: rows are reachable in order, expand/collapse works with the keyboard and announces its state, and indentation is not the only cue for depth (each row's accessible name is its full path).
 - On mobile the Investment and Tithe columns follow the page's existing narrow-screen behaviour; the indentation step is small enough that three levels stay readable at 375 px.
 
 **Error Handling:**
 - Duplicate sibling name at the destination when moving: "A category named "Clothes" already exists under Ariana." on the Parent field.
-- Moving a flagged top-level category: "Turn off Investment and Tithe before moving this category under another one."
-- Moving a Pots account's category under an Investment category: "Reserva is the category of the account Pots, so it can't be an investment category."
+- A move that would change the effective Investment or Tithe flag: "Moving Offer out of Dizimo would change whether its expenses count as tithe. Change the category on those expenses instead." (the wording names the flag and the tree involved).
 - The category was deleted in the meantime: "This category no longer exists." and the table reloads.
 
 ### F03. Delete a Sub-Level in Use
@@ -185,7 +183,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - The API answers a plain delete of a sub-level in use with a conflict that carries the counts (expenses, sub-categories) and the parent's path; the move happens only when the request says to move them to the parent.
 
 **Experience:**
-- Delete on an unused category shows today's confirmation.
+- Delete on an unused category shows today's confirmation. The in-use confirmation below extends the same delete dialog.
 - Delete on a sub-level in use shows: "Delete Gleison › Clothes? Its 42 expenses and 1 sub-category move to Gleison. Gleison's totals don't change. This can't be undone." with "Move to Gleison and delete" and "Cancel". Cancel has the initial focus.
 - After the delete a success message says "Deleted Clothes. 42 expenses moved to Gleison." and the table reloads.
 - While deleting, the confirm button shows progress and both buttons are disabled.
@@ -215,7 +213,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - The tithe field in the expense form appears when the selected category's effective Tithe flag is on.
 
 **Experience:**
-- The picker is the Fluent combobox with type-to-filter in place of today's plain select; with no text typed it lists everything, so picking a top-level category takes the same number of actions as today.
+- The picker is the Fluent combobox with type-to-filter in place of today's plain select, one shared category picker modelled on the ticker picker of the asset dialog; with no text typed it lists everything, so picking a top-level category takes the same number of actions as today.
 - Options are indented by depth and their accessible name is the full path. The selected value shows the full path; long paths are truncated at the start of the field's width with the full path in the title.
 - "No categories match" is shown when the filter has no results. Required-field validation and its message are unchanged.
 
@@ -228,14 +226,14 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - Roll-up rule: for a set of expenses, each category's direct amount and its total (direct plus the totals of all categories below it) (used by F06)
 
 **Capabilities:**
-- The month category totals return one row per category that has a non-zero total in the month, with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name.
+- The month category totals return one row per category that has an expense in the month or has a category below it that does (so a parent whose amounts cancel out to 0.00 still has its row), with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name.
 - Direct = the sum of the month's expenses assigned to that exact category. Total = direct + the totals of its children. Expenses are placed in a month by the same reporting date as today.
 - The month's "Category total" (used by the month result) is the sum of the top-level totals and is the same figure as today.
 - Amounts keep their sign rules: a negative expense (refund, pot withdrawal counter-entry) reduces its category's direct amount and every total above it.
 
 **Experience:**
 - The Category totals grid on Accounts › Summary shows the top-level categories, collapsed, with their rolled-up totals: the same rows and figures as today when no sub-level is in use.
-- A category with sub-levels that have amounts in the month has an expand control. Expanded, it shows its sub-levels indented below it, each with its total, and, when the parent's direct amount is not zero, a first line "Gleison (direct)" with the direct amount. The expanded lines of a category always add up to its total.
+- A category with sub-levels that have amounts in the month has an expand control (the expand toggle the Tax page and Realised gains rows already use). Expanded, it shows its sub-levels indented below it, each with its total, and, when the parent's direct amount is not zero, a first line "Gleison (direct)" with the direct amount. The expanded lines of a category always add up to its total.
 - Sub-levels expand the same way, to any depth.
 - The Category column filter matches on the full path and shows the matching rows with their ancestors.
 - Amounts stay right-aligned; the footer total is the sum of the top-level totals and does not change when rows are expanded.
@@ -248,7 +246,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - F05: roll-up rule (direct amount and total per category)
 
 **Capabilities:**
-- The annual category totals return one row per category, at every level, with: category id, name, parent id, full path, 12 monthly totals, annual total and average (all rolled up), plus the category's 12 monthly direct amounts, annual direct amount and direct average.
+- The annual category totals return one row per category, at every level, with: category id, name, parent id, full path, 12 monthly totals, annual total and average (all rolled up), plus the category's 12 monthly direct amounts.
 - Averages follow today's rule (the current month is left out), applied to each row's own series.
 - Total despesas is the sum of the top-level rows, the same figure as today. Resultado uses the rolled-up total of the top-level Investment category.
 - The "Historic summary average" tab keeps one row per top-level category, with rolled-up values, and its synthetic rows (Resultado, Total despesas, Salary and the others) are unchanged.
@@ -268,7 +266,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - Transaction rows carry the category id and full path. The Category column in the All transactions grid and in the account screen's transactions grid shows the full path.
 - Filtering the Category column by a category includes the expenses of all its sub-levels by default.
 - A "Direct only" checkbox in that filter limits the result to expenses assigned to the selected category itself.
-- The All transactions footer "spend" (shown when the category column is filtered) sums the filtered rows, so filtering by `Gleison` gives the same figure as Gleison's total in the month's Category totals, and with "Direct only" it gives Gleison's direct amount.
+- The All transactions footer "spend" (shown when the category column is filtered) sums the filtered rows, as today: filtering by `Gleison` gives the spend of Gleison and all its sub-levels among the rows the grid lists, and with "Direct only" the spend assigned to Gleison itself.
 
 **Experience:**
 - The filter offers categories by full path, in tree order, with the same type-to-filter matching as the pickers.
@@ -355,9 +353,8 @@ graph TD
 - [ ] Changing Parent in edit moves the category and everything below it; its expenses now roll up to the new parent.
 - [ ] The Parent field never offers the category itself or its descendants.
 - [ ] Investment and Tithe switches are disabled for a sub-level and show the inherited values.
-- [ ] Moving a top-level category with Investment or Tithe on is refused with the "Turn off Investment and Tithe" message.
-- [ ] A sub-level moved to the top level has both flags off.
-- [ ] Moving a Pots account's category under an Investment category is refused.
+- [ ] A move that would change the category's effective Investment or Tithe flag is refused with the "would change" message: a sub-level out of `Dizimo`, a category into `Investimento`, a top-level category with Tithe on under a category without it, and a Pots account's category under an Investment category.
+- [ ] A sub-level of a category with neither flag can be moved to the top level and has both flags off.
 - [ ] Deactivating a parent hides it and its sub-levels when "Show inactive" is off, and removes them all from the pickers; reactivating it restores the sub-levels that were active.
 - [ ] Renaming a parent changes the path shown for all its sub-levels and their expenses.
 - [ ] Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
@@ -391,6 +388,7 @@ graph TD
 - [ ] Two sub-levels named `Clothes` under different parents appear as separate rows under their own parents.
 - [ ] The month's "Category total" and the month result equal their values before any sub-level existed for the same expenses.
 - [ ] A refund on a sub-level reduces that sub-level's total and every total above it.
+- [ ] With -50.00 on `Gleison` and 50.00 on `Gleison › Clothes` in a month, the `Gleison` row is shown with total 0.00 and expands to both lines.
 - [ ] A month with no sub-level amounts renders the same rows and figures as before this PRD.
 
 ### F06. Annual Category Totals Breakdown
@@ -405,7 +403,7 @@ graph TD
 - [ ] Filtering by `Gleison` lists the expenses of `Gleison`, `Gleison › Clothes` and `Gleison › Clothes › Sportswear`.
 - [ ] With "Direct only" ticked, only the expenses assigned to `Gleison` itself are listed.
 - [ ] "Direct only" is shown only for a category that has sub-levels.
-- [ ] The footer spend with the `Gleison` filter is 190.00 for the F05 example, and 40.00 with "Direct only".
+- [ ] With the F05 example's three expenses listed in the grid, the footer spend with the `Gleison` filter is 190.00, and 40.00 with "Direct only".
 
 ### Cross-Feature Integration
 - [ ] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
@@ -414,4 +412,4 @@ graph TD
 - [ ] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [ ] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [ ] The annual rows (F06) follow the tree's order and paths (F01).
-- [ ] The transaction filter (F07) uses the tree (F01) to include descendants, and its footer spend matches the month total for the same category.
+- [ ] The transaction filter (F07) uses the tree (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
