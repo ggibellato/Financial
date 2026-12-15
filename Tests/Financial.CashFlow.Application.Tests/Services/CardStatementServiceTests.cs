@@ -790,6 +790,29 @@ public class CardStatementServiceTests
     }
 
     [Fact]
+    public async Task SettlePotWithdrawalsAsync_TrackedCard_ThrowsAndSavesNothing()
+    {
+        var statement = SeedNothingDueStatementWithPotCharge(out _);
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
+
+        await ShouldRefuseSettlement<ArgumentException>(act, statement, "This card tracks part payments; record a payment instead.");
+    }
+
+    [Fact]
+    public async Task UnsettlePotWithdrawalsAsync_StatementSettledBeforeTracking_StillWorks()
+    {
+        var statement = SeedNothingDueStatementWithPotCharge(out _);
+        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        var result = await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
+
+        result.SettledOn.Should().BeNull();
+    }
+
+    [Fact]
     public async Task SettlePotWithdrawalsAsync_AlreadySettled_ThrowsConflict()
     {
         var statement = SeedNothingDueStatementWithPotCharge(out _);

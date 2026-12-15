@@ -869,6 +869,15 @@ describe('CardStatementsTab', () => {
       expect(within(rowOf('October 2026')).queryByRole('button', { name: /Unmark/ })).not.toBeInTheDocument()
     })
 
+    it.each([
+      ['no Settle on a tracked card, whose server refuses it', TRACKED, 0],
+      ['Settle on an untracked card', UNTRACKED, 1],
+    ])('offers %s when a Nothing due statement has pending pot withdrawals', (_, tracking, buttons) => {
+      renderTracked([{ ...TRACKED_NOVEMBER, status: 'NothingDue', potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }], tracking)
+
+      expect(screen.queryAllByRole('button', { name: 'Settle pot withdrawals for November 2026' })).toHaveLength(buttons)
+    })
+
     it('keeps a statement closed before tracking as it was: its own payment, status and Unmark', () => {
       renderTracked()
 
@@ -903,7 +912,7 @@ describe('CardStatementsTab', () => {
     it('says what an inactive tracked card cannot do here, without mentioning Pay', () => {
       render(tabElement(cardStatements({ statements: ALL }), false, runAtOnce, TRACKED))
 
-      expect(screen.getByText("This card is inactive, so its statements can't be settled, unmarked or given a due date or minimum here.")).toBeInTheDocument()
+      expect(screen.getByText("This card is inactive, so its statements can't be unmarked or given a due date or minimum here.")).toBeInTheDocument()
     })
 
     describe('minimum payment', () => {
