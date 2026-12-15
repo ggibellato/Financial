@@ -169,8 +169,8 @@ files, two generated.
 As built: a tracked card's statements list runs through the payment order's last statement (the open one, which can
 be the month after today's), so the open row is listed; a pre-tracking row carries `ClosingDate` and `AmountPaid` and
 keeps the ledger's status and `IsPaid`; `AccountDetailDTO.ViewedStatement` carries the same figures;
-`ZeroPercentOffersOwed` counts offers whose charge is dated today or earlier. `Total`, `OutstandingTotal` and `IsPaid`
-keep the ledger's values on tracked rows until stages 3 and 4 move their readers to the new fields.
+`ZeroPercentOffersOwed` counts offers whose charge is dated today or earlier. `Total` and `IsPaid` keep the ledger's
+values on tracked rows; `OutstandingTotal` did too until the fix after stage 4 (below).
 
 **Stage 3 — API payments** (branch `feat/p74-f03-card-payments-api`)
 
@@ -227,6 +227,27 @@ The tooltip formats the percentage as the app does ("2.00% of £500.00, at least
 statement balance" when the estimate is below the lowest amount. The lowest amount is required only with a percentage
 (both empty → no rule), as the API rules. Tests: `AccountQueryServiceTests`, `AccountFormDialog.test.tsx`,
 `CardStatementsTab.test.tsx`, `AccountScreenPage.test.tsx`. Eight code files and the generated contract.
+
+**Fix after stage 4: account header and accounts list** (branch `fix/p74-f03-tracked-card-header`). Both still read the
+ledger's figures on tracked cards. Decided with the user (2026-12-15):
+
+| Status | Header's "<Month> statement" | Accounts list's month column |
+|---|---|---|
+| Unpaid, Overdue | Remaining required, the status, "Statement due <date>" | Remaining required |
+| Open | Standard balance so far, "Open", no due line | Standard balance so far |
+| Paid, Paid late | Amount paid, "Paid" / "Paid late" | "Paid" |
+| Nothing due | 0.00, "Nothing due" | 0.00 |
+
+Pre-tracking statements and untracked cards are unchanged. The amount still to pay is one domain rule,
+`CardStatementFigures.AmountToPay`; an open statement in credit counts as 0.00, as in the ledger. A tracked row's
+`AccountStatementDTO.OutstandingTotal` and the list's `AccountGroupStatementDTO` (`OutstandingTotal`, `IsPaid`) carry it,
+so the list's footer total follows and the contract doesn't change. The list's "Next statement" is
+`CardPaymentPicture.NextToPay`: the oldest closed statement with remaining required above 0.00, else the first open one
+with a standard balance, else none. A tracked statement's `PotLinkedTotal` is set only while it awaits payment (Open,
+Unpaid, Overdue). Not changed: "Next from Pots" and "Owed from Pots" still count pot-linked charges that payments have
+covered, because the payment order doesn't say which charges a payment covers; the payment-due banner is F04's. Tests:
+`CardPaymentOrderTests`, `AccountQueryServiceTests`, `AccountGroupSummaryServiceTests`, `CardPartPaymentAcceptanceTests`,
+`AccountHeader.test.tsx`, `CardStatementsTab.test.tsx`. Six code files.
 
 **Stage 5 — Typed minimum** (branch `feat/p74-f03-typed-minimum`)
 
