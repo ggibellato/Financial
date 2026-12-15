@@ -507,6 +507,64 @@ public class CardPaymentOrderTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MissedStatement_WithoutADueDate_IsPaidNotLateOnceCleared(bool clearedByARefund)
+    {
+        _paypal.SetStatementSchedule(StatementSchedule.Create(5, null));
+        Charge(2026, 10, 20, 52.93m);
+        if (clearedByARefund)
+        {
+            Charge(2026, 11, 10, -52.93m, "Refund");
+        }
+        else
+        {
+            Payment(2026, 12, 10, 52.93m);
+        }
+
+        StatementOf(PictureOn(2026, 12, 11), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+    }
+
+    [Fact]
+    public void MissedMinimumTypedAsZero_AsksForNothingAndLeavesLaterPaymentsToTheirStatements()
+    {
+        Offer(2026, 9, 10, 102.94m, RobertDyasEnd);
+        Payment(2026, 11, 30, 5m);
+        var untouched = PictureOn(2026, 12, 1);
+        StoredStatement(2026, 10).SetMinimumPayment(0m);
+        var typed = PictureOn(2026, 12, 1);
+
+        using (new AssertionScope())
+        {
+            StatementOf(untouched, 2026, 10).Status.Should().Be(CardStatementStatus.PaidLate);
+            StatementOf(untouched, 2026, 11).Status.Should().Be(CardStatementStatus.Overdue);
+            StatementOf(typed, 2026, 10).Status.Should().Be(CardStatementStatus.NothingDue);
+            StatementOf(typed, 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+        }
+    }
+
+    [Fact]
+    public void MissedStatement_PartlyClearedByARefund_AsksOnlyForTheRestOfItsMinimumOnce()
+    {
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 10, 20, 3m);
+        Charge(2026, 11, 10, -3m, "Refund");
+
+        var beforePaying = StatementOf(PictureOn(2026, 12, 9), 2026, 11);
+        Payment(2026, 12, 10, 2m);
+        var afterPaying = StatementOf(PictureOn(2026, 12, 11), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            beforePaying.RequiredAmount.Should().Be(5m);
+            beforePaying.RemainingRequired.Should().Be(2m);
+            afterPaying.AmountPaid.Should().Be(2m);
+            afterPaying.RemainingRequired.Should().Be(0m);
+            afterPaying.Status.Should().Be(CardStatementStatus.PaidLate);
+        }
+    }
+
     [Fact]
     public void StatementDueAfterTheNextClosing_IsNotMissedUntilItsDueDate()
     {

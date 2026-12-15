@@ -146,8 +146,9 @@ public static class CardPaymentOrder
         public decimal Required { get; set; }
         public decimal Paid { get; set; }
         public decimal PaidByDueDate { get; set; }
+        public decimal CreditedSinceClosing { get; set; }
 
-        public decimal Short => Math.Max(0m, Required - Paid);
+        public decimal Shortfall => Math.Max(0m, Required - Paid);
         public decimal Total => Items.Sum(item => item.Value);
 
         public decimal BalanceOn(DateOnly date) =>
@@ -159,12 +160,14 @@ public static class CardPaymentOrder
 
         public bool IsInWindow(DateOnly date) => date <= (DueDate?.Date ?? NextClosingDate);
 
-        public bool IsMissedOn(DateOnly date) => IsClosed && date > NextClosingDate && !IsInWindow(date) && Short > 0m;
+        public bool IsMissedOn(DateOnly date) => Shortfall > 0m && date > NextClosingDate && !IsInWindow(date);
 
         public decimal RemainingOn(DateOnly date) =>
-            IsMissedOn(date) ? Math.Min(Short, OwedOn(date) + Math.Max(0m, Required - StandardAtClosing)) : Short;
+            IsMissedOn(date)
+                ? Math.Max(0m, Math.Min(Shortfall - CreditedSinceClosing, OwedOn(date) + Required - StandardAtClosing))
+                : Shortfall;
 
-        public void Count(DateOnly date, decimal amount)
+        public void CountPayment(DateOnly date, decimal amount)
         {
             Paid += amount;
             PaidByDueDate += PaysOnTime(date) ? amount : 0m;
@@ -297,22 +300,21 @@ public static class CardPaymentOrder
             foreach (var missed in OrderedStatements(closed: true).Where(statement => statement.IsMissedOn(payment.Date)))
             {
                 var amount = Math.Min(left, missed.RemainingOn(payment.Date));
-                missed.Count(payment.Date, amount);
+                missed.CountPayment(payment.Date, amount);
                 left -= amount;
             }
 
             if (left > 0m)
             {
-                StatementPaidOn(payment.Date)?.Count(payment.Date, left);
+                StatementCountingOn(payment.Date)?.CountPayment(payment.Date, left);
             }
         }
 
-        private StatementState? StatementPaidOn(DateOnly date)
+        private StatementState? StatementCountingOn(DateOnly date)
         {
-            var candidates = OrderedStatements(closed: true)
-                .Where(statement => statement.IsInWindow(date) || (date <= statement.NextClosingDate && statement.Short > 0m))
-                .ToList();
-            return candidates.FirstOrDefault(statement => statement.Short > 0m) ?? candidates.FirstOrDefault(statement => statement.IsInWindow(date));
+            var closed = OrderedStatements(closed: true).ToList();
+            return closed.FirstOrDefault(statement => statement.Shortfall > 0m && !statement.IsMissedOn(date))
+                ?? closed.FirstOrDefault(statement => statement.IsInWindow(date));
         }
 
         private void ApplyCreditRefund(Transfer refund)
@@ -337,6 +339,7 @@ public static class CardPaymentOrder
             statement.IsClosed = true;
             _credit = Apply(statement.ClosingDate.AddDays(1), _credit, null);
             statement.StandardAtClosing = statement.OwedOn(statement.ClosingDate);
+            statement.CreditedSinceClosing = 0m;
             statement.StatementBalance = ClosedStandardOwedOn(statement.ClosingDate) + OffersOwedOn(statement.ClosingDate);
             (statement.Minimum, statement.MinimumSource) = statement.Stored?.MinimumPayment is { } typed
                 ? (typed, MinimumPaymentSource.FromStatement)
@@ -379,6 +382,11 @@ public static class CardPaymentOrder
             }
 
             statement.Applied += amount;
+            if (lines is null)
+            {
+                statement.CreditedSinceClosing += amount;
+            }
+
             var kind = statement.IsClosed ? CardPaymentLineKind.Statement : CardPaymentLineKind.NewPurchases;
             lines?.Add(new(kind, amount, statement.Year, statement.Month));
             return money - amount;
@@ -480,14 +488,10 @@ public static class CardPaymentOrder
             return CardStatementStatus.NothingDue;
         }
 
-        if (statement.PaidByDueDate >= statement.Required)
-        {
-            return CardStatementStatus.Paid;
-        }
-
         if (remaining == 0m)
         {
-            return CardStatementStatus.PaidLate;
+            var isOnTime = statement.DueDate is null || statement.PaidByDueDate >= statement.Required;
+            return isOnTime ? CardStatementStatus.Paid : CardStatementStatus.PaidLate;
         }
 
         return statement.PaysOnTime(today) ? CardStatementStatus.Unpaid : CardStatementStatus.Overdue;
