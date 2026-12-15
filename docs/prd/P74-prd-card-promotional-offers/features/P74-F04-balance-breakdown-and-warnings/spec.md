@@ -36,8 +36,8 @@ server works out the lines and the warnings.
 2. The panel is always open. It can't be collapsed, and the table below keeps a minimum height, so on a short window the
    page scrolls instead of squeezing the table.
 3. Credit that a statement paid before tracking started had left over is first used by the later statements of that time
-   that were paid short, as the ledger already did. Today the payment order hands all of it to the tracked statements
-   (§3 "Pre-tracking credit").
+   that were paid short, as the ledger already did. Before stage 1 the payment order handed all of it to the tracked
+   statements (§3 "Pre-tracking credit").
 4. Stage 1 has 10 code files instead of 8 (three are small DTOs).
 5. The banner keeps closing itself after 10 seconds, overdue rows included, as today.
 
@@ -68,8 +68,8 @@ complete except for its links; stages 3 and 4 don't depend on each other. `main`
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Standard still owed | `CardStatementFigures` gains `StandardOwed` (decimal): what is left today of the statement's charges without an offer; 0.00 on a pre-tracking statement. `CardPaymentPicture` gains `EarlierStatementsOwed` (decimal) | Work it out again in the breakdown | Only the walk knows how money was applied. `StandardBalance` on a closed statement is the figure at closing and doesn't go down |
-| Pre-tracking credit | Walking the pre-tracking statements in month order, credit left by one is first used by later ones paid less than their counted charges. Only what is left becomes the walk's credit, on the same dates as today. What no credit covers, plus a credit refund's part that the walk ignores because its statement is pre-tracking, is `EarlierStatementsOwed` | Show two lines that cancel out | Matches `CardStatementLedger`'s running credit. Without it, £20.00 already used before tracking would pay a tracked statement again. First reproduce it with a failing test; if it doesn't reproduce, leave the walk's credit as it is and say so in the PR |
+| Standard still owed | `CardStatementFigures` gains `StandardOwed` (decimal): what is left today of the statement's charges without an offer, purchases dated ahead included because the card's balance counts them; 0.00 on a pre-tracking statement. `CardPaymentPicture` gains `EarlierStatementsOwed` (decimal) | Work it out again in the breakdown | Only the walk knows how money was applied. `StandardBalance` on a closed statement is the figure at closing and doesn't go down |
+| Pre-tracking credit | Walking the pre-tracking statements in month order, credit left by one is first used by later ones paid less than their counted charges. Only what is left becomes the walk's credit, on the same dates as today. Credit left at closing by an earlier statement that was never marked paid covers those short statements first too. A credit refund on a pre-tracking statement takes the walk's credit, then the credit of pre-tracking statements up to its own month. What no credit covers is `EarlierStatementsOwed` | Show two lines that cancel out | Matches `CardStatementLedger`'s running credit. Without it, £20.00 already used before tracking would pay a tracked statement again. Reproduced in stage 1: a statement paid £20.00 over, then one paid £20.00 short, took £20.00 off the first tracked statement again |
 | Breakdown | New `Domain/Rules/CardBreakdown.cs`: `CardBreakdown.For(picture, cardTotalOwed, today)` → to pay, lines, total owed, `AddsUp` | Compute in the service or in the web | Business rule, testable without I/O |
 | Lines | In this order: `Statement` (each closed statement not pre-tracking with `StandardOwed` ≠ 0.00, oldest first), `Offer` (each with money owed, soonest end date first, then purchase date, then id), `NewPurchases` (sum of `StandardOwed` on open statements, ≠ 0.00, may be negative after a refund), `EarlierStatements` (≠ 0.00), `Credit` (negative, when credit > 0.00) | One line per open statement | PRD Capabilities |
 | Adds up | `AddsUp` = the sum of the lines equals `CardChargeFilter.TotalOwed(card, records)`, the figure in the card's header. Each line is worked out on its own. When false, the service logs a warning with the card id only (no amounts) | Use the picture's own total | Comparing the walk with the balance, an independent figure, is what makes the check useful |
@@ -77,10 +77,10 @@ complete except for its links; stages 3 and 4 don't depend on each other. `main`
 | Warnings | New `Domain/Rules/CardWarnings.cs`: `CardWarnings.For(picture, totalOwed, today)` → ordered list of `CardWarning`. Order: `Overdue`, `MinimumAtRisk`, `EndedUnpaid`, then `DueSoon`, `EndingSoon`; inside a kind, by date | Derive them in the web | One rule for the card screen and the banner; PRD order |
 | Open offer | For the warnings, an offer with money owed whose end date is today or later | Any offer with money owed | An offer that has ended has nothing left to keep |
 | Due soon and minimum at risk | Per `Unpaid` statement with a due date. `MinimumAtRisk` when due in 0–3 days, the card has an open offer and the minimum isn't covered: amount = the smaller of minimum − amount paid and remaining required. Otherwise `DueSoon` when due in 0–7 days: amount = remaining required | Both messages at once | PRD: the error replaces the warning |
-| Overdue | At most one, when any statement is `Overdue`: oldest overdue due date; amount = the sum of their remaining required, capped at the total owed; `MinimumMissed` when any of them has amount paid < minimum; `HasOpenOffer` | One per statement | User decision. Remaining required already counts each pound once across statements (F03 walk rule 7) |
+| Overdue | At most one, when any statement is `Overdue`: oldest overdue due date; amount = the sum of their remaining required, capped at the total owed; `MinimumMissed` when any of them has amount paid < minimum; `HasOpenOffer`. No warning when the card owes nothing, because the capped amount is 0.00 | One per statement | User decision. Remaining required already counts each pound once across statements (F03 walk rule 7) |
 | Offer warnings | `EndingSoon` and `EndedUnpaid` from F03's offer status, one per offer: description, end date, amount owed | Recompute the 30 days | `CardPaymentOrder.EndingSoonDays` already owns it |
 | Service | New `ICardBreakdownService` / `CardBreakdownService` in Application, with the usual span and entry/success logging | Grow `AccountQueryService` | That class already has over 700 lines and its own responsibility |
-| Contract | `CardBreakdownDTO`, `CardBreakdownLineDTO`, `CardWarningDTO` (§5). Kinds as strings, amounts and dates raw | Texts from the server | As F03's payment result: the web formats currency and dates |
+| Contract | `CardBreakdownDTO` (with the `CardBreakdownToPayDTO` of its `toPay` in the same file), `CardBreakdownLineDTO`, `CardWarningDTO` (§5). Kinds as strings, amounts and dates raw | Texts from the server | As F03's payment result: the web formats currency and dates |
 | Panel data | New hook `useCardBreakdown(cardId \| null)` on `useAsyncResource` with `keepDataWhileLoading`; called with null on untracked cards. `notifySaved` in `AccountScreenPage` refreshes it with the rest of the screen | Put the lines in `AccountDetailDTO` | That response depends on the month; the panel doesn't. Every save on the screen already goes through `notifySaved` |
 | Panel | New `CardBreakdownPanel.tsx`: a `section` labelled by its `h2` "What you owe today", directly after the header and before the action bar, styled with `makeStyles`. "To pay by 30 Dec: £113.24 (minimum £5.00)" first, the lines as a list (text left, amount right), then the total. Its position in the DOM is its visual position | Between the action bar and the tabs | Forms open under the action bar; a panel there would move each time |
 | Panel texts | Statement: "December statement" + "due 30 Dec" (nothing when no due date); no due date in the headline → "To pay on the December statement: £X". The minimum in brackets is left out when it is 0.00. Offer: description, "0% until 5 Feb 2027", "56 days left" ("1 day left", "ends today", "ended 3 days ago"), and the purchase date. "Not yet on a statement", "Earlier statements", "Card credit". The year is shown on a statement when it isn't the current one | Codes or tables | PRD Experience |
@@ -180,7 +180,8 @@ Tests: `PaymentsDueServiceTests`, `PaymentsDueEndpointsTests`, `PaymentDueBanner
 `dueDate?`, `expenseId?`, `description?`, `purchaseDate?`, `offerEndDate?`, `daysLeft?` (negative after the end date).
 
 `CardWarningDTO`: `kind` (`Overdue`, `MinimumAtRisk`, `EndedUnpaid`, `DueSoon`, `EndingSoon`), `date` (due or end date),
-`amount`, `year?`, `month?` (the statement), `description?` (the offer), `minimumMissed` (bool), `hasOpenOffer` (bool).
+`amount`, `year?`, `month?` (the statement), `description?` (the offer), `minimumMissed` (bool), `hasOpenOffer` (bool). The two flags are only
+meant for `Overdue`; `minimumMissed` is false on the other kinds.
 
 **Response Example (11 December 2026):**
 ```json
@@ -245,9 +246,10 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 
 | Test | Criterion | What | Asserts |
 |---|---|---|---|
-| `CardBreakdownTests.Lines_AddUpToTheBalance` | 01 | Theory: standard and offers; minimum only; credit; refund making new purchases negative; earlier statement paid short | Sum = `CardChargeFilter.TotalOwed`, `AddsUp` true |
+| `CardBreakdownTests.Lines_AddUpToTheBalance_*` | 01 | One test each: standard and offers; minimum only; credit; refund making new purchases negative; earlier statement paid short | Sum = `CardChargeFilter.TotalOwed`, `AddsUp` true |
 | `CardBreakdownTests.AddsUp_IsFalse_WhenTheBalanceDiffers` | 01 | A total that doesn't match | False, lines unchanged |
 | `CardPaymentOrderTests.PreTrackingCredit_IsUsedByLaterShortStatementsFirst` | 01 | June paid £20.00 over, July paid £20.00 short | Credit 0.00, `EarlierStatementsOwed` 0.00, tracked statements untouched |
+| `CardPaymentOrderTests.CreditOfAStatementNeverMarkedPaid_IsUsedByLaterShortPreTrackingStatementsFirst` | 01 | June refund of £30.00 never marked paid, July paid £30.00 short | Tracked statement untouched, nothing owed on earlier statements |
 | `CardPaymentOrderTests.EarlierStatementsOwed_*` | 01 | Paid short with no credit; ignored credit refund | The short amount |
 | `CardBreakdownAcceptanceTests.DecemberStatement_OnThe11th` | 02 | PayPal's 5 December example through the API | §5 response |
 | `CardBreakdownTests.ToPay_*` | 02 | Overdue plus a later unpaid statement; open statement only; no due date; nothing due | The right statement or null |
@@ -259,7 +261,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `CardWarningsTests.MinimumAtRisk_*` | 07 | 3 and 4 days; minimum covered; no open offer; part of the minimum paid | Replaces `DueSoon`; `DueSoon` otherwise; amount missing |
 | `CardWarningsTests.Overdue_MinimumMissed_*` | 08 | With and without an open offer | First in the list, flags |
 | `CardWarningsTests.Overdue_MinimumPaid` | 09 | £5.00 of £113.24 paid | £108.24, `MinimumMissed` false |
-| `CardWarningsTests.Overdue_SeveralStatements` | 10 | Two overdue; total above what is owed | One warning, oldest date, capped total |
+| `CardWarningsTests.Overdue_SeveralStatements_*`, `Overdue_NeverAsksForMoreThanTheCardOwes` | 10 | Two overdue; total above what is owed; nothing owed | One warning, oldest date, capped total; none |
 | `CardWarningBars.test.tsx` | 04, 05, 07–10 | Each kind | Text of §5, intent, icon |
 | `PaymentsDueServiceTests.TrackedCard_DueIn5Days_*` | 11 | Standard; minimum only; paid; 6 days | Row with amount; row £5.00; none; none |
 | `PaymentsDueServiceTests.TrackedCard_Overdue` | 12 | Two overdue statements | One row, negative days, total |
