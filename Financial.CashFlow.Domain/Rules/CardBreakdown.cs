@@ -27,10 +27,10 @@ public sealed record CardBreakdown(CardStatementFigures? ToPay, IReadOnlyList<Ca
     public static CardBreakdown For(CardPaymentPicture picture, decimal cardTotalOwed, DateOnly today) =>
         new(
             picture.Statements.FirstOrDefault(statement => statement is { Status: CardStatementStatus.Unpaid, IsShort: true }),
-            LinesOf(picture, today).ToList(),
+            LinesOf(picture, today),
             cardTotalOwed);
 
-    private static IEnumerable<CardBreakdownLine> LinesOf(CardPaymentPicture picture, DateOnly today) =>
+    private static IReadOnlyList<CardBreakdownLine> LinesOf(CardPaymentPicture picture, DateOnly today) =>
         [
             .. ClosedStatementLines(picture),
             .. OfferLines(picture, today),
@@ -47,9 +47,6 @@ public sealed record CardBreakdown(CardStatementFigures? ToPay, IReadOnlyList<Ca
     private static IEnumerable<CardBreakdownLine> OfferLines(CardPaymentPicture picture, DateOnly today) =>
         picture.Offers
             .Where(offer => offer.AmountOwed > 0m)
-            .OrderBy(offer => offer.EndDate)
-            .ThenBy(offer => offer.Charge.Date)
-            .ThenBy(offer => offer.Charge.Id)
             .Select(offer => new CardBreakdownLine(
                 CardBreakdownLineKind.Offer, offer.AmountOwed, Offer: offer, DaysLeft: offer.EndDate.DayNumber - today.DayNumber));
 

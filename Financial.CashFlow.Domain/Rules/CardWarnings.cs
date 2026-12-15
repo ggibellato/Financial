@@ -78,20 +78,12 @@ public static class CardWarnings
         }
     }
 
-    private static IEnumerable<CardWarning> OfferWarnings(CardPaymentPicture picture)
-    {
-        foreach (var offer in picture.Offers)
-        {
-            CardWarningKind? kind = offer.Status switch
-            {
-                CardOfferStatus.EndedUnpaid => CardWarningKind.EndedUnpaid,
-                CardOfferStatus.EndingSoon => CardWarningKind.EndingSoon,
-                _ => null
-            };
-            if (kind is { } offerKind)
-            {
-                yield return new(offerKind, offer.EndDate, offer.AmountOwed, Offer: offer);
-            }
-        }
-    }
+    private static IEnumerable<CardWarning> OfferWarnings(CardPaymentPicture picture) =>
+        picture.Offers
+            .Where(offer => offer.Status is CardOfferStatus.EndedUnpaid or CardOfferStatus.EndingSoon)
+            .Select(offer => new CardWarning(
+                offer.Status == CardOfferStatus.EndedUnpaid ? CardWarningKind.EndedUnpaid : CardWarningKind.EndingSoon,
+                offer.EndDate,
+                offer.AmountOwed,
+                Offer: offer));
 }

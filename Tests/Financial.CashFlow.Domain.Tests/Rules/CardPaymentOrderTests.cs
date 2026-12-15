@@ -877,7 +877,7 @@ public class CardPaymentOrderTests
         var offers = PictureOn(2026, 12, 11).Offers;
 
         offers.Select(offer => (offer.Charge, offer.Status)).Should().Equal(
-            (endingSoon, CardOfferStatus.EndingSoon), (ended, CardOfferStatus.EndedUnpaid), (open, CardOfferStatus.Open));
+            (ended, CardOfferStatus.EndedUnpaid), (endingSoon, CardOfferStatus.EndingSoon), (open, CardOfferStatus.Open));
     }
 
     [Fact]

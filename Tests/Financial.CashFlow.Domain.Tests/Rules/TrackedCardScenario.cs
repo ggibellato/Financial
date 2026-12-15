@@ -1,7 +1,6 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
-using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 
 namespace Financial.CashFlow.Domain.Tests.Rules;
@@ -14,13 +13,7 @@ internal sealed class TrackedCardScenario
     private readonly List<CardStatement> _statements = [];
     private readonly List<Transfer> _transfers = [];
 
-    public Account Card { get; } = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
-
-    public TrackedCardScenario()
-    {
-        Card.SetStatementSchedule(StatementSchedule.Create(5, 25));
-        Card.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
-    }
+    public Account Card { get; } = TestAccounts.TrackedPaypal();
 
     public decimal TotalOwed => CardChargeFilter.TotalOwed(Card, [.. _expenses, .. _transfers]);
 
