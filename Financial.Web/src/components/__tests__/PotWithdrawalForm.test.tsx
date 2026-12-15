@@ -634,8 +634,6 @@ describe('PotWithdrawalForm paid by credit card', () => {
     const tracked = ACCOUNTS.map((candidate) =>
       candidate.id === 'amex' ? { ...candidate, tracksZeroPercentOffers: true, zeroPercentOfferMinimumPurchase: 99, zeroPercentOfferMonths: 4 } : candidate,
     )
-    const cardOptions = () => optionNames(screen.getByRole('combobox', { name: /^Card/ }))
-    const amexName = ACCOUNTS.find((candidate) => candidate.id === 'amex')?.name
 
     it('[P74-F02-zero-percent-offers-10] is not offered for a new withdrawal', async () => {
       render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} />)
@@ -643,8 +641,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
       choosePaidWith('Credit card')
 
-      expect(cardOptions()).toContain('Visa')
-      expect(cardOptions()).not.toContain(amexName)
+      expect(optionNames(screen.getByRole('combobox', { name: /^Card/ }))).toEqual(['Select a card', 'Visa'])
     })
 
     it('[P74-F02-zero-percent-offers-10] stays chosen, with no 0% offer, on a withdrawal already paid by it', async () => {
@@ -653,6 +650,19 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
       expect(screen.getByRole('combobox', { name: /^Card/ })).toHaveValue('amex')
       expect(screen.queryByText(/0% offer/)).not.toBeInTheDocument()
+      expect(
+        screen.getByText(
+          "Investment withdrawal: Pending — this card tracks part payments, so it won't be recorded. Change the withdrawal to a bank or another card.",
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('leaves Credit card disabled, saying why, when it is the only active card', async () => {
+      render(<Harness accounts={tracked} />)
+      await potsLoaded()
+
+      expect(screen.getByRole('radio', { name: 'Credit card' })).toBeDisabled()
+      expect(screen.getByText("No active credit card can pay a withdrawal. Cards that track part payments can't.")).toBeInTheDocument()
     })
   })
 
@@ -679,7 +689,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
     await potsLoaded()
 
     expect(screen.getByRole('radio', { name: 'Credit card' })).toBeDisabled()
-    expect(screen.getByText('No active credit card.')).toBeInTheDocument()
+    expect(screen.getByText("No active credit card can pay a withdrawal. Cards that track part payments can't.")).toBeInTheDocument()
   })
 
   it('[AC P62-F03-withdraw-forms-on-pots-account-and-card-02] [AC P62-CF-cross-feature-02] from a card locks the card and sends the same request as the Pots account', async () => {

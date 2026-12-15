@@ -295,6 +295,7 @@ export function usePotWithdrawalForm(
     isOpen: form !== null,
     isEditing: form?.operationId != null,
     isPaymentLocked: form?.isPaymentLocked ?? false,
+    openedOnTrackedCard: accounts.some((account) => account.id === openedCardId && account.tracksZeroPercentOffers),
     isStatementPaidLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,

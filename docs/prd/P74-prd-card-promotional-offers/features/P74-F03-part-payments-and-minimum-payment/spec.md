@@ -366,14 +366,16 @@ the withdrawal from the investment and the "from Pots" amounts would never clear
 a new withdrawal and for one changed to a tracked card: "PayPal Credit tracks part payments, so it can't pay a pot
 withdrawal. Choose a bank or another card." (400). The form doesn't offer tracked cards, and `AccountActions` gives them no
 "Withdraw from pots". A withdrawal already on a tracked card keeps it: it can be edited, moved to a bank or another card,
-or deleted.
+or deleted, and the form says that its investment withdrawal won't be recorded until it moves. Known limit: unmarking a
+statement paid or settled before tracking started (still allowed, as decided in stage 3) leaves its pot withdrawals in
+that state.
 
 *Turning tracking on.* Also decided with the user: `AccountAdminService.UpdateAsync` refuses it while the card has pot
 withdrawals on unpaid statements, the same amount the card shows as "from Pots" (`CardChargeFilter.PotLinkedOwed`):
-"This card has pot withdrawals on unpaid statements. Pay those statements, or change the withdrawals to a bank or
+"This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or
 another card, before turning tracking on." (400). A card that already tracks can still be saved. Tests:
 `StatementDueDateServiceTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `AccountActionsTests`,
-`CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`. Seven code files.
+`CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`. Eight code files.
 
 ## 5. API Contracts
 

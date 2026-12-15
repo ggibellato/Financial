@@ -165,7 +165,7 @@ P62 builds on P60 (`docs/prd/P60-prd-cashflow-accounts-generalization/prd-cashfl
 - **Pots account → Withdraw:** fields Pot, Date, Description, Amount, Paid with (radio: None, Bank, Credit card; default None), then Bank (when Bank), or Card and Statement month (month picker, default the expense date's month, paid statements not offered) (when Credit card), and Category (when Bank or Credit card). Switching "Paid with" keeps Pot, Date, Description and Amount.
 - **Card screen → Withdraw from pots:** a card action next to Add charge; fields Pots account (only active Pots accounts; preselected when there is one), Pot, Date, Description, Amount, Statement month, Category; the card is locked to the screen's card. Saves the same records as the Pots account form.
 - **Rows:** the card charge, the pot movement and the −X bank expense each open the operation; Edit and Delete apply to the whole operation and follow F01's locks.
-- **Inactive cards** are not offered; when there are no active cards, the Credit card option is disabled with the hint "No active credit card."
+- **Inactive cards** are not offered; when no active card can pay (since P74, cards that track part payments can't), the Credit card option is disabled with the hint "No active credit card can pay a withdrawal. Cards that track part payments can't."
 
 **Experience:**
 - States: loading (the form's lists load, Save disabled), validation (inline per field, the first invalid field focused on Save), saving (Save shows progress and is disabled), success (dialog closes, the screen refreshes, toast "Withdrawal saved"), server error (message in the dialog, values kept), unsaved changes (closing with edits asks "Discard changes?").
@@ -285,7 +285,7 @@ graph TD
 ### F03. Withdraw Forms on Pots Account and Card
 - [x] **P62-F03-withdraw-forms-on-pots-account-and-card-01** The Pots account's Withdraw form has "Paid with" (None, Bank, Credit card; default None) showing Bank, or Card and Statement month, and Category as chosen; switching keeps Pot, Date, Description and Amount
 - [x] **P62-F03-withdraw-forms-on-pots-account-and-card-02** The card screen's "Withdraw from pots" saves the same records as the Pots account form, with the card locked to the screen's card
-- [x] **P62-F03-withdraw-forms-on-pots-account-and-card-03** Paid statements and inactive cards are not offered; with no active card the Credit card option is disabled with "No active credit card."
+- [x] **P62-F03-withdraw-forms-on-pots-account-and-card-03** Paid statements and inactive cards are not offered; with no active card that can pay, the Credit card option is disabled with a hint that says why
 - [x] **P62-F03-withdraw-forms-on-pots-account-and-card-04** The card charge, pot movement and −X bank expense rows each open the operation, whose Edit and Delete follow F01's locks
 - [x] **P62-F03-withdraw-forms-on-pots-account-and-card-05** Loading, validation, saving, success, server-error and unsaved-changes states, keyboard use, visible focus and narrow layout pass the review checklist
 
