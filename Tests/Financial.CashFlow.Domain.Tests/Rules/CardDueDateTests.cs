@@ -265,11 +265,14 @@ public class CardDueDateTests
 
         var whileNovemberIsShort = CardDueDate.For(card, expenses, [], [], today);
         var onceNovemberIsPaid = CardDueDate.For(card, expenses, [], [payment], today);
+        var paidAfterTheNextClosing = Transfer.CreateCardPayment(new DateOnly(2026, 12, 10), bank, card, 40m, null, today);
+        var onceNovemberIsPaidLate = CardDueDate.For(card, expenses, [], [paidAfterTheNextClosing], today);
 
         using (new AssertionScope())
         {
             whileNovemberIsShort.Should().Be(new CardDueDateEntry(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
             onceNovemberIsPaid.Should().Be(new CardDueDateEntry(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 30)));
+            onceNovemberIsPaidLate.Should().Be(onceNovemberIsPaid);
         }
     }
 
