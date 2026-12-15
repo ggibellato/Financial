@@ -976,6 +976,27 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetStatements_TrackedCardWithAStatementPaidBeforeTracking_FlagsItAndShowsWhatPaidIt()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        var august = CardStatement.Create(paypal, 2026, 8);
+        august.MarkLegacyPaid();
+        _repository.CardStatements.Add(august);
+        var settledCharge = Expense.Create(new DateOnly(2026, 8, 10), "Shop", 39.89m, _groceries, null, paypal);
+        settledCharge.Settle(_barclays, new DateOnly(2026, 9, 3));
+        _repository.Expenses.AddRange([settledCharge, Expense.Create(new DateOnly(2026, 10, 3), "Taxi", 12m, _groceries, null, paypal)]);
+
+        var rows = _sut.GetStatements(paypal.Id);
+
+        using (new AssertionScope())
+        {
+            rows.Single(row => row.Month == 8).Should().BeEquivalentTo(new { ClosedBeforeTracking = true, AmountPaid = 39.89m, PaidAmount = 39.89m });
+            rows.Single(row => row.Month == 10).ClosedBeforeTracking.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public void GetStatements_UntrackedCard_HasNoTrackedFigures()
     {
         _repository.Accounts.Add(_amex);
@@ -987,7 +1008,7 @@ public class AccountQueryServiceTests
         {
             Status = "Unpaid", ClosingDate = (DateOnly?)null, StatementBalance = (decimal?)null, StandardBalance = (decimal?)null,
             MinimumPayment = (decimal?)null, MinimumPaymentSource = (string?)null, RequiredAmount = (decimal?)null,
-            AmountPaid = (decimal?)null, RemainingRequired = (decimal?)null
+            AmountPaid = (decimal?)null, RemainingRequired = (decimal?)null, ClosedBeforeTracking = false
         });
     }
 

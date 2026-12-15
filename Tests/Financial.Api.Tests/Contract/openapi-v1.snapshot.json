@@ -714,6 +714,9 @@
               "number"
             ]
           },
+          "closedBeforeTracking": {
+            "type": "boolean"
+          },
           "closingDate": {
             "format": "date",
             "type": [

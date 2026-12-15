@@ -7613,6 +7613,7 @@ export interface components {
         AccountStatementDTO: {
             /** Format: double */
             amountPaid?: null | number;
+            closedBeforeTracking?: boolean;
             /** Format: date */
             closingDate?: null | string;
             /** Format: double */

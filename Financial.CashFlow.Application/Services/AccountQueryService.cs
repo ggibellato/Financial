@@ -341,8 +341,9 @@ public sealed class AccountQueryService : IAccountQueryService
             MinimumPayment = figures?.MinimumPayment,
             MinimumPaymentSource = figures?.MinimumPaymentSource?.ToString(),
             RequiredAmount = figures?.RequiredAmount,
-            AmountPaid = figures?.AmountPaid,
-            RemainingRequired = figures?.RemainingRequired
+            AmountPaid = figures is { ClosedBeforeTracking: true } ? row.PaidAmount : figures?.AmountPaid,
+            RemainingRequired = figures?.RemainingRequired,
+            ClosedBeforeTracking = figures?.ClosedBeforeTracking ?? false
         };
     }
 

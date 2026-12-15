@@ -29,4 +29,5 @@ public sealed class AccountStatementDTO
     public decimal? RequiredAmount { get; init; }
     public decimal? AmountPaid { get; init; }
     public decimal? RemainingRequired { get; init; }
+    public bool ClosedBeforeTracking { get; init; }
 }
