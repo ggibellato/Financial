@@ -32,11 +32,10 @@ import SortableColumnHeader from './grid/SortableColumnHeader'
 import ReadOnlyInput from './ReadOnlyInput'
 import {
   monthOf,
-  STATEMENT_COLUMNS,
-  TRACKED_STATEMENT_COLUMNS,
+  statementTableFor,
   trackedDashMeanings,
   type MinimumPaymentRule,
-  type StatementColumn,
+  type StatementRowContext,
 } from './statementColumns'
 import DashLegend from './DashLegend'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
@@ -59,13 +58,9 @@ const useStyles = makeStyles({
 
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
-function accessorsOf(columns: StatementColumn[]) {
-  return Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
-}
+const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."
 
-const ACCESSORS = accessorsOf(STATEMENT_COLUMNS)
-
-const TRACKED_ACCESSORS = accessorsOf(TRACKED_STATEMENT_COLUMNS)
+const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be settled, unmarked or given a due date here."
 
 const MONTH_DESC_SORT: SortState = { columnKey: 'month', direction: 'descending' }
 
@@ -274,9 +269,15 @@ export default function CardStatementsTab({
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const viewedRowRef = useRef<HTMLTableRowElement | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
-  const columns = tracksPartPayments ? TRACKED_STATEMENT_COLUMNS : STATEMENT_COLUMNS
+  const { columns, accessors } = statementTableFor(tracksPartPayments)
   const columnCount = columns.length + 1
-  const { sortedRows, sortState, requestSort } = useSortableRows(statements, tracksPartPayments ? TRACKED_ACCESSORS : ACCESSORS, MONTH_DESC_SORT)
+  const { sortedRows, sortState, requestSort } = useSortableRows(statements, accessors, MONTH_DESC_SORT)
+  const rowContext: Omit<StatementRowContext, 'isViewed'> = {
+    currency,
+    minimumPaymentRule,
+    visuallyHiddenClassName: hidden.visuallyHidden,
+    badgeTriggerClassName: styles.badgeTrigger,
+  }
 
   useEffect(() => {
     viewedRowRef.current?.scrollIntoView?.({ block: 'nearest' })
@@ -315,11 +316,7 @@ export default function CardStatementsTab({
       </Text>
       {!canAct && (
         <MessageBar intent="info">
-          <MessageBarBody>
-            {tracksPartPayments
-              ? "This card is inactive, so its statements can't be settled, unmarked or given a due date here."
-              : "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."}
-          </MessageBarBody>
+          <MessageBarBody>{tracksPartPayments ? INACTIVE_TRACKED_CARD_MESSAGE : INACTIVE_CARD_MESSAGE}</MessageBarBody>
         </MessageBar>
       )}
       {payForm && <StatementBankForm key={payForm.statement.id} payForm={payForm} cardStatements={cardStatements} currency={currency} onCancel={cancelForm} />}
@@ -395,13 +392,7 @@ export default function CardStatementsTab({
                             label={column.header}
                             className={column.numeric ? 'data-table__col--numeric' : undefined}
                           >
-                            {column.render(statement, {
-                              isViewed: viewed,
-                              currency,
-                              minimumPaymentRule,
-                              visuallyHiddenClassName: hidden.visuallyHidden,
-                              badgeTriggerClassName: styles.badgeTrigger,
-                            })}
+                            {column.render(statement, { ...rowContext, isViewed: viewed })}
                           </DataTableCell>
                         ))}
                         <TableCell className="data-table__col--action-wide">
