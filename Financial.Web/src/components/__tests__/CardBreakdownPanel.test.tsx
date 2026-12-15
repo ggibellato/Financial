@@ -1,0 +1,168 @@
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CardBreakdownDto } from '../../api/types'
+import type { CardBreakdownResource } from '../../hooks/useCardBreakdown'
+import { cardBreakdown, cardBreakdownLine, cardWarning, DECEMBER_STATEMENT_LINE, ROBERT_DYAS_LINE } from '../../test/cardBreakdown'
+import { render, screen, within } from '../../test/renderWithFluent'
+import { pinDate } from '../../test-utils/pinDate'
+import CardBreakdownPanel from '../CardBreakdownPanel'
+
+const retry = vi.fn()
+
+function renderPanel(state: Partial<CardBreakdownResource>) {
+  return render(<CardBreakdownPanel resource={{ breakdown: null, isLoading: false, error: null, retry, refresh: vi.fn(), ...state }} />)
+}
+
+const renderBreakdown = (overrides: Partial<CardBreakdownDto> = {}) => renderPanel({ breakdown: cardBreakdown(overrides) })
+
+const panel = () => screen.getByRole('region', { name: 'What you owe today' })
+
+const lineTexts = () => within(panel()).queryAllByRole('listitem').map((line) => line.textContent)
+
+const total = () => screen.getByText('Total owed').parentElement
+
+beforeEach(() => {
+  pinDate('2026-12-11T12:00:00Z')
+  retry.mockReset()
+})
+
+describe('CardBreakdownPanel figures', () => {
+  it('[AC P74-F04-balance-breakdown-02] shows what to pay first, then the lines and their total', () => {
+    renderBreakdown()
+
+    expect(screen.getByText(/^To pay by/)).toHaveTextContent(/^To pay by 30 Dec: £113.24 \(minimum £5.00\)$/)
+    expect(lineTexts()).toEqual([
+      'December statementdue 30 Dec£113.24',
+      'Robert Dyas0% until 5 Feb 2027 · 56 days left · bought 4 Oct 2026£97.94',
+    ])
+    expect(total()).toHaveTextContent('Total owed£211.18')
+  })
+
+  it('names the statement to pay when it has no due date, and leaves out a minimum of zero', () => {
+    renderBreakdown({
+      toPay: { year: 2026, month: 12, dueDate: null, amount: 113.24, minimumPayment: 0 },
+      lines: [{ ...DECEMBER_STATEMENT_LINE, dueDate: null }],
+    })
+
+    expect(screen.getByText(/^To pay on/)).toHaveTextContent(/^To pay on the December statement: £113.24$/)
+    expect(lineTexts()).toEqual(['December statement£113.24'])
+  })
+
+  it('leaves the headline out when no statement asks for money', () => {
+    renderBreakdown({ toPay: null })
+
+    expect(screen.queryByText(/^To pay/)).not.toBeInTheDocument()
+  })
+
+  it('names the lines that belong to no single statement or offer', () => {
+    const lines = [
+      cardBreakdownLine({ kind: 'NewPurchases', amount: -12.5, year: 2027, month: 1 }),
+      cardBreakdownLine({ kind: 'EarlierStatements', amount: 20 }),
+      cardBreakdownLine({ kind: 'Credit', amount: -7.5 }),
+    ]
+    renderBreakdown({ lines, totalOwed: 0 })
+
+    expect(lineTexts()).toEqual(['Not yet on a statement-£12.50', 'Earlier statements£20.00', 'Card credit-£7.50'])
+  })
+
+  it.each([
+    [1, '1 day left'],
+    [0, 'ends today'],
+    [-1, 'ended 1 day ago'],
+    [-3, 'ended 3 days ago'],
+  ])('says how an offer with %i days left stands', (daysLeft, text) => {
+    renderBreakdown({ lines: [{ ...ROBERT_DYAS_LINE, daysLeft }] })
+
+    expect(lineTexts()[0]).toContain(` · ${text} · `)
+  })
+
+  it('uses the currency of the card', () => {
+    renderBreakdown({ currency: 'EUR' })
+
+    expect(total()).toHaveTextContent('€211.18')
+  })
+
+  it('shows the warnings of the card before its figures', () => {
+    renderBreakdown({ warnings: [cardWarning({ kind: 'DueSoon', year: 2026, month: 12 })] })
+
+    const warning = within(panel()).getByText('£113.24 is due by 30 Dec for the December statement.')
+    expect(warning.compareDocumentPosition(screen.getByRole('heading', { level: 2 }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+})
+
+describe('CardBreakdownPanel states', () => {
+  it('names its skeleton while it loads', () => {
+    renderPanel({ isLoading: true })
+
+    expect(within(panel()).getByLabelText('Loading what you owe today')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing owed on this card.')).not.toBeInTheDocument()
+  })
+
+  it('offers a retry that keeps focus in the panel when the load fails', async () => {
+    renderPanel({ error: 'Unable to load what you owe today.' })
+    expect(within(panel()).getByRole('alert')).toHaveTextContent('Unable to load what you owe today.')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(retry).toHaveBeenCalledOnce()
+    expect(screen.getByRole('heading', { name: 'What you owe today' })).toHaveFocus()
+  })
+
+  it('keeps the last figures and says they may be out of date when a refresh fails', async () => {
+    renderPanel({ breakdown: cardBreakdown(), error: 'down' })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t refresh these figures, so they may be out of date.')
+    expect(total()).toHaveTextContent('£211.18')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again to load what you owe today' }))
+
+    expect(retry).toHaveBeenCalledOnce()
+    expect(screen.getByRole('heading', { name: 'What you owe today' })).toHaveFocus()
+  })
+
+  it('says when nothing is owed', () => {
+    renderBreakdown({ toPay: null, lines: [], totalOwed: 0 })
+
+    expect(screen.getByText('Nothing owed on this card.')).toBeInTheDocument()
+    expect(lineTexts()).toEqual([])
+    expect(screen.queryByText('Total owed')).not.toBeInTheDocument()
+  })
+
+  it('shows the credit after saying nothing is owed', () => {
+    renderBreakdown({ toPay: null, lines: [cardBreakdownLine({ kind: 'Credit', amount: -20 })], totalOwed: -20 })
+
+    expect(screen.getByText('Nothing owed on this card.')).toBeInTheDocument()
+    expect(lineTexts()).toEqual(['Card credit-£20.00'])
+  })
+
+  it('shows the lines and a zero total when earlier statements and credit cancel out', () => {
+    renderBreakdown({
+      toPay: null,
+      lines: [cardBreakdownLine({ kind: 'EarlierStatements', amount: 20 }), cardBreakdownLine({ kind: 'Credit', amount: -20 })],
+      totalOwed: 0,
+    })
+
+    expect(screen.queryByText('Nothing owed on this card.')).not.toBeInTheDocument()
+    expect(lineTexts()).toEqual(['Earlier statements£20.00', 'Card credit-£20.00'])
+    expect(total()).toHaveTextContent('£0.00')
+  })
+
+  it('shows an amount to pay above the total when a refund is not on a statement yet', () => {
+    renderBreakdown({
+      toPay: { year: 2026, month: 12, dueDate: '2026-12-30', amount: 50, minimumPayment: 5 },
+      lines: [{ ...DECEMBER_STATEMENT_LINE, amount: 50 }, cardBreakdownLine({ kind: 'NewPurchases', amount: -60 })],
+      totalOwed: -10,
+    })
+
+    expect(screen.getByText(/^To pay by/)).toHaveTextContent('£50.00')
+    expect(total()).toHaveTextContent('Credit £10.00')
+  })
+
+  it.each([[[DECEMBER_STATEMENT_LINE]], [[]]])("asks to report figures that don't add up in place of the total", (lines) => {
+    renderBreakdown({ addsUp: false, toPay: null, lines })
+
+    expect(screen.getByText("These figures don't add up — please report this")).toBeInTheDocument()
+    expect(lineTexts()).toHaveLength(lines.length)
+    expect(screen.queryByText('Total owed')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing owed on this card.')).not.toBeInTheDocument()
+  })
+})
