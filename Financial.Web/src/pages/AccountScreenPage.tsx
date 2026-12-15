@@ -26,6 +26,7 @@ import PayRecurringBillForm from '../components/PayRecurringBillForm'
 import PotDepositForm from '../components/PotDepositForm'
 import PotWithdrawalForm from '../components/PotWithdrawalForm'
 import PotsTab from '../components/PotsTab'
+import RecordCardPaymentForm from '../components/RecordCardPaymentForm'
 import SettlementEntryForm from '../components/SettlementEntryForm'
 import TransferForm from '../components/TransferForm'
 import { useAccountActionForms } from '../hooks/useAccountActionForms'
@@ -91,6 +92,7 @@ export default function AccountScreenPage() {
     transferForm,
     payBillForm,
     payStatementForm,
+    recordPaymentForm,
     creditRefundForm,
     moveForm,
     potTransactionForm,
@@ -385,6 +387,7 @@ export default function AccountScreenPage() {
         {payStatementForm.isOpen && lockedBank && (
           <PayCardStatementForm payForm={payStatementForm} lockedBank={lockedBank} onCancel={closeActiveForm} />
         )}
+        {recordPaymentForm.isOpen && <RecordCardPaymentForm paymentForm={recordPaymentForm} onCancel={closeActiveForm} />}
         {creditRefundForm.isOpen && <CardCreditRefundForm refundForm={creditRefundForm} onCancel={closeActiveForm} />}
         {paymentForm.isOpen && <ExternalPaymentForm form={paymentForm} onCancel={closeActiveForm} />}
         {adjustmentForm.isOpen && (

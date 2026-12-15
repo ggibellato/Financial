@@ -7,10 +7,11 @@ import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { NETWORK_DELETE_ERROR } from '../../utils/formatters'
 import { useAccountRowDelete } from '../useAccountRowDelete'
 
-const { deleteExpenseMock, deleteIncomeMock, deleteAccountTransferMock, deleteCardCreditRefundMock, deleteBalanceAdjustmentMock, deleteReserveMovementMock, deleteSettlementEntryMock } = vi.hoisted(() => ({
+const { deleteExpenseMock, deleteIncomeMock, deleteAccountTransferMock, deleteCardCreditRefundMock, deleteCardPaymentMock, deleteBalanceAdjustmentMock, deleteReserveMovementMock, deleteSettlementEntryMock } = vi.hoisted(() => ({
   deleteSettlementEntryMock: vi.fn<FinancialApiClient['deleteSettlementEntry']>(),
   deleteReserveMovementMock: vi.fn<FinancialApiClient['deleteReserveMovement']>(),
   deleteCardCreditRefundMock: vi.fn<FinancialApiClient['deleteCardCreditRefund']>(),
+  deleteCardPaymentMock: vi.fn<FinancialApiClient['deleteCardPayment']>(),
   deleteExpenseMock: vi.fn<FinancialApiClient['deleteExpense']>(),
   deleteIncomeMock: vi.fn<FinancialApiClient['deleteIncome']>(),
   deleteAccountTransferMock: vi.fn<FinancialApiClient['deleteAccountTransfer']>(),
@@ -23,6 +24,7 @@ vi.mock('../../api/financialApiClient', () => ({
     deleteIncome: deleteIncomeMock,
     deleteAccountTransfer: deleteAccountTransferMock,
     deleteCardCreditRefund: deleteCardCreditRefundMock,
+    deleteCardPayment: deleteCardPaymentMock,
     deleteBalanceAdjustment: deleteBalanceAdjustmentMock,
     deleteReserveMovement: deleteReserveMovementMock,
     deleteSettlementEntry: deleteSettlementEntryMock,
@@ -46,6 +48,7 @@ const CREDIT_REFUND_ROW = accountTransactionRow({
   amount: -35,
   transfer: { id: 'cr1' } as AccountTransactionDto['transfer'],
 })
+const CARD_PAYMENT_ROW = accountTransactionRow({ ...TRANSFER_ROW, id: 'pay1', kind: 'CardPartPayment', transfer: { id: 'pay1' } as AccountTransactionDto['transfer'] })
 const ADJUSTMENT_ROW = accountTransactionRow({
   id: 'a1',
   kind: 'Adjustment',
@@ -88,6 +91,7 @@ describe('useAccountRowDelete', () => {
     deleteIncomeMock.mockReset().mockResolvedValue(undefined)
     deleteAccountTransferMock.mockReset().mockResolvedValue(undefined)
     deleteCardCreditRefundMock.mockReset().mockResolvedValue(undefined)
+    deleteCardPaymentMock.mockReset().mockResolvedValue(undefined)
     deleteSettlementEntryMock.mockReset().mockResolvedValue(undefined)
     deleteBalanceAdjustmentMock.mockReset().mockResolvedValue(undefined)
   })
@@ -111,6 +115,7 @@ describe('useAccountRowDelete', () => {
     ['a transfer', TRANSFER_ROW, () => expect(deleteAccountTransferMock).toHaveBeenCalledWith('t1')],
     ['an adjustment', ADJUSTMENT_ROW, () => expect(deleteBalanceAdjustmentMock).toHaveBeenCalledWith('barclays', 'a1')],
     ['a credit refund', CREDIT_REFUND_ROW, () => expect(deleteCardCreditRefundMock).toHaveBeenCalledWith('cr1')],
+    ['a recorded card payment', CARD_PAYMENT_ROW, () => expect(deleteCardPaymentMock).toHaveBeenCalledWith('pay1')],
     ['a settlement entry', SETTLEMENT_ROW, () => expect(deleteSettlementEntryMock).toHaveBeenCalledWith('mae', 's1')],
   ])('deletes %s through its own endpoint and reports the row', async (_, row, assertCall) => {
     const { result, onDeleted } = await confirmDelete(row)
@@ -120,8 +125,11 @@ describe('useAccountRowDelete', () => {
     expect(result.current.isOpen).toBe(false)
   })
 
-  it('never sends a credit refund to the transfer route, which refuses it', async () => {
-    await confirmDelete(CREDIT_REFUND_ROW)
+  it.each([
+    ['credit refund', CREDIT_REFUND_ROW],
+    ['recorded card payment', CARD_PAYMENT_ROW],
+  ])('never sends a %s to the transfer route, which refuses it', async (_, row) => {
+    await confirmDelete(row)
 
     expect(deleteAccountTransferMock).not.toHaveBeenCalled()
   })
