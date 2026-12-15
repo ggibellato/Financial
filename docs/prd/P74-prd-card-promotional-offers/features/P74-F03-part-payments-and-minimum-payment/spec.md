@@ -211,6 +211,18 @@ row as an ordinary transfer, which the generic routes refuse; the web can't crea
 Tests: `AccountFormDialog.test.tsx`, `useAdminAccounts.test.ts`, `AdminAccountsPage.test.tsx`,
 `CardStatementsTab.test.tsx`, `TrackedStatementsTable.test.tsx` (new). Five code files.
 
+As built: the account screen reads only `AccountDetailDTO`, so it gains `TracksPartPayments`,
+`MinimumPaymentPercentage` and `LowestMinimumPayment` (`AccountQueryService` maps them; contract regenerated) and
+`AccountScreenPage` passes them to the statements tab, which picks its table before the statements load and builds the
+"Estimated" tooltip from the rule (user decision, option A). Both tables' columns live in
+`components/statementColumns.tsx` rather than a separate `TrackedStatementsTable.tsx`, so loading, empty, sorting and
+the viewed month stay in `CardStatementsTab`; the tracked table uses the shared `data-table--fit-content` modifier and
+scrolls sideways. `useAdminAccounts` and `AdminAccountsPage` are unchanged: stage 2 already sends the two values. A
+pre-tracking row shows the ledger's paid amount in Paid and dashes ("Closed before tracking") for the figures it doesn't
+have; the open row's dashes read "Not closed yet". The lowest amount is required only with a percentage (both empty →
+no rule), as the API rules. Tests are in `CardStatementsTab.test.tsx` and `AccountScreenPage.test.tsx`. Seven code
+files and the generated contract.
+
 **Stage 5 — Typed minimum** (branch `feat/p74-f03-typed-minimum`)
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
