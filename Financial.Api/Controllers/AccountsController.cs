@@ -10,11 +10,14 @@ public sealed class AccountsController : ControllerBase
 {
     private readonly IAccountQueryService _accountQueryService;
     private readonly IAccountAdminService _accountAdminService;
+    private readonly ICardBreakdownService _cardBreakdownService;
 
-    public AccountsController(IAccountQueryService accountQueryService, IAccountAdminService accountAdminService)
+    public AccountsController(
+        IAccountQueryService accountQueryService, IAccountAdminService accountAdminService, ICardBreakdownService cardBreakdownService)
     {
         _accountQueryService = accountQueryService ?? throw new ArgumentNullException(nameof(accountQueryService));
         _accountAdminService = accountAdminService ?? throw new ArgumentNullException(nameof(accountAdminService));
+        _cardBreakdownService = cardBreakdownService ?? throw new ArgumentNullException(nameof(cardBreakdownService));
     }
 
     [HttpGet]
@@ -48,6 +51,13 @@ public sealed class AccountsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<IReadOnlyList<AccountStatementDTO>> GetStatements(Guid id) =>
         Ok(_accountQueryService.GetStatements(id));
+
+    [HttpGet("{id:guid}/breakdown")]
+    [ProducesResponseType(typeof(CardBreakdownDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<CardBreakdownDTO> GetBreakdown(Guid id) =>
+        Ok(_cardBreakdownService.GetBreakdown(id));
 
     [HttpGet("payable-statements")]
     [ProducesResponseType(typeof(IReadOnlyList<PayableStatementDTO>), StatusCodes.Status200OK)]

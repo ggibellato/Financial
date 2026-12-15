@@ -1582,6 +1582,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardBreakdownDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/statements": {
         parameters: {
             query?: never;
@@ -8261,6 +8316,47 @@ export interface components {
         CalendarDisconnectResultDTO: {
             remoteCleanupSucceeded: boolean;
         };
+        CardBreakdownDTO: {
+            addsUp: boolean;
+            currency: string;
+            lines: components["schemas"]["CardBreakdownLineDTO"][];
+            toPay?: null | components["schemas"]["CardBreakdownToPayDTO"];
+            /** Format: double */
+            totalOwed: number;
+            warnings: components["schemas"]["CardWarningDTO"][];
+        };
+        CardBreakdownLineDTO: {
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            daysLeft?: null | number;
+            description?: null | string;
+            /** Format: date */
+            dueDate?: null | string;
+            /** Format: uuid */
+            expenseId?: null | string;
+            kind: string;
+            /** Format: int32 */
+            month?: null | number;
+            /** Format: date */
+            offerEndDate?: null | string;
+            /** Format: date */
+            purchaseDate?: null | string;
+            /** Format: int32 */
+            year?: null | number;
+        };
+        CardBreakdownToPayDTO: {
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            dueDate?: null | string;
+            /** Format: double */
+            minimumPayment: number;
+            /** Format: int32 */
+            month: number;
+            /** Format: int32 */
+            year: number;
+        };
         CardCreditDTO: {
             /** Format: uuid */
             accountId: string;
@@ -8321,6 +8417,20 @@ export interface components {
             settledOn?: null | string;
             /** Format: int32 */
             year: number;
+        };
+        CardWarningDTO: {
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            date: string;
+            description?: null | string;
+            hasOpenOffer: boolean;
+            kind: string;
+            minimumMissed: boolean;
+            /** Format: int32 */
+            month?: null | number;
+            /** Format: int32 */
+            year?: null | number;
         };
         CategoryAnnualAverageDTO: {
             annualAverages: components["schemas"]["CategoryAverageDTO"][];
