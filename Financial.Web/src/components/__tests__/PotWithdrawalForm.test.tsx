@@ -630,25 +630,30 @@ describe('PotWithdrawalForm paid by credit card', () => {
     })
   })
 
-  it('[P74-F02-zero-percent-offers-10] offers no 0% offer on a withdrawal paid by a tracked card', async () => {
+  describe('a card that tracks part payments', () => {
     const tracked = ACCOUNTS.map((candidate) =>
       candidate.id === 'amex' ? { ...candidate, tracksZeroPercentOffers: true, zeroPercentOfferMinimumPurchase: 99, zeroPercentOfferMonths: 4 } : candidate,
     )
-    const onSaved = vi.fn()
-    render(<Harness accounts={tracked} onSaved={onSaved} />)
-    await potsLoaded()
-    setValue(/^Description/, 'Flights')
-    setValue(/^Amount/, '150')
-    choosePaidWith('Credit card')
-    fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'amex' } })
-    await waitFor(() => expect(statementSelect()).toHaveValue('2026-10'))
-    const offerShown = [screen.queryByRole('checkbox', { name: '0% offer' }), screen.queryByText(/0% offer/)]
+    const cardOptions = () => optionNames(screen.getByRole('combobox', { name: /^Card/ }))
+    const amexName = ACCOUNTS.find((candidate) => candidate.id === 'amex')?.name
 
-    save()
+    it('[P74-F02-zero-percent-offers-10] is not offered for a new withdrawal', async () => {
+      render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} />)
+      await potsLoaded()
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
-    expect(offerShown).toEqual([null, null])
-    expect(createPotWithdrawalMock).toHaveBeenCalledWith('reserva', expect.not.objectContaining({ offerEndDate: expect.anything() }))
+      choosePaidWith('Credit card')
+
+      expect(cardOptions()).toContain('Visa')
+      expect(cardOptions()).not.toContain(amexName)
+    })
+
+    it('[P74-F02-zero-percent-offers-10] stays chosen, with no 0% offer, on a withdrawal already paid by it', async () => {
+      render(<Harness accounts={tracked} edit={CARD_OPERATION} />)
+      await potsLoaded()
+
+      expect(screen.getByRole('combobox', { name: /^Card/ })).toHaveValue('amex')
+      expect(screen.queryByText(/0% offer/)).not.toBeInTheDocument()
+    })
   })
 
   it('asks for a card before saving', async () => {

@@ -16,9 +16,10 @@ internal static class PotWithdrawalValidator
         IReadOnlyList<Account> accounts,
         IEnumerable<Account> creditCards,
         IEnumerable<Category> categories,
-        IEnumerable<CardStatement> statements)
+        IEnumerable<CardStatement> statements,
+        Account? currentCard)
     {
-        var card = request.CreditCardId is { } cardId ? ResolveCard(request, creditCards, cardId, statements) : null;
+        var card = request.CreditCardId is { } cardId ? ResolveCard(request, creditCards, cardId, statements, currentCard) : null;
         if (card is null && (request.StatementYear is not null || request.StatementMonth is not null))
         {
             throw new ArgumentException(StatementWithoutCardMessage);
@@ -48,9 +49,14 @@ internal static class PotWithdrawalValidator
         StatementMonthParser.ParseOptional(request.StatementYear, request.StatementMonth);
 
     private static PotWithdrawalCard ResolveCard(
-        PotWithdrawalRequestDTO request, IEnumerable<Account> creditCards, Guid cardId, IEnumerable<CardStatement> statements)
+        PotWithdrawalRequestDTO request, IEnumerable<Account> creditCards, Guid cardId, IEnumerable<CardStatement> statements, Account? currentCard)
     {
         var card = CashFlowReferenceResolver.ResolveCreditCard(creditCards, cardId);
+        if (card.TracksPartPayments && card.Id != currentCard?.Id)
+        {
+            throw new ArgumentException($"{card.Name} tracks part payments, so it can't pay a pot withdrawal. Choose a bank or another card.");
+        }
+
         var statementMonth = RequestedStatementMonth(request)
             ?? card.StatementSchedule?.StatementMonthOf(request.Date)
             ?? new DateOnly(request.Date.Year, request.Date.Month, 1);

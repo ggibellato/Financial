@@ -993,6 +993,53 @@ public class PotsServiceTests
         await ShouldRefuseAndSaveNothing(CardWithdrawal(cardId: inactive.Id), "*inactive*");
     }
 
+    private Account TrackedCard()
+    {
+        var paypal = TestAccounts.CreditCard("PayPal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        return paypal;
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F02-zero-percent-offers-10")]
+    public async Task WithdrawAsync_CardThatTracksPartPayments_ThrowsAndSavesNothing() =>
+        await ShouldRefuseAndSaveNothing(
+            CardWithdrawal(cardId: TrackedCard().Id),
+            "PayPal Credit tracks part payments, so it can't pay a pot withdrawal. Choose a bank or another card.");
+
+    [Fact]
+    public async Task UpdateWithdrawalAsync_ToACardThatTracksPartPayments_ThrowsAndKeepsTheRecords()
+    {
+        var paypal = TrackedCard();
+        var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
+        var recordsBefore = OperationRecordIds(created.OperationId);
+
+        var act = async () => await _sut.UpdateWithdrawalAsync(Reserva.Id, created.OperationId, CardWithdrawal(cardId: paypal.Id));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("PayPal Credit tracks part payments*");
+        OperationRecordIds(created.OperationId).Should().Equal(recordsBefore);
+    }
+
+    [Fact]
+    public async Task WithdrawalAlreadyOnACardThatTracksPartPayments_CanBeEditedMovedToABankAndDeleted()
+    {
+        var edited = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
+        var deleted = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(description: "Hotel"));
+        _card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+
+        var sameCard = await _sut.UpdateWithdrawalAsync(Reserva.Id, edited.OperationId, CardWithdrawal(amount: 25m));
+        var throughBank = await _sut.UpdateWithdrawalAsync(Reserva.Id, edited.OperationId, Withdrawal());
+        await _sut.DeleteOperationAsync(deleted.OperationId);
+
+        using (new AssertionScope())
+        {
+            sameCard.Amount.Should().Be(25m);
+            sameCard.CreditCardId.Should().Be(_card.Id);
+            throughBank.CreditCardId.Should().BeNull();
+            OperationRecordIds(deleted.OperationId).Should().BeEmpty();
+        }
+    }
+
     [Fact]
     public async Task WithdrawAsync_AccountThatIsNotACard_Throws() =>
         await ShouldRefuseAndSaveNothing(CardWithdrawal(cardId: Bank("Chase").Id), "Credit card '*' is not recognized.");
