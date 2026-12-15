@@ -50,13 +50,15 @@ const DASH_MEANINGS = {
   closedBeforeTracking: `${CLOSED_BEFORE_TRACKING}: this statement was paid or settled before part payments were tracked.`,
 }
 
-const TRACKED_STATUSES: Record<string, { text: string; icon: ReactNode; className?: string }> = {
-  Open: { text: 'Open', icon: <ClockRegular /> },
-  NothingDue: { text: 'Nothing due', icon: <SubtractCircleRegular /> },
-  Paid: { text: 'Paid', icon: <CheckmarkCircleRegular />, className: 'card-statements__status--paid' },
-  PaidLate: { text: 'Paid late', icon: <WarningRegular />, className: 'card-statements__status--late' },
-  Unpaid: { text: 'Unpaid', icon: <CircleRegular /> },
-  Overdue: { text: 'Overdue', icon: <ErrorCircleRegular />, className: 'card-statements__status--overdue' },
+const STATUS_CELL = 'card-statements__with-badge'
+
+const TRACKED_STATUSES: Record<string, { text: string; icon: ReactNode; className: string }> = {
+  Open: { text: 'Open', icon: <ClockRegular />, className: STATUS_CELL },
+  NothingDue: { text: 'Nothing due', icon: <SubtractCircleRegular />, className: STATUS_CELL },
+  Paid: { text: 'Paid', icon: <CheckmarkCircleRegular />, className: `${STATUS_CELL} card-statements__status--paid` },
+  PaidLate: { text: 'Paid late', icon: <WarningRegular />, className: `${STATUS_CELL} card-statements__status--late` },
+  Unpaid: { text: 'Unpaid', icon: <CircleRegular />, className: STATUS_CELL },
+  Overdue: { text: 'Overdue', icon: <ErrorCircleRegular />, className: `${STATUS_CELL} card-statements__status--overdue` },
 }
 
 export function monthOf(statement: AccountStatementDto): string {
@@ -88,16 +90,16 @@ function estimatedMinimumText(statement: AccountStatementDto, { currency, minimu
 
 function minimumCell(statement: AccountStatementDto, context: StatementRowContext): ReactNode {
   if (statement.minimumPayment == null) return trackedAmount(null, statement)
-  const isEstimated = statement.minimumPaymentSource === ESTIMATED_MINIMUM_SOURCE
+  const estimate = statement.minimumPaymentSource === ESTIMATED_MINIMUM_SOURCE ? estimatedMinimumText(statement, context) : null
   return (
     <span className="card-statements__with-badge">
-      {isEstimated ? (
-        <Tooltip content={estimatedMinimumText(statement, context)} relationship="inaccessible" withArrow>
+      {estimate !== null ? (
+        <Tooltip content={estimate} relationship="inaccessible" withArrow>
           <span className={context.badgeTriggerClassName} tabIndex={0}>
             <Badge appearance="outline" color="informative" aria-hidden="true">
               Estimated
             </Badge>
-            <span className={context.visuallyHiddenClassName}>Estimated: {estimatedMinimumText(statement, context)}</span>
+            <span className={context.visuallyHiddenClassName}>Estimated: {estimate}</span>
           </span>
         </Tooltip>
       ) : (
@@ -110,9 +112,12 @@ function minimumCell(statement: AccountStatementDto, context: StatementRowContex
   )
 }
 
+function trackedStatusOf(statement: AccountStatementDto) {
+  return statement.closedBeforeTracking ? undefined : TRACKED_STATUSES[statement.status]
+}
+
 function trackedStatusText(statement: AccountStatementDto): string {
-  const status = TRACKED_STATUSES[statement.status]
-  return statement.closedBeforeTracking || !status ? statusOf(statement) : status.text
+  return trackedStatusOf(statement)?.text ?? statusOf(statement)
 }
 
 export function trackedDashMeanings(statements: readonly AccountStatementDto[]): string[] {
@@ -123,10 +128,10 @@ export function trackedDashMeanings(statements: readonly AccountStatementDto[]):
 }
 
 function trackedStatus(statement: AccountStatementDto): ReactNode {
-  const status = TRACKED_STATUSES[statement.status]
-  if (statement.closedBeforeTracking || !status) return <TruncatedText text={statusOf(statement)} />
+  const status = trackedStatusOf(statement)
+  if (!status) return <TruncatedText text={statusOf(statement)} />
   return (
-    <span className={`card-statements__with-badge ${status.className ?? ''}`}>
+    <span className={status.className}>
       <span aria-hidden="true" className="card-statements__status-icon">
         {status.icon}
       </span>
@@ -179,7 +184,11 @@ function trackedAmountColumn(key: string, header: string, amountOf: (statement: 
   return { key, header, numeric: true, accessor: amountOf, render: (statement) => trackedAmount(amountOf(statement), statement) }
 }
 
-export const STATEMENT_COLUMNS: StatementColumn[] = [
+function accessorsOf(columns: StatementColumn[]): Record<string, SortAccessor<AccountStatementDto>> {
+  return Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
+}
+
+const STATEMENT_COLUMNS: StatementColumn[] = [
   monthColumn('Month'),
   { key: 'total', header: 'Total', numeric: true, accessor: (statement) => statement.total, render: (statement) => formatN2(statement.total) },
   {
@@ -205,7 +214,7 @@ export const STATEMENT_COLUMNS: StatementColumn[] = [
   },
 ]
 
-export const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
+const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
   monthColumn('Statement'),
   {
     key: 'closingDate',
@@ -233,3 +242,11 @@ export const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
     render: trackedStatus,
   },
 ]
+
+const STATEMENT_TABLE = { columns: STATEMENT_COLUMNS, accessors: accessorsOf(STATEMENT_COLUMNS) }
+
+const TRACKED_STATEMENT_TABLE = { columns: TRACKED_STATEMENT_COLUMNS, accessors: accessorsOf(TRACKED_STATEMENT_COLUMNS) }
+
+export function statementTableFor(tracksPartPayments: boolean) {
+  return tracksPartPayments ? TRACKED_STATEMENT_TABLE : STATEMENT_TABLE
+}

@@ -264,24 +264,24 @@ const closingDayOf = (values: FormValues) => parseIntegerInRange(values.statemen
 
 const dueDaysOf = (values: FormValues) => parseIntegerInRange(values.paymentDueDays, MIN_DUE_DAYS, MAX_DUE_DAYS)
 
+const twoDecimalAmountOf = (text: string, min: number, max: number) =>
+  hasAtMostTwoDecimals(text) ? parseValidatedNumber(text, { min, max }) : null
+
 const offerMinimumPurchaseOf = (values: FormValues) =>
-  hasAtMostTwoDecimals(values.zeroPercentOfferMinimumPurchase)
-    ? parseValidatedNumber(values.zeroPercentOfferMinimumPurchase, { min: 0, max: MAX_OFFER_MINIMUM_PURCHASE })
-    : null
+  twoDecimalAmountOf(values.zeroPercentOfferMinimumPurchase, 0, MAX_OFFER_MINIMUM_PURCHASE)
 
 const offerMonthsOf = (values: FormValues) => parseIntegerInRange(values.zeroPercentOfferMonths, MIN_OFFER_MONTHS, MAX_OFFER_MONTHS)
 
-const twoDecimalAmountOf = (text: string, min: number, max: number) =>
-  hasAtMostTwoDecimals(text) ? (parseValidatedNumber(text, { min, max }) ?? undefined) : undefined
+const hasMinimumPaymentPercentage = (values: FormValues) => values.minimumPaymentPercentage.trim().length > 0
 
 const minimumPaymentPercentageOf = (values: FormValues) =>
-  values.minimumPaymentPercentage.trim()
-    ? twoDecimalAmountOf(values.minimumPaymentPercentage, MIN_MINIMUM_PAYMENT_PERCENTAGE, MAX_MINIMUM_PAYMENT_PERCENTAGE)
+  hasMinimumPaymentPercentage(values)
+    ? (twoDecimalAmountOf(values.minimumPaymentPercentage, MIN_MINIMUM_PAYMENT_PERCENTAGE, MAX_MINIMUM_PAYMENT_PERCENTAGE) ?? undefined)
     : null
 
 const lowestMinimumPaymentOf = (values: FormValues) => {
-  if (values.lowestMinimumPayment.trim()) return twoDecimalAmountOf(values.lowestMinimumPayment, 0, MAX_LOWEST_MINIMUM_PAYMENT)
-  return values.minimumPaymentPercentage.trim() ? undefined : null
+  if (values.lowestMinimumPayment.trim()) return twoDecimalAmountOf(values.lowestMinimumPayment, 0, MAX_LOWEST_MINIMUM_PAYMENT) ?? undefined
+  return hasMinimumPaymentPercentage(values) ? undefined : null
 }
 
 const OFFER_RULE_FIELDS: readonly (keyof FormValues)[] = [
@@ -397,7 +397,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
       zeroPercentOfferMinimumPurchase: orDefault(current.zeroPercentOfferMinimumPurchase, DEFAULT_OFFER_MINIMUM_PURCHASE),
       zeroPercentOfferMonths: orDefault(current.zeroPercentOfferMonths, DEFAULT_OFFER_MONTHS),
       lowestMinimumPayment:
-        current.minimumPaymentPercentage.trim() ? current.lowestMinimumPayment : orDefault(current.lowestMinimumPayment, DEFAULT_LOWEST_MINIMUM_PAYMENT),
+        hasMinimumPaymentPercentage(current) ? current.lowestMinimumPayment : orDefault(current.lowestMinimumPayment, DEFAULT_LOWEST_MINIMUM_PAYMENT),
     }))
   }
 
@@ -768,7 +768,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
                 </Field>
                 <Text>of the statement balance, at least</Text>
                 <NumberField
-                  required={values.minimumPaymentPercentage.trim().length > 0}
+                  required={hasMinimumPaymentPercentage(values)}
                   showsInvalidNumberMessage={false}
                   className={styles.offerMinimumInput}
                   aria-label={`At least (${values.currency}), lowest minimum payment`}
