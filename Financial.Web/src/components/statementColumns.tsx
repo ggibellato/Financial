@@ -206,7 +206,7 @@ export const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
     render: minimumCell,
   },
   trackedAmountColumn('requiredAmount', 'Required', (statement) => statement.requiredAmount),
-  trackedAmountColumn('amountPaid', 'Paid', (statement) => statement.amountPaid),
+  trackedAmountColumn('amountPaid', 'Paid', (statement) => (isPreTrackingStatement(statement) ? statement.paidAmount : statement.amountPaid)),
   trackedAmountColumn('remainingRequired', 'Remaining', (statement) => statement.remainingRequired),
   {
     key: 'status',
