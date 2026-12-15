@@ -381,7 +381,7 @@ graph TD
 - [x] **P74-F03-part-payments-07** A statement with standard balance £0.00, minimum £5.00 and an open offer requires £5.00. A £5.00 payment between closing and due date makes it Paid and reduces the soonest-ending offer by £5.00.
 - [x] **P74-F03-part-payments-08** A refund dated between a statement's closing and due dates doesn't count towards that statement's required amount.
 - [x] **P74-F03-part-payments-09** Lowering a 0% charge's amount below what payments have already paid towards its offer is rejected with the F03 message.
-- [x] **P74-F03-part-payments-10** A statement whose required amount is reached only by a payment after its due date shows Paid late.
+- [ ] **P74-F03-part-payments-10** A statement whose required amount is reached only by a payment after its due date shows Paid late.
 - [x] **P74-F03-part-payments-11** A statement whose due date has passed without its required amount shows Overdue.
 - [x] **P74-F03-part-payments-12** With a 2 % rule and lowest amount £5.00, statements whose balances at closing are £500.00, £211.14 and £3.20 show estimated minimums of £10.00, £5.00 and £3.20, each marked "Estimated".
 - [x] **P74-F03-part-payments-13** With no percentage set, every estimated minimum equals the lowest amount (capped at the statement balance).
