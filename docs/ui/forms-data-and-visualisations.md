@@ -507,6 +507,13 @@ day-of-month `dueDay`). A grid with no default sort still loads in a meaningful
 order set by the server — Mensais and Recurring Bills by due day, then
 description — and no column header shows a sort direction until the user picks one.
 
+### Row a link points to
+
+When a link opens a grid to show one row, mark the row and don't open it for editing. It gets `aria-current="true"` and
+the `account-screen__row--viewed` class (background plus a bar on the left, so the mark isn't colour alone), scrolls into
+view once, and old filters can't hide it. Focus goes to the heading of the grid's section, because rows aren't focusable.
+Reference: `AccountTransactionsGrid.tsx` and `CardStatementsTab.tsx`.
+
 ### Chart filter/mode toggle ("chip") pattern
 
 A chart's period filter (This month/Last 3/6/12 months/YTD/All time),
