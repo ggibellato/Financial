@@ -53,17 +53,22 @@ public sealed record CardStatementFigures(
     decimal? MinimumPayment = null,
     MinimumPaymentSource? MinimumPaymentSource = null,
     decimal? RequiredAmount = null,
-    decimal? RemainingRequired = null)
+    decimal? RemainingRequired = null,
+    decimal StandardOwed = 0m)
 {
     public bool ClosedBeforeTracking => Statement?.IsClosed == true;
     public bool IsShort => RemainingRequired > 0m;
     public bool IsCovered => Status is CardStatementStatus.Paid or CardStatementStatus.PaidLate or CardStatementStatus.Settled;
     public bool AwaitsPayment => Status is CardStatementStatus.Open or CardStatementStatus.Unpaid or CardStatementStatus.Overdue;
+    public decimal MinimumStillToPay => Math.Max(0m, (MinimumPayment ?? 0m) - AmountPaid);
     public decimal AmountToPay => Status == CardStatementStatus.Open ? Math.Max(0m, StandardBalance ?? 0m) : RemainingRequired ?? 0m;
 }
 
 public sealed record CardOfferFigures(
-    Expense Charge, decimal Amount, decimal AmountPaid, decimal AmountOwed, DateOnly EndDate, CardOfferStatus Status);
+    Expense Charge, decimal Amount, decimal AmountPaid, decimal AmountOwed, DateOnly EndDate, CardOfferStatus Status)
+{
+    public bool IsOpen => Status is CardOfferStatus.Open or CardOfferStatus.EndingSoon;
+}
 
 public sealed record CardPaymentLine(
     CardPaymentLineKind Kind, decimal Amount, int? Year = null, int? Month = null, Expense? Offer = null, decimal? OfferOwedAfter = null);
@@ -75,6 +80,7 @@ public sealed record CardPaymentPicture(
     IReadOnlyList<CardOfferFigures> Offers,
     IReadOnlyList<CardPaymentAllocation> Payments,
     decimal Credit,
+    decimal EarlierStatementsOwed,
     decimal TotalOwed)
 {
     public CardStatementFigures? NextToPay => Statements.FirstOrDefault(statement => statement.AmountToPay > 0m);
@@ -148,8 +154,12 @@ public static class CardPaymentOrder
         public decimal Remaining { get; set; }
         public decimal CreditedSinceClosing { get; set; }
         public DateOnly? ClearedOn { get; set; }
+        public decimal PreTrackingCredit { get; set; }
+        public decimal PreTrackingShortfall { get; set; }
 
         public decimal Total => Items.Sum(item => item.Value);
+
+        public decimal StandardOwed => Total - Applied;
 
         public decimal BalanceOn(DateOnly date) =>
             (IsClosed ? Total : Items.Where(item => item.Date <= date).Sum(item => item.Value)) - Applied;
@@ -188,6 +198,7 @@ public static class CardPaymentOrder
             _statements = BuildStatements(charges, stored, transfers);
             _offers = charges.Where(charge => charge.HasZeroPercentOffer).Select(charge => new OfferState(charge)).ToList();
             AddStandardItems(charges);
+            CarryPreTrackingCredit();
         }
 
         public CardPaymentPicture Run(IReadOnlyList<Transfer> payments)
@@ -201,7 +212,7 @@ public static class CardPaymentOrder
             UpdateRemaining(_today);
 
             var figures = _statements.Select(Figures).ToList();
-            return new(figures, OfferFigures(), _allocations, _credit, TotalOwed());
+            return new(figures, OfferFigures(), _allocations, _credit, EarlierStatementsOwed(), TotalOwed());
         }
 
         private List<StatementState> BuildStatements(List<Expense> charges, List<CardStatement> stored, List<Transfer> transfers)
@@ -242,9 +253,43 @@ public static class CardPaymentOrder
             }
         }
 
+        private void CarryPreTrackingCredit()
+        {
+            foreach (var statement in PreTrackingStatements())
+            {
+                var overpaid = (statement.LinkedPayment?.Amount ?? 0m) - statement.Total;
+                statement.PreTrackingCredit = Math.Max(0m, overpaid);
+                statement.PreTrackingShortfall = NotCoveredByPreTrackingCredit(statement, Math.Max(0m, -overpaid));
+            }
+        }
+
+        private decimal NotCoveredByPreTrackingCredit(StatementState statement, decimal owed)
+        {
+            foreach (var earlier in PreTrackingStatements().Where(other => other.ClosingDate <= statement.ClosingDate))
+            {
+                var used = Math.Min(owed, earlier.PreTrackingCredit);
+                earlier.PreTrackingCredit -= used;
+                owed -= used;
+            }
+
+            return owed;
+        }
+
+        private decimal LeftAfterLaterShortfalls(StatementState statement, decimal credit)
+        {
+            foreach (var later in PreTrackingStatements().Where(other => other.ClosingDate > statement.ClosingDate))
+            {
+                var used = Math.Min(credit, later.PreTrackingShortfall);
+                later.PreTrackingShortfall -= used;
+                credit -= used;
+            }
+
+            return credit;
+        }
+
         private IEnumerable<(DateOnly Date, int Order, Action Action)> Events(IReadOnlyList<Transfer> payments)
         {
-            foreach (var statement in _statements.Where(statement => statement.ClosedBeforeTracking))
+            foreach (var statement in PreTrackingStatements())
             {
                 var date = CreditDateOf(statement);
                 if (date <= _today)
@@ -271,7 +316,8 @@ public static class CardPaymentOrder
 
         private void AddPreTrackingCredit(StatementState statement, DateOnly date)
         {
-            _credit += CreditCarriedBy(statement);
+            _credit += statement.PreTrackingCredit;
+            statement.PreTrackingCredit = 0m;
             foreach (var closed in OrderedStatements(closed: true))
             {
                 _credit = Pay(closed, date, _credit, null);
@@ -347,9 +393,19 @@ public static class CardPaymentOrder
         {
             var fromCredit = Math.Min(_credit, refund.Amount);
             _credit -= fromCredit;
-            if (refund.Amount > fromCredit && StatementFor(StatementMonthOf(refund.Date)) is { ClosedBeforeTracking: false } statement)
+            var notFromCredit = refund.Amount - fromCredit;
+            if (notFromCredit == 0m || StatementFor(StatementMonthOf(refund.Date)) is not { } statement)
             {
-                statement.Items.Add((refund.Date, refund.Amount - fromCredit));
+                return;
+            }
+
+            if (statement.ClosedBeforeTracking)
+            {
+                statement.PreTrackingShortfall += NotCoveredByPreTrackingCredit(statement, notFromCredit);
+            }
+            else
+            {
+                statement.Items.Add((refund.Date, notFromCredit));
             }
         }
 
@@ -358,7 +414,7 @@ public static class CardPaymentOrder
             var overpaid = statement.Applied - statement.Total;
             if (overpaid > 0m)
             {
-                _credit += overpaid;
+                _credit += LeftAfterLaterShortfalls(statement, overpaid);
                 statement.Applied = statement.Total;
             }
 
@@ -423,6 +479,8 @@ public static class CardPaymentOrder
         private IEnumerable<StatementState> OrderedStatements(bool closed) =>
             _statements.Where(statement => !statement.ClosedBeforeTracking && statement.IsClosed == closed);
 
+        private IEnumerable<StatementState> PreTrackingStatements() => _statements.Where(statement => statement.ClosedBeforeTracking);
+
         private IEnumerable<OfferState> OffersOwedBy(DateOnly date) =>
             _offers
                 .Where(offer => offer.Owed > 0m && offer.Charge.Date <= date)
@@ -434,8 +492,11 @@ public static class CardPaymentOrder
 
         private decimal OffersOwedOn(DateOnly date) => _offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.Owed);
 
+        private decimal EarlierStatementsOwed() => PreTrackingStatements().Sum(statement => statement.PreTrackingShortfall);
+
         private decimal TotalOwed() =>
-            _statements.Where(statement => !statement.ClosedBeforeTracking).Sum(statement => statement.BalanceOn(_today))
+            _statements.Where(statement => !statement.ClosedBeforeTracking).Sum(statement => statement.StandardOwed)
+            + EarlierStatementsOwed()
             + _offers.Sum(offer => offer.Owed)
             - _credit;
 
@@ -460,9 +521,6 @@ public static class CardPaymentOrder
 
             return endDate.DayNumber - _today.DayNumber <= EndingSoonDays ? CardOfferStatus.EndingSoon : CardOfferStatus.Open;
         }
-
-        private static decimal CreditCarriedBy(StatementState statement) =>
-            Math.Max(0m, (statement.LinkedPayment?.Amount ?? 0m) - statement.Total);
 
         private static DateOnly CreditDateOf(StatementState statement) =>
             statement.Items
@@ -489,7 +547,11 @@ public static class CardPaymentOrder
 
             if (!statement.IsClosed)
             {
-                return FiguresOf(statement, CardStatementStatus.Open) with { StandardBalance = statement.BalanceOn(_today) };
+                return FiguresOf(statement, CardStatementStatus.Open) with
+                {
+                    StandardBalance = statement.BalanceOn(_today),
+                    StandardOwed = statement.StandardOwed
+                };
             }
 
             return FiguresOf(statement, ClosedStatus(statement)) with
@@ -500,7 +562,8 @@ public static class CardPaymentOrder
                 MinimumPayment = statement.Minimum,
                 MinimumPaymentSource = statement.MinimumSource,
                 RequiredAmount = statement.Required,
-                RemainingRequired = statement.Remaining
+                RemainingRequired = statement.Remaining,
+                StandardOwed = statement.StandardOwed
             };
         }
 

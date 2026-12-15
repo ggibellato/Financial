@@ -741,6 +741,114 @@ public class CardPaymentOrderTests
     }
 
     [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-01")]
+    public void PreTrackingCredit_IsUsedByLaterShortStatementsFirst()
+    {
+        Charge(2026, 6, 1, 50m);
+        PreTrackingPayment(2026, 6, new DateOnly(2026, 6, 20), 70m);
+        Charge(2026, 6, 20, 60m);
+        PreTrackingPayment(2026, 7, new DateOnly(2026, 7, 20), 40m);
+        Charge(2026, 10, 20, 52.93m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).RequiredAmount.Should().Be(52.93m);
+            StatementOf(picture, 2026, 11).RemainingRequired.Should().Be(52.93m);
+            StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
+            picture.Credit.Should().Be(0m);
+            picture.EarlierStatementsOwed.Should().Be(0m);
+            picture.TotalOwed.Should().Be(52.93m);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F04-balance-breakdown-01")]
+    [InlineData(50, 0, 10)]
+    [InlineData(75, 15, 0)]
+    public void PreTrackingCredit_OnlyWhatLaterShortStatementsLeave_PaysTrackedOnes(decimal junePaid, decimal creditUsed, decimal earlierOwed)
+    {
+        Charge(2026, 6, 1, 50m);
+        PreTrackingPayment(2026, 6, new DateOnly(2026, 6, 20), junePaid);
+        Charge(2026, 6, 20, 60m);
+        PreTrackingPayment(2026, 7, new DateOnly(2026, 7, 20), 50m);
+        Charge(2026, 10, 20, 52.93m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m - creditUsed);
+            picture.EarlierStatementsOwed.Should().Be(earlierOwed);
+            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-01")]
+    public void CreditOfAStatementNeverMarkedPaid_IsUsedByLaterShortPreTrackingStatementsFirst()
+    {
+        Charge(2026, 6, 1, -30m, "Refund");
+        Charge(2026, 6, 20, 50m);
+        PreTrackingPayment(2026, 7, new DateOnly(2026, 7, 20), 20m);
+        Charge(2026, 10, 20, 52.93m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
+            picture.EarlierStatementsOwed.Should().Be(0m);
+            picture.Credit.Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-01")]
+    public void EarlierStatementsOwed_PaidShortWithNoCredit()
+    {
+        Charge(2026, 9, 20, 60m);
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 45m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            picture.EarlierStatementsOwed.Should().Be(15m);
+            StatementOf(picture, 2026, 10).StandardOwed.Should().Be(0m);
+            picture.TotalOwed.Should().Be(15m);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F04-balance-breakdown-01")]
+    [InlineData(0, 20)]
+    [InlineData(-20, 0)]
+    public void EarlierStatementsOwed_CreditRefundOnAPreTrackingStatement(decimal merchantRefund, decimal earlierOwed)
+    {
+        Charge(2026, 6, 10, 10m);
+        if (merchantRefund != 0m)
+        {
+            Charge(2026, 6, 12, merchantRefund, "Refund");
+        }
+
+        var refundDate = new DateOnly(2026, 6, 15);
+        _transfers.Add(Transfer.CreateCreditRefund(refundDate, _paypal, _barclays, 20m, null, refundDate));
+        PreTrackingPayment(2026, 7, new DateOnly(2026, 7, 20), 10m);
+        Charge(2026, 10, 20, 52.93m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            picture.EarlierStatementsOwed.Should().Be(earlierOwed);
+            StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
+            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+        }
+    }
+
+    [Fact]
     public void StatementLeftShortByArrears_StaysShortUntilItIsPaid()
     {
         Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
