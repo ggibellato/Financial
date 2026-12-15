@@ -82,7 +82,7 @@ Nothing is open. Review the "By the AI" list below.
 
 **Payments and minimum**
 - A statement is Paid when the payments made after it closes, up to its due date, reach its required amount. November: £78.01 + £5.00 = £83.01 against £5.00 required.
-- A new status, **Paid late**, for a statement covered only after its due date. Payments after the due date count towards it only while it's still short; each payment counts towards one statement at most.
+- A new status, **Paid late**, for a statement covered only after its due date. Later payments cover what the oldest short statement is missing first, and only the rest counts towards the current one, so each pound counts once (decided by the user, 2026-12-15).
 - Required amount = the larger of the standard balance and the minimum, capped at the statement balance. December: £113.24 by 30 December; paying only £5.00 keeps the 0% offer, but PayPal charges interest on the rest.
 - The statements tab shows each statement's balance next to its standard balance, so you can compare them with PayPal's statement by eye.
 - The payment form warns that a payment before the statement closes goes to the 0% offers first.

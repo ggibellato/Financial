@@ -120,17 +120,15 @@ and starts after every stage; untracked cards are unaffected throughout.
    pre-tracking statement adds to credit its linked payment less its counted charges and refunds, when that is above
    0.00, on the later of the payment date (settled: the settled date) and its latest charge or refund.
 7. *Per statement*: minimum = typed, else the rule's estimate of the statement balance (0.00 without a rule); required =
-   the larger of standard balance and minimum, capped at the statement balance; amount paid = payments dated after the
-   closing date and on or before the due date, plus payments after the due date and before the next statement closes
-   while still short (the oldest statement it can, at most one). Once the next statement has closed, a statement still
-   short is missed: a later payment first counts towards what each missed statement still asks for, oldest first, and
-   only the rest towards the statement above, so no money counts twice. Remaining = required less paid, not below 0.00;
-   on a missed statement it is also less the credit applied to it since it closed, and no more than its standard balance
-   still owed plus the part of its required amount above its standard balance at closing, so a refund that cleared it
-   leaves 0.00. Status: `Open` (closing date today or later),
-   `NothingDue` (required 0.00), `Paid` (paid by the due date), `PaidLate` (nothing remaining
-   after a due date), `Unpaid` (due date not
-   passed, or no due date), `Overdue`. Refunds never count as paid.
+   the larger of standard balance and minimum, capped at the statement balance; amount paid and
+   remaining are worked out payment by payment, before the money is applied: a payment counts towards what each closed
+   statement still asks for, oldest first, so no money counts twice; the rest counts towards the first statement that was
+   still short before its next closing or due date, else the first one whose due date hasn't passed. Remaining = required
+   less paid, at most what is still owed of the statement's own balance (its standard balance and the older ones' still
+   owed, plus what is owed on offers it includes). A missed statement (still short after the next closing and its due
+   date) also has the credit applied to it since it closed taken off. Status: `Open` (closing date today or later),
+   `NothingDue` (required 0.00), `Paid` (nothing remaining by the due date, or no due date), `PaidLate` (nothing remaining
+   after the due date), `Unpaid` (due date not passed, or no due date), `Overdue`. Refunds never count as paid.
 8. *Per offer*: amount, amount paid, amount owed, end date; status `Open`, `EndingSoon` (30 days or fewer to the end
    date with money owed), `PaidOff`, `EndedUnpaid`.
 9. *Total owed* = standard balance still owed on every statement (items dated up to today) + offers owed − credit; it
@@ -318,7 +316,8 @@ the statement has been paid. A failed save shows the server's message when there
 purchases of several statements is one "purchases since" amount in the toast.
 
 Known limits of the hint: the web compares each closed statement's standard balance with its amount paid, so a statement
-cleared by a refund still looks owed and the hint stays hidden. An exact hint needs the standard balance still owed per
+cleared by a refund, or left short because a payment first covered a missed minimum, still looks owed and the hint stays
+hidden. An exact hint needs the standard balance still owed per
 statement from `CardPaymentOrder`, which F04's panel also needs. When an edited payment paid off the last offer, the hint
 doesn't show.
 
@@ -339,9 +338,14 @@ becomes Paid late once later payments cover what it was short, and those payment
 | £80.00 | £100.00 paid, Paid late | £50.00 paid, Paid |
 
 A missed minimum works the same way: £14.90 paid after missing November's £5.00 minimum leaves £5.00 of December's £14.90
-to pay. The account header, the accounts list's "Next statement", the calendar due date and the form's suggested amount
+to pay, until it is paid. Once everything on the card is paid, no statement asks for anything: the missed £100.00 also gives
+the next statement a £5.00 minimum, which goes when the £100.00 is paid. The account header, the accounts list's "Next statement", the calendar due date and the form's suggested amount
 read the same figures, so they move on too. The counting moved into the walk, because what a missed statement still asks for
-depends on what is owed on the payment's date. A cleared statement without a due date shows Paid, as it can't be late.
+depends on what is owed on the payment's date. A cleared statement without a due date shows Paid, as it can't be late;
+on such a card the calendar keeps using the latest typed due date, as before.
+
+Known limit: a minimum typed from the provider's statement that already includes arrears asks for them twice, as the missed
+statement asks for them too. Type the minimum without the arrears.
 
 Consequence to know when existing records are fixed by hand (PRD §7): an old statement whose minimum was paid outside
 "Record payment" counts as missed and takes the next payments, so each later month looks short by the same amount. Typing
