@@ -156,8 +156,8 @@
 
 @media (min-width: 600px) {
   .data-table tbody tr.account-screen__row--viewed > td:first-child {
-    padding-left: 7px;
-    border-left: 3px solid var(--colorBrandForeground1);
+    padding-left: calc(10px - var(--strokeWidthThicker));
+    border-left: var(--strokeWidthThicker) solid var(--colorBrandForeground1);
   }
 
   .account-screen__transactions--below-panel,
@@ -177,7 +177,7 @@
 
 @media (max-width: 599px) {
   .data-table tbody tr.account-screen__row--viewed {
-    border-left: 3px solid var(--colorBrandForeground1);
+    border-left: var(--strokeWidthThicker) solid var(--colorBrandForeground1);
   }
 
   .account-screen {

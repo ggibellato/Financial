@@ -103,7 +103,7 @@ describe('CardBreakdownPanel links', () => {
   const LINKS = [
     ['December statement, show it in the Statements tab', '/cashflow/accounts/card-1?month=2026-12&tab=statements'],
     [
-      'Robert Dyas, show the charge in the October 2026 transactions',
+      'Robert Dyas, show the 4 Oct 2026 charge in the October 2026 transactions',
       '/cashflow/accounts/card-1?month=2026-10&charge=550e8400-e29b-41d4-a716-446655440000',
     ],
     ['Not yet on a statement, show the January 2027 transactions', '/cashflow/accounts/card-1?month=2027-01'],

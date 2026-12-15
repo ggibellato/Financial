@@ -3404,6 +3404,19 @@ describe('AccountScreenPage card screen', () => {
         expect(link).toHaveAttribute('href', `${CARD}?month=2026-09&tab=statements`)
       })
 
+      it('moves focus to the heading once the month loads when a charge is opened from a load error', async () => {
+        getAccountMock.mockImplementationOnce((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true })).mockRejectedValueOnce(new Error('down'))
+        renderScreen(`${CARD}?month=2026-10`)
+        await panel()
+        fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } })
+        expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+        await followLink(/^Robert Dyas/)
+
+        expect(await screen.findByRole('row', { current: true })).toHaveTextContent('Dyas kettle')
+        expect(transactionsHeading()).toHaveFocus()
+      })
+
       it('opens the new purchases on the transactions of their month', async () => {
         renderScreen(`${CARD}?month=2026-10`)
 
@@ -3469,6 +3482,7 @@ describe('AccountScreenPage card screen', () => {
 
         expect(await screen.findByText(`${CARD}?month=2026-09&tab=statements`)).toBeInTheDocument()
         expect(screen.queryByRole('form', { name: 'Record payment' })).not.toBeInTheDocument()
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'Statements', hidden: true })).toHaveFocus())
       })
     })
 
