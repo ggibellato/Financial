@@ -12,7 +12,7 @@ import type { AccountStatementDto } from '../api/types'
 import type { SortAccessor } from '../hooks/useSortableRows'
 import { DUE_DATE_SOURCE } from '../hooks/useStatementDueDateForm'
 import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear, formatN2, formatPercentN2, formatShortDateUtc } from '../utils/formatters'
-import { isSettledStatement, statementStatusText } from '../utils/owedBalance'
+import { isSettledStatement, statementStatusText, trackedStatusText } from '../utils/owedBalance'
 import MissingValue from './MissingValue'
 import TruncatedText from './TruncatedText'
 
@@ -52,13 +52,13 @@ const DASH_MEANINGS = {
 
 const STATUS_CELL = 'card-statements__with-badge'
 
-const TRACKED_STATUSES: Record<string, { text: string; icon: ReactNode; className: string }> = {
-  Open: { text: 'Open', icon: <ClockRegular />, className: STATUS_CELL },
-  NothingDue: { text: 'Nothing due', icon: <SubtractCircleRegular />, className: STATUS_CELL },
-  Paid: { text: 'Paid', icon: <CheckmarkCircleRegular />, className: `${STATUS_CELL} card-statements__status--paid` },
-  PaidLate: { text: 'Paid late', icon: <WarningRegular />, className: `${STATUS_CELL} card-statements__status--late` },
-  Unpaid: { text: 'Unpaid', icon: <CircleRegular />, className: STATUS_CELL },
-  Overdue: { text: 'Overdue', icon: <ErrorCircleRegular />, className: `${STATUS_CELL} card-statements__status--overdue` },
+const TRACKED_STATUS_LOOKS: Record<string, { icon: ReactNode; className: string }> = {
+  Open: { icon: <ClockRegular />, className: STATUS_CELL },
+  NothingDue: { icon: <SubtractCircleRegular />, className: STATUS_CELL },
+  Paid: { icon: <CheckmarkCircleRegular />, className: `${STATUS_CELL} card-statements__status--paid` },
+  PaidLate: { icon: <WarningRegular />, className: `${STATUS_CELL} card-statements__status--late` },
+  Unpaid: { icon: <CircleRegular />, className: STATUS_CELL },
+  Overdue: { icon: <ErrorCircleRegular />, className: `${STATUS_CELL} card-statements__status--overdue` },
 }
 
 export function monthOf(statement: AccountStatementDto): string {
@@ -112,14 +112,6 @@ function minimumCell(statement: AccountStatementDto, context: StatementRowContex
   )
 }
 
-function trackedStatusOf(statement: AccountStatementDto) {
-  return statement.closedBeforeTracking ? undefined : TRACKED_STATUSES[statement.status]
-}
-
-function trackedStatusText(statement: AccountStatementDto): string {
-  return trackedStatusOf(statement)?.text ?? statusOf(statement)
-}
-
 export function trackedDashMeanings(statements: readonly AccountStatementDto[]): string[] {
   return [
     ...(statements.some((statement) => statement.status === 'Open') ? [DASH_MEANINGS.notClosedYet] : []),
@@ -128,14 +120,15 @@ export function trackedDashMeanings(statements: readonly AccountStatementDto[]):
 }
 
 function trackedStatus(statement: AccountStatementDto): ReactNode {
-  const status = trackedStatusOf(statement)
-  if (!status) return <TruncatedText text={statusOf(statement)} />
+  const text = trackedStatusText(statement)
+  if (!text) return <TruncatedText text={statusOf(statement)} />
+  const look = TRACKED_STATUS_LOOKS[statement.status]
   return (
-    <span className={status.className}>
+    <span className={look.className}>
       <span aria-hidden="true" className="card-statements__status-icon">
-        {status.icon}
+        {look.icon}
       </span>
-      <span>{status.text}</span>
+      <span>{text}</span>
     </span>
   )
 }
@@ -238,7 +231,7 @@ const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
   {
     key: 'status',
     header: 'Status',
-    accessor: trackedStatusText,
+    accessor: (statement) => trackedStatusText(statement) ?? statusOf(statement),
     render: trackedStatus,
   },
 ]

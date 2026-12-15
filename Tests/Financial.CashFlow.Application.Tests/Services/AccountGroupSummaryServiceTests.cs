@@ -4,6 +4,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -39,7 +40,8 @@ public class AccountGroupSummaryServiceTests
         _repository.Accounts.AddRange([_itau, _chase, _barclays]);
         _tracer = new RecordingTelemetryTracer();
         _logger = new RecordingLogger<AccountGroupSummaryService>();
-        _sut = new AccountGroupSummaryService(_repository, _tracer, _logger);
+        _sut = new AccountGroupSummaryService(
+            _repository, TestClock.At(new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.Zero)), _tracer, _logger);
     }
 
     [Fact]
@@ -586,6 +588,83 @@ public class AccountGroupSummaryServiceTests
                 ("GBP", 1200m, 45.50m),
                 ("BRL", 500m, 0m));
         }
+    }
+
+    [Theory]
+    [InlineData(10, 0, true)]
+    [InlineData(11, 5, false)]
+    [InlineData(12, 20, false)]
+    [InlineData(9, 0, false)]
+    public void GetTemplateGroups_TrackedCard_MonthStatementAndFooterFollowThePaymentOrder(int month, int amount, bool isPaid)
+    {
+        AddTrackedPaypal();
+
+        var cards = _sut.GetTemplateGroups(2026, month).Single(group => group.TemplateName == "CreditCard");
+
+        using (new AssertionScope())
+        {
+            cards.Members.Single().Statement.Should().BeEquivalentTo(new { OutstandingTotal = (decimal)amount, IsPaid = isPaid });
+            cards.Totals.Single().OpenStatementTotal.Should().Be(amount);
+        }
+    }
+
+    [Fact]
+    public void GetTemplateGroups_TrackedCard_NextStatementIsTheOldestStillShort_ThenTheOpenOne_ThenNone()
+    {
+        var paypal = AddTrackedPaypal();
+
+        var stillShort = NextStatementOf(paypal);
+        Pay(paypal, new DateOnly(2026, 11, 10), 5m);
+        var open = NextStatementOf(paypal);
+        Pay(paypal, new DateOnly(2026, 11, 12), 500m);
+        var none = NextStatementOf(paypal);
+
+        using (new AssertionScope())
+        {
+            stillShort.Should().BeEquivalentTo(new AccountNextStatementDTO { Year = 2026, Month = 11, OutstandingTotal = 5m, PotLinkedTotal = 0m });
+            open.Should().BeEquivalentTo(new AccountNextStatementDTO { Year = 2026, Month = 12, OutstandingTotal = 20m, PotLinkedTotal = 0m });
+            none.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void GetTemplateGroups_TrackedCardStatementPaidBeforeTracking_IsPaidAndNotNext()
+    {
+        var paypal = AddTrackedPaypal();
+        var september = CardStatement.Create(paypal, 2026, 9);
+        september.MarkLegacyPaid();
+        _repository.CardStatements.Add(september);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 9, 3), "Taxi", 40m, _groceries, null, paypal));
+
+        var member = _sut.GetTemplateGroups(2026, 9).SelectMany(group => group.Members).Single(candidate => candidate.AccountId == paypal.Id);
+
+        using (new AssertionScope())
+        {
+            member.Statement.Should().BeEquivalentTo(new { OutstandingTotal = 0m, IsPaid = true });
+            member.NextStatement!.Month.Should().Be(11);
+        }
+    }
+
+    private AccountNextStatementDTO? NextStatementOf(Account card) =>
+        _sut.GetTemplateGroups(2026, 11).SelectMany(group => group.Members).Single(member => member.AccountId == card.Id).NextStatement;
+
+    private void Pay(Account card, DateOnly date, decimal amount) =>
+        _repository.Transfers.Add(Transfer.CreateCardPayment(date, _barclays, card, amount, null, new DateOnly(2026, 11, 15)));
+
+    private Account AddTrackedPaypal()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _groceries, null, paypal);
+        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.AddRange([
+            offer,
+            Expense.Create(new DateOnly(2026, 10, 3), "Argos", 52.93m, _groceries, null, paypal),
+            Expense.Create(new DateOnly(2026, 11, 8), "Tesco", 20m, _groceries, null, paypal)]);
+        Pay(paypal, new DateOnly(2026, 10, 20), 78.01m);
+        return paypal;
     }
 
     private void AddCardPotWithdrawal(Account potsAccount, Account card, decimal amount, DateOnly statementMonth)

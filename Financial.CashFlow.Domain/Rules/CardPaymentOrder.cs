@@ -57,6 +57,9 @@ public sealed record CardStatementFigures(
 {
     public bool ClosedBeforeTracking => Statement?.IsClosed == true;
     public bool IsShort => RemainingRequired > 0m;
+    public bool IsCovered => Status is CardStatementStatus.Paid or CardStatementStatus.PaidLate or CardStatementStatus.Settled;
+    public bool AwaitsPayment => Status is CardStatementStatus.Open or CardStatementStatus.Unpaid or CardStatementStatus.Overdue;
+    public decimal AmountToPay => Status == CardStatementStatus.Open ? Math.Max(0m, StandardBalance ?? 0m) : RemainingRequired ?? 0m;
 }
 
 public sealed record CardOfferFigures(
@@ -74,6 +77,9 @@ public sealed record CardPaymentPicture(
     decimal Credit,
     decimal TotalOwed)
 {
+    public CardStatementFigures? NextToPay =>
+        Statements.FirstOrDefault(statement => statement.IsShort) ?? Statements.FirstOrDefault(statement => statement.AmountToPay > 0m);
+
     public decimal OffersOwedOn(DateOnly date) => Offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.AmountOwed);
 
     public decimal PaidTowardsOffer(Guid chargeId) => Offers.FirstOrDefault(offer => offer.Charge.Id == chargeId)?.AmountPaid ?? 0m;

@@ -5,6 +5,7 @@ using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
+using Financial.Shared.Abstractions.Time;
 using Microsoft.Extensions.Logging;
 
 namespace Financial.CashFlow.Application.Services;
@@ -14,12 +15,15 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
     private const string EntityType = "AccountGroup";
 
     private readonly ICashFlowRepository _repository;
+    private readonly TimeProvider _timeProvider;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<AccountGroupSummaryService> _logger;
 
-    public AccountGroupSummaryService(ICashFlowRepository repository, ITelemetryTracer tracer, ILogger<AccountGroupSummaryService> logger)
+    public AccountGroupSummaryService(
+        ICashFlowRepository repository, TimeProvider timeProvider, ITelemetryTracer tracer, ILogger<AccountGroupSummaryService> logger)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -90,14 +94,19 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
         var listedExpenses = expenses.Where(e => IsInMonth(e.ListingDate, year, month)).ToList();
         var statements = _repository.GetCardStatements().ToList();
         var transfers = _repository.GetTransfers().ToList();
-        return account => ToGroupMemberDto(
-            account,
-            endOfMonth,
-            records,
-            listedExpenses,
-            StatementFor(account, year, month, expenses, statements, transfers),
-            NextStatementFor(account, expenses, statements, transfers),
-            PotLinkedOwedFor(account, expenses, statements));
+        var today = _timeProvider.GetLocalToday();
+        return account =>
+        {
+            var picture = account.TracksPartPayments ? CardPaymentOrder.For(account, expenses, statements, transfers, today) : null;
+            return ToGroupMemberDto(
+                account,
+                endOfMonth,
+                records,
+                listedExpenses,
+                picture is null ? StatementFor(account, year, month, expenses, statements, transfers) : TrackedStatementFor(picture, year, month),
+                picture is null ? NextStatementFor(account, expenses, statements, transfers) : TrackedNextStatementFor(account, picture, expenses),
+                PotLinkedOwedFor(account, expenses, statements));
+        };
     }
 
     private static AccountTemplateGroupDTO ToTemplateGroupDto(IReadOnlyList<AccountGroupMemberDTO> members, Account templateAccount)
@@ -170,14 +179,30 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
     private static AccountNextStatementDTO? NextStatementFor(
         Account account, IReadOnlyCollection<Expense> expenses, IReadOnlyCollection<CardStatement> statements, IReadOnlyCollection<Transfer> transfers) =>
         account.Has(Capability.HasStatements) && CardStatementLedger.NextToPay(account, expenses, statements, transfers) is { } next
-            ? new AccountNextStatementDTO
-            {
-                Year = next.Year,
-                Month = next.Month,
-                OutstandingTotal = next.AmountToPay,
-                PotLinkedTotal = CardChargeFilter.PotLinkedOnStatement(account, expenses, next.Year, next.Month)
-            }
+            ? ToNextStatementDto(account, expenses, next.Year, next.Month, next.AmountToPay)
             : null;
+
+    private static AccountNextStatementDTO? TrackedNextStatementFor(Account card, CardPaymentPicture picture, IReadOnlyCollection<Expense> expenses) =>
+        picture.NextToPay is { } next ? ToNextStatementDto(card, expenses, next.Year, next.Month, next.AmountToPay) : null;
+
+    private static AccountNextStatementDTO ToNextStatementDto(
+        Account card, IReadOnlyCollection<Expense> expenses, int year, int month, decimal amountToPay) => new()
+    {
+        Year = year,
+        Month = month,
+        OutstandingTotal = amountToPay,
+        PotLinkedTotal = CardChargeFilter.PotLinkedOnStatement(card, expenses, year, month)
+    };
+
+    private static AccountGroupStatementDTO TrackedStatementFor(CardPaymentPicture picture, int year, int month)
+    {
+        var statement = picture.Statements.FirstOrDefault(candidate => candidate.Year == year && candidate.Month == month);
+        return new()
+        {
+            OutstandingTotal = statement?.AmountToPay ?? 0m,
+            IsPaid = statement?.IsCovered ?? false
+        };
+    }
 
     private static AccountGroupStatementDTO? StatementFor(
         Account account,
