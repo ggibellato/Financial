@@ -9,4 +9,5 @@ export const UNTRACKED_STATEMENT_FIGURES = {
   requiredAmount: null,
   amountPaid: null,
   remainingRequired: null,
+  closedBeforeTracking: false,
 } satisfies Partial<AccountStatementDto>
