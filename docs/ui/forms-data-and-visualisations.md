@@ -422,10 +422,10 @@ A status indicator that isn't clickable (e.g. a lock glyph on a row that can't
 be edited) is not a row action and does not count toward this — it stays wherever
 it currently sits and never occupies the Actions cell.
 
-`CardStatementsTab.tsx`'s Pay, Settle pot withdrawals, Unmark, Unmark settled
-and Due date buttons are an exception: they are named text buttons in
-`.data-table__col--action-wide`, as the P60 F08 and F13 and P62 F04 specs define
-them.
+`CardStatementsTab.tsx`'s Pay, Settle pot withdrawals, Unmark, Unmark settled,
+Due date and Minimum buttons are an exception: they are named text buttons in
+`.data-table__col--action-wide`, as the P60 F08 and F13, P62 F04 and P74 F03
+specs define them.
 
 A row's Edit and Delete are never reached through a link on its description:
 the description stays plain text. A row that another screen or record owns
