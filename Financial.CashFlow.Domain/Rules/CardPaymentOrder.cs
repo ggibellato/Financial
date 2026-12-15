@@ -249,7 +249,7 @@ public static class CardPaymentOrder
                 var date = CreditDateOf(statement);
                 if (date <= _today)
                 {
-                    yield return (date, 0, () => _credit += CreditCarriedBy(statement));
+                    yield return (date, 0, () => AddPreTrackingCredit(statement, date));
                 }
             }
 
@@ -267,6 +267,12 @@ public static class CardPaymentOrder
             {
                 yield return (statement.ClosingDate, 3, () => Close(statement));
             }
+        }
+
+        private void AddPreTrackingCredit(StatementState statement, DateOnly date)
+        {
+            _credit = Apply(date, _credit + CreditCarriedBy(statement), null);
+            MarkCleared(date);
         }
 
         private void ApplyPayment(Transfer payment)
@@ -322,7 +328,7 @@ public static class CardPaymentOrder
         private StatementState? StatementTakingTheRestOn(DateOnly date)
         {
             var closed = OrderedStatements(closed: true).ToList();
-            return closed.FirstOrDefault(statement => statement.Shortfall > 0m && !statement.IsMissedOn(date))
+            return closed.FirstOrDefault(statement => RemainingOn(statement, date) > 0m && !statement.IsMissedOn(date))
                 ?? closed.FirstOrDefault(statement => statement.IsInWindow(date));
         }
 

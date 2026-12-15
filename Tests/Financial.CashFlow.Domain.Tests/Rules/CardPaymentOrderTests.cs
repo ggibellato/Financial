@@ -658,6 +658,31 @@ public class CardPaymentOrderTests
     }
 
     [Fact]
+    public void PaymentAfterTheDueDate_OfAStatementThatAsksForNothing_IsNotShownOnIt()
+    {
+        Charge(2026, 10, 20, 100m);
+        Charge(2026, 12, 20, 20m);
+        Payment(2026, 12, 10, 100m);
+        Payment(2027, 1, 3, 20m);
+
+        StatementOf(PictureOn(2027, 1, 4), 2026, 12).AmountPaid.Should().Be(0m);
+    }
+
+    [Theory]
+    [InlineData(2026, 11, 20)]
+    [InlineData(2026, 12, 1)]
+    public void StatementClearedByPreTrackingCredit_IsPaidOnTheDateTheCreditArrived(int year, int month, int day)
+    {
+        Charge(2026, 9, 20, 60m);
+        var linked = Transfer.CreateStatementPayment(new DateOnly(2026, 11, 10), _barclays, _paypal, 80m, new DateOnly(2026, 11, 10));
+        _transfers.Add(linked);
+        StoredStatement(2026, 10).MarkPaidBy(linked.Id);
+        Charge(2026, 10, 20, 20m);
+
+        StatementOf(PictureOn(year, month, day), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
+    }
+
+    [Fact]
     public void StatementLeftShortByArrears_StaysShortUntilItIsPaid()
     {
         Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
