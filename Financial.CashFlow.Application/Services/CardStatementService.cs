@@ -19,7 +19,7 @@ public sealed class CardStatementService : ICardStatementService
     private const string SettledMessage = "This statement is settled; unmark it as settled first.";
     private const string TracksPartPaymentsMessage = "This card tracks part payments; record a payment instead.";
     private const string UnmarkWithPotWithdrawalsMessage =
-        "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it.";
+        "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments.";
 
     private readonly ICashFlowRepository _repository;
     private readonly TimeProvider _timeProvider;

@@ -26,6 +26,7 @@ const PENDING_ON_TRACKED_CARD =
   "Investment withdrawal: Pending — this card tracks part payments, so it won't be recorded. Change the withdrawal to a bank or another card."
 const PAID_STATEMENT_LOCK = 'Its card statement is paid. Unmark the statement to change it.'
 const PAID_STATEMENT_DELETE = 'Unmark the statement to delete this withdrawal.'
+const TRACKED_STATEMENT_LOCK = "Its card statement is paid, and can't be unmarked while the card tracks part payments."
 const BANK_INFO =
   'Choose a bank when the money passes through it. The bank records a return from the Pots account and an expense in the category you pick, so it nets to zero.'
 
@@ -60,9 +61,8 @@ function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOptio
   if (!withdrawal) return null
   if (!form.isStatementPaidLocked) {
     if (form.cardTracksPartPayments) return PENDING_ON_TRACKED_CARD
-    return statementMonth === ''
-      ? null
-      : `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
+    if (statementMonth === '') return null
+    return `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
   }
   const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
   const date = withdrawal.date ? formatDayMonthYearUtc(withdrawal.date) : null
@@ -192,6 +192,9 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
   }
 
   const isLocked = form.isStatementPaidLocked
+  const [lockReason, deleteLockReason] = form.cardTracksPartPayments
+    ? [TRACKED_STATEMENT_LOCK, TRACKED_STATEMENT_LOCK]
+    : [PAID_STATEMENT_LOCK, PAID_STATEMENT_DELETE]
   const isCategoryUnlisted = values.categoryId !== '' && !form.categories.some((category) => category.id === values.categoryId)
   const status = investmentWithdrawalText(form, banks, values.statementMonth)
   const validation: Validation = (field) => ({
@@ -219,7 +222,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
           <ActionErrorAlert message={form.error} />
           {isLocked && (
             <MessageBar intent="info">
-              <MessageBarBody>{PAID_STATEMENT_LOCK}</MessageBarBody>
+              <MessageBarBody>{lockReason}</MessageBarBody>
             </MessageBar>
           )}
 
@@ -311,13 +314,13 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
             )}
           </div>
 
-          {status && <Text role="status">{status}</Text>}
+          {form.investmentWithdrawal && <Text role="status">{status}</Text>}
         </fieldset>
 
         <PotFormFooter
           saveLabel={saveLabel(form)}
           deleteLabel={form.isEditing ? 'Delete withdrawal' : null}
-          deleteBlockedReason={isLocked ? PAID_STATEMENT_DELETE : undefined}
+          deleteBlockedReason={isLocked ? deleteLockReason : undefined}
           isSaving={form.isSaving}
           isSaveDisabled={form.pots === null}
           onDelete={onDelete}

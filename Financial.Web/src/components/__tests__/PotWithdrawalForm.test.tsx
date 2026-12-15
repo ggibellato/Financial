@@ -657,6 +657,17 @@ describe('PotWithdrawalForm paid by credit card', () => {
       ).toBeInTheDocument()
     })
 
+    it('says that the paid statement cannot be unmarked', async () => {
+      const done = { ...CARD_OPERATION, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
+      const reason = "Its card statement is paid, and can't be unmarked while the card tracks part payments."
+      render(<Harness accounts={tracked} edit={done} />)
+      await potsLoaded()
+
+      expect(screen.getAllByText(reason)[0]).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete withdrawal' })).toHaveAccessibleDescription(reason)
+      expect(screen.queryByText(/Unmark the statement/)).not.toBeInTheDocument()
+    })
+
     it('drops its warning once another card or a bank is chosen', async () => {
       const warning = /this card tracks part payments/
       render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} edit={CARD_OPERATION} />)

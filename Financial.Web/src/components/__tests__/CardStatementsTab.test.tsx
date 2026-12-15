@@ -786,6 +786,27 @@ describe('CardStatementsTab', () => {
     const cellOf = (month: string, column: string) =>
       within(rowOf(month)).getAllByRole('cell')[screen.getAllByRole('columnheader').findIndex((header) => header.textContent?.startsWith(column))]
 
+    const renderUnmark = (statement: StoredStatement) =>
+      render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
+
+    it.each([
+      ['paid', SEPTEMBER, 'Unmark statement'],
+      ['settled', { ...SEPTEMBER, status: 'Settled' as const, settledOn: '2026-10-01' }, 'Unmark settled statement'],
+    ])('says why a %s statement with pot withdrawals cannot be unmarked, with nothing to confirm', (_, closed, title) => {
+      renderUnmark({ ...closed, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] })
+
+      const dialog = screen.getByRole('dialog', { name: title })
+      expect(within(dialog).getByText(/^This statement has pot withdrawals, and this card tracks part payments/)).toBeInTheDocument()
+      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Close'])
+    })
+
+    it('still confirms unmarking a statement without pot withdrawals', () => {
+      renderUnmark(SEPTEMBER)
+
+      expect(screen.getByText('Unmark September 2026 as paid? The payment will be deleted.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Unmark' })).toBeEnabled()
+    })
+
     it('shows the ten tracked columns in order, with every amount right-aligned', () => {
       renderTracked()
 
