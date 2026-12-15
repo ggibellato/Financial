@@ -885,21 +885,7 @@ public class AccountQueryServiceTests
         }
     }
 
-    private Account TrackedPaypal()
-    {
-        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
-        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
-        paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
-        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, _groceries, null, paypal);
-        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
-        _repository.Accounts.Add(paypal);
-        _repository.Expenses.AddRange([
-            offer,
-            Expense.Create(new DateOnly(2026, 10, 3), "Argos", 52.93m, _groceries, null, paypal),
-            Expense.Create(new DateOnly(2026, 11, 8), "Tesco", 20m, _groceries, null, paypal)]);
-        _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, paypal, 78.01m, null, Today));
-        return paypal;
-    }
+    private Account TrackedPaypal() => TestAccounts.SeedTrackedPaypal(_repository, _barclays, _groceries);
 
     [Fact]
     public void GetStatements_TrackedCard_MapsThePaymentOrderFiguresAndTheOpenStatement()
@@ -972,6 +958,7 @@ public class AccountQueryServiceTests
             row.Status.Should().Be("Paid");
             row.IsPaid.Should().BeTrue();
             row.Total.Should().Be(0m);
+            _sut.GetAccount(paypal.Id, 2026, 8).ViewedStatement.Should().BeEquivalentTo(row);
         }
     }
 
@@ -1023,6 +1010,18 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetStatements_TrackedCardWithARefund_DoesNotCarryTheLedgersCredit()
+    {
+        var paypal = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 9, 3), "Refund", -35m, _groceries, null, paypal));
+
+        var rows = _sut.GetStatements(paypal.Id);
+
+        rows.Should().HaveCount(3).And.OnlyContain(row => row.CreditIn == 0m && row.CreditCarried == 0m);
+    }
+
+    [Fact]
     public void GetStatements_TrackedCard_OutstandingTotalIsWhatIsStillToPay()
     {
         var paypal = TrackedPaypal();
@@ -1051,6 +1050,7 @@ public class AccountQueryServiceTests
         using (new AssertionScope())
         {
             rows.Single(row => row.Month == 10).Should().BeEquivalentTo(new { Status = "Paid", PotLinkedTotal = (decimal?)null });
+            rows.Single(row => row.Month == 11).Should().BeEquivalentTo(new { Status = "Unpaid", PotLinkedTotal = 0m });
             rows.Single(row => row.Month == 12).Should().BeEquivalentTo(new { Status = "Open", PotLinkedTotal = 10m });
         }
     }

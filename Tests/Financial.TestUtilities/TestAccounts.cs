@@ -1,4 +1,5 @@
 using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
@@ -54,6 +55,23 @@ public static class TestAccounts
         account.SetActive(isActive);
         account.SetZeroPercentOffers(zeroPercentOffers);
         return account;
+    }
+
+    public static Account SeedTrackedPaypal(StubCashFlowRepository repository, Account bank, Category category)
+    {
+        var paypal = CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        paypal.SetStatementSchedule(StatementSchedule.Create(5, 25));
+        paypal.SetMinimumPayment(MinimumPaymentRule.Create(2m, 5m));
+        var offer = Expense.Create(new DateOnly(2026, 10, 4), "Robert Dyas", 102.94m, category, null, paypal);
+        offer.SetOfferEndDate(new DateOnly(2027, 2, 4));
+        var paymentDate = new DateOnly(2026, 10, 20);
+        repository.Accounts.Add(paypal);
+        repository.Expenses.AddRange([
+            offer,
+            Expense.Create(new DateOnly(2026, 10, 3), "Argos", 52.93m, category, null, paypal),
+            Expense.Create(new DateOnly(2026, 11, 8), "Tesco", 20m, category, null, paypal)]);
+        repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, bank, paypal, 78.01m, null, paymentDate));
+        return paypal;
     }
 
     public static Account Settlement(string name, IEnumerable<Currency> currencies, string? otherParticipant = null)

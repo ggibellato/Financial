@@ -179,7 +179,7 @@ describe('AccountHeader', () => {
 
   describe('on a card that tracks part payments', () => {
     const TRACKED_UNPAID: AccountStatementDto = {
-      ...OCTOBER_UNPAID, creditCarried: 35, outstandingTotal: 38.24, statementBalance: 211.18, standardBalance: 113.24,
+      ...OCTOBER_UNPAID, outstandingTotal: 38.24, statementBalance: 211.18, standardBalance: 113.24,
       requiredAmount: 113.24, amountPaid: 75, remainingRequired: 38.24,
     }
     const renderTracked = (statement: Partial<AccountStatementDto>) =>
@@ -213,7 +213,7 @@ describe('AccountHeader', () => {
       expect(screen.queryByText(/^Statement due/)).not.toBeInTheDocument()
     })
 
-    it('shows a Nothing due statement without the ledger credit', () => {
+    it('shows a Nothing due statement as 0.00', () => {
       renderTracked({ status: 'NothingDue', outstandingTotal: 0, amountPaid: 0, requiredAmount: 0, remainingRequired: 0 })
 
       expect(statementFigure()).toBe('October 2026 statement0.00 GBPNothing due')

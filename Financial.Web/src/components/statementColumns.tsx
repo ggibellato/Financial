@@ -12,7 +12,7 @@ import type { AccountStatementDto } from '../api/types'
 import type { SortAccessor } from '../hooks/useSortableRows'
 import { DUE_DATE_SOURCE } from '../hooks/useStatementDueDateForm'
 import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear, formatN2, formatPercentN2, formatShortDateUtc } from '../utils/formatters'
-import { isSettledStatement, statementStatusText, trackedStatusText } from '../utils/owedBalance'
+import { isSettledStatement, statementStatusText } from '../utils/owedBalance'
 import MissingValue from './MissingValue'
 import TruncatedText from './TruncatedText'
 
@@ -120,15 +120,14 @@ export function trackedDashMeanings(statements: readonly AccountStatementDto[]):
 }
 
 function trackedStatus(statement: AccountStatementDto): ReactNode {
-  const text = trackedStatusText(statement)
-  if (!text) return <TruncatedText text={statusOf(statement)} />
-  const look = TRACKED_STATUS_LOOKS[statement.status]
+  const look = statement.closedBeforeTracking ? undefined : TRACKED_STATUS_LOOKS[statement.status]
+  if (!look) return <TruncatedText text={statusOf(statement)} />
   return (
     <span className={look.className}>
       <span aria-hidden="true" className="card-statements__status-icon">
         {look.icon}
       </span>
-      <span>{text}</span>
+      <span>{statusOf(statement)}</span>
     </span>
   )
 }
@@ -231,7 +230,7 @@ const TRACKED_STATEMENT_COLUMNS: StatementColumn[] = [
   {
     key: 'status',
     header: 'Status',
-    accessor: (statement) => trackedStatusText(statement) ?? statusOf(statement),
+    accessor: statusOf,
     render: trackedStatus,
   },
 ]

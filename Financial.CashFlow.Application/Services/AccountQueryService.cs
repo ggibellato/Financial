@@ -283,9 +283,9 @@ public sealed class AccountQueryService : IAccountQueryService
         var records = CardRecords.Read(_repository);
         var figures = TrackedFiguresOf(card, records, _timeProvider.GetLocalToday())
             .FirstOrDefault(statement => statement.Year == year && statement.Month == month);
-        return CardStatementLedger.MonthOf(card, records.Expenses, records.Statements, records.Transfers, year, month) is { } row
-            ? ToStatementDto(card, row, figures, records, PotWithdrawalsReader(records.Expenses))
-            : null;
+        var row = CardStatementLedger.MonthOf(card, records.Expenses, records.Statements, records.Transfers, year, month)
+            ?? (figures is null ? null : CardStatementLedger.EmptyMonth(card, records.Statements, records.Transfers, year, month));
+        return row is null ? null : ToStatementDto(card, row, figures, records, PotWithdrawalsReader(records.Expenses));
     }
 
     private static IEnumerable<(CardStatementLedgerMonth Ledger, CardStatementFigures? Figures)> StatementRowsOf(
@@ -321,9 +321,9 @@ public sealed class AccountQueryService : IAccountQueryService
             Year = row.Year,
             Month = row.Month,
             Total = row.Total,
-            CreditIn = row.CreditIn,
+            CreditIn = tracked is null ? row.CreditIn : 0m,
             OutstandingTotal = tracked?.AmountToPay ?? row.AmountToPay,
-            CreditCarried = row.CreditCarried,
+            CreditCarried = tracked is null ? row.CreditCarried : 0m,
             Status = tracked?.Status.ToString() ?? row.Status.ToString(),
             IsPaid = row.Status == CardStatementLedgerStatus.Paid,
             SettledOn = row.Statement?.SettledOn,
@@ -335,7 +335,7 @@ public sealed class AccountQueryService : IAccountQueryService
             PaidAmount = row.PaidAmount,
             PaidFromAccountName = payment?.Account.Name,
             PotWithdrawals = potWithdrawalsOn(card, row.Year, row.Month),
-            PotLinkedTotal = row.IsUnpaid && tracked?.AwaitsPayment != false
+            PotLinkedTotal = tracked?.AwaitsPayment ?? row.IsUnpaid
                 ? CardChargeFilter.PotLinkedOnStatement(card, records.Expenses, row.Year, row.Month)
                 : null,
             ClosingDate = figures?.ClosingDate,

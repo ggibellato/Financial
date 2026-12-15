@@ -9,10 +9,8 @@ const PAID_STATEMENT_STATUS = 'Paid'
 const PAID_LATE_STATEMENT_STATUS = 'PaidLate'
 const OVERDUE_STATEMENT_STATUS = 'Overdue'
 
-const TRACKED_STATUS_TEXT: Record<string, string> = {
+const STATEMENT_STATUS_TEXT: Record<string, string> = {
   Open: 'Open',
-  [NOTHING_DUE_STATEMENT_STATUS]: 'Nothing due',
-  [PAID_STATEMENT_STATUS]: 'Paid',
   [PAID_LATE_STATEMENT_STATUS]: 'Paid late',
   [UNPAID_STATEMENT_STATUS]: 'Unpaid',
   [OVERDUE_STATEMENT_STATUS]: 'Overdue',
@@ -61,14 +59,9 @@ export function statementAmount(statement: AccountStatementDto): number {
   return statement.amountPaid ?? statement.paidAmount ?? 0
 }
 
-export function trackedStatusText(statement: AccountStatementDto): string | undefined {
-  return statement.closedBeforeTracking ? undefined : TRACKED_STATUS_TEXT[statement.status]
-}
-
 export function statementStatusText(statement: AccountStatementDto): string {
   if (statement.settledOn) return `Settled ${formatDayMonthYearUtc(statement.settledOn)} — pot withdrawals only`
-  if (statement.status === UNPAID_STATEMENT_STATUS) return 'Unpaid'
   if (statement.status === NOTHING_DUE_STATEMENT_STATUS) return nothingDueText(statement.creditCarried)
-  if (statement.status !== PAID_STATEMENT_STATUS) return MISSING_VALUE_PLACEHOLDER
+  if (statement.status !== PAID_STATEMENT_STATUS) return STATEMENT_STATUS_TEXT[statement.status] ?? MISSING_VALUE_PLACEHOLDER
   return statement.paidOn ? `Paid ${formatDayMonthYearUtc(statement.paidOn)}` : 'Paid'
 }
