@@ -16,7 +16,7 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   | 1 | F01 Card statement settings | Statement closing day (5 for PayPal) and due N days after closing (25 for PayPal), on any credit card. Due dates are calculated live; a typed date wins |
   | 2 | F02 0% offers on charges | Opt-in "Track 0% offers and part payments" switch and the 0% offer rule. Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. On a tracked card it is left out of its statement's amount to pay |
   | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
-  | 4 | F04 Balance breakdown | "What you owe" panel: the amount to pay by the next due date, each open offer with days left, and warnings |
+  | 4 | F04 Balance breakdown | "What you owe today" panel: the amount to pay by the next due date, the lines that make up the total, each open offer with days left, and warnings. The payment-due banner shows tracked cards' amounts |
   | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit or skip, using F03's payment order. Until then a refund reduces its own statement, as today |
 
 - **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
@@ -48,6 +48,15 @@ Nothing is open. Review the "By the AI" list below.
   - Settled statements keep today's Settled status. The payment order uses each charge's stored statement.
   - Each offer's amount owed comes from the API and the payment toast in F03; F04's panel shows it.
   - F03 is built in four stages: domain and storage, API, then two web stages.
+- **F04 decisions** (F04 review, 15 Dec 2026):
+  - The panel's lines use the standard balance still owed, the offers and the new purchases, so they add up to the total. The amount to pay by the due date sits above them, outside the sum, because a minimum payment is paid into the offers and would count twice.
+  - Card credit and older statements paid short get their own line, only when there is an amount.
+  - An overdue statement has two texts: without the minimum, the provider can cancel the 0% offers; with the minimum paid, interest may be charged on the rest.
+  - One overdue message per card, with the total to pay, so a missed £5.00 doesn't bring one message per month.
+  - The payment-due banner uses F03's figures for tracked cards, shows the amount, and includes overdue statements and months that only ask for the minimum.
+  - The 30-day offer warning stays on the card screen. In the banner an offer has its own row only in its last 5 days or once it has ended unpaid.
+  - The panel sits between the header and the tabs and always shows today's figures. Each line opens its statement, or the month of its charge with the charge highlighted.
+  - F04 is built in three stages: figures and API, the panel with its warnings, then the banner.
 - **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
 - **With a closing day, a due date can fall up to 60 days after closing**, even in the next month. Without one, it stays in the statement's month, as today.
 - **No data version change.** The new settings are optional fields, as Cashback and SettledOn were.
@@ -93,7 +102,9 @@ Nothing is open. Review the "By the AI" list below.
 **Statuses and warnings**
 - Statement statuses are Paid, Paid late, Unpaid, Overdue and Nothing due.
 - Offer statuses are Open, Ending soon (30 days or fewer), Paid off and Ended unpaid.
-- A statement shows a warning 7 days before its due date. When the card has 0% offers and the minimum isn't covered 3 days before the due date, an error warns that missing it can cancel the offers. An Overdue statement says the provider can cancel the offers and charge a late fee.
+- A statement shows a warning from 7 days before its due date. When the card has 0% offers and the minimum isn't covered from 3 days before the due date, an error that missing it can cancel the offers replaces that warning.
+- Message bars are ordered: Overdue, other errors, then warnings.
+- The overdue total is never more than the card owes.
 
 **Out of scope**
 - Calculating interest and PayPal's exact minimum formula. The estimate leaves out interest, fees and arrears; interest and fees are recorded as charges, and the figure you type from the statement always wins.
