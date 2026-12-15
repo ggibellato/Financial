@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Button, MessageBar, MessageBarActions, MessageBarBody, Skeleton, SkeletonItem, Spinner, Tab, Text } from '@fluentui/react-components'
 import { Link, useNavigate } from 'react-router-dom'
 import type { AccountDetailDto, AccountTransactionDto } from '../api/types'
@@ -122,6 +122,7 @@ export default function AccountScreenPage() {
     closeFormOfRemovedRow,
     guardChange,
   } = forms
+  const followLink = (path: string) => guardChange(() => screen.followLink(path))
   const operationRoute = useOperationRoute(
     screen.operationId,
     hasPots ? screen.accountId : null,
@@ -141,8 +142,6 @@ export default function AccountScreenPage() {
     open: (row) => openRowEdit(row, null),
   })
   const transactionsHeadingRef = useRef<HTMLHeadingElement | null>(null)
-  const [lastLinkKey, setLastLinkKey] = useState(screen.linkKey)
-  if (screen.linkKey !== null && screen.linkKey !== lastLinkKey) setLastLinkKey(screen.linkKey)
   const transactionsRegionRef = useRef<HTMLElement | null>(null)
   // Must run before the post-save effect below, or a deleted row's focus goes to the heading instead of its neighbour.
   const recordRowFocus = useRowFocusRecovery(transactionsRegionRef, transactionsHeadingRef, screen.isLoading)
@@ -215,7 +214,7 @@ export default function AccountScreenPage() {
         <CardBreakdownPanel
           resource={cardBreakdown}
           accountId={account.id}
-          onFollowLink={(path) => guardChange(() => screen.followLink(path))}
+          onFollowLink={followLink}
         />
       )}
 
@@ -490,7 +489,7 @@ export default function AccountScreenPage() {
             </Text>
             {pots.error && <ErrorState message={POTS_LOAD_ERROR} onRetry={pots.retry} />}
             <AccountTransactionsGrid
-              key={`${screen.accountId}-${lastLinkKey}`}
+              key={`${screen.accountId}-${screen.lastLinkKey}`}
               accountId={screen.accountId}
               transactions={screen.transactions}
               highlightedChargeId={screen.chargeId}
@@ -504,7 +503,7 @@ export default function AccountScreenPage() {
               accountIsActive={isAccountActive}
               onMove={isCard ? openRowMove : undefined}
               isMoveDisabled={!isAccountCurrent}
-              onOpenStatement={(path) => guardChange(() => navigate(path))}
+              onOpenStatement={followLink}
               onOpenOperation={(operation, button) => forms.followOperation(operation.operationId, button, () => navigate(operationPath(operation, screen.accountId)))}
               onDeleteOperation={({ operationId }, noun) => operationDelete.request({ operationId, noun })}
             />
