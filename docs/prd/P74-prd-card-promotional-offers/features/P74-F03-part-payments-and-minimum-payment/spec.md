@@ -380,11 +380,12 @@ another card, before turning tracking on." (400). A card that already tracks can
 with the user (2026-12-15), changing the stage 3 decision: on a tracked card, `CardStatementService` refuses to unmark a
 statement paid or settled before tracking started when it has pot withdrawals: "This statement has pot withdrawals, and this
 card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking
-it." (400). Unmarking deletes the bank's investment withdrawals, and "Record payment" doesn't write them again, so the
-bank's balance would stay wrong by their amount. A statement without pot withdrawals can still be unmarked. In the pot
-withdrawal form, the note that the investment withdrawal won't be recorded now follows the card chosen in the form, and no
-"Pending" note shows while no statement is chosen. Tests: `CardStatementServiceTests`, `PotWithdrawalForm.test.tsx`. Three
-code files.
+it, which needs the card to have no 0% offers or part payments." (400). Unmarking deletes the bank's investment withdrawals, and "Record payment" doesn't write them again, so the
+bank's balance would stay wrong by their amount. A statement without pot withdrawals can still be unmarked. The
+Statements tab's Unmark dialog gives the reason with nothing to confirm, and the withdrawal's form says that its statement
+can't be unmarked while the card tracks. Also in the pot withdrawal form, the note that the investment withdrawal won't be
+recorded now follows the card chosen in the form, and no "Pending" note shows while no statement is chosen. Tests:
+`CardStatementServiceTests`, `CardStatementsTab.test.tsx`, `PotWithdrawalForm.test.tsx`. Five code files.
 
 ## 5. API Contracts
 
@@ -434,7 +435,7 @@ code files.
 | Payment not found, or not a recorded payment (update, delete) | 404 | Existing not-found shape |
 | Lowering a 0% charge below its amount paid | 400 | "£25.08 has already been paid towards this offer, so the amount can't be lower." |
 | Pay statement on a tracked card | 400 | "This card tracks part payments; record a payment instead." |
-| Unmark a paid or settled statement with pot withdrawals on a tracked card | 400 | "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it." |
+| Unmark a paid or settled statement with pot withdrawals on a tracked card | 400 | "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments." |
 | Typed minimum out of range | 400 | The lowest-amount message |
 | Typed minimum on an untracked card / a pre-tracking statement | 400 | "Only a card that tracks part payments has a minimum payment." / "This statement closed before tracking started." |
 | Save or delete fails (web) | — | The server's message or the app's connection message, else "The payment couldn't be saved. Try again." (delete: "The record could not be deleted. Try again."); the screen changes only after the server confirms |
