@@ -18,54 +18,46 @@ interface DimensionDefinition {
   entries: (breakdown: AllocationBreakdownDto) => AllocationChartEntry[]
 }
 
+interface AllocationAmounts {
+  marketValue: number
+  percentage: number
+  investedValue: number
+  investedPercentage: number
+}
+
+function toChartEntry(label: string, amounts: AllocationAmounts): AllocationChartEntry {
+  return {
+    label,
+    marketValue: amounts.marketValue,
+    percentage: amounts.percentage,
+    invested: { value: amounts.investedValue, percentage: amounts.investedPercentage },
+  }
+}
+
 const DIMENSIONS: DimensionDefinition[] = [
   {
     id: 'class',
     label: 'Class',
     title: 'Allocation by asset class',
-    entries: (breakdown) =>
-      breakdown.byClass.map((entry) => ({
-        label: entry.class,
-        marketValue: entry.marketValue,
-        percentage: entry.percentage,
-        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
-      })),
+    entries: (breakdown) => breakdown.byClass.map((entry) => toChartEntry(entry.class, entry)),
   },
   {
     id: 'currency',
     label: 'Currency',
     title: 'Allocation by currency',
-    entries: (breakdown) =>
-      breakdown.byCurrency.map((entry) => ({
-        label: entry.currency,
-        marketValue: entry.marketValue,
-        percentage: entry.percentage,
-        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
-      })),
+    entries: (breakdown) => breakdown.byCurrency.map((entry) => toChartEntry(entry.currency, entry)),
   },
   {
     id: 'country',
     label: 'Country',
     title: 'Allocation by country',
-    entries: (breakdown) =>
-      breakdown.byCountry.map((entry) => ({
-        label: entry.country,
-        marketValue: entry.marketValue,
-        percentage: entry.percentage,
-        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
-      })),
+    entries: (breakdown) => breakdown.byCountry.map((entry) => toChartEntry(entry.country, entry)),
   },
   {
     id: 'broker',
     label: 'Broker',
     title: 'Allocation by broker',
-    entries: (breakdown) =>
-      breakdown.byBroker.map((entry) => ({
-        label: entry.brokerName,
-        marketValue: entry.marketValue,
-        percentage: entry.percentage,
-        invested: { value: entry.investedValue, percentage: entry.investedPercentage },
-      })),
+    entries: (breakdown) => breakdown.byBroker.map((entry) => toChartEntry(entry.brokerName, entry)),
   },
 ]
 
