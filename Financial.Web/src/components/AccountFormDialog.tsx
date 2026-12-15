@@ -54,6 +54,12 @@ const DEFAULT_OFFER_MINIMUM_PURCHASE = '99.00'
 const DEFAULT_OFFER_MONTHS = '4'
 const OFFER_MINIMUM_PURCHASE_MESSAGE = 'Enter an amount from 0.00 to 100,000.00 with up to 2 decimal places.'
 const OFFER_MONTHS_MESSAGE = `Enter a number of months from ${MIN_OFFER_MONTHS} to ${MAX_OFFER_MONTHS}.`
+const MIN_MINIMUM_PAYMENT_PERCENTAGE = 0.01
+const MAX_MINIMUM_PAYMENT_PERCENTAGE = 100
+const MAX_LOWEST_MINIMUM_PAYMENT = 10_000
+const DEFAULT_LOWEST_MINIMUM_PAYMENT = '5.00'
+const MINIMUM_PAYMENT_PERCENTAGE_MESSAGE = 'Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty.'
+const LOWEST_MINIMUM_PAYMENT_MESSAGE = 'Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.'
 const TRACKING_OFF_WITH_OFFERS_MESSAGE = 'This card has 0% offers or part payments. Remove them before turning tracking off.'
 
 const useStyles = makeStyles({
@@ -74,6 +80,7 @@ const useStyles = makeStyles({
   },
   offerMinimumInput: { width: '8rem' },
   offerMonthsInput: { width: '5rem' },
+  minimumPercentageInput: { width: '7rem' },
 })
 
 type FieldName =
@@ -90,6 +97,8 @@ type FieldName =
   | 'paymentDueDays'
   | 'zeroPercentOfferMinimumPurchase'
   | 'zeroPercentOfferMonths'
+  | 'minimumPaymentPercentage'
+  | 'lowestMinimumPayment'
 
 type FieldErrors = Partial<Record<FieldName, string>>
 
@@ -114,6 +123,8 @@ interface FormValues {
   tracksZeroPercentOffers: boolean
   zeroPercentOfferMinimumPurchase: string
   zeroPercentOfferMonths: string
+  minimumPaymentPercentage: string
+  lowestMinimumPayment: string
   savings: SavingsFormValues
   isActive: boolean
 }
@@ -168,6 +179,8 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
       tracksZeroPercentOffers: false,
       zeroPercentOfferMinimumPurchase: '',
       zeroPercentOfferMonths: '',
+      minimumPaymentPercentage: '',
+      lowestMinimumPayment: '',
       savings: initialSavingsValues(null),
       isActive: true,
     }
@@ -191,6 +204,9 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
     tracksZeroPercentOffers: account.tracksZeroPercentOffers,
     zeroPercentOfferMinimumPurchase: account.zeroPercentOfferMinimumPurchase?.toFixed(2) ?? '',
     zeroPercentOfferMonths: account.zeroPercentOfferMonths?.toString() ?? '',
+    minimumPaymentPercentage: account.minimumPaymentPercentage?.toFixed(2) ?? '',
+    lowestMinimumPayment:
+      account.lowestMinimumPayment?.toFixed(2) ?? (account.tracksZeroPercentOffers ? DEFAULT_LOWEST_MINIMUM_PAYMENT : ''),
     savings: initialSavingsValues(account.savings),
     isActive: account.isActive,
   }
@@ -237,6 +253,8 @@ function validateAccountForm(
   if (template?.capabilities.includes('HasStatements') && values.tracksZeroPercentOffers) {
     if (offerMinimumPurchaseOf(values) === null) errors.zeroPercentOfferMinimumPurchase = OFFER_MINIMUM_PURCHASE_MESSAGE
     if (offerMonthsOf(values) === null) errors.zeroPercentOfferMonths = OFFER_MONTHS_MESSAGE
+    if (minimumPaymentPercentageOf(values) === undefined) errors.minimumPaymentPercentage = MINIMUM_PAYMENT_PERCENTAGE_MESSAGE
+    if (lowestMinimumPaymentOf(values) === undefined) errors.lowestMinimumPayment = LOWEST_MINIMUM_PAYMENT_MESSAGE
   }
   return errors
 }
@@ -252,7 +270,25 @@ const offerMinimumPurchaseOf = (values: FormValues) =>
 
 const offerMonthsOf = (values: FormValues) => parseIntegerInRange(values.zeroPercentOfferMonths, MIN_OFFER_MONTHS, MAX_OFFER_MONTHS)
 
-const OFFER_RULE_FIELDS: readonly (keyof FormValues)[] = ['zeroPercentOfferMinimumPurchase', 'zeroPercentOfferMonths']
+const twoDecimalAmountOf = (text: string, min: number, max: number) =>
+  hasAtMostTwoDecimals(text) ? (parseValidatedNumber(text, { min, max }) ?? undefined) : undefined
+
+const minimumPaymentPercentageOf = (values: FormValues) =>
+  values.minimumPaymentPercentage.trim()
+    ? twoDecimalAmountOf(values.minimumPaymentPercentage, MIN_MINIMUM_PAYMENT_PERCENTAGE, MAX_MINIMUM_PAYMENT_PERCENTAGE)
+    : null
+
+const lowestMinimumPaymentOf = (values: FormValues) => {
+  if (values.lowestMinimumPayment.trim()) return twoDecimalAmountOf(values.lowestMinimumPayment, 0, MAX_LOWEST_MINIMUM_PAYMENT)
+  return values.minimumPaymentPercentage.trim() ? undefined : null
+}
+
+const OFFER_RULE_FIELDS: readonly (keyof FormValues)[] = [
+  'zeroPercentOfferMinimumPurchase',
+  'zeroPercentOfferMonths',
+  'minimumPaymentPercentage',
+  'lowestMinimumPayment',
+]
 
 function cashbackRateMessage(ratePercent: string): string | undefined {
   if (!ratePercent.trim()) return 'Enter the cashback rate.'
@@ -283,6 +319,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const statementHeadingId = useId()
   const offerMinimumMessageId = useId()
   const offerMonthsMessageId = useId()
+  const minimumPercentageMessageId = useId()
+  const lowestMinimumMessageId = useId()
   const styles = useStyles()
 
   const template = templates.find((candidate) => candidate.name === values.templateName)
@@ -323,6 +361,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const fieldState = (field: FieldName) => (fieldMessage(field) ? 'error' : 'none')
   const offerMinimumMessage = fieldMessage('zeroPercentOfferMinimumPurchase')
   const offerMonthsMessage = fieldMessage('zeroPercentOfferMonths')
+  const minimumPercentageMessage = fieldMessage('minimumPaymentPercentage')
+  const lowestMinimumMessage = fieldMessage('lowestMinimumPayment')
 
   const setField = <K extends keyof FormValues>(field: K, value: FormValues[K]) =>
     setValues((current) => ({ ...current, [field]: value }))
@@ -344,7 +384,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
     setValues((current) => ({ ...current, cashbackEnabled, cashbackRatePercent: cashbackEnabled ? current.cashbackRatePercent : '' }))
 
   const changeTracksZeroPercentOffers = (tracks: boolean) => {
-    if (!tracks && account?.hasZeroPercentOfferCharges) {
+    if (!tracks && (account?.hasZeroPercentOfferCharges || account?.hasRecordedCardPayments)) {
       setTrackingOffRefused(true)
       return
     }
@@ -354,6 +394,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
       tracksZeroPercentOffers: tracks,
       zeroPercentOfferMinimumPurchase: orDefault(current.zeroPercentOfferMinimumPurchase, DEFAULT_OFFER_MINIMUM_PURCHASE),
       zeroPercentOfferMonths: orDefault(current.zeroPercentOfferMonths, DEFAULT_OFFER_MONTHS),
+      lowestMinimumPayment:
+        current.minimumPaymentPercentage.trim() ? current.lowestMinimumPayment : orDefault(current.lowestMinimumPayment, DEFAULT_LOWEST_MINIMUM_PAYMENT),
     }))
   }
 
@@ -383,8 +425,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
     tracksZeroPercentOffers,
     zeroPercentOfferMinimumPurchase: tracksZeroPercentOffers ? offerMinimumPurchaseOf(values) : null,
     zeroPercentOfferMonths: tracksZeroPercentOffers ? offerMonthsOf(values) : null,
-    minimumPaymentPercentage: account?.minimumPaymentPercentage ?? null,
-    lowestMinimumPayment: account?.lowestMinimumPayment ?? null,
+    minimumPaymentPercentage: tracksZeroPercentOffers ? (minimumPaymentPercentageOf(values) ?? null) : null,
+    lowestMinimumPayment: tracksZeroPercentOffers ? (lowestMinimumPaymentOf(values) ?? null) : null,
     isActive: values.isActive,
   })
 
@@ -703,6 +745,41 @@ export default function AccountFormDialog({ account, templates, categories, acco
               )}
               {offerMonthsMessage && (
                 <Field validationState="error" validationMessage={{ children: offerMonthsMessage, id: offerMonthsMessageId }} />
+              )}
+            </div>
+          )}
+          {values.tracksZeroPercentOffers && (
+            <div role="group" aria-label="Minimum payment rule">
+              <div className={styles.offerRule}>
+                <Text>Minimum payment:</Text>
+                <NumberField
+                  showsInvalidNumberMessage={false}
+                  className={styles.minimumPercentageInput}
+                  aria-label="Minimum payment percentage of the statement balance"
+                  placeholder="Unknown"
+                  contentAfter="%"
+                  aria-describedby={minimumPercentageMessage ? minimumPercentageMessageId : undefined}
+                  validationState={fieldState('minimumPaymentPercentage')}
+                  value={values.minimumPaymentPercentage}
+                  onValueChange={(value) => setField('minimumPaymentPercentage', value)}
+                />
+                <Text>of the statement balance, at least</Text>
+                <NumberField
+                  showsInvalidNumberMessage={false}
+                  className={styles.offerMinimumInput}
+                  aria-label={`Lowest minimum payment (${values.currency})`}
+                  contentBefore={values.currency}
+                  aria-describedby={lowestMinimumMessage ? lowestMinimumMessageId : undefined}
+                  validationState={fieldState('lowestMinimumPayment')}
+                  value={values.lowestMinimumPayment}
+                  onValueChange={(value) => setField('lowestMinimumPayment', value)}
+                />
+              </div>
+              {minimumPercentageMessage && (
+                <Field validationState="error" validationMessage={{ children: minimumPercentageMessage, id: minimumPercentageMessageId }} />
+              )}
+              {lowestMinimumMessage && (
+                <Field validationState="error" validationMessage={{ children: lowestMinimumMessage, id: lowestMinimumMessageId }} />
               )}
             </div>
           )}
