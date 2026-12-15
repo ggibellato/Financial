@@ -255,7 +255,7 @@ public sealed class PotsService : IPotsService
     }
 
     private PotOperation BuildWithdrawal(
-        Guid potsAccountId, PotWithdrawalRequestDTO request, Guid operationId, IEnumerable<PotTransaction> balanceTransactions)
+        Guid potsAccountId, PotWithdrawalRequestDTO request, Guid operationId, IEnumerable<PotTransaction> balanceTransactions, Account? currentCard = null)
     {
         EnsureDescription(request.Description);
 
@@ -263,7 +263,7 @@ public sealed class PotsService : IPotsService
         var potsAccount = FindPotsAccount(accounts, potsAccountId);
         var pot = potsAccount.FindPot(request.PotId);
         var payment = PotWithdrawalValidator.ResolvePayment(
-            request, accounts, _repository.GetCreditCardAccounts(), _repository.GetCategories(), _repository.GetCardStatements());
+            request, accounts, _repository.GetCreditCardAccounts(), _repository.GetCategories(), _repository.GetCardStatements(), currentCard);
         var operation = PotWithdrawal.Build(
             potsAccount,
             pot,
@@ -284,7 +284,7 @@ public sealed class PotsService : IPotsService
     private async Task<PotOperation> RebuildWithdrawalAsync(PotOperation existing, PotWithdrawalRequestDTO request)
     {
         var otherTransactions = _repository.GetPotTransactions().Where(transaction => transaction.OperationId != existing.OperationId);
-        var operation = BuildWithdrawal(existing.PotsAccount.Id, request, existing.OperationId, otherTransactions);
+        var operation = BuildWithdrawal(existing.PotsAccount.Id, request, existing.OperationId, otherTransactions, existing.CreditCard);
         await SaveAsync(operation, existing).ConfigureAwait(false);
         return operation;
     }

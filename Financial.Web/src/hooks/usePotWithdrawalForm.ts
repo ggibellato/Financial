@@ -149,6 +149,7 @@ export function usePotWithdrawalForm(
   const potsRead = usePots(form?.values.potsAccountId || null, viewedMonth.year, viewedMonth.month)
   const pots = potsRead.data?.pots ?? null
   const eligibleCategories = eligibleWithdrawalCategories(categories, accountCategoryIds(accounts))
+  const openedCardId = form?.opened.creditCardId
   const statementCardId = form?.values.paidWith === 'card' ? form.values.creditCardId : ''
   const statementMonths = useStatementMonthOptions(
     statementCardId,
@@ -303,7 +304,7 @@ export function usePotWithdrawalForm(
     openedBankId: form?.opened.bankId ?? '',
     openedCategoryId: form?.opened.categoryId ?? '',
     potsAccounts: accountsWith(accounts, 'HasPots'),
-    cards: accountsWith(accounts, 'HasStatements', form?.opened.creditCardId),
+    cards: accountsWith(accounts, 'HasStatements', openedCardId).filter((card) => !card.tracksZeroPercentOffers || card.id === openedCardId),
     categories: eligibleCategories,
     statementMonths,
     currency: potsRead.data?.currency ?? '',

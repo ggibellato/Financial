@@ -52,7 +52,7 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P74-F02-zero-percent-offers-10")]
-    public async Task PotWithdrawalByTrackedCard_CountsInTheAmountToPay()
+    public async Task PotWithdrawalByTrackedCard_Returns400_NothingSaved()
     {
         ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, OfferKey));
 
@@ -67,14 +67,12 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
             StatementMonth = 11,
             CategoryId = Guid.Parse(ViagemId)
         });
-        var operation = await response.Content.ReadFromJsonAsync<PotOperationDTO>();
-        var november = await StatementAsync(2026, 11);
 
         using (new AssertionScope())
         {
-            response.StatusCode.Should().Be(HttpStatusCode.Created);
-            november.OutstandingTotal.Should().Be(120m);
-            Repository.GetExpenses().Single(expense => expense.OperationId == operation!.OperationId).OfferEndDate.Should().BeNull();
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("tracks part payments");
+            Repository.GetExpenses().Should().NotContain(expense => expense.OperationId != null);
         }
     }
 
