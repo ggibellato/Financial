@@ -299,6 +299,18 @@ Tests: `AccountActionsTests`, `useRecordCardPaymentForm.test.ts`, `RecordCardPay
 `accountActions.test.ts`, `useAccountActionForms.test.ts`, `AccountScreenPage.test.tsx`. Eight code files. The PRD's
 F03 boxes, and the cross-feature boxes whose features have all shipped, are ticked here in their own commit.
 
+As built: the delete route is chosen in `useAccountRowDelete.ts`, not `accountActions.ts`. "Settle pot withdrawals" is
+refused on a tracked card by `CardStatementService` with the no-Pay message, and `CardStatementsTab.tsx` doesn't offer it
+there (user decision from stage 3); unmarking a statement settled before tracking still works. The contract doesn't
+change, because `allowedActions` is a list of strings. The From list comes from the accounts already loaded on the screen
+(banks that can pay bills, in the card's currency), because the transfer-sources list leaves out cards' payers. The form
+also names the card, so that it reads the same when a payment is edited from the bank's screen. The hint shows only when
+the payment would go to the offers first: not while a statement closed before the payment date still owes its standard
+balance, since the payment order pays that first. Its "next statement" is the one still open on the payment date, and the
+closing day itself counts as before closing, as in the walk. When a payment is edited, its own amount is left out of what
+the statement has been paid. A failed save shows the server's message when there is one, else the §5 text. A payment on
+purchases of several statements is one "purchases since" amount in the toast.
+
 ## 5. API Contracts
 
 **Account requests and read model** (`POST /api/v1/financial/accounts`, `PUT /api/v1/financial/accounts/{id}`,
