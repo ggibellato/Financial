@@ -680,6 +680,133 @@ describe('AccountFormDialog', () => {
       )
     })
 
+    describe('minimum payment rule', () => {
+      const percentage = () => screen.queryByRole('textbox', { name: 'Minimum payment percentage of the statement balance' })
+      const lowestAmount = () => screen.queryByRole('textbox', { name: 'Lowest minimum payment (GBP)' })
+      const PERCENTAGE_MESSAGE = 'Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty.'
+      const LOWEST_MESSAGE = 'Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.'
+
+      it('[AC P74-F03-part-payments-01] turning tracking on shows the line with 5.00 and an Unknown percentage, and sends them', async () => {
+        const { onSubmit } = renderDialog({ templates: [CREDIT_CARD] })
+
+        expect(percentage()).not.toBeInTheDocument()
+        fireEvent.click(trackingSwitch())
+        const line = screen.getByRole('group', { name: 'Minimum payment rule' })
+        expect(within(line).getByText('Minimum payment:')).toBeInTheDocument()
+        expect(within(line).getByText('of the statement balance, at least')).toBeInTheDocument()
+        expect(percentage()).toHaveValue('')
+        expect(percentage()).toHaveAttribute('placeholder', 'Unknown')
+        expect(lowestAmount()).toHaveValue('5.00')
+        fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Paypal Credit' } })
+        save()
+
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: null, lowestMinimumPayment: 5 })),
+        )
+      })
+
+      it("prefills 5.00 for a tracked card that has no rule yet, so saving gives it one", async () => {
+        const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        expect(lowestAmount()).toHaveValue('5.00')
+        save('Save')
+
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: null, lowestMinimumPayment: 5 })),
+        )
+      })
+
+      it('sends the percentage and lowest amount typed', async () => {
+        const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(percentage()!, { target: { value: '2.5' } })
+        fireEvent.change(lowestAmount()!, { target: { value: '25' } })
+        save('Save')
+
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: 2.5, lowestMinimumPayment: 25 })),
+        )
+      })
+
+      it('sends no rule when both values are left empty', async () => {
+        const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(lowestAmount()!, { target: { value: '' } })
+        save('Save')
+
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: null, lowestMinimumPayment: null })),
+        )
+      })
+
+      it.each([
+        [percentage, '0', PERCENTAGE_MESSAGE],
+        [percentage, '100.01', PERCENTAGE_MESSAGE],
+        [percentage, '2.001', PERCENTAGE_MESSAGE],
+        [percentage, 'abc', PERCENTAGE_MESSAGE],
+        [lowestAmount, '-0.01', LOWEST_MESSAGE],
+        [lowestAmount, '10000.01', LOWEST_MESSAGE],
+        [lowestAmount, '5.001', LOWEST_MESSAGE],
+      ])('[AC P74-F03-part-payments-02] rejects %o with %s and does not save', (input, value, message) => {
+        const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(input()!, { target: { value } })
+        fireEvent.blur(input()!)
+        save('Save')
+
+        expect(screen.getByText(message)).toBeInTheDocument()
+        expect(input()).toHaveAttribute('aria-invalid', 'true')
+        expect(input()).toHaveAccessibleDescription(message)
+        expect(onSubmit).not.toHaveBeenCalled()
+      })
+
+      it('[AC P74-F03-part-payments-02] asks for the lowest amount when a percentage is given without it', () => {
+        const { onSubmit } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(percentage()!, { target: { value: '2' } })
+        fireEvent.change(lowestAmount()!, { target: { value: '' } })
+        save('Save')
+
+        expect(lowestAmount()).toHaveAccessibleDescription(LOWEST_MESSAGE)
+        expect(onSubmit).not.toHaveBeenCalled()
+      })
+
+      it('[AC P74-F03-part-payments-20] puts the switch back on with the message for a card with recorded payments', () => {
+        renderDialog({ account: { ...TRACKED_PAYPAL, hasRecordedCardPayments: true }, templates: [CREDIT_CARD] })
+
+        fireEvent.click(trackingSwitch())
+
+        expect(trackingSwitch()).toBeChecked()
+        expect(screen.getByText('This card has 0% offers or part payments. Remove them before turning tracking off.')).toBeInTheDocument()
+        expect(lowestAmount()).toHaveValue('5.00')
+      })
+
+      it('sends no rule once tracking is turned off', async () => {
+        const { onSubmit } = renderDialog({
+          account: { ...TRACKED_PAYPAL, minimumPaymentPercentage: 2, lowestMinimumPayment: 5 },
+          templates: [CREDIT_CARD],
+        })
+
+        fireEvent.click(trackingSwitch())
+        expect(percentage()).not.toBeInTheDocument()
+        save('Save')
+
+        await waitFor(() =>
+          expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ minimumPaymentPercentage: null, lowestMinimumPayment: null })),
+        )
+      })
+
+      it('asks before discarding a changed percentage', async () => {
+        const { onCancel } = renderDialog({ account: TRACKED_PAYPAL, templates: [CREDIT_CARD] })
+
+        fireEvent.change(percentage()!, { target: { value: '3' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+        expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+        expect(onCancel).not.toHaveBeenCalled()
+      })
+    })
+
     it('[AC P74-F02-zero-percent-offers-02] puts the switch back on with the message for a card with 0% charges', () => {
       const { onSubmit } = renderDialog({ account: { ...TRACKED_PAYPAL, hasZeroPercentOfferCharges: true }, templates: [CREDIT_CARD] })
 
