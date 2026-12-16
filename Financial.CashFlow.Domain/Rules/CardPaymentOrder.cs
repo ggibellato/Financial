@@ -297,7 +297,7 @@ public static class CardPaymentOrder
         {
             foreach (var statement in PreTrackingStatements())
             {
-                var date = PaymentComparedOn(statement);
+                var date = PaymentComparisonDateOf(statement);
                 if (date <= _today)
                 {
                     yield return (date, 0, () => AddPreTrackingCredit(statement, date));
@@ -468,7 +468,8 @@ public static class CardPaymentOrder
         private decimal PayEarlierStatements(DateOnly date, decimal money, List<CardPaymentLine>? lines)
         {
             var left = money;
-            foreach (var statement in PreTrackingStatements().Where(statement => PaymentComparedOn(statement) <= date))
+            foreach (var statement in PreTrackingStatements()
+                .Where(statement => statement.PreTrackingShortfall > 0m && PaymentComparisonDateOf(statement) <= date))
             {
                 var amount = Math.Min(left, statement.PreTrackingShortfall);
                 statement.PreTrackingShortfall -= amount;
@@ -538,7 +539,7 @@ public static class CardPaymentOrder
             return endDate.DayNumber - _today.DayNumber <= EndingSoonDays ? CardOfferStatus.EndingSoon : CardOfferStatus.Open;
         }
 
-        private static DateOnly PaymentComparedOn(StatementState statement) =>
+        private static DateOnly PaymentComparisonDateOf(StatementState statement) =>
             statement.Items
                 .Select(item => item.Date)
                 .Append(statement.LinkedPayment?.Date ?? statement.Stored!.SettledOn ?? statement.ClosingDate)

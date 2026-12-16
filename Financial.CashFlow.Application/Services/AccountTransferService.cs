@@ -384,17 +384,28 @@ public sealed class AccountTransferService : IAccountTransferService
 
     private void EnsureWithinCreditOnItsDate(Transfer refund)
     {
-        var hadEnoughCredit = refund.SourceAccount.TracksPartPayments
-            ? PictureOn(refund.SourceAccount, refund.Date).Credit >= refund.Amount
-            : CardStatementLedger.RefundKeepsAmountsToPay(refund, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers());
-        if (!hadEnoughCredit)
+        if (!CardHadTheCreditFor(refund))
         {
             throw new ArgumentException("On that date the card had less credit than this refund; choose a later date.");
         }
     }
 
-    private CardPaymentPicture PictureOn(Account card, DateOnly date) =>
-        CardPaymentOrder.For(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), date);
+    private bool CardHadTheCreditFor(Transfer refund)
+    {
+        if (refund.SourceAccount.TracksPartPayments)
+        {
+            return PictureOn(refund.SourceAccount, refund.Date).Credit >= refund.Amount;
+        }
+
+        var (expenses, statements, transfers) = CardRecords.Read(_repository);
+        return CardStatementLedger.RefundKeepsAmountsToPay(refund, expenses, statements, transfers);
+    }
+
+    private CardPaymentPicture PictureOn(Account card, DateOnly date)
+    {
+        var (expenses, statements, transfers) = CardRecords.Read(_repository);
+        return CardPaymentOrder.For(card, expenses, statements, transfers, date);
+    }
 
     private (Account Source, Account Destination) ResolveAccounts(Guid sourceAccountId, Guid destinationAccountId)
     {
