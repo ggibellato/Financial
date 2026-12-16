@@ -128,7 +128,9 @@ public sealed class PaymentsDueService : IPaymentsDueService
 
         var offersEndingSoon = warnings.Count(warning => warning.Kind == CardWarningKind.EndingSoon);
         var shown = warnings.Where(warning => IsShownInBanner(warning, today)).ToList();
-        var rowCountingOffers = shown.FirstOrDefault(warning => warning.Kind is CardWarningKind.MinimumAtRisk or CardWarningKind.DueSoon)
+        var rowCountingOffers = shown
+            .Where(warning => warning.Kind is CardWarningKind.MinimumAtRisk or CardWarningKind.DueSoon)
+            .MinBy(warning => warning.Date)
             ?? shown.FirstOrDefault(warning => warning.Kind == CardWarningKind.Overdue);
 
         return shown.Select(warning => BuildTrackedCardPayment(card, warning, warning == rowCountingOffers ? offersEndingSoon : 0, today));
