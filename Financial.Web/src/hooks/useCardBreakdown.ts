@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import { APP_LOCALE, formatDayMonthUtc, formatDayMonthYearUtc, formatLongMonthYear, todayIsoDate } from '../utils/formatters'
 import { useAsyncResource } from './useAsyncResource'
@@ -18,13 +19,18 @@ export function breakdownStatementName(year: number, month: number): string {
 }
 
 export function useCardBreakdown(cardId: string | null) {
-  const { data, isLoading, error, retry, refresh } = useAsyncResource(
-    () => (cardId ? apiClient.getCardBreakdown(cardId).then((breakdown) => ({ cardId, breakdown })) : null),
+  const [requestedCardId, setRequestedCardId] = useState(cardId)
+  const { data, isLoading, error: requestError, retry, refresh } = useAsyncResource(
+    () => {
+      setRequestedCardId(cardId)
+      return cardId ? apiClient.getCardBreakdown(cardId).then((breakdown) => ({ cardId, breakdown })) : null
+    },
     [cardId],
     BREAKDOWN_LOAD_ERROR,
     { initialLoading: cardId !== null, keepDataWhileLoading: true },
   )
   const breakdown = data?.cardId === cardId ? (data?.breakdown ?? null) : null
+  const error = requestedCardId === cardId ? requestError : null
 
   return {
     breakdown,

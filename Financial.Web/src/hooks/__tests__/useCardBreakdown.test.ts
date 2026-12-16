@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CardBreakdownDto } from '../../api/types'
 import { cardBreakdown } from '../../test/cardBreakdown'
-import { deferred } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { BREAKDOWN_LOAD_ERROR, breakdownDate, breakdownStatementName, useCardBreakdown } from '../useCardBreakdown'
 
@@ -81,6 +81,27 @@ describe('useCardBreakdown', () => {
     expect(result.current).toMatchObject({ breakdown: before, isLoading: false, isRetrying: true })
     await waitFor(() => expect(result.current.breakdown).toEqual(after))
     expect(result.current.isRetrying).toBe(false)
+  })
+
+  it("never shows one card's error on another, whose first render is already loading", async () => {
+    getCardBreakdownMock.mockRejectedValueOnce(new Error('down')).mockReturnValue(never())
+    const renders: Array<ReturnType<typeof useCardBreakdown>> = []
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string }) => {
+        const resource = useCardBreakdown(id)
+        renders.push(resource)
+        return resource
+      },
+      { initialProps: { id: 'paypal' } },
+    )
+    await waitFor(() => expect(result.current.error).toBe('down'))
+    renders.length = 0
+
+    rerender({ id: 'amex' })
+
+    expect(renders.map(({ isLoading, error }) => ({ isLoading, error }))).not.toContainEqual({ isLoading: false, error: 'down' })
+    expect(renders[0]).toMatchObject({ breakdown: null, isLoading: true, error: null })
+    expect(result.current).toMatchObject({ isLoading: true, error: null })
   })
 
   it("never shows one card's figures on another", async () => {

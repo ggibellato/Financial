@@ -3460,6 +3460,21 @@ describe('AccountScreenPage card screen', () => {
           expect(scrollIntoView).toHaveBeenCalledOnce()
         })
 
+        it('waits for its own panel when Back comes from a card whose panel failed', async () => {
+          const request = deferred<typeof breakdown>()
+          getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(AMEX_ID, year, month), id, tracksPartPayments: true }))
+          getCardBreakdownMock.mockImplementation((id) => (id === AMEX_ID ? request.promise : Promise.reject(new Error('down'))))
+          renderScreen(`/cashflow/accounts/${VISA_ID}?month=2026-10`, [CHARGE_URL])
+          await within(await panel()).findByRole('button', { name: 'Try again' })
+
+          await userEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+          const row = await screen.findByRole('row', { current: true })
+          expect(scrollIntoView).not.toHaveBeenCalled()
+          await act(async () => request.resolve(breakdown))
+
+          expect(scrollIntoView.mock.contexts).toEqual([row])
+        })
+
         it('brings the statement a bank payment links to into view once the panel has loaded, with focus moved at once', async () => {
           const request = deferred<typeof breakdown>()
           getCardBreakdownMock.mockReturnValue(request.promise)
