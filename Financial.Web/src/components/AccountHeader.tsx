@@ -43,6 +43,10 @@ function potLinkedText(amount: number | null | undefined, currency: string): str
   return amount == null ? null : `${formatN2(amount)} ${currency} from Pots`
 }
 
+function excludingPendingText(amount: number | null, currency: string): string | null {
+  return amount === null ? null : `Excluding pending ${formatOwedOrCredit(amount)} ${currency}`
+}
+
 function statementDueText(statement: AccountStatementDto | null): string | null {
   if (!statement?.dueDate || !isStatementDue(statement)) return null
   return `Statement due ${formatDayMonthYearUtc(statement.dueDate)}`
@@ -86,6 +90,8 @@ export default function AccountHeader({
   const selectedName =
     accounts.find((candidate) => candidate.id.toLowerCase() === selectedAccountId.toLowerCase())?.name ?? account.name
   const figure = firstFigure(account, hasParticipants)
+  const statementExcludingPending = excludingPendingText(account.statementAmountExcludingPending, account.currency)
+  const owedExcludingPending = excludingPendingText(account.totalOwedExcludingPending, account.currency)
   const statementFromPots = potLinkedText(account.viewedStatement?.potLinkedTotal, account.currency)
   const owedFromPots = potLinkedText(account.potLinkedOwed, account.currency)
   const statementDue = statementDueText(account.viewedStatement)
@@ -128,6 +134,7 @@ export default function AccountHeader({
           <Text size={500} weight="semibold">
             {figure.value}
           </Text>
+          {statementExcludingPending && <Text size={300}>{statementExcludingPending}</Text>}
           {statementFromPots && <Text size={300}>{statementFromPots}</Text>}
           {figure.status && <Text size={300}>{figure.status}</Text>}
         </div>
@@ -138,6 +145,7 @@ export default function AccountHeader({
             <Text size={500} weight="semibold">
               {formatOwedOrCredit(account.totalOwed)} {account.currency}
             </Text>
+            {owedExcludingPending && <Text size={300}>{owedExcludingPending}</Text>}
             {owedFromPots && <Text size={300}>{owedFromPots}</Text>}
             {statementDue && <Text size={300}>{statementDue}</Text>}
           </div>

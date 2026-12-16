@@ -471,10 +471,24 @@
               }
             ]
           },
+          "statementAmountExcludingPending": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "templateName": {
             "type": "string"
           },
           "totalOwed": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "totalOwedExcludingPending": {
             "format": "double",
             "type": [
               "null",
@@ -514,6 +528,8 @@
           "minimumPaymentPercentage",
           "lowestMinimumPayment",
           "totalOwed",
+          "statementAmountExcludingPending",
+          "totalOwedExcludingPending",
           "viewedStatement",
           "firstOpenStatementMonth",
           "potLinkedOwed",

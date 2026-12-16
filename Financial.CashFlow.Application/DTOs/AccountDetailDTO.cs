@@ -16,6 +16,8 @@ public sealed class AccountDetailDTO
     public required decimal? MinimumPaymentPercentage { get; init; }
     public required decimal? LowestMinimumPayment { get; init; }
     public required decimal? TotalOwed { get; init; }
+    public required decimal? StatementAmountExcludingPending { get; init; }
+    public required decimal? TotalOwedExcludingPending { get; init; }
     public required AccountStatementDTO? ViewedStatement { get; init; }
     public required DateOnly? FirstOpenStatementMonth { get; init; }
     public required decimal? PotLinkedOwed { get; init; }

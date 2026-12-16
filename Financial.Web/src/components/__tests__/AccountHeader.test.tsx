@@ -120,6 +120,49 @@ describe('AccountHeader', () => {
     expect(within(totalOwedFigure).getByText('160.50 GBP from Pots')).toBeInTheDocument()
   })
 
+  describe('on a card that tracks pending charges', () => {
+    const PENDING_AMEX = { ...AMEX, statementAmountExcludingPending: 600.1, totalOwedExcludingPending: 690.12 }
+    const figure = (label: string) => screen.getByText(label).parentElement?.textContent
+
+    it('[AC P76-F03-totals-01] shows each amount excluding pending directly under the one it belongs to', () => {
+      renderHeader({ ...PENDING_AMEX, viewedStatement: { ...OCTOBER_UNPAID, potLinkedTotal: 120 }, potLinkedOwed: 160.5 })
+
+      expect(figure('October 2026 statement')).toBe(
+        'October 2026 statement650.10 GBPExcluding pending 600.10 GBP120.00 GBP from PotsUnpaid',
+      )
+      expect(figure('Total owed')).toBe(
+        'Total owed740.12 GBPExcluding pending 690.12 GBP160.50 GBP from PotsStatement due 3 Nov 2026',
+      )
+    })
+
+    it('[AC P76-F03-totals-05] repeats the main amounts when nothing is pending', () => {
+      renderHeader({ ...AMEX, statementAmountExcludingPending: 650.1, totalOwedExcludingPending: 740.12 })
+
+      expect(screen.getByText('Excluding pending 650.10 GBP')).toBeInTheDocument()
+      expect(screen.getByText('Excluding pending 740.12 GBP')).toBeInTheDocument()
+    })
+
+    it('[AC P76-F03-totals-07] shows only the total owed line for a paid statement', () => {
+      renderHeader({ ...PENDING_AMEX, statementAmountExcludingPending: null })
+
+      expect(figure('October 2026 statement')).toBe('October 2026 statement650.10 GBPUnpaid')
+      expect(screen.getAllByText(/^Excluding pending/)).toHaveLength(1)
+    })
+
+    it('[AC P76-F03-totals-08] shows a total below zero as credit, and nothing left on the statement as 0.00', () => {
+      renderHeader({ ...AMEX, statementAmountExcludingPending: 0, totalOwedExcludingPending: -20 })
+
+      expect(screen.getByText('Excluding pending 0.00 GBP')).toBeInTheDocument()
+      expect(screen.getByText('Excluding pending Credit 20.00 GBP')).toBeInTheDocument()
+    })
+  })
+
+  it('[AC P76-F03-totals-06] shows no excluding pending line on a card that does not track pending charges', () => {
+    renderHeader(AMEX)
+
+    expect(screen.queryByText(/^Excluding pending/)).not.toBeInTheDocument()
+  })
+
   it("shows the unpaid viewed statement's due date under the total owed", () => {
     renderHeader({ ...AMEX, potLinkedOwed: 160.5 })
 
