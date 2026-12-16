@@ -1119,6 +1119,16 @@
               }
             ]
           },
+          "refund": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountTransactionRefundDTO"
+              }
+            ]
+          },
           "roundUp": {
             "format": "double",
             "type": [
@@ -1202,6 +1212,22 @@
           "potsAccountId",
           "year",
           "month"
+        ],
+        "type": "object"
+      },
+      "AccountTransactionRefundDTO": {
+        "properties": {
+          "notApplied": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "notApplied"
         ],
         "type": "object"
       },
@@ -7164,6 +7190,158 @@
           "area",
           "note",
           "status"
+        ],
+        "type": "object"
+      },
+      "RefundApplicationDTO": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "expenseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notApplied": {
+            "format": "double",
+            "type": "number"
+          },
+          "refundAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RefundApplicationTargetDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "expenseId",
+          "currency",
+          "refundAmount",
+          "status",
+          "notApplied",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "RefundApplicationTargetDTO": {
+        "properties": {
+          "appliedAmount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "chargeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "month": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "offerEndDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "owed": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "suggestedAmount": {
+            "format": "double",
+            "type": "number"
+          },
+          "year": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "suggestedAmount"
+        ],
+        "type": "object"
+      },
+      "RefundApplicationUpdateDTO": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RefundTargetUpdateDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "targets"
+        ],
+        "type": "object"
+      },
+      "RefundTargetUpdateDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": "number"
+          },
+          "chargeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "month": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "year": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
         ],
         "type": "object"
       },
@@ -14162,6 +14340,198 @@
           }
         },
         "summary": "",
+        "tags": [
+          "Expenses"
+        ]
+      }
+    },
+    "/expenses/{id}/refund-application": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "The refund\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundApplicationDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Removes the choice made for a card refund, which makes it not decided again.",
+        "tags": [
+          "Expenses"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "The refund\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundApplicationDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Returns where a card refund can go, the suggested amounts and the choice already made, if any.",
+        "tags": [
+          "Expenses"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "The refund\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RefundApplicationUpdateDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RefundApplicationUpdateDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RefundApplicationUpdateDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundApplicationDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Stores where a card refund goes, replacing any earlier choice.",
         "tags": [
           "Expenses"
         ]

@@ -4319,6 +4319,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/expenses/{id}/refund-application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns where a card refund can go, the suggested amounts and the choice already made, if any. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The refund's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundApplicationDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /** Stores where a card refund goes, replacing any earlier choice. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The refund's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["RefundApplicationUpdateDTO"];
+                    "application/json": null | components["schemas"]["RefundApplicationUpdateDTO"];
+                    "text/json": null | components["schemas"]["RefundApplicationUpdateDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundApplicationDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the choice made for a card refund, which makes it not decided again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The refund's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundApplicationDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -7905,6 +8050,7 @@ export interface components {
             kind: string;
             movement?: null | components["schemas"]["ReserveMovementDTO"];
             operation?: null | components["schemas"]["AccountTransactionOperationDTO"];
+            refund?: null | components["schemas"]["AccountTransactionRefundDTO"];
             /** Format: double */
             roundUp?: null | number;
             settlement?: null | components["schemas"]["SettlementEntryDTO"];
@@ -7923,6 +8069,11 @@ export interface components {
             potsAccountId: string;
             /** Format: int32 */
             year: number;
+        };
+        AccountTransactionRefundDTO: {
+            /** Format: double */
+            notApplied: number;
+            status: string;
         };
         AccountTransactionStatementDTO: {
             /** Format: uuid */
@@ -9668,6 +9819,49 @@ export interface components {
             status: string;
             /** Format: double */
             value: number;
+        };
+        RefundApplicationDTO: {
+            currency: string;
+            /** Format: uuid */
+            expenseId: string;
+            /** Format: double */
+            notApplied: number;
+            /** Format: double */
+            refundAmount: number;
+            status: string;
+            targets: components["schemas"]["RefundApplicationTargetDTO"][];
+        };
+        RefundApplicationTargetDTO: {
+            /** Format: double */
+            appliedAmount?: null | number;
+            /** Format: uuid */
+            chargeId?: null | string;
+            description?: null | string;
+            kind: string;
+            /** Format: int32 */
+            month?: null | number;
+            /** Format: date */
+            offerEndDate?: null | string;
+            /** Format: double */
+            owed?: null | number;
+            /** Format: double */
+            suggestedAmount: number;
+            /** Format: int32 */
+            year?: null | number;
+        };
+        RefundApplicationUpdateDTO: {
+            targets: components["schemas"]["RefundTargetUpdateDTO"][];
+        };
+        RefundTargetUpdateDTO: {
+            /** Format: double */
+            amount: number;
+            /** Format: uuid */
+            chargeId?: null | string;
+            kind: string;
+            /** Format: int32 */
+            month?: null | number;
+            /** Format: int32 */
+            year?: null | number;
         };
         ReportingCurrencySettingDTO: {
             currency: string;

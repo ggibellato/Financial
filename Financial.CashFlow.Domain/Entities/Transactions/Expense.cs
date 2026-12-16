@@ -446,6 +446,20 @@ public class Expense : IAccountTransaction
 
     public bool IsRefundAppliedTo(Guid chargeId) => RefundTargets?.Any(target => target.ChargeId == chargeId) == true;
 
+    public Expense WithoutRefundAppliedTo(IReadOnlySet<Guid> chargeIds)
+    {
+        if (RefundTargets?.Any(AppliesToOneOfThem) != true)
+        {
+            return this;
+        }
+
+        var copy = (Expense)MemberwiseClone();
+        copy.RefundTargets = RefundTargets.Where(target => !AppliesToOneOfThem(target)).ToList();
+        return copy;
+
+        bool AppliesToOneOfThem(RefundTarget target) => target.ChargeId is { } chargeId && chargeIds.Contains(chargeId);
+    }
+
     public bool IsUnpaidChargeOn(Account card) =>
         PaymentStatus == ExpensePaymentStatus.CreditCardCharge && CreditCard!.Id == card.Id;
 
