@@ -35,16 +35,16 @@ const TODAY_PAYMENT: PaymentDueDto = { type: 'Mensais', name: 'Internet', dueDat
 const SOON_PAYMENT: PaymentDueDto = { type: 'CreditCard', name: 'Nubank', dueDate: '2026-09-07', daysRemaining: 2, ...NO_CARD_FIGURES }
 const UPCOMING_PAYMENT: PaymentDueDto = { type: 'Mensais', name: 'Rent', dueDate: '2026-09-10', daysRemaining: 5, ...NO_CARD_FIGURES }
 const OVERDUE_PAYMENT: PaymentDueDto = {
+  ...NO_CARD_FIGURES,
   type: 'CreditCard',
   name: 'PayPal Credit',
   dueDate: '2026-11-30',
   daysRemaining: -11,
   amount: 1005,
   currency: 'GBP',
-  offerDescription: null,
-  offersEndingSoon: 0,
 }
 const OFFER_PAYMENT: PaymentDueDto = {
+  ...NO_CARD_FIGURES,
   type: 'CreditCardOffer',
   name: 'PayPal Credit',
   dueDate: '2027-02-05',
@@ -52,7 +52,6 @@ const OFFER_PAYMENT: PaymentDueDto = {
   amount: 97.94,
   currency: 'GBP',
   offerDescription: 'Robert Dyas',
-  offersEndingSoon: 0,
 }
 
 function rowTexts(): string[] {
@@ -89,15 +88,12 @@ describe('PaymentDueBanner', () => {
     expect(screen.getByText('Upcoming payments')).toBeInTheDocument()
   })
 
-  it('renders_type_name_date_and_days_remaining_per_item', () => {
+  it('[AC P74-F04-balance-breakdown-14] row_without_card_figures_shows_only_days_remaining_type_name_and_date', () => {
     setPayments([SOON_PAYMENT])
 
     renderBanner()
 
-    expect(screen.getByText('Credit card')).toBeInTheDocument()
-    expect(screen.getByText('Nubank')).toBeInTheDocument()
-    expect(screen.getByText('07/09/2026')).toBeInTheDocument()
-    expect(screen.getByText('Due in 2 days')).toBeInTheDocument()
+    expect(rowTexts()).toEqual(['Due in 2 days', 'Credit card', 'Nubank', '07/09/2026'])
   })
 
   it('today_tier_uses_danger_color_and_alert_icon', () => {
@@ -125,7 +121,7 @@ describe('PaymentDueBanner', () => {
     expect(screen.getByLabelText(/Due in 5 days.*upcoming/)).toBeInTheDocument()
   })
 
-  it('overdue_row_says_since_when_with_the_amount_after_the_date', () => {
+  it('[AC P74-F04-balance-breakdown-12] overdue_row_says_since_when_with_the_amount_after_the_date', () => {
     setPayments([OVERDUE_PAYMENT])
 
     renderBanner()
@@ -139,7 +135,7 @@ describe('PaymentDueBanner', () => {
     [2, '0% offer ends 5 Feb', 'soon'],
     [0, '0% offer ends 5 Feb', 'urgent'],
     [-1, '0% offer ended 5 Feb', 'urgent'],
-  ])('offer_row_with_%i_days_left_reads_%s_as_%s', (daysRemaining, text, word) => {
+  ])('[AC P74-F04-balance-breakdown-13] offer_row_with_%i_days_left_reads_%s_as_%s', (daysRemaining, text, word) => {
     setPayments([{ ...OFFER_PAYMENT, daysRemaining }])
 
     renderBanner()
@@ -151,20 +147,12 @@ describe('PaymentDueBanner', () => {
   it.each([
     [1, '1 offer ends within 30 days'],
     [2, '2 offers end within 30 days'],
-  ])('row_says_how_many_offers_end_soon_%i', (offersEndingSoon, text) => {
+  ])('[AC P74-F04-balance-breakdown-13] row_says_how_many_offers_end_soon_%i', (offersEndingSoon, text) => {
     setPayments([{ ...OVERDUE_PAYMENT, offersEndingSoon }])
 
     renderBanner()
 
     expect(rowTexts().at(-1)).toBe(text)
-  })
-
-  it('row_without_amount_or_offers_shows_neither', () => {
-    setPayments([SOON_PAYMENT])
-
-    renderBanner()
-
-    expect(rowTexts()).toEqual(['Due in 2 days', 'Credit card', 'Nubank', '07/09/2026'])
   })
 
   it('items_render_in_the_order_provided_by_the_hook', () => {
