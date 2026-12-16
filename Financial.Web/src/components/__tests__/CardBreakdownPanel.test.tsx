@@ -73,6 +73,17 @@ describe('CardBreakdownPanel figures', () => {
     expect(lineTexts()).toEqual(['Not yet on a statement-£12.50', 'Earlier statements£20.00', 'Card credit-£7.50'])
   })
 
+  it('falls back to a plain name for a line it cannot place, and leaves out the offer details it lacks', () => {
+    const lines = [
+      cardBreakdownLine({ kind: 'Statement', amount: 10 }),
+      cardBreakdownLine({ kind: 'Offer', amount: 20, purchaseDate: '2026-10-04' }),
+      cardBreakdownLine({ kind: 'Fee', amount: 30 }),
+    ]
+    renderBreakdown({ lines })
+
+    expect(lineTexts()).toEqual(['Statement£10.00', '0% offerbought 4 Oct 2026£20.00', 'Other£30.00'])
+  })
+
   it.each([
     [1, '1 day left'],
     [0, 'ends today'],
@@ -129,6 +140,21 @@ describe('CardBreakdownPanel links', () => {
     }
   })
 
+  it('names the charge without a date when the offer has no purchase date', () => {
+    renderBreakdown({ lines: [{ ...ROBERT_DYAS_LINE, purchaseDate: null }] })
+
+    expect(screen.getByRole('link', { name: 'Robert Dyas, show the charge in the October 2026 transactions' })).toBeInTheDocument()
+  })
+
+  it('follows a plain click inside the app, without loading the page', () => {
+    renderLinkedLines()
+
+    const notPrevented = fireEvent.click(screen.getByRole('link', { name: /^December statement/ }))
+
+    expect(notPrevented).toBe(false)
+    expect(onFollowLink).toHaveBeenCalledWith(LINKS[0][1])
+  })
+
   it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('leaves a click with %s to the browser', (modifier) => {
     renderLinkedLines()
     const link = screen.getByRole('link', { name: /^December statement/ })
@@ -176,7 +202,9 @@ describe('CardBreakdownPanel states', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t refresh these figures, so they may be out of date.')
     expect(total()).toHaveTextContent('£211.18')
-    await userEvent.click(screen.getByRole('button', { name: 'Try again to load what you owe today' }))
+    const tryAgain = screen.getByRole('button', { name: 'Try again to load what you owe today' })
+    expect(tryAgain).toHaveTextContent('Try again')
+    await userEvent.click(tryAgain)
 
     expect(retry).toHaveBeenCalledOnce()
     expect(screen.getByRole('heading', { name: 'What you owe today' })).toHaveFocus()
@@ -193,7 +221,7 @@ describe('CardBreakdownPanel states', () => {
     renderBreakdown({ toPay: null, lines: [], totalOwed: 0 })
 
     expect(screen.getByText('Nothing owed on this card.')).toBeInTheDocument()
-    expect(lineTexts()).toEqual([])
+    expect(within(panel()).queryByRole('list')).not.toBeInTheDocument()
     expect(screen.queryByText('Total owed')).not.toBeInTheDocument()
   })
 
@@ -213,7 +241,7 @@ describe('CardBreakdownPanel states', () => {
 
     expect(screen.queryByText('Nothing owed on this card.')).not.toBeInTheDocument()
     expect(lineTexts()).toEqual(['Earlier statements£20.00', 'Card credit-£20.00'])
-    expect(total()).toHaveTextContent('£0.00')
+    expect(total()).toHaveTextContent(/^Total owed£0\.00$/)
   })
 
   it('shows an amount to pay above the total when a refund is not on a statement yet', () => {
