@@ -15,8 +15,8 @@
 **1. Earlier statements** - Let money left over pay statements that were paid short before tracking started, before it
 becomes card credit, and say so in the payment message.
 
-**2. Calendar and credit refunds** - Reproduce each gap with a failing test, then make a tracked card's calendar amount and
-its "Refund credit to bank" check use the payment order.
+**2. Calendar and credit refunds** - Reproduce each gap with a failing test, then make a tracked card's calendar amount use
+the payment order and its "Refund credit to bank" check use the card's balance on the refund date.
 
 ### Stage 1: Rules and storage
 
