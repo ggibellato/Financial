@@ -36,6 +36,7 @@
     "src/components/PriceHistoryTab.tsx",
     "src/components/QuotaRecalculationDialog.tsx",
     "src/components/RecordCardPaymentForm.tsx",
+    "src/components/RefundApplicationPanel.tsx",
     "src/components/Sidebar.tsx",
     "src/components/statementColumns.tsx",
     "src/components/StatementMinimumPaymentForm.tsx",
