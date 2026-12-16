@@ -21,6 +21,7 @@ export function accountTransactionRow(fields: RequiredRowFields & Partial<Accoun
     movement: null,
     settlement: null,
     externalPayment: null,
+    refund: null,
     ...fields,
   }
 }
