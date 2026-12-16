@@ -32,7 +32,8 @@ function useBannerActivity() {
   const [scrollCount, countScroll] = useReducer((count: number) => count + 1, 0)
 
   const activityHandlers = {
-    onPointerEnter: () => setIsPointerOver(true),
+    onPointerMove: () => setIsPointerOver(true),
+    onPointerDown: () => setIsPointerOver(true),
     onPointerLeave: () => setIsPointerOver(false),
     onFocus: ({ target }: FocusEvent) => setHasKeyboardFocus(target.matches(':focus-visible')),
     onKeyDown: () => setHasKeyboardFocus(true),
