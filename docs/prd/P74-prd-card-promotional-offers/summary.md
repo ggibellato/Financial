@@ -62,7 +62,7 @@ Nothing is open. Review the "By the AI" list below.
 - **F05 decisions** (F05 review, 16 Dec 2026):
   - A refund you haven't decided on keeps working as today, so nothing changes when F05 ships or when you turn tracking on. Closing the panel means "decide later"; leaving the refund not applied is an explicit choice.
   - Leaving a refund not applied raises the card's total owed everywhere, so the figures keep adding up.
-  - A refund applied to a closed statement lowers what it asks for, but never its minimum payment.
+  - A refund applied to a closed statement, or sent to card credit that pays it, lowers what it asks for, but never its minimum payment.
   - If a later edit leaves too much applied, the extra becomes card credit and the refund shows "Check refund".
   - A 0% purchase with a refund applied can't be deleted, lose its offer or be lowered too far until the refund is changed.
   - Changing a refund's amount, date or card asks for the choice again.
