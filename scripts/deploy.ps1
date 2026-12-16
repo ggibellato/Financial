@@ -52,18 +52,18 @@ function Stop-DeployedApp {
 }
 
 function Switch-ToNewVersion {
-    if (Test-Path $webDeployDir) {
-        Remove-Folder $previousDir
-        Rename-Item -Path $webDeployDir -NewName (Split-Path -Leaf $previousDir)
-    }
     try {
-        Rename-Item -Path $stagingDir -NewName (Split-Path -Leaf $webDeployDir)
+        if (Test-Path $webDeployDir) {
+            Remove-Folder $previousDir
+            [System.IO.Directory]::Move($webDeployDir, $previousDir)
+        }
+        [System.IO.Directory]::Move($stagingDir, $webDeployDir)
     }
     catch {
-        if (Test-Path $previousDir) {
-            Rename-Item -Path $previousDir -NewName (Split-Path -Leaf $webDeployDir)
+        if (-not (Test-Path $webDeployDir) -and (Test-Path $previousDir)) {
+            [System.IO.Directory]::Move($previousDir, $webDeployDir)
         }
-        throw
+        throw "The new version could not be put in place, so the old one was kept. The app is stopped: start it with $deployRoot\start-web.ps1, or close whatever uses its files and deploy again. $($_.Exception.Message)"
     }
 }
 
@@ -78,16 +78,15 @@ if (-not (Test-Path $localSettingsPath)) {
 }
 $localSettings = Get-Content $localSettingsPath -Raw | ConvertFrom-Json
 
-# 2. Start from an empty build folder.
 Remove-Folder $stagingDir
 New-Item -ItemType Directory -Path $stagingDir -Force | Out-Null
 
-# 3. Publish the API host (framework-dependent - build machine == run machine).
+# 2. Publish the API host (framework-dependent - build machine == run machine).
 Write-Host "`n-- Publishing Financial.Api --"
 dotnet publish (Join-Path $repoRoot 'Financial.Api\Financial.Api.csproj') -c $Configuration -o $stagingDir
 if ($LASTEXITCODE -ne 0) { throw 'Publish of Financial.Api failed.' }
 
-# 4. Deploy appsettings.Production.json ourselves - it's excluded from `dotnet publish`
+# 3. Deploy appsettings.Production.json ourselves - it's excluded from `dotnet publish`
 #    output (CopyToPublishDirectory=Never, same treatment as appsettings.Development.json)
 #    so this script is the only thing that puts it in the deploy folder, then stamps in
 #    the machine-local Google Drive credentials path.
@@ -101,7 +100,7 @@ $settings.CashFlow.GoogleCalendar.RedirectUri = $localSettings.GoogleCalendarRed
 $settings.CashFlow.GoogleCalendar.CredentialsPath = $localSettings.GoogleCalendarCredentialsPath
 $settings | ConvertTo-Json -Depth 10 | Set-Content -Path (Join-Path $stagingDir 'appsettings.Production.json') -Encoding utf8
 
-# 5. Build the React SPA (same API_BASE_URL convention as the Docker image) and drop it into wwwroot.
+# 4. Build the React SPA (same API_BASE_URL convention as the Docker image) and drop it into wwwroot.
 Write-Host "`n-- Building Financial.Web (SPA) --"
 $webSrcDir = Join-Path $repoRoot 'Financial.Web'
 Push-Location $webSrcDir
@@ -120,15 +119,14 @@ $wwwrootDir = Join-Path $stagingDir 'wwwroot'
 New-Item -ItemType Directory -Path $wwwrootDir -Force | Out-Null
 Copy-Item -Path (Join-Path $webSrcDir 'dist\*') -Destination $wwwrootDir -Recurse -Force
 
-# 6. Replace the deployed version, now that the new one is complete.
 Write-Host "`n-- Replacing the deployed version --"
 Stop-DeployedApp
 Switch-ToNewVersion
 
-# 7. Refresh the launcher scripts.
+# 5. Refresh the launcher scripts.
 Copy-Item -Path (Join-Path $templatesDir '*.ps1') -Destination $deployRoot -Force
 
-# 8. Record what was deployed.
+# 6. Record what was deployed.
 Push-Location $repoRoot
 try {
     $branch = (git branch --show-current 2>$null)
@@ -143,15 +141,14 @@ Branch:   $branch
 Commit:   $commit
 "@ | Set-Content -Path (Join-Path $deployRoot 'deploy-info.txt') -Encoding utf8
 
-# 9. Delete the replaced version. The next deploy retries if something still holds a file in it.
 try {
     Remove-Folder $previousDir
 }
 catch {
-    Write-Warning "Could not delete ${previousDir}: $($_.Exception.Message)"
+    Write-Warning "Could not delete $previousDir, the next deploy will try again. $($_.Exception.Message)"
 }
 
-# 10. Summary.
+# 7. Summary.
 Write-Host "`n== Deploy complete ==" -ForegroundColor Green
 Write-Host "Financial.Web -> $webDeployDir"
 
