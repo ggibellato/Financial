@@ -1,4 +1,3 @@
-using System.Globalization;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
@@ -1306,30 +1305,28 @@ public class CardPaymentOrderTests
 
     [Theory]
     [Trait("AC", "P74-F05-refund-applications-09")]
-    [InlineData("2026-11-10", "2026-11-20", 0, 30, 70)]
-    [InlineData("2026-11-10", "2026-11-20", 0, 100, 5)]
-    [InlineData("2026-11-10", "2026-11-20", 20, 30, 50)]
-    [InlineData("2026-11-10", "2026-11-20", 5, 95, 0)]
-    [InlineData("2026-11-10", "2026-12-11", 0, 30, 70)]
-    [InlineData("2026-11-10", "2026-12-11", 0, 100, 5)]
-    [InlineData("2026-12-08", "2026-12-11", 0, 30, 70)]
-    [InlineData("2026-12-08", "2026-12-11", 0, 100, 5)]
+    [InlineData(11, 10, 11, 20, 0, 30, 70)]
+    [InlineData(11, 10, 11, 20, 0, 100, 5)]
+    [InlineData(11, 10, 11, 20, 20, 30, 50)]
+    [InlineData(11, 10, 11, 20, 5, 95, 0)]
+    [InlineData(11, 10, 12, 11, 0, 30, 70)]
+    [InlineData(11, 10, 12, 11, 0, 100, 5)]
+    [InlineData(12, 8, 12, 11, 0, 30, 70)]
+    [InlineData(12, 8, 12, 11, 0, 100, 5)]
     public void RefundToCardCredit_PayingAClosedStatement_AsksForTheSameAsARefundAppliedToIt(
-        string refundDate, string today, decimal payment, decimal refund, decimal asked)
+        int refundMonth, int refundDay, int month, int day, decimal payment, decimal refund, decimal asked)
     {
-        var (year, month, day) = DateOnly.ParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var (refundYear, refundMonth, refundDay) = DateOnly.ParseExact(refundDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         OneHundredOnTheNovemberStatementAndAnOffer();
         if (payment > 0m)
         {
             Payment(2026, 11, 8, payment);
         }
 
-        var decided = DecidedRefund(refundYear, refundMonth, refundDay, refund, RefundTarget.ForStatement(2026, 11, refund));
-        var appliedToIt = PictureOn(year, month, day);
+        var decided = DecidedRefund(2026, refundMonth, refundDay, refund, RefundTarget.ForStatement(2026, 11, refund));
+        var appliedToIt = PictureOn(2026, month, day);
         decided.DecideRefund([RefundTarget.ForCardCredit(refund)]);
 
-        var sentToCredit = PictureOn(year, month, day);
+        var sentToCredit = PictureOn(2026, month, day);
 
         using (new AssertionScope())
         {
