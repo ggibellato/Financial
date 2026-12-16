@@ -567,6 +567,25 @@ public class PaymentsDueServiceTests
 
     [Fact]
     [Trait("AC", "P74-F04-balance-breakdown-13")]
+    public void TrackedCard_TwoStatementsDueSoon_CountsTheOffersOnTheEarliest()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 60.00m);
+        AddTrackedCharge(paypal, TwentiethOfJune, 40.00m);
+        AddOffer(paypal, endDate: new(2026, 8, 20));
+        AddCardPayment(paypal, new(2026, 7, 1), 10.00m);
+        var june = CardStatement.Create(paypal, 2026, 6);
+        june.SetDueDate(new(2026, 7, 29));
+        _repository.AddCardStatement(june);
+
+        ShouldBeRows(
+            PaymentsDueOn(new(2026, 7, 28)),
+            StatementRow(new(2026, 7, 29), 1, 50.00m, offersEndingSoon: 1),
+            StatementRow(new(2026, 7, 30), 2, 40.00m));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
     public void TrackedCard_OnlyOverdue_CountsTheOffersOnTheOverdueRow()
     {
         var paypal = AddTrackedCard();
