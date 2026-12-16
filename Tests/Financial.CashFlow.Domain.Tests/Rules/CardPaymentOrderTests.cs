@@ -1,3 +1,4 @@
+using System.Globalization;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
@@ -1303,28 +1304,28 @@ public class CardPaymentOrderTests
         StatementOf(PictureOn(year, month, day), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
     }
 
-    public static TheoryData<int, int, int, decimal, decimal, decimal> RefundCreditOnANovemberStatementOfOneHundred() => new()
-    {
-        { 2026, 11, 20, 0m, 30m, 70m },
-        { 2026, 11, 20, 0m, 100m, 5m },
-        { 2026, 11, 20, 20m, 30m, 50m },
-        { 2026, 11, 20, 5m, 95m, 0m },
-        { 2026, 12, 11, 0m, 30m, 70m },
-        { 2026, 12, 11, 0m, 100m, 5m }
-    };
-
     [Theory]
-    [MemberData(nameof(RefundCreditOnANovemberStatementOfOneHundred))]
+    [Trait("AC", "P74-F05-refund-applications-09")]
+    [InlineData("2026-11-10", "2026-11-20", 0, 30, 70)]
+    [InlineData("2026-11-10", "2026-11-20", 0, 100, 5)]
+    [InlineData("2026-11-10", "2026-11-20", 20, 30, 50)]
+    [InlineData("2026-11-10", "2026-11-20", 5, 95, 0)]
+    [InlineData("2026-11-10", "2026-12-11", 0, 30, 70)]
+    [InlineData("2026-11-10", "2026-12-11", 0, 100, 5)]
+    [InlineData("2026-12-08", "2026-12-11", 0, 30, 70)]
+    [InlineData("2026-12-08", "2026-12-11", 0, 100, 5)]
     public void RefundToCardCredit_PayingAClosedStatement_AsksForTheSameAsARefundAppliedToIt(
-        int year, int month, int day, decimal payment, decimal refund, decimal asked)
+        string refundDate, string today, decimal payment, decimal refund, decimal asked)
     {
+        var (year, month, day) = DateOnly.ParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var (refundYear, refundMonth, refundDay) = DateOnly.ParseExact(refundDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         OneHundredOnTheNovemberStatementAndAnOffer();
         if (payment > 0m)
         {
             Payment(2026, 11, 8, payment);
         }
 
-        var decided = DecidedRefund(2026, 11, 10, refund, RefundTarget.ForStatement(2026, 11, refund));
+        var decided = DecidedRefund(refundYear, refundMonth, refundDay, refund, RefundTarget.ForStatement(2026, 11, refund));
         var appliedToIt = PictureOn(year, month, day);
         decided.DecideRefund([RefundTarget.ForCardCredit(refund)]);
 
@@ -1343,6 +1344,7 @@ public class CardPaymentOrderTests
     }
 
     [Fact]
+    [Trait("AC", "P74-F05-refund-applications-09")]
     public void ExcessRefund_PayingAClosedStatement_LowersWhatItAsks()
     {
         OneHundredOnTheNovemberStatementAndAnOffer();

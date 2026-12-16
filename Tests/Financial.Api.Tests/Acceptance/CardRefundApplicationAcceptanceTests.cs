@@ -146,8 +146,7 @@ public class CardRefundApplicationAcceptanceTests : ApiEndpointTests
         await PayAsync(new DateOnly(2026, 11, 6), 211.14m);
         await RecordAsync(new DateOnly(2026, 11, 8), 60m, "SHEIN");
         var refund = await RecordAsync(new DateOnly(2026, 12, 8), -60m, "SHEIN refund");
-        (await Client.PutAsJsonAsync(
-            $"{Api}/accounts/{PaypalId}/statements/2026/12/due-date", new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 14) })).EnsureSuccessStatusCode();
+        await MakeDecemberDueSoonAsync();
         var bannerBefore = await PaymentsDueAsync();
 
         await ApplyAsync(refund.Id, DecemberStatement(60m));
@@ -164,13 +163,13 @@ public class CardRefundApplicationAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P74-F05-refund-applications-09")]
     public async Task RefundSentToCardCredit_LowersWhatTheStatementAsksForOnEveryScreen()
     {
         await PayAsync(new DateOnly(2026, 11, 6), 108.20m);
         await RecordAsync(new DateOnly(2026, 11, 8), 60m, "SHEIN");
         var refund = await RecordAsync(new DateOnly(2026, 12, 8), -60m, "SHEIN refund");
-        (await Client.PutAsJsonAsync(
-            $"{Api}/accounts/{PaypalId}/statements/2026/12/due-date", new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 14) })).EnsureSuccessStatusCode();
+        await MakeDecemberDueSoonAsync();
 
         await ApplyAsync(refund.Id, new RefundTargetUpdateDTO { Kind = "Credit", Amount = 60m });
 
@@ -306,6 +305,13 @@ public class CardRefundApplicationAcceptanceTests : ApiEndpointTests
             Date = date,
             Amount = amount
         });
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task MakeDecemberDueSoonAsync()
+    {
+        var response = await Client.PutAsJsonAsync(
+            $"{Api}/accounts/{PaypalId}/statements/2026/12/due-date", new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 14) });
         response.EnsureSuccessStatusCode();
     }
 
