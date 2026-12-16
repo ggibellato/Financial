@@ -1,5 +1,6 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Persistence;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,6 +14,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
     {
         typeof(CashFlowData),
         typeof(Expense),
+        typeof(RefundTarget),
         typeof(PotTransaction),
         typeof(CardStatement),
         typeof(RecurringBill),
@@ -69,6 +71,9 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(Expense), nameof(Expense.ReportingMonth)),
         (typeof(Expense), nameof(Expense.CashbackAmount)),
         (typeof(Expense), nameof(Expense.OfferEndDate)),
+        (typeof(Expense), nameof(Expense.RefundTargets)),
+        (typeof(RefundTarget), nameof(RefundTarget.ChargeId)),
+        (typeof(RefundTarget), nameof(RefundTarget.StatementMonth)),
         (typeof(PotTransaction), nameof(PotTransaction.OperationId)),
         (typeof(RecurringBill), nameof(RecurringBill.LastPaidCategoryId)),
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount))

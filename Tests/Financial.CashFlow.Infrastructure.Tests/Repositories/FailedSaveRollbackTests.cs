@@ -3,6 +3,7 @@ using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.CashFlow.Infrastructure.Persistence;
 using Financial.CashFlow.Infrastructure.Repositories;
 using FluentAssertions;
@@ -227,5 +228,41 @@ public class FailedSaveRollbackTests
         });
 
         return _repository.GetCardStatements().Single(s => s.CreditCard.Id == card.Id).Id;
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-12")]
+    public async Task UpdateExpenseAsync_RefusedAfterTheDetailsChanged_KeepsTheRefundAndItsChoice()
+    {
+        var card = _repository.GetAccounts().Single(c => c.Name == "BarclaysPlatinumVisa8003");
+        var mercado = _repository.GetCategories().Single(c => c.Name == "Mercado");
+        var refund = Expense.Create(new DateOnly(2026, 7, 10), "Refund", -30m, mercado, null, card);
+        await _repository.ApplyAndSaveAsync(() =>
+        {
+            card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+            refund.DecideRefund([RefundTarget.ForCardCredit(30m)]);
+            _repository.AddExpense(refund);
+            return true;
+        });
+        var service = new ExpenseService(
+            _repository, TestClock.At(), _tracer, NullLogger<ExpenseService>.Instance, new FakeCreditCardCalendarSyncService());
+
+        var act = async () => await service.UpdateExpenseAsync(refund.Id, new ExpenseUpdateDTO
+        {
+            Date = refund.Date,
+            Description = "Refund",
+            Value = -20m,
+            CategoryId = mercado.Id,
+            CreditCardId = card.Id,
+            RoundUpAmount = 0.50m
+        });
+
+        await act.Should().ThrowAsync<ArgumentException>();
+        using (new AssertionScope())
+        {
+            var stored = _repository.GetExpenses().Should().ContainSingle().Subject;
+            stored.Value.Should().Be(-30m);
+            stored.RefundTargets.Should().Equal(RefundTarget.ForCardCredit(30m));
+        }
     }
 }
