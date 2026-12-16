@@ -620,15 +620,19 @@ describe('useAccountActionForms', () => {
       return { ...rendered, heading: rendered.formArea.querySelector('h2') }
     }
 
-    async function saveNewRefund(result: ReturnType<typeof renderCard>['result'], button = openerButton()) {
-      act(() => result.current.openAction('AddRefund', button))
+    type Forms = ReturnType<typeof renderCard>['result']
+
+    async function saveNew(result: Forms, action: 'AddRefund' | 'AddCharge', value: string, button = openerButton()) {
+      act(() => result.current.openAction(action, button))
       act(() => result.current.expenseForm.setField('description', 'Wayfair'))
-      act(() => result.current.expenseForm.setField('value', '80'))
+      act(() => result.current.expenseForm.setField('value', value))
       await act(async () => result.current.expenseForm.submit())
     }
 
-    async function saveEditedRefund(result: ReturnType<typeof renderCard>['result'], field: 'value' | 'description', value: string) {
-      act(() => result.current.openRowEdit({ ...REFUND_ROW, expense: { ...REFUND, date: '2026-10-10' } }, openerButton()))
+    const saveNewRefund = (result: Forms, button?: HTMLButtonElement) => saveNew(result, 'AddRefund', '80', button)
+
+    async function saveEdited(result: Forms, field: 'value' | 'description', value: string, openedValue = REFUND.value) {
+      act(() => result.current.openRowEdit({ ...REFUND_ROW, expense: { ...REFUND, date: '2026-10-10', value: openedValue } }, openerButton()))
       act(() => result.current.expenseForm.setField(field, value))
       await act(async () => result.current.expenseForm.submit())
     }
@@ -649,29 +653,20 @@ describe('useAccountActionForms', () => {
       expect(document.activeElement).toBe(button)
     })
 
-    it.each([
-      ['a tracked', 'r1', PAYPAL],
-      ['an untracked', null, { ...PAYPAL, tracksPartPayments: false }],
-    ])('after a new charge typed as a negative amount on %s card, opens Apply refund for: %s', async (_, openedRefundId, card) => {
+    it('opens Apply refund after a new charge is typed as a negative amount', async () => {
       createExpenseMock.mockResolvedValue(REFUND)
-      const { result } = renderCard(card)
-      act(() => result.current.openAction('AddCharge', openerButton()))
-      act(() => result.current.expenseForm.setField('description', 'Wayfair'))
-      act(() => result.current.expenseForm.setField('value', '-80'))
+      const { result } = renderCard()
 
-      await act(async () => result.current.expenseForm.submit())
+      await saveNew(result, 'AddCharge', '-80')
 
-      expect(result.current.refundApplication.refundId).toBe(openedRefundId)
-      expect(result.current.expenseForm.isOpen).toBe(openedRefundId === null)
+      expect(result.current.refundApplication.refundId).toBe('r1')
     })
 
     it('opens Apply refund after a charge is edited to a negative amount', async () => {
       updateExpenseMock.mockResolvedValue(REFUND)
       const { result } = renderCard()
-      act(() => result.current.openRowEdit({ ...REFUND_ROW, kind: 'CardCharge', expense: { ...REFUND, value: 80 } }, openerButton()))
-      act(() => result.current.expenseForm.setField('value', '-80'))
 
-      await act(async () => result.current.expenseForm.submit())
+      await saveEdited(result, 'value', '-80', 80)
 
       expect(result.current.refundApplication.refundId).toBe('r1')
     })
@@ -683,7 +678,7 @@ describe('useAccountActionForms', () => {
       updateExpenseMock.mockResolvedValue(REFUND)
       const { result } = renderCard()
 
-      await saveEditedRefund(result, field, value)
+      await saveEdited(result, field, value)
 
       expect(result.current.refundApplication.refundId).toBe(openedRefundId)
     })

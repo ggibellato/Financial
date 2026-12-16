@@ -367,8 +367,10 @@ export function useExpenseForm(
 
   const showCreateRefundForm = () => openCreateForm('card', true)
 
+  const isCardRefund = (expense: ExpenseDto) => lockedCard !== undefined && expense.value < 0
+
   const showEditForm = (expense: ExpenseDto) =>
-    dispatch({ type: 'SHOW_EDIT_FORM', payload: { expense, isRefund: lockedCard !== undefined && expense.value < 0, closingDay, offers } })
+    dispatch({ type: 'SHOW_EDIT_FORM', payload: { expense, isRefund: isCardRefund(expense), closingDay, offers } })
 
   const cancelForm = () => dispatch({ type: 'CANCEL_FORM' })
 
@@ -479,7 +481,7 @@ export function useExpenseForm(
         }
         setStoredDefault(CATEGORY_KEY, state.categoryId)
         dispatch({ type: keepOpenAfterSave && !state.isEditing ? 'SAVE_SUCCESS_KEEP_OPEN' : 'SAVE_SUCCESS' })
-        const isUndecidedRefund = lockedCard !== undefined && savedExpense.value < 0 && !keepsRefundChoice(state)
+        const isUndecidedRefund = isCardRefund(savedExpense) && !keepsRefundChoice(state)
         onSaved(state.isEditing, state.isRefund, isUndecidedRefund ? savedExpense : null)
       })
       .catch((err: unknown) => {

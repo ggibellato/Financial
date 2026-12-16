@@ -1320,16 +1320,20 @@ describe('useExpenseForm with a locked card', () => {
       expect(onSaved).toHaveBeenCalledWith(true, true, isUndecided ? REFUND : null)
     })
 
-    it('passes on a new charge typed as a negative amount as an undecided refund', async () => {
-      createExpenseMock.mockResolvedValue({ ...REFUND, value: -7 })
+    it.each([
+      ['-7', true],
+      ['40', false],
+    ])('after saving a new charge of %s, passes it on as an undecided refund: %s', async (value, isUndecided) => {
+      const savedCharge = { ...REFUND, value: Number(value) }
+      createExpenseMock.mockResolvedValue(savedCharge)
       const { result } = lockedCardForm()
       act(() => result.current.showCreateForm('card'))
-      act(() => result.current.setField('description', 'Shoes returned'))
-      act(() => result.current.setField('value', '-7'))
+      act(() => result.current.setField('description', 'Shoes'))
+      act(() => result.current.setField('value', value))
 
       await act(() => result.current.submit())
 
-      expect(onSaved).toHaveBeenCalledWith(false, false, { ...REFUND, value: -7 })
+      expect(onSaved).toHaveBeenCalledWith(false, false, isUndecided ? savedCharge : null)
     })
 
     it('passes on a charge edited to a negative amount as an undecided refund', async () => {
@@ -1349,18 +1353,6 @@ describe('useExpenseForm with a locked card', () => {
       act(() => result.current.showCreateForm('bank'))
       act(() => result.current.setField('description', 'Returned'))
       act(() => result.current.setField('value', '-7'))
-
-      await act(() => result.current.submit())
-
-      expect(onSaved).toHaveBeenCalledWith(false, false, null)
-    })
-
-    it('passes on no refund after saving a charge', async () => {
-      createExpenseMock.mockResolvedValue({ ...REFUND, value: 40 })
-      const { result } = lockedCardForm()
-      act(() => result.current.showCreateForm('card'))
-      act(() => result.current.setField('description', 'Shoes'))
-      act(() => result.current.setField('value', '40'))
 
       await act(() => result.current.submit())
 
