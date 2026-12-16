@@ -35,8 +35,8 @@ minimum, and turn any excess into credit that is reported.
 **7. Refund service** - Read a refund's targets and suggestion, store a choice after checking it against them, and remove
 it.
 
-**8. Endpoints and grid status** - Expose the service, add each refund's status to the card's transactions and regenerate
-the contract.
+**8. Endpoints and grid status** - Expose the service, add each refund's status to the card's transactions, leave out
+a refund with the pending purchase it's applied to in "Excluding pending", and regenerate the contract.
 
 ### Stage 3: Screen
 
