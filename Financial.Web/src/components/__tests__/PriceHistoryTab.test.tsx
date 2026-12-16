@@ -37,7 +37,15 @@ vi.mock('recharts', () => ({
       {children}
     </div>
   ),
-  Line: () => null,
+  Line: ({ dot: renderDot }: { dot?: (props: { key: string; cx: number; cy: number; payload: { kind: string } }) => React.ReactNode }) => (
+    <svg>
+      {['automatic', 'manual', 'buy', 'sell'].map((kind) => (
+        <g key={kind} data-testid={`dot-${kind}`}>
+          {renderDot?.({ key: kind, cx: 10, cy: 20, payload: { kind } })}
+        </g>
+      ))}
+    </svg>
+  ),
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,
@@ -146,6 +154,24 @@ function detailsWith(...priceSnapshots: AssetPriceSnapshotDto[]): AssetDetailsDt
   return { ...ASSET_DETAILS, priceSnapshots }
 }
 
+function buyOn(date: string): AssetDetailsDto['transactions'][number] {
+  return {
+    id: 'tx-1',
+    date,
+    type: 'Buy',
+    quantity: 1,
+    unitPrice: 110,
+    fees: 0,
+    withheld: 0,
+    netCash: -110,
+    currency: 'BRL',
+    fxRateSnapshot: null,
+    amount: null,
+    balanceBefore: null,
+    realisedGain: null,
+  }
+}
+
 async function renderLoaded(...entries: AssetPriceSnapshotDto[]) {
   getAssetDetailsMock.mockResolvedValue(detailsWith(...entries))
   renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
@@ -183,6 +209,7 @@ describe('PriceHistoryTab', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -229,29 +256,45 @@ describe('PriceHistoryTab', () => {
   it('plots_a_trade_in_the_period_even_with_no_price_in_it', async () => {
     getAssetDetailsMock.mockResolvedValue({
       ...detailsWith(MANUAL_ENTRY),
-      transactions: [
-        {
-          id: 'tx-1',
-          date: '2026-06-01T00:00:00',
-          type: 'Buy',
-          quantity: 1,
-          unitPrice: 110,
-          fees: 0,
-          withheld: 0,
-          netCash: -110,
-          currency: 'BRL',
-          fxRateSnapshot: null,
-          amount: null,
-          balanceBefore: null,
-          realisedGain: null,
-        },
-      ],
+      transactions: [buyOn('2026-06-01T00:00:00')],
     })
     renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
     await screen.findByRole('table')
 
     expect(screen.getByTestId('line-chart')).toHaveAttribute('data-points', '1')
     expect(screen.queryByText('No prices in this period.')).not.toBeInTheDocument()
+  })
+
+  it('says_the_period_is_empty_when_the_only_trades_are_older_and_there_is_no_price', async () => {
+    getAssetDetailsMock.mockResolvedValue({ ...detailsWith(), transactions: [buyOn('2020-06-01T00:00:00')] })
+    renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
+
+    expect(await screen.findByText('No prices in this period.')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['automatic', 'circle', { cx: '10', cy: '20' }],
+    ['manual', 'rect', { x: '7', y: '17', width: '6', height: '6' }],
+    ['buy', 'polygon', { points: '10,16 6,24 14,24' }],
+    ['sell', 'polygon', { points: '10,24 6,16 14,16' }],
+  ])('marks_%s_points_with_their_own_shape_centred_on_the_point', async (kind, shape, geometry) => {
+    await renderLoaded(MANUAL_ENTRY)
+    showAllTime()
+
+    const marker = screen.getByTestId(`dot-${kind}`).firstElementChild
+    expect(marker?.tagName).toBe(shape)
+    for (const [attribute, value] of Object.entries(geometry)) expect(marker).toHaveAttribute(attribute, value)
+  })
+
+  it.each([
+    ['400_pixels_in_a_wide_window', 1024, '400'],
+    ['half_of_a_narrow_window', 600, '300'],
+  ])('opens_the_price_grid_beside_the_chart_at_%s', async (_, windowWidth, gridWidth) => {
+    vi.stubGlobal('innerWidth', windowWidth)
+
+    await renderLoaded(MANUAL_ENTRY)
+
+    expect(screen.getByRole('separator', { name: 'Resize panel' })).toHaveAttribute('aria-valuenow', gridWidth)
   })
 
   it('shows_the_chart_empty_state_when_there_is_no_price_at_all', async () => {
@@ -282,9 +325,16 @@ describe('PriceHistoryTab', () => {
     expect(sourceCell).toHaveClass('price-history-tab__source--manual')
   })
 
-  it('keeps_the_price_grid_at_the_full_panel_width', async () => {
+  it('keeps_the_price_grid_at_the_full_panel_width_and_the_chart_at_full_height', async () => {
     const table = await renderLoaded(MANUAL_ENTRY)
+    showAllTime()
+
     expect(table).not.toHaveClass('data-table--fit-content')
+    expect(table.closest('.price-history-tab__left')).not.toHaveClass('price-history-tab__left--stacked')
+    expect(table.closest('.price-history-tab')).not.toHaveClass('price-history-tab--stacked')
+    expect(screen.getByRole('img', { name: /^Price over time/ }).closest('.price-history-tab__chart-panel')).not.toHaveClass(
+      'price-history-tab__chart-panel--compact',
+    )
   })
 
   it('pressing_enter_in_a_field_saves_the_price_without_leaving_the_page', async () => {
@@ -347,6 +397,7 @@ describe('PriceHistoryTab', () => {
 
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-08-20')
     expect(priceInput()).toHaveValue('')
+    expect(screen.queryByRole('textbox', { name: /^Note/ })).not.toBeInTheDocument()
   })
 
   it('form_title_is_new_price_when_adding', async () => {
@@ -644,21 +695,7 @@ describe('PriceHistoryTab', () => {
 
 describe('PriceHistoryTab for a balance-tracked holding', () => {
   const BALANCE_NODE: SelectedNode = { ...ASSET_NODE, isTrackedByBalance: true }
-  const BUY: AssetDetailsDto['transactions'][number] = {
-    id: 'tx-1',
-    date: '2026-06-01T00:00:00',
-    type: 'Buy',
-    quantity: 1,
-    unitPrice: 11000,
-    fees: 0,
-    withheld: 0,
-    netCash: -11000,
-    currency: 'BRL',
-    fxRateSnapshot: null,
-    amount: null,
-    balanceBefore: null,
-    realisedGain: null,
-  }
+  const BUY = buyOn('2026-06-01T00:00:00')
   const LATEST: AssetPriceSnapshotDto = {
     ...MANUAL_ENTRY,
     date: '2026-08-01',
@@ -684,6 +721,9 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     )
     await screen.findAllByRole('button', { name: 'Add balance' })
   }
+
+  const shownMonths = () =>
+    dataRows(screen.getByRole('table', { name: 'Balance history' })).map((row) => Number(/\d\d\/(\d\d)\/2026/.exec(row.textContent ?? '')?.[1]))
 
   const balanceInput = () => screen.getByRole('textbox', { name: /^Balance/ })
   const toolbarAdd = () => screen.getAllByRole('button', { name: 'Add balance' })[0]
@@ -763,10 +803,58 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     )
   })
 
-  it('fits the balance grid to its content under the chart', async () => {
+  it('fits the balance grid to its content under a compact chart, in one scrolling page', async () => {
     await renderBalance(OLDEST, LATEST)
 
-    expect(screen.getByRole('table', { name: 'Balance history' })).toHaveClass('data-table--fit-content')
+    const table = screen.getByRole('table', { name: 'Balance history' })
+    expect(table).toHaveClass('data-table--fit-content')
+    expect(table.closest('.price-history-tab__left')).toHaveClass('price-history-tab__left--stacked')
+    expect(table.closest('.price-history-tab')).toHaveClass('price-history-tab--stacked')
+    expect(screen.getByRole('img', { name: /^Balance over time/ }).closest('.price-history-tab__chart-panel')).toHaveClass(
+      'price-history-tab__chart-panel--compact',
+    )
+    expect(screen.queryByRole('separator', { name: 'Resize panel' })).not.toBeInTheDocument()
+  })
+
+  describe('sorting', () => {
+    const balanceIn = (month: number, price: number, netFlowsSincePrevious: number | null, sourceReference: string): AssetPriceSnapshotDto => ({
+      ...LATEST,
+      date: `2026-0${month}-01`,
+      price,
+      netFlowsSincePrevious,
+      sourceReference,
+    })
+    const MAY = balanceIn(5, 1000, null, 'b')
+    const JUNE = balanceIn(6, 3000, 50, 'd')
+    const JULY = balanceIn(7, 6000, 10, 'c')
+    const AUGUST = balanceIn(8, 6600, 30, 'a')
+
+    it.each([
+      ['Change', [8, 6, 7, 5]],
+      ['Change %', [8, 7, 6, 5]],
+      ['Net deposits/withdrawals', [7, 8, 6, 5]],
+      ['Note', [8, 5, 7, 6]],
+    ])('sorts the balances by %s', async (header, months) => {
+      await renderBalance(JULY, MAY, AUGUST, JUNE)
+
+      fireEvent.click(screen.getByRole('button', { name: header }))
+
+      expect(shownMonths()).toEqual(months)
+    })
+
+    it('works out and sorts by the change of a balance saved in this visit', async () => {
+      await renderBalance(MAY, JUNE, JULY)
+      setAssetPriceMock.mockResolvedValue(balanceDetails(MAY, JUNE, JULY, AUGUST))
+      openNewBalance('2026-08-01', '6600')
+      submit()
+
+      const table = screen.getByRole('table', { name: 'Balance history' })
+      await waitFor(() => expect(dataRows(table)).toHaveLength(4))
+      expect(within(dataRows(table)[0]).getAllByRole('cell')[2]).toHaveTextContent('+600.00')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+      expect(shownMonths()).toEqual([8, 6, 7, 5])
+    })
   })
 
   it('opens a balance holding newest first even after a price holding was sorted by Source', async () => {
@@ -799,6 +887,18 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(toolbarAdd()).toHaveFocus())
+  })
+
+  it('leaves focus where the user moved it when the form closes', async () => {
+    await renderBalance(LATEST)
+    fireEvent.click(toolbarAdd())
+    const noteHeader = screen.getByRole('button', { name: 'Note' })
+    noteHeader.focus()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument()
+    expect(noteHeader).toHaveFocus()
   })
 
   it('asks Discard changes? before Edit or Add balance replaces a dirty form', async () => {
