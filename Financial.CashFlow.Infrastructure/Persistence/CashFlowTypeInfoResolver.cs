@@ -74,6 +74,11 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount))
     ];
 
+    private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesOmittedWhenFalse =
+    [
+        (typeof(Expense), nameof(Expense.IsPending))
+    ];
+
     private readonly ReferenceResolutionContext? _context;
 
     public CashFlowTypeInfoResolver(ReferenceResolutionContext? context = null)
@@ -101,6 +106,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         {
             ReflectionJsonTypeInfoHelpers.WirePropertySetter(type, jsonProp);
             OmitWhenNull(type, jsonProp);
+            OmitWhenFalse(type, jsonProp);
             ConfigureReferenceProperty(type, jsonProp);
         }
     }
@@ -109,6 +115,12 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
     {
         if (PropertiesOmittedWhenNull.Contains((type, jsonProp.Name)))
             jsonProp.ShouldSerialize = static (_, value) => value is not null;
+    }
+
+    private static void OmitWhenFalse(Type type, JsonPropertyInfo jsonProp)
+    {
+        if (PropertiesOmittedWhenFalse.Contains((type, jsonProp.Name)))
+            jsonProp.ShouldSerialize = static (_, value) => value is true;
     }
 
     private void ConfigureReferenceProperty(Type type, JsonPropertyInfo jsonProp)

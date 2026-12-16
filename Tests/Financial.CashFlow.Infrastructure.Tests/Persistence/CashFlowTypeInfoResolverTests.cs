@@ -206,4 +206,28 @@ public class CashFlowTypeInfoResolverTests
         deserialized.Should().NotBeNull();
         deserialized!.PaymentStatus.Should().Be(ExpensePaymentStatus.CreditCardCharge);
     }
+
+    [Fact]
+    public void Expense_IsPending_RoundTrips_AndIsOmittedWhenConfirmed()
+    {
+        var card = TestAccounts.CreditCard("Amex");
+        card.SetTracksPendingCharges(true);
+        var category = Category.Create("Extras");
+        var context = new ReferenceResolutionContext();
+        context.Accounts[card.Id] = card;
+        context.Categories[category.Id] = category;
+        var charge = Expense.Create(new DateOnly(2026, 12, 6), "Train tickets", 50m, category, null, card);
+        var confirmedJson = JsonSerializer.Serialize(charge, CreateOptions());
+        charge.SetPending(true);
+
+        var pendingJson = JsonSerializer.Serialize(charge, CreateOptions());
+
+        using (new AssertionScope())
+        {
+            pendingJson.Should().Contain("\"IsPending\":true");
+            JsonSerializer.Deserialize<Expense>(pendingJson, CreateOptions(context))!.IsPending.Should().BeTrue();
+            confirmedJson.Should().NotContain("IsPending");
+            JsonSerializer.Deserialize<Expense>(confirmedJson, CreateOptions(context))!.IsPending.Should().BeFalse();
+        }
+    }
 }
