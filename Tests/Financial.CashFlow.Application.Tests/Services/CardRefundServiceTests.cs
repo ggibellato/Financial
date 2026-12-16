@@ -7,6 +7,7 @@ using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.Logging;
 
 namespace Financial.CashFlow.Application.Tests.Services;
 
@@ -25,6 +26,7 @@ public class CardRefundServiceTests
     private readonly StubCashFlowRepository _repository = new();
     private readonly FakeCreditCardCalendarSyncService _calendarSync = new();
     private readonly RecordingTelemetryTracer _tracer = new();
+    private readonly RecordingLogger<CardRefundService> _logger = new();
     private readonly Account _barclays = TestAccounts.Bank("Barclays");
     private readonly Account _paypal = TestAccounts.TrackedPaypal();
     private readonly Category _extras = Category.Create("Extras");
@@ -45,7 +47,7 @@ public class CardRefundServiceTests
             _calendarSync,
             TestClock.At(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero)),
             _tracer,
-            new RecordingLogger<CardRefundService>());
+            _logger);
     }
 
     private Expense AddExpense(Account card, DateOnly date, decimal value, string description)
@@ -349,5 +351,6 @@ public class CardRefundServiceTests
         _repository.SaveChangesCallCount.Should().Be(0);
         _calendarSync.TriggeredCreditCardIds.Should().BeEmpty();
         _tracer.ShouldHaveFailedSpan<TException>(spanName);
+        _logger.Entries.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Level = LogLevel.Information, Exception = (Exception?)null });
     }
 }

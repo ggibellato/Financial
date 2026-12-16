@@ -1726,6 +1726,20 @@ public class ExpenseTests
         refund.ContributionTo(card).Should().Be(contribution);
     }
 
+    [Theory]
+    [InlineData(5, 4, false)]
+    [InlineData(5, 3, true)]
+    [InlineData(null, 12, false)]
+    [InlineData(null, 11, true)]
+    public void IsDatedAfterClosingOf_ComparesTheDateWithTheClosingDayOrTheMonthEnd(int? closingDay, int closingDayOrMonth, bool expected)
+    {
+        var card = TrackedCard();
+        card.SetStatementSchedule(StatementSchedule.Create(closingDay is null ? null : closingDayOrMonth, null));
+        var month = closingDay is null ? closingDayOrMonth : RefundDate.Month;
+
+        CardRefund(card).IsDatedAfterClosingOf(new DateOnly(2026, month, 1)).Should().Be(expected);
+    }
+
     [Fact]
     public void WithoutRefundAppliedTo_LeavesOutThosePurchasesOnACopy()
     {
