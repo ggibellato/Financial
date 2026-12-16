@@ -3225,12 +3225,16 @@ describe('AccountScreenPage card screen', () => {
       expect(await screen.findByText('Refund updated')).toBeInTheDocument()
     })
 
-    it('[AC P74-F05-refund-applications-07] applies a refund from its row', async () => {
-      const user = userEvent.setup()
-      const refundRows = (status: string) => [accountTransactionRow({ ...REFUND_ROWS.at(-1)!, refund: { status, notApplied: 0 } })]
+    const refundRows = (status: string): AccountTransactionDto[] => [{ ...REFUND_ROWS.at(-1)!, refund: { status, notApplied: 0 } }]
+    const withRefundOnTrackedCard = () => {
       getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true }))
       getAccountTransactionsMock.mockResolvedValue(refundRows('NotDecided'))
       getRefundApplicationMock.mockReset().mockResolvedValue(refundApplication())
+    }
+
+    it('[AC P74-F05-refund-applications-07] applies a refund from its row', async () => {
+      const user = userEvent.setup()
+      withRefundOnTrackedCard()
       applyRefundMock.mockReset().mockResolvedValue(refundApplication({ status: 'Applied' }))
       renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
       expect(await screen.findByText('Not decided')).toBeInTheDocument()
@@ -3250,9 +3254,7 @@ describe('AccountScreenPage card screen', () => {
 
     it('asks before Decide later drops changed amounts', async () => {
       const user = userEvent.setup()
-      getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true }))
-      getAccountTransactionsMock.mockResolvedValue([accountTransactionRow({ ...REFUND_ROWS.at(-1)!, refund: { status: 'NotDecided', notApplied: 0 } })])
-      getRefundApplicationMock.mockReset().mockResolvedValue(refundApplication())
+      withRefundOnTrackedCard()
       renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
       await user.click(await enabledButton(/^Apply refund Shoes returned/))
       await user.click(await screen.findByRole('checkbox', { name: 'Include Card credit' }))

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { isBadRequest } from '../api/apiError'
 import { apiClient } from '../api/financialApiClient'
 import type { ExpenseDto, RefundApplicationDto, RefundApplicationTargetDto } from '../api/types'
-import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear, hasAtMostTwoDecimals, positiveAmount, sumPence, toPence } from '../utils/formatters'
+import { formatCurrency, formatDayMonthYearUtc, formatLongMonthYear, formatMonthInputValue, hasAtMostTwoDecimals, positiveAmount, sumPence, toPence } from '../utils/formatters'
 import { hasChangedFields } from './inlineFormSlice'
 import { useAsyncResource, useLatestRequestGuard } from './useAsyncResource'
 import { breakdownStatementName } from './useCardBreakdown'
@@ -11,7 +11,7 @@ const LOAD_ERROR = "Couldn't load where this refund can go."
 const APPLY_FAILED_MESSAGE = "The refund couldn't be applied. Try again."
 const REMOVE_FAILED_MESSAGE = "The refund's choice couldn't be removed. Try again."
 const ROW_AMOUNT_MESSAGE = 'Enter an amount greater than 0, or untick the row.'
-const NOT_DECIDED = 'NotDecided'
+export const UNDECIDED_REFUND = 'NotDecided'
 const EDITABLE_FIELDS = ['amount', 'included'] as const
 
 export type RefundSave = 'apply' | 'leave' | 'remove'
@@ -21,7 +21,7 @@ interface RowValues {
   included: boolean
 }
 
-export interface RefundTargetRow extends RowValues {
+interface RefundTargetRow extends RowValues {
   key: string
   name: string
   target: RefundApplicationTargetDto
@@ -30,7 +30,7 @@ export interface RefundTargetRow extends RowValues {
 
 function targetKey({ chargeId, year, month }: RefundApplicationTargetDto): string {
   if (chargeId) return chargeId
-  return year && month ? `${year}-${month}` : 'credit'
+  return year && month ? formatMonthInputValue(year, month) : 'credit'
 }
 
 function targetName(target: RefundApplicationTargetDto, hasSeveralOpenStatements: boolean): string {
@@ -42,8 +42,10 @@ function targetName(target: RefundApplicationTargetDto, hasSeveralOpenStatements
       return `${description ?? '0% offer'}${offerEndDate ? ` (0% until ${formatDayMonthYearUtc(offerEndDate)})` : ''}`
     case 'NewPurchases':
       return hasSeveralOpenStatements && year && month ? `Not yet on a statement (${formatLongMonthYear(year, month)})` : 'Not yet on a statement'
-    default:
+    case 'Credit':
       return 'Card credit'
+    default:
+      return 'Other'
   }
 }
 
@@ -72,7 +74,7 @@ export function useRefundApplication(onSaved: (message: string) => void) {
   const application = refund && loaded.data?.expenseId === refund.id ? loaded.data : null
   const targets = application?.targets ?? []
   const currency = application?.currency ?? ''
-  const hasChoice = application !== null && application.status !== NOT_DECIDED
+  const hasChoice = application !== null && application.status !== UNDECIDED_REFUND
   const hasSeveralOpenStatements = targets.filter(({ kind }) => kind === 'NewPurchases').length > 1
   const rows = targets.map((target): RefundTargetRow => {
     const key = targetKey(target)

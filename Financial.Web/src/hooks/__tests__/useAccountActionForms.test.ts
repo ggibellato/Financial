@@ -144,13 +144,16 @@ interface HookProps {
   account: AccountDetailDto | null
 }
 
-function renderActionForms(onSaved = vi.fn<(message: string) => void>()) {
+const ENTRY_FORM_HTML = '<input name="date" /><input name="description" /><button>Save</button>'
+
+function renderActionForms(openedAccount = BARCLAYS, formAreaHtml = ENTRY_FORM_HTML) {
+  const onSaved = vi.fn<(message: string) => void>()
   const rendered = renderHook(
     ({ routeAccountId, account }: HookProps) => useAccountActionForms(routeAccountId, account, OPTIONS, { year: 2026, month: 10 }, onSaved),
-    { initialProps: { routeAccountId: 'bank-barclays', account: BARCLAYS } },
+    { initialProps: { routeAccountId: openedAccount.id, account: openedAccount } as HookProps },
   )
   const formArea = document.createElement('div')
-  formArea.innerHTML = '<input name="date" /><input name="description" /><button>Save</button>'
+  formArea.innerHTML = formAreaHtml
   document.body.appendChild(formArea)
   rendered.result.current.formAreaRef.current = formArea
   return { ...rendered, formArea, onSaved }
@@ -613,16 +616,8 @@ describe('useAccountActionForms', () => {
     const REFUND_ROW = accountTransactionRow({ id: 'r1', kind: 'CardRefund', date: REFUND.date, amount: 80, expense: REFUND })
 
     function renderCard(account = PAYPAL) {
-      const onSaved = vi.fn<(message: string) => void>()
-      const rendered = renderHook(
-        ({ routeAccountId }) => useAccountActionForms(routeAccountId, account, OPTIONS, { year: 2026, month: 10 }, onSaved),
-        { initialProps: { routeAccountId: account.id } },
-      )
-      const formArea = document.createElement('div')
-      formArea.innerHTML = '<h2 tabindex="-1">Apply refund</h2><input name="description" />'
-      document.body.appendChild(formArea)
-      rendered.result.current.formAreaRef.current = formArea
-      return { ...rendered, onSaved, heading: formArea.querySelector('h2') }
+      const rendered = renderActionForms(account, '<h2 tabindex="-1">Apply refund</h2><input name="description" />')
+      return { ...rendered, heading: rendered.formArea.querySelector('h2') }
     }
 
     async function saveNewRefund(result: ReturnType<typeof renderCard>['result'], button = openerButton()) {
@@ -681,7 +676,7 @@ describe('useAccountActionForms', () => {
       createExpenseMock.mockReturnValue(saving.promise)
       const { result, rerender } = renderCard()
       await saveNewRefund(result)
-      rerender({ routeAccountId: 'bank-chase' })
+      rerender({ routeAccountId: 'bank-chase', account: PAYPAL })
 
       await act(async () => saving.resolve(REFUND))
 
@@ -699,7 +694,7 @@ describe('useAccountActionForms', () => {
       act(() => result.current.discardPrompt.keepEditing())
       expect(result.current.refundApplication.isOpen).toBe(true)
 
-      rerender({ routeAccountId: 'bank-chase' })
+      rerender({ routeAccountId: 'bank-chase', account: PAYPAL })
       expect(result.current.refundApplication.isOpen).toBe(false)
     })
 
