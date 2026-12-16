@@ -480,6 +480,30 @@ describe('useAccountScreen', () => {
     })
 
     it.each([
+      ['an input', '<input />'],
+      ['a text area', '<textarea></textarea>'],
+      ['a select', '<select></select>'],
+      ['a Fluent dropdown', '<button role="combobox"></button>'],
+      ['editable text', '<div contenteditable="true" tabindex="0">Text</div>'],
+    ])('leaves the screen alone while the focus is in %s', async (_, html) => {
+      const { result } = await renderLinkedCharge()
+
+      ;(control(html) as HTMLElement).focus()
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('still scrolls to the row while the focus is on the heading a link opened', async () => {
+      const { result } = await renderLinkedCharge()
+
+      ;(control('<h2 tabindex="-1">Transactions</h2>') as HTMLElement).focus()
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it.each([
       ['the same link is followed again', `${ACCOUNT}?month=2026-10&charge=c1`],
       ['another link is followed', `${ACCOUNT}?month=2026-10&charge=c2`],
     ])('scrolls again after %s', async (_, path) => {
