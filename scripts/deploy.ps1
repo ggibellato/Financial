@@ -5,6 +5,8 @@
 
 .DESCRIPTION
     Re-run any time to refresh the deployed copies with whatever is currently on disk.
+    The new version is built beside the deployed one, which keeps running until the build
+    has succeeded.
     Log level (Debug) and the Google Drive data source are fixed via the checked-in
     appsettings.Production.json file, so nothing needs to be reconfigured between runs.
     GoogleDrive:CredentialsPath, and the Google Calendar integration's ClientId/ClientSecret/
@@ -25,8 +27,45 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $deployRoot = Join-Path $repoRoot 'deploy'
 $webDeployDir = Join-Path $deployRoot 'Financial.Web'
+$stagingDir = Join-Path $deployRoot 'Financial.Web.new'
+$previousDir = Join-Path $deployRoot 'Financial.Web.previous'
+$stopTimeoutSeconds = 30
 $templatesDir = Join-Path $PSScriptRoot 'deploy-templates'
 $localSettingsPath = Join-Path $PSScriptRoot 'deploy.local.json'
+
+function Remove-Folder([string]$Path) {
+    if (Test-Path $Path) {
+        Remove-Item -Path $Path -Recurse -Force
+    }
+}
+
+function Stop-DeployedApp {
+    Get-Process -Name 'Financial.Api' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($deployRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
+        ForEach-Object {
+            Write-Host "Stopping $($_.ProcessName) (PID $($_.Id))"
+            Stop-Process -InputObject $_ -Force
+            if (-not $_.WaitForExit($stopTimeoutSeconds * 1000)) {
+                throw "PID $($_.Id) did not stop within $stopTimeoutSeconds seconds."
+            }
+        }
+}
+
+function Switch-ToNewVersion {
+    if (Test-Path $webDeployDir) {
+        Remove-Folder $previousDir
+        Rename-Item -Path $webDeployDir -NewName (Split-Path -Leaf $previousDir)
+    }
+    try {
+        Rename-Item -Path $stagingDir -NewName (Split-Path -Leaf $webDeployDir)
+    }
+    catch {
+        if (Test-Path $previousDir) {
+            Rename-Item -Path $previousDir -NewName (Split-Path -Leaf $webDeployDir)
+        }
+        throw
+    }
+}
 
 Write-Host "== Financial local deploy ==" -ForegroundColor Cyan
 Write-Host "Repo root:   $repoRoot"
@@ -39,27 +78,16 @@ if (-not (Test-Path $localSettingsPath)) {
 }
 $localSettings = Get-Content $localSettingsPath -Raw | ConvertFrom-Json
 
-# 2. Stop any running deployed instances so publish doesn't hit locked files.
-Write-Host "`n-- Stopping any running deployed instances --"
-Get-Process -Name 'Financial.Api' -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -and $_.Path.StartsWith($deployRoot, [System.StringComparison]::OrdinalIgnoreCase) } |
-    ForEach-Object {
-        Write-Host "Stopping $($_.ProcessName) (PID $($_.Id))"
-        Stop-Process -Id $_.Id -Force
-    }
+# 2. Start from an empty build folder.
+Remove-Folder $stagingDir
+New-Item -ItemType Directory -Path $stagingDir -Force | Out-Null
 
-# 3. Clean + recreate the web output folder.
-if (Test-Path $webDeployDir) {
-    Remove-Item -Path $webDeployDir -Recurse -Force
-}
-New-Item -ItemType Directory -Path $webDeployDir -Force | Out-Null
-
-# 4. Publish the API host (framework-dependent - build machine == run machine).
+# 3. Publish the API host (framework-dependent - build machine == run machine).
 Write-Host "`n-- Publishing Financial.Api --"
-dotnet publish (Join-Path $repoRoot 'Financial.Api\Financial.Api.csproj') -c $Configuration -o $webDeployDir
+dotnet publish (Join-Path $repoRoot 'Financial.Api\Financial.Api.csproj') -c $Configuration -o $stagingDir
 if ($LASTEXITCODE -ne 0) { throw 'Publish of Financial.Api failed.' }
 
-# 5. Deploy appsettings.Production.json ourselves - it's excluded from `dotnet publish`
+# 4. Deploy appsettings.Production.json ourselves - it's excluded from `dotnet publish`
 #    output (CopyToPublishDirectory=Never, same treatment as appsettings.Development.json)
 #    so this script is the only thing that puts it in the deploy folder, then stamps in
 #    the machine-local Google Drive credentials path.
@@ -71,9 +99,9 @@ $settings.CashFlow.GoogleCalendar.ClientId = $localSettings.GoogleCalendarClient
 $settings.CashFlow.GoogleCalendar.ClientSecret = $localSettings.GoogleCalendarClientSecret
 $settings.CashFlow.GoogleCalendar.RedirectUri = $localSettings.GoogleCalendarRedirectUri
 $settings.CashFlow.GoogleCalendar.CredentialsPath = $localSettings.GoogleCalendarCredentialsPath
-$settings | ConvertTo-Json -Depth 10 | Set-Content -Path (Join-Path $webDeployDir 'appsettings.Production.json') -Encoding utf8
+$settings | ConvertTo-Json -Depth 10 | Set-Content -Path (Join-Path $stagingDir 'appsettings.Production.json') -Encoding utf8
 
-# 6. Build the React SPA (same API_BASE_URL convention as the Docker image) and drop it into wwwroot.
+# 5. Build the React SPA (same API_BASE_URL convention as the Docker image) and drop it into wwwroot.
 Write-Host "`n-- Building Financial.Web (SPA) --"
 $webSrcDir = Join-Path $repoRoot 'Financial.Web'
 Push-Location $webSrcDir
@@ -88,9 +116,14 @@ finally {
     Pop-Location
 }
 
-$wwwrootDir = Join-Path $webDeployDir 'wwwroot'
+$wwwrootDir = Join-Path $stagingDir 'wwwroot'
 New-Item -ItemType Directory -Path $wwwrootDir -Force | Out-Null
 Copy-Item -Path (Join-Path $webSrcDir 'dist\*') -Destination $wwwrootDir -Recurse -Force
+
+# 6. Replace the deployed version, now that the new one is complete.
+Write-Host "`n-- Replacing the deployed version --"
+Stop-DeployedApp
+Switch-ToNewVersion
 
 # 7. Refresh the launcher scripts.
 Copy-Item -Path (Join-Path $templatesDir '*.ps1') -Destination $deployRoot -Force
@@ -110,7 +143,15 @@ Branch:   $branch
 Commit:   $commit
 "@ | Set-Content -Path (Join-Path $deployRoot 'deploy-info.txt') -Encoding utf8
 
-# 9. Summary.
+# 9. Delete the replaced version. The next deploy retries if something still holds a file in it.
+try {
+    Remove-Folder $previousDir
+}
+catch {
+    Write-Warning "Could not delete ${previousDir}: $($_.Exception.Message)"
+}
+
+# 10. Summary.
 Write-Host "`n== Deploy complete ==" -ForegroundColor Green
 Write-Host "Financial.Web -> $webDeployDir"
 

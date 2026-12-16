@@ -40,15 +40,15 @@ Dev config points `Investment:DataJsonFile`/`CashFlow:DataJsonFile` at `../../..
 
 ## Local deploy tooling (`scripts/deploy.ps1`) — manual, not part of CI/CD
 
-**CONFIRMED.** Publishes the current local state of `Financial.App` and `Financial.Api` (framework-dependent — build machine must match run machine) into a git-ignored `deploy/` folder:
+**CONFIRMED.** Publishes the current local state of `Financial.Api` and the React SPA (framework-dependent — build machine must match run machine) into a git-ignored `deploy/` folder:
 
-- Stops any currently running instances launched from `deploy/`.
-- Publishes both apps, deploys each project's `appsettings.Production.json` (excluded from `dotnet publish` output by default) and stamps in the machine-local Google Drive credentials path.
-- Builds the React SPA into `deploy/Financial.Web/wwwroot`.
+- Publishes the API and builds the SPA into `deploy/Financial.Web.new`, while the deployed version keeps running.
+- Deploys `appsettings.Production.json` (excluded from `dotnet publish` output by default) and stamps in the machine-local Google Drive credentials path.
+- Stops any running instance launched from `deploy/`, then swaps the new version into `deploy/Financial.Web`.
 - Copies launcher scripts from `scripts/deploy-templates/`.
 - Writes `deploy/deploy-info.txt` with the deployed branch/commit.
 
-Both deployed apps run against `GoogleDrive` storage, fixed via checked-in `appsettings.Production.json` files. First run creates `scripts/deploy.local.json` from the tracked `.example.json` (git-ignored except the example) — must be edited to set `GoogleDriveCredentialsPath` before starting. Start everything with `deploy/start-all.ps1` (or `start-app.ps1`/`start-web.ps1` individually).
+The deployed app runs against `GoogleDrive` storage, fixed via the checked-in `appsettings.Production.json`. First run creates `scripts/deploy.local.json` from the tracked `.example.json` (git-ignored except the example) — must be edited to set `GoogleDriveCredentialsPath` before starting. Start it with `deploy/start-web.ps1`.
 
 ## Import tooling — not part of the runtime
 
