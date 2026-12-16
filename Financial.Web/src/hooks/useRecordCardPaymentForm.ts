@@ -13,7 +13,7 @@ const FIELDS = ['date', 'amount', 'bankId', 'note'] as const
 
 export type RecordCardPaymentField = (typeof FIELDS)[number]
 
-type PaymentLineKind = 'Statement' | 'Offer' | 'NewPurchases' | 'Credit'
+type PaymentLineKind = 'Statement' | 'Offer' | 'NewPurchases' | 'EarlierStatements' | 'Credit'
 
 type PaymentValues = Record<RecordCardPaymentField, string>
 
@@ -68,6 +68,8 @@ export function paymentSavedMessage({ amount, lines }: CardPaymentResult, date: 
 
   const applied = [...toStatements, ...toOffers]
   if (newPurchases > 0) applied.push(`${money(newPurchases)} to ${purchases}`)
+  const earlierStatements = totalOf('EarlierStatements')
+  if (earlierStatements > 0) applied.push(`${money(earlierStatements)} to earlier statements`)
   const recorded = applied.length > 0 ? `${money(amount)} recorded: ${applied.join(', ')}.` : `${money(amount)} recorded.`
   const credit = totalOf('Credit')
   return credit > 0 ? `${recorded} ${money(credit)} is more than the card owes; it is kept as card credit.` : recorded

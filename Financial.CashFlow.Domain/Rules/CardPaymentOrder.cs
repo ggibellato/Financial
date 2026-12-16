@@ -37,6 +37,7 @@ public enum CardPaymentLineKind
     Statement,
     Offer,
     NewPurchases,
+    EarlierStatements,
     Credit
 }
 
@@ -296,7 +297,7 @@ public static class CardPaymentOrder
         {
             foreach (var statement in PreTrackingStatements())
             {
-                var date = CreditDateOf(statement);
+                var date = PaymentComparedOn(statement);
                 if (date <= _today)
                 {
                     yield return (date, 0, () => AddPreTrackingCredit(statement, date));
@@ -461,7 +462,25 @@ public static class CardPaymentOrder
                 money = Pay(statement, date, money, lines);
             }
 
-            return money;
+            return PayEarlierStatements(date, money, lines);
+        }
+
+        private decimal PayEarlierStatements(DateOnly date, decimal money, List<CardPaymentLine>? lines)
+        {
+            var left = money;
+            foreach (var statement in PreTrackingStatements().Where(statement => PaymentComparedOn(statement) <= date))
+            {
+                var amount = Math.Min(left, statement.PreTrackingShortfall);
+                statement.PreTrackingShortfall -= amount;
+                left -= amount;
+            }
+
+            if (left < money)
+            {
+                lines?.Add(new(CardPaymentLineKind.EarlierStatements, money - left));
+            }
+
+            return left;
         }
 
         private static decimal Pay(StatementState statement, DateOnly date, decimal money, List<CardPaymentLine>? lines)
@@ -519,7 +538,7 @@ public static class CardPaymentOrder
             return endDate.DayNumber - _today.DayNumber <= EndingSoonDays ? CardOfferStatus.EndingSoon : CardOfferStatus.Open;
         }
 
-        private static DateOnly CreditDateOf(StatementState statement) =>
+        private static DateOnly PaymentComparedOn(StatementState statement) =>
             statement.Items
                 .Select(item => item.Date)
                 .Append(statement.LinkedPayment?.Date ?? statement.Stored!.SettledOn ?? statement.ClosingDate)
