@@ -375,6 +375,59 @@ public class AccountTests
         card.MinimumPayment.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SetTracksPendingCharges_OnACard_LeavesTheZeroPercentOfferRule(bool tracks)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetTracksPendingCharges(!tracks);
+
+        card.SetTracksPendingCharges(tracks);
+
+        using (new AssertionScope())
+        {
+            card.TracksPendingCharges.Should().Be(tracks);
+            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(99m, 4));
+        }
+    }
+
+    [Fact]
+    public void SetZeroPercentOffers_Null_KeepsTrackingPendingCharges()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        card.SetTracksPendingCharges(true);
+
+        card.SetZeroPercentOffers(null);
+
+        card.TracksPendingCharges.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SetTracksPendingCharges_OnANonCardTemplate_Throws()
+    {
+        var account = CreateBank();
+
+        var act = () => account.SetTracksPendingCharges(true);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Only credit cards can track pending charges.");
+            account.TracksPendingCharges.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void SetTracksPendingCharges_TemplateChangeAwayFromCard_ClearsIt()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetTracksPendingCharges(true);
+
+        card.ChangeSetup(AccountTemplate.Bank, [Currency.GBP], hasRecords: false);
+
+        card.TracksPendingCharges.Should().BeFalse();
+    }
+
     [Fact]
     [Trait("AC", "P65-F01-cashback-setting-03")]
     public void SetCashback_WithoutCapability_ThrowsArgumentException()

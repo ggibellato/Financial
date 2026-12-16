@@ -20,6 +20,7 @@ public class Account
     public const string CashbackDestinationMessage = "Cashback can only go to an active savings account that isn't round-up only.";
     public const string StatementScheduleOnCardsOnlyMessage = "Only credit cards have a statement closing day.";
     public const string ZeroPercentOffersOnCardsOnlyMessage = "Only credit cards can track 0% offers.";
+    public const string PendingChargesOnCardsOnlyMessage = "Only credit cards can track pending charges.";
     public const string MinimumPaymentOnTrackedCardsOnlyMessage = "Only a card that tracks part payments has a minimum payment rule.";
     private const string SetupLockedMessage = "Template and currency can't change once the account has transactions.";
 
@@ -48,6 +49,7 @@ public class Account
     public bool TracksZeroPercentOffers => ZeroPercentOffers is not null;
     public bool TracksPartPayments => TracksZeroPercentOffers;
     public MinimumPaymentRule? MinimumPayment { get; private set; }
+    public bool TracksPendingCharges { get; private set; }
     public bool RoundsUp => RoundUp?.Enabled == true;
     public bool EarnsCashback => Cashback?.Enabled == true;
     public MoneyDestination? RoundUpDestination => Has(Capability.SupportsRoundUp) ? _roundUpDestination ?? MoneyDestination.None : null;
@@ -235,6 +237,16 @@ public class Account
         }
 
         MinimumPayment = rule;
+    }
+
+    public void SetTracksPendingCharges(bool tracks)
+    {
+        if (tracks)
+        {
+            EnsureHasStatements(PendingChargesOnCardsOnlyMessage);
+        }
+
+        TracksPendingCharges = tracks;
     }
 
     public void SetRoundUpDestination(MoneyDestination destination, Account? target = null)
@@ -532,6 +544,7 @@ public class Account
         StatementSchedule = Has(Capability.HasStatements) ? StatementSchedule : null;
         ZeroPercentOffers = Has(Capability.HasStatements) ? ZeroPercentOffers : null;
         MinimumPayment = TracksPartPayments ? MinimumPayment : null;
+        TracksPendingCharges = Has(Capability.HasStatements) && TracksPendingCharges;
         if (!Has(Capability.HasPots))
         {
             _pots = [];

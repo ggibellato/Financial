@@ -449,6 +449,31 @@ public class AccountJsonConverterTests
     }
 
     [Fact]
+    public void TracksPendingCharges_RoundTrips_AndIsOmittedWhenOff()
+    {
+        var json = WithExtraKey(PaypalCredit, ""","TracksPendingCharges":true""");
+
+        var tracking = JsonSerializer.Deserialize<Account>(json, _options)!;
+        var notTracking = JsonSerializer.Deserialize<Account>(PaypalCredit, _options)!;
+
+        using (new AssertionScope())
+        {
+            tracking.TracksPendingCharges.Should().BeTrue();
+            JsonSerializer.Serialize(tracking, _options).Should().Be(json);
+            notTracking.TracksPendingCharges.Should().BeFalse();
+            JsonSerializer.Serialize(notTracking, _options).Should().Be(PaypalCredit);
+        }
+    }
+
+    [Fact]
+    public void Read_BankTrackingPendingCharges_Fails()
+    {
+        var act = () => JsonSerializer.Deserialize<Account>(WithExtraKey(V4Bank, ""","TracksPendingCharges":true"""), _options);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Only credit cards can track pending charges.");
+    }
+
+    [Fact]
     public void Read_UntrackedCardWithMinimumPayment_Fails()
     {
         var act = () => JsonSerializer.Deserialize<Account>(
