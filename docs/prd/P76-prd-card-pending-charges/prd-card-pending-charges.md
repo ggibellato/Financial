@@ -232,22 +232,22 @@ graph LR
 
 ### F03. Totals With and Without Pending
 
-- [ ] **P76-F03-totals-01** A card with the setting on, a December 2026 statement with a 300.00 confirmed charge and a 50.00 pending charge, and nothing else owed, shows "December 2026 statement 350.00 GBP" with "Excluding pending 300.00 GBP", and "Total owed 350.00 GBP" with "Excluding pending 300.00 GBP".
-- [ ] **P76-F03-totals-02** With a further 500.00 confirmed charge on the January 2027 statement, the December statement lines are unchanged and "Total owed" is 850.00 with "Excluding pending 800.00 GBP".
-- [ ] **P76-F03-totals-03** With the pending charge on the January 2027 statement instead, the December statement shows 300.00 and "Excluding pending 300.00 GBP", and viewing January shows the 50.00 difference there.
-- [ ] **P76-F03-totals-04** After the pending charge is confirmed, each "Excluding pending" amount equals its main amount.
-- [ ] **P76-F03-totals-05** With no pending charges and the setting on, both lines are shown and equal the main amounts.
-- [ ] **P76-F03-totals-06** With the setting off, the header shows no "Excluding pending" line and every figure equals the figure before the release.
-- [ ] **P76-F03-totals-07** A paid statement, whether marked paid or covered by payments, shows its amount paid and no "Excluding pending" line, and a settled one shows no line either; "Total owed" still shows its line.
-- [ ] **P76-F03-totals-08** When "Total owed" excluding pending is below zero (card credit larger than the confirmed charges), it is shown as "Excluding pending Credit <amount>"; the statement's excluding amount stops at 0.00.
-- [ ] **P76-F03-totals-09** A pending charge with a 0% offer is left out of both excluding amounts to the same extent that it counts in the main amounts.
-- [ ] **P76-F03-totals-10** The Statements tab, "What you owe today", the payments-due banner, the Accounts overview and the calendar event amount are the same with and without pending charges marked.
-- [ ] **P76-F03-totals-11** With 80.00 of card credit brought into December, a 50.00 pending charge on the December statement and a 200.00 confirmed charge on the January statement, December shows 0.00 and "Excluding pending 0.00 GBP", and January shows 170.00 and "Excluding pending 120.00 GBP".
-- [ ] **P76-F03-totals-12** On a card with "Track 0% offers and part payments" on, a closed statement with a 300.00 confirmed and a 50.00 pending charge and a 300.00 payment shows 50.00 and "Excluding pending 0.00 GBP".
-- [ ] **P76-F03-totals-13** After a 350.00 statement that includes a 50.00 pending charge is paid, with nothing else owed, "Total owed" shows 0.00 and "Excluding pending Credit 50.00 GBP".
+- [x] **P76-F03-totals-01** A card with the setting on, a December 2026 statement with a 300.00 confirmed charge and a 50.00 pending charge, and nothing else owed, shows "December 2026 statement 350.00 GBP" with "Excluding pending 300.00 GBP", and "Total owed 350.00 GBP" with "Excluding pending 300.00 GBP".
+- [x] **P76-F03-totals-02** With a further 500.00 confirmed charge on the January 2027 statement, the December statement lines are unchanged and "Total owed" is 850.00 with "Excluding pending 800.00 GBP".
+- [x] **P76-F03-totals-03** With the pending charge on the January 2027 statement instead, the December statement shows 300.00 and "Excluding pending 300.00 GBP", and viewing January shows the 50.00 difference there.
+- [x] **P76-F03-totals-04** After the pending charge is confirmed, each "Excluding pending" amount equals its main amount.
+- [x] **P76-F03-totals-05** With no pending charges and the setting on, both lines are shown and equal the main amounts.
+- [x] **P76-F03-totals-06** With the setting off, the header shows no "Excluding pending" line and every figure equals the figure before the release.
+- [x] **P76-F03-totals-07** A paid statement, whether marked paid or covered by payments, shows its amount paid and no "Excluding pending" line, and a settled one shows no line either; "Total owed" still shows its line.
+- [x] **P76-F03-totals-08** When "Total owed" excluding pending is below zero (card credit larger than the confirmed charges), it is shown as "Excluding pending Credit <amount>"; the statement's excluding amount stops at 0.00.
+- [x] **P76-F03-totals-09** A pending charge with a 0% offer is left out of both excluding amounts to the same extent that it counts in the main amounts.
+- [x] **P76-F03-totals-10** The Statements tab, "What you owe today", the payments-due banner, the Accounts overview and the calendar event amount are the same with and without pending charges marked.
+- [x] **P76-F03-totals-11** With 80.00 of card credit brought into December, a 50.00 pending charge on the December statement and a 200.00 confirmed charge on the January statement, December shows 0.00 and "Excluding pending 0.00 GBP", and January shows 170.00 and "Excluding pending 120.00 GBP".
+- [x] **P76-F03-totals-12** On a card with "Track 0% offers and part payments" on, a closed statement with a 300.00 confirmed and a 50.00 pending charge and a 300.00 payment shows 50.00 and "Excluding pending 0.00 GBP".
+- [x] **P76-F03-totals-13** After a 350.00 statement that includes a 50.00 pending charge is paid, with nothing else owed, "Total owed" shows 0.00 and "Excluding pending Credit 50.00 GBP".
 
 ### Cross-Feature Integration
 
-- [ ] Each "Excluding pending" amount equals the statement's amount to pay, or "Total owed", after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
+- [x] Each "Excluding pending" amount equals the statement's amount to pay, or "Total owed", after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
 - [x] Turning the setting on, marking charges pending, confirming them all and turning the setting off leaves the data file identical to the file before.
-- [ ] With pending charges present, an unpaid statement's figure on the header equals its "To pay" in the Statements tab, and "Total owed" equals the card's accumulated outstanding.
+- [x] With pending charges present, an unpaid statement's figure on the header equals its "To pay" in the Statements tab, and "Total owed" equals the card's accumulated outstanding.
