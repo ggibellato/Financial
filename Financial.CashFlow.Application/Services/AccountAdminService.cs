@@ -189,7 +189,12 @@ public sealed class AccountAdminService : IAccountAdminService
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateAccount");
             return AccountQueryService.ToAccountDto(
-                account, hasRecords, hasZeroPercentOfferCharges, hasPendingCharges, CardPaymentFactsOf(account), _repository.GetAccounts());
+                account,
+                hasRecords,
+                hasZeroPercentOfferCharges: hasZeroPercentOfferCharges,
+                hasPendingCharges: hasPendingCharges,
+                CardPaymentFactsOf(account),
+                _repository.GetAccounts());
         }
         catch (Exception ex)
         {

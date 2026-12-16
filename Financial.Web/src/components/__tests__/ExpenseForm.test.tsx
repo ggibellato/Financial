@@ -565,7 +565,7 @@ describe('ExpenseForm with a locked card', () => {
     })
 
     it('[AC P76-F02-pending-status-02] is not shown when the card does not track pending charges', () => {
-      render(<ExpenseForm {...baseProps} paymentMode="card" showsPendingCheckbox={false} />)
+      render(<ExpenseForm {...baseProps} paymentMode="card" />)
 
       expect(screen.queryByRole('checkbox', { name: 'Pending' })).not.toBeInTheDocument()
     })
