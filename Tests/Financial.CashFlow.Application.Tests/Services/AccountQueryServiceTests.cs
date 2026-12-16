@@ -1342,9 +1342,9 @@ public class AccountQueryServiceTests
         }
     }
 
-    private Expense AddOctoberRefund(Account card, decimal amount, params RefundTarget[]? choice)
+    private Expense AddOctoberRefund(Account card, decimal amount, RefundTarget[]? choice, int day = 10)
     {
-        var refund = AddCharge(card, new DateOnly(2026, 10, 10), -amount);
+        var refund = AddCharge(card, new DateOnly(2026, 10, day), -amount);
         refund.SetInvoiceDate(new DateOnly(2026, 10, 1));
         if (choice is not null)
         {
@@ -1361,10 +1361,10 @@ public class AccountQueryServiceTests
         _repository.Accounts.Add(paypal);
         var charge = AddCharge(paypal, new DateOnly(2026, 10, 3), 100m);
         var undecided = AddOctoberRefund(paypal, 5m, null);
-        var applied = AddOctoberRefund(paypal, 10m, RefundTarget.ForStatement(2026, 10, 10m));
-        var partly = AddOctoberRefund(paypal, 10m, RefundTarget.ForStatement(2026, 10, 7.50m));
-        var notApplied = AddOctoberRefund(paypal, 10m);
-        var tooMuch = AddOctoberRefund(paypal, 150m, RefundTarget.ForStatement(2026, 10, 150m));
+        var applied = AddOctoberRefund(paypal, 10m, [RefundTarget.ForStatement(2026, 10, 10m)]);
+        var partly = AddOctoberRefund(paypal, 10m, [RefundTarget.ForStatement(2026, 10, 7.50m)]);
+        var notApplied = AddOctoberRefund(paypal, 10m, []);
+        var tooMuch = AddOctoberRefund(paypal, 150m, [RefundTarget.ForStatement(2026, 10, 150m)], day: 11);
 
         var rows = _sut.GetTransactions(paypal.Id, 2026, 10).ToDictionary(row => row.Id, row => row.Refund);
 

@@ -1666,7 +1666,9 @@ public class ExpenseTests
     [InlineData("purchase", "Only a refund on a card that tracks part payments can be applied.")]
     [InlineData("untracked card", "Only a refund on a card that tracks part payments can be applied.")]
     [InlineData("settled refund", "Only a refund on a card that tracks part payments can be applied.")]
+    [InlineData("inactive card", "Credit card '*' is inactive and cannot be used for new entries.")]
     [InlineData("too much", "You can apply at most £80.00 of this refund.")]
+    [InlineData("more than can be added up", "You can apply at most £80.00 of this refund.")]
     [InlineData("same statement twice", "This refund can't be applied there.")]
     [InlineData("card credit twice", "This refund can't be applied there.")]
     public void DecideRefund_Rejected_KeepsTheRefundUndecided(string scenario, string message)
@@ -1683,9 +1685,14 @@ public class ExpenseTests
         {
             expense.Settle(Chase, RefundDate);
         }
+        else if (scenario == "inactive card")
+        {
+            card.SetActive(false);
+        }
 
         RefundTarget[] targets = scenario switch
         {
+            "more than can be added up" => [RefundTarget.ForStatement(2026, 12, decimal.MaxValue), RefundTarget.ForCardCredit(decimal.MaxValue)],
             "too much" => [RefundTarget.ForStatement(2026, 12, 60m), RefundTarget.ForCardCredit(20.01m)],
             "same statement twice" => [RefundTarget.ForStatement(2026, 12, 10m), RefundTarget.ForStatement(2026, 12, 20m)],
             "card credit twice" => [RefundTarget.ForCardCredit(10m), RefundTarget.ForCardCredit(20m)],
