@@ -1528,4 +1528,130 @@ public class ExpenseTests
 
         expense.Value.Should().Be(10m);
     }
+
+    private static readonly DateOnly PendingChargeDate = new(2026, 12, 6);
+
+    private static Account PendingCard(bool tracksPendingCharges = true)
+    {
+        var card = TestAccounts.CreditCard("Amex");
+        card.SetTracksPendingCharges(tracksPendingCharges);
+        return card;
+    }
+
+    private static Expense PendingCharge(Account card)
+    {
+        var expense = Expense.Create(PendingChargeDate, "Train tickets", 50m, Extras, null, card);
+        expense.SetPending(true);
+        return expense;
+    }
+
+    private static Expense SettledCharge(Account card)
+    {
+        var expense = Expense.Create(PendingChargeDate, "Train tickets", 50m, Extras, null, card);
+        expense.Settle(Barclays, new DateOnly(2026, 12, 20));
+        return expense;
+    }
+
+    [Fact]
+    public void SetPending_OnACardThatTracksThem_MarksAndClearsIt()
+    {
+        var expense = PendingCharge(PendingCard());
+        var whilePending = expense.IsPending;
+
+        expense.SetPending(false);
+
+        using (new AssertionScope())
+        {
+            whilePending.Should().BeTrue();
+            expense.IsPending.Should().BeFalse();
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P76-F02-pending-status-11")]
+    [InlineData("bank expense", "Only an unpaid card charge can be pending.")]
+    [InlineData("settled charge", "Only an unpaid card charge can be pending.")]
+    [InlineData("pot withdrawal charge", "Only an unpaid card charge can be pending.")]
+    [InlineData("refund", "Only an unpaid card charge can be pending.")]
+    [InlineData("card without pending charges", "This card doesn't track pending charges.")]
+    public void SetPending_Rejected(string scenario, string message)
+    {
+        var card = PendingCard();
+        var expense = scenario switch
+        {
+            "bank expense" => Expense.Create(PendingChargeDate, "Lunch", 50m, Extras, Chase, null),
+            "settled charge" => SettledCharge(card),
+            "pot withdrawal charge" => Expense.Create(PendingChargeDate, "Flights", 50m, Extras, null, card, operationId: Guid.NewGuid()),
+            "refund" => Expense.Create(PendingChargeDate, "Refund", -50m, Extras, null, card),
+            "card without pending charges" => Expense.Create(PendingChargeDate, "Lunch", 50m, Extras, null, PendingCard(tracksPendingCharges: false)),
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario))
+        };
+
+        var act = () => expense.SetPending(true);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+            expense.IsPending.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void Confirm_APendingCharge_ClearsItOnce()
+    {
+        var expense = PendingCharge(PendingCard());
+
+        expense.Confirm();
+        var again = () => expense.Confirm();
+
+        using (new AssertionScope())
+        {
+            expense.IsPending.Should().BeFalse();
+            again.Should().Throw<ArgumentException>().WithMessage("This charge is not pending.");
+        }
+    }
+
+    [Fact]
+    public void Confirm_OnAnInactiveCard_Throws()
+    {
+        var card = PendingCard();
+        var expense = PendingCharge(card);
+        card.SetActive(false);
+
+        var act = () => expense.Confirm();
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage("Credit card 'Amex' is inactive and cannot be used for new entries.");
+            expense.IsPending.Should().BeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData("refund", "Only an unpaid card charge can be pending.")]
+    [InlineData("bank", "Only an unpaid card charge can be pending.")]
+    [InlineData("card without pending charges", "This card doesn't track pending charges.")]
+    public void UpdateDetails_PendingCharge_ChangedToOneThatCannotBePending_ThrowsAndChangesNothing(string change, string message)
+    {
+        var card = PendingCard();
+        var expense = PendingCharge(card);
+        var value = change == "refund" ? -50m : 50m;
+        var bank = change == "bank" ? Chase : null;
+        var newCard = change switch
+        {
+            "refund" => card,
+            "bank" => null,
+            _ => PendingCard(tracksPendingCharges: false)
+        };
+
+        var act = () => expense.UpdateDetails(PendingChargeDate, "Train tickets", value, Extras, bank, newCard);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+            expense.Value.Should().Be(50m);
+            expense.CreditCard.Should().BeSameAs(card);
+            expense.IsPending.Should().BeTrue();
+        }
+    }
 }

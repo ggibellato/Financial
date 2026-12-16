@@ -18,6 +18,9 @@ public class Expense : IAccountTransaction
     public const string OfferOnCardChargeOnlyMessage = "Only a card charge can have a 0% offer.";
     public const string CardDoesNotTrackOffersMessage = "This card doesn't track 0% offers.";
     public const string OfferEndsAfterPurchaseMessage = "The offer must end after the purchase date.";
+    public const string CardDoesNotTrackPendingMessage = "This card doesn't track pending charges.";
+    public const string PendingOnUnpaidChargeOnlyMessage = "Only an unpaid card charge can be pending.";
+    public const string NotPendingMessage = "This charge is not pending.";
 
     public Guid Id { get; private set; }
     public DateOnly Date { get; private set; }
@@ -34,6 +37,7 @@ public class Expense : IAccountTransaction
     public Guid? OperationId { get; private set; }
     public DateOnly? ReportingMonth { get; private set; }
     public DateOnly? OfferEndDate { get; private set; }
+    public bool IsPending { get; private set; }
 
     public ExpensePaymentStatus PaymentStatus =>
         CreditCard is null ? ExpensePaymentStatus.ImmediatePayment
@@ -119,6 +123,11 @@ public class Expense : IAccountTransaction
         if (OfferEndDate is { } offerEnd)
         {
             EnsureOfferFits(offerEnd, date, value, paymentSourceAccount, creditCard, checkMinimum: value != Value);
+        }
+
+        if (IsPending)
+        {
+            EnsureCanBePending(value, paymentSourceAccount, creditCard);
         }
 
         if (PaymentStatus == ExpensePaymentStatus.CreditCardSettled)
@@ -314,6 +323,40 @@ public class Expense : IAccountTransaction
         }
 
         OfferEndDate = endDate;
+    }
+
+    public void SetPending(bool pending)
+    {
+        if (pending)
+        {
+            EnsureCanBePending(Value, PaymentSourceAccount, CreditCard);
+        }
+
+        IsPending = pending;
+    }
+
+    public void Confirm()
+    {
+        if (!IsPending)
+        {
+            throw new ArgumentException(NotPendingMessage);
+        }
+
+        EnsureCardIsActive(CreditCard!);
+        IsPending = false;
+    }
+
+    private void EnsureCanBePending(decimal value, Account? paymentSourceAccount, Account? creditCard)
+    {
+        if (creditCard is null || paymentSourceAccount is not null || OperationId is not null || value < 0)
+        {
+            throw new ArgumentException(PendingOnUnpaidChargeOnlyMessage);
+        }
+
+        if (!creditCard.TracksPendingCharges)
+        {
+            throw new ArgumentException(CardDoesNotTrackPendingMessage);
+        }
     }
 
     public static string OfferMinimumMessage(decimal minimumPurchase) =>
