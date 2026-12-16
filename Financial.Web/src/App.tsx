@@ -79,7 +79,7 @@ function AppShell() {
     <FluentProvider theme={colourMode === 'dark' ? financialDarkTheme : financialLightTheme}>
       <RouteAnnouncer />
       <PaymentDueBanner />
-      <Toaster toasterId={APP_TOASTER_ID} position="bottom-end" pauseOnHover pauseOnWindowBlur />
+      <Toaster toasterId={APP_TOASTER_ID} position="top" pauseOnHover pauseOnWindowBlur />
       <div className="app">
         <Sidebar mobileOpen={mobileNavOpen} onMobileOpenChange={setMobileNavOpen} />
         <main className="app__content">
