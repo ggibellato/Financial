@@ -81,11 +81,11 @@ public class AccountTransferServiceTests
         return transfer;
     }
 
-    private void ShouldHaveRejected(string operation)
+    private void ShouldHaveRejected(string operation, int transfersBefore = 0)
     {
         using (new AssertionScope())
         {
-            _repository.Transfers.Should().BeEmpty();
+            _repository.Transfers.Should().HaveCount(transfersBefore);
             _repository.SaveChangesCallCount.Should().Be(0);
             _tracer.ShouldHaveFailedSpan<ArgumentException>($"CashFlow.AccountTransferService.{operation}");
             _logger.Entries.Should().NotContain(entry => entry.Exception != null || entry.Level >= LogLevel.Warning);
@@ -383,10 +383,10 @@ public class AccountTransferServiceTests
             Note = "Issuer refund"
         });
 
-    private async Task ShouldRefuseCreditRefund(Func<Task> act, string message)
+    private async Task ShouldRefuseCreditRefund(Func<Task> act, string message, int transfersBefore = 0)
     {
         await act.Should().ThrowAsync<ArgumentException>().WithMessage(message);
-        ShouldHaveRejected("AddCreditRefund");
+        ShouldHaveRejected("AddCreditRefund", transfersBefore);
     }
 
     [Fact]
@@ -490,16 +490,10 @@ public class AccountTransferServiceTests
     {
         SeedTrackedCardOverpaidByForty();
 
-        var act = () => AddCreditRefund(amount, date: new DateOnly(2026, 9, day), card: "Paypal Credit");
-
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("On that date the card had less credit than this refund; choose a later date.");
-        using (new AssertionScope())
-        {
-            _repository.Transfers.Should().NotContain(transfer => transfer.IsCreditRefund);
-            _repository.SaveChangesCallCount.Should().Be(0);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountTransferService.AddCreditRefund");
-        }
+        await ShouldRefuseCreditRefund(
+            () => AddCreditRefund(amount, date: new DateOnly(2026, 9, day), card: "Paypal Credit"),
+            "On that date the card had less credit than this refund; choose a later date.",
+            transfersBefore: 2);
     }
 
     [Fact]

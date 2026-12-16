@@ -299,13 +299,13 @@ public sealed class CardStatementService : ICardStatementService
         };
     }
 
-    private decimal? TrackedAmountDue(Account card, int year, int month) =>
-        CardPaymentOrder
-            .For(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday())
-            .Statements
-            .FirstOrDefault(statement => statement.Year == year && statement.Month == month) is { AmountToPay: > 0m } asking
-            ? asking.AmountToPay
-            : null;
+    private decimal? TrackedAmountDue(Account card, int year, int month)
+    {
+        var (expenses, statements, transfers) = CardRecords.Read(_repository);
+        var picture = CardPaymentOrder.For(card, expenses, statements, transfers, _timeProvider.GetLocalToday());
+        var statement = picture.Statements.FirstOrDefault(row => row.Year == year && row.Month == month);
+        return statement is { AmountToPay: > 0m } ? statement.AmountToPay : null;
+    }
 
     private decimal? LedgerAmountDue(Account card, int year, int month) =>
         LedgerMonthOf(card, year, month) is { Status: not CardStatementLedgerStatus.NothingDue } ledgerMonth ? ledgerMonth.AmountToPay : null;

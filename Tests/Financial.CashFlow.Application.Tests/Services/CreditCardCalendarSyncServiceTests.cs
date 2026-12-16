@@ -214,6 +214,14 @@ public class CreditCardCalendarSyncServiceTests
         _provider.CreatedEvents.Should().HaveCount(2);
     }
 
+    private async Task PayAndResync(Account card, decimal amount)
+    {
+        var date = new DateOnly(2026, 9, 7);
+        var barclays = _repository.Accounts.First(account => account.Name == "Barclays");
+        _repository.Transfers.Add(Transfer.CreateCardPayment(date, barclays, card, amount, null, date));
+        await _sut.ResyncAsync(card.Id);
+    }
+
     [Fact]
     public async Task ResyncAsync_TrackedCard_EventFollowsWhatItsStatementAsksFor()
     {
@@ -225,12 +233,8 @@ public class CreditCardCalendarSyncServiceTests
         await _sut.ResyncAsync(paypal.Id);
         AddCharge(_repository, new DateOnly(2026, 8, 25), 50m, paypal);
         await _sut.ResyncAsync(paypal.Id);
-        var paymentDate = new DateOnly(2026, 9, 7);
-        var barclays = _repository.Accounts.First(account => account.Name == "Barclays");
-        _repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, barclays, paypal, 20m, null, paymentDate));
-        await _sut.ResyncAsync(paypal.Id);
-        _repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, barclays, paypal, 30m, null, paymentDate));
-        await _sut.ResyncAsync(paypal.Id);
+        await PayAndResync(paypal, 20m);
+        await PayAndResync(paypal, 30m);
 
         var dueDate = new DateOnly(2026, 9, 30);
         _provider.CreatedEvents.Should().ContainSingle(e => e.Date == dueDate && e.Title == "Paypal Credit — Due 5.00");

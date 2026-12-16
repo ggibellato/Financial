@@ -871,15 +871,19 @@ public class CardPaymentOrderTests
 
         using (new AssertionScope())
         {
-            CardPaymentLine[] everythingElse =
+            List<CardPaymentLine> expectedLines =
             [
                 new(CardPaymentLineKind.Statement, 52.93m, 2026, 11),
                 new(CardPaymentLineKind.Offer, 102.94m, Offer: robertDyas, OfferOwedAfter: 0m),
                 new(CardPaymentLineKind.NewPurchases, 40m, 2026, 12),
                 new(CardPaymentLineKind.EarlierStatements, toEarlier)
             ];
-            LinesOf(picture, payment).Should().Equal(
-                credit == 0m ? everythingElse : [.. everythingElse, new(CardPaymentLineKind.Credit, credit)]);
+            if (credit > 0m)
+            {
+                expectedLines.Add(new(CardPaymentLineKind.Credit, credit));
+            }
+
+            LinesOf(picture, payment).Should().Equal(expectedLines);
             picture.EarlierStatementsOwed.Should().Be(15m - toEarlier);
             picture.Credit.Should().Be(credit);
             picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
