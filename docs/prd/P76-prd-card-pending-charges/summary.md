@@ -35,6 +35,11 @@ Nothing is open. Review the "By the AI" list below.
 - 2026-12-16: today's amounts (including pending) stay the main figures; "Excluding pending" is the added line below each.
 - 2026-12-16: pending charges keep counting everywhere else: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events.
 - 2026-12-16: the "Excluding pending" line shows whenever the switch is on, even when it repeats the main amount.
+- 2026-12-16 (F03 review), all as recommended:
+  - "Excluding pending" is worked out as if the pending charges were deleted, so credit or a payment that covered one can lower another statement too.
+  - The statement's line is what would be left to pay: 0.00 when payments already cover the confirmed charges, and never a credit. Only "Total owed" can read "Credit".
+  - No line on a paid or settled statement; a pending charge on a paid statement shows as credit under "Total owed".
+  - The line sits directly under its amount. F03 is one PR.
 
 ### By the AI (review these)
 
@@ -49,11 +54,6 @@ Nothing is open. Review the "By the AI" list below.
 - Paying a statement is not blocked by pending charges and doesn't confirm them. A pending charge on a paid statement can still be confirmed; a charge on a paid statement can't be marked pending.
 - The month's "All transactions" grid shows the "Pending" tag and, new there, the "0% until" tag, from one shared component.
 - "Confirm" is one click with no dialog, on the card's page only; it works on paid-statement rows but not on an inactive card, and asks before discarding unsaved changes in an open form.
-
-**Totals**
-- "Excluding pending" means the same figure calculated as if the pending charges were not on the card.
-- A paid statement shows its amount paid, with no second amount.
-- An excluding amount below zero is shown as credit.
 
 **Out of scope**
 - A pending split anywhere else (Statements tab, "What you owe today", Accounts overview, banner, calendar), bulk confirm, a pending filter, provider import, pending on non-card accounts.

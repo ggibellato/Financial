@@ -109,5 +109,8 @@ Status text on neutral surfaces uses `colorStatusSuccessForeground1`,
 Danger uses Foreground3 rather than Foreground1 because Foreground1 is only
 4.16:1 on the dark theme's background, below WCAG AA; Foreground3 is 6.07:1
 light and 7.74:1 dark. Warning Foreground3 is 5.06:1 light and 5.98:1 dark.
+Exception: the "Pending" tag in the transaction grids uses `colorStatusWarningForeground1`,
+because Foreground3 is 4.47:1 on a hovered row in the dark theme, below WCAG AA for small text;
+Foreground1 passes on every row background in both themes (P76-F02).
 Text on a status background (the sync error banner) uses that status's
 Background1/Border1/Foreground1 set, as Fluent designs them together.
