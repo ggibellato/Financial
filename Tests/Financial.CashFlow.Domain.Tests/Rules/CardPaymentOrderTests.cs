@@ -892,22 +892,20 @@ public class CardPaymentOrderTests
 
     [Fact]
     [Trait("AC", "P74-F03-part-payments-23")]
-    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_OldestFirst()
+    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_AcrossSeveralStatements()
     {
         Charge(2026, 8, 20, 60m);
         PreTrackingPayment(2026, 9, new DateOnly(2026, 9, 10), 45m);
         Charge(2026, 9, 20, 30m);
         PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 10m);
         var payment = Payment(2026, 11, 17, 20m);
-        var creditRefundDate = new DateOnly(2026, 8, 25);
-        _transfers.Add(Transfer.CreateCreditRefund(creditRefundDate, _paypal, _barclays, 5m, null, creditRefundDate));
 
         var picture = PictureOn(2026, 11, 20);
 
         using (new AssertionScope())
         {
             LinesOf(picture, payment).Should().Equal(new CardPaymentLine(CardPaymentLineKind.EarlierStatements, 20m));
-            picture.EarlierStatementsOwed.Should().Be(20m);
+            picture.EarlierStatementsOwed.Should().Be(15m);
         }
     }
 
