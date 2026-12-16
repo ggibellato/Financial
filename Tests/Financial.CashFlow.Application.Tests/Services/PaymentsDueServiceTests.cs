@@ -1,3 +1,4 @@
+using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
@@ -18,6 +19,9 @@ public class PaymentsDueServiceTests
     // from TimeZoneInfo.Local, just pinned instead of host-dependent.
     private static readonly DateTimeOffset PinnedNow = new(2026, 6, 15, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly PinnedToday = DateOnly.FromDateTime(PinnedNow.UtcDateTime);
+    private static readonly DateOnly TwentiethOfMay = new(2026, 5, 20);
+    private static readonly DateOnly TwentiethOfJune = new(2026, 6, 20);
+    private static readonly DateOnly ThirtiethOfJune = new(2026, 6, 30);
 
     private readonly StubCashFlowRepository _repository;
     private readonly RecordingTelemetryTracer _tracer;
@@ -401,6 +405,205 @@ public class PaymentsDueServiceTests
         result.Should().BeEmpty();
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.PaymentsDueService.GetPaymentsDue");
         ShouldHaveLoggedOnlyTheErrorType();
+    }
+
+    private Account AddTrackedCard(bool hasMinimumPayment = true)
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        if (!hasMinimumPayment)
+        {
+            paypal.SetMinimumPayment(null);
+        }
+
+        _repository.AddAccount(paypal);
+        return paypal;
+    }
+
+    private void AddTrackedCharge(Account card, DateOnly date, decimal value) =>
+        _repository.Expenses.Add(Expense.Create(date, "Charge", value, Category.Create("Mercado"), null, card));
+
+    private void AddOffer(Account card, DateOnly endDate, decimal value = 102.94m, string description = "Robert Dyas")
+    {
+        var offer = Expense.Create(TwentiethOfMay, description, value, Category.Create("Mercado"), null, card);
+        offer.SetOfferEndDate(endDate);
+        _repository.Expenses.Add(offer);
+    }
+
+    private void AddCardPayment(Account card, DateOnly date, decimal amount) =>
+        _repository.Transfers.Add(Transfer.CreateCardPayment(date, TestAccounts.Bank("Barclays"), card, amount, null, date));
+
+    private IReadOnlyList<PaymentDueDTO> PaymentsDueOn(DateOnly today) =>
+        CreateService(timeProvider: TestClock.At(new DateTimeOffset(today, new TimeOnly(12, 0), TimeSpan.Zero))).GetPaymentsDue();
+
+    private static PaymentDueDTO StatementRow(DateOnly dueDate, int daysRemaining, decimal amount, int offersEndingSoon = 0) => new()
+    {
+        Type = "CreditCard",
+        Name = "Paypal Credit",
+        DueDate = dueDate,
+        DaysRemaining = daysRemaining,
+        Amount = amount,
+        Currency = "GBP",
+        OffersEndingSoon = offersEndingSoon
+    };
+
+    private static PaymentDueDTO OfferRow(DateOnly endDate, int daysRemaining, decimal amount = 102.94m, string description = "Robert Dyas") => new()
+    {
+        Type = "CreditCardOffer",
+        Name = "Paypal Credit",
+        DueDate = endDate,
+        DaysRemaining = daysRemaining,
+        Amount = amount,
+        Currency = "GBP",
+        OfferDescription = description,
+        OffersEndingSoon = 0
+    };
+
+    private static void ShouldBeRows(IReadOnlyList<PaymentDueDTO> actual, params PaymentDueDTO[] expected) =>
+        actual.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
+
+    [Theory]
+    [Trait("AC", "P74-F04-balance-breakdown-11")]
+    [InlineData(5)]
+    [InlineData(0)]
+    public void TrackedCard_DueIn5Days_ShowsTheRemainingRequiredAmount(int daysRemaining)
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 113.24m);
+        AddCardPayment(paypal, new(2026, 6, 10), 13.24m);
+
+        ShouldBeRows(PaymentsDueOn(ThirtiethOfJune.AddDays(-daysRemaining)), StatementRow(ThirtiethOfJune, daysRemaining, 100.00m));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-11")]
+    public void TrackedCard_DueIn5Days_OnlyOffers_ShowsTheMinimum()
+    {
+        AddOffer(AddTrackedCard(), endDate: new(2026, 9, 20));
+
+        ShouldBeRows(PaymentsDueOn(new(2026, 6, 25)), StatementRow(ThirtiethOfJune, 5, 5.00m));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-11")]
+    public void TrackedCard_DueIn5Days_Paid_ShowsNoRow()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 113.24m);
+        AddCardPayment(paypal, new(2026, 6, 20), 113.24m);
+
+        PaymentsDueOn(new(2026, 6, 25)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-11")]
+    public void TrackedCard_DueIn6Days_ShowsNoRow()
+    {
+        AddTrackedCharge(AddTrackedCard(), TwentiethOfMay, 113.24m);
+
+        PaymentsDueOn(new(2026, 6, 24)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-12")]
+    public void TrackedCard_Overdue_ShowsOneRowForAllOverdueStatements()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 60.00m);
+        AddTrackedCharge(paypal, TwentiethOfJune, 40.00m);
+
+        ShouldBeRows(PaymentsDueOn(new(2026, 8, 1)), StatementRow(ThirtiethOfJune, -32, 100.00m));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-12")]
+    public void TrackedCard_Overdue_CoveredByACreditOnALaterStatement_ShowsNoRow()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 60.00m);
+        AddTrackedCharge(paypal, TwentiethOfJune, -60.00m);
+
+        PaymentsDueOn(new(2026, 7, 1)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
+    public void TrackedCard_OverdueAndDueSoon_CountsTheOffersOnTheStatementToPay()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 60.00m);
+        AddTrackedCharge(paypal, TwentiethOfJune, 40.00m);
+        AddOffer(paypal, endDate: new(2026, 8, 27));
+
+        ShouldBeRows(
+            PaymentsDueOn(new(2026, 7, 28)),
+            StatementRow(ThirtiethOfJune, -28, 60.00m),
+            StatementRow(new(2026, 7, 30), 2, 40.00m, offersEndingSoon: 1));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
+    public void TrackedCard_OnlyOverdue_CountsTheOffersOnTheOverdueRow()
+    {
+        var paypal = AddTrackedCard();
+        AddTrackedCharge(paypal, TwentiethOfMay, 60.00m);
+        AddOffer(paypal, endDate: new(2026, 7, 6));
+        AddOffer(paypal, endDate: new(2026, 7, 31), 150.00m, "Wayfair");
+        AddOffer(paypal, endDate: new(2026, 8, 1), 120.00m, "Argos");
+
+        ShouldBeRows(
+            PaymentsDueOn(new(2026, 7, 1)),
+            StatementRow(ThirtiethOfJune, -1, 60.00m, offersEndingSoon: 2),
+            OfferRow(new(2026, 7, 6), 5));
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
+    [InlineData(5)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void TrackedCard_Offers_EndingIn5DaysOrEndedUnpaid_HaveTheirOwnRow(int daysRemaining)
+    {
+        AddOffer(AddTrackedCard(hasMinimumPayment: false), endDate: new(2026, 9, 20));
+
+        ShouldBeRows(PaymentsDueOn(new DateOnly(2026, 9, 20).AddDays(-daysRemaining)), OfferRow(new(2026, 9, 20), daysRemaining));
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
+    [InlineData(6)]
+    [InlineData(30)]
+    public void TrackedCard_Offers_EndingIn6To30Days_DoNotOpenTheBanner(int daysRemaining)
+    {
+        AddOffer(AddTrackedCard(hasMinimumPayment: false), endDate: new(2026, 9, 20));
+
+        PaymentsDueOn(new DateOnly(2026, 9, 20).AddDays(-daysRemaining)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-13")]
+    public void TrackedCard_Offers_PaidOffBeforeTheEnd_HaveNoRow()
+    {
+        var paypal = AddTrackedCard(hasMinimumPayment: false);
+        AddOffer(paypal, endDate: new(2026, 9, 20));
+        AddCardPayment(paypal, new(2026, 8, 1), 102.94m);
+
+        PaymentsDueOn(new(2026, 9, 21)).Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F04-balance-breakdown-14")]
+    public void UntrackedCardsAndBills_KeepTheirRows()
+    {
+        AddTrackedCharge(AddTrackedCard(), TwentiethOfMay, 113.24m);
+        _repository.AddAccount(CreateCard("Amex", new(2026, 6, 28)));
+        _repository.AddAccount(CreateCard("Overdue card", new(2026, 6, 24)));
+        _repository.AddRecurringBill(CreateBill(29, "Council tax"));
+
+        ShouldBeRows(
+            PaymentsDueOn(new(2026, 6, 25)),
+            new PaymentDueDTO { Type = "CreditCard", Name = "Amex", DueDate = new(2026, 6, 28), DaysRemaining = 3, OffersEndingSoon = 0 },
+            new PaymentDueDTO { Type = "Mensais", Name = "Council tax", DueDate = new(2026, 6, 29), DaysRemaining = 4, OffersEndingSoon = 0 },
+            StatementRow(ThirtiethOfJune, 5, 113.24m));
     }
 
     private void ShouldHaveLoggedOnlyTheErrorType()
