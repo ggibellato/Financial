@@ -197,6 +197,17 @@ describe('PaymentDueBanner', () => {
     expect(dismissMock).toHaveBeenCalledTimes(1)
   })
 
+  it('rows_are_a_named_region_the_keyboard_can_scroll_after_the_close_button', async () => {
+    setPayments([TODAY_PAYMENT])
+    const user = userEvent.setup()
+
+    renderBanner()
+    await user.tab()
+    await user.tab()
+
+    expect(screen.getByRole('region', { name: 'Upcoming payments' })).toHaveFocus()
+  })
+
   it('close_button_has_accessible_name', () => {
     setPayments([TODAY_PAYMENT])
 

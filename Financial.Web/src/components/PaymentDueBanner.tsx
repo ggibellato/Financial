@@ -5,6 +5,7 @@ import { formatAmount, formatDayMonthUtc, formatShortDateUtc } from '../utils/fo
 import type { PaymentDueDto } from '../api/types'
 
 const OFFER_TYPE = 'CreditCardOffer'
+const TITLE_ID = 'payment-due-banner-title'
 
 type UrgencyTier = 'today' | 'soon' | 'upcoming'
 
@@ -43,6 +44,8 @@ const useStyles = makeStyles({
     left: '50%',
     transform: 'translateX(-50%)',
     width: '50%',
+    maxHeight: '50vh',
+    boxSizing: 'border-box',
     zIndex: 1000,
     display: 'flex',
     flexDirection: 'column',
@@ -54,16 +57,22 @@ const useStyles = makeStyles({
     borderTopLeftRadius: tokens.borderRadiusMedium,
     borderTopRightRadius: tokens.borderRadiusMedium,
     boxShadow: tokens.shadow16,
+    '@media (max-width: 599px)': {
+      width: '100%',
+    },
   },
   header: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexShrink: 0,
   },
   list: {
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalXS,
+    minHeight: 0,
+    overflowY: 'auto',
   },
   item: {
     display: 'flex',
@@ -110,7 +119,7 @@ export default function PaymentDueBanner() {
   return (
     <div className={styles.banner} role="alert">
       <div className={styles.header}>
-        <Text weight="semibold" size={400}>
+        <Text id={TITLE_ID} weight="semibold" size={400}>
           Upcoming payments
         </Text>
         <Button
@@ -121,7 +130,7 @@ export default function PaymentDueBanner() {
           aria-label="Dismiss upcoming payments"
         />
       </div>
-      <div className={styles.list}>
+      <div className={styles.list} role="region" aria-labelledby={TITLE_ID} tabIndex={0}>
         {payments.map((payment, index) => (
           <PaymentRow key={`${payment.type}-${payment.name}-${index}`} payment={payment} />
         ))}
