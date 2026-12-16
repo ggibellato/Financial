@@ -19,18 +19,20 @@ export function breakdownStatementName(year: number, month: number): string {
 }
 
 export function useCardBreakdown(cardId: string | null) {
-  const [requestedCardId, setRequestedCardId] = useState(cardId)
+  const [visit, setVisit] = useState({ cardId })
   const { data, isLoading, error: requestError, retry, refresh } = useAsyncResource(
     () => {
-      setRequestedCardId(cardId)
-      return cardId ? apiClient.getCardBreakdown(cardId).then((breakdown) => ({ cardId, breakdown })) : null
+      const currentVisit = visit.cardId === cardId ? visit : { cardId }
+      setVisit(currentVisit)
+      return cardId ? apiClient.getCardBreakdown(cardId).then((breakdown) => ({ visit: currentVisit, breakdown })) : null
     },
     [cardId],
     BREAKDOWN_LOAD_ERROR,
     { initialLoading: cardId !== null, keepDataWhileLoading: true },
   )
-  const breakdown = data?.cardId === cardId ? (data?.breakdown ?? null) : null
-  const error = requestedCardId === cardId ? requestError : null
+  const isCurrentCard = visit.cardId === cardId
+  const breakdown = isCurrentCard && data?.visit === visit ? data.breakdown : null
+  const error = isCurrentCard ? requestError : null
 
   return {
     breakdown,

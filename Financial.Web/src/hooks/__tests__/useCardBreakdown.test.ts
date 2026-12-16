@@ -103,6 +103,25 @@ describe('useCardBreakdown', () => {
     expect(result.current.breakdown).toBeNull()
   })
 
+  it.each([
+    ['failed', () => Promise.reject(new Error('down'))],
+    ['never finished loading', () => never<CardBreakdownDto>()],
+  ])('loads a card again, with nothing to say is out of date, after another card %s', async (_, loadOther) => {
+    getCardBreakdownMock.mockResolvedValueOnce(cardBreakdown()).mockImplementationOnce(loadOther)
+    const { result, rerender } = renderBreakdown('paypal')
+    await waitFor(() => expect(result.current.breakdown).not.toBeNull())
+    await act(async () => rerender({ id: 'amex' }))
+    const again = deferred<CardBreakdownDto>()
+    getCardBreakdownMock.mockReturnValueOnce(again.promise)
+
+    rerender({ id: 'paypal' })
+    expect(result.current).toMatchObject({ breakdown: null, isLoading: true, isRetrying: false, error: null })
+
+    const fresh = cardBreakdown({ totalOwed: 10 })
+    await act(async () => again.resolve(fresh))
+    expect(result.current).toMatchObject({ breakdown: fresh, isLoading: false, isRetrying: false, error: null })
+  })
+
   it("never shows one card's figures on another", async () => {
     const other = deferred<CardBreakdownDto>()
     getCardBreakdownMock.mockResolvedValueOnce(cardBreakdown()).mockReturnValueOnce(other.promise)
