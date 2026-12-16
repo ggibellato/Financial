@@ -3470,6 +3470,7 @@ describe('AccountScreenPage card screen', () => {
 
           await userEvent.click(screen.getByRole('button', { name: 'Browser back' }))
           const row = await screen.findByRole('row', { current: true })
+          await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalledWith(AMEX_ID))
           expect(scrollIntoView).not.toHaveBeenCalled()
           await act(async () => request.resolve(breakdown))
 
@@ -3483,6 +3484,7 @@ describe('AccountScreenPage card screen', () => {
           renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
           await userEvent.click(await screen.findByRole('button', { name: CARD_PAYMENT_EDIT }))
           const row = await screen.findByRole('row', { current: true })
+          await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalled())
           expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
           expect(scrollIntoView).not.toHaveBeenCalled()
 
