@@ -101,6 +101,7 @@ function RefundTargets({ panel, idPrefix }: { panel: RefundApplicationPanelState
                 input={{ className: styles.amountInput }}
                 value={amount}
                 disabled={saving !== null}
+                showsInvalidNumberMessage={included}
                 validationState={error ? 'error' : 'none'}
                 validationMessage={error}
                 onValueChange={(value) => setAmount(key, value)}
@@ -155,7 +156,7 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
       {shown && (
         <>
           <Text>
-            {panel.description}, {formatDayMonthYearUtc(panel.date)}: <strong>{formatCurrency(shown.refundAmount, shown.currency)}</strong>
+            {[panel.description, formatDayMonthYearUtc(panel.date)].filter(Boolean).join(', ')}: <strong>{formatCurrency(shown.refundAmount, shown.currency)}</strong>
           </Text>
           <Text size={200}>Still owes shows each amount on that date, before this refund.</Text>
           <div className={styles.tableScroll}>

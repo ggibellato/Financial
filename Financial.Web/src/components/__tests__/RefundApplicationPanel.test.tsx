@@ -138,6 +138,18 @@ describe('RefundApplicationPanel', () => {
     ])
   })
 
+  it('keeps focus on the total message when an unticked row holds unreadable text', async () => {
+    const { user } = await renderLoaded()
+    await user.type(screen.getByRole('textbox', { name: 'Amount for Card credit' }), 'abc')
+    const amount = screen.getByRole('textbox', { name: 'Amount for Robert Dyas (0% until 5 Feb 2027)' })
+    await user.clear(amount)
+    await user.type(amount, '21')
+
+    await user.click(screen.getByRole('button', { name: 'Apply 2 suggestions' }))
+
+    expect(document.activeElement).toHaveTextContent('You can apply at most £80.00 of this refund.')
+  })
+
   it('applies with Enter and holds every control while saving', async () => {
     const { user } = await renderLoaded()
     const saving = deferred<RefundApplicationDto>()
