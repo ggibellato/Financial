@@ -210,6 +210,6 @@ public sealed class CardRefundService : ICardRefundService
             return CardRefundTargetKind.Offer;
         }
 
-        return month < Expense.StatementMonthOf(refund.CreditCard!, refund.Date) ? CardRefundTargetKind.Statement : CardRefundTargetKind.NewPurchases;
+        return refund.IsDatedAfterClosingOf(month) ? CardRefundTargetKind.Statement : CardRefundTargetKind.NewPurchases;
     }
 }

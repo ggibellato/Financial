@@ -209,7 +209,7 @@ public class Expense : IAccountTransaction
     private bool InvoiceMonthFollowsDate(Account currentCard) =>
         InvoiceDate == FirstOfMonth(Date) || InvoiceDate == StatementMonthOf(currentCard, Date);
 
-    public static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
+    private static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
         creditCard.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date);
 
     public bool ChangesLockedFields(
@@ -446,6 +446,8 @@ public class Expense : IAccountTransaction
     public decimal RefundNotApplied => -Value - AppliedRefund ?? 0m;
 
     public bool IsRefundAppliedTo(Guid chargeId) => RefundTargets?.Any(target => target.ChargeId == chargeId) == true;
+
+    public bool IsDatedAfterClosingOf(DateOnly statementMonth) => statementMonth < StatementMonthOf(CreditCard!, Date);
 
     public Expense WithoutRefundAppliedTo(IReadOnlySet<Guid> chargeIds)
     {
