@@ -64,6 +64,12 @@ public class CardPaymentOrderTests
         StoredStatement(year, month).MarkPaidBy(linked.Id);
     }
 
+    private void EarlierStatementPaidFifteenShort()
+    {
+        Charge(2026, 9, 20, 60m);
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 45m);
+    }
+
     private CardPaymentPicture PictureOn(int year, int month, int day) =>
         CardPaymentOrder.For(_paypal, _expenses, _statements, _transfers, new DateOnly(year, month, day));
 
@@ -845,6 +851,106 @@ public class CardPaymentOrderTests
             picture.EarlierStatementsOwed.Should().Be(earlierOwed);
             StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
             picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F03-part-payments-23")]
+    [InlineData(10, 10, 0)]
+    [InlineData(15, 15, 0)]
+    [InlineData(20, 15, 5)]
+    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_AfterEverythingElse(decimal leftOver, decimal toEarlier, decimal credit)
+    {
+        EarlierStatementPaidFifteenShort();
+        Charge(2026, 10, 20, 52.93m);
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 10, 40m);
+        var payment = Payment(2026, 11, 17, 195.87m + leftOver);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            CardPaymentLine[] everythingElse =
+            [
+                new(CardPaymentLineKind.Statement, 52.93m, 2026, 11),
+                new(CardPaymentLineKind.Offer, 102.94m, Offer: robertDyas, OfferOwedAfter: 0m),
+                new(CardPaymentLineKind.NewPurchases, 40m, 2026, 12),
+                new(CardPaymentLineKind.EarlierStatements, toEarlier)
+            ];
+            LinesOf(picture, payment).Should().Equal(
+                credit == 0m ? everythingElse : [.. everythingElse, new(CardPaymentLineKind.Credit, credit)]);
+            picture.EarlierStatementsOwed.Should().Be(15m - toEarlier);
+            picture.Credit.Should().Be(credit);
+            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-23")]
+    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_OldestFirst()
+    {
+        Charge(2026, 8, 20, 60m);
+        PreTrackingPayment(2026, 9, new DateOnly(2026, 9, 10), 45m);
+        Charge(2026, 9, 20, 30m);
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 10m);
+        var payment = Payment(2026, 11, 17, 20m);
+        var creditRefundDate = new DateOnly(2026, 8, 25);
+        _transfers.Add(Transfer.CreateCreditRefund(creditRefundDate, _paypal, _barclays, 5m, null, creditRefundDate));
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            LinesOf(picture, payment).Should().Equal(new CardPaymentLine(CardPaymentLineKind.EarlierStatements, 20m));
+            picture.EarlierStatementsOwed.Should().Be(20m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-23")]
+    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_SoTheNextStatementAsksForItsWholeBalance()
+    {
+        EarlierStatementPaidFifteenShort();
+        Payment(2026, 11, 17, 15m);
+        Charge(2026, 11, 20, 50m);
+
+        StatementOf(PictureOn(2026, 12, 6), 2026, 12).RequiredAmount.Should().Be(50m);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F03-part-payments-23")]
+    public void LeftOverMoney_PaysEarlierStatementsBeforeCredit_WhenItComesFromARefundAfterThePayment()
+    {
+        EarlierStatementPaidFifteenShort();
+        Charge(2026, 10, 20, 50m);
+        Payment(2026, 10, 25, 50m);
+        Charge(2026, 10, 28, -20m, "Refund");
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            picture.EarlierStatementsOwed.Should().Be(0m);
+            picture.Credit.Should().Be(5m);
+        }
+    }
+
+    [Fact]
+    public void LeftOverMoney_IsCredit_UntilTheEarlierStatementWasPaidShort()
+    {
+        var payment = Payment(2026, 10, 2, 20m);
+        EarlierStatementPaidFifteenShort();
+
+        var onThePaymentDate = PictureOn(2026, 10, 2);
+        var afterwards = PictureOn(2026, 10, 10);
+
+        using (new AssertionScope())
+        {
+            LinesOf(onThePaymentDate, payment).Should().Equal(new CardPaymentLine(CardPaymentLineKind.Credit, 20m));
+            onThePaymentDate.Credit.Should().Be(20m);
+            afterwards.EarlierStatementsOwed.Should().Be(0m);
+            afterwards.Credit.Should().Be(5m);
         }
     }
 

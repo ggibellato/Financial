@@ -351,6 +351,18 @@ describe('paymentSavedMessage', () => {
     ).toBe('£100.00 recorded: £90.00 to the November statement. £10.00 is more than the card owes; it is kept as card credit.')
   })
 
+  it('[AC P74-F03-part-payments-23] says what went to earlier statements', () => {
+    expect(
+      messageFor([
+        { kind: 'NewPurchases', year: 2026, month: 12, amount: 75 },
+        { kind: 'EarlierStatements', amount: 15 },
+        { kind: 'Credit', amount: 10 },
+      ]),
+    ).toBe(
+      '£100.00 recorded: £75.00 to purchases since 5 Nov 2026, £15.00 to earlier statements. £10.00 is more than the card owes; it is kept as card credit.',
+    )
+  })
+
   it('says only the credit when the card owes nothing', () => {
     expect(messageFor([{ kind: 'Credit', amount: 100 }])).toBe('£100.00 recorded. £100.00 is more than the card owes; it is kept as card credit.')
   })
