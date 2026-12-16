@@ -30,8 +30,7 @@ refund's amount, date or card clears the choice; left-over money pays "Earlier s
 panel is its own component and saves everything at once; three stages after the first small PR.
 
 **Assumptions to check with the user:**
-1. The first PR also fixes two gaps found while writing this spec, both read from the code and to be reproduced with a
-   failing test first: the calendar event of a tracked card takes its amount from the pre-F03 ledger, which ignores part
+1. The first PR also fixes two gaps found while writing this spec, both reproduced with a failing test before the fix: the calendar event of a tracked card takes its amount from the pre-F03 ledger, which ignores part
    payments, offers and minimums; and "Refund credit to bank" on a tracked card checks the credit against that same
    ledger, so credit from an overpayment can be refused.
 2. Turning tracking off with a decided refund gets its own message, because F02's says "0% offers or part payments".
@@ -70,9 +69,9 @@ The stages here start after it merges.
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Earlier statements | In the walk, money left after closed statements, offers and new purchases pays the pre-tracking shortfalls, oldest first, before it becomes credit. A payment line of kind `EarlierStatements` tells the toast: "£15.00 to earlier statements" | Clear them only when every other balance is 0.00 | PRD payment order step 4. It follows steps 1 to 3, so nothing else is paid later because of it |
-| Calendar amount | For a tracked card, `GetAmountDueForPeriod` returns the month's remaining required amount from the payment order, null when nothing is asked for. Untracked cards keep the ledger | Change the calendar service | The calendar already takes its due date from the payment order; the amount is the only part left on the ledger |
-| Credit refund check | For a tracked card, "had enough credit on that date" compares the refund with the payment order's credit on that date. Untracked cards keep the ledger check | Leave it | F05 can create credit that the ledger doesn't see |
+| Earlier statements | In the walk, money left after closed statements, offers and new purchases pays the pre-tracking shortfalls, oldest first, before it becomes credit. A payment line of kind `EarlierStatements` tells the toast: "£15.00 to earlier statements". A shortfall counts only from the day that statement's payment is compared with its charges, so a payment dated before it stays credit until then | Clear them only when every other balance is 0.00 | PRD payment order step 4. It follows steps 1 to 3, so nothing else is paid later because of it |
+| Calendar amount | For a tracked card, `GetAmountDueForPeriod` reads the payment order: a closed statement gives its remaining required amount, an open one its standard balance so far, and there is no event (null) when that is 0.00. Untracked cards keep the ledger. Limit: the calendar syncs only after an edit or a manual sync, so once a statement closes its event keeps the earlier amount until then, and a month with only 0% offers has no event for its minimum yet | No event until the statement closes | User decision 2026-12-16. The calendar already takes its due date from the payment order, so the amount was the only part left on the ledger; an open statement had an event before, and nothing runs a sync when it closes |
+| Credit refund check | For a tracked card, "had enough credit on that date" compares the refund with the card's credit balance on that date. Untracked cards keep the ledger check | The payment order's credit on that date | F05 can create credit that the ledger doesn't see. The balance equals the payment order's credit when nothing is owed, and also counts a refund on a statement still open, which becomes credit in the order only when the statement closes and which the ledger check accepted |
 | Stored choice | `Expense.RefundTargets`: an optional list. Absent = not decided; empty = not applied; otherwise one entry per target with its amount | A status field plus a list | The status follows from the list, so nothing derivable is stored |
 | Target | `RefundTarget` value object: a 0% purchase (by charge id), a statement (by month, closed or not) or card credit (neither), and an amount above 0.00 with at most two decimals. Each target appears once | Three subclasses | One JSON shape. A statement month covers both "closed statement" and "new purchases", which are the same thing before and after closing |
 | Entity rules | `DecideRefund(targets)`: only an unpaid refund on a tracked card, and the amounts add up to no more than the refund. `ClearRefundChoice()` is allowed on any refund. `UpdateDetails` clears the choice when the value, date or card changes | Check in the service | The entity stays valid on every path, as with offers |
@@ -104,11 +103,11 @@ The stages here start after it merges.
 |---|---|---|---|
 | `Financial.CashFlow.Domain/Rules/CardPaymentOrder.cs` | Modified | Walk | Left-over money pays earlier statements; new line kind |
 | `Financial.CashFlow.Application/Services/CardStatementService.cs` | Modified | Calendar amount | Tracked cards from the payment order |
-| `Financial.CashFlow.Application/Services/AccountTransferService.cs` | Modified | Credit refund | Tracked cards checked against the payment order |
+| `Financial.CashFlow.Application/Services/AccountTransferService.cs` | Modified | Credit refund | Tracked cards checked against their balance on the refund date |
 | `Financial.Web/src/hooks/useRecordCardPaymentForm.ts` | Modified | Toast | "to earlier statements" |
 
-Tests: `CardPaymentOrderTests`, `CardStatementServiceTests`, `AccountTransferServiceTests`,
-`useRecordCardPaymentForm.test.ts`. Four code files. Ticks `P74-F03-part-payments-23`.
+Tests: `CardPaymentOrderTests`, `CardStatementServiceTests`, `CreditCardCalendarSyncServiceTests`,
+`AccountTransferServiceTests`, `useRecordCardPaymentForm.test.ts`. Four code files. Ticks `P74-F03-part-payments-23`.
 
 **Stage 1 — Rules and storage** (branch `feat/p74-f05-refund-rules`)
 
@@ -248,9 +247,10 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 
 | Test | Criterion | What | Asserts |
 |---|---|---|---|
-| `CardPaymentOrderTests.LeftOverMoney_PaysEarlierStatementsBeforeCredit_*` | F03-23 | £15.00 short; payment of £10.00, £15.00 and £20.00 left over; two short statements | Shortfall, credit and payment line |
-| `CardStatementServiceTests.AmountDue_OnATrackedCard_*` | — | Part paid; minimum only; nothing asked for; untracked card | Remaining required; minimum; null; ledger amount |
-| `AccountTransferServiceTests.CreditRefund_OnATrackedCard_*` | — | Credit from an overpayment; not enough on that date | Saved; refused |
+| `CardPaymentOrderTests.LeftOverMoney_PaysEarlierStatementsBeforeCredit_*` | F03-23 | £15.00 short; payment of £10.00, £15.00 and £20.00 left over; two short statements; next statement; refund after the payment | Shortfall, credit and payment line; asks for its whole balance |
+| `CardStatementServiceTests.AmountDue_OnATrackedCard_*` | — | Part paid; minimum only; nothing asked for; statement still open | Remaining required; minimum; null; balance so far |
+| `CreditCardCalendarSyncServiceTests.ResyncAsync_TrackedCard_EventFollowsWhatItsStatementAsksFor` | — | Minimum only, then a purchase, a part payment and the rest | Event created, changed twice, removed |
+| `AccountTransferServiceTests.CreditRefund_OnATrackedCard_*` | — | Credit from an overpayment; a refund on an open statement; not enough on that date | Saved; saved; refused |
 | `useRecordCardPaymentForm.test.ts` "says what went to earlier statements" | F03-23 | `EarlierStatements` line | Toast text |
 | `CardRefundSuggestionTests.ExactOffer_IsFirst_*` | 01 | £192.99 refund and purchase; part paid; two matching purchases; purchase dated after the refund | Purchase first; capped; soonest ending; not offered |
 | `CardRefundSuggestionTests.FollowsThePaymentOrder_*` | 02 | Two closed statements, two offers, new purchases, left over; payment on the same day | Order and amounts; payment not counted |
