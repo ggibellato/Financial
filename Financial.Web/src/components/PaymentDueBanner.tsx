@@ -7,16 +7,16 @@ import type { PaymentDueDto } from '../api/types'
 const OFFER_TYPE = 'CreditCardOffer'
 const TITLE_ID = 'payment-due-banner-title'
 
-type UrgencyTier = 'today' | 'soon' | 'upcoming'
+type UrgencyTier = 'urgent' | 'soon' | 'upcoming'
 
 const TIER_BY_DAYS_REMAINING: Record<UrgencyTier, { color: BadgeProps['color']; icon: React.ReactElement; word: string }> = {
-  today: { color: 'danger', icon: <AlertFilled />, word: 'urgent' },
+  urgent: { color: 'danger', icon: <AlertFilled />, word: 'urgent' },
   soon: { color: 'warning', icon: <ClockRegular />, word: 'soon' },
   upcoming: { color: 'informative', icon: <CalendarRegular />, word: 'upcoming' },
 }
 
 function urgencyTier(daysRemaining: number): UrgencyTier {
-  if (daysRemaining <= 0) return 'today'
+  if (daysRemaining <= 0) return 'urgent'
   if (daysRemaining <= 2) return 'soon'
   return 'upcoming'
 }
@@ -44,7 +44,7 @@ const useStyles = makeStyles({
     left: '50%',
     transform: 'translateX(-50%)',
     width: '50%',
-    maxHeight: '50vh',
+    maxHeight: '50dvh',
     boxSizing: 'border-box',
     zIndex: 1000,
     display: 'flex',
@@ -67,17 +67,23 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     flexShrink: 0,
   },
+  scrollArea: {
+    minHeight: 0,
+    overflowY: 'auto',
+  },
   list: {
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalXS,
-    minHeight: 0,
-    overflowY: 'auto',
+    gap: tokens.spacingVerticalS,
+    margin: 0,
+    padding: 0,
+    listStyleType: 'none',
   },
   item: {
     display: 'flex',
     alignItems: 'center',
-    gap: tokens.spacingHorizontalS,
+    columnGap: tokens.spacingHorizontalS,
+    rowGap: tokens.spacingVerticalXXS,
     flexWrap: 'wrap',
   },
   amount: {
@@ -92,7 +98,7 @@ function PaymentRow({ payment }: { payment: PaymentDueDto }) {
   const text = badgeText(payment)
 
   return (
-    <div className={styles.item}>
+    <li className={styles.item}>
       <Badge appearance="filled" color={color} icon={icon} aria-label={`${text} – ${word}`}>
         {text}
       </Badge>
@@ -106,7 +112,7 @@ function PaymentRow({ payment }: { payment: PaymentDueDto }) {
         </Text>
       )}
       {payment.offersEndingSoon > 0 && <Text>{offersEndingSoonText(payment.offersEndingSoon)}</Text>}
-    </div>
+    </li>
   )
 }
 
@@ -130,10 +136,12 @@ export default function PaymentDueBanner() {
           aria-label="Dismiss upcoming payments"
         />
       </div>
-      <div className={styles.list} role="region" aria-labelledby={TITLE_ID} tabIndex={0}>
-        {payments.map((payment, index) => (
-          <PaymentRow key={`${payment.type}-${payment.name}-${index}`} payment={payment} />
-        ))}
+      <div className={styles.scrollArea} role="region" aria-labelledby={TITLE_ID} tabIndex={0}>
+        <ul className={styles.list}>
+          {payments.map((payment, index) => (
+            <PaymentRow key={`${payment.type}-${payment.name}-${index}`} payment={payment} />
+          ))}
+        </ul>
       </div>
     </div>
   )
