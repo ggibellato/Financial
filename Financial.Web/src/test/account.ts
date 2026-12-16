@@ -35,6 +35,7 @@ export function account(fields: RequiredAccountFields & Partial<AccountDto>): Ac
     statementClosingDay: null,
     paymentDueDays: null,
     tracksZeroPercentOffers: false,
+    tracksPendingCharges: false,
     zeroPercentOfferMinimumPurchase: null,
     zeroPercentOfferMonths: null,
     hasZeroPercentOfferCharges: false,

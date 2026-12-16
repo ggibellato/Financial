@@ -23,4 +23,5 @@ public sealed class AccountCreateDTO
     public int? ZeroPercentOfferMonths { get; init; }
     public decimal? MinimumPaymentPercentage { get; init; }
     public decimal? LowestMinimumPayment { get; init; }
+    public bool TracksPendingCharges { get; init; }
 }

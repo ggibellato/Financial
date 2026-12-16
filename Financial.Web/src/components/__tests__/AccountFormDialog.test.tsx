@@ -127,6 +127,7 @@ describe('AccountFormDialog', () => {
         zeroPercentOfferMonths: null,
         minimumPaymentPercentage: null,
         lowestMinimumPayment: null,
+        tracksPendingCharges: false,
         isActive: true,
       }),
     )
@@ -425,6 +426,7 @@ describe('AccountFormDialog', () => {
         zeroPercentOfferMonths: null,
         minimumPaymentPercentage: null,
         lowestMinimumPayment: null,
+        tracksPendingCharges: false,
         isActive: false,
       }),
     )
@@ -602,6 +604,54 @@ describe('AccountFormDialog', () => {
       const { onCancel } = renderDialog({ account: PAYPAL, templates: [CREDIT_CARD] })
 
       fireEvent.change(closingDay(), { target: { value: '6' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('pending charges', () => {
+    const pendingSwitch = () => screen.getByRole('switch', { name: 'Track pending charges' })
+    const AMEX = cardAccount({ id: 'c6', name: 'Amex' })
+
+    it.each([
+      ['on', AMEX, true],
+      ['off', { ...AMEX, tracksPendingCharges: true }, false],
+    ])('[AC P76-F01-pending-charges-setting-07] turns it %s without changing 0%% tracking', async (_, account, expected) => {
+      const { onSubmit } = renderDialog({ account, templates: [CREDIT_CARD] })
+
+      expect(pendingSwitch()).toHaveAccessibleDescription(
+        'Lets you mark a charge as pending until you have checked it with the card provider.',
+      )
+      fireEvent.click(pendingSwitch())
+      save('Save')
+
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tracksPendingCharges: expected, tracksZeroPercentOffers: false })),
+      )
+    })
+
+    it('[AC P76-F01-pending-charges-setting-05] is offered only for templates with statements, and sent off for the others', async () => {
+      const { onSubmit } = renderDialog({ templates: [CREDIT_CARD, BANK] })
+
+      expect(within(screen.getByRole('group', { name: 'Statement' })).getAllByRole('switch')).toEqual([
+        pendingSwitch(),
+        screen.getByRole('switch', { name: 'Track 0% offers and part payments' }),
+      ])
+      fireEvent.click(pendingSwitch())
+      fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'Bank' } })
+      expect(screen.queryByRole('switch', { name: 'Track pending charges' })).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Monzo' } })
+      save()
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tracksPendingCharges: false })))
+    })
+
+    it('asks before discarding a changed switch', async () => {
+      const { onCancel } = renderDialog({ account: AMEX, templates: [CREDIT_CARD] })
+
+      fireEvent.click(pendingSwitch())
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
       expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
@@ -955,6 +1005,7 @@ describe('AccountFormDialog', () => {
           zeroPercentOfferMonths: null,
           minimumPaymentPercentage: null,
           lowestMinimumPayment: null,
+        tracksPendingCharges: false,
           isActive: true,
         }),
       )

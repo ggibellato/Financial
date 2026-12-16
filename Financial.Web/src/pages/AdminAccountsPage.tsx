@@ -73,6 +73,7 @@ export default function AdminAccountsPage() {
         zeroPercentOfferMonths,
         minimumPaymentPercentage,
         lowestMinimumPayment,
+        tracksPendingCharges,
       } = request
       await createAccount({
         templateName,
@@ -96,6 +97,7 @@ export default function AdminAccountsPage() {
         zeroPercentOfferMonths,
         minimumPaymentPercentage,
         lowestMinimumPayment,
+        tracksPendingCharges,
       })
       showSuccess('Account created')
     }

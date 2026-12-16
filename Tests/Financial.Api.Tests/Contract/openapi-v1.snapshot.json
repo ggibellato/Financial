@@ -125,6 +125,9 @@
           "templateName": {
             "type": "string"
           },
+          "tracksPendingCharges": {
+            "type": "boolean"
+          },
           "tracksZeroPercentOffers": {
             "type": "boolean"
           },
@@ -306,6 +309,9 @@
           "templateName": {
             "type": "string"
           },
+          "tracksPendingCharges": {
+            "type": "boolean"
+          },
           "tracksZeroPercentOffers": {
             "type": "boolean"
           },
@@ -340,6 +346,7 @@
           "isActive",
           "hasRecords",
           "tracksZeroPercentOffers",
+          "tracksPendingCharges",
           "hasZeroPercentOfferCharges",
           "hasRecordedCardPayments",
           "capabilities"
@@ -1465,6 +1472,9 @@
           },
           "templateName": {
             "type": "string"
+          },
+          "tracksPendingCharges": {
+            "type": "boolean"
           },
           "tracksZeroPercentOffers": {
             "type": "boolean"
