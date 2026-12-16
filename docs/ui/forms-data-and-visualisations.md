@@ -283,6 +283,10 @@ earns it — a Refresh button, a Move button, a Delete-as-a-page-action
 button are not "cancel-shaped" just because they aren't the single most
 important action on the page.
 
+**Exception — Apply refund:** in `RefundApplicationPanel`, "Leave not applied"
+and "Remove choice" save something but stay secondary, because they are the
+alternatives to the panel's one recommended action, "Apply N suggestions".
+
 **Fix the whole file, not just the named button.** An audit or bug report
 that names two broken buttons on a page does not mean the other three on
 the same page are already correct — when a file is open for this reason,
@@ -431,9 +435,9 @@ specs define them.
 
 `AccountTransactionsGrid.tsx`'s pending charges are an exception: their row shows
 four direct icons, Confirm, Move, Edit and Delete, as the P76 F02 spec defines.
-Confirm goes once it is used, and the row is back to three icons. So are the
-refunds of a card that tracks part payments: Apply refund, Move, Edit and
-Delete, as the P74 F05 spec defines.
+Confirm goes once it is used, and the row is back to three icons. The refunds
+of a card that tracks part payments are another exception, with four direct
+icons: Apply refund, Move, Edit and Delete, as the P74 F05 spec defines.
 
 A row's Edit and Delete are never reached through a link on its description:
 the description stays plain text. A row that another screen or record owns

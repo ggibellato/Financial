@@ -125,11 +125,17 @@ describe('RefundApplicationPanel', () => {
   it('lists the messages of several rows together and focuses the list', async () => {
     const { user } = await renderLoaded()
     await user.clear(screen.getByRole('textbox', { name: 'Amount for December statement' }))
-    await user.clear(screen.getByRole('textbox', { name: 'Amount for Robert Dyas (0% until 5 Feb 2027)' }))
+    const offerAmount = screen.getByRole('textbox', { name: 'Amount for Robert Dyas (0% until 5 Feb 2027)' })
+    await user.clear(offerAmount)
+    await user.type(offerAmount, '98')
 
     await user.click(screen.getByRole('button', { name: 'Apply 2 suggestions' }))
 
     expect(document.activeElement).toHaveTextContent('Fix 2 fields before saving')
+    expect(within(document.activeElement as HTMLElement).getAllByRole('button').map((link) => link.textContent)).toEqual([
+      'December statement: Enter an amount greater than 0, or untick the row.',
+      'Robert Dyas (0% until 5 Feb 2027) only owes £97.94.',
+    ])
   })
 
   it('applies with Enter and holds every control while saving', async () => {

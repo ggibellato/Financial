@@ -58,7 +58,7 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalXXS,
     minWidth: 0,
   },
-  badge: { maxWidth: '100%', height: 'auto', whiteSpace: 'normal' },
+  badge: { maxWidth: '100%', height: 'auto', whiteSpace: 'normal', borderRadius: tokens.borderRadiusMedium },
   check: { color: tokens.colorStatusWarningForeground1 },
 })
 
@@ -75,8 +75,10 @@ function refundStatusText({ status, notApplied }: AccountTransactionRefundDto, c
       return 'Not applied'
     case REFUND_TO_CHECK:
       return 'Check refund'
-    default:
+    case 'Applied':
       return 'Applied'
+    default:
+      return status
   }
 }
 
