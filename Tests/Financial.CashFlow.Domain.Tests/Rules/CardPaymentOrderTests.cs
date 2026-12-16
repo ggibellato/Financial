@@ -1481,4 +1481,27 @@ public class CardPaymentOrderTests
             ShouldAddUpTo(211.18m, picture);
         }
     }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-03")]
+    public void RefundLeftNotApplied_LeavesExistingCreditWhereItWas()
+    {
+        Payment(2026, 11, 8, 60m);
+        var offer = Offer(2026, 11, 10, 102.94m, new DateOnly(2027, 3, 10));
+        Charge(2026, 11, 12, 80m);
+        var withoutTheRefund = PictureOn(2026, 12, 11);
+        DecidedRefund(2026, 11, 20, 25m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 12).RequiredAmount.Should().Be(20m);
+            OfferOf(picture, offer).AmountOwed.Should().Be(102.94m);
+            picture.Statements.Should().Equal(withoutTheRefund.Statements);
+            picture.Offers.Should().Equal(withoutTheRefund.Offers);
+            picture.Credit.Should().Be(withoutTheRefund.Credit);
+            ShouldAddUpTo(122.94m, picture);
+        }
+    }
 }
