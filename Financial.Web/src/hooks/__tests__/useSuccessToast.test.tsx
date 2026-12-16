@@ -37,4 +37,18 @@ describe('useSuccessToast', () => {
     const title = await screen.findByText('Expense added', { selector: '.fui-ToastTitle' })
     expect(title.previousElementSibling?.querySelector('svg')?.innerHTML).toBe(checkmark)
   })
+
+  it('stays for 7 seconds, long enough to read a payment message', async () => {
+    render(
+      <>
+        <Toaster toasterId={APP_TOASTER_ID} />
+        <SaveButton />
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const toast = (await screen.findByText('Expense added')).closest('.fui-Toast')!.parentElement!
+    expect(toast.querySelector('[data-timer-status]')).toHaveStyle({ animationDuration: '7000ms' })
+  })
 })
