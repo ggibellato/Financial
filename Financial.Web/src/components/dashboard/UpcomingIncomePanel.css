@@ -11,6 +11,12 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  margin-bottom: var(--spacingVerticalXS);
+}
+
+.upcoming-income__table-wrapper:focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
 }
 
 .upcoming-income__empty {
