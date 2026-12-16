@@ -173,7 +173,7 @@ Follow the `testing-guide-Financial` skill. Each assertion sits at the lowest la
 | `Tests/Financial.CashFlow.Domain.Tests/Entities/ExpenseTests.cs` | Unit | Entity rules |
 | `Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs` | Unit | Paid-statement rule, update order, confirm, failed spans |
 | `Tests/Financial.CashFlow.Application.Tests/Services/AccountAdminServiceTests.cs` | Unit | Turn-off guard |
-| `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/` (expense round trip) | Integration | Key written only when pending |
+| `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/CashFlowTypeInfoResolverTests.cs` | Unit | Key written only when pending |
 | `Tests/Financial.Api.Tests/Acceptance/CardPendingStatusAcceptanceTests.cs` | Integration | Criteria through the host |
 | `OpenApiContractTests` | Contract | Wire format |
 | Web: `ExpenseForm`, `useExpenseForm`, `useAccountActionForms`, `ChargeDescription`, `AccountTransactionsGrid`, `MonthTransactionsGrid`, `useConfirmCharge`, `AccountScreenPage`, `AccountFormDialog`, `financialApiClient` tests | Unit, page | UI behaviour |
