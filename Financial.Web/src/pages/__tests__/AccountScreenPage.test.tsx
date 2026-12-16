@@ -3436,6 +3436,7 @@ describe('AccountScreenPage card screen', () => {
           getCardBreakdownMock.mockReturnValue(request.promise)
           renderScreen(CHARGE_URL)
           const row = await screen.findByRole('row', { current: true })
+          await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalled())
           expect(scrollIntoView).not.toHaveBeenCalled()
           return { request, row }
         }
