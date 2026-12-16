@@ -48,6 +48,11 @@
   overflow-x: auto;
 }
 
+.allocation-chart__legend-scroll:focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
+}
+
 .allocation-chart--wide .allocation-chart__grid {
   grid-template-columns: minmax(0, 1fr);
 }
