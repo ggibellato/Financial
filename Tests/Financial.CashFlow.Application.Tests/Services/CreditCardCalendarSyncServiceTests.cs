@@ -32,9 +32,9 @@ public class CreditCardCalendarSyncServiceTests
         _connectionStore = new FakeCalendarConnectionStore();
         _calendarIntegrationService = new FakeCalendarIntegrationService();
         _repository = new StubCashFlowRepository(seedDefaultBanks: true, seedDefaultCreditCards: true);
-        _cardStatementService = new CardStatementService(_repository, TestClock.At(), NullLogger<CardStatementService>.Instance, new RecordingTelemetryTracer());
-        _statusStore = new SignallingCalendarSyncStatusStore();
         _timeProvider = new FakeTimeProvider(Now);
+        _cardStatementService = new CardStatementService(_repository, _timeProvider, NullLogger<CardStatementService>.Instance, new RecordingTelemetryTracer());
+        _statusStore = new SignallingCalendarSyncStatusStore();
         _sut = new CreditCardCalendarSyncService(
             _provider,
             _connectionStore,
@@ -212,6 +212,31 @@ public class CreditCardCalendarSyncServiceTests
         _provider.DeletedEvents.Should().ContainSingle();
         mappingAfterRefund.Should().BeFalse();
         _provider.CreatedEvents.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task ResyncAsync_TrackedCard_EventFollowsWhatItsStatementAsksFor()
+    {
+        Connect();
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        AddCharge(_repository, new DateOnly(2026, 8, 20), 192.99m, paypal).SetOfferEndDate(new DateOnly(2026, 12, 20));
+
+        await _sut.ResyncAsync(paypal.Id);
+        AddCharge(_repository, new DateOnly(2026, 8, 25), 50m, paypal);
+        await _sut.ResyncAsync(paypal.Id);
+        var paymentDate = new DateOnly(2026, 9, 7);
+        var barclays = _repository.Accounts.First(account => account.Name == "Barclays");
+        _repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, barclays, paypal, 20m, null, paymentDate));
+        await _sut.ResyncAsync(paypal.Id);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, barclays, paypal, 30m, null, paymentDate));
+        await _sut.ResyncAsync(paypal.Id);
+
+        var dueDate = new DateOnly(2026, 9, 30);
+        _provider.CreatedEvents.Should().ContainSingle(e => e.Date == dueDate && e.Title == "Paypal Credit — Due 5.00");
+        _provider.UpdatedEvents.Select(e => (e.Date, e.Title)).Should().Equal(
+            (dueDate, "Paypal Credit — Due 50.00"), (dueDate, "Paypal Credit — Due 30.00"));
+        _provider.DeletedEvents.Should().ContainSingle(e => e.EventId == _provider.CreatedEventId);
     }
 
     [Fact]

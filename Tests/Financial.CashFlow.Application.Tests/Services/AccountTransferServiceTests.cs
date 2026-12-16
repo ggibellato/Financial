@@ -372,11 +372,11 @@ public class AccountTransferServiceTests
         return card;
     }
 
-    private Task<AccountTransferDTO> AddCreditRefund(decimal amount, decimal? destinationAmount = null, DateOnly? date = null) =>
+    private Task<AccountTransferDTO> AddCreditRefund(decimal amount, decimal? destinationAmount = null, DateOnly? date = null, string card = "Amex") =>
         _sut.AddCreditRefundAsync(new AccountTransferCreateDTO
         {
             Date = date ?? Date,
-            SourceAccountId = IdOf("Amex"),
+            SourceAccountId = IdOf(card),
             DestinationAccountId = IdOf("Barclays"),
             Amount = amount,
             DestinationAmount = destinationAmount,
@@ -459,6 +459,47 @@ public class AccountTransferServiceTests
         await ShouldRefuseCreditRefund(
             () => AddCreditRefund(35m, date: new DateOnly(2026, 7, 15)),
             "On that date the card had less credit than this refund; choose a later date.");
+    }
+
+    private void SeedTrackedCardOverpaidByForty()
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 8, 20), "Argos", 60m, Category.Create("Mercado"), null, paypal));
+        var firstDate = new DateOnly(2026, 9, 6);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(firstDate, Named("Barclays"), paypal, 70m, null, firstDate));
+        _repository.Transfers.Add(Transfer.CreateCardPayment(Date, Named("Barclays"), paypal, 30m, null, Date));
+    }
+
+    [Theory]
+    [InlineData(10, 40)]
+    [InlineData(6, 10)]
+    public async Task CreditRefund_OnATrackedCard_SendsTheCreditItsPaymentsLeftOnThatDate(int day, decimal amount)
+    {
+        SeedTrackedCardOverpaidByForty();
+
+        await AddCreditRefund(amount, date: new DateOnly(2026, 9, day), card: "Paypal Credit");
+
+        _repository.Transfers.Should().ContainSingle(transfer => transfer.IsCreditRefund).Which.Amount.Should().Be(amount);
+    }
+
+    [Theory]
+    [InlineData(6, 10.01)]
+    [InlineData(5, 10)]
+    public async Task CreditRefund_OnATrackedCard_AboveTheCreditOnThatDate_IsRefused(int day, decimal amount)
+    {
+        SeedTrackedCardOverpaidByForty();
+
+        var act = () => AddCreditRefund(amount, date: new DateOnly(2026, 9, day), card: "Paypal Credit");
+
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("On that date the card had less credit than this refund; choose a later date.");
+        using (new AssertionScope())
+        {
+            _repository.Transfers.Should().NotContain(transfer => transfer.IsCreditRefund);
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountTransferService.AddCreditRefund");
+        }
     }
 
     [Fact]

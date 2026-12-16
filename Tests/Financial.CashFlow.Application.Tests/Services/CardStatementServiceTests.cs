@@ -582,6 +582,46 @@ public class CardStatementServiceTests
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.CardStatementService.GetAmountDueForPeriod");
     }
 
+    private Account AddTrackedPaypal()
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        return paypal;
+    }
+
+    private void Pay(Account card, DateOnly date, decimal amount) =>
+        _repository.Transfers.Add(Transfer.CreateCardPayment(date, Bank("Barclays"), card, amount, null, date));
+
+    [Theory]
+    [InlineData(30, 70)]
+    [InlineData(100, null)]
+    public void AmountDue_OnATrackedCard_IsWhatItsPaymentsLeave(decimal paid, int? expected)
+    {
+        var paypal = AddTrackedPaypal();
+        AddCharge(_repository, new DateOnly(2026, 8, 20), 100m, paypal);
+        Pay(paypal, new DateOnly(2026, 9, 20), paid);
+
+        _sut.GetAmountDueForPeriod(paypal.Id, 2026, 9).Should().Be(expected);
+    }
+
+    [Fact]
+    public void AmountDue_OnATrackedCard_WithOnlyAnOfferOwed_IsTheMinimum()
+    {
+        var paypal = AddTrackedPaypal();
+        AddCharge(_repository, new DateOnly(2026, 8, 20), 192.99m, paypal).SetOfferEndDate(new DateOnly(2026, 12, 20));
+
+        _sut.GetAmountDueForPeriod(paypal.Id, 2026, 9).Should().Be(5m);
+    }
+
+    [Fact]
+    public void AmountDue_OnATrackedCard_BeforeTheStatementCloses_IsItsBalanceSoFar()
+    {
+        var paypal = AddTrackedPaypal();
+        AddCharge(_repository, new DateOnly(2026, 9, 20), 50m, paypal);
+
+        _sut.GetAmountDueForPeriod(paypal.Id, 2026, 10).Should().Be(50m);
+    }
+
     [Fact]
     public async Task MarkStatementPaidAsync_CardAccountAsPaymentSource_ThrowsAndSavesNothing()
     {

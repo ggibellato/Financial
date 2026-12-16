@@ -206,13 +206,16 @@ public sealed class CardStatementService : ICardStatementService
         try
         {
             var card = _repository.GetCreditCardAccounts().FirstOrDefault(c => c.Id == creditCardId);
-            var ledgerMonth = card is null
-                ? null
-                : CardStatementLedger.MonthOf(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), year, month);
+            var amountDue = card switch
+            {
+                null => null,
+                { TracksPartPayments: true } => TrackedAmountDue(card, year, month),
+                _ => LedgerAmountDue(card, year, month)
+            };
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetAmountDueForPeriod");
-            return ledgerMonth is null or { Status: CardStatementLedgerStatus.NothingDue } ? null : ledgerMonth.AmountToPay;
+            return amountDue;
         }
         catch (Exception ex)
         {
@@ -296,11 +299,24 @@ public sealed class CardStatementService : ICardStatementService
         };
     }
 
+    private decimal? TrackedAmountDue(Account card, int year, int month) =>
+        CardPaymentOrder
+            .For(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday())
+            .Statements
+            .FirstOrDefault(statement => statement.Year == year && statement.Month == month) is { AmountToPay: > 0m } asking
+            ? asking.AmountToPay
+            : null;
+
+    private decimal? LedgerAmountDue(Account card, int year, int month) =>
+        LedgerMonthOf(card, year, month) is { Status: not CardStatementLedgerStatus.NothingDue } ledgerMonth ? ledgerMonth.AmountToPay : null;
+
     private decimal AmountToPay(CardStatement statement) => LedgerMonthOf(statement)?.AmountToPay ?? 0m;
 
     private CardStatementLedgerMonth? LedgerMonthOf(CardStatement statement) =>
-        CardStatementLedger.MonthOf(
-            statement.CreditCard, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), statement.Year, statement.Month);
+        LedgerMonthOf(statement.CreditCard, statement.Year, statement.Month);
+
+    private CardStatementLedgerMonth? LedgerMonthOf(Account card, int year, int month) =>
+        CardStatementLedger.MonthOf(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), year, month);
 
     private List<Expense> InvestmentWithdrawalsWrittenOn(CardStatement statement) =>
         PotWithdrawalsOn(statement).Select(operation => operation.InvestmentWithdrawalExpense).OfType<Expense>().ToList();
