@@ -126,14 +126,14 @@ export default function PaymentDueBanner() {
     <div className={styles.banner} role="alert">
       <div className={styles.header}>
         <Text id={TITLE_ID} weight="semibold" size={400}>
-          Upcoming payments
+          Payments due
         </Text>
         <Button
           appearance="subtle"
           size="small"
           icon={<DismissRegular />}
           onClick={dismiss}
-          aria-label="Dismiss upcoming payments"
+          aria-label="Dismiss payments due"
         />
       </div>
       <div className={styles.scrollArea} role="region" aria-labelledby={TITLE_ID} tabIndex={0}>
