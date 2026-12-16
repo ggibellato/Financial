@@ -1166,6 +1166,159 @@ public class AccountQueryServiceTests
         _sut.GetAccount(_amex.Id, 2026, 9).ViewedStatement.Should().BeNull();
     }
 
+    private Account TrackingPending(Account card)
+    {
+        card.SetTracksPendingCharges(true);
+        _repository.Accounts.Add(card);
+        return card;
+    }
+
+    private Expense AddCharge(Account card, DateOnly date, decimal value, bool isPending = false, DateOnly? offerEndDate = null)
+    {
+        var charge = Expense.Create(date, "Charge", value, _groceries, null, card);
+        charge.SetOfferEndDate(offerEndDate);
+        charge.SetPending(isPending);
+        _repository.Expenses.Add(charge);
+        return charge;
+    }
+
+    private (decimal? Statement, decimal? TotalOwed) ExcludingPending(Account card, int month)
+    {
+        var detail = _sut.GetAccount(card.Id, 2026, month);
+        return (detail.StatementAmountExcludingPending, detail.TotalOwedExcludingPending);
+    }
+
+    [Fact]
+    [Trait("AC", "P76-F03-totals-06")]
+    public void GetAccount_NotTrackingPendingCharges_HasNoExcludingAmounts()
+    {
+        _repository.Accounts.Add(_amex);
+        AddCharge(_amex, new DateOnly(2026, 11, 3), 12m);
+
+        using (new AssertionScope())
+        {
+            ExcludingPending(_amex, 11).Should().Be((null, null));
+            ExcludingPending(_barclays, 11).Should().Be((null, null));
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P76-F03-totals-07")]
+    [InlineData("marked paid", "Paid", -50)]
+    [InlineData("settled", "Unpaid", 300)]
+    [InlineData("covered by payments", "Paid", -50)]
+    [InlineData("covered after its due date", "PaidLate", -50)]
+    public void GetAccount_PaidOrSettledStatement_HasNoStatementAmount(string scenario, string status, int totalOwedExcludingPending)
+    {
+        var isTracked = scenario.StartsWith("covered", StringComparison.Ordinal);
+        var card = TrackingPending(isTracked ? TestAccounts.TrackedPaypal() : _amex);
+        AddCharge(card, new DateOnly(2026, 10, 3), 300m);
+        AddCharge(card, new DateOnly(2026, 10, 3), 50m, isPending: true);
+        var october = CardStatement.Create(card, 2026, 10);
+        _repository.CardStatements.Add(october);
+        switch (scenario)
+        {
+            case "marked paid":
+                var payment = Transfer.CreateStatementPayment(new DateOnly(2026, 11, 12), _barclays, card, 350m, Today);
+                _repository.Transfers.Add(payment);
+                october.MarkPaidBy(payment.Id);
+                break;
+            case "settled":
+                october.SettleWithoutPayment(new DateOnly(2026, 11, 12), Today);
+                break;
+            case "covered by payments":
+                _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, card, 350m, null, Today));
+                break;
+            default:
+                _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 11, 10), _barclays, card, 350m, null, Today));
+                break;
+        }
+
+        var detail = _sut.GetAccount(card.Id, 2026, 10);
+
+        using (new AssertionScope())
+        {
+            detail.ViewedStatement!.Status.Should().Be(status);
+            detail.StatementAmountExcludingPending.Should().BeNull();
+            detail.TotalOwedExcludingPending.Should().Be(totalOwedExcludingPending);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P76-F03-totals-08")]
+    public void GetAccount_CreditLargerThanTheConfirmedCharges_StopsTheStatementAtZeroAndLeavesTheTotalInCredit()
+    {
+        var amex = TrackingPending(_amex);
+        AddCharge(amex, new DateOnly(2026, 10, 3), -120m);
+        AddCharge(amex, new DateOnly(2026, 11, 3), 100m);
+        AddCharge(amex, new DateOnly(2026, 11, 4), 50m, isPending: true);
+
+        ExcludingPending(amex, 11).Should().Be((0m, -20m));
+    }
+
+    [Theory]
+    [Trait("AC", "P76-F03-totals-09")]
+    [InlineData(200, 100, 300)]
+    [InlineData(6000, 122, 6100)]
+    public void GetAccount_PendingZeroPercentPurchase_IsLeftOutAsFarAsItCounts(int purchase, int statementAmount, int totalOwed)
+    {
+        var paypal = TrackingPending(TestAccounts.TrackedPaypal());
+        AddCharge(paypal, new DateOnly(2026, 10, 3), 100m);
+        AddCharge(paypal, new DateOnly(2026, 10, 4), purchase, isPending: true, offerEndDate: new DateOnly(2027, 2, 4));
+
+        var detail = _sut.GetAccount(paypal.Id, 2026, 10);
+
+        using (new AssertionScope())
+        {
+            detail.ViewedStatement!.OutstandingTotal.Should().Be(statementAmount);
+            detail.TotalOwed.Should().Be(totalOwed);
+            ExcludingPending(paypal, 10).Should().Be((100m, 100m));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P76-F03-totals-11")]
+    public void GetAccount_CreditUsedByAPendingCharge_MovesToTheNextStatement()
+    {
+        var amex = TrackingPending(_amex);
+        AddCharge(amex, new DateOnly(2026, 10, 3), -80m);
+        AddCharge(amex, new DateOnly(2026, 11, 3), 50m, isPending: true);
+        AddCharge(amex, new DateOnly(2026, 12, 3), 200m);
+
+        using (new AssertionScope())
+        {
+            _sut.GetAccount(amex.Id, 2026, 11).ViewedStatement!.OutstandingTotal.Should().Be(0m);
+            ExcludingPending(amex, 11).Should().Be((0m, 120m));
+            _sut.GetAccount(amex.Id, 2026, 12).ViewedStatement!.OutstandingTotal.Should().Be(170m);
+            ExcludingPending(amex, 12).Should().Be((120m, 120m));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P76-F03-totals-12")]
+    public void GetAccount_PaymentCoveringTheConfirmedCharges_LeavesNothingToPayExcludingPending()
+    {
+        var paypal = TrackingPending(TestAccounts.TrackedPaypal());
+        AddCharge(paypal, new DateOnly(2026, 10, 3), 300m);
+        AddCharge(paypal, new DateOnly(2026, 10, 4), 50m, isPending: true);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, paypal, 300m, null, Today));
+
+        using (new AssertionScope())
+        {
+            _sut.GetAccount(paypal.Id, 2026, 10).ViewedStatement!.OutstandingTotal.Should().Be(50m);
+            ExcludingPending(paypal, 10).Should().Be((0m, 0m));
+        }
+    }
+
+    [Fact]
+    public void GetAccount_OnlyAPendingCharge_LeavesNothingExcludingPending()
+    {
+        var amex = TrackingPending(_amex);
+        AddCharge(amex, new DateOnly(2026, 11, 3), 50m, isPending: true);
+
+        ExcludingPending(amex, 11).Should().Be((0m, 0m));
+    }
+
     [Fact]
     public void GetAccount_Card_FirstOpenStatementMonthIsTheMonthAfterItsLatestDueDate()
     {

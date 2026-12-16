@@ -23,6 +23,8 @@ internal sealed record CardRecords(IReadOnlyList<Expense> Expenses, IReadOnlyLis
 {
     public static CardRecords Read(ICashFlowRepository repository) =>
         new(repository.GetExpenses().ToList(), repository.GetCardStatements().ToList(), repository.GetTransfers().ToList());
+
+    public CardRecords WithoutPendingCharges() => this with { Expenses = Expenses.Where(expense => !expense.IsPending).ToList() };
 }
 
 public sealed class AccountQueryService : IAccountQueryService
@@ -124,6 +126,7 @@ public sealed class AccountQueryService : IAccountQueryService
 
             var accounts = _repository.GetAccounts().ToList();
             var statements = _repository.GetCardStatements().ToList();
+            var viewedStatement = hasStatements ? ViewedStatementOf(account, year, month, CardRecords.Read(_repository)) : null;
             var result = new AccountDetailDTO
             {
                 Id = account.Id,
@@ -140,7 +143,13 @@ public sealed class AccountQueryService : IAccountQueryService
                 MinimumPaymentPercentage = account.MinimumPayment?.Percentage,
                 LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
                 TotalOwed = totalOwed,
-                ViewedStatement = hasStatements ? ViewedStatementOf(account, year, month) : null,
+                StatementAmountExcludingPending = account.TracksPendingCharges && !IsPaidOrSettled(viewedStatement)
+                    ? StatementAmountExcludingPending(account, year, month)
+                    : null,
+                TotalOwedExcludingPending = account.TracksPendingCharges
+                    ? CardChargeFilter.TotalOwed(account, records.Where(record => record is not Expense { IsPending: true }))
+                    : null,
+                ViewedStatement = viewedStatement,
                 FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, statements) : null,
                 PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, records.OfType<Expense>(), statements) : null,
                 AllowedActions = AccountActions.AllowedFor(account, isInCredit: CardChargeFilter.CreditOf(totalOwed ?? 0m) > 0).Select(action => action.ToString()).ToList(),
@@ -280,9 +289,15 @@ public sealed class AccountQueryService : IAccountQueryService
         PotWithdrawals = potWithdrawalsOn(statement.CreditCard, statement.Year, statement.Month)
     };
 
-    private AccountStatementDTO? ViewedStatementOf(Account card, int year, int month)
+    private decimal StatementAmountExcludingPending(Account card, int year, int month) =>
+        ViewedStatementOf(card, year, month, CardRecords.Read(_repository).WithoutPendingCharges())?.OutstandingTotal ?? 0m;
+
+    private static bool IsPaidOrSettled(AccountStatementDTO? statement) =>
+        statement is { IsPaid: true } or { SettledOn: not null }
+            or { Status: nameof(CardStatementStatus.Paid) or nameof(CardStatementStatus.PaidLate) };
+
+    private AccountStatementDTO? ViewedStatementOf(Account card, int year, int month, CardRecords records)
     {
-        var records = CardRecords.Read(_repository);
         var figures = TrackedFiguresOf(card, records, _timeProvider.GetLocalToday())
             .FirstOrDefault(statement => statement.Year == year && statement.Month == month);
         var row = CardStatementLedger.MonthOf(card, records.Expenses, records.Statements, records.Transfers, year, month)

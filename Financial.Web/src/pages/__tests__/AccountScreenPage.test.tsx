@@ -2765,6 +2765,25 @@ describe('AccountScreenPage card screen', () => {
       expect(screen.getByRole('button', { name: /^Move card charge Taxi\b/ })).toHaveFocus()
     })
 
+    it('[AC P76-F03-totals-04] brings the amount excluding pending up to the total owed', async () => {
+      const user = userEvent.setup()
+      const withTotals = (totalOwedExcludingPending: number) =>
+        getAccountMock.mockImplementation((id, year, month) =>
+          Promise.resolve({ ...detailFor(id, year, month), totalOwed: 350, totalOwedExcludingPending }),
+        )
+      withTotals(320)
+      confirmExpenseMock.mockImplementation(() => {
+        withTotals(350)
+        return Promise.resolve(TAXI)
+      })
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      expect(await screen.findByText('Excluding pending 320.00 GBP')).toBeInTheDocument()
+
+      await user.click(await confirmButton())
+
+      expect(await screen.findByText('Excluding pending 350.00 GBP')).toBeInTheDocument()
+    })
+
     it('[AC P76-F02-pending-status-15] keeps the tag and shows why when it fails, and can be tried again', async () => {
       const user = userEvent.setup()
       confirmExpenseMock.mockRejectedValueOnce(new ApiError('This charge is not pending.', 400))

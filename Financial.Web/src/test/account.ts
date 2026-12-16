@@ -143,6 +143,8 @@ export function accountDetail(fields: RequiredAccountDetailFields & Partial<Acco
     minimumPaymentPercentage: null,
     lowestMinimumPayment: null,
     totalOwed: null,
+    statementAmountExcludingPending: null,
+    totalOwedExcludingPending: null,
     firstOpenStatementMonth: null,
     viewedStatement: null,
     potLinkedOwed: null,

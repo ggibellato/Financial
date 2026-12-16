@@ -7746,9 +7746,13 @@ export interface components {
             potLinkedOwed: null | number;
             roundUpDestination?: null | components["schemas"]["MoneyDestinationDTO"];
             savings?: null | components["schemas"]["SavingsSummaryDTO"];
+            /** Format: double */
+            statementAmountExcludingPending: null | number;
             templateName: string;
             /** Format: double */
             totalOwed: null | number;
+            /** Format: double */
+            totalOwedExcludingPending: null | number;
             tracksPartPayments: boolean;
             viewedStatement: null | components["schemas"]["AccountStatementDTO"];
             /** Format: int32 */

@@ -120,6 +120,18 @@ public class CardStatementServiceTests
     }
 
     [Fact]
+    [Trait("AC", "P76-F03-totals-10")]
+    public void GetAmountDueForPeriod_CountsPendingCharges()
+    {
+        Visa.SetTracksPendingCharges(true);
+        AddCharge(_repository, new DateOnly(2026, 7, 10), 30m, Visa);
+        AddCharge(_repository, new DateOnly(2026, 7, 15), 20m, Visa).SetPending(true);
+        SeedStatements(2026, 7);
+
+        _sut.GetAmountDueForPeriod(Visa.Id, 2026, 7).Should().Be(50m);
+    }
+
+    [Fact]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-06")]
     public void GetAmountDueForPeriod_ExcludesSettledAndImmediateExpenses()
     {
