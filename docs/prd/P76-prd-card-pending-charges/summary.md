@@ -30,7 +30,7 @@ Nothing is open. Review the "By the AI" list below.
 - The two existing totals are extended; no additional totals.
 - The feature is configurable per card, independently; off means existing behaviour.
 - Pending charges are attributed to their statement like any charge.
-- 2026-12-16 (F01 review): the turn-off guard moves from F01 to F02; F01 ships in two stages, backend and API contract, then the account dialog.
+- 2026-12-16 (F01 review): the turn-off guard moves from F01 to F02; F01 was planned in two stages. 2026-12-16 (implementation): F01 ships as one PR of 10 code files, over the limit of 8, because the generated request types make the dialog change with the API contract.
 - 2026-12-16: today's amounts (including pending) stay the main figures; "Excluding pending" is the added line below each.
 - 2026-12-16: pending charges keep counting everywhere else: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events.
 - 2026-12-16: the "Excluding pending" line shows whenever the switch is on, even when it repeats the main amount.
