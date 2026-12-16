@@ -164,6 +164,32 @@ public class CardRefundApplicationAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    public async Task RefundSentToCardCredit_LowersWhatTheStatementAsksForOnEveryScreen()
+    {
+        await PayAsync(new DateOnly(2026, 11, 6), 108.20m);
+        await RecordAsync(new DateOnly(2026, 11, 8), 60m, "SHEIN");
+        var refund = await RecordAsync(new DateOnly(2026, 12, 8), -60m, "SHEIN refund");
+        (await Client.PutAsJsonAsync(
+            $"{Api}/accounts/{PaypalId}/statements/2026/12/due-date", new StatementDueDateUpdateDTO { DueDate = new DateOnly(2026, 12, 14) })).EnsureSuccessStatusCode();
+
+        await ApplyAsync(refund.Id, new RefundTargetUpdateDTO { Kind = "Credit", Amount = 60m });
+
+        var header = (await Client.GetFromJsonAsync<AccountDetailDTO>($"{Api}/accounts/{PaypalId}/2026/12"))!;
+        var statements = (await Client.GetFromJsonAsync<List<AccountStatementDTO>>($"{Api}/accounts/{PaypalId}/statements"))!;
+        var breakdown = await BreakdownAsync();
+        using (new AssertionScope())
+        {
+            header.ViewedStatement!.OutstandingTotal.Should().Be(5m);
+            statements.Single(statement => statement is { Year: 2026, Month: 12 }).Should().BeEquivalentTo(
+                new { RequiredAmount = 60m, AmountPaid = 0m, RemainingRequired = 5m, Status = "Unpaid" });
+            breakdown.ToPay!.Amount.Should().Be(5m);
+            breakdown.Lines.Select(line => (line.Kind, line.Amount)).Should().Equal(("Offer", 102.94m));
+            breakdown.Should().BeEquivalentTo(new { TotalOwed = 102.94m, AddsUp = true });
+            (await PaymentsDueAsync()).Should().ContainSingle().Which.Amount.Should().Be(5m);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P74-F05-refund-applications-15")]
     public async Task DecemberStatement2026()
     {
