@@ -417,21 +417,21 @@ graph TD
 - [x] **P74-F03-part-payments-22** On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
 
 ### F04. Balance Breakdown and Warnings
-- [ ] **P74-F04-balance-breakdown-01** For a tracked card, the panel's lines add up exactly to the total owed shown on the card, including with a statement whose only required amount is its £5.00 minimum, with card credit, and with a statement paid short before tracking started.
-- [ ] **P74-F04-balance-breakdown-02** With the 5 December 2026 statement recorded, on 11 December 2026 the panel shows £113.24 to pay by 30 December, a £113.24 December statement line and a £97.94 Robert Dyas line with 56 days left.
-- [ ] **P74-F04-balance-breakdown-03** The panel's figures don't change when another month is selected on the card screen.
-- [ ] **P74-F04-balance-breakdown-04** An offer ending in 30 days or fewer with money owed shows an "Ending soon" warning with text and icon; at 31 days no warning shows.
-- [ ] **P74-F04-balance-breakdown-05** An offer whose end date has passed with money owed shows "Ended unpaid" as an error message bar.
-- [ ] **P74-F04-balance-breakdown-06** A statement due in 7 days or fewer with money still required shows a warning, and at 8 days none; once paid, the warning disappears without a reload.
-- [ ] **P74-F04-balance-breakdown-07** With an open offer and a statement due in 3 days whose £5.00 minimum isn't covered, an error message bar reads "Pay at least £5.00 by <due date> to keep your 0% offers" in place of the 7-day warning; at 4 days only the 7-day warning shows.
-- [ ] **P74-F04-balance-breakdown-08** An Overdue statement whose minimum wasn't paid shows "Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now." first among the message bars; on a card with no open offer the part about 0% offers is left out.
-- [ ] **P74-F04-balance-breakdown-09** An Overdue statement requiring £113.24 of which £5.00 was paid, covering its £5.00 minimum, shows "£108.24 wasn't paid by <due date>, so interest may be charged on it. Pay £108.24 now."
-- [ ] **P74-F04-balance-breakdown-10** A card with two or more Overdue statements shows one Overdue message, with the oldest due date and the total still asked for.
-- [ ] **P74-F04-balance-breakdown-11** The payment-due banner shows a tracked card's statement due in 5 days or fewer with its due date and remaining required amount, including a statement with only 0% offers and a £5.00 minimum, and shows no row once that amount is paid.
-- [ ] **P74-F04-balance-breakdown-12** The payment-due banner shows a tracked card's overdue statements as one "Overdue since <due date>" row with the total still asked for.
-- [ ] **P74-F04-balance-breakdown-13** The payment-due banner shows an offer with money owed as its own row when it ends in 5 days or fewer or has ended unpaid; an offer ending in 6 to 30 days is only counted on the card's statement row and doesn't open the banner by itself.
-- [ ] **P74-F04-balance-breakdown-14** Recurring bills and untracked cards keep their payment-due banner rows, with no amount, and untracked cards show no panel.
-- [ ] **P74-F04-balance-breakdown-15** The panel is usable by keyboard, each line's link has an accessible name and opens its statement row or its charge, and at 375 px wide the lines stack with amounts right-aligned.
+- [x] **P74-F04-balance-breakdown-01** For a tracked card, the panel's lines add up exactly to the total owed shown on the card, including with a statement whose only required amount is its £5.00 minimum, with card credit, and with a statement paid short before tracking started.
+- [x] **P74-F04-balance-breakdown-02** With the 5 December 2026 statement recorded, on 11 December 2026 the panel shows £113.24 to pay by 30 December, a £113.24 December statement line and a £97.94 Robert Dyas line with 56 days left.
+- [x] **P74-F04-balance-breakdown-03** The panel's figures don't change when another month is selected on the card screen.
+- [x] **P74-F04-balance-breakdown-04** An offer ending in 30 days or fewer with money owed shows an "Ending soon" warning with text and icon; at 31 days no warning shows.
+- [x] **P74-F04-balance-breakdown-05** An offer whose end date has passed with money owed shows "Ended unpaid" as an error message bar.
+- [x] **P74-F04-balance-breakdown-06** A statement due in 7 days or fewer with money still required shows a warning, and at 8 days none; once paid, the warning disappears without a reload.
+- [x] **P74-F04-balance-breakdown-07** With an open offer and a statement due in 3 days whose £5.00 minimum isn't covered, an error message bar reads "Pay at least £5.00 by <due date> to keep your 0% offers" in place of the 7-day warning; at 4 days only the 7-day warning shows.
+- [x] **P74-F04-balance-breakdown-08** An Overdue statement whose minimum wasn't paid shows "Minimum not paid by <due date>: the provider can cancel your 0% offers and charge a late fee. Pay £X now." first among the message bars; on a card with no open offer the part about 0% offers is left out.
+- [x] **P74-F04-balance-breakdown-09** An Overdue statement requiring £113.24 of which £5.00 was paid, covering its £5.00 minimum, shows "£108.24 wasn't paid by <due date>, so interest may be charged on it. Pay £108.24 now."
+- [x] **P74-F04-balance-breakdown-10** A card with two or more Overdue statements shows one Overdue message, with the oldest due date and the total still asked for.
+- [x] **P74-F04-balance-breakdown-11** The payment-due banner shows a tracked card's statement due in 5 days or fewer with its due date and remaining required amount, including a statement with only 0% offers and a £5.00 minimum, and shows no row once that amount is paid.
+- [x] **P74-F04-balance-breakdown-12** The payment-due banner shows a tracked card's overdue statements as one "Overdue since <due date>" row with the total still asked for.
+- [x] **P74-F04-balance-breakdown-13** The payment-due banner shows an offer with money owed as its own row when it ends in 5 days or fewer or has ended unpaid; an offer ending in 6 to 30 days is only counted on the card's statement row and doesn't open the banner by itself.
+- [x] **P74-F04-balance-breakdown-14** Recurring bills and untracked cards keep their payment-due banner rows, with no amount, and untracked cards show no panel.
+- [x] **P74-F04-balance-breakdown-15** The panel is usable by keyboard, each line's link has an accessible name and opens its statement row or its charge, and at 375 px wide the lines stack with amounts right-aligned.
 
 ### F05. Refund Applications
 - [ ] Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
@@ -454,5 +454,5 @@ graph TD
 - [x] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
 - [x] A 0% offer charge from F02 (amount, purchase date, end date) is owed through its offer in F03's payment order, not through its statement.
 - [ ] A refund application from F05 reduces its targets in F03 on the refund date; a refund not applied changes no F03 figure.
-- [ ] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
-- [ ] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
+- [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
+- [x] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
