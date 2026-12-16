@@ -428,7 +428,7 @@ graph TD
 - [x] **P74-F03-part-payments-20** Turning tracking off on a card with a payment recorded with "Record payment" is rejected with the F02 message; once every such payment and offer is removed, it is allowed.
 - [x] **P74-F03-part-payments-21** A statement marked paid before tracking is turned on keeps its status and linked payment, and its charges take no money from the payment order.
 - [x] **P74-F03-part-payments-22** On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
-- [ ] **P74-F03-part-payments-23** With statements marked paid before tracking that were paid £15.00 short, money left after every closed statement, offer and new purchase is paid clears those £15.00 before any card credit appears; only the rest becomes credit. (Added in the F05 review, built with F05.)
+- [x] **P74-F03-part-payments-23** With statements marked paid before tracking that were paid £15.00 short, money left after every closed statement, offer and new purchase is paid clears those £15.00 before any card credit appears; only the rest becomes credit. (Added in the F05 review, built with F05.)
 
 ### F04. Balance Breakdown and Warnings
 - [x] **P74-F04-balance-breakdown-01** For a tracked card, the panel's lines add up exactly to the total owed shown on the card, including with a statement whose only required amount is its £5.00 minimum, with card credit, and with a statement paid short before tracking started.
