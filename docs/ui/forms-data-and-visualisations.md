@@ -187,6 +187,8 @@ another page's stylesheet for classes it doesn't own.
 - Preserve values after failed save.
 - Confirm discarding only when unsaved changes exist.
 - Update dependent grids, totals, and charts after successful changes.
+- Success toasts show at the top centre of the window (the one `Toaster` in
+  `App.tsx`), so they don't cover the buttons of the lowest row.
 
 **Save/Cancel/Confirm icons:** none. Fluent's own convention reserves
 leading icons for actions where recognition value is high (Add, Delete,
@@ -429,7 +431,9 @@ specs define them.
 
 `AccountTransactionsGrid.tsx`'s pending charges are an exception: their row shows
 four direct icons, Confirm, Move, Edit and Delete, as the P76 F02 spec defines.
-Confirm goes once it is used, and the row is back to three icons.
+Confirm goes once it is used, and the row is back to three icons. So are the
+refunds of a card that tracks part payments: Apply refund, Move, Edit and
+Delete, as the P74 F05 spec defines.
 
 A row's Edit and Delete are never reached through a link on its description:
 the description stays plain text. A row that another screen or record owns

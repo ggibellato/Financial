@@ -44,7 +44,7 @@ a refund with the pending purchase it's applied to in "Excluding pending", and r
 §5.
 
 **10. Opening it** - Open the panel after a refund is saved or changed and from the refund's row, with the
-unsaved-changes guard and focus handling.
+unsaved-changes guard and focus handling. Show success toasts at the top of the window, where they cover no button.
 
 **11. Grid** - Show each refund's status next to its description.
 
