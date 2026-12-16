@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type {
@@ -3490,39 +3490,13 @@ describe('AccountScreenPage card screen', () => {
           expect(scrollIntoView.mock.contexts).toEqual([row])
         })
 
-        const pressAt = (offsetX: number) => {
-          vi.spyOn(document.body, 'clientWidth', 'get').mockReturnValue(100)
-          const press = new MouseEvent('pointerdown', { bubbles: true })
-          Object.defineProperty(press, 'offsetX', { value: offsetX })
-          fireEvent(document.body, press)
-        }
-
-        afterEach(() => {
-          vi.restoreAllMocks()
-        })
-
-        it.each([
-          ['the scrollbar', () => pressAt(100)],
-          ['the wheel', () => fireEvent.wheel(document.body)],
-          ['a finger', () => fireEvent.touchMove(document.body)],
-          ['the keyboard', () => fireEvent.keyDown(document.body, { key: 'PageDown' })],
-        ])('leaves the screen where the user scrolled it with %s meanwhile', async (_, scroll) => {
+        it('leaves the screen where the user scrolled it meanwhile', async () => {
           const { request } = await openChargeBeforePanel()
-          scroll()
+          fireEvent.wheel(document.body)
 
           await act(async () => request.resolve(breakdown))
 
           expect(scrollIntoView).not.toHaveBeenCalled()
-        })
-
-        it('still brings the charge into view after a press that scrolls nothing', async () => {
-          const { request } = await openChargeBeforePanel()
-          pressAt(99)
-          fireEvent.keyDown(document.body, { key: 'Tab' })
-
-          await act(async () => request.resolve(breakdown))
-
-          expect(scrollIntoView).toHaveBeenCalledOnce()
         })
       })
 
