@@ -35,6 +35,7 @@ function useBannerActivity() {
     onPointerEnter: () => setIsPointerOver(true),
     onPointerLeave: () => setIsPointerOver(false),
     onFocus: ({ target }: FocusEvent) => setHasKeyboardFocus(target.matches(':focus-visible')),
+    onKeyDown: () => setHasKeyboardFocus(true),
     onBlur: () => setHasKeyboardFocus(false),
     onScrollCapture: countScroll,
   }
