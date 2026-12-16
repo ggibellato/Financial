@@ -99,3 +99,8 @@ code {
   padding: 4px 8px;
   background: var(--colorNeutralBackground3);
 }
+
+:where([role='region'][tabindex='0']):focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
+}

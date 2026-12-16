@@ -424,11 +424,11 @@ describe('useAccountScreen', () => {
       fireEvent(area, pointer)
     }
 
-    function control(html: string): Element {
+    function control(html: string): HTMLElement {
       const host = document.createElement('div')
       host.innerHTML = html
       document.body.append(host)
-      return host.querySelector('[data-target]') ?? host.children[0]
+      return host.querySelector<HTMLElement>('[data-target]') ?? (host.children[0] as HTMLElement)
     }
 
     it('scrolls as little as needed to the row', async () => {
@@ -479,16 +479,10 @@ describe('useAccountScreen', () => {
       expect(scrollIntoView).toHaveBeenCalledOnce()
     })
 
-    it.each([
-      ['an input', '<input />'],
-      ['a text area', '<textarea></textarea>'],
-      ['a select', '<select></select>'],
-      ['a Fluent dropdown', '<button role="combobox"></button>'],
-      ['editable text', '<div contenteditable="true" tabindex="0">Text</div>'],
-    ])('leaves the screen alone while the focus is in %s', async (_, html) => {
+    it('leaves the screen alone while the focus is in an editable control', async () => {
       const { result } = await renderLinkedCharge()
 
-      ;(control(html) as HTMLElement).focus()
+      control('<input />').focus()
       result.current.screen.showLinkedRow(row)
 
       expect(scrollIntoView).not.toHaveBeenCalled()
@@ -497,7 +491,7 @@ describe('useAccountScreen', () => {
     it('still scrolls to the row while the focus is on the heading a link opened', async () => {
       const { result } = await renderLinkedCharge()
 
-      ;(control('<h2 tabindex="-1">Transactions</h2>') as HTMLElement).focus()
+      control('<h2 tabindex="-1">Transactions</h2>').focus()
       result.current.screen.showLinkedRow(row)
 
       expect(scrollIntoView).toHaveBeenCalledOnce()

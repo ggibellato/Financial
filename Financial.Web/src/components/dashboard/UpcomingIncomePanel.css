@@ -14,11 +14,6 @@
   margin-bottom: var(--spacingVerticalXS);
 }
 
-.upcoming-income__table-wrapper:focus-visible {
-  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
-  outline-offset: 1px;
-}
-
 .upcoming-income__empty {
   margin: 0;
   font-size: 13px;

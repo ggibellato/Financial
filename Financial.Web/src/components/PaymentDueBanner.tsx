@@ -70,10 +70,6 @@ const useStyles = makeStyles({
   scrollArea: {
     minHeight: 0,
     overflowY: 'auto',
-    ':focus-visible': {
-      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-      outlineOffset: '1px',
-    },
   },
   list: {
     display: 'flex',
