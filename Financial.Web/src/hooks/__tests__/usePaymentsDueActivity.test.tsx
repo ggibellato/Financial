@@ -35,7 +35,7 @@ async function closesTenSecondsFromNow() {
 
 describe('payment banner while it is in use', () => {
   beforeEach(async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.useFakeTimers()
     getPaymentsDueMock.mockReset()
     getPaymentsDueMock.mockResolvedValue([
       {

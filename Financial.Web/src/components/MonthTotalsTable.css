@@ -4,8 +4,3 @@
   overflow-y: auto;
   margin-inline: var(--spacingHorizontalXS);
 }
-
-.month-totals-table:focus-visible {
-  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
-  outline-offset: 1px;
-}

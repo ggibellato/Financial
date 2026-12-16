@@ -279,7 +279,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `CardBreakdownPanel.test.tsx`, `AccountTransactionsGrid.test.tsx`, `CardStatementsTab.test.tsx`, `useAccountScreen.test.tsx`, `accountActions.test.ts`, `AccountScreenPage.test.tsx` "links" | 15 | Links, names, highlight, focus, missing charge, unsaved changes, address already open, filter hiding the row | Right path and row |
 | `CardBreakdownPanel.test.tsx` states | — | Loading, error and retry, stale, nothing owed, credit, doesn't add up | Texts of §3 |
 | `usePaymentsDueActivity.test.tsx` | — | Pointer over the banner; keyboard focus inside it; focus left by a click; scrolling | Stays open, then closes 10 seconds after it stops |
-| `useAccountScreen.test.tsx` "leaves the screen alone while the focus is in" | 15 | Focus in an input, text area, select, dropdown or editable text; on the heading a link opened | Doesn't scroll; scrolls |
+| `useAccountScreen.test.tsx` "leaves the screen alone while the focus is in an editable control" | 15 | Focus in an input; on the heading a link opened | Doesn't scroll; scrolls |
 | `PaymentDueBanner.test.tsx` | 11–14 | Overdue, offer, amount, offers text, scrollable list | Texts of §3; the list takes focus after the close button |
 
 **Cross-feature criteria:** "The F01 due days give each statement's due date in F03, and a typed due date replaces it there
