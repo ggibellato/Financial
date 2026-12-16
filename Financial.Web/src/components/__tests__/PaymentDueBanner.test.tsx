@@ -84,7 +84,7 @@ describe('PaymentDueBanner', () => {
     renderBanner()
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText('Upcoming payments')).toBeInTheDocument()
+    expect(screen.getByText('Payments due')).toBeInTheDocument()
   })
 
   it('[AC P74-F04-balance-breakdown-14] row_without_card_figures_shows_only_days_remaining_type_name_and_date', () => {
@@ -192,7 +192,7 @@ describe('PaymentDueBanner', () => {
     await user.tab()
     await user.tab()
 
-    expect(screen.getByRole('region', { name: 'Upcoming payments' })).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Payments due' })).toHaveFocus()
   })
 
   it('close_button_has_accessible_name', () => {
