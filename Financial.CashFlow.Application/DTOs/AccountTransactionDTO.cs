@@ -23,4 +23,11 @@ public sealed class AccountTransactionDTO
     public ReserveMovementDTO? Movement { get; init; }
     public SettlementEntryDTO? Settlement { get; init; }
     public ExternalPaymentDTO? ExternalPayment { get; init; }
+    public AccountTransactionRefundDTO? Refund { get; init; }
+}
+
+public sealed class AccountTransactionRefundDTO
+{
+    public required string Status { get; init; }
+    public required decimal NotApplied { get; init; }
 }

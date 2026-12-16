@@ -12,10 +12,12 @@ namespace Financial.Api.Controllers;
 public sealed class ExpensesController : ControllerBase
 {
     private readonly IExpenseService _expenseService;
+    private readonly ICardRefundService _cardRefundService;
 
-    public ExpensesController(IExpenseService expenseService)
+    public ExpensesController(IExpenseService expenseService, ICardRefundService cardRefundService)
     {
         _expenseService = expenseService ?? throw new ArgumentNullException(nameof(expenseService));
+        _cardRefundService = cardRefundService ?? throw new ArgumentNullException(nameof(cardRefundService));
     }
 
     /// <summary>Records a new expense.</summary>
@@ -89,6 +91,51 @@ public sealed class ExpensesController : ControllerBase
     {
         var expense = await _expenseService.ConfirmExpenseAsync(id);
         return Ok(expense);
+    }
+
+    /// <summary>Returns where a card refund can go, the suggested amounts and the choice already made, if any.</summary>
+    /// <param name="id">The refund's identifier.</param>
+    /// <returns>200 OK with the refund and its targets, 400 Bad Request if the expense isn't a refund that can be applied, or 404 Not Found if the expense doesn't exist.</returns>
+    [HttpGet("{id:guid}/refund-application")]
+    [ProducesResponseType(typeof(RefundApplicationDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<RefundApplicationDTO> GetRefundApplication(Guid id)
+    {
+        var application = _cardRefundService.GetApplication(id);
+        return Ok(application);
+    }
+
+    /// <summary>Stores where a card refund goes, replacing any earlier choice.</summary>
+    /// <param name="id">The refund's identifier.</param>
+    /// <param name="request">The chosen targets and amounts; an empty list leaves the refund not applied.</param>
+    /// <returns>200 OK with the refund and its new choice, 400 Bad Request if the choice isn't allowed (nothing is stored), or 404 Not Found if the expense doesn't exist.</returns>
+    [HttpPut("{id:guid}/refund-application")]
+    [ProducesResponseType(typeof(RefundApplicationDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RefundApplicationDTO>> ApplyRefund(Guid id, [FromBody] RefundApplicationUpdateDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        var application = await _cardRefundService.ApplyAsync(id, request);
+        return Ok(application);
+    }
+
+    /// <summary>Removes the choice made for a card refund, which makes it not decided again.</summary>
+    /// <param name="id">The refund's identifier.</param>
+    /// <returns>200 OK with the refund and its targets, 400 Bad Request if the expense isn't a refund that can be applied, or 404 Not Found if the expense doesn't exist.</returns>
+    [HttpDelete("{id:guid}/refund-application")]
+    [ProducesResponseType(typeof(RefundApplicationDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RefundApplicationDTO>> RemoveRefundChoice(Guid id)
+    {
+        var application = await _cardRefundService.RemoveChoiceAsync(id);
+        return Ok(application);
     }
 
     /// <summary>Returns expense totals grouped by category for a given month.</summary>

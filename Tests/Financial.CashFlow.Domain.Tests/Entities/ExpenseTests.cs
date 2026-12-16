@@ -1719,6 +1719,35 @@ public class ExpenseTests
         refund.ContributionTo(card).Should().Be(contribution);
     }
 
+    [Fact]
+    public void WithoutRefundAppliedTo_LeavesOutThosePurchasesOnACopy()
+    {
+        var pending = Guid.NewGuid();
+        var confirmed = Guid.NewGuid();
+        var refund = CardRefund(TrackedCard());
+        RefundTarget[] targets = [RefundTarget.ForOffer(pending, 40m), RefundTarget.ForOffer(confirmed, 20m), RefundTarget.ForCardCredit(5m)];
+        refund.DecideRefund(targets);
+
+        var copy = refund.WithoutRefundAppliedTo(new HashSet<Guid> { pending });
+
+        using (new AssertionScope())
+        {
+            copy.RefundTargets.Should().Equal(targets[1], targets[2]);
+            copy.Should().BeEquivalentTo(new { refund.Id, refund.Value, refund.Date, refund.CreditCard });
+            refund.RefundTargets.Should().Equal(targets);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithoutRefundAppliedTo_OtherPurchases_IsTheSameRefund(bool isDecided)
+    {
+        var refund = isDecided ? DecidedRefund(TrackedCard()) : CardRefund(TrackedCard());
+
+        refund.WithoutRefundAppliedTo(new HashSet<Guid> { Guid.NewGuid() }).Should().BeSameAs(refund);
+    }
+
     [Theory]
     [Trait("AC", "P74-F05-refund-applications-12")]
     [InlineData("amount", false)]

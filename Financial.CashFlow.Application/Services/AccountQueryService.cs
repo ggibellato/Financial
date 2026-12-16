@@ -24,7 +24,14 @@ internal sealed record CardRecords(IReadOnlyList<Expense> Expenses, IReadOnlyLis
     public static CardRecords Read(ICashFlowRepository repository) =>
         new(repository.GetExpenses().ToList(), repository.GetCardStatements().ToList(), repository.GetTransfers().ToList());
 
-    public CardRecords WithoutPendingCharges() => this with { Expenses = Expenses.Where(expense => !expense.IsPending).ToList() };
+    public CardRecords WithoutPendingCharges()
+    {
+        var pendingIds = Expenses.Where(expense => expense.IsPending).Select(expense => expense.Id).ToHashSet();
+        return this with
+        {
+            Expenses = Expenses.Where(expense => !expense.IsPending).Select(expense => expense.WithoutRefundAppliedTo(pendingIds)).ToList()
+        };
+    }
 }
 
 public sealed class AccountQueryService : IAccountQueryService
@@ -126,6 +133,7 @@ public sealed class AccountQueryService : IAccountQueryService
 
             var accounts = _repository.GetAccounts().ToList();
             var cardRecords = CardRecords.Read(_repository);
+            var withoutPending = account.TracksPendingCharges ? cardRecords.WithoutPendingCharges() : null;
             var viewedStatement = hasStatements ? ViewedStatementOf(account, year, month, cardRecords) : null;
             var result = new AccountDetailDTO
             {
@@ -143,11 +151,11 @@ public sealed class AccountQueryService : IAccountQueryService
                 MinimumPaymentPercentage = account.MinimumPayment?.Percentage,
                 LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
                 TotalOwed = totalOwed,
-                StatementAmountExcludingPending = account.TracksPendingCharges && !IsPaidOrSettled(viewedStatement)
-                    ? ViewedStatementOf(account, year, month, cardRecords.WithoutPendingCharges())?.OutstandingTotal ?? 0m
+                StatementAmountExcludingPending = withoutPending is not null && !IsPaidOrSettled(viewedStatement)
+                    ? ViewedStatementOf(account, year, month, withoutPending)?.OutstandingTotal ?? 0m
                     : null,
-                TotalOwedExcludingPending = account.TracksPendingCharges
-                    ? CardChargeFilter.TotalOwed(account, records.Where(record => record is not Expense { IsPending: true }))
+                TotalOwedExcludingPending = withoutPending is not null
+                    ? CardChargeFilter.TotalOwed(account, records.Where(record => record is not Expense).Concat(withoutPending.Expenses))
                     : null,
                 ViewedStatement = viewedStatement,
                 FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, cardRecords.Statements) : null,
@@ -435,17 +443,26 @@ public sealed class AccountQueryService : IAccountQueryService
         Transaction = row
     };
 
-    private IEnumerable<AccountTransactionDTO> CardChargeRows(Account card, MonthRecords month) =>
-        CardChargeFilter.ChargesFor(month.AllExpenses, card, month.Year, month.Month)
-            .Select(charge => ToRow(
-                charge,
-                card,
-                CardRowKind(charge),
-                charge.ChargeDate ?? charge.Date,
-                charge.PaymentSourceAccount?.Name,
-                roundUp: null,
-                canEdit: card.IsActive && !CardChargeFilter.IsPaid(charge, month.Statements),
-                month.Statements));
+    private IEnumerable<AccountTransactionDTO> CardChargeRows(Account card, MonthRecords month)
+    {
+        var charges = CardChargeFilter.ChargesFor(month.AllExpenses, card, month.Year, month.Month).ToList();
+        var refunds = charges.Any(charge => charge.IsRefundOnTrackedCard) ? RefundFiguresOf(card, month) : [];
+        return charges.Select(charge => ToRow(
+            charge,
+            card,
+            CardRowKind(charge),
+            charge.ChargeDate ?? charge.Date,
+            charge.PaymentSourceAccount?.Name,
+            roundUp: null,
+            canEdit: card.IsActive && !CardChargeFilter.IsPaid(charge, month.Statements),
+            month.Statements,
+            refunds.GetValueOrDefault(charge.Id)));
+    }
+
+    private Dictionary<Guid, CardRefundFigures> RefundFiguresOf(Account card, MonthRecords month) =>
+        CardPaymentOrder.For(card, month.AllExpenses, month.Statements, _repository.GetTransfers(), _timeProvider.GetLocalToday())
+            .Refunds
+            .ToDictionary(figures => figures.Refund.Id);
 
     private static TransactionKind CardRowKind(Expense charge) =>
         charge.Value < 0 ? TransactionKind.CardRefund : TransactionKind.CardCharge;
@@ -479,7 +496,8 @@ public sealed class AccountQueryService : IAccountQueryService
     }
 
     private AccountTransactionDTO ToRow(
-        Expense expense, Account account, TransactionKind kind, DateOnly date, string? counterpart, decimal? roundUp, bool canEdit, IReadOnlyList<CardStatement> statements) =>
+        Expense expense, Account account, TransactionKind kind, DateOnly date, string? counterpart, decimal? roundUp, bool canEdit, IReadOnlyList<CardStatement> statements,
+        CardRefundFigures? refund = null) =>
         new()
         {
             Id = expense.Id,
@@ -494,7 +512,8 @@ public sealed class AccountQueryService : IAccountQueryService
             Cashback = expense.CashbackAmount,
             CanEdit = canEdit && expense.OperationId is null,
             Operation = OperationLink(expense.OperationId),
-            Expense = ExpenseService.ToDto(expense, statements)
+            Expense = ExpenseService.ToDto(expense, statements),
+            Refund = refund is null ? null : new() { Status = refund.Status.ToString(), NotApplied = refund.NotApplied }
         };
 
     private AccountTransactionOperationDTO? OperationLink(Guid? operationId) =>

@@ -1321,6 +1321,89 @@ public class AccountQueryServiceTests
         ExcludingPending(amex, 11).Should().Be((0m, 0m));
     }
 
+    [Theory]
+    [InlineData(200, 0, 100)]
+    [InlineData(120, 30, 70)]
+    public void ExcludingPending_LeavesOutARefundWithItsPendingPurchase_AndKeepsItsOtherTargets(int toTheOffer, int toTheStatement, int expected)
+    {
+        var paypal = TrackingPending(TestAccounts.TrackedPaypal());
+        AddCharge(paypal, new DateOnly(2026, 10, 3), 100m);
+        var offer = AddCharge(paypal, new DateOnly(2026, 10, 4), 200m, isPending: true, offerEndDate: new DateOnly(2027, 2, 4));
+        var refund = AddCharge(paypal, new DateOnly(2026, 10, 10), -(toTheOffer + toTheStatement));
+        RefundTarget[] choice = toTheStatement == 0
+            ? [RefundTarget.ForOffer(offer.Id, toTheOffer)]
+            : [RefundTarget.ForOffer(offer.Id, toTheOffer), RefundTarget.ForStatement(2026, 10, toTheStatement)];
+        refund.DecideRefund(choice);
+
+        using (new AssertionScope())
+        {
+            ExcludingPending(paypal, 10).Should().Be((expected, expected));
+            refund.RefundTargets.Should().Equal(choice);
+        }
+    }
+
+    private Expense AddOctoberRefund(Account card, decimal amount, params RefundTarget[]? choice)
+    {
+        var refund = AddCharge(card, new DateOnly(2026, 10, 10), -amount);
+        refund.SetInvoiceDate(new DateOnly(2026, 10, 1));
+        if (choice is not null)
+        {
+            refund.DecideRefund(choice);
+        }
+
+        return refund;
+    }
+
+    [Fact]
+    public void GetTransactions_RefundsOnATrackedCard_CarryTheirStatus()
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        var charge = AddCharge(paypal, new DateOnly(2026, 10, 3), 100m);
+        var undecided = AddOctoberRefund(paypal, 5m, null);
+        var applied = AddOctoberRefund(paypal, 10m, RefundTarget.ForStatement(2026, 10, 10m));
+        var partly = AddOctoberRefund(paypal, 10m, RefundTarget.ForStatement(2026, 10, 7.50m));
+        var notApplied = AddOctoberRefund(paypal, 10m);
+        var tooMuch = AddOctoberRefund(paypal, 150m, RefundTarget.ForStatement(2026, 10, 150m));
+
+        var rows = _sut.GetTransactions(paypal.Id, 2026, 10).ToDictionary(row => row.Id, row => row.Refund);
+
+        using (new AssertionScope())
+        {
+            rows[charge.Id].Should().BeNull();
+            rows[undecided.Id].Should().BeEquivalentTo(new { Status = "NotDecided", NotApplied = 0m });
+            rows[applied.Id].Should().BeEquivalentTo(new { Status = "Applied", NotApplied = 0m });
+            rows[partly.Id].Should().BeEquivalentTo(new { Status = "PartlyApplied", NotApplied = 2.50m });
+            rows[notApplied.Id].Should().BeEquivalentTo(new { Status = "NotApplied", NotApplied = 10m });
+            rows[tooMuch.Id].Should().BeEquivalentTo(new { Status = "Check", NotApplied = 0m });
+        }
+    }
+
+    [Theory]
+    [InlineData("untracked card")]
+    [InlineData("settled refund")]
+    [InlineData("statement closed before tracking")]
+    public void GetTransactions_RefundThatCannotBeApplied_HasNoStatus(string scenario)
+    {
+        var card = scenario == "untracked card" ? _amex : TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(card);
+        var refund = AddOctoberRefund(card, 10m, null);
+        switch (scenario)
+        {
+            case "settled refund":
+                refund.Settle(_barclays, new DateOnly(2026, 10, 12));
+                AddOctoberRefund(card, 5m, null);
+                break;
+            case "statement closed before tracking":
+                var october = CardStatement.Create(card, 2026, 10);
+                october.MarkPaidBy(Guid.NewGuid());
+                _repository.CardStatements.Add(october);
+                break;
+        }
+
+        _sut.GetTransactions(card.Id, 2026, 10).Single(row => row.Id == refund.Id).Refund.Should().BeNull();
+    }
+
     [Fact]
     public void GetAccount_Card_FirstOpenStatementMonthIsTheMonthAfterItsLatestDueDate()
     {
