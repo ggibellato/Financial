@@ -79,7 +79,7 @@ $webSrcDir = Join-Path $repoRoot 'Financial.Web'
 Push-Location $webSrcDir
 try {
     'API_BASE_URL=/api/v1/financial' | Set-Content -Path (Join-Path $webSrcDir '.env') -Encoding utf8
-    npm install
+    npm install --no-save
     if ($LASTEXITCODE -ne 0) { throw 'npm install failed.' }
     npm run build
     if ($LASTEXITCODE -ne 0) { throw 'npm run build failed.' }
