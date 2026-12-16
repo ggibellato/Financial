@@ -468,8 +468,7 @@ public static class CardPaymentOrder
         private decimal PayEarlierStatements(DateOnly date, decimal money, List<CardPaymentLine>? lines)
         {
             var left = money;
-            foreach (var statement in PreTrackingStatements()
-                .Where(statement => statement.PreTrackingShortfall > 0m && PaymentComparisonDateOf(statement) <= date))
+            foreach (var statement in PreTrackingStatements().Where(statement => PaymentComparisonDateOf(statement) <= date))
             {
                 var amount = Math.Min(left, statement.PreTrackingShortfall);
                 statement.PreTrackingShortfall -= amount;

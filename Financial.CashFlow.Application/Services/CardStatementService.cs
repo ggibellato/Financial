@@ -315,8 +315,11 @@ public sealed class CardStatementService : ICardStatementService
     private CardStatementLedgerMonth? LedgerMonthOf(CardStatement statement) =>
         LedgerMonthOf(statement.CreditCard, statement.Year, statement.Month);
 
-    private CardStatementLedgerMonth? LedgerMonthOf(Account card, int year, int month) =>
-        CardStatementLedger.MonthOf(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), year, month);
+    private CardStatementLedgerMonth? LedgerMonthOf(Account card, int year, int month)
+    {
+        var (expenses, statements, transfers) = CardRecords.Read(_repository);
+        return CardStatementLedger.MonthOf(card, expenses, statements, transfers, year, month);
+    }
 
     private List<Expense> InvestmentWithdrawalsWrittenOn(CardStatement statement) =>
         PotWithdrawalsOn(statement).Select(operation => operation.InvestmentWithdrawalExpense).OfType<Expense>().ToList();
