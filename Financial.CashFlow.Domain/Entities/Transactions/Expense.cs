@@ -1,5 +1,7 @@
 using Financial.Shared.Abstractions.Money;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
@@ -21,6 +23,8 @@ public class Expense : IAccountTransaction
     public const string CardDoesNotTrackPendingMessage = "This card doesn't track pending charges.";
     public const string PendingOnUnpaidChargeOnlyMessage = "Only an unpaid card charge can be pending.";
     public const string NotPendingMessage = "This charge is not pending.";
+    public const string RefundOnTrackedCardOnlyMessage = "Only a refund on a card that tracks part payments can be applied.";
+    public const string RefundTargetNotAllowedMessage = "This refund can't be applied there.";
 
     public Guid Id { get; private set; }
     public DateOnly Date { get; private set; }
@@ -38,6 +42,7 @@ public class Expense : IAccountTransaction
     public DateOnly? ReportingMonth { get; private set; }
     public DateOnly? OfferEndDate { get; private set; }
     public bool IsPending { get; private set; }
+    public IReadOnlyList<RefundTarget>? RefundTargets { get; private set; }
 
     public ExpensePaymentStatus PaymentStatus =>
         CreditCard is null ? ExpensePaymentStatus.ImmediatePayment
@@ -130,6 +135,8 @@ public class Expense : IAccountTransaction
             EnsureCanBePending(value, paymentSourceAccount, creditCard);
         }
 
+        var keepsRefundChoice = date == Date && value == Value && creditCard?.Id == CreditCard?.Id;
+
         if (PaymentStatus == ExpensePaymentStatus.CreditCardSettled)
         {
             if (paymentSourceAccount?.Id != PaymentSourceAccount?.Id || creditCard?.Id != CreditCard?.Id)
@@ -159,6 +166,10 @@ public class Expense : IAccountTransaction
         Value = value;
         Category = category;
         CountsAsTithe = countsAsTithe;
+        if (!keepsRefundChoice)
+        {
+            ClearRefundChoice();
+        }
     }
 
     public void Relabel(string description, Category category)
@@ -346,6 +357,31 @@ public class Expense : IAccountTransaction
         IsPending = false;
     }
 
+    public void DecideRefund(IReadOnlyCollection<RefundTarget> targets)
+    {
+        if (!IsCardRefund || !CreditCard!.TracksPartPayments)
+        {
+            throw new ArgumentException(RefundOnTrackedCardOnlyMessage);
+        }
+
+        if (targets.Sum(target => target.Amount) > -Value)
+        {
+            throw new ArgumentException(RefundLimitMessage(-Value));
+        }
+
+        if (targets.DistinctBy(target => (target.ChargeId, target.StatementMonth)).Count() != targets.Count)
+        {
+            throw new ArgumentException(RefundTargetNotAllowedMessage);
+        }
+
+        RefundTargets = [.. targets];
+    }
+
+    public void ClearRefundChoice() => RefundTargets = null;
+
+    public static string RefundLimitMessage(decimal refundAmount) =>
+        FormattableString.Invariant($"You can apply at most £{refundAmount:F2} of this refund.");
+
     private void EnsureCanBePending(decimal value, Account? paymentSourceAccount, Account? creditCard)
     {
         if (creditCard is null || paymentSourceAccount is not null || OperationId is not null || value < 0)
@@ -398,12 +434,20 @@ public class Expense : IAccountTransaction
 
     public bool HasZeroPercentOffer => OfferEndDate is not null;
 
+    public bool IsCardRefund => Value < 0 && PaymentStatus == ExpensePaymentStatus.CreditCardCharge;
+
+    public bool HasDecidedRefund => RefundTargets is not null;
+
+    public decimal RefundNotApplied => RefundTargets is { } targets ? -Value - targets.Sum(target => target.Amount) : 0m;
+
+    public bool IsRefundAppliedTo(Guid chargeId) => RefundTargets?.Any(target => target.ChargeId == chargeId) == true;
+
     public bool IsUnpaidChargeOn(Account card) =>
         PaymentStatus == ExpensePaymentStatus.CreditCardCharge && CreditCard!.Id == card.Id;
 
     public decimal ContributionTo(Account account) =>
         PaymentSourceAccount?.Id == account.Id ? -(Value + (RoundUpAmount ?? 0))
-        : IsUnpaidChargeOn(account) ? -Value
+        : IsUnpaidChargeOn(account) ? RefundTargets?.Sum(target => target.Amount) ?? -Value
         : RoundUpRoutedTo(account) + CashbackRoutedTo(account);
 
     public decimal RoundUpRoutedTo(Account account) =>

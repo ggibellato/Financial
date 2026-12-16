@@ -230,4 +230,73 @@ public class CashFlowTypeInfoResolverTests
             JsonSerializer.Deserialize<Expense>(confirmedJson, CreateOptions(context))!.IsPending.Should().BeFalse();
         }
     }
+
+    private static (Expense Refund, ReferenceResolutionContext Context) RefundOnATrackedCard()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
+        var category = Category.Create("Extras");
+        var context = new ReferenceResolutionContext();
+        context.Accounts[card.Id] = card;
+        context.Categories[category.Id] = category;
+        return (Expense.Create(new DateOnly(2026, 12, 8), "Refund", -80m, category, null, card), context);
+    }
+
+    [Fact]
+    public void RefundTargets_Applied_RoundTripWithOnlyTheKeysOfEachKind()
+    {
+        var (refund, context) = RefundOnATrackedCard();
+        RefundTarget[] targets =
+        [
+            RefundTarget.ForOffer(new Guid("6f1e0000-0000-0000-0000-000000000001"), 15m),
+            RefundTarget.ForStatement(2026, 12, 60m),
+            RefundTarget.ForCardCredit(2.50m)
+        ];
+        refund.DecideRefund(targets);
+
+        var json = JsonSerializer.Serialize(refund, CreateOptions());
+
+        using (new AssertionScope())
+        {
+            json.Should().Contain(
+                """
+                "RefundTargets":[{"ChargeId":"6f1e0000-0000-0000-0000-000000000001","Amount":15},{"StatementMonth":"2026-12-01","Amount":60},{"Amount":2.50}]
+                """);
+            JsonSerializer.Deserialize<Expense>(json, CreateOptions(context))!.RefundTargets.Should().Equal(targets);
+        }
+    }
+
+    [Fact]
+    public void RefundTargets_LeftNotApplied_IsAnEmptyListAndNotAnAbsentKey()
+    {
+        var (refund, context) = RefundOnATrackedCard();
+        refund.DecideRefund([]);
+
+        var json = JsonSerializer.Serialize(refund, CreateOptions());
+
+        using (new AssertionScope())
+        {
+            json.Should().Contain("\"RefundTargets\":[]");
+            JsonSerializer.Deserialize<Expense>(json, CreateOptions(context))!.RefundTargets.Should().NotBeNull().And.BeEmpty();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-04")]
+    public void RefundTargets_NotDecidedOrChoiceRemoved_LeavesTheEntryAsItWas()
+    {
+        var (refund, context) = RefundOnATrackedCard();
+        var before = JsonSerializer.Serialize(refund, CreateOptions());
+
+        refund.DecideRefund([RefundTarget.ForCardCredit(10m)]);
+        refund.ClearRefundChoice();
+
+        var loaded = JsonSerializer.Deserialize<Expense>(before, CreateOptions(context))!;
+        using (new AssertionScope())
+        {
+            before.Should().NotContain("RefundTargets");
+            JsonSerializer.Serialize(refund, CreateOptions()).Should().Be(before);
+            loaded.RefundTargets.Should().BeNull();
+            JsonSerializer.Serialize(loaded, CreateOptions()).Should().Be(before);
+        }
+    }
 }

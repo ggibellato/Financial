@@ -1647,4 +1647,108 @@ public class ExpenseTests
             expense.IsPending.Should().BeTrue();
         }
     }
+
+    private static readonly DateOnly RefundDate = new(2026, 12, 4);
+
+    private static Expense CardRefund(Account card) =>
+        Expense.Create(RefundDate, "Wayfair refund", -80m, Extras, null, card);
+
+    private static Expense DecidedRefund(Account card)
+    {
+        var refund = CardRefund(card);
+        refund.DecideRefund([RefundTarget.ForStatement(2026, 12, 60m)]);
+        return refund;
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-06")]
+    [InlineData("bank refund", "Only a refund on a card that tracks part payments can be applied.")]
+    [InlineData("purchase", "Only a refund on a card that tracks part payments can be applied.")]
+    [InlineData("untracked card", "Only a refund on a card that tracks part payments can be applied.")]
+    [InlineData("settled refund", "Only a refund on a card that tracks part payments can be applied.")]
+    [InlineData("too much", "You can apply at most £80.00 of this refund.")]
+    [InlineData("same statement twice", "This refund can't be applied there.")]
+    [InlineData("card credit twice", "This refund can't be applied there.")]
+    public void DecideRefund_Rejected_KeepsTheRefundUndecided(string scenario, string message)
+    {
+        var card = TrackedCard();
+        var expense = scenario switch
+        {
+            "bank refund" => Expense.Create(RefundDate, "Refund", -80m, Extras, Chase, null),
+            "purchase" => Expense.Create(RefundDate, "Purchase", 80m, Extras, null, card),
+            "untracked card" => CardRefund(TestAccounts.CreditCard("Amex")),
+            _ => CardRefund(card)
+        };
+        if (scenario == "settled refund")
+        {
+            expense.Settle(Chase, RefundDate);
+        }
+
+        RefundTarget[] targets = scenario switch
+        {
+            "too much" => [RefundTarget.ForStatement(2026, 12, 60m), RefundTarget.ForCardCredit(20.01m)],
+            "same statement twice" => [RefundTarget.ForStatement(2026, 12, 10m), RefundTarget.ForStatement(2026, 12, 20m)],
+            "card credit twice" => [RefundTarget.ForCardCredit(10m), RefundTarget.ForCardCredit(20m)],
+            _ => [RefundTarget.ForStatement(2026, 12, 10m)]
+        };
+
+        var act = () => expense.DecideRefund(targets);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>().WithMessage(message);
+            expense.RefundTargets.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-05")]
+    [InlineData(null, 80)]
+    [InlineData(80, 80)]
+    [InlineData(60, 60)]
+    [InlineData(0, 0)]
+    public void ContributionTo_ACard_IsThePartOfTheRefundThatWasApplied(int? applied, int contribution)
+    {
+        var card = TrackedCard();
+        var refund = CardRefund(card);
+        if (applied is { } amount)
+        {
+            refund.DecideRefund(amount == 0 ? [] : [RefundTarget.ForStatement(2026, 12, amount)]);
+        }
+
+        refund.ContributionTo(card).Should().Be(contribution);
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-12")]
+    [InlineData("amount", false)]
+    [InlineData("date", false)]
+    [InlineData("card", false)]
+    [InlineData("description and category", true)]
+    public void UpdateDetails_ClearsTheRefundChoice_OnlyWhenItsAmountDateOrCardChanges(string change, bool keeps)
+    {
+        var card = TrackedCard();
+        var refund = DecidedRefund(card);
+        var (description, category) = keeps ? ("Renamed", Mercado) : ("Wayfair refund", Extras);
+
+        refund.UpdateDetails(
+            change == "date" ? RefundDate.AddDays(1) : RefundDate,
+            description,
+            change == "amount" ? -70m : -80m,
+            category,
+            null,
+            change == "card" ? TrackedCard() : card);
+
+        refund.HasDecidedRefund.Should().Be(keeps);
+    }
+
+    [Fact]
+    public void MoveToStatement_KeepsTheRefundChoice()
+    {
+        var refund = DecidedRefund(TrackedCard());
+
+        refund.MoveToStatement(new DateOnly(2027, 2, 1));
+
+        refund.RefundTargets.Should().Equal(RefundTarget.ForStatement(2026, 12, 60m));
+    }
 }
