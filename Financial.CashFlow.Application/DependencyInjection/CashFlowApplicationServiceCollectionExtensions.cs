@@ -32,6 +32,7 @@ public static class CashFlowApplicationServiceCollectionExtensions
         services.AddSingleton<IAccountGroupSummaryService, AccountGroupSummaryService>();
         services.AddSingleton<IAccountQueryService, AccountQueryService>();
         services.AddSingleton<ICardBreakdownService, CardBreakdownService>();
+        services.AddSingleton<ICardRefundService, CardRefundService>();
         services.AddSingleton<IAccountAdminService, AccountAdminService>();
         services.AddSingleton<IBalanceAdjustmentService, BalanceAdjustmentService>();
         services.AddSingleton<IExternalPaymentService, ExternalPaymentService>();
