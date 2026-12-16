@@ -82,8 +82,8 @@ public sealed class AccountQueryService : IAccountQueryService
                 .Select(account => ToAccountDto(
                     account,
                     referencedIds.Contains(account.Id),
-                    cardsWithOffers.Contains(account.Id),
-                    cardsWithPending.Contains(account.Id),
+                    hasZeroPercentOfferCharges: cardsWithOffers.Contains(account.Id),
+                    hasPendingCharges: cardsWithPending.Contains(account.Id),
                     account.TracksPartPayments ? CardPaymentFactsOf(account, cardRecords.Value, today) : CardPaymentFacts.None,
                     accounts,
                     account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,

@@ -244,7 +244,9 @@ export default function AccountTransactionsGrid({
     focusFilterTrigger(tableRef.current, DESCRIPTION_COLUMN.header)
   }
   const headerOf = (column: TransactionColumn) => (column.key === 'date' ? dateHeader : column.header)
-  const actionClassName = actionColumnClass(onMove !== undefined, accountIsActive && onConfirmCharge !== undefined)
+  const confirmCharge = accountIsActive ? onConfirmCharge : undefined
+  const isConfirming = ({ expense }: AccountTransactionDto) => expense != null && expense.id === confirmingChargeId
+  const actionClassName = actionColumnClass(onMove !== undefined, confirmCharge !== undefined)
   const editHandler = (edit: RowEdit, row: AccountTransactionDto): ((button: HTMLButtonElement) => void) | undefined => {
     switch (edit.kind) {
       case 'record':
@@ -261,17 +263,18 @@ export default function AccountTransactionsGrid({
     const { operation } = row
     return operation ? () => onDeleteOperation(operation, operationNoun(operation)) : () => onDelete(row)
   }
-  const renderConfirm = ({ expense }: AccountTransactionDto, name: string) => {
-    if (!onConfirmCharge || !accountIsActive || !expense?.isPending) return null
-    const isConfirming = confirmingChargeId === expense.id
-    const isOtherConfirming = confirmingChargeId !== null && !isConfirming
+  const renderConfirm = (row: AccountTransactionDto, name: string) => {
+    const { expense } = row
+    if (!confirmCharge || !expense?.isPending) return null
+    const isRunning = isConfirming(row)
+    const isOtherConfirming = confirmingChargeId !== null && !isRunning
     return (
       <IconAction
-        label={`${isConfirming ? 'Confirming' : 'Confirm'} ${name}`}
-        icon={isConfirming ? <Spinner size="tiny" /> : <CheckmarkRegular />}
+        label={`${isRunning ? 'Confirming' : 'Confirm'} ${name}`}
+        icon={isRunning ? <Spinner size="tiny" /> : <CheckmarkRegular />}
         blockedReason={isOtherConfirming ? OTHER_CONFIRM_RUNNING : undefined}
         disabledFocusable={confirmingChargeId !== null}
-        onClick={() => onConfirmCharge(expense.id)}
+        onClick={() => confirmCharge(expense.id)}
       />
     )
   }
@@ -283,7 +286,7 @@ export default function AccountTransactionsGrid({
       <RowActionsCell
         className={actionClassName}
         itemName={name}
-        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && isEditDisabled?.(row)}
+        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && (isConfirming(row) || isEditDisabled?.(row))}
         editBlockedReason={edit.kind === 'blocked' ? edit.reason : undefined}
         deleteBlockedReason={deleteBlockedReason}
         onEdit={editHandler(edit, row)}

@@ -1531,10 +1531,10 @@ public class ExpenseTests
 
     private static readonly DateOnly PendingChargeDate = new(2026, 12, 6);
 
-    private static Account PendingCard(bool tracksPendingCharges = true)
+    private static Account PendingCard()
     {
         var card = TestAccounts.CreditCard("Amex");
-        card.SetTracksPendingCharges(tracksPendingCharges);
+        card.SetTracksPendingCharges(true);
         return card;
     }
 
@@ -1542,13 +1542,6 @@ public class ExpenseTests
     {
         var expense = Expense.Create(PendingChargeDate, "Train tickets", 50m, Extras, null, card);
         expense.SetPending(true);
-        return expense;
-    }
-
-    private static Expense SettledCharge(Account card)
-    {
-        var expense = Expense.Create(PendingChargeDate, "Train tickets", 50m, Extras, null, card);
-        expense.Settle(Barclays, new DateOnly(2026, 12, 20));
         return expense;
     }
 
@@ -1579,11 +1572,11 @@ public class ExpenseTests
         var card = PendingCard();
         var expense = scenario switch
         {
-            "bank expense" => Expense.Create(PendingChargeDate, "Lunch", 50m, Extras, Chase, null),
-            "settled charge" => SettledCharge(card),
+            "bank expense" => CreateImmediateExpense(),
+            "settled charge" => CreateSettledExpense(),
             "pot withdrawal charge" => Expense.Create(PendingChargeDate, "Flights", 50m, Extras, null, card, operationId: Guid.NewGuid()),
             "refund" => Expense.Create(PendingChargeDate, "Refund", -50m, Extras, null, card),
-            "card without pending charges" => Expense.Create(PendingChargeDate, "Lunch", 50m, Extras, null, PendingCard(tracksPendingCharges: false)),
+            "card without pending charges" => CreateCardCharge(),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
 
@@ -1641,7 +1634,7 @@ public class ExpenseTests
         {
             "refund" => card,
             "bank" => null,
-            _ => PendingCard(tracksPendingCharges: false)
+            _ => BaAmex
         };
 
         var act = () => expense.UpdateDetails(PendingChargeDate, "Train tickets", value, Extras, bank, newCard);
