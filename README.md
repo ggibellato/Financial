@@ -341,11 +341,10 @@ Legacy WPF desktop utility for a one-time import of Investment portfolio data fr
 
 Re-run any time to refresh the deployed copies with whatever is currently on disk. On each run it:
 
-- Stops any currently running instances launched from `deploy/`.
-- Deletes the `deploy/Financial.App` folder and the `start-app.ps1`/`start-all.ps1` launchers that deploys from before ADR-002 left behind.
-- Publishes `Financial.Api` (framework-dependent — the build machine must match the run machine) into `deploy/Financial.Web`.
+- Publishes `Financial.Api` (framework-dependent — the build machine must match the run machine) into `deploy/Financial.Web.new`, while the deployed version keeps running. If the publish or the SPA build fails, the script stops there and the running app is untouched.
 - Deploys its `appsettings.Production.json` (excluded from `dotnet publish` output) and stamps in the machine-local Google Drive credentials path and Google Calendar settings.
-- Builds the React SPA and copies it into `deploy/Financial.Web/wwwroot`.
+- Builds the React SPA and copies it into the new version's `wwwroot`.
+- Stops any running instance launched from `deploy/` and puts the new version in its place. If Windows blocks the swap, the old version stays in `deploy/Financial.Web`: close whatever holds its files and run the script again, or start the old version with `deploy/start-web.ps1`.
 - Copies the launcher scripts from `scripts/deploy-templates/` into `deploy/`.
 - Writes `deploy/deploy-info.txt` with the deployed branch and commit.
 
