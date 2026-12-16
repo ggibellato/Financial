@@ -1727,17 +1727,16 @@ public class ExpenseTests
     }
 
     [Theory]
-    [InlineData(5, 4, false)]
-    [InlineData(5, 3, true)]
+    [InlineData(4, 12, false)]
+    [InlineData(3, 12, true)]
     [InlineData(null, 12, false)]
     [InlineData(null, 11, true)]
-    public void IsDatedAfterClosingOf_ComparesTheDateWithTheClosingDayOrTheMonthEnd(int? closingDay, int closingDayOrMonth, bool expected)
+    public void IsDatedAfterClosingOf_ComparesTheDateWithTheClosingDayOrTheMonthEnd(int? closingDay, int statementMonth, bool expected)
     {
         var card = TrackedCard();
-        card.SetStatementSchedule(StatementSchedule.Create(closingDay is null ? null : closingDayOrMonth, null));
-        var month = closingDay is null ? closingDayOrMonth : RefundDate.Month;
+        card.SetStatementSchedule(StatementSchedule.Create(closingDay, null));
 
-        CardRefund(card).IsDatedAfterClosingOf(new DateOnly(2026, month, 1)).Should().Be(expected);
+        CardRefund(card).IsDatedAfterClosingOf(new DateOnly(2026, statementMonth, 1)).Should().Be(expected);
     }
 
     [Fact]
