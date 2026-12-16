@@ -50,7 +50,7 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 
 - 100% of existing accounts and expenses load unchanged after the release, with no migration command and no data version change (the file stays at version 5).
 - For a card with the feature off, every figure on the card's page equals the figure before the release, to the penny.
-- For a card with the feature on, each "Excluding pending" amount equals the amount the app would show if the pending charges were deleted, to the penny.
+- For a card with the feature on, each "Excluding pending" amount equals the statement's amount to pay, and "Total owed", that the app would show if the pending charges were deleted, to the penny.
 - A charge can be confirmed in 1 action from the transaction list.
 - Marking or confirming a charge changes 0 figures outside the two "Excluding pending" amounts.
 
@@ -139,9 +139,10 @@ The feature is switched on per card. A card with the switch off behaves exactly 
   - the selected statement figure (the statement's amount to pay);
   - "Total owed".
 - For a card with the switch on, each gets an "excluding pending" amount: the same figure calculated as if the card's pending charges did not exist.
-- A pending charge counts against the statement it is on, so it lowers the excluding amount of that statement only, and of "Total owed".
+- A pending charge counts against the statement it is on. Leaving it out can also change another statement's excluding amount, when card credit or a payment that covered it moves to that statement instead.
+- The statement's excluding amount is always what would be left to pay, and never goes below 0.00. It is 0.00 when the payments already cover the confirmed charges.
 - A confirmed charge is in both amounts. With no pending charges the two amounts are equal.
-- When the selected statement is paid, its figure is the amount paid, as today, and has no excluding amount.
+- When the selected statement is paid or settled, its figure is as today and it has no excluding amount. "Total owed" keeps its own: a pending charge on a paid statement makes it lower, because the payment counts and the charge doesn't.
 - Both excluding amounts are worked out when the card's page is read; nothing is stored.
 - No other figure changes or gains a second amount: the Statements tab, "What you owe today" and its warnings, minimum payment, the payments-due banner, the Accounts overview, calendar events, category totals and tithe keep including pending charges.
 
@@ -150,7 +151,8 @@ The feature is switched on per card. A card with the switch off behaves exactly 
   - under the "<Month yyyy> statement" amount: "Excluding pending 300.00 GBP";
   - under the "Total owed" amount: "Excluding pending 850.00 GBP".
 - The line is always shown while the switch is on, so the place to look doesn't move; with nothing pending it repeats the main amount.
-- An excluding amount below zero is shown as credit, like "Total owed" today ("Excluding pending Credit 20.00 GBP").
+- "Total owed" excluding pending below zero is shown as credit, like "Total owed" today ("Excluding pending Credit 20.00 GBP").
+- The line sits directly under its amount, above the "from Pots", status and due date texts.
 - For a card with the switch off the header is exactly as today.
 - While the page loads or saves, the lines follow the header's existing loading behaviour.
 
@@ -236,13 +238,16 @@ graph LR
 - [ ] **P76-F03-totals-04** After the pending charge is confirmed, each "Excluding pending" amount equals its main amount.
 - [ ] **P76-F03-totals-05** With no pending charges and the setting on, both lines are shown and equal the main amounts.
 - [ ] **P76-F03-totals-06** With the setting off, the header shows no "Excluding pending" line and every figure equals the figure before the release.
-- [ ] **P76-F03-totals-07** A paid statement shows its amount paid and no "Excluding pending" line; "Total owed" still shows its line.
-- [ ] **P76-F03-totals-08** When the excluding amount is below zero (card credit larger than the confirmed charges), it is shown as "Excluding pending Credit <amount>".
+- [ ] **P76-F03-totals-07** A paid statement, whether marked paid or covered by payments, shows its amount paid and no "Excluding pending" line, and a settled one shows no line either; "Total owed" still shows its line.
+- [ ] **P76-F03-totals-08** When "Total owed" excluding pending is below zero (card credit larger than the confirmed charges), it is shown as "Excluding pending Credit <amount>"; the statement's excluding amount stops at 0.00.
 - [ ] **P76-F03-totals-09** A pending charge with a 0% offer is left out of both excluding amounts to the same extent that it counts in the main amounts.
 - [ ] **P76-F03-totals-10** The Statements tab, "What you owe today", the payments-due banner, the Accounts overview and the calendar event amount are the same with and without pending charges marked.
+- [ ] **P76-F03-totals-11** With 80.00 of card credit brought into December, a 50.00 pending charge on the December statement and a 200.00 confirmed charge on the January statement, December shows 0.00 and "Excluding pending 0.00 GBP", and January shows 170.00 and "Excluding pending 120.00 GBP".
+- [ ] **P76-F03-totals-12** On a card with "Track 0% offers and part payments" on, a closed statement with a 300.00 confirmed and a 50.00 pending charge and a 300.00 payment shows 50.00 and "Excluding pending 0.00 GBP".
+- [ ] **P76-F03-totals-13** After a 350.00 statement that includes a 50.00 pending charge is paid, with nothing else owed, "Total owed" shows 0.00 and "Excluding pending Credit 50.00 GBP".
 
 ### Cross-Feature Integration
 
-- [ ] Each "Excluding pending" amount equals the main amount shown after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
+- [ ] Each "Excluding pending" amount equals the statement's amount to pay, or "Total owed", after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
 - [x] Turning the setting on, marking charges pending, confirming them all and turning the setting off leaves the data file identical to the file before.
-- [ ] The parity checklist's card header checks (statement figure equals the Statements tab's "To pay"; "Total owed" equals the accumulated outstanding) still hold with pending charges present.
+- [ ] With pending charges present, an unpaid statement's figure on the header equals its "To pay" in the Statements tab, and "Total owed" equals the card's accumulated outstanding.
