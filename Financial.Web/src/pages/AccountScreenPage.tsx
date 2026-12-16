@@ -156,6 +156,7 @@ export default function AccountScreenPage() {
     notifySaved(deletedMessage(row))
   })
   const chargeConfirm = useConfirmCharge(`${screen.accountId}-${screen.monthInputValue}`, () => notifySaved('Charge confirmed'))
+  const isBeingConfirmed = ({ expense }: AccountTransactionDto) => expense != null && expense.id === chargeConfirm.confirmingId
   const deleteKind = rowDelete.row?.kind ?? ''
   const gridColumns =
     hasParticipants && account
@@ -510,7 +511,7 @@ export default function AccountScreenPage() {
               isLoading={screen.isLoading}
               emptyMessage={`No transactions in ${formatLongMonthYear(screen.year, screen.month)}.`}
               dateHeader={isCard ? 'Purchased' : 'Date'}
-              isEditDisabled={isRowEditDisabled}
+              isEditDisabled={(row) => isRowEditDisabled(row) || isBeingConfirmed(row)}
               onEdit={openRowEdit}
               onDelete={rowDelete.requestDelete}
               accountIsActive={isAccountActive}
