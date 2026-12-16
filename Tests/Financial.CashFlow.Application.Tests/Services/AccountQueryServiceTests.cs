@@ -1229,9 +1229,11 @@ public class AccountQueryServiceTests
             case "covered by payments":
                 _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, card, 350m, null, Today));
                 break;
-            default:
+            case "covered after its due date":
                 _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 11, 10), _barclays, card, 350m, null, Today));
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(scenario));
         }
 
         var detail = _sut.GetAccount(card.Id, 2026, 10);
