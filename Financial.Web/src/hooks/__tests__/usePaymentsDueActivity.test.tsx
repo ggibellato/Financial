@@ -53,13 +53,22 @@ describe('payment banner while it is in use', () => {
     await wait(0)
   })
 
-  it('stays open under the pointer, and closes 10 seconds after it leaves', async () => {
+  it.each([
+    ['a pointer that moves over it', () => fireEvent.pointerMove(banner()!)],
+    ['a finger held on it', () => fireEvent.pointerDown(banner()!)],
+  ])('stays open under %s, and closes 10 seconds after it leaves', async (_, use) => {
     await wait(5000)
-    fireEvent.pointerEnter(banner()!)
+    use()
     await wait(3 * PAYMENT_DUE_BANNER_DISMISS_MS)
     expect(banner()).toBeInTheDocument()
 
     fireEvent.pointerLeave(banner()!)
+
+    await closesTenSecondsFromNow()
+  })
+
+  it('still closes over a mouse at rest, which enters it without moving', async () => {
+    fireEvent.pointerEnter(banner()!)
 
     await closesTenSecondsFromNow()
   })
