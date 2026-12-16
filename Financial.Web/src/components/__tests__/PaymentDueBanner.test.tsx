@@ -11,6 +11,7 @@ const dismissMock = vi.fn()
 const mockHookValue: PaymentsDueData = {
   payments: null,
   dismiss: dismissMock,
+  activityHandlers: {} as PaymentsDueData['activityHandlers'],
 }
 
 vi.mock('../../hooks/usePaymentsDue', () => ({

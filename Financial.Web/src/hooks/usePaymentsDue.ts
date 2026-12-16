@@ -1,8 +1,8 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState, type FocusEvent } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { PaymentDueDto } from '../api/types'
 
-/** How long the banner stays visible before auto-dismissing itself. */
+/** How long the banner stays visible before auto-dismissing itself, counted from the last time it was in use. */
 export const PAYMENT_DUE_BANNER_DISMISS_MS = 10000
 
 interface PaymentsDueState {
@@ -26,13 +26,31 @@ function reducer(state: PaymentsDueState, action: PaymentsDueAction): PaymentsDu
   }
 }
 
+function useBannerActivity() {
+  const [isPointerOver, setIsPointerOver] = useState(false)
+  const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false)
+  const [scrollCount, countScroll] = useReducer((count: number) => count + 1, 0)
+
+  const activityHandlers = {
+    onPointerEnter: () => setIsPointerOver(true),
+    onPointerLeave: () => setIsPointerOver(false),
+    onFocus: ({ target }: FocusEvent) => setHasKeyboardFocus(target.matches(':focus-visible')),
+    onBlur: () => setHasKeyboardFocus(false),
+    onScrollCapture: countScroll,
+  }
+
+  return { isInUse: isPointerOver || hasKeyboardFocus, scrollCount, activityHandlers }
+}
+
 export interface PaymentsDueData {
   payments: PaymentDueDto[] | null
   dismiss: () => void
+  activityHandlers: ReturnType<typeof useBannerActivity>['activityHandlers']
 }
 
 export function usePaymentsDue(): PaymentsDueData {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const { isInUse, scrollCount, activityHandlers } = useBannerActivity()
 
   useEffect(() => {
     let cancelled = false
@@ -54,10 +72,10 @@ export function usePaymentsDue(): PaymentsDueData {
   }, [])
 
   useEffect(() => {
-    if (!state.payments) return
+    if (!state.payments || isInUse) return
     const timeoutId = setTimeout(() => dispatch({ type: 'DISMISS' }), PAYMENT_DUE_BANNER_DISMISS_MS)
     return () => clearTimeout(timeoutId)
-  }, [state.payments])
+  }, [state.payments, isInUse, scrollCount])
 
-  return { payments: state.payments, dismiss: () => dispatch({ type: 'DISMISS' }) }
+  return { payments: state.payments, dismiss: () => dispatch({ type: 'DISMISS' }), activityHandlers }
 }

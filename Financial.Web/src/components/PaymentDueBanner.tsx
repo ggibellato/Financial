@@ -70,6 +70,10 @@ const useStyles = makeStyles({
   scrollArea: {
     minHeight: 0,
     overflowY: 'auto',
+    ':focus-visible': {
+      outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: '1px',
+    },
   },
   list: {
     display: 'flex',
@@ -118,12 +122,12 @@ function PaymentRow({ payment }: { payment: PaymentDueDto }) {
 
 export default function PaymentDueBanner() {
   const styles = useStyles()
-  const { payments, dismiss } = usePaymentsDue()
+  const { payments, dismiss, activityHandlers } = usePaymentsDue()
 
   if (!payments || payments.length === 0) return null
 
   return (
-    <div className={styles.banner} role="alert">
+    <div className={styles.banner} role="alert" {...activityHandlers}>
       <div className={styles.header}>
         <Text id={TITLE_ID} weight="semibold" size={400}>
           Payments due
