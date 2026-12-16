@@ -48,14 +48,14 @@ graph TD
 | Template change | `ApplyCapabilityDefaults` sets it to false when the account has no `HasStatements` | Refusing the template change | Same behaviour as `StatementSchedule` and `ZeroPercentOffers` |
 | Independence from 0% tracking | No link to `ZeroPercentOffers` in either direction | Requiring part-payment tracking | PRD criterion 07 |
 | Service validation | A `RequestedTracksPendingCharges(has, requested)` helper beside `RequestedZeroPercentOffers`: throws the domain message when requested on a target template without statements, evaluated before `ApplyAndSaveAsync`; the value is applied inside it after `SetZeroPercentOffers` | Letting the domain setter throw inside the save | Nothing is half-applied when the request is refused; same pattern as the other card settings |
-| Request contract | `bool TracksPendingCharges { get; init; }` (not required, default false) on create and update; `required bool` on `AccountDTO` | `bool?` meaning "leave unchanged" | Matches `TracksZeroPercentOffers`. An update that omits it turns it off, so every web path that builds an update must send it (stage 2) |
+| Request contract | `bool TracksPendingCharges { get; init; }` (not required, default false) on create and update; `required bool` on `AccountDTO` | `bool?` meaning "leave unchanged" | Matches `TracksZeroPercentOffers`. An update that omits it turns it off, so every web path that builds an update must send it |
 | Storage | `bool? TracksPendingCharges` on the converter's `AccountRecord` with `JsonIgnore(WhenWritingNull)`; written as `true` when on, null otherwise; read applies the setter only when `true` | A nested record like the other settings; a non-nullable bool | One optional key, absent for every existing account, so existing files load and re-save byte-identical and the version stays 5 |
-| Between the two stages | After stage 1 the web still sends updates without the field | Shipping both stages in one PR | Harmless: nothing can turn the setting on until stage 2, and stage 2 makes every path send it. One PR would exceed the 8-file limit |
+| Delivery | One PR for the whole feature (10 code files) | Backend first, web second | The generated request types make `tracksPendingCharges` required, so the three web files must change with the contract or the web build fails. The user approved going over the 8-file limit (2026-12-16) |
 | Control | Fluent `Switch` inside a `Field` with label and hint, placed directly above "Track 0% offers and part payments" | A checkbox | The section already uses a switch for the other tracking option (PRD updated to match) |
 
 ## 4. Component Overview
 
-**Backend (stage 1)**
+**Backend**
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
@@ -67,9 +67,9 @@ graph TD
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Mapping | `ToAccountDto` maps the setting |
 | `Financial.CashFlow.Infrastructure/Persistence/AccountJsonConverter.cs` | Modified | Storage | Optional record field, read and write |
 
-Also in stage 1, not counted as code files: `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, the generated `Financial.Web/src/api/generated/openapi.ts`, and the web test fixtures that build a full `AccountDto` (`Financial.Web/src/test/account.ts` and any test object `tsc -b` reports), which gain `tracksPendingCharges: false` so the web build stays green.
+Also changed, not counted as code files: `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, the generated `Financial.Web/src/api/generated/openapi.ts`, and the web test fixtures that build a full `AccountDto` or an account request (`Financial.Web/src/test/account.ts` and the test objects `tsc -b` reports), which gain `tracksPendingCharges: false`.
 
-**Frontend (stage 2)**
+**Frontend**
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
@@ -77,9 +77,9 @@ Also in stage 1, not counted as code files: `Tests/Financial.Api.Tests/Contract/
 | `Financial.Web/src/pages/AdminAccountsPage.tsx` | Modified | Create mapping | Pass `tracksPendingCharges` from the form request to `createAccount` |
 | `Financial.Web/src/hooks/useAdminAccounts.ts` | Modified | Other update paths | `toUpdateRequest` copies the setting so deactivate and reactivate don't drop it |
 
-Docs in stage 2: `context.md` where it lists the card settings; the PRD's F01 boxes ticked in their own commit.
+Docs: `context.md` gains a line on the setting; the PRD's F01 boxes are ticked in their own commit.
 
-**UI states (stage 2):** the switch has no validation or error state of its own in F01. Initial: off for a new account, the stored value when editing. Loading, saving, server error, disabled and unsaved-changes behaviour are the dialog's existing ones; changing the switch marks the form dirty. Hidden when the selected template has no statements, and its value is then sent as false. Accessible name comes from the `Field` label "Track pending charges"; hint text: "Lets you mark a charge as pending until you have checked it with the card provider."
+**UI states:** the switch has no validation or error state of its own in F01. Initial: off for a new account, the stored value when editing. Loading, saving, server error, disabled and unsaved-changes behaviour are the dialog's existing ones; changing the switch marks the form dirty. Hidden when the selected template has no statements, and its value is then sent as false. Accessible name comes from the `Field` label "Track pending charges"; hint text: "Lets you mark a charge as pending until you have checked it with the card provider."
 
 ## 5. API Contracts
 
@@ -132,41 +132,36 @@ No migration and no version change: `CashFlowDataFileVersion.Current` stays 5. A
 
 Follow the `testing-guide-Financial` skill for set-up and naming; names below follow the neighbouring tests in each file.
 
-| Test File | Test Type | Target | Stage |
-|-----------|-----------|--------|-------|
-| `Tests/Financial.CashFlow.Domain.Tests/Entities/AccountTests.cs` | Unit | `Account` | 1 |
-| `Tests/Financial.CashFlow.Application.Tests/Services/AccountAdminServiceTests.cs` | Unit | create and update | 1 |
-| `Tests/Financial.CashFlow.Application.Tests/Services/AccountQueryServiceTests.cs` | Unit | `ToAccountDto` | 1 |
-| `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/AccountJsonConverterTests.cs` | Unit | storage | 1 |
-| `Tests/Financial.Api.Tests/Contract/OpenApiContractTests` (snapshot) | Contract | wire format | 1 |
-| `Financial.Web/src/components/__tests__/AccountFormDialog.test.tsx` | Component | the switch | 2 |
-| `Financial.Web/src/hooks/__tests__/useAdminAccounts.test.ts` | Unit | `toUpdateRequest` | 2 |
-| `Financial.Web/src/pages/__tests__/AdminAccountsPage.test.tsx` | Component | create mapping | 2 |
+| Test File | Test Type | Target |
+|-----------|-----------|--------|
+| `Tests/Financial.CashFlow.Domain.Tests/Entities/AccountTests.cs` | Unit | `Account` |
+| `Tests/Financial.CashFlow.Application.Tests/Services/AccountAdminServiceTests.cs` | Unit | refusal before save, failed span |
+| `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/AccountJsonConverterTests.cs` | Unit | storage |
+| `Tests/Financial.Api.Tests/Acceptance/CardPendingChargesSettingAcceptanceTests.cs` | Integration | criteria 01-04, 06, 07 through the host |
+| `Tests/Financial.Api.Tests/OpenApiContractTests.cs` (snapshot) | Contract | wire format |
+| `Financial.Web/src/components/__tests__/AccountFormDialog.test.tsx` | Component | the switch |
+| `Financial.Web/src/hooks/__tests__/useAdminAccounts.test.ts` | Unit | `toUpdateRequest` |
+| `Financial.Web/src/pages/__tests__/AdminAccountsPage.test.tsx` | Component | create mapping |
 
 | Test Function | Description | Criterion |
 |---------------|-------------|-----------|
-| `SetTracksPendingCharges_OnACard_TracksPendingCharges` | On for a card reads back on | 01 |
-| `Create_ACard_DoesNotTrackPendingCharges` | New card is off | 02 |
-| `SetTracksPendingCharges_OnANonCardTemplate_Throws` | Bank account refused with the message | 04 |
-| `SetTracksPendingCharges_False_OnANonCardTemplate_IsAllowed` | Off never throws | 04 |
-| `ChangeSetup_AwayFromACard_StopsTrackingPendingCharges` | Cleared on template change | 04 |
-| `SetTracksPendingCharges_LeavesZeroPercentOffersAlone` and the reverse | Each tracking option changes without the other | 07 |
-| `CreateAsync_WithTracksPendingCharges_SavesAndReturnsIt` | Create round trip | 01 |
-| `CreateAsync_WithoutTracksPendingCharges_IsOff` | Default | 02 |
-| `UpdateAsync_TurnsPendingChargesOnAndOff` | Update round trip, both directions | 01 |
-| `UpdateAsync_OnOneCard_LeavesOtherCardsAlone` | Second card unchanged | 03 |
-| `CreateAsync_TracksPendingChargesOnABank_Throws` / `UpdateAsync_…` | Refused before save, repository not saved | 04 |
-| `UpdateAsync_PendingChargesWithoutZeroPercentTracking_Saves` | Independent of 0% tracking | 07 |
-| `GetAccounts_MapsTracksPendingCharges` | DTO mapping | 01 |
-| `Read_WithoutTracksPendingCharges_IsOff` | Version 5 file without the key | 06 |
-| `Write_WhenOff_OmitsTracksPendingCharges` | Key absent | 06 |
-| `RoundTrip_WhenOn_KeepsTracksPendingCharges` | Key written as true and read back | 06 |
-| `shows the pending charges switch only for templates with statements` | Card: shown above the 0% switch; bank: absent | 05 |
-| `submits tracksPendingCharges from the switch` | On → true in the request; off → false | 01 |
-| `loads the stored pending charges setting when editing` | Switch reflects the account | 01 |
-| `marks the form dirty when the pending charges switch changes` | Unsaved-changes behaviour | 05 |
-| `submits pending charges independently of 0% tracking` | Each switch alone | 07 |
-| `keeps tracksPendingCharges when deactivating an account` | `toUpdateRequest` copies it | 01 |
-| `passes tracksPendingCharges when creating an account` | Create mapping | 01 |
+| `TurnItOnForOneCard_ReadsBackOn_AndLeavesTheOtherCardOff` | Update round trip; second card unchanged | 01, 03 |
+| `CreateACardWithItOn_ReadsBackOn` | Create round trip | 01 |
+| `ExistingCardsAndANewCard_HaveItOff` | Field omitted from the file and from the request | 02 |
+| `TurnItOnForABank_Returns400_AndStaysOff` | 400 with the message | 04 |
+| `TheFile_HoldsTheKeyOnlyWhileItIsOn_AndStaysAtVersion5` | Key written only while on | 06 |
+| `PendingChargesAndZeroPercentTracking_ChangeIndependently` | Each option alone | 07 |
+| `SetTracksPendingCharges_OnACard_LeavesTheZeroPercentOfferRule` | On and off, rule kept | 07 |
+| `SetZeroPercentOffers_Null_KeepsTrackingPendingCharges` | The reverse | 07 |
+| `SetTracksPendingCharges_OnANonCardTemplate_Throws` | Domain guard | 04 |
+| `SetTracksPendingCharges_TemplateChangeAwayFromCard_ClearsIt` | Cleared on template change | 04 |
+| `TracksPendingCharges_ForABank_ThrowsAndSavesNothing` | Create and update refused before save | 04 |
+| `TracksPendingCharges_RoundTrips_AndIsOmittedWhenOff` | Identical bytes on and off | 06 |
+| `Read_BankTrackingPendingCharges_Fails` | Invalid file refused | 04 |
+| `turns it on/off without changing 0% tracking` | Switch to request, with its hint | 01, 07 |
+| `is offered only for templates with statements, and sent off for the others` | Order in the Statement section, hidden for a bank | 05 |
+| `asks before discarding a changed switch` | Unsaved changes | - |
+| `creates a credit card that tracks pending charges` | Create mapping | 01 |
+| `keeps a card tracking pending charges when deactivating it` | `toUpdateRequest` copies it | 01 |
 
-Criterion 03 and the "every existing card is off" half of 02 are also covered by the persistence tests (no key → off). Definition of Done items (lint, `npm run build`, coverage gates, UI review checklist for the dialog) apply per stage as in `docs/rules/implementation.md`.
+Definition of Done items (lint, `npm run build`, coverage gates, UI review checklist for the dialog) apply as in `docs/rules/implementation.md`.
