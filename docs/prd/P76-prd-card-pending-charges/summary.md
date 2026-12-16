@@ -36,7 +36,7 @@ Nothing is open. Review the "By the AI" list below.
 - 2026-12-16: pending charges keep counting everywhere else: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events.
 - 2026-12-16: the "Excluding pending" line shows whenever the switch is on, even when it repeats the main amount.
 - 2026-12-16 (F03 review), all as recommended:
-  - "Excluding pending" is worked out as if the pending charges were deleted, so credit or a payment that covered one can lower another statement too.
+  - "Excluding pending" is worked out as if the pending charges were deleted, so credit or a payment that covered one can lower another statement too. Exception (P74 F05, 2026-12-16): a refund applied to a pending 0% purchase is left out together with that purchase.
   - The statement's line is what would be left to pay: 0.00 when payments already cover the confirmed charges, and never a credit. Only "Total owed" can read "Credit".
   - No line on a paid or settled statement; a pending charge on a paid statement shows as credit under "Total owed".
   - The line sits directly under its amount. F03 is one PR.
