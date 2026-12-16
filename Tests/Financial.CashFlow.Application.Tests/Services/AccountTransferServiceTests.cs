@@ -483,6 +483,18 @@ public class AccountTransferServiceTests
         _repository.Transfers.Should().ContainSingle(transfer => transfer.IsCreditRefund).Which.Amount.Should().Be(amount);
     }
 
+    [Fact]
+    public async Task CreditRefund_OnATrackedCard_SendsTheCreditOfARefundOnAnOpenStatement()
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 9, 8), "Refund", -30m, Category.Create("Mercado"), null, paypal));
+
+        await AddCreditRefund(30m, date: new DateOnly(2026, 10, 2), card: "Paypal Credit");
+
+        _repository.Transfers.Should().ContainSingle(transfer => transfer.IsCreditRefund).Which.Amount.Should().Be(30m);
+    }
+
     [Theory]
     [InlineData(6, 10.01)]
     [InlineData(5, 10)]

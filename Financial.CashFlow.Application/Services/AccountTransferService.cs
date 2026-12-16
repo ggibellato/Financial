@@ -351,7 +351,9 @@ public sealed class AccountTransferService : IAccountTransferService
 
     private CardPaymentResultDTO CardPaymentResultOf(Transfer payment)
     {
-        var picture = PictureOn(payment.DestinationAccount, _timeProvider.GetLocalToday());
+        var card = payment.DestinationAccount;
+        var picture = CardPaymentOrder.For(
+            card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday());
         return new CardPaymentResultDTO
         {
             TransferId = payment.Id,
@@ -394,17 +396,12 @@ public sealed class AccountTransferService : IAccountTransferService
     {
         if (refund.SourceAccount.TracksPartPayments)
         {
-            return PictureOn(refund.SourceAccount, refund.Date).Credit >= refund.Amount;
+            var balance = AccountBalanceRule.Balance(refund.SourceAccount, refund.Date, AccountTransactionReader.Read(_repository));
+            return balance >= refund.Amount;
         }
 
         var (expenses, statements, transfers) = CardRecords.Read(_repository);
         return CardStatementLedger.RefundKeepsAmountsToPay(refund, expenses, statements, transfers);
-    }
-
-    private CardPaymentPicture PictureOn(Account card, DateOnly date)
-    {
-        var (expenses, statements, transfers) = CardRecords.Read(_repository);
-        return CardPaymentOrder.For(card, expenses, statements, transfers, date);
     }
 
     private (Account Source, Account Destination) ResolveAccounts(Guid sourceAccountId, Guid destinationAccountId)
