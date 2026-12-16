@@ -1005,7 +1005,7 @@ describe('AccountFormDialog', () => {
           zeroPercentOfferMonths: null,
           minimumPaymentPercentage: null,
           lowestMinimumPayment: null,
-        tracksPendingCharges: false,
+          tracksPendingCharges: false,
           isActive: true,
         }),
       )

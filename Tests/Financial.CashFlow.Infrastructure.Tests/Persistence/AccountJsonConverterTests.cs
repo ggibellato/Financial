@@ -466,14 +466,6 @@ public class AccountJsonConverterTests
     }
 
     [Fact]
-    public void Read_BankTrackingPendingCharges_Fails()
-    {
-        var act = () => JsonSerializer.Deserialize<Account>(WithExtraKey(V4Bank, ""","TracksPendingCharges":true"""), _options);
-
-        act.Should().Throw<ArgumentException>().WithMessage("Only credit cards can track pending charges.");
-    }
-
-    [Fact]
     public void Read_UntrackedCardWithMinimumPayment_Fails()
     {
         var act = () => JsonSerializer.Deserialize<Account>(

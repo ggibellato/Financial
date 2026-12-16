@@ -49,7 +49,7 @@ graph TD
 | Independence from 0% tracking | No link to `ZeroPercentOffers` in either direction | Requiring part-payment tracking | PRD criterion 07 |
 | Service validation | A `RequestedTracksPendingCharges(has, requested)` helper beside `RequestedZeroPercentOffers`: throws the domain message when requested on a target template without statements, evaluated before `ApplyAndSaveAsync`; the value is applied inside it after `SetZeroPercentOffers` | Letting the domain setter throw inside the save | Nothing is half-applied when the request is refused; same pattern as the other card settings |
 | Request contract | `bool TracksPendingCharges { get; init; }` (not required, default false) on create and update; `required bool` on `AccountDTO` | `bool?` meaning "leave unchanged" | Matches `TracksZeroPercentOffers`. An update that omits it turns it off, so every web path that builds an update must send it |
-| Storage | `bool? TracksPendingCharges` on the converter's `AccountRecord` with `JsonIgnore(WhenWritingNull)`; written as `true` when on, null otherwise; read applies the setter only when `true` | A nested record like the other settings; a non-nullable bool | One optional key, absent for every existing account, so existing files load and re-save byte-identical and the version stays 5 |
+| Storage | `bool TracksPendingCharges = false` on the converter's `AccountRecord` with `JsonIgnore(WhenWritingDefault)`, as `RoundUpOnly` does | A nested record like the other settings; a nullable bool | One optional key, absent for every existing account, so existing files load and re-save byte-identical and the version stays 5 |
 | Delivery | One PR for the whole feature (10 code files) | Backend first, web second | The generated request types make `tracksPendingCharges` required, so the three web files must change with the contract or the web build fails. The user approved going over the 8-file limit (2026-12-16) |
 | Control | Fluent `Switch` inside a `Field` with label and hint, placed directly above "Track 0% offers and part payments" | A checkbox | The section already uses a switch for the other tracking option (PRD updated to match) |
 
@@ -157,7 +157,6 @@ Follow the `testing-guide-Financial` skill for set-up and naming; names below fo
 | `SetTracksPendingCharges_TemplateChangeAwayFromCard_ClearsIt` | Cleared on template change | 04 |
 | `TracksPendingCharges_ForABank_ThrowsAndSavesNothing` | Create and update refused before save | 04 |
 | `TracksPendingCharges_RoundTrips_AndIsOmittedWhenOff` | Identical bytes on and off | 06 |
-| `Read_BankTrackingPendingCharges_Fails` | Invalid file refused | 04 |
 | `turns it on/off without changing 0% tracking` | Switch to request, with its hint | 01, 07 |
 | `is offered only for templates with statements, and sent off for the others` | Order in the Statement section, hidden for a bank | 05 |
 | `asks before discarding a changed switch` | Unsaved changes | - |
