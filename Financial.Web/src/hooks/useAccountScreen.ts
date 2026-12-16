@@ -96,7 +96,7 @@ function useShowLinkedRow(linkKey: string | null, chargeId: string | null): Show
   }, [])
 
   return useCallback((row) => {
-    if (!hasUserScrolledRef.current) row.scrollIntoView({ block: 'nearest' })
+    if (!hasUserScrolledRef.current && !isInEditableControl(document.activeElement)) row.scrollIntoView({ block: 'nearest' })
   }, [])
 }
 
