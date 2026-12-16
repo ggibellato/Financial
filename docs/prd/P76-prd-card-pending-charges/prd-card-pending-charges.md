@@ -59,13 +59,13 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 ### F01. Pending Charges Setting
 - As a user, I want a switch on each credit card that turns pending charges on so that I use it only on the cards where I reconcile.
 - As a user, I want a card with the switch off to work exactly as today so that nothing changes until I opt in.
-- As a user, I want to be stopped from turning the switch off while charges are still pending so that no charge is left in a state I can't see.
 
 ### F02. Pending Status on a Charge
 - As a user, I want to mark a card charge as Pending when I record or edit it so that I know it is not yet checked.
 - As a user, I want pending charges to carry a visible "Pending" tag in the transaction list so that I can find them at a glance.
 - As a user, I want a "Confirm" action on a pending charge so that I can confirm it without opening the form.
 - As a user, I want a pending charge to sit on its statement like any other charge so that moving or re-dating it works the same way.
+- As a user, I want to be stopped from turning the card's switch off while charges are still pending so that no charge is left in a state I can't see.
 
 ### F03. Totals With and Without Pending
 - As a user, I want the selected statement figure to show its amount excluding pending charges next to the existing amount so that I can compare it with the provider's posted figure.
@@ -83,17 +83,15 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 **Capabilities:**
 - A credit card account has a "Track pending charges" switch, off by default and independent for each card. It is independent of the "Track 0% offers and part payments" switch.
 - Only an account with statements (a credit card) can have it on. An account whose template stops having statements loses it, like the other card settings.
-- The switch can't be turned off while the card has at least one pending charge.
 - It is stored in the CashFlow data file as an optional field, left out when off. The file version stays 5.
 - The account's API data carries the switch on read, create and update. The OpenAPI snapshot and the web types are regenerated in the same change.
 
 **Experience:**
-- Admin › Accounts › account dialog, "Statement" section: a checkbox "Track pending charges" below "Payment due days after closing", with the hint "Lets you mark a charge as pending until you have checked it with the card provider."
-- The checkbox appears only for account types with statements, like the rest of the section.
+- Admin › Accounts › account dialog, "Statement" section: a switch "Track pending charges" directly above "Track 0% offers and part payments", with the hint "Lets you mark a charge as pending until you have checked it with the card provider."
+- The switch appears only for account types with statements, like the rest of the section.
 
 **Error Handling:**
 - Turning it on for an account without statements → "Only credit cards can track pending charges."
-- Turning it off while pending charges exist → "Confirm this card's pending charges before turning pending charges off."
 
 ### F02. Pending Status on a Charge
 
@@ -110,6 +108,7 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 - A pending charge gets its statement by the same rule as any charge: from its date and the card's closing day, or the statement the user picked. Re-dating it and "Move to statement" behave as today and keep the status.
 - Confirming changes only the status. It is allowed when the charge's statement is already paid; marking a charge pending on a paid statement is not.
 - Paying a statement is not blocked by pending charges, and does not confirm them.
+- The card's "Track pending charges" switch can't be turned off while the card has at least one pending charge.
 - Stored on the expense as an optional field, left out when the charge is confirmed. The file version stays 5.
 - The expense's API data carries the status on read, create and update, and a confirm action is added. The OpenAPI snapshot and the web types are regenerated in the same change.
 
@@ -125,6 +124,7 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 - Marking pending on a charge that is not an unpaid card charge → "Only an unpaid card charge can be pending."
 - Marking pending on a charge whose statement is paid → "A charge on a paid statement can't be pending."
 - Confirming a charge that is not pending → "This charge is not pending."
+- Turning the card's switch off while it has pending charges → "Confirm this card's pending charges before turning pending charges off.", shown on the switch in the account dialog.
 
 ### F03. Totals With and Without Pending
 
@@ -203,10 +203,9 @@ graph LR
 - [ ] **P76-F01-pending-charges-setting-02** A new credit card and every existing credit card have it off.
 - [ ] **P76-F01-pending-charges-setting-03** Turning it on for one card leaves every other card's setting unchanged.
 - [ ] **P76-F01-pending-charges-setting-04** Saving it on for an account without statements is refused with "Only credit cards can track pending charges."
-- [ ] **P76-F01-pending-charges-setting-05** Turning it off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; with no pending charge it is saved.
-- [ ] **P76-F01-pending-charges-setting-06** The checkbox appears in the "Statement" section of the account dialog only for account types with statements.
-- [ ] **P76-F01-pending-charges-setting-07** A data file at version 5 without the field loads with the setting off on every card, and a card with it off is written without the field. The version stays 5.
-- [ ] **P76-F01-pending-charges-setting-08** Turning it on and off is independent of "Track 0% offers and part payments".
+- [ ] **P76-F01-pending-charges-setting-05** The switch appears in the "Statement" section of the account dialog only for account types with statements.
+- [ ] **P76-F01-pending-charges-setting-06** A data file at version 5 without the field loads with the setting off on every card, and a card with it off is written without the field. The version stays 5.
+- [ ] **P76-F01-pending-charges-setting-07** Turning it on and off is independent of "Track 0% offers and part payments".
 
 ### F02. Pending Status on a Charge
 
@@ -223,6 +222,7 @@ graph LR
 - [ ] **P76-F02-pending-status-11** An expense paid from a bank, a pot withdrawal charge and a refund can't be marked pending.
 - [ ] **P76-F02-pending-status-12** A data file at version 5 without the field loads every charge as confirmed, and a confirmed charge is written without the field. The version stays 5.
 - [ ] **P76-F02-pending-status-13** Marking a charge pending or confirming it leaves the statement's amount to pay, the minimum payment, "Total owed", "What you owe today", the month's category totals and the tithe unchanged.
+- [ ] **P76-F02-pending-status-14** Turning "Track pending charges" off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; after the charge is confirmed it is saved.
 
 ### F03. Totals With and Without Pending
 
