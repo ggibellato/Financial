@@ -125,8 +125,8 @@ public sealed class AccountQueryService : IAccountQueryService
                 : [];
 
             var accounts = _repository.GetAccounts().ToList();
-            var statements = _repository.GetCardStatements().ToList();
-            var viewedStatement = hasStatements ? ViewedStatementOf(account, year, month, CardRecords.Read(_repository)) : null;
+            var cardRecords = CardRecords.Read(_repository);
+            var viewedStatement = hasStatements ? ViewedStatementOf(account, year, month, cardRecords) : null;
             var result = new AccountDetailDTO
             {
                 Id = account.Id,
@@ -144,14 +144,14 @@ public sealed class AccountQueryService : IAccountQueryService
                 LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
                 TotalOwed = totalOwed,
                 StatementAmountExcludingPending = account.TracksPendingCharges && !IsPaidOrSettled(viewedStatement)
-                    ? StatementAmountExcludingPending(account, year, month)
+                    ? ViewedStatementOf(account, year, month, cardRecords.WithoutPendingCharges())?.OutstandingTotal ?? 0m
                     : null,
                 TotalOwedExcludingPending = account.TracksPendingCharges
                     ? CardChargeFilter.TotalOwed(account, records.Where(record => record is not Expense { IsPending: true }))
                     : null,
                 ViewedStatement = viewedStatement,
-                FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, statements) : null,
-                PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, records.OfType<Expense>(), statements) : null,
+                FirstOpenStatementMonth = hasStatements ? CardDueDate.FirstOpenStatementMonth(account, cardRecords.Statements) : null,
+                PotLinkedOwed = hasStatements ? CardChargeFilter.PotLinkedOwed(account, cardRecords.Expenses, cardRecords.Statements) : null,
                 AllowedActions = AccountActions.AllowedFor(account, isInCredit: CardChargeFilter.CreditOf(totalOwed ?? 0m) > 0).Select(action => action.ToString()).ToList(),
                 DisabledActions = AccountActions.DisabledFor(account, currentBalances).ToDictionary(disabled => disabled.Key.ToString(), disabled => disabled.Value),
                 CurrentBalances = CurrencyBalanceMapper.ToDtos(currentBalances),
@@ -289,11 +289,8 @@ public sealed class AccountQueryService : IAccountQueryService
         PotWithdrawals = potWithdrawalsOn(statement.CreditCard, statement.Year, statement.Month)
     };
 
-    private decimal StatementAmountExcludingPending(Account card, int year, int month) =>
-        ViewedStatementOf(card, year, month, CardRecords.Read(_repository).WithoutPendingCharges())?.OutstandingTotal ?? 0m;
-
     private static bool IsPaidOrSettled(AccountStatementDTO? statement) =>
-        statement is { IsPaid: true } or { SettledOn: not null }
+        statement is { SettledOn: not null }
             or { Status: nameof(CardStatementStatus.Paid) or nameof(CardStatementStatus.PaidLate) };
 
     private AccountStatementDTO? ViewedStatementOf(Account card, int year, int month, CardRecords records)

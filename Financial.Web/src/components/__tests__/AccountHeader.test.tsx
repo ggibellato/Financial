@@ -143,9 +143,13 @@ describe('AccountHeader', () => {
     })
 
     it('[AC P76-F03-totals-07] shows only the total owed line for a paid statement', () => {
-      renderHeader({ ...PENDING_AMEX, statementAmountExcludingPending: null })
+      renderHeader({
+        ...PENDING_AMEX,
+        statementAmountExcludingPending: null,
+        viewedStatement: { ...OCTOBER_UNPAID, outstandingTotal: 0, status: 'Paid', isPaid: true, paidOn: '2026-11-12', paidAmount: 650.1 },
+      })
 
-      expect(figure('October 2026 statement')).toBe('October 2026 statement650.10 GBPUnpaid')
+      expect(figure('October 2026 statement')).toBe('October 2026 statement650.10 GBPPaid 12 Nov 2026')
       expect(screen.getAllByText(/^Excluding pending/)).toHaveLength(1)
     })
 
