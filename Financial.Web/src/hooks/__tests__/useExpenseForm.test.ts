@@ -52,6 +52,7 @@ const EXPENSE: ExpenseDto = {
   suggestedCashbackAmount: null,
   countsAsTithe: true,
   offerEndDate: null,
+  isPending: false,
 }
 
 const CARD_CHARGE: ExpenseDto = {
@@ -1370,6 +1371,70 @@ describe('useExpenseForm with a locked card', () => {
       act(() => result.current.setField('value', '40'))
 
       expect(result.current.isDirty).toBe(true)
+    })
+  })
+
+  describe('pending charges', () => {
+    const TRACKING_AMEX = { id: 'card-baamex', name: 'BaAmex', tracksPendingCharges: true }
+    const PENDING_CHARGE: ExpenseDto = { ...CARD_CHARGE, invoiceDate: '2026-07-01', isPending: true }
+    const renderCardForm = (tracksPendingCharges = true) =>
+      renderHook(() =>
+        useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedCard: { ...TRACKING_AMEX, tracksPendingCharges }, keepOpenAfterSave: true }),
+      )
+
+    it('[AC P76-F02-pending-status-01] sends a ticked charge as pending and starts the next one unticked', async () => {
+      createExpenseMock.mockResolvedValue(PENDING_CHARGE)
+      const { result } = renderCardForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('description', 'Train tickets'))
+      act(() => result.current.setField('value', '50'))
+      act(() => result.current.setField('isPending', 'true'))
+
+      await act(async () => result.current.submit())
+
+      expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ description: 'Train tickets', isPending: true }))
+      expect(result.current.isOpen).toBe(true)
+      expect(result.current.isPending).toBe(false)
+    })
+
+    it('[AC P76-F02-pending-status-06] opens a pending charge ticked, and unticking it is a change that confirms it', async () => {
+      updateExpenseMock.mockResolvedValue(CARD_CHARGE)
+      const { result } = renderCardForm()
+      act(() => result.current.showEditForm(PENDING_CHARGE))
+      const opened = [result.current.isPending, result.current.isDirty]
+
+      act(() => result.current.setField('isPending', 'false'))
+      const isDirtyOnceUnticked = result.current.isDirty
+      await act(async () => result.current.submit())
+
+      expect(opened).toEqual([true, false])
+      expect(isDirtyOnceUnticked).toBe(true)
+      expect(updateExpenseMock).toHaveBeenCalledWith('e1', expect.objectContaining({ isPending: false }))
+    })
+
+    it('keeps a pending charge pending when it is edited while its statement is paid', async () => {
+      updateExpenseMock.mockResolvedValue(PENDING_CHARGE)
+      const { result } = renderCardForm()
+      act(() => result.current.showEditForm({ ...PENDING_CHARGE, paymentStatus: 'CreditCardStatementPaid' }))
+      act(() => result.current.setField('description', 'Renamed'))
+
+      await act(async () => result.current.submit())
+
+      expect(result.current.showsPendingCheckbox).toBe(false)
+      expect(updateExpenseMock).toHaveBeenCalledWith('e1', expect.objectContaining({ description: 'Renamed', isPending: true }))
+    })
+
+    it('[AC P76-F02-pending-status-02] offers the checkbox only for a charge on a card that tracks pending charges', () => {
+      const shownFor = (tracks: boolean, open: (form: ReturnType<typeof useExpenseForm>) => void) => {
+        const { result } = renderCardForm(tracks)
+        act(() => open(result.current))
+        return result.current.showsPendingCheckbox
+      }
+
+      expect(shownFor(true, (form) => form.showCreateForm('card'))).toBe(true)
+      expect(shownFor(false, (form) => form.showCreateForm('card'))).toBe(false)
+      expect(shownFor(true, (form) => form.showCreateRefundForm())).toBe(false)
+      expect(shownFor(true, (form) => form.showEditForm({ ...CARD_CHARGE, paymentStatus: 'CreditCardStatementPaid' }))).toBe(false)
     })
   })
 

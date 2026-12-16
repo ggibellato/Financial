@@ -598,7 +598,8 @@ public class ExpenseServiceTests
         InvoiceDate = r.InvoiceDate,
         RoundUpAmount = r.RoundUpAmount,
         CountsAsTithe = r.CountsAsTithe,
-        OfferEndDate = r.OfferEndDate
+        OfferEndDate = r.OfferEndDate,
+        IsPending = r.IsPending
     };
 
     private static ExpenseUpdateDTO ToUpdateDto(StubCashFlowRepository _repository, ExpenseCreateRequest r) => new()
@@ -612,7 +613,8 @@ public class ExpenseServiceTests
         InvoiceDate = r.InvoiceDate,
         RoundUpAmount = r.RoundUpAmount,
         CountsAsTithe = r.CountsAsTithe,
-        OfferEndDate = r.OfferEndDate
+        OfferEndDate = r.OfferEndDate,
+        IsPending = r.IsPending
     };
 
     /// <summary>An unresolvable name maps to a random, never-seeded Guid so tests exercising an unrecognized reference still hit the "not found" path rather than the "omitted" path.</summary>
@@ -629,7 +631,7 @@ public class ExpenseServiceTests
 
     private sealed record ExpenseCreateRequest(
         DateOnly Date, string Description, decimal Value, string Category, string? PaymentSource, string? CardTag,
-        decimal? RoundUpAmount = null, DateOnly? InvoiceDate = null, bool CountsAsTithe = true, DateOnly? OfferEndDate = null);
+        decimal? RoundUpAmount = null, DateOnly? InvoiceDate = null, bool CountsAsTithe = true, DateOnly? OfferEndDate = null, bool IsPending = false);
 
     [Fact]
     public async Task AddExpenseAsync_CreditCardExpense_ReturnsNonNullChargeDateAndInvoiceDate()
@@ -1338,5 +1340,117 @@ public class ExpenseServiceTests
         var act = async () => await MoveAsync(Guid.NewGuid(), 2026, 12);
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    private ExpenseCreateRequest PendingChargeRequest()
+    {
+        _repository.CardAccounts.Single(card => card.Name == "BaAmex").SetTracksPendingCharges(true);
+        return CardExpenseRequest(new DateOnly(2026, 9, 1)) with { IsPending = true };
+    }
+
+    [Fact]
+    public async Task AddExpenseAsync_PendingOnACardThatDoesNotTrackIt_ThrowsAndSavesNothing()
+    {
+        var act = () => _sut.AddExpenseAsync(ToCreateDto(_repository, CardExpenseRequest(new DateOnly(2026, 9, 1)) with { IsPending = true }));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("This card doesn't track pending charges.");
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Should().BeEmpty();
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.AddExpense");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_ConfirmAPendingChargeAndMoveItToABank_Saves()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest()));
+        var request = PendingChargeRequest() with { IsPending = false, CardTag = null, InvoiceDate = null, PaymentSource = "Barclays" };
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
+
+        using (new AssertionScope())
+        {
+            result.IsPending.Should().BeFalse();
+            result.PaymentSourceBankName.Should().Be("Barclays");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_RefundTurnedIntoAPendingCharge_Saves()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest() with { Value = -40m, IsPending = false }));
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, PendingChargeRequest() with { Value = 40m }));
+
+        result.IsPending.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_MarkedPendingOnAPaidStatement_ThrowsAndChangesNothing()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest() with { IsPending = false }));
+        MarkStatementPaid("BaAmex", 2026, 9);
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var act = () => _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, PendingChargeRequest()));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("A charge on a paid statement can't be pending.");
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Single().IsPending.Should().BeFalse();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.UpdateExpense");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateExpenseAsync_AlreadyPendingOnAPaidStatement_CanStayPendingWhenRenamed()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest()));
+        MarkStatementPaid("BaAmex", 2026, 9);
+
+        var result = await _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, PendingChargeRequest() with { Description = "Renamed" }));
+
+        using (new AssertionScope())
+        {
+            result.Description.Should().Be("Renamed");
+            result.IsPending.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task ConfirmExpenseAsync_OnAPaidStatement_ConfirmsWithoutNotifyingTheCalendar()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest()));
+        MarkStatementPaid("BaAmex", 2026, 9);
+        _calendarSyncTrigger.InvoiceChecks.Clear();
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var result = await _sut.ConfirmExpenseAsync(added.Id);
+
+        using (new AssertionScope())
+        {
+            result.IsPending.Should().BeFalse();
+            _repository.Expenses.Single().IsPending.Should().BeFalse();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore + 1);
+            _calendarSyncTrigger.InvoiceChecks.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task ConfirmExpenseAsync_AConfirmedCharge_ThrowsAndSavesNothing()
+    {
+        var added = await _sut.AddExpenseAsync(ToCreateDto(_repository, PendingChargeRequest() with { IsPending = false }));
+        var savesBefore = _repository.SaveChangesCallCount;
+
+        var act = () => _sut.ConfirmExpenseAsync(added.Id);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("This charge is not pending.");
+        using (new AssertionScope())
+        {
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.ConfirmExpense");
+        }
     }
 }

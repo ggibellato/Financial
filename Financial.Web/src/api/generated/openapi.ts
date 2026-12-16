@@ -4203,6 +4203,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/expenses/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExpenseDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/expenses/{id}/move-to-statement": {
         parameters: {
             query?: never;
@@ -7628,6 +7683,7 @@ export interface components {
             currency: string;
             /** Format: date */
             dueDate?: null | string;
+            hasPendingCharges: boolean;
             hasRecordedCardPayments: boolean;
             hasRecords: boolean;
             hasZeroPercentOfferCharges: boolean;
@@ -8690,6 +8746,7 @@ export interface components {
             description: string;
             /** Format: date */
             invoiceDate?: null | string;
+            isPending?: boolean;
             /** Format: date */
             offerEndDate?: null | string;
             /** Format: uuid */
@@ -8718,6 +8775,7 @@ export interface components {
             id: string;
             /** Format: date */
             invoiceDate?: null | string;
+            isPending: boolean;
             /** Format: date */
             offerEndDate?: null | string;
             /** Format: uuid */
@@ -8746,6 +8804,7 @@ export interface components {
             description: string;
             /** Format: date */
             invoiceDate?: null | string;
+            isPending?: boolean;
             /** Format: date */
             offerEndDate?: null | string;
             /** Format: uuid */

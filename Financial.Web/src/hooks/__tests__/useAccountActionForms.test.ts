@@ -89,6 +89,7 @@ const EXPENSE: ExpenseDto = {
   suggestedCashbackAmount: null,
   countsAsTithe: true,
   offerEndDate: null,
+  isPending: false,
 }
 
 const INCOME: IncomeDto = {
@@ -518,6 +519,16 @@ describe('useAccountActionForms', () => {
     act(() => result.current.openAction('RefundCreditToBank', openerButton()))
 
     expect(result.current.activeAction).toBe('RefundCreditToBank')
+  })
+
+  it.each([true, false])('tells the charge form whether the card tracks pending charges (%s)', (tracksPendingCharges) => {
+    const card: AccountDetailDto = { ...BARCLAYS, id: 'card-amex', name: 'BA Amex', templateName: 'CreditCard', hasStatements: true }
+    const accounts = [cardAccount({ id: 'card-amex', name: 'BA Amex', tracksPendingCharges })]
+    const { result } = renderHook(() =>
+      useAccountActionForms('card-amex', card, OPTIONS, { year: 2026, month: 10 }, vi.fn(), undefined, { accounts, hasPots: false }),
+    )
+
+    expect(result.current.lockedCard?.tracksPendingCharges).toBe(tracksPendingCharges)
   })
 
   it.each([

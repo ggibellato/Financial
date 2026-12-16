@@ -1902,6 +1902,17 @@ describe('financialApiClient', () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ year: 2026, month: 12 }) })
   })
 
+  it('confirms a pending charge without a body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ id: 'c1', isPending: false }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.confirmExpense('c1')
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/expenses/c1/confirm`)
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+    expect(fetchMock.mock.calls[0][1].body).toBeUndefined()
+  })
+
   it('gets the transactions of one account for a month', async () => {
     const responseBody: AccountTransactionDto[] = [
       accountTransactionRow({ id: 't1', kind: 'Income', date: '2026-10-01', amount: 100, canEdit: true }),
@@ -2148,6 +2159,7 @@ describe('financialApiClient', () => {
       value: 100,
       countsAsTithe: true,
       offerEndDate: null,
+      isPending: false,
       creditCardId: null,
       invoiceDate: null,
       paymentSourceBankId: null,
@@ -2174,6 +2186,7 @@ describe('financialApiClient', () => {
       value: 120,
       countsAsTithe: true,
       offerEndDate: null,
+      isPending: false,
       creditCardId: null,
       invoiceDate: null,
       paymentSourceBankId: null,

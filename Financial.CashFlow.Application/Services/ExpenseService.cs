@@ -16,6 +16,7 @@ public sealed class ExpenseService : IExpenseService
 {
     private const string EntityType = "Expense";
     private const string PaidStatementMessage = "This charge's statement is paid; unmark it first.";
+    private const string PendingOnPaidStatementMessage = "A charge on a paid statement can't be pending.";
     private const string StatementPaidStatus = "CreditCardStatementPaid";
 
     private readonly ICashFlowRepository _repository;
@@ -48,6 +49,7 @@ public sealed class ExpenseService : IExpenseService
             expense.SetRoundUpAmount(request.RoundUpAmount);
             expense.SetCashbackAmount(request.CashbackAmount);
             expense.SetOfferEndDate(request.OfferEndDate);
+            expense.SetPending(request.IsPending);
             if (CardChargeFilter.IsOnPaidStatement(expense, _repository.GetCardStatements()))
             {
                 throw new ArgumentException(PaidStatementMessage);
@@ -89,14 +91,21 @@ public sealed class ExpenseService : IExpenseService
             EnsurePaidStatementLocksHold(expense, request, paymentSource, creditCard);
             EnsureRefundIsNotFutureDated(request.Value, creditCard, request.Date);
             EnsureOfferKeepsItsPaidAmount(expense, request);
+            EnsureNotMadePendingOnPaidStatement(expense, request);
             var previousCardId = expense.CreditCard?.Id;
             var previousInvoiceDate = expense.InvoiceDate;
 
             await _repository.ApplyAndSaveAsync(() =>
             {
                 ApplyOfferEndDateBeforeDetails(expense, request.OfferEndDate);
+                if (!request.IsPending)
+                {
+                    expense.SetPending(false);
+                }
+
                 expense.UpdateDetails(request.Date, request.Description, request.Value, category, paymentSource, creditCard, request.CountsAsTithe);
                 expense.SetOfferEndDate(request.OfferEndDate);
+                expense.SetPending(request.IsPending);
                 expense.SetRoundUpAmount(request.RoundUpAmount);
                 expense.SetCashbackAmount(request.CashbackAmount);
 
@@ -194,6 +203,30 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
+    public async Task<ExpenseDTO> ConfirmExpenseAsync(Guid id)
+    {
+        using var span = StartSpan("ConfirmExpense");
+        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
+        try
+        {
+            var expense = FindExpenseOrThrow(id);
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                expense.Confirm();
+                return true;
+            }).ConfigureAwait(false);
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "ConfirmExpense");
+            return ToDto(expense, _repository.GetCardStatements());
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
     public IReadOnlyList<CategoryTotalDTO> GetCategoryTotalsByMonth(int year, int month)
     {
         using var span = StartSpan("GetCategoryTotalsByMonth");
@@ -261,6 +294,14 @@ public sealed class ExpenseService : IExpenseService
         {
             throw new ArgumentException(
                 FormattableString.Invariant($"£{paid:F2} has already been paid towards this offer, so the amount can't be lower."));
+        }
+    }
+
+    private void EnsureNotMadePendingOnPaidStatement(Expense charge, ExpenseUpdateDTO request)
+    {
+        if (request.IsPending && !charge.IsPending && CardChargeFilter.IsOnPaidStatement(charge, _repository.GetCardStatements()))
+        {
+            throw new ArgumentException(PendingOnPaidStatementMessage);
         }
     }
 
@@ -374,6 +415,7 @@ public sealed class ExpenseService : IExpenseService
         CashbackAmount = expense.CashbackAmount,
         SuggestedCashbackAmount = expense.SuggestedCashbackAmount,
         CountsAsTithe = expense.CountsAsTithe,
-        OfferEndDate = expense.OfferEndDate
+        OfferEndDate = expense.OfferEndDate,
+        IsPending = expense.IsPending
     };
 }

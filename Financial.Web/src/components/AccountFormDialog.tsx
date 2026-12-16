@@ -61,6 +61,7 @@ const DEFAULT_LOWEST_MINIMUM_PAYMENT = '5.00'
 const MINIMUM_PAYMENT_PERCENTAGE_MESSAGE = 'Enter a percentage from 0.01 to 100 with up to 2 decimal places, or leave it empty.'
 const LOWEST_MINIMUM_PAYMENT_MESSAGE = 'Enter an amount from 0.00 to 10,000.00 with up to 2 decimal places.'
 const TRACKING_OFF_WITH_OFFERS_MESSAGE = 'This card has 0% offers or part payments. Remove them before turning tracking off.'
+const PENDING_OFF_WITH_PENDING_CHARGES_MESSAGE = "Confirm this card's pending charges before turning pending charges off."
 
 const useStyles = makeStyles({
   statementSection: {
@@ -317,6 +318,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const [values, setValues] = useState(initial)
   const [showValidation, setShowValidation] = useState(false)
   const [trackingOffRefused, setTrackingOffRefused] = useState(false)
+  const [valuesWhenPendingOffRefused, setValuesWhenPendingOffRefused] = useState<FormValues | null>(null)
+  const isPendingOffRefused = valuesWhenPendingOffRefused === values
   const { isSaving, error, failure, submit } = useDialogSubmit("The account couldn't be saved. Try again.")
   const currenciesLabelId = useId()
   const currenciesHintId = useId()
@@ -403,6 +406,11 @@ export default function AccountFormDialog({ account, templates, categories, acco
       lowestMinimumPayment:
         hasMinimumPaymentPercentage(current) ? current.lowestMinimumPayment : orDefault(current.lowestMinimumPayment, DEFAULT_LOWEST_MINIMUM_PAYMENT),
     }))
+  }
+
+  const changeTracksPendingCharges = (tracks: boolean) => {
+    if (!tracks && account?.hasPendingCharges) setValuesWhenPendingOffRefused(values)
+    else setField('tracksPendingCharges', tracks)
   }
 
   const toggleCurrency = (currency: string, ticked: boolean) =>
@@ -711,8 +719,14 @@ export default function AccountFormDialog({ account, templates, categories, acco
           <Field
             label="Track pending charges"
             hint="Lets you mark a charge as pending until you have checked it with the card provider."
+            validationState={isPendingOffRefused ? 'error' : 'none'}
+            validationMessage={isPendingOffRefused ? PENDING_OFF_WITH_PENDING_CHARGES_MESSAGE : undefined}
           >
-            <Switch checked={values.tracksPendingCharges} onChange={(_, data) => setField('tracksPendingCharges', data.checked)} />
+            <Switch
+              aria-invalid={false}
+              checked={values.tracksPendingCharges}
+              onChange={(_, data) => changeTracksPendingCharges(data.checked)}
+            />
           </Field>
           <Field
             label="Track 0% offers and part payments"

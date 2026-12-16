@@ -81,6 +81,16 @@ public sealed class ExpensesController : ControllerBase
         return Ok(expense);
     }
 
+    [HttpPost("{id:guid}/confirm")]
+    [ProducesResponseType(typeof(ExpenseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ExpenseDTO>> ConfirmExpense(Guid id)
+    {
+        var expense = await _expenseService.ConfirmExpenseAsync(id);
+        return Ok(expense);
+    }
+
     /// <summary>Returns expense totals grouped by category for a given month.</summary>
     /// <param name="year">The year.</param>
     /// <param name="month">The month (1-12).</param>

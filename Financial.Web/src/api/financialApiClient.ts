@@ -273,6 +273,7 @@ export interface FinancialApiClient {
   updateExpense: (id: string, request: ExpenseUpdateDto) => Promise<ExpenseDto>
   deleteExpense: (id: string) => Promise<void>
   moveChargeToStatement: (id: string, request: MoveChargeToStatementDto) => Promise<ExpenseDto>
+  confirmExpense: (id: string) => Promise<ExpenseDto>
   getIncomesByMonth: (year: number, month: number) => Promise<IncomeDto[]>
   getTitheSummaryByMonth: (year: number, month: number) => Promise<TitheSummaryDto>
   getTitheYear: (year: number) => Promise<TitheMonthDto[]>
@@ -774,6 +775,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         method: 'POST',
         body: JSON.stringify(requestBody),
       }),
+    confirmExpense: (id) => request<ExpenseDto>(`/expenses/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
     getIncomesByMonth: (year, month) => request<IncomeDto[]>(`/incomes/month/${year}/${month}`),
     getTitheSummaryByMonth: (year, month) => request<TitheSummaryDto>(`/tithe/month/${year}/${month}`),
     getTitheYear: (year) => request<TitheMonthDto[]>(`/tithe/year/${year}`),

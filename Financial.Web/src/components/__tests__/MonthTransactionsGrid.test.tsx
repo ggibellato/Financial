@@ -119,6 +119,21 @@ function filterTo(label: string, value: string) {
 }
 
 describe('MonthTransactionsGrid', () => {
+  it('[AC P76-F02-pending-status-03] [AC P76-F02-pending-status-04] tags pending and 0% charges without offering Confirm', () => {
+    const chargeRow = (id: string, description: string, expense: Partial<ExpenseDto>) =>
+      monthRow(AMEX, accountTransactionRow({ id, kind: 'CardCharge', date: '2026-10-04', description, amount: -50, canEdit: true, expense: { id, ...expense } as ExpenseDto }))
+    renderGrid({
+      rows: [
+        chargeRow('c1', 'Train', { isPending: true, offerEndDate: null }),
+        chargeRow('c2', 'Hotel', { isPending: true, offerEndDate: '2027-02-04' }),
+        chargeRow('c3', 'Lunch', { isPending: false, offerEndDate: null }),
+      ],
+    })
+
+    expect(descriptions()).toEqual(['Description:TrainPending', 'Description:HotelPending0% until 4 Feb 2027', 'Description:Lunch'])
+    expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument()
+  })
+
   it("[AC P60-F16-month-transactions-view-01] lists every account's rows with account, type, category and signed amount", () => {
     renderGrid()
 

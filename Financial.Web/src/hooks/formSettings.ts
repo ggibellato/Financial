@@ -16,6 +16,7 @@ export interface LockedCard {
   firstOpenStatementMonth?: string | null
   statementClosingDay?: number | null
   zeroPercentOffers?: ZeroPercentOfferTerms | null
+  tracksPendingCharges?: boolean
 }
 
 export interface AccountFormSettings {

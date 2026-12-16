@@ -35,6 +35,7 @@ import FilteredRowsNotice from './grid/FilteredRowsNotice'
 import RowActionsCell from './grid/RowActionsCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import TruncatedText from './TruncatedText'
+import ChargeDescription from './ChargeDescription'
 import SettlementEntryDescription from './SettlementEntryDescription'
 import {
   deleteConfirmation,
@@ -179,7 +180,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
       case 'description':
         return transaction.kind === 'SettlementEntry'
           ? <SettlementEntryDescription text={shownDescription(transaction)} date={transaction.date} />
-          : <TruncatedText text={shownDescription(transaction)} />
+          : <ChargeDescription text={shownDescription(transaction)} expense={transaction.expense} />
       case 'category':
         return <TruncatedText text={transaction.categoryName} />
       default:

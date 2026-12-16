@@ -108,6 +108,78 @@ describe('AccountTransactionsGrid', () => {
     })
   })
 
+  describe('pending charges', () => {
+    const chargeRow = (id: string, description: string, fields: Partial<ExpenseDto>, canEdit = true) =>
+      accountTransactionRow({
+        id,
+        kind: 'CardCharge',
+        date: '2026-10-04',
+        description,
+        amount: -50,
+        canEdit,
+        expense: { ...AMAZON_ON_AMEX, id, offerEndDate: null, isPending: false, ...fields },
+      })
+    const TRAIN = chargeRow('c1', 'Train', { isPending: true })
+    const PAID_HOTEL = chargeRow('c2', 'Hotel', { isPending: true, offerEndDate: '2027-02-04' }, false)
+    const LUNCH = chargeRow('c3', 'Lunch', {})
+
+    function renderCharges(props: { accountIsActive?: boolean; confirmingChargeId?: string } = {}) {
+      const onConfirmCharge = vi.fn<(chargeId: string) => void>()
+      render(
+        <AccountTransactionsGrid
+          accountId="card-1"
+          transactions={[TRAIN, PAID_HOTEL, LUNCH]}
+          emptyMessage={EMPTY_MESSAGE}
+          {...NO_ROW_ACTIONS}
+          onMove={vi.fn()}
+          onConfirmCharge={onConfirmCharge}
+          {...props}
+        />,
+      )
+      return { onConfirmCharge }
+    }
+
+    const confirmButtons = () => screen.queryAllByRole('button', { name: /^Confirm/ })
+
+    it('[AC P76-F02-pending-status-04] tags pending charges, next to the 0% tag when there is one', () => {
+      renderCharges()
+
+      expect(shownDescriptions()).toEqual(['Description:TrainPending', 'Description:HotelPending0% until 4 Feb 2027', 'Description:Lunch'])
+    })
+
+    it('[AC P76-F02-pending-status-05] puts Confirm first on pending rows only, also on a paid statement', () => {
+      const { onConfirmCharge } = renderCharges()
+      const [train] = bodyRows()
+
+      expect(confirmButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Confirm card charge Train, 04/10/2026',
+        'Confirm card charge Hotel, 04/10/2026',
+      ])
+      expect(within(train).getAllByRole('button')[0]).toBe(confirmButtons()[0])
+      fireEvent.click(confirmButtons()[1])
+      expect(onConfirmCharge.mock.calls).toEqual([['c2']])
+    })
+
+    it('[AC P76-F02-pending-status-16] offers no Confirm on an inactive card', () => {
+      renderCharges({ accountIsActive: false })
+
+      expect(shownDescriptions()[0]).toBe('Description:TrainPending')
+      expect(confirmButtons()).toEqual([])
+    })
+
+    it('shows the running confirm and holds the others back', () => {
+      const { onConfirmCharge } = renderCharges({ confirmingChargeId: 'c1' })
+      const [running, other] = confirmButtons()
+
+      expect(running).toHaveAccessibleName('Confirming card charge Train, 04/10/2026')
+      expect(other).toHaveAccessibleName('Confirm card charge Hotel, 04/10/2026')
+      expect(other).toHaveAccessibleDescription('Another charge is being confirmed.')
+      fireEvent.click(running)
+      fireEvent.click(other)
+      expect(onConfirmCharge).not.toHaveBeenCalled()
+    })
+  })
+
   describe('a credit refund row', () => {
     const CREDIT_REFUND = accountTransactionRow({ id: 'cr1', kind: 'CardCreditRefund', date: '2026-10-15', description: 'BA Amex credit refund', amount: -35, canEdit: false })
 

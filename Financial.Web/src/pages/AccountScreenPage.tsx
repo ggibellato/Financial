@@ -5,6 +5,7 @@ import type { AccountDetailDto, AccountTransactionDto } from '../api/types'
 import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
 import AccountActionBar from '../components/AccountActionBar'
+import ActionErrorAlert from '../components/ActionErrorAlert'
 import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, recordNoun, rowKey } from '../components/accountActions'
 import AccountHeader from '../components/AccountHeader'
 import AccountTransactionsGrid from '../components/AccountTransactionsGrid'
@@ -36,6 +37,7 @@ import { useAccountRowDelete } from '../hooks/useAccountRowDelete'
 import { ACCOUNT_LOAD_ERROR, useAccountScreen, type AccountScreenTab } from '../hooks/useAccountScreen'
 import { useCardBreakdown } from '../hooks/useCardBreakdown'
 import { useCardStatements } from '../hooks/useCardStatements'
+import { useConfirmCharge } from '../hooks/useConfirmCharge'
 import { OPERATION_LOAD_ERROR, OPERATION_NOT_FOUND, useOperationRoute } from '../hooks/useOperationRoute'
 import { POTS_LOAD_ERROR, usePots } from '../hooks/usePots'
 import { useRowEditRoute } from '../hooks/useRowEditRoute'
@@ -68,10 +70,11 @@ export default function AccountScreenPage() {
   const showLinkedRow = cardBreakdown.isLoading ? null : screen.showLinkedRow
   const notifySaved = (message: string) => {
     isRefreshAfterSavePending.current = true
-    void screen.refreshSilently()
+    const refreshed = screen.refreshSilently()
     void pots.refresh()
     void cardBreakdown.refresh()
     showSuccess(message)
+    return refreshed
   }
   const isCard = account?.hasStatements ?? false
   const isAccountActive = account?.isActive ?? false
@@ -152,6 +155,7 @@ export default function AccountScreenPage() {
     if (isCreditRefund(row)) payStatementForm.retry()
     notifySaved(deletedMessage(row))
   })
+  const chargeConfirm = useConfirmCharge(`${screen.accountId}-${screen.monthInputValue}`, () => notifySaved('Charge confirmed'))
   const deleteKind = rowDelete.row?.kind ?? ''
   const gridColumns =
     hasParticipants && account
@@ -304,6 +308,8 @@ export default function AccountScreenPage() {
             cashbackRate={expenseForm.cashbackRate}
             showsCashbackField={expenseForm.showsCashbackField}
             countsAsTithe={expenseForm.countsAsTithe === 'true'}
+            isPending={expenseForm.isPending}
+            showsPendingCheckbox={expenseForm.showsPendingCheckbox}
             offer={expenseForm.offer}
             paymentMode={expenseForm.paymentMode}
             banks={formOptions.options.banks}
@@ -493,6 +499,7 @@ export default function AccountScreenPage() {
               Transactions
             </Text>
             {pots.error && <ErrorState message={POTS_LOAD_ERROR} onRetry={pots.retry} />}
+            <ActionErrorAlert message={chargeConfirm.error} />
             <AccountTransactionsGrid
               key={`${screen.accountId}-${screen.lastLinkKey}`}
               accountId={screen.accountId}
@@ -509,6 +516,8 @@ export default function AccountScreenPage() {
               accountIsActive={isAccountActive}
               onMove={isCard ? openRowMove : undefined}
               isMoveDisabled={!isAccountCurrent}
+              onConfirmCharge={lockedCard?.tracksPendingCharges ? (chargeId) => guardChange(() => chargeConfirm.confirm(chargeId)) : undefined}
+              confirmingChargeId={chargeConfirm.confirmingId}
               onOpenStatement={followLink}
               onOpenOperation={(operation, button) => forms.followOperation(operation.operationId, button, () => navigate(operationPath(operation, screen.accountId)))}
               onDeleteOperation={({ operationId }, noun) => operationDelete.request({ operationId, noun })}

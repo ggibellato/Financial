@@ -1699,4 +1699,52 @@ public class AccountAdminServiceTests
             SettlementTransaction.Create(mae, new DateOnly(2026, 7, 1), "Entry", null, SettlementPayer.You, Currency.BRL, 100m, 15m, TestClock.Today));
         return mae;
     }
+
+    private Account CardWithAPendingCharge()
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetTracksPendingCharges(true);
+        _repository.Accounts.Add(card);
+        var charge = Expense.Create(new DateOnly(2026, 10, 4), "Train tickets", 50m, _holidays, null, card);
+        charge.SetPending(true);
+        _repository.Expenses.Add(charge);
+        return card;
+    }
+
+    private static AccountUpdateDTO EditPendingCard(bool tracks) => new()
+    {
+        TemplateName = "CreditCard", Name = "Paypal", Currency = "GBP", IsActive = true, TracksPendingCharges = tracks
+    };
+
+    [Fact]
+    public async Task UpdateAsync_PendingChargesOffWithAPendingCharge_ThrowsAndSavesNothing()
+    {
+        var card = CardWithAPendingCharge();
+
+        var act = () => _sut.UpdateAsync(card.Id, EditPendingCard(tracks: false));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>())
+                .WithMessage("Confirm this card's pending charges before turning pending charges off.");
+            card.Name.Should().Be("Paypal Credit");
+            card.TracksPendingCharges.Should().BeTrue();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PendingChargesKeptOnWithAPendingCharge_SavesAndReportsThem()
+    {
+        var card = CardWithAPendingCharge();
+
+        var result = await _sut.UpdateAsync(card.Id, EditPendingCard(tracks: true));
+
+        using (new AssertionScope())
+        {
+            card.Name.Should().Be("Paypal");
+            result.HasPendingCharges.Should().BeTrue();
+        }
+    }
 }

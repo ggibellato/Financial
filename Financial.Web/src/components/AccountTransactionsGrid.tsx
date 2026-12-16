@@ -1,32 +1,31 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
-  Badge,
   Button,
-  makeStyles,
   Skeleton,
   SkeletonItem,
+  Spinner,
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
-  tokens,
   Tooltip,
 } from '@fluentui/react-components'
-import { CalendarArrowRightRegular } from '@fluentui/react-icons'
+import { CalendarArrowRightRegular, CheckmarkRegular } from '@fluentui/react-icons'
 import type { AccountTransactionDto, AccountTransactionOperationDto } from '../api/types'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
-import { formatAmount, formatCurrency, formatDayMonthYearUtc, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
+import { formatAmount, formatCurrency, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
 import { focusFilterTrigger } from './grid/columnFilterText'
 import ColumnHeaderFilter, { type ColumnFilterKind } from './grid/ColumnHeaderFilter'
 import DataTableCell from './grid/DataTableCell'
 import FilteredRowsNotice from './grid/FilteredRowsNotice'
-import RowActionsCell from './grid/RowActionsCell'
+import RowActionsCell, { IconAction } from './grid/RowActionsCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import TruncatedText from './TruncatedText'
+import ChargeDescription from './ChargeDescription'
 import SettlementEntryDescription from './SettlementEntryDescription'
 import { paidByLabel } from '../utils/paidBy'
 import {
@@ -57,41 +56,11 @@ interface TransactionColumn {
 
 const DATE_COLUMN: TransactionColumn = { key: 'date', header: 'Date', accessor: (row) => row.date, render: (row) => formatShortDateUtc(row.date) }
 
-const useOfferDescriptionStyles = makeStyles({
-  cell: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: tokens.spacingHorizontalS,
-    rowGap: tokens.spacingVerticalXXS,
-    minWidth: 0,
-  },
-  text: { minWidth: 0 },
-  badge: { maxWidth: '100%', height: 'auto', whiteSpace: 'normal' },
-})
-
-function DescriptionWithOffer({ text, offerEndDate }: { text: string | null | undefined; offerEndDate: string }) {
-  const styles = useOfferDescriptionStyles()
-  return (
-    <span className={styles.cell}>
-      <TruncatedText text={text} className={styles.text} />
-      <Badge appearance="outline" color="informative" className={styles.badge}>
-        0% until {formatDayMonthYearUtc(offerEndDate)}
-      </Badge>
-    </span>
-  )
-}
-
 const DESCRIPTION_COLUMN: TransactionColumn = {
   key: 'description',
   header: 'Description',
   accessor: shownDescription,
-  render: (row) =>
-    row.expense?.offerEndDate ? (
-      <DescriptionWithOffer text={shownDescription(row)} offerEndDate={row.expense.offerEndDate} />
-    ) : (
-      <TruncatedText text={shownDescription(row)} />
-    ),
+  render: (row) => <ChargeDescription text={shownDescription(row)} expense={row.expense} />,
   filter: 'text',
 }
 
@@ -203,7 +172,10 @@ function filterTextOf(accessor: SortAccessor<AccountTransactionDto>) {
   }
 }
 
-function actionColumnClass(hasMove: boolean): string {
+const OTHER_CONFIRM_RUNNING = 'Another charge is being confirmed.'
+
+function actionColumnClass(hasMove: boolean, hasConfirm: boolean): string {
+  if (hasConfirm) return 'data-table__col--action data-table__col--action-quadruple'
   return hasMove ? 'data-table__col--action data-table__col--action-triple' : 'data-table__col--action'
 }
 
@@ -221,6 +193,8 @@ type AccountTransactionsGridProps = ColumnSelection & {
   accountIsActive: boolean
   onMove?: (row: AccountTransactionDto, button: HTMLButtonElement) => void
   isMoveDisabled?: boolean
+  onConfirmCharge?: (chargeId: string) => void
+  confirmingChargeId?: string | null
   onOpenStatement: (path: string) => void
   onOpenOperation: (operation: AccountTransactionOperationDto, button: HTMLButtonElement) => void
   onDeleteOperation: (operation: AccountTransactionOperationDto, noun: PotOperationNoun) => void
@@ -240,6 +214,8 @@ export default function AccountTransactionsGrid({
   accountIsActive,
   onMove,
   isMoveDisabled = false,
+  onConfirmCharge,
+  confirmingChargeId = null,
   onOpenStatement,
   onOpenOperation,
   onDeleteOperation,
@@ -268,7 +244,7 @@ export default function AccountTransactionsGrid({
     focusFilterTrigger(tableRef.current, DESCRIPTION_COLUMN.header)
   }
   const headerOf = (column: TransactionColumn) => (column.key === 'date' ? dateHeader : column.header)
-  const actionClassName = actionColumnClass(onMove !== undefined)
+  const actionClassName = actionColumnClass(onMove !== undefined, accountIsActive && onConfirmCharge !== undefined)
   const editHandler = (edit: RowEdit, row: AccountTransactionDto): ((button: HTMLButtonElement) => void) | undefined => {
     switch (edit.kind) {
       case 'record':
@@ -285,6 +261,20 @@ export default function AccountTransactionsGrid({
     const { operation } = row
     return operation ? () => onDeleteOperation(operation, operationNoun(operation)) : () => onDelete(row)
   }
+  const renderConfirm = ({ expense }: AccountTransactionDto, name: string) => {
+    if (!onConfirmCharge || !accountIsActive || !expense?.isPending) return null
+    const isConfirming = confirmingChargeId === expense.id
+    const isOtherConfirming = confirmingChargeId !== null && !isConfirming
+    return (
+      <IconAction
+        label={`${isConfirming ? 'Confirming' : 'Confirm'} ${name}`}
+        icon={isConfirming ? <Spinner size="tiny" /> : <CheckmarkRegular />}
+        blockedReason={isOtherConfirming ? OTHER_CONFIRM_RUNNING : undefined}
+        disabledFocusable={confirmingChargeId !== null}
+        onClick={() => onConfirmCharge(expense.id)}
+      />
+    )
+  }
   const renderActions = (row: AccountTransactionDto) => {
     const name = transactionRowName(row)
     const edit = rowEdit(row, accountId, accountIsActive)
@@ -299,6 +289,7 @@ export default function AccountTransactionsGrid({
         onEdit={editHandler(edit, row)}
         onDelete={deleteHandler(row)}
       >
+        {renderConfirm(row, name)}
         {onMove && edit.kind === 'record' && canMoveToStatement(row) && (
           <Tooltip content="Move to a later statement" relationship="inaccessible">
             <Button

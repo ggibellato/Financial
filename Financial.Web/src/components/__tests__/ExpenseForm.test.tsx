@@ -35,6 +35,8 @@ const baseProps = {
   cashbackRate: null,
   showsCashbackField: false,
   countsAsTithe: true,
+  isPending: false,
+  showsPendingCheckbox: false,
   offer: { isTicked: false, endDate: '', showsCheckbox: false, hint: null, minimumError: null },
   paymentMode: 'bank' as const,
   banks: BANKS,
@@ -536,6 +538,36 @@ describe('ExpenseForm with a locked card', () => {
 
       expect(onFieldChange).toHaveBeenCalledWith('cashbackAmount', '0.2')
       expect(screen.getByLabelText('Cashback')).toHaveAccessibleDescription(expect.stringContaining('Cashback is too large'))
+    })
+  })
+
+  describe('pending checkbox', () => {
+    it('sits above "0% offer" and reports ticking and unticking it', () => {
+      const onFieldChange = vi.fn()
+      const props = {
+        ...baseProps,
+        paymentMode: 'card' as const,
+        showsPendingCheckbox: true,
+        offer: { isTicked: false, endDate: '', showsCheckbox: true, hint: null, minimumError: null },
+        onFieldChange,
+      }
+      const { rerender } = render(<ExpenseForm {...props} />)
+
+      expect(screen.getAllByRole('checkbox').map((checkbox) => (checkbox as HTMLInputElement).labels?.[0].textContent)).toEqual(['Pending', '0% offer'])
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Pending' }))
+      rerender(<ExpenseForm {...props} isPending />)
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Pending', checked: true }))
+
+      expect(onFieldChange.mock.calls).toEqual([
+        ['isPending', 'true'],
+        ['isPending', 'false'],
+      ])
+    })
+
+    it('[AC P76-F02-pending-status-02] is not shown when the card does not track pending charges', () => {
+      render(<ExpenseForm {...baseProps} paymentMode="card" showsPendingCheckbox={false} />)
+
+      expect(screen.queryByRole('checkbox', { name: 'Pending' })).not.toBeInTheDocument()
     })
   })
 

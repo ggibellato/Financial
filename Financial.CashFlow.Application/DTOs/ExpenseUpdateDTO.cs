@@ -33,4 +33,6 @@ public sealed class ExpenseUpdateDTO
     public bool CountsAsTithe { get; init; } = true;
 
     public DateOnly? OfferEndDate { get; init; }
+
+    public bool IsPending { get; init; }
 }
