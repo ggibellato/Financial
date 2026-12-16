@@ -107,6 +107,23 @@ describe('useRefundApplication', () => {
     expect(result.current.isOpen).toBe(false)
   })
 
+  it('opens again with the loaded amounts after changed ones are closed', async () => {
+    const { result } = await openWith()
+    act(() => result.current.setAmount(STATEMENT_KEY, '12'))
+    act(() => result.current.setIncluded(OFFER_KEY, false))
+    act(() => result.current.close())
+
+    act(() => result.current.open(REFUND))
+    await waitFor(() => expect(result.current.rows).toHaveLength(3))
+
+    expect(result.current.rows.map(({ amount, included }) => [amount, included])).toEqual([
+      ['60.00', true],
+      ['20.00', true],
+      ['0.00', false],
+    ])
+    expect(result.current.isDirty).toBe(false)
+  })
+
   it('is no longer changed once an edit is put back', async () => {
     const { result } = await openWith()
 

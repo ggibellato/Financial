@@ -1320,6 +1320,41 @@ describe('useExpenseForm with a locked card', () => {
       expect(onSaved).toHaveBeenCalledWith(true, true, isUndecided ? REFUND : null)
     })
 
+    it('passes on a new charge typed as a negative amount as an undecided refund', async () => {
+      createExpenseMock.mockResolvedValue({ ...REFUND, value: -7 })
+      const { result } = lockedCardForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('description', 'Shoes returned'))
+      act(() => result.current.setField('value', '-7'))
+
+      await act(() => result.current.submit())
+
+      expect(onSaved).toHaveBeenCalledWith(false, false, { ...REFUND, value: -7 })
+    })
+
+    it('passes on a charge edited to a negative amount as an undecided refund', async () => {
+      updateExpenseMock.mockResolvedValue({ ...REFUND, value: -8.5 })
+      const { result } = lockedCardForm()
+      act(() => result.current.showEditForm({ ...REFUND, value: 8.5 }))
+      act(() => result.current.setField('value', '-8.5'))
+
+      await act(() => result.current.submit())
+
+      expect(onSaved).toHaveBeenCalledWith(true, false, { ...REFUND, value: -8.5 })
+    })
+
+    it('passes on no refund for a negative expense on a bank screen', async () => {
+      createExpenseMock.mockResolvedValue({ ...EXPENSE, value: -7 })
+      const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved, { lockedBank: { id: 'bank-barclays', name: 'Barclays' } }))
+      act(() => result.current.showCreateForm('bank'))
+      act(() => result.current.setField('description', 'Returned'))
+      act(() => result.current.setField('value', '-7'))
+
+      await act(() => result.current.submit())
+
+      expect(onSaved).toHaveBeenCalledWith(false, false, null)
+    })
+
     it('passes on no refund after saving a charge', async () => {
       createExpenseMock.mockResolvedValue({ ...REFUND, value: 40 })
       const { result } = lockedCardForm()
