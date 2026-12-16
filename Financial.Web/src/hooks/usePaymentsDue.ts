@@ -36,7 +36,10 @@ function useBannerActivity() {
     onPointerLeave: () => setIsPointerOver(false),
     onFocus: ({ target }: FocusEvent) => setHasKeyboardFocus(target.matches(':focus-visible')),
     onKeyDown: () => setHasKeyboardFocus(true),
-    onBlur: () => setHasKeyboardFocus(false),
+    onBlur: ({ target }: FocusEvent) => {
+      const isSwitchingWindow = document.activeElement === target
+      if (!isSwitchingWindow) setHasKeyboardFocus(false)
+    },
     onScrollCapture: countScroll,
   }
 
