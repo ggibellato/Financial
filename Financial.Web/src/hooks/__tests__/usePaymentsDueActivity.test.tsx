@@ -82,6 +82,17 @@ describe('payment banner while it is in use', () => {
     await closesTenSecondsFromNow()
   })
 
+  it('stays open once a key is pressed in a list first focused by a click', async () => {
+    focusAs(false, list())
+    fireEvent.keyDown(list(), { key: 'End' })
+    await wait(3 * PAYMENT_DUE_BANNER_DISMISS_MS)
+    expect(banner()).toBeInTheDocument()
+
+    act(() => list().blur())
+
+    await closesTenSecondsFromNow()
+  })
+
   it('starts the 10 seconds again each time its list scrolls', async () => {
     await wait(9000)
     fireEvent.scroll(list())
