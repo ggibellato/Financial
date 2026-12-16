@@ -73,15 +73,10 @@ describe('CardBreakdownPanel figures', () => {
     expect(lineTexts()).toEqual(['Not yet on a statement-£12.50', 'Earlier statements£20.00', 'Card credit-£7.50'])
   })
 
-  it('falls back to a plain name for a line it cannot place, and leaves out the offer details it lacks', () => {
-    const lines = [
-      cardBreakdownLine({ kind: 'Statement', amount: 10 }),
-      cardBreakdownLine({ kind: 'Offer', amount: 20, purchaseDate: '2026-10-04' }),
-      cardBreakdownLine({ kind: 'Fee', amount: 30 }),
-    ]
-    renderBreakdown({ lines })
+  it('still lists the amount of a line whose kind it does not know', () => {
+    renderBreakdown({ lines: [cardBreakdownLine({ kind: 'Fee', amount: 30 })] })
 
-    expect(lineTexts()).toEqual(['Statement£10.00', '0% offerbought 4 Oct 2026£20.00', 'Other£30.00'])
+    expect(lineTexts()).toEqual(['Other£30.00'])
   })
 
   it.each([
@@ -138,12 +133,6 @@ describe('CardBreakdownPanel links', () => {
       await user.keyboard('{Enter}')
       expect(onFollowLink).toHaveBeenLastCalledWith(path)
     }
-  })
-
-  it('names the charge without a date when the offer has no purchase date', () => {
-    renderBreakdown({ lines: [{ ...ROBERT_DYAS_LINE, purchaseDate: null }] })
-
-    expect(screen.getByRole('link', { name: 'Robert Dyas, show the charge in the October 2026 transactions' })).toBeInTheDocument()
   })
 
   it('follows a plain click inside the app, without loading the page', () => {

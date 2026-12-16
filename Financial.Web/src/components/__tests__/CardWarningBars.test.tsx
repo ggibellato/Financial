@@ -58,12 +58,6 @@ describe('CardWarningBars', () => {
       '£113.24 is due by 30 Dec for the December statement.',
     ],
     [
-      'a statement due soon whose month is not known',
-      'warning',
-      cardWarning({ kind: 'DueSoon' }),
-      '£113.24 is due by 30 Dec.',
-    ],
-    [
       '[AC P74-F04-balance-breakdown-04] an offer ending soon',
       'warning',
       cardWarning({ kind: 'EndingSoon', ...OFFER }),

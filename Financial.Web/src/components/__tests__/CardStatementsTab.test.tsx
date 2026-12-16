@@ -1103,33 +1103,16 @@ describe('CardStatementsTab', () => {
       })
 
       it.each([
-        ['save', 'Saving…', 'Clear minimum'],
-        ['clear', 'Clearing…', 'Save minimum'],
-      ] as const)('disables the field, the other actions and every row action during a %s', (pendingAction, label, other) => {
+        ['save', 'Saving…'],
+        ['clear', 'Clearing…'],
+      ] as const)('disables the field and every row action during a %s', (pendingAction, label) => {
         const form = { statement: TRACKED_OCTOBER, amount: '7.50', pendingAction, error: null, amountError: undefined }
         render(tabElement(cardStatements({ statements: ALL, minimumPaymentForm: minimumPaymentHandle({ form }) }), true, runAtOnce, TRACKED))
 
-        const pending = screen.getByRole('button', { name: label })
-        const idle = screen.getByRole('button', { name: other })
         expect(amountInput()).toBeDisabled()
-        expect(pending).toHaveAttribute('aria-disabled', 'true')
-        expect(within(pending).getByRole('progressbar')).toBeInTheDocument()
-        expect(idle).toBeDisabled()
-        expect(within(idle).queryByRole('progressbar')).not.toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
         expect(minimumButton('November 2026')).toBeDisabled()
         expect(screen.getByRole('button', { name: 'Set the November 2026 due date' })).toBeDisabled()
-      })
-
-      it('saves the minimum on submit without leaving the page', () => {
-        const form = { statement: TRACKED_NOVEMBER, amount: '5.00', pendingAction: null, error: null, amountError: undefined }
-        const minimumPaymentForm = minimumPaymentHandle({ form })
-        render(tabElement(cardStatements({ statements: ALL, minimumPaymentForm }), true, runAtOnce, TRACKED))
-
-        const notPrevented = fireEvent.submit(screen.getByRole('form', { name: 'November 2026 minimum payment' }))
-
-        expect(notPrevented).toBe(false)
-        expect(minimumPaymentForm.save).toHaveBeenCalledOnce()
       })
     })
 

@@ -7,6 +7,7 @@ import RecordCardPaymentForm from '../RecordCardPaymentForm'
 
 const BARCLAYS = account({ id: 'barclays', name: 'Barclays' })
 const CLOSED_BANK = account({ id: 'closed', name: 'Old Bank', isActive: false })
+const NO_AMOUNT = { date: '2026-11-17', amount: '', bankId: '', note: '' }
 
 function formState(overrides: Partial<RecordCardPaymentFormState> = {}): RecordCardPaymentFormState {
   return {
@@ -86,10 +87,10 @@ describe('RecordCardPaymentForm', () => {
   })
 
   it.each([
-    ['waits for the suggested amount', { values: { date: '2026-11-17', amount: '', bankId: '', note: '' } }, true],
+    ['waits for the suggested amount', { values: NO_AMOUNT }, true],
     ['saves an amount typed before the statements load', {}, false],
     ['saves an edit before the statements load', { isEditing: true }, false],
-    ['stops waiting once the statements loaded without an amount to suggest', { isLoading: false, values: { date: '2026-11-17', amount: '', bankId: '', note: '' } }, false],
+    ['stops waiting once the statements loaded without an amount to suggest', { isLoading: false, values: NO_AMOUNT }, false],
   ])('%s', (_, overrides, isWaiting) => {
     renderForm({ isLoading: true, ...overrides })
 
