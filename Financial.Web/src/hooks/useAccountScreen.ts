@@ -62,12 +62,18 @@ function useFollowedLink(tabParam: string | null) {
 const SCROLL_EVENTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
 const SCROLL_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']
 
+const EDITABLE_CONTROL = 'input, textarea, select, [role="combobox"], [contenteditable]:not([contenteditable="false"])'
+
+function isInEditableControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(EDITABLE_CONTROL) !== null
+}
+
 function isOnScrollbar({ target, offsetX }: PointerEvent): boolean {
   return target instanceof Element && target.clientWidth > 0 && offsetX >= target.clientWidth
 }
 
 function isUserScroll(event: Event): boolean {
-  if (event instanceof KeyboardEvent) return SCROLL_KEYS.includes(event.key)
+  if (event instanceof KeyboardEvent) return SCROLL_KEYS.includes(event.key) && !isInEditableControl(event.target)
   return event.type !== 'pointerdown' || isOnScrollbar(event as PointerEvent)
 }
 
