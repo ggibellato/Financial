@@ -2123,6 +2123,23 @@ describe('financialApiClient', () => {
     expect(init?.method).toBe('DELETE')
   })
 
+  const CREDIT_TARGET = { kind: 'Credit', year: null, month: null, chargeId: null, amount: 5 }
+
+  it.each([
+    ['reads', 'GET', undefined, (client: FinancialApiClient) => client.getRefundApplication('r 1')],
+    ['applies', 'PUT', { targets: [CREDIT_TARGET] }, (client: FinancialApiClient) => client.applyRefund('r 1', { targets: [CREDIT_TARGET] })],
+    ['removes the choice of', 'DELETE', undefined, (client: FinancialApiClient) => client.removeRefundChoice('r 1')],
+  ])('%s a refund through its refund-application route', async (_, method, body, call) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ expenseId: 'r 1' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+
+    await expect(call(createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }))).resolves.toEqual({ expenseId: 'r 1' })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/expenses/r%201/refund-application`)
+    expect(init?.method ?? 'GET').toBe(method)
+    expect(init?.body && JSON.parse(init.body as string)).toEqual(body)
+  })
+
   it('deletes a card credit refund through its own route, accepting the empty 204', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })

@@ -9,6 +9,8 @@ import type {
   AccountTemplateGroupDto,
   AccountTransactionDto,
   AccountStatementDto,
+  RefundApplicationDto,
+  RefundApplicationUpdateDto,
   StatementDueDateUpdateDto,
   AccountTransferCreateDto,
   AccountTransferDto,
@@ -134,6 +136,8 @@ import type {
 
 export type CardPaymentRequest = components['schemas']['CardPaymentRequestDTO']
 export type CardPaymentResult = components['schemas']['CardPaymentResultDTO']
+
+const refundApplicationPath = (expenseId: string) => `/expenses/${encodeURIComponent(expenseId)}/refund-application`
 
 export interface FinancialApiClient {
   getNavigationTree: (scope?: InvestmentScope) => Promise<TreeNodeDto>
@@ -274,6 +278,9 @@ export interface FinancialApiClient {
   deleteExpense: (id: string) => Promise<void>
   moveChargeToStatement: (id: string, request: MoveChargeToStatementDto) => Promise<ExpenseDto>
   confirmExpense: (id: string) => Promise<ExpenseDto>
+  getRefundApplication: (expenseId: string) => Promise<RefundApplicationDto>
+  applyRefund: (expenseId: string, request: RefundApplicationUpdateDto) => Promise<RefundApplicationDto>
+  removeRefundChoice: (expenseId: string) => Promise<RefundApplicationDto>
   getIncomesByMonth: (year: number, month: number) => Promise<IncomeDto[]>
   getTitheSummaryByMonth: (year: number, month: number) => Promise<TitheSummaryDto>
   getTitheYear: (year: number) => Promise<TitheMonthDto[]>
@@ -776,6 +783,10 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         body: JSON.stringify(requestBody),
       }),
     confirmExpense: (id) => request<ExpenseDto>(`/expenses/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
+    getRefundApplication: (expenseId) => request<RefundApplicationDto>(refundApplicationPath(expenseId)),
+    applyRefund: (expenseId, requestBody) =>
+      request<RefundApplicationDto>(refundApplicationPath(expenseId), { method: 'PUT', body: JSON.stringify(requestBody) }),
+    removeRefundChoice: (expenseId) => request<RefundApplicationDto>(refundApplicationPath(expenseId), { method: 'DELETE' }),
     getIncomesByMonth: (year, month) => request<IncomeDto[]>(`/incomes/month/${year}/${month}`),
     getTitheSummaryByMonth: (year, month) => request<TitheSummaryDto>(`/tithe/month/${year}/${month}`),
     getTitheYear: (year) => request<TitheMonthDto[]>(`/tithe/year/${year}`),
