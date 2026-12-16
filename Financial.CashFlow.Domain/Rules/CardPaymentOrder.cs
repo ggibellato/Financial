@@ -86,8 +86,10 @@ public sealed record CardPaymentLine(
 
 public sealed record CardPaymentAllocation(Transfer Payment, IReadOnlyList<CardPaymentLine> Lines);
 
-public sealed record CardRefundFigures(Expense Refund, decimal Applied, decimal NotApplied, decimal Excess)
+public sealed record CardRefundFigures(Expense Refund, decimal Excess)
 {
+    public decimal NotApplied => Refund.RefundNotApplied;
+
     public CardRefundStatus Status => Refund.RefundTargets switch
     {
         null => CardRefundStatus.NotDecided,
@@ -126,7 +128,7 @@ public static class CardPaymentOrder
     public static IReadOnlyList<Transfer> RecordedPaymentsOn(
         Account card, IEnumerable<Transfer> transfers, IEnumerable<CardStatement> statements)
     {
-        var linked = statements.Select(statement => statement.PaymentTransferId).OfType<Guid>().ToHashSet();
+        var linked = StatementPaymentIds(statements);
         return transfers
             .Where(transfer => transfer.DestinationAccount.Id == card.Id
                 && TransferPairRules.StatementPayment.Allows(transfer.SourceAccount, transfer.DestinationAccount)
@@ -147,6 +149,21 @@ public static class CardPaymentOrder
             .ToList();
         return walk.Run(payments);
     }
+
+    public static CardPaymentPicture JustBefore(
+        Expense refund, IEnumerable<Expense> expenses, IReadOnlyCollection<CardStatement> statements, IEnumerable<Transfer> transfers)
+    {
+        var linked = StatementPaymentIds(statements);
+        return For(
+            refund.CreditCard!,
+            expenses.Where(expense => expense.Id != refund.Id),
+            statements,
+            transfers.Where(transfer => transfer.Date != refund.Date || linked.Contains(transfer.Id)),
+            refund.Date);
+    }
+
+    private static HashSet<Guid> StatementPaymentIds(IEnumerable<CardStatement> statements) =>
+        statements.Select(statement => statement.PaymentTransferId).OfType<Guid>().ToHashSet();
 
     private static List<Expense> ChargesOn(Account card, IEnumerable<Expense> expenses) =>
         expenses.Where(expense => expense.IsUnpaidChargeOn(card) && expense.InvoiceDate is not null).ToList();
@@ -196,6 +213,13 @@ public static class CardPaymentOrder
 
         public decimal OwedOn(DateOnly date) => Math.Max(0m, BalanceOn(date));
 
+        public decimal Take(DateOnly date, decimal money)
+        {
+            var amount = Math.Min(money, OwedOn(date));
+            Applied += amount;
+            return amount;
+        }
+
         public bool IsOnTime(DateOnly date) => DueDate is not { } due || date <= due.Date;
 
         public bool IsInWindow(DateOnly date) => date <= (DueDate?.Date ?? NextClosingDate);
@@ -208,12 +232,18 @@ public static class CardPaymentOrder
         public Expense Charge { get; } = charge;
         public decimal Paid { get; set; }
         public decimal Owed => Math.Max(0m, Charge.Value - Paid);
+
+        public decimal Take(decimal money)
+        {
+            var amount = Math.Min(money, Owed);
+            Paid += amount;
+            return amount;
+        }
     }
 
     private sealed class RefundState(Expense refund)
     {
         public Expense Refund { get; } = refund;
-        public decimal Applied { get; set; }
         public decimal Excess { get; set; }
     }
 
@@ -257,8 +287,7 @@ public static class CardPaymentOrder
                 action();
             }
 
-            _credit = Apply(_today, _credit, null);
-            UpdateRemaining(_today);
+            SpendCredit(_today);
 
             var figures = _statements.Select(Figures).ToList();
             return new(figures, OfferFigures(), _allocations, RefundFigures(), _credit, EarlierStatementsOwed());
@@ -344,9 +373,10 @@ public static class CardPaymentOrder
                 }
             }
 
-            foreach (var state in _refunds.Where(state => state.Refund.HasDecidedRefund && state.Refund.Date <= _today))
+            var decidedRefunds = _refunds.Where(state => state.Refund.HasDecidedRefund && state.Refund.Date <= _today);
+            foreach (var sameDay in decidedRefunds.GroupBy(state => state.Refund.Date))
             {
-                yield return (state.Refund.Date, 1, () => ApplyRefund(state));
+                yield return (sameDay.Key, 1, () => ApplyRefunds(sameDay.Key, sameDay));
             }
 
             foreach (var payment in payments)
@@ -376,52 +406,46 @@ public static class CardPaymentOrder
             UpdateRemaining(date);
         }
 
-        private void ApplyRefund(RefundState state)
+        private void ApplyRefunds(DateOnly date, IEnumerable<RefundState> sameDay)
         {
-            var date = state.Refund.Date;
-            _credit = Apply(date, _credit, null);
-            UpdateRemaining(date);
-            foreach (var target in state.Refund.RefundTargets!)
+            SpendCredit(date);
+            foreach (var state in sameDay)
             {
-                var taken = target.IsCardCredit ? 0m : ApplyToTarget(target, date);
-                var toCredit = target.Amount - taken;
-                _credit += toCredit;
-                if (!target.IsCardCredit)
+                foreach (var target in state.Refund.RefundTargets!)
                 {
-                    state.Excess += toCredit;
+                    ApplyRefundTarget(state, target, date);
                 }
             }
 
-            state.Applied = state.Refund.RefundTargets.Sum(target => target.Amount) - state.Excess;
-            UpdateRemaining(date);
+            SpendCredit(date);
         }
 
-        private decimal ApplyToTarget(RefundTarget target, DateOnly date) =>
-            target.ChargeId is { } chargeId
-                ? RefundOffer(OffersOwedBy(date).FirstOrDefault(offer => offer.Charge.Id == chargeId), target.Amount)
-                : RefundStatement(StatementFor(target.StatementMonth!.Value), date, target.Amount);
-
-        private static decimal RefundOffer(OfferState? offer, decimal money)
+        private void ApplyRefundTarget(RefundState state, RefundTarget target, DateOnly date)
         {
-            if (offer is null)
+            if (target.IsCardCredit)
+            {
+                _credit += target.Amount;
+                return;
+            }
+
+            var excess = target.Amount - TakenBy(target, date);
+            state.Excess += excess;
+            _credit += excess;
+        }
+
+        private decimal TakenBy(RefundTarget target, DateOnly date)
+        {
+            if (target.ChargeId is { } chargeId)
+            {
+                return OffersOwedBy(date).FirstOrDefault(offer => offer.Charge.Id == chargeId)?.Take(target.Amount) ?? 0m;
+            }
+
+            if (StatementFor(target.StatementMonth!.Value) is not { ClosedBeforeTracking: false } statement)
             {
                 return 0m;
             }
 
-            var amount = Math.Min(money, offer.Owed);
-            offer.Paid += amount;
-            return amount;
-        }
-
-        private static decimal RefundStatement(StatementState? statement, DateOnly date, decimal money)
-        {
-            if (statement is null or { ClosedBeforeTracking: true })
-            {
-                return 0m;
-            }
-
-            var amount = Math.Min(money, statement.OwedOn(date));
-            statement.Applied += amount;
+            var amount = statement.Take(date, target.Amount);
             if (statement.IsClosed)
             {
                 statement.RefundedSinceClosing += amount;
@@ -430,10 +454,15 @@ public static class CardPaymentOrder
             return amount;
         }
 
+        private void SpendCredit(DateOnly date)
+        {
+            _credit = Apply(date, _credit, null);
+            UpdateRemaining(date);
+        }
+
         private void ApplyPayment(Transfer payment)
         {
-            _credit = Apply(payment.Date, _credit, null);
-            UpdateRemaining(payment.Date);
+            SpendCredit(payment.Date);
             CountTowardsStatements(payment);
             var lines = new List<CardPaymentLine>();
             var left = Apply(payment.Date, payment.Amount, lines);
@@ -547,8 +576,7 @@ public static class CardPaymentOrder
 
             foreach (var offer in OffersOwedBy(date))
             {
-                var amount = Math.Min(money, offer.Owed);
-                offer.Paid += amount;
+                var amount = offer.Take(money);
                 money -= amount;
                 if (amount > 0m)
                 {
@@ -584,13 +612,12 @@ public static class CardPaymentOrder
 
         private static decimal Pay(StatementState statement, DateOnly date, decimal money, List<CardPaymentLine>? lines)
         {
-            var amount = Math.Min(money, statement.OwedOn(date));
-            if (amount <= 0m)
+            var amount = statement.Take(date, money);
+            if (amount == 0m)
             {
                 return money;
             }
 
-            statement.Applied += amount;
             if (lines is null)
             {
                 statement.CreditedSinceClosing += amount;
@@ -624,7 +651,7 @@ public static class CardPaymentOrder
         private List<CardRefundFigures> RefundFigures() =>
             _refunds
                 .Where(state => StatementFor(state.Refund.InvoiceDate!.Value) is not { ClosedBeforeTracking: true })
-                .Select(state => new CardRefundFigures(state.Refund, state.Applied, state.Refund.RefundNotApplied, state.Excess))
+                .Select(state => new CardRefundFigures(state.Refund, state.Excess))
                 .ToList();
 
         private CardOfferStatus OfferStatus(OfferState offer)
