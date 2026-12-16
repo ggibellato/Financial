@@ -99,9 +99,8 @@ describe('useCardBreakdown', () => {
 
     rerender({ id: 'amex' })
 
-    expect(renders.map(({ isLoading, error }) => ({ isLoading, error }))).not.toContainEqual({ isLoading: false, error: 'down' })
-    expect(renders[0]).toMatchObject({ breakdown: null, isLoading: true, error: null })
-    expect(result.current).toMatchObject({ isLoading: true, error: null })
+    expect(renders.map(({ isLoading, error }) => isLoading && error === null)).not.toContain(false)
+    expect(result.current.breakdown).toBeNull()
   })
 
   it("never shows one card's figures on another", async () => {
