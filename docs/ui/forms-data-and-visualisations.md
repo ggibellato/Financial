@@ -511,7 +511,8 @@ description — and no column header shows a sort direction until the user picks
 
 When a link opens a grid to show one row, mark the row and don't open it for editing. It gets `aria-current="true"` and
 the `account-screen__row--viewed` class (background plus a bar on the left, so the mark isn't colour alone), scrolls into
-view once, and old filters can't hide it. Focus goes to the heading of the grid's section, because rows aren't focusable.
+view once, and old filters can't hide it. Wait for content above the grid to settle before scrolling, and don't scroll if
+the user already has. Focus goes to the heading of the grid's section, because rows aren't focusable.
 Reference: `AccountTransactionsGrid.tsx` and `CardStatementsTab.tsx`.
 
 ### Chart filter/mode toggle ("chip") pattern
