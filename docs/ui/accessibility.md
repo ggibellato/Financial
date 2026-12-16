@@ -11,7 +11,8 @@ All interactive UI must be keyboard operable.
 Required behavior:
 
 - Logical Tab and Shift+Tab order
-- Visible focus indicator
+- Visible focus indicator. A focusable scroll region (`role="region"` with `tabIndex={0}`) gets its outline from the
+  shared rule in `index.css`; leave 4px around it where a container would cut the outline off
 - No unexpected focus loss
 - Escape closes temporary UI where appropriate
 - Dialogs keep focus while open and restore it to the invoking control on close
