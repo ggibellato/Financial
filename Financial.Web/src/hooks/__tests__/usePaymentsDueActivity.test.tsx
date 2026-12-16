@@ -76,6 +76,14 @@ describe('payment banner while it is in use', () => {
     await closesTenSecondsFromNow()
   })
 
+  it('stays open when the user switches to another window with the keyboard focus inside it', async () => {
+    focusAs(true, list())
+    fireEvent.blur(list())
+    await wait(3 * PAYMENT_DUE_BANNER_DISMISS_MS)
+
+    expect(list()).toHaveFocus()
+  })
+
   it('still closes when a tap or a click left the focus on its list', async () => {
     focusAs(false, list())
 
