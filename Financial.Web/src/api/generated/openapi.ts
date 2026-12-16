@@ -5688,7 +5688,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists Mensais bills and credit card invoices due within the next 5 days. */
+        /**
+         * Lists Mensais bills and credit card invoices due within the next 5 days. For cards that track part payments it also
+         *     lists overdue statements and the 0% offers that end within 5 days or ended with money owed, with their amounts.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -5698,7 +5701,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description 200 OK with the list of imminent payments (empty if none qualify). */
+                /** @description 200 OK with the list of payments, earliest date first (empty if none qualify). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9239,11 +9242,17 @@ export interface components {
             year: number;
         };
         PaymentDueDTO: {
+            /** Format: double */
+            amount?: null | number;
+            currency?: null | string;
             /** Format: int32 */
             daysRemaining: number;
             /** Format: date */
             dueDate: string;
             name: string;
+            offerDescription?: null | string;
+            /** Format: int32 */
+            offersEndingSoon: number;
             type: string;
         };
         /** @enum {unknown} */

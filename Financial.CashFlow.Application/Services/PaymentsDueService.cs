@@ -1,7 +1,6 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities;
-using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
@@ -14,6 +13,7 @@ public sealed class PaymentsDueService : IPaymentsDueService
     private const string EntityType = "PaymentDue";
     private const string MensaisType = "Mensais";
     private const string CreditCardType = "CreditCard";
+    private const string CreditCardOfferType = "CreditCardOffer";
     private const int NotificationWindowDays = 5;
 
     private readonly ICashFlowRepository _repository;
@@ -90,13 +90,12 @@ public sealed class PaymentsDueService : IPaymentsDueService
     {
         try
         {
-            var statements = _repository.GetCardStatements().ToList();
-            var expenses = _repository.GetExpenses().ToList();
-            var transfers = _repository.GetTransfers().ToList();
+            var records = CardRecords.Read(_repository);
 
             return _repository.GetCreditCardAccounts()
-                .Select(card => TryBuildCardPayment(card, expenses, statements, transfers, today))
-                .OfType<PaymentDueDTO>()
+                .SelectMany(card => card.TracksPartPayments
+                    ? BuildTrackedCardPayments(card, records, today)
+                    : BuildUntrackedCardPayments(card, records, today))
                 .ToList();
         }
         catch (Exception ex)
@@ -106,20 +105,77 @@ public sealed class PaymentsDueService : IPaymentsDueService
         }
     }
 
-    private static PaymentDueDTO? TryBuildCardPayment(
-        Account card, List<Expense> expenses, List<CardStatement> statements, List<Transfer> transfers, DateOnly today)
+    private static IEnumerable<PaymentDueDTO> BuildUntrackedCardPayments(Account card, CardRecords records, DateOnly today)
     {
+        var (expenses, statements, transfers) = records;
         if (CardDueDate.For(card, expenses, statements, transfers, today) is not { } entry
             || TryBuildPayment(CreditCardType, card.Name, entry.DueDate, today) is not { } payment)
         {
-            return null;
+            return [];
         }
 
         var statementMonth = entry.StatementMonth;
         return CardStatementLedger.MonthOf(card, expenses, statements, transfers, statementMonth.Year, statementMonth.Month) is { IsUnpaid: true }
-            ? payment
-            : null;
+            ? [payment]
+            : [];
     }
+
+    private IEnumerable<PaymentDueDTO> BuildTrackedCardPayments(Account card, CardRecords records, DateOnly today)
+    {
+        var picture = CardPaymentOrder.For(card, records.Expenses, records.Statements, records.Transfers, today);
+        var totalOwed = CardChargeFilter.TotalOwed(card, AccountTransactionReader.Read(_repository));
+        var warnings = CardWarnings.For(picture, totalOwed, today);
+
+        return TrackedStatementPayments(card, warnings, CardBreakdown.For(picture, totalOwed, today).ToPay, today)
+            .Concat(OfferPayments(card, warnings, today));
+    }
+
+    private static IEnumerable<PaymentDueDTO> TrackedStatementPayments(
+        Account card, IReadOnlyList<CardWarning> warnings, CardStatementFigures? toPay, DateOnly today)
+    {
+        var offersEndingSoon = warnings.Count(warning => warning.Kind == CardWarningKind.EndingSoon);
+        var overdue = warnings.FirstOrDefault(warning => warning.Kind == CardWarningKind.Overdue);
+        var dueSoon = toPay?.DueDate is { } due && IsInNotificationWindow(due.Date, today)
+            ? BuildTrackedCardPayment(CreditCardType, card, due.Date, toPay.AmountToPay, today, offersEndingSoon: offersEndingSoon)
+            : null;
+
+        if (overdue is not null)
+        {
+            yield return BuildTrackedCardPayment(
+                CreditCardType, card, overdue.Date, overdue.Amount, today, offersEndingSoon: dueSoon is null ? offersEndingSoon : 0);
+        }
+
+        if (dueSoon is not null)
+        {
+            yield return dueSoon;
+        }
+    }
+
+    private static IEnumerable<PaymentDueDTO> OfferPayments(Account card, IReadOnlyList<CardWarning> warnings, DateOnly today) =>
+        warnings
+            .Where(warning => warning.Kind == CardWarningKind.EndedUnpaid
+                || (warning.Kind == CardWarningKind.EndingSoon && IsInNotificationWindow(warning.Date, today)))
+            .Select(warning => BuildTrackedCardPayment(
+                CreditCardOfferType, card, warning.Date, warning.Amount, today, warning.Offer?.Charge.Description));
+
+    private static PaymentDueDTO BuildTrackedCardPayment(
+        string type,
+        Account card,
+        DateOnly dueDate,
+        decimal amount,
+        DateOnly today,
+        string? offerDescription = null,
+        int offersEndingSoon = 0) => new()
+    {
+        Type = type,
+        Name = card.Name,
+        DueDate = dueDate,
+        DaysRemaining = DaysUntil(dueDate, today),
+        Amount = amount,
+        Currency = card.Currency.ToString(),
+        OfferDescription = offerDescription,
+        OffersEndingSoon = offersEndingSoon
+    };
 
     private static PaymentDueDTO? TryBuildMensaisPayment(RecurringBill bill, DateOnly today)
     {
@@ -136,8 +192,7 @@ public sealed class PaymentsDueService : IPaymentsDueService
 
     private static PaymentDueDTO? TryBuildPayment(string type, string name, DateOnly dueDate, DateOnly today)
     {
-        var daysRemaining = dueDate.DayNumber - today.DayNumber;
-        if (daysRemaining < 0 || daysRemaining > NotificationWindowDays)
+        if (!IsInNotificationWindow(dueDate, today))
         {
             return null;
         }
@@ -147,9 +202,15 @@ public sealed class PaymentsDueService : IPaymentsDueService
             Type = type,
             Name = name,
             DueDate = dueDate,
-            DaysRemaining = daysRemaining
+            DaysRemaining = DaysUntil(dueDate, today),
+            OffersEndingSoon = 0
         };
     }
+
+    private static int DaysUntil(DateOnly date, DateOnly today) => date.DayNumber - today.DayNumber;
+
+    private static bool IsInNotificationWindow(DateOnly date, DateOnly today) =>
+        DaysUntil(date, today) is >= 0 and <= NotificationWindowDays;
 
     private static int TypeSortOrder(string type) => type == MensaisType ? 0 : 1;
 

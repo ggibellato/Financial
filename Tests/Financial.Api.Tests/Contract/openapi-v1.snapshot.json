@@ -5928,6 +5928,19 @@
       },
       "PaymentDueDTO": {
         "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "daysRemaining": {
             "format": "int32",
             "type": "integer"
@@ -5939,6 +5952,16 @@
           "name": {
             "type": "string"
           },
+          "offerDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offersEndingSoon": {
+            "format": "int32",
+            "type": "integer"
+          },
           "type": {
             "type": "string"
           }
@@ -5947,7 +5970,8 @@
           "type",
           "name",
           "dueDate",
-          "daysRemaining"
+          "daysRemaining",
+          "offersEndingSoon"
         ],
         "type": "object"
       },
@@ -15641,10 +15665,10 @@
                 }
               }
             },
-            "description": "200 OK with the list of imminent payments (empty if none qualify)."
+            "description": "200 OK with the list of payments, earliest date first (empty if none qualify)."
           }
         },
-        "summary": "Lists Mensais bills and credit card invoices due within the next 5 days.",
+        "summary": "Lists Mensais bills and credit card invoices due within the next 5 days. For cards that track part payments it also\nlists overdue statements and the 0% offers that end within 5 days or ended with money owed, with their amounts.",
         "tags": [
           "PaymentsDue"
         ]
