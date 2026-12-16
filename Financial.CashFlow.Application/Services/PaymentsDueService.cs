@@ -126,54 +126,28 @@ public sealed class PaymentsDueService : IPaymentsDueService
         var totalOwed = CardChargeFilter.TotalOwed(card, AccountTransactionReader.Read(_repository));
         var warnings = CardWarnings.For(picture, totalOwed, today);
 
-        return TrackedStatementPayments(card, warnings, CardBreakdown.For(picture, totalOwed, today).ToPay, today)
-            .Concat(OfferPayments(card, warnings, today));
-    }
-
-    private static IEnumerable<PaymentDueDTO> TrackedStatementPayments(
-        Account card, IReadOnlyList<CardWarning> warnings, CardStatementFigures? toPay, DateOnly today)
-    {
         var offersEndingSoon = warnings.Count(warning => warning.Kind == CardWarningKind.EndingSoon);
-        var overdue = warnings.FirstOrDefault(warning => warning.Kind == CardWarningKind.Overdue);
-        var dueSoon = toPay?.DueDate is { } due && IsInNotificationWindow(due.Date, today)
-            ? BuildTrackedCardPayment(CreditCardType, card, due.Date, toPay.AmountToPay, today, offersEndingSoon: offersEndingSoon)
-            : null;
+        var shown = warnings.Where(warning => IsShownInBanner(warning, today)).ToList();
+        var rowCountingOffers = shown
+            .Where(warning => warning.Statement is not null)
+            .OrderBy(warning => warning.Kind == CardWarningKind.Overdue)
+            .FirstOrDefault();
 
-        if (overdue is not null)
-        {
-            yield return BuildTrackedCardPayment(
-                CreditCardType, card, overdue.Date, overdue.Amount, today, offersEndingSoon: dueSoon is null ? offersEndingSoon : 0);
-        }
-
-        if (dueSoon is not null)
-        {
-            yield return dueSoon;
-        }
+        return shown.Select(warning => BuildTrackedCardPayment(card, warning, warning == rowCountingOffers ? offersEndingSoon : 0, today));
     }
 
-    private static IEnumerable<PaymentDueDTO> OfferPayments(Account card, IReadOnlyList<CardWarning> warnings, DateOnly today) =>
-        warnings
-            .Where(warning => warning.Kind == CardWarningKind.EndedUnpaid
-                || (warning.Kind == CardWarningKind.EndingSoon && IsInNotificationWindow(warning.Date, today)))
-            .Select(warning => BuildTrackedCardPayment(
-                CreditCardOfferType, card, warning.Date, warning.Amount, today, warning.Offer?.Charge.Description));
+    private static bool IsShownInBanner(CardWarning warning, DateOnly today) =>
+        warning.Kind is CardWarningKind.Overdue or CardWarningKind.EndedUnpaid || IsInNotificationWindow(warning.Date, today);
 
-    private static PaymentDueDTO BuildTrackedCardPayment(
-        string type,
-        Account card,
-        DateOnly dueDate,
-        decimal amount,
-        DateOnly today,
-        string? offerDescription = null,
-        int offersEndingSoon = 0) => new()
+    private static PaymentDueDTO BuildTrackedCardPayment(Account card, CardWarning warning, int offersEndingSoon, DateOnly today) => new()
     {
-        Type = type,
+        Type = warning.Offer is null ? CreditCardType : CreditCardOfferType,
         Name = card.Name,
-        DueDate = dueDate,
-        DaysRemaining = DaysUntil(dueDate, today),
-        Amount = amount,
+        DueDate = warning.Date,
+        DaysRemaining = DaysUntil(warning.Date, today),
+        Amount = warning is { Kind: CardWarningKind.MinimumAtRisk, Statement: { } statement } ? statement.AmountToPay : warning.Amount,
         Currency = card.Currency.ToString(),
-        OfferDescription = offerDescription,
+        OfferDescription = warning.Offer?.Charge.Description,
         OffersEndingSoon = offersEndingSoon
     };
 
