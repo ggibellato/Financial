@@ -180,6 +180,72 @@ describe('AccountTransactionsGrid', () => {
     })
   })
 
+  describe('refund applications', () => {
+    const refundRow = (status: string | null, notApplied = 0) =>
+      accountTransactionRow({
+        id: 'r1',
+        kind: 'CardRefund',
+        date: '2026-12-15',
+        description: 'Wayfair',
+        amount: 80,
+        expense: { ...AMAZON_ON_AMEX, id: 'r1', offerEndDate: null, isPending: false },
+        refund: status === null ? null : { status, notApplied },
+      })
+    const renderRefund = (row: AccountTransactionDto, accountIsActive = true) => {
+      const onApplyRefund = vi.fn()
+      render(
+        <AccountTransactionsGrid accountId="card-1" transactions={[row]} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} accountIsActive={accountIsActive} onMove={vi.fn()} onApplyRefund={onApplyRefund} />,
+      )
+      return onApplyRefund
+    }
+    const applyButton = () => screen.queryByRole('button', { name: 'Apply refund Wayfair, 15/12/2026' })
+
+    it.each([
+      ['NotDecided', 0, 'Not decided'],
+      ['Applied', 0, 'Applied'],
+      ['PartlyApplied', 5, 'Partly applied (£5.00 not applied)'],
+      ['NotApplied', 80, 'Not applied'],
+      ['Check', 0, 'Check refund'],
+    ])('shows a %s refund as text next to its description', (status, notApplied, text) => {
+      renderRefund(refundRow(status, notApplied))
+
+      expect(shownDescriptions()).toEqual([`Description:Wayfair${text}`])
+    })
+
+    it('[AC P74-F05-refund-applications-07] offers Apply refund first among the row actions', () => {
+      const row = refundRow('Applied')
+      const onApplyRefund = renderRefund(row)
+
+      expect(within(bodyRows()[0]).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Apply refund Wayfair, 15/12/2026',
+        'Move refund Wayfair, 15/12/2026 to a later statement',
+        'Edit refund Wayfair, 15/12/2026',
+        'Delete refund Wayfair, 15/12/2026',
+      ])
+      fireEvent.click(applyButton()!)
+      expect(onApplyRefund.mock.calls).toEqual([[row, applyButton()]])
+    })
+
+    it('[AC P74-F05-refund-applications-08] shows no status and no action on a refund that cannot be applied', () => {
+      renderRefund(refundRow(null))
+
+      expect(shownDescriptions()).toEqual(['Description:Wayfair'])
+      expect(applyButton()).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['blocks Apply refund, saying why, on an undecided refund', 'NotDecided', 'This account is inactive, so its rows cannot be changed.', 0],
+      ['still opens a decided refund, so its choice can be removed', 'NotApplied', '', 1],
+    ])('on an inactive card %s', (_, status, reason, timesOpened) => {
+      const onApplyRefund = renderRefund(refundRow(status), false)
+
+      fireEvent.click(applyButton()!)
+
+      expect(applyButton()).toHaveAccessibleDescription(reason)
+      expect(onApplyRefund).toHaveBeenCalledTimes(timesOpened)
+    })
+  })
+
   describe('a credit refund row', () => {
     const CREDIT_REFUND = accountTransactionRow({ id: 'cr1', kind: 'CardCreditRefund', date: '2026-10-15', description: 'BA Amex credit refund', amount: -35, canEdit: false })
 

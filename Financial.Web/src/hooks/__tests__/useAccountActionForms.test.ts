@@ -3,14 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountDetailDto, BankOption, CategoryDto, ExpenseDto, IncomeDto, IncomeSourceDto, PotOperationDto } from '../../api/types'
 import { accountDetail, cardAccount, potsAccount } from '../../test/account'
+import { REFUND, refundApplication } from '../../test/refundApplication'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { pinDate } from '../../test-utils/pinDate'
 import type { AccountFormOptions } from '../useAccountFormOptions'
 import { useAccountActionForms } from '../useAccountActionForms'
-import { never } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 
 const {
   createExpenseMock,
+  updateExpenseMock,
+  getRefundApplicationMock,
   createIncomeMock,
   getMensaisBillsMock,
   getAccountsMock,
@@ -26,6 +29,8 @@ const {
   getPotsMock: vi.fn<FinancialApiClient['getPots']>(),
   updateSettlementEntryMock: vi.fn<FinancialApiClient['updateSettlementEntry']>(),
   createExpenseMock: vi.fn<FinancialApiClient['createExpense']>(),
+  updateExpenseMock: vi.fn<FinancialApiClient['updateExpense']>(),
+  getRefundApplicationMock: vi.fn<FinancialApiClient['getRefundApplication']>(),
   createIncomeMock: vi.fn<FinancialApiClient['createIncome']>(),
   getMensaisBillsMock: vi.fn<FinancialApiClient['getMensaisBills']>(),
   getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
@@ -35,6 +40,8 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     updateSettlementEntry: updateSettlementEntryMock,
     createExpense: createExpenseMock,
+    updateExpense: updateExpenseMock,
+    getRefundApplication: getRefundApplicationMock,
     createIncome: createIncomeMock,
     getMensaisBills: getMensaisBillsMock,
     getAccounts: getAccountsMock,
@@ -167,6 +174,8 @@ describe('useAccountActionForms', () => {
     getAccountStatementsMock.mockReset().mockReturnValue(never())
     getCardsInCreditMock.mockReset().mockReturnValue(never())
     getPotsMock.mockReset().mockReturnValue(never())
+    updateExpenseMock.mockReset()
+    getRefundApplicationMock.mockReset().mockResolvedValue(refundApplication())
     sessionStorage.clear()
   })
 
@@ -596,6 +605,123 @@ describe('useAccountActionForms', () => {
 
       act(() => result.current.closeFormsOf(PAYMENT_ROW))
       expect(result.current.recordPaymentForm.isOpen).toBe(false)
+    })
+  })
+
+  describe('applying a refund', () => {
+    const PAYPAL: AccountDetailDto = { ...BARCLAYS, id: 'card-paypal', name: 'PayPal Credit', templateName: 'CreditCard', hasStatements: true, tracksPartPayments: true }
+    const REFUND_ROW = accountTransactionRow({ id: 'r1', kind: 'CardRefund', date: REFUND.date, amount: 80, expense: REFUND })
+
+    function renderCard(account = PAYPAL) {
+      const onSaved = vi.fn<(message: string) => void>()
+      const rendered = renderHook(
+        ({ routeAccountId }) => useAccountActionForms(routeAccountId, account, OPTIONS, { year: 2026, month: 10 }, onSaved),
+        { initialProps: { routeAccountId: account.id } },
+      )
+      const formArea = document.createElement('div')
+      formArea.innerHTML = '<h2 tabindex="-1">Apply refund</h2><input name="description" />'
+      document.body.appendChild(formArea)
+      rendered.result.current.formAreaRef.current = formArea
+      return { ...rendered, onSaved, heading: formArea.querySelector('h2') }
+    }
+
+    async function saveNewRefund(result: ReturnType<typeof renderCard>['result'], button = openerButton()) {
+      act(() => result.current.openAction('AddRefund', button))
+      act(() => result.current.expenseForm.setField('description', 'Wayfair'))
+      act(() => result.current.expenseForm.setField('value', '80'))
+      await act(async () => result.current.expenseForm.submit())
+    }
+
+    async function saveEditedRefund(result: ReturnType<typeof renderCard>['result'], field: 'value' | 'description', value: string) {
+      act(() => result.current.openRowEdit({ ...REFUND_ROW, expense: { ...REFUND, date: '2026-10-10' } }, openerButton()))
+      act(() => result.current.expenseForm.setField(field, value))
+      await act(async () => result.current.expenseForm.submit())
+    }
+
+    it('[AC P74-F05-refund-applications-01] opens Apply refund after a new refund is saved, with focus on its heading and then back on New refund', async () => {
+      createExpenseMock.mockResolvedValue(REFUND)
+      const { result, onSaved, heading } = renderCard()
+      const button = openerButton()
+
+      await saveNewRefund(result, button)
+
+      expect(onSaved.mock.calls).toEqual([['Refund added']])
+      expect(result.current.refundApplication.refundId).toBe('r1')
+      expect(result.current.expenseForm.isOpen).toBe(false)
+      expect(document.activeElement).toBe(heading)
+      act(() => result.current.closeActiveForm())
+      expect(result.current.refundApplication.isOpen).toBe(false)
+      expect(document.activeElement).toBe(button)
+    })
+
+    it.each([
+      ['value', '90', 'r1'],
+      ['description', 'Wayfair sofa', null],
+    ] as const)('[AC P74-F05-refund-applications-12] opens Apply refund after the %s is changed to %s: %s', async (field, value, openedRefundId) => {
+      updateExpenseMock.mockResolvedValue(REFUND)
+      const { result } = renderCard()
+
+      await saveEditedRefund(result, field, value)
+
+      expect(result.current.refundApplication.refundId).toBe(openedRefundId)
+    })
+
+    it('[AC P74-F05-refund-applications-08] does not open Apply refund on an untracked card', async () => {
+      createExpenseMock.mockResolvedValue(REFUND)
+      const { result } = renderCard({ ...PAYPAL, tracksPartPayments: false })
+
+      await saveNewRefund(result)
+
+      expect(result.current.refundApplication.isOpen).toBe(false)
+      expect(result.current.expenseForm.isOpen).toBe(true)
+    })
+
+    it('does not open Apply refund when the screen has moved to another account before the save ends', async () => {
+      const saving = deferred<ExpenseDto>()
+      createExpenseMock.mockReturnValue(saving.promise)
+      const { result, rerender } = renderCard()
+      await saveNewRefund(result)
+      rerender({ routeAccountId: 'bank-chase' })
+
+      await act(async () => saving.resolve(REFUND))
+
+      expect(result.current.refundApplication.isOpen).toBe(false)
+    })
+
+    it('opens from its row, asks before leaving a changed panel, and closes with the route', async () => {
+      const { result, rerender } = renderCard()
+      act(() => result.current.openRowRefund(REFUND_ROW, openerButton()))
+      await waitFor(() => expect(result.current.refundApplication.rows).toHaveLength(3))
+      act(() => result.current.refundApplication.setAmount('credit', '5'))
+
+      act(() => result.current.openAction('AddCharge', openerButton()))
+      expect(result.current.discardPrompt.isPromptOpen).toBe(true)
+      act(() => result.current.discardPrompt.keepEditing())
+      expect(result.current.refundApplication.isOpen).toBe(true)
+
+      rerender({ routeAccountId: 'bank-chase' })
+      expect(result.current.refundApplication.isOpen).toBe(false)
+    })
+
+    it('stays open after a save when the refund is not among the viewed rows, and closes when that refund is deleted', async () => {
+      createExpenseMock.mockResolvedValue(REFUND)
+      const { result } = renderCard()
+      await saveNewRefund(result)
+
+      act(() => result.current.closeFormOfRemovedRow([]))
+      expect(result.current.refundApplication.isOpen).toBe(true)
+      act(() => result.current.closeFormsOf(REFUND_ROW))
+
+      expect(result.current.refundApplication.isOpen).toBe(false)
+    })
+
+    it('closes a panel opened from a row that is gone after a refresh', () => {
+      const { result } = renderCard()
+      act(() => result.current.openRowRefund(REFUND_ROW, openerButton()))
+
+      act(() => result.current.closeFormOfRemovedRow([]))
+
+      expect(result.current.refundApplication.isOpen).toBe(false)
     })
   })
 

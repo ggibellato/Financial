@@ -75,6 +75,15 @@ function followsChargeDate(invoiceMonth: string, date: string, closingDay?: numb
   return invoiceMonth === statementMonthOf(date) || invoiceMonth === statementMonthOf(date, closingDay)
 }
 
+function keepsRefundChoice({ isEditing, openedValues, date, value, creditCardId }: ExpenseFormState): boolean {
+  return (
+    isEditing &&
+    openedValues?.date === date &&
+    openedValues.creditCardId === creditCardId &&
+    parseValidatedNumber(openedValues.value) === parseValidatedNumber(value)
+  )
+}
+
 function invoiceMonthMovedFrom(state: ExpenseFormState): string | null {
   const openedMonth = state.openedValues?.invoiceDate
   return state.isEditing && !state.invoiceMonthPinned && openedMonth && state.invoiceDate && openedMonth !== state.invoiceDate ? openedMonth : null
@@ -316,7 +325,7 @@ export interface UseExpenseFormResult {
 export function useExpenseForm(
   banks: BankOption[],
   categories: CategoryDto[],
-  onSaved: (isEdit: boolean, isRefund: boolean) => void,
+  onSaved: (isEdit: boolean, isRefund: boolean, undecidedRefund: ExpenseDto | null) => void,
   { lockedBank, lockedCard, keepOpenAfterSave = false, viewedMonth }: AccountFormSettings = {},
 ): UseExpenseFormResult {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
@@ -468,14 +477,14 @@ export function useExpenseForm(
       state.isEditing && state.editingId ? apiClient.updateExpense(state.editingId, payload) : apiClient.createExpense(payload)
 
     void request
-      .then(() => {
+      .then((savedExpense) => {
         if (!state.isEditing) setStoredDefault(CASHFLOW_DATE_KEY, state.date)
         if (state.paymentMode === 'bank' && !lockedBank) {
           setStoredDefault(PAYMENT_SOURCE_KEY, state.paymentSource)
         }
         setStoredDefault(CATEGORY_KEY, state.categoryId)
         dispatch({ type: keepOpenAfterSave && !state.isEditing ? 'SAVE_SUCCESS_KEEP_OPEN' : 'SAVE_SUCCESS' })
-        onSaved(state.isEditing, state.isRefund)
+        onSaved(state.isEditing, state.isRefund, state.isRefund && !keepsRefundChoice(state) ? savedExpense : null)
       })
       .catch((err: unknown) => {
         const record = state.isRefund ? 'refund' : 'expense'
