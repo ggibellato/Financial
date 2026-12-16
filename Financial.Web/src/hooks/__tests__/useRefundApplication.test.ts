@@ -107,7 +107,7 @@ describe('useRefundApplication', () => {
     expect(result.current.isOpen).toBe(false)
   })
 
-  it('opens again with the loaded amounts after changed ones are closed', async () => {
+  it('forgets unsaved edits when closed and opened again', async () => {
     const { result } = await openWith()
     act(() => result.current.setAmount(STATEMENT_KEY, '12'))
     act(() => result.current.setIncluded(OFFER_KEY, false))
