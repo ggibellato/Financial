@@ -3484,8 +3484,8 @@ describe('AccountScreenPage card screen', () => {
           renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
           await userEvent.click(await screen.findByRole('button', { name: CARD_PAYMENT_EDIT }))
           const row = await screen.findByRole('row', { current: true })
-          await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalled())
           expect(screen.getByRole('heading', { name: 'Statements' })).toHaveFocus()
+          await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalled())
           expect(scrollIntoView).not.toHaveBeenCalled()
 
           await act(async () => request.resolve(breakdown))
