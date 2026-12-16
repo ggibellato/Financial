@@ -220,6 +220,17 @@ public static class CardPaymentOrder
             return amount;
         }
 
+        public decimal TakeRefund(DateOnly date, decimal money)
+        {
+            var amount = Take(date, money);
+            if (IsClosed)
+            {
+                RefundedSinceClosing += amount;
+            }
+
+            return amount;
+        }
+
         public bool IsOnTime(DateOnly date) => DueDate is not { } due || date <= due.Date;
 
         public bool IsInWindow(DateOnly date) => date <= (DueDate?.Date ?? NextClosingDate);
@@ -417,6 +428,16 @@ public static class CardPaymentOrder
                 }
             }
 
+            SpendRefundCredit(date);
+        }
+
+        private void SpendRefundCredit(DateOnly date)
+        {
+            foreach (var statement in OrderedStatements(closed: true))
+            {
+                _credit -= statement.TakeRefund(date, _credit);
+            }
+
             SpendCredit(date);
         }
 
@@ -440,18 +461,9 @@ public static class CardPaymentOrder
                 return OffersOwedBy(date).FirstOrDefault(offer => offer.Charge.Id == chargeId)?.Take(target.Amount) ?? 0m;
             }
 
-            if (StatementFor(target.StatementMonth!.Value) is not { ClosedBeforeTracking: false } statement)
-            {
-                return 0m;
-            }
-
-            var amount = statement.Take(date, target.Amount);
-            if (statement.IsClosed)
-            {
-                statement.RefundedSinceClosing += amount;
-            }
-
-            return amount;
+            return StatementFor(target.StatementMonth!.Value) is { ClosedBeforeTracking: false } statement
+                ? statement.TakeRefund(date, target.Amount)
+                : 0m;
         }
 
         private void SpendCredit(DateOnly date)

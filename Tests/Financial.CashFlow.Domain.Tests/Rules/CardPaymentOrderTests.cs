@@ -1303,6 +1303,77 @@ public class CardPaymentOrderTests
         StatementOf(PictureOn(year, month, day), 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
     }
 
+    public static TheoryData<int, int, int, decimal, decimal, decimal> RefundCreditOnANovemberStatementOfOneHundred() => new()
+    {
+        { 2026, 11, 20, 0m, 30m, 70m },
+        { 2026, 11, 20, 0m, 100m, 5m },
+        { 2026, 11, 20, 20m, 30m, 50m },
+        { 2026, 11, 20, 5m, 95m, 0m },
+        { 2026, 12, 11, 0m, 30m, 70m },
+        { 2026, 12, 11, 0m, 100m, 5m }
+    };
+
+    [Theory]
+    [MemberData(nameof(RefundCreditOnANovemberStatementOfOneHundred))]
+    public void RefundToCardCredit_PayingAClosedStatement_AsksForTheSameAsARefundAppliedToIt(
+        int year, int month, int day, decimal payment, decimal refund, decimal asked)
+    {
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        if (payment > 0m)
+        {
+            Payment(2026, 11, 8, payment);
+        }
+
+        var decided = DecidedRefund(2026, 11, 10, refund, RefundTarget.ForStatement(2026, 11, refund));
+        var appliedToIt = PictureOn(year, month, day);
+        decided.DecideRefund([RefundTarget.ForCardCredit(refund)]);
+
+        var sentToCredit = PictureOn(year, month, day);
+
+        using (new AssertionScope())
+        {
+            StatementOf(sentToCredit, 2026, 11).Should().BeEquivalentTo(new
+            {
+                RequiredAmount = 100m, AmountPaid = payment, RemainingRequired = asked, StandardOwed = 100m - payment - refund
+            });
+            sentToCredit.Statements.Should().Equal(appliedToIt.Statements);
+            sentToCredit.Credit.Should().Be(0m);
+            ShouldAddUpTo(202.94m - payment - refund, sentToCredit);
+        }
+    }
+
+    [Fact]
+    public void ExcessRefund_PayingAClosedStatement_LowersWhatItAsks()
+    {
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        var refund = DecidedRefund(2026, 11, 10, 30m, RefundTarget.ForOffer(Guid.NewGuid(), 30m));
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).RemainingRequired.Should().Be(70m);
+            picture.Refunds.Single().Should().Be(new CardRefundFigures(refund, 30m));
+            ShouldAddUpTo(172.94m, picture);
+        }
+    }
+
+    [Fact]
+    public void RefundToCardCredit_AfterOtherCreditThatWasWaiting_CountsOnlyItsOwnMoney()
+    {
+        Payment(2026, 10, 8, 40m);
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        DecidedRefund(2026, 11, 10, 30m, RefundTarget.ForCardCredit(30m));
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).Should().BeEquivalentTo(new { RequiredAmount = 60m, RemainingRequired = 30m });
+            ShouldAddUpTo(132.94m, picture);
+        }
+    }
+
     [Fact]
     public void RefundsOnTheSameDay_ReachTheirTargetsBeforeAnyOfThemBecomesCredit()
     {
