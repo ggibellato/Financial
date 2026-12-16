@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { ExpenseDto } from '../../api/types'
+import type { AccountTransactionDto, ExpenseDto } from '../../api/types'
 import { ApiError } from '../../api/apiError'
 import { deferred } from '../../test-utils/deferred'
 import { useConfirmCharge } from '../useConfirmCharge'
@@ -16,8 +16,10 @@ vi.mock('../../api/financialApiClient', () => ({
 
 const CONFIRMED = { id: 'c1', isPending: false } as ExpenseDto
 
+const ROWS: AccountTransactionDto[] = []
+
 function renderConfirm(onConfirmed: () => Promise<void> = () => Promise.resolve()) {
-  return renderHook(({ screenKey }) => useConfirmCharge(screenKey, onConfirmed), { initialProps: { screenKey: 'amex-2026-10' } })
+  return renderHook(({ rows }) => useConfirmCharge(rows, onConfirmed), { initialProps: { rows: ROWS as AccountTransactionDto[] | null } })
 }
 
 describe('useConfirmCharge', () => {
@@ -75,12 +77,16 @@ describe('useConfirmCharge', () => {
     expect(result.current.error).toBe("The charge couldn't be confirmed. Try again.")
   })
 
-  it('does not show the failure on another account or month', async () => {
+  it.each([
+    ['other rows', []],
+    ['another tab', null],
+  ])('forgets the failure once the screen shows %s', async (_, otherRows) => {
     confirmExpenseMock.mockRejectedValue(new ApiError('This charge is not pending.', 400))
     const { result, rerender } = renderConfirm()
     await act(async () => result.current.confirm('c1'))
 
-    rerender({ screenKey: 'amex-2026-11' })
+    rerender({ rows: otherRows })
+    rerender({ rows: ROWS })
 
     expect(result.current.error).toBeNull()
   })
