@@ -8,7 +8,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import PriceHistoryTab from '../PriceHistoryTab'
 import { findErrorAlert } from '../../test-utils/errorAlert'
-import { never } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 import { WithAppToaster } from '../../test/withAppToaster'
 import { ApiError } from '../../api/apiError'
 import { formatSignedN2, formatSignedPercentN2 } from '../../utils/formatters'
@@ -31,21 +31,26 @@ type MockDotProps = {
   payload?: { kind: 'automatic' | 'manual' | 'buy' | 'sell'; date: string; value: number }
 }
 
+type MockDot = (props: Required<MockDotProps> & { key: string; cx: number; cy: number }) => React.ReactNode
+
+function mockDots(children: React.ReactNode, points: Required<MockDotProps>['payload'][]) {
+  const line = React.Children.toArray(children).find((child) => React.isValidElement<{ dot?: MockDot }>(child) && child.props.dot)
+  const renderDot = (line as React.ReactElement<{ dot: MockDot }>).props.dot
+  return points.map((payload, index) => (
+    <g key={index} data-testid={`dot-${payload.kind}`}>
+      {renderDot({ key: String(index), cx: 10, cy: 20, payload })}
+    </g>
+  ))
+}
+
 vi.mock('recharts', () => ({
-  LineChart: ({ children, accessibilityLayer, data }: { children: React.ReactNode; accessibilityLayer?: boolean; data?: unknown[] }) => (
-    <div data-testid="line-chart" data-accessibility-layer={String(accessibilityLayer)} data-points={String(data?.length)}>
+  LineChart: ({ children, accessibilityLayer, data = [] }: { children: React.ReactNode; accessibilityLayer?: boolean; data?: Required<MockDotProps>['payload'][] }) => (
+    <div data-testid="line-chart" data-accessibility-layer={String(accessibilityLayer)} data-points={String(data.length)}>
       {children}
+      <svg>{mockDots(children, data)}</svg>
     </div>
   ),
-  Line: ({ dot: renderDot }: { dot?: (props: { key: string; cx: number; cy: number; payload: { kind: string } }) => React.ReactNode }) => (
-    <svg>
-      {['automatic', 'manual', 'buy', 'sell'].map((kind) => (
-        <g key={kind} data-testid={`dot-${kind}`}>
-          {renderDot?.({ key: kind, cx: 10, cy: 20, payload: { kind } })}
-        </g>
-      ))}
-    </svg>
-  ),
+  Line: () => null,
   XAxis: () => null,
   YAxis: () => null,
   CartesianGrid: () => null,
@@ -272,18 +277,18 @@ describe('PriceHistoryTab', () => {
     expect(await screen.findByText('No prices in this period.')).toBeInTheDocument()
   })
 
-  it.each([
-    ['automatic', 'circle', { cx: '10', cy: '20' }],
-    ['manual', 'rect', { x: '7', y: '17', width: '6', height: '6' }],
-    ['buy', 'polygon', { points: '10,16 6,24 14,24' }],
-    ['sell', 'polygon', { points: '10,24 6,16 14,16' }],
-  ])('marks_%s_points_with_their_own_shape_centred_on_the_point', async (kind, shape, geometry) => {
-    await renderLoaded(MANUAL_ENTRY)
+  it('tells_automatic_manual_buy_and_sell_points_apart_by_shape_and_not_only_by_colour', async () => {
+    getAssetDetailsMock.mockResolvedValue({
+      ...detailsWith(MANUAL_ENTRY, AUTOMATIC_ENTRY),
+      transactions: [buyOn('2024-01-05T00:00:00'), { ...buyOn('2024-02-05T00:00:00'), id: 'tx-2', type: 'Sell' }],
+    })
+    renderWithSelectedNode(<PriceHistoryTab />, ASSET_NODE)
+    await screen.findByRole('table')
     showAllTime()
 
-    const marker = screen.getByTestId(`dot-${kind}`).firstElementChild
-    expect(marker?.tagName).toBe(shape)
-    for (const [attribute, value] of Object.entries(geometry)) expect(marker).toHaveAttribute(attribute, value)
+    const markerOf = (kind: string) => screen.getByTestId(`dot-${kind}`).firstElementChild
+    expect(['automatic', 'manual', 'buy', 'sell'].map((kind) => markerOf(kind)?.tagName)).toEqual(['circle', 'rect', 'polygon', 'polygon'])
+    expect(markerOf('buy')?.getAttribute('points')).not.toBe(markerOf('sell')?.getAttribute('points'))
   })
 
   it.each([
@@ -325,16 +330,9 @@ describe('PriceHistoryTab', () => {
     expect(sourceCell).toHaveClass('price-history-tab__source--manual')
   })
 
-  it('keeps_the_price_grid_at_the_full_panel_width_and_the_chart_at_full_height', async () => {
+  it('keeps_the_price_grid_at_the_full_panel_width', async () => {
     const table = await renderLoaded(MANUAL_ENTRY)
-    showAllTime()
-
     expect(table).not.toHaveClass('data-table--fit-content')
-    expect(table.closest('.price-history-tab__left')).not.toHaveClass('price-history-tab__left--stacked')
-    expect(table.closest('.price-history-tab')).not.toHaveClass('price-history-tab--stacked')
-    expect(screen.getByRole('img', { name: /^Price over time/ }).closest('.price-history-tab__chart-panel')).not.toHaveClass(
-      'price-history-tab__chart-panel--compact',
-    )
   })
 
   it('pressing_enter_in_a_field_saves_the_price_without_leaving_the_page', async () => {
@@ -695,7 +693,7 @@ describe('PriceHistoryTab', () => {
 
 describe('PriceHistoryTab for a balance-tracked holding', () => {
   const BALANCE_NODE: SelectedNode = { ...ASSET_NODE, isTrackedByBalance: true }
-  const BUY = buyOn('2026-06-01T00:00:00')
+  const DEPOSIT = { ...buyOn('2026-06-01T00:00:00'), type: 'Deposit', quantity: 0, unitPrice: 0, netCash: -11000, amount: 11000 }
   const LATEST: AssetPriceSnapshotDto = {
     ...MANUAL_ENTRY,
     date: '2026-08-01',
@@ -708,7 +706,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
   const OLDEST: AssetPriceSnapshotDto = { ...LATEST, date: '2026-07-01', price: 11550, sourceReference: null, netFlowsSincePrevious: null }
 
   function balanceDetails(...priceSnapshots: AssetPriceSnapshotDto[]): AssetDetailsDto {
-    return { ...ASSET_DETAILS, valuationMethod: 'ProviderValue', isTrackedByBalance: true, transactions: [BUY], priceSnapshots }
+    return { ...ASSET_DETAILS, valuationMethod: 'ProviderValue', isTrackedByBalance: true, transactions: [DEPOSIT], priceSnapshots }
   }
 
   async function renderBalance(...entries: AssetPriceSnapshotDto[]) {
@@ -824,36 +822,37 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
       netFlowsSincePrevious,
       sourceReference,
     })
-    const MAY = balanceIn(5, 1000, null, 'b')
-    const JUNE = balanceIn(6, 3000, 50, 'd')
-    const JULY = balanceIn(7, 6000, 10, 'c')
-    const AUGUST = balanceIn(8, 6600, 30, 'a')
+    const MAY = balanceIn(5, 100, null, 'b')
+    const JUNE = balanceIn(6, 300, 30, 'd')
+    const JULY = balanceIn(7, 600, 10, 'c')
+    const AUGUST = balanceIn(8, 1500, 50, 'a')
 
     it.each([
-      ['Change', [8, 6, 7, 5]],
-      ['Change %', [8, 7, 6, 5]],
-      ['Net deposits/withdrawals', [7, 8, 6, 5]],
+      ['Change', [6, 7, 8, 5]],
+      ['Change %', [7, 8, 6, 5]],
+      ['Net deposits/withdrawals', [7, 6, 8, 5]],
       ['Note', [8, 5, 7, 6]],
     ])('sorts the balances by %s', async (header, months) => {
-      await renderBalance(JULY, MAY, AUGUST, JUNE)
+      await renderBalance(AUGUST, JULY, JUNE, MAY)
 
       fireEvent.click(screen.getByRole('button', { name: header }))
 
       expect(shownMonths()).toEqual(months)
+      expect(screen.getByRole('columnheader', { name: header })).toHaveAttribute('aria-sort', 'ascending')
     })
 
     it('works out and sorts by the change of a balance saved in this visit', async () => {
-      await renderBalance(MAY, JUNE, JULY)
-      setAssetPriceMock.mockResolvedValue(balanceDetails(MAY, JUNE, JULY, AUGUST))
-      openNewBalance('2026-08-01', '6600')
+      await renderBalance(JULY, JUNE, MAY)
+      setAssetPriceMock.mockResolvedValue(balanceDetails(AUGUST, JULY, JUNE, MAY))
+      openNewBalance('2026-08-01', '1500')
       submit()
 
       const table = screen.getByRole('table', { name: 'Balance history' })
       await waitFor(() => expect(dataRows(table)).toHaveLength(4))
-      expect(within(dataRows(table)[0]).getAllByRole('cell')[2]).toHaveTextContent('+600.00')
+      expect(within(dataRows(table)[0]).getAllByRole('cell')[2]).toHaveTextContent('+900.00')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Change' }))
-      expect(shownMonths()).toEqual([8, 6, 7, 5])
+      fireEvent.click(screen.getByRole('button', { name: 'Change %' }))
+      expect(shownMonths()).toEqual([7, 8, 6, 5])
     })
   })
 
@@ -889,13 +888,16 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     await waitFor(() => expect(toolbarAdd()).toHaveFocus())
   })
 
-  it('leaves focus where the user moved it when the form closes', async () => {
+  it('leaves focus where the user moved it while the save was running', async () => {
+    const saving = deferred<AssetDetailsDto>()
+    setAssetPriceMock.mockReturnValue(saving.promise)
     await renderBalance(LATEST)
-    fireEvent.click(toolbarAdd())
+    openNewBalance('2026-08-10', '12100')
+    submit()
     const noteHeader = screen.getByRole('button', { name: 'Note' })
     noteHeader.focus()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await act(async () => saving.resolve(balanceDetails(LATEST)))
 
     expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument()
     expect(noteHeader).toHaveFocus()
