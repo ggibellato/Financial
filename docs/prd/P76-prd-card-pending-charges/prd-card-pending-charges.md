@@ -199,13 +199,13 @@ graph LR
 
 ### F01. Pending Charges Setting
 
-- [ ] **P76-F01-pending-charges-setting-01** A credit card can be saved with "Track pending charges" on, and reads back on.
-- [ ] **P76-F01-pending-charges-setting-02** A new credit card and every existing credit card have it off.
-- [ ] **P76-F01-pending-charges-setting-03** Turning it on for one card leaves every other card's setting unchanged.
-- [ ] **P76-F01-pending-charges-setting-04** Saving it on for an account without statements is refused with "Only credit cards can track pending charges."
-- [ ] **P76-F01-pending-charges-setting-05** The switch appears in the "Statement" section of the account dialog only for account types with statements.
-- [ ] **P76-F01-pending-charges-setting-06** A data file at version 5 without the field loads with the setting off on every card, and a card with it off is written without the field. The version stays 5.
-- [ ] **P76-F01-pending-charges-setting-07** Turning it on and off is independent of "Track 0% offers and part payments".
+- [x] **P76-F01-pending-charges-setting-01** A credit card can be saved with "Track pending charges" on, and reads back on.
+- [x] **P76-F01-pending-charges-setting-02** A new credit card and every existing credit card have it off.
+- [x] **P76-F01-pending-charges-setting-03** Turning it on for one card leaves every other card's setting unchanged.
+- [x] **P76-F01-pending-charges-setting-04** Saving it on for an account without statements is refused with "Only credit cards can track pending charges."
+- [x] **P76-F01-pending-charges-setting-05** The switch appears in the "Statement" section of the account dialog only for account types with statements.
+- [x] **P76-F01-pending-charges-setting-06** A data file at version 5 without the field loads with the setting off on every card, and a card with it off is written without the field. The version stays 5.
+- [x] **P76-F01-pending-charges-setting-07** Turning it on and off is independent of "Track 0% offers and part payments".
 
 ### F02. Pending Status on a Charge
 
