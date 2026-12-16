@@ -657,6 +657,32 @@ public class AccountAdminServiceTests
         }
     }
 
+    [Fact]
+    public async Task TracksPendingCharges_ForABank_ThrowsAndSavesNothing()
+    {
+        var create = () => _sut.CreateAsync(new AccountCreateDTO
+        {
+            TemplateName = "Bank", Name = "Trading 212", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false, TracksPendingCharges = true
+        });
+        var update = () => _sut.UpdateAsync(_chase.Id, new AccountUpdateDTO
+        {
+            TemplateName = "Bank", Name = "Chase Saver", Currency = "GBP", OpeningBalance = 0m,
+            BalanceStartDate = Today, RoundUpEnabled = false, IsActive = true, TracksPendingCharges = true
+        });
+
+        using (new AssertionScope())
+        {
+            (await create.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards can track pending charges.");
+            (await update.Should().ThrowAsync<ArgumentException>()).WithMessage("Only credit cards can track pending charges.");
+            _repository.Accounts.Should().HaveCount(2);
+            _chase.Name.Should().Be("Chase");
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.CreateAccount");
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
     private static AccountUpdateDTO EditTrackedCard(bool tracks, decimal? minimumPurchase, int? months, string name = "Paypal Credit") => new()
     {
         TemplateName = "CreditCard",

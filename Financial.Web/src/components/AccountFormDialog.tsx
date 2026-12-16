@@ -126,6 +126,7 @@ interface FormValues {
   zeroPercentOfferMonths: string
   minimumPaymentPercentage: string
   lowestMinimumPayment: string
+  tracksPendingCharges: boolean
   savings: SavingsFormValues
   isActive: boolean
 }
@@ -145,6 +146,7 @@ const FORM_FIELDS: readonly (keyof FormValues)[] = [
   'cashbackDestination',
   'statementClosingDay',
   'paymentDueDays',
+  'tracksPendingCharges',
   'tracksZeroPercentOffers',
   'isActive',
 ]
@@ -182,6 +184,7 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
       zeroPercentOfferMonths: '',
       minimumPaymentPercentage: '',
       lowestMinimumPayment: '',
+      tracksPendingCharges: false,
       savings: initialSavingsValues(null),
       isActive: true,
     }
@@ -208,6 +211,7 @@ function initialValues(account: AccountDto | null, templates: AccountTemplateDto
     minimumPaymentPercentage: account.minimumPaymentPercentage?.toFixed(2) ?? '',
     lowestMinimumPayment:
       account.lowestMinimumPayment?.toFixed(2) ?? (account.tracksZeroPercentOffers ? DEFAULT_LOWEST_MINIMUM_PAYMENT : ''),
+    tracksPendingCharges: account.tracksPendingCharges,
     savings: initialSavingsValues(account.savings),
     isActive: account.isActive,
   }
@@ -429,6 +433,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
     zeroPercentOfferMonths: tracksZeroPercentOffers ? offerMonthsOf(values) : null,
     minimumPaymentPercentage: tracksZeroPercentOffers ? (minimumPaymentPercentageOf(values) ?? null) : null,
     lowestMinimumPayment: tracksZeroPercentOffers ? (lowestMinimumPaymentOf(values) ?? null) : null,
+    tracksPendingCharges: hasStatements && values.tracksPendingCharges,
     isActive: values.isActive,
   })
 
@@ -703,6 +708,12 @@ export default function AccountFormDialog({ account, templates, categories, acco
               />
             </Field>
           )}
+          <Field
+            label="Track pending charges"
+            hint="Lets you mark a charge as pending until you have checked it with the card provider."
+          >
+            <Switch checked={values.tracksPendingCharges} onChange={(_, data) => setField('tracksPendingCharges', data.checked)} />
+          </Field>
           <Field
             label="Track 0% offers and part payments"
             validationState={trackingOffRefused ? 'error' : 'none'}

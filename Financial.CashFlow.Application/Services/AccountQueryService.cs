@@ -684,6 +684,7 @@ public sealed class AccountQueryService : IAccountQueryService
         HasZeroPercentOfferCharges = hasZeroPercentOfferCharges,
         MinimumPaymentPercentage = account.MinimumPayment?.Percentage,
         LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
+        TracksPendingCharges = account.TracksPendingCharges,
         HasRecordedCardPayments = cardPayments.HasRecordedPayments,
         ZeroPercentOffersOwed = cardPayments.ZeroPercentOffersOwed,
         DueDate = dueDate,

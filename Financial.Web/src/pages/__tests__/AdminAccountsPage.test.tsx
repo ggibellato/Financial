@@ -126,6 +126,7 @@ describe('AdminAccountsPage', () => {
         zeroPercentOfferMonths: null,
         minimumPaymentPercentage: null,
         lowestMinimumPayment: null,
+        tracksPendingCharges: false,
       }),
     )
   })
@@ -222,6 +223,7 @@ describe('AdminAccountsPage', () => {
       zeroPercentOfferMonths: null,
       minimumPaymentPercentage: null,
       lowestMinimumPayment: null,
+      tracksPendingCharges: false,
     })
     expect(within(rowOf('Travel')).getByText('Pots')).toBeInTheDocument()
   })
@@ -265,6 +267,22 @@ describe('AdminAccountsPage', () => {
           zeroPercentOfferMonths: 4,
         }),
       ),
+    )
+  })
+
+  it('[AC P76-F01-pending-charges-setting-01] creates a credit card that tracks pending charges', async () => {
+    getAccountTemplatesMock.mockResolvedValue([...TEMPLATES, CREDIT_CARD_TEMPLATE])
+    createAccountMock.mockResolvedValue(cardAccount({ id: 'c6', name: 'Amex', tracksPendingCharges: true }))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New account' }))
+    fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'CreditCard' } })
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Amex' } })
+    fireEvent.click(screen.getByRole('switch', { name: 'Track pending charges' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
+
+    await waitFor(() =>
+      expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ templateName: 'CreditCard', tracksPendingCharges: true })),
     )
   })
 

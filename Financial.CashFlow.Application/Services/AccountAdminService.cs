@@ -80,6 +80,7 @@ public sealed class AccountAdminService : IAccountAdminService
             var zeroPercentOffers = RequestedZeroPercentOffers(
                 account.Has, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
             var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
+            var tracksPendingCharges = RequestedTracksPendingCharges(account.Has, request.TracksPendingCharges);
             account.ApplyCurrencies(currencies);
             ApplyOtherParticipant(account, request.OtherParticipant);
             ApplyCapabilityFields(account, request.OpeningBalance, request.BalanceStartDate, request.RoundUpEnabled);
@@ -89,6 +90,7 @@ public sealed class AccountAdminService : IAccountAdminService
             account.SetStatementSchedule(statementSchedule);
             account.SetZeroPercentOffers(zeroPercentOffers);
             account.SetMinimumPayment(minimumPayment);
+            account.SetTracksPendingCharges(tracksPendingCharges);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -146,6 +148,7 @@ public sealed class AccountAdminService : IAccountAdminService
             var zeroPercentOffers = RequestedZeroPercentOffers(
                 targetHas, request.TracksZeroPercentOffers, request.ZeroPercentOfferMinimumPurchase, request.ZeroPercentOfferMonths);
             var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
+            var tracksPendingCharges = RequestedTracksPendingCharges(targetHas, request.TracksPendingCharges);
             var hasZeroPercentOfferCharges = AccountQueryService.HasZeroPercentOfferCharges(_repository, id);
             if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || HasRecordedCardPayments(account)))
             {
@@ -169,6 +172,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 account.SetStatementSchedule(statementSchedule);
                 account.SetZeroPercentOffers(zeroPercentOffers);
                 account.SetMinimumPayment(minimumPayment);
+                account.SetTracksPendingCharges(tracksPendingCharges);
                 account.SetActive(request.IsActive);
                 return true;
             }).ConfigureAwait(false);
@@ -358,6 +362,16 @@ public sealed class AccountAdminService : IAccountAdminService
         return ZeroPercentOfferRule.Create(
             minimumPurchase ?? throw new ArgumentException(ZeroPercentOfferRule.MinimumPurchaseRangeMessage),
             lengthMonths ?? throw new ArgumentException(ZeroPercentOfferRule.LengthMonthsRangeMessage));
+    }
+
+    private static bool RequestedTracksPendingCharges(Func<Capability, bool> has, bool tracks)
+    {
+        if (tracks && !has(Capability.HasStatements))
+        {
+            throw new ArgumentException(Account.PendingChargesOnCardsOnlyMessage);
+        }
+
+        return tracks;
     }
 
     private static MinimumPaymentRule? RequestedMinimumPayment(

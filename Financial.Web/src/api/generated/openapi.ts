@@ -7604,6 +7604,7 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksPendingCharges?: boolean;
             tracksZeroPercentOffers?: boolean;
             /** Format: double */
             zeroPercentOfferMinimumPurchase?: null | number;
@@ -7647,6 +7648,7 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksPendingCharges: boolean;
             tracksZeroPercentOffers: boolean;
             /** Format: double */
             zeroPercentOfferMinimumPurchase?: null | number;
@@ -7940,6 +7942,7 @@ export interface components {
             /** Format: int32 */
             statementClosingDay?: null | number;
             templateName: string;
+            tracksPendingCharges?: boolean;
             tracksZeroPercentOffers?: boolean;
             /** Format: double */
             zeroPercentOfferMinimumPurchase?: null | number;
