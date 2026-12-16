@@ -449,21 +449,21 @@ graph TD
 - [x] **P74-F04-balance-breakdown-15** The panel is usable by keyboard, each line's link has an accessible name and opens its statement row or its charge, and at 375 px wide the lines stack with amounts right-aligned.
 
 ### F05. Refund Applications
-- [ ] **P74-F05-refund-applications-01** Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
-- [ ] **P74-F05-refund-applications-02** With no 0% purchase of the same amount, a refund's suggestion follows F03's payment order on its date: closed statements' standard balance first, then the soonest-ending offer, then new purchases, and what is left as card credit.
-- [ ] **P74-F05-refund-applications-03** An edited suggested amount or an unticked row is applied as edited. "Leave not applied" makes the refund show "Not applied" and reduce no balance, and it still counts as a negative amount in its own statement's category totals.
-- [ ] **P74-F05-refund-applications-04** A refund with no choice, including every refund recorded before this feature and after "Decide later", shows "Not decided" and gives the same figures as before this feature.
-- [ ] **P74-F05-refund-applications-05** After a refund is left not applied, wholly or partly, the card's total owed is higher by that part in the header, the Accounts page and "What you owe today", and the panel's lines still add up to the total.
-- [ ] **P74-F05-refund-applications-06** Included amounts above the refund, or above what a row owes, are rejected with the F05 messages and nothing is applied.
-- [ ] **P74-F05-refund-applications-07** "Apply refund" from a refund's row actions changes or removes an earlier choice, and the statements, offers and panel update without a reload.
-- [ ] **P74-F05-refund-applications-08** "Apply refund" doesn't appear on untracked cards, and refunds there work as today.
-- [ ] **P74-F05-refund-applications-09** A refund dated between a statement's closing and due dates never counts towards its minimum payment. Applied to a statement that requires £100.00 with a £5.00 minimum and open offers, a £30.00 refund makes it ask for £70.00 and a £98.00 refund makes it ask for £5.00; a refund sent to card credit does the same with what that credit pays on the statement; applied in full to something else, or not applied, it changes nothing that statement asks for.
-- [ ] **P74-F05-refund-applications-10** When a payment dated earlier leaves a refund applied to more than its target owes, the excess becomes card credit, the refund shows "Check refund" and the panel's lines still add up.
-- [ ] **P74-F05-refund-applications-11** Deleting a 0% purchase a refund is applied to, removing its offer, or lowering it below what is already covered is rejected with the F05 message.
-- [ ] **P74-F05-refund-applications-12** Changing a refund's amount, date or card makes it "Not decided" and reopens the panel; changing its description or category keeps its choice.
-- [ ] **P74-F05-refund-applications-13** Turning tracking off on a card with a decided refund is rejected with the F05 message.
-- [ ] **P74-F05-refund-applications-14** A refund that cancels a closed statement's whole debt, applied to it, leaves that statement asking for nothing in the panel and the payment-due banner.
-- [ ] **P74-F05-refund-applications-15** PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
+- [x] **P74-F05-refund-applications-01** Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
+- [x] **P74-F05-refund-applications-02** With no 0% purchase of the same amount, a refund's suggestion follows F03's payment order on its date: closed statements' standard balance first, then the soonest-ending offer, then new purchases, and what is left as card credit.
+- [x] **P74-F05-refund-applications-03** An edited suggested amount or an unticked row is applied as edited. "Leave not applied" makes the refund show "Not applied" and reduce no balance, and it still counts as a negative amount in its own statement's category totals.
+- [x] **P74-F05-refund-applications-04** A refund with no choice, including every refund recorded before this feature and after "Decide later", shows "Not decided" and gives the same figures as before this feature.
+- [x] **P74-F05-refund-applications-05** After a refund is left not applied, wholly or partly, the card's total owed is higher by that part in the header, the Accounts page and "What you owe today", and the panel's lines still add up to the total.
+- [x] **P74-F05-refund-applications-06** Included amounts above the refund, or above what a row owes, are rejected with the F05 messages and nothing is applied.
+- [x] **P74-F05-refund-applications-07** "Apply refund" from a refund's row actions changes or removes an earlier choice, and the statements, offers and panel update without a reload.
+- [x] **P74-F05-refund-applications-08** "Apply refund" doesn't appear on untracked cards, and refunds there work as today.
+- [x] **P74-F05-refund-applications-09** A refund dated between a statement's closing and due dates never counts towards its minimum payment. Applied to a statement that requires £100.00 with a £5.00 minimum and open offers, a £30.00 refund makes it ask for £70.00 and a £98.00 refund makes it ask for £5.00; a refund sent to card credit does the same with what that credit pays on the statement; applied in full to something else, or not applied, it changes nothing that statement asks for.
+- [x] **P74-F05-refund-applications-10** When a payment dated earlier leaves a refund applied to more than its target owes, the excess becomes card credit, the refund shows "Check refund" and the panel's lines still add up.
+- [x] **P74-F05-refund-applications-11** Deleting a 0% purchase a refund is applied to, removing its offer, or lowering it below what is already covered is rejected with the F05 message.
+- [x] **P74-F05-refund-applications-12** Changing a refund's amount, date or card makes it "Not decided" and reopens the panel; changing its description or category keeps its choice.
+- [x] **P74-F05-refund-applications-13** Turning tracking off on a card with a decided refund is rejected with the F05 message.
+- [x] **P74-F05-refund-applications-14** A refund that cancels a closed statement's whole debt, applied to it, leaves that statement asking for nothing in the panel and the payment-due banner.
+- [x] **P74-F05-refund-applications-15** PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
   - charges SHEIN £19.76 and £18.27 (8 Nov), UNIQLO £14.90 (18 Nov), SHEIN £1.36 (24 Nov), Sonic Dental £58.95 (25 Nov);
   - Wayfair £192.99 (27 Nov) as a 0% offer, and its £192.99 refund (4 Dec) applied as suggested (to Wayfair);
   - SHEIN refunds of £18.27 (8 Nov) and £11.92 (9 Nov), applied as suggested (to Backmarket);
@@ -475,6 +475,6 @@ graph TD
 - [x] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.
 - [x] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
 - [x] A 0% offer charge from F02 (amount, purchase date, end date) is owed through its offer in F03's payment order, not through its statement.
-- [ ] A refund application from F05 reduces its targets in F03 on the refund date; the part left not applied reduces none of F03's statements or offers.
+- [x] A refund application from F05 reduces its targets in F03 on the refund date; the part left not applied reduces none of F03's statements or offers.
 - [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
 - [x] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
