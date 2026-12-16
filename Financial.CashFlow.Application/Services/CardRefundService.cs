@@ -64,7 +64,6 @@ public sealed class CardRefundService : ICardRefundService
             ArgumentNullException.ThrowIfNull(request);
 
             var (refund, records, suggestion) = ReadRefund(expenseId);
-            ActiveAccountRule.EnsureUsable(null, refund.CreditCard);
             var targets = request.Targets.Select(ToRefundTarget).ToList();
             suggestion.EnsureAllows(targets);
 
@@ -166,15 +165,12 @@ public sealed class CardRefundService : ICardRefundService
 
     private static List<RefundApplicationTargetDTO> TargetsOf(Expense refund, CardRecords records, CardRefundSuggestion suggestion)
     {
-        var owing = suggestion.Targets.Where(target => target.Kind != CardRefundTargetKind.Credit);
-        var credit = suggestion.Targets.Where(target => target.Kind == CardRefundTargetKind.Credit);
         var chosenOwingNothing = (refund.RefundTargets ?? []).Where(chosen => !suggestion.Targets.Any(target => target.IsFor(chosen)));
-        return
-        [
-            .. owing.Select(target => ToDto(target, refund)),
-            .. chosenOwingNothing.Select(chosen => ToDto(chosen, refund, records)),
-            .. credit.Select(target => ToDto(target, refund))
-        ];
+        return suggestion.Targets
+            .Select(target => ToDto(target, refund))
+            .Concat(chosenOwingNothing.Select(chosen => ToDto(chosen, refund, records)))
+            .OrderBy(target => target.Kind == nameof(CardRefundTargetKind.Credit))
+            .ToList();
     }
 
     private static RefundApplicationTargetDTO ToDto(SuggestedRefundTarget target, Expense refund) => new()
@@ -214,7 +210,6 @@ public sealed class CardRefundService : ICardRefundService
             return CardRefundTargetKind.Offer;
         }
 
-        var openMonth = refund.CreditCard!.StatementSchedule?.StatementMonthOf(refund.Date) ?? new DateOnly(refund.Date.Year, refund.Date.Month, 1);
-        return month < openMonth ? CardRefundTargetKind.Statement : CardRefundTargetKind.NewPurchases;
+        return month < Expense.StatementMonthOf(refund.CreditCard!, refund.Date) ? CardRefundTargetKind.Statement : CardRefundTargetKind.NewPurchases;
     }
 }

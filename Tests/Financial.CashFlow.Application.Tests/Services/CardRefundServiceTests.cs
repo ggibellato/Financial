@@ -240,7 +240,7 @@ public class CardRefundServiceTests
 
         var act = () => ApplyAsync(Credit(20m));
 
-        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Paypal Credit is inactive.");
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Credit card 'Paypal Credit' is inactive and cannot be used for new entries.");
         (await _sut.RemoveChoiceAsync(_refund.Id)).Status.Should().Be("NotDecided");
     }
 

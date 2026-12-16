@@ -209,7 +209,7 @@ public class Expense : IAccountTransaction
     private bool InvoiceMonthFollowsDate(Account currentCard) =>
         InvoiceDate == FirstOfMonth(Date) || InvoiceDate == StatementMonthOf(currentCard, Date);
 
-    private static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
+    public static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
         creditCard.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date);
 
     public bool ChangesLockedFields(
@@ -364,7 +364,8 @@ public class Expense : IAccountTransaction
             throw new ArgumentException(RefundOnTrackedCardOnlyMessage);
         }
 
-        if (targets.Sum(target => target.Amount) > -Value)
+        EnsureCardIsActive(CreditCard!);
+        if (targets.Any(target => target.Amount > -Value) || targets.Sum(target => target.Amount) > -Value)
         {
             throw new ArgumentException(RefundLimitMessage(-Value));
         }
