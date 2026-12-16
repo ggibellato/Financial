@@ -92,10 +92,12 @@ The stages here start after it merges.
 | Service | New `ICardRefundService` / `CardRefundService`: get, apply, remove, with the usual spans and logs, then a calendar sync of the card when something was stored. Removing a choice that doesn't exist changes nothing. | Grow `ExpenseService` | Its own use case and dependencies |
 | Panel | New `RefundApplicationPanel.tsx` and `useRefundApplication.ts`, in the page's form area. Table with Target, Still owes, Amount and Include, like "Suggest values". Reuses `NumberField`, the form panel styles, `LoadingState` and `ErrorState` | Extend `SuggestedValuesPanel` | That one saves row by row and is tied to snapshots |
 | Opening | After a refund is saved on a tracked card's screen, when the saved refund is not decided: new refund, or amount, date or card changed. Also from the row action. Through the same unsaved-changes guard as every form | Always | PRD |
-| Panel buttons | "Apply N suggestions" (primary, disabled with no included row), "Leave not applied", "Decide later". With an earlier choice, "Remove choice" too, and "Decide later" reads "Close" | One button and an empty selection | Three different outcomes |
-| Panel states | Loading; load error with retry; ready; nothing owed (only the Card credit row); saving (fields disabled, progress); server error above the buttons with the amounts kept; stale figures → the message, then the new figures. Edited and unsaved → the discard prompt | — | CLAUDE.md UI invariant 5 |
-| Row texts | Target: "December statement", "Robert Dyas (0% until 5 Feb 2027)", "Not yet on a statement", "Card credit". Amounts in the card's currency. Card credit shows "–" under Still owes | Codes | Same words as "What you owe today" |
+| Panel buttons | "Apply N suggestions" ("Apply 1 suggestion" for one; primary, disabled with no included row), "Leave not applied", "Decide later". With an earlier choice, "Remove choice" too, and "Decide later" reads "Close", as it does while loading and after a load error | One button and an empty selection | Three different outcomes |
+| Panel states | Loading; load error with retry; ready; nothing owed (only the Card credit row); saving (fields disabled, progress); server error above the buttons with the amounts kept; stale figures → the message, then the new figures: rows the user edited keep their amounts, the others take the new suggestion. Edited and unsaved → the discard prompt | — | CLAUDE.md UI invariant 5 |
+| Row texts | Target: "December statement", "Robert Dyas (0% until 5 Feb 2027)", "Not yet on a statement", "Card credit". A closed statement of another year adds the year. With several open statements, each adds its month: "Not yet on a statement (January 2027)". Amounts in the card's currency. Card credit shows the app's missing-value dash under Still owes | Codes | Same words as "What you owe today" |
 | Status texts | A `Badge` after the description: "Not decided", "Applied", "Partly applied (£X not applied)", "Not applied", "Check refund" (warning colour with an icon) | Colour only | WCAG 1.4.1 |
+| Inactive card | "Apply refund" on a refund with no choice is blocked, with the same reason as the row's Edit and Delete. A refund with a choice still opens, so the choice can be removed; applying there is refused by the API | Open it and let the API refuse | Nothing could be saved from that panel |
+| Toast position | Every success toast shows at the top centre of the window (`position="top"` on the app's `Toaster`) | Bottom right, as before | User decision 2026-12-16: at the bottom it covered the buttons of the lowest row. At the top it covers no button at 375 px or on desktop; for 7 s it can cover part of the account header's text when the page is scrolled to the top |
 | Announcements | Focus goes to the panel's heading when it opens and back to the row or the button that opened it when it closes; the result is a toast | — | Same as the other forms |
 
 ## 4. Component Overview
@@ -158,10 +160,12 @@ added; the user approved the overage on 2026-12-16.
 | `Financial.Web/src/hooks/useAccountActionForms.ts` | Modified | Opening | Open after a save or from the row; unsaved changes |
 | `Financial.Web/src/pages/AccountScreenPage.tsx` | Modified | Wiring | Panel in the form area; refresh after saving |
 | `Financial.Web/src/api/types.ts` | Modified | Types | Aliases for the DTOs |
+| `Financial.Web/src/App.tsx` | Modified | Toasts | Shown at the top of the window |
 
 Tests: the tests of each file above, and `RefundApplicationPanel.tsx` added to
-`Financial.Web/stryker.components.config.json`. Eight code files. If the row's actions need a wider column,
-`data-table.css` becomes the ninth: ask before adding it. The last commit ticks the F05 boxes and the cross-feature box.
+`Financial.Web/stryker.components.config.json`. Nine code files, one over the limit since the toast position was added; the
+user approved it on 2026-12-16. The row's four icons fit the column P76 F02 made for Confirm. The last commit ticks the F05
+boxes and the cross-feature box.
 
 ## 5. API Contracts
 
@@ -235,7 +239,9 @@ nothing to apply.
 | 400 | Turning tracking off with a decided refund | "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off." |
 | 404 | No such expense | The existing not-found message |
 
-When saving fails for another reason, the panel shows "The refund couldn't be applied. Try again."
+When saving fails for another reason, the panel shows "The refund couldn't be applied. Try again." When
+removing a choice fails that way, it shows "The refund's choice couldn't be removed. Try again." When the panel can't load,
+it shows the server's message, or "Couldn't load where this refund can go.", with "Try again".
 
 ## 6. Data Model
 
@@ -274,7 +280,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `CardPaymentOrderTests.RefundOnAClosedStatement_LowersWhatItAsks_*` | 09 | £30.00 and £98.00 of £100.00 with a £5.00 minimum and open offers; after a £20.00 payment; applied elsewhere; missed statement | £70.00; £5.00; £50.00; £100.00; minimum still asked |
 | `CardPaymentOrderTests.RefundLeftNotApplied_*` | 03, 05 | Refund left not applied, with and without card credit waiting | Total higher by the whole refund; statements, offers and credit as without the refund |
 | `CardPaymentOrderTests.RefundToCardCredit_*`, `RefundsOnTheSameDay_*` | — | Credit while a statement owes; credit before the next closing; several refunds on one day | Paid from the refund date; pays the next statement; no excess |
-| `CardPaymentOrderTests.RefundToCardCredit_PayingAClosedStatement_*`, `ExcessRefund_PayingAClosedStatement_*`; `CardRefundApplicationAcceptanceTests.RefundSentToCardCredit_*` | — | Offers open, £5.00 minimum; before and after the due date; after a payment; with other credit | Same figures as a refund applied to the statement; header, statements, breakdown and banner agree |
+| `CardPaymentOrderTests.RefundToCardCredit_PayingAClosedStatement_*`, `ExcessRefund_PayingAClosedStatement_*`; `CardRefundApplicationAcceptanceTests.RefundSentToCardCredit_*` | 09 | Offers open, £5.00 minimum; before and after the due date; after a payment; with other credit | Same figures as a refund applied to the statement; header, statements, breakdown and banner agree |
 | `CardPaymentOrderTests.RefundWhoseTargetOwesNothing_BecomesCreditAndDoesNotFail` | — | Purchase that isn't in the records, or is dated later; statement without records or closed before tracking | Credit, Check refund |
 | `FailedSaveRollbackTests.UpdateExpenseAsync_RefusedAfterTheDetailsChanged_KeepsTheRefundAndItsChoice` | 12 | Update refused part-way | Amount and choice kept |
 | `CardPaymentOrderTests.ExcessRefund_BecomesCredit` | 10 | Payment added with an earlier date | Credit, excess, lines add up |
