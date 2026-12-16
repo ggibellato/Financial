@@ -93,11 +93,11 @@ The stages here start after it merges.
 | Panel | New `RefundApplicationPanel.tsx` and `useRefundApplication.ts`, in the page's form area. Table with Target, Still owes, Amount and Include, like "Suggest values". Reuses `NumberField`, the form panel styles, `LoadingState` and `ErrorState` | Extend `SuggestedValuesPanel` | That one saves row by row and is tied to snapshots |
 | Opening | After a refund is saved on a tracked card's screen, when the saved refund is not decided: new refund, or amount, date or card changed. Also from the row action. Through the same unsaved-changes guard as every form | Always | PRD |
 | Panel buttons | "Apply N suggestions" ("Apply 1 suggestion" for one; primary, disabled with no included row), "Leave not applied", "Decide later". With an earlier choice, "Remove choice" too, and "Decide later" reads "Close", as it does while loading and after a load error | One button and an empty selection | Three different outcomes |
-| Panel states | Loading; load error with retry; ready; nothing owed (only the Card credit row); saving (fields disabled, progress); server error above the buttons with the amounts kept; stale figures → the message, then the new figures: rows the user edited keep their amounts, the others take the new suggestion. Edited and unsaved → the discard prompt | — | CLAUDE.md UI invariant 5 |
-| Row texts | Target: "December statement", "Robert Dyas (0% until 5 Feb 2027)", "Not yet on a statement", "Card credit". A closed statement of another year adds the year. With several open statements, each adds its month: "Not yet on a statement (January 2027)". Amounts in the card's currency. Card credit shows the app's missing-value dash under Still owes | Codes | Same words as "What you owe today" |
+| Panel states | Loading; load error with retry; ready; nothing owed (only the Card credit row); saving (fields disabled, progress); server error above the buttons with the amounts kept; stale figures → the message, then the new figures: rows the user edited keep their amounts, the others take the new suggestion. Edited and unsaved → the discard prompt, also on "Decide later" and "Close", whose names don't say that edits are lost | — | CLAUDE.md UI invariant 5 |
+| Row texts | Target: "December statement", "Robert Dyas (0% until 5 Feb 2027)", "Not yet on a statement", "Card credit". A closed statement of another year adds the year. With several open statements, each adds its month: "Not yet on a statement (January 2027)". Amounts in the card's currency. A line above the table says that Still owes is the amount on the refund date, before this refund, because "What you owe today" can show another figure. Card credit shows the app's missing-value dash under Still owes | Codes | Same words as "What you owe today" |
 | Status texts | A `Badge` after the description: "Not decided", "Applied", "Partly applied (£X not applied)", "Not applied", "Check refund" (warning colour with an icon) | Colour only | WCAG 1.4.1 |
 | Inactive card | "Apply refund" on a refund with no choice is blocked, with the same reason as the row's Edit and Delete. A refund with a choice still opens, so the choice can be removed; applying there is refused by the API | Open it and let the API refuse | Nothing could be saved from that panel |
-| Toast position | Every success toast shows at the top centre of the window (`position="top"` on the app's `Toaster`) | Bottom right, as before | User decision 2026-12-16: at the bottom it covered the buttons of the lowest row. At the top it covers no button at 375 px or on desktop; for 7 s it can cover part of the account header's text when the page is scrolled to the top |
+| Toast position | Every success toast shows at the top centre of the window (`position="top"` on the app's `Toaster`) | Bottom right, as before | User decision 2026-12-16: at the bottom it covered the buttons of the lowest row. At the top it covers no button at 375 px or on desktop; for 7 s it can cover part of the account header's text, and at 375 px the edge of the "Accounts" breadcrumb link, when the page is scrolled to the top |
 | Announcements | Focus goes to the panel's heading when it opens and back to the row or the button that opened it when it closes; the result is a toast | — | Same as the other forms |
 
 ## 4. Component Overview
@@ -240,7 +240,9 @@ nothing to apply.
 | 404 | No such expense | The existing not-found message |
 
 When saving fails for another reason, the panel shows "The refund couldn't be applied. Try again." When
-removing a choice fails that way, it shows "The refund's choice couldn't be removed. Try again." When the panel can't load,
+removing a choice fails that way, it shows "The refund's choice couldn't be removed. Try again." With errors on several
+rows, the list at the top names the row before a message that doesn't: "December statement: Enter an amount greater than
+0, or untick the row." When the panel can't load,
 it shows the server's message, or "Couldn't load where this refund can go.", with "Try again".
 
 ## 6. Data Model

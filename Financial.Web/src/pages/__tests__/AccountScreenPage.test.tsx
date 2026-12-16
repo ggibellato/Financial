@@ -3248,6 +3248,24 @@ describe('AccountScreenPage card screen', () => {
       expect(screen.getByRole('button', { name: /^Apply refund Shoes returned/ })).toHaveFocus()
     })
 
+    it('asks before Decide later drops changed amounts', async () => {
+      const user = userEvent.setup()
+      getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true }))
+      getAccountTransactionsMock.mockResolvedValue([accountTransactionRow({ ...REFUND_ROWS.at(-1)!, refund: { status: 'NotDecided', notApplied: 0 } })])
+      getRefundApplicationMock.mockReset().mockResolvedValue(refundApplication())
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      await user.click(await enabledButton(/^Apply refund Shoes returned/))
+      await user.click(await screen.findByRole('checkbox', { name: 'Include Card credit' }))
+
+      await user.click(screen.getByRole('button', { name: 'Decide later' }))
+      await user.click(await dialogButton('Discard unsaved changes?', 'Keep editing'))
+      expect(screen.getByRole('checkbox', { name: 'Include Card credit' })).toBeChecked()
+      await user.click(screen.getByRole('button', { name: 'Decide later' }))
+      await user.click(await dialogButton('Discard unsaved changes?', 'Discard'))
+
+      expect(screen.queryByRole('form', { name: 'Apply refund' })).not.toBeInTheDocument()
+    })
+
     const openMoveRefund = async (user: ReturnType<typeof userEvent.setup>) => {
       await user.click(await screen.findByRole('button', { name: /^Move refund\b.* to a later statement$/ }))
       return screen.getByRole('heading', { name: 'Move refund to a later statement' }).closest('form') as HTMLElement

@@ -15,10 +15,14 @@ import TruncatedText from './TruncatedText'
 
 const useStyles = makeStyles({
   heading: { margin: 0 },
-  table: { maxWidth: '800px' },
-  targetColumn: { width: '44%' },
+  tableScroll: { overflowX: 'auto' },
+  table: {
+    maxWidth: '800px',
+    '@media (min-width: 600px)': { minWidth: '520px' },
+  },
+  targetColumn: { width: '40%' },
   includeColumn: { width: '72px' },
-  amountField: { minWidth: 0, whiteSpace: 'normal', textAlign: 'left' },
+  amountField: { width: '100%', whiteSpace: 'normal', textAlign: 'left' },
   amountControl: { width: '100%' },
   amountInput: { width: '100%', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
   notApplied: { minHeight: tokens.lineHeightBase300 },
@@ -58,9 +62,12 @@ interface RefundApplicationPanelProps {
   onClose: () => void
 }
 
-function RefundTargets({ panel }: { panel: RefundApplicationPanelState }) {
+function amountFieldId(idPrefix: string, key: string): string {
+  return `${idPrefix}-${key}`
+}
+
+function RefundTargets({ panel, idPrefix }: { panel: RefundApplicationPanelState; idPrefix: string }) {
   const styles = useStyles()
-  const idPrefix = useId()
   const { application, rows, saving, setAmount, setIncluded } = panel
   if (!application) return null
   const { currency } = application
@@ -87,7 +94,7 @@ function RefundTargets({ panel }: { panel: RefundApplicationPanelState }) {
             </DataTableCell>
             <DataTableCell label={amountHeader} className="data-table__col--numeric">
               <NumberField
-                id={`${idPrefix}-${key}`}
+                id={amountFieldId(idPrefix, key)}
                 aria-label={`Amount for ${name}`}
                 fieldClassName={styles.amountField}
                 className={styles.amountControl}
@@ -118,10 +125,15 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
   const formStyles = useFormPanelStyles()
   const styles = useStyles()
   const titleId = useId()
+  const idPrefix = useId()
   const formRef = useRef<HTMLFormElement | null>(null)
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const { application, loadError, hasChoice, includedCount, notApplied, saving, saveError } = panel
   const shown = loadError ? null : application
+  const namedErrors = summarizedErrors.map(({ fieldId, message }) => {
+    const name = panel.rows.find(({ key }) => amountFieldId(idPrefix, key) === fieldId)?.name
+    return { fieldId, message: name && !message.startsWith(name) ? `${name}: ${message}` : message }
+  })
 
   return (
     <form
@@ -137,7 +149,7 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
       <Text as="h2" id={titleId} tabIndex={-1} weight="semibold" size={400} className={styles.heading}>
         Apply refund
       </Text>
-      {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={summarizedErrors} />}
+      {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={namedErrors} />}
       {loadError && <ErrorState message={loadError} onRetry={panel.retry} />}
       {!loadError && !application && <LoadingState message="Loading where this refund can go…" />}
       {shown && (
@@ -145,7 +157,10 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
           <Text>
             {panel.description}, {formatDayMonthYearUtc(panel.date)}: <strong>{formatCurrency(shown.refundAmount, shown.currency)}</strong>
           </Text>
-          <RefundTargets panel={panel} />
+          <Text size={200}>Still owes shows each amount on that date, before this refund.</Text>
+          <div className={styles.tableScroll}>
+            <RefundTargets panel={panel} idPrefix={idPrefix} />
+          </div>
           <div role="status" className={styles.notApplied}>
             {notApplied > 0 && (
               <Text>

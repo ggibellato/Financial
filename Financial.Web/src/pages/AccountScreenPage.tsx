@@ -422,7 +422,7 @@ export default function AccountScreenPage() {
         {recordPaymentForm.isOpen && <RecordCardPaymentForm paymentForm={recordPaymentForm} onCancel={closeActiveForm} />}
         {creditRefundForm.isOpen && <CardCreditRefundForm refundForm={creditRefundForm} onCancel={closeActiveForm} />}
         {paymentForm.isOpen && <ExternalPaymentForm form={paymentForm} onCancel={closeActiveForm} />}
-        {refundApplication.isOpen && <RefundApplicationPanel panel={refundApplication} onClose={closeActiveForm} />}
+        {refundApplication.isOpen && <RefundApplicationPanel panel={refundApplication} onClose={() => discardPrompt.confirmDiscard(closeActiveForm)} />}
         {adjustmentForm.isOpen && (
           <BalanceAdjustmentForm
             isEditing={adjustmentForm.isEditing}
