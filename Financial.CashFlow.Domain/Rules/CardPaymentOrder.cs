@@ -373,8 +373,8 @@ public static class CardPaymentOrder
                 }
             }
 
-            var decidedRefunds = _refunds.Where(state => state.Refund.HasDecidedRefund && state.Refund.Date <= _today);
-            foreach (var sameDay in decidedRefunds.GroupBy(state => state.Refund.Date))
+            var appliedRefunds = _refunds.Where(state => state.Refund.RefundTargets is { Count: > 0 } && state.Refund.Date <= _today);
+            foreach (var sameDay in appliedRefunds.GroupBy(state => state.Refund.Date))
             {
                 yield return (sameDay.Key, 1, () => ApplyRefunds(sameDay.Key, sameDay));
             }
