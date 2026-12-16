@@ -55,6 +55,7 @@ Nothing is open. Review the "By the AI" list below.
   - One overdue message per card, with the total to pay, so a missed £5.00 doesn't bring one message per month.
   - The payment-due banner uses F03's figures for tracked cards, shows the amount, and includes overdue statements and months that only ask for the minimum.
   - The 30-day offer warning stays on the card screen. In the banner an offer has its own row only in its last 5 days or once it has ended unpaid.
+  - On a phone the banner uses the full width. On every size it takes at most half the window's height and its rows scroll, so the close button is always in view (decided by the user, 2026-12-16).
   - The panel sits between the header and the tabs and always shows today's figures. Each line opens its statement, or the month of its charge with the charge highlighted.
   - F04 is built in four stages: figures and API, the panel with its warnings, the links, then the banner.
 - **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
