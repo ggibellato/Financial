@@ -81,7 +81,7 @@ public sealed class AccountTransferService : IAccountTransferService
             }
 
             EnsureWithinCredit(refund);
-            EnsureKeepsAmountsToPay(refund);
+            EnsureWithinCreditOnItsDate(refund);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
@@ -351,9 +351,7 @@ public sealed class AccountTransferService : IAccountTransferService
 
     private CardPaymentResultDTO CardPaymentResultOf(Transfer payment)
     {
-        var card = payment.DestinationAccount;
-        var picture = CardPaymentOrder.For(
-            card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), _timeProvider.GetLocalToday());
+        var picture = PictureOn(payment.DestinationAccount, _timeProvider.GetLocalToday());
         return new CardPaymentResultDTO
         {
             TransferId = payment.Id,
@@ -384,13 +382,19 @@ public sealed class AccountTransferService : IAccountTransferService
         }
     }
 
-    private void EnsureKeepsAmountsToPay(Transfer refund)
+    private void EnsureWithinCreditOnItsDate(Transfer refund)
     {
-        if (!CardStatementLedger.RefundKeepsAmountsToPay(refund, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers()))
+        var hadEnoughCredit = refund.SourceAccount.TracksPartPayments
+            ? PictureOn(refund.SourceAccount, refund.Date).Credit >= refund.Amount
+            : CardStatementLedger.RefundKeepsAmountsToPay(refund, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers());
+        if (!hadEnoughCredit)
         {
             throw new ArgumentException("On that date the card had less credit than this refund; choose a later date.");
         }
     }
+
+    private CardPaymentPicture PictureOn(Account card, DateOnly date) =>
+        CardPaymentOrder.For(card, _repository.GetExpenses(), _repository.GetCardStatements(), _repository.GetTransfers(), date);
 
     private (Account Source, Account Destination) ResolveAccounts(Guid sourceAccountId, Guid destinationAccountId)
     {
