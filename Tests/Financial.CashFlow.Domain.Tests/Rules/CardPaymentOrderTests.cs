@@ -1086,4 +1086,366 @@ public class CardPaymentOrderTests
             picture.TotalOwed.Should().Be(0m);
         }
     }
+
+    private Expense Refund(int year, int month, int day, decimal amount, params RefundTarget[] targets)
+    {
+        var refund = Charge(year, month, day, -amount, "Refund");
+        refund.DecideRefund(targets);
+        return refund;
+    }
+
+    private static CardOfferFigures OfferOf(CardPaymentPicture picture, Expense charge) =>
+        picture.Offers.Single(offer => offer.Charge == charge);
+
+    private void ShouldAddUpTo(decimal totalOwed, CardPaymentPicture picture)
+    {
+        picture.TotalOwed.Should().Be(totalOwed);
+        CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]).Should().Be(totalOwed);
+    }
+
+    private Expense OneHundredOnTheNovemberStatementAndAnOffer()
+    {
+        Charge(2026, 10, 20, 100m);
+        return Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-09")]
+    [InlineData(30, 70)]
+    [InlineData(95, 5)]
+    [InlineData(98, 5)]
+    [InlineData(100, 5)]
+    public void RefundOnAClosedStatement_LowersWhatItAsks_NeverBelowItsMinimum(decimal refund, decimal asked)
+    {
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        Refund(2026, 11, 10, refund, RefundTarget.ForStatement(2026, 11, refund));
+
+        var onTime = StatementOf(PictureOn(2026, 11, 20), 2026, 11);
+        var missed = StatementOf(PictureOn(2026, 12, 11), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            onTime.Should().BeEquivalentTo(new
+            {
+                RequiredAmount = 100m, AmountPaid = 0m, MinimumStillToPay = 5m, RemainingRequired = asked, StandardOwed = 100m - refund
+            });
+            missed.Should().BeEquivalentTo(new
+            {
+                RequiredAmount = 100m, AmountPaid = 0m, MinimumStillToPay = 5m, RemainingRequired = asked, Status = CardStatementStatus.Overdue
+            });
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-09")]
+    [InlineData(20, 30, 50)]
+    [InlineData(4, 96, 1)]
+    [InlineData(5, 95, 0)]
+    public void RefundOnAClosedStatement_LowersWhatItAsks_AfterAPayment(decimal payment, decimal refund, decimal asked)
+    {
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        Payment(2026, 11, 8, payment);
+        Refund(2026, 11, 10, refund, RefundTarget.ForStatement(2026, 11, refund));
+
+        var november = StatementOf(PictureOn(2026, 11, 20), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.AmountPaid.Should().Be(payment);
+            november.RemainingRequired.Should().Be(asked);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-09")]
+    public void RefundOnAClosedStatement_LowersWhatItAsks_OnlyWhenAppliedToIt()
+    {
+        var robertDyas = OneHundredOnTheNovemberStatementAndAnOffer();
+        Refund(2026, 11, 10, 30m, RefundTarget.ForOffer(robertDyas.Id, 30m));
+        Refund(2026, 11, 11, 40m);
+
+        StatementOf(PictureOn(2026, 11, 20), 2026, 11).RemainingRequired.Should().Be(100m);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-09")]
+    public void RefundOnAMissedStatement_IsCountedOnceWithTheCreditAppliedToIt()
+    {
+        OneHundredOnTheNovemberStatementAndAnOffer();
+        Refund(2026, 11, 10, 30m, RefundTarget.ForStatement(2026, 11, 30m));
+        Charge(2026, 11, 12, -20m, "Undecided refund");
+
+        var november = StatementOf(PictureOn(2026, 12, 11), 2026, 11);
+
+        using (new AssertionScope())
+        {
+            november.StandardOwed.Should().Be(50m);
+            november.RemainingRequired.Should().Be(50m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-14")]
+    public void RefundThatCoversAClosedStatement_LeavesItPaidWithNothingToPay()
+    {
+        Charge(2026, 10, 20, 60m);
+        Refund(2026, 11, 10, 60m, RefundTarget.ForStatement(2026, 11, 60m));
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 11).Should().BeEquivalentTo(
+                new { RemainingRequired = 0m, AmountPaid = 0m, Status = CardStatementStatus.Paid });
+            picture.NextToPay.Should().BeNull();
+            ShouldAddUpTo(0m, picture);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-04")]
+    public void UndecidedRefund_WorksAsBefore()
+    {
+        Charge(2026, 11, 20, 50m);
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var refund = Charge(2026, 11, 25, -20m, "Refund");
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            StatementOf(picture, 2026, 12).RequiredAmount.Should().Be(30m);
+            OfferOf(picture, robertDyas).AmountOwed.Should().Be(102.94m);
+            picture.Refunds.Should().Equal(new CardRefundFigures(refund, 0m, 0m, 0m));
+            picture.Refunds.Single().Status.Should().Be(CardRefundStatus.NotDecided);
+            ShouldAddUpTo(132.94m, picture);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-04")]
+    public void RefundChoiceRemoved_GivesTheFiguresFromBeforeIt()
+    {
+        var robertDyas = OneHundredOnTheNovemberStatementAndAnOffer();
+        var refund = Charge(2026, 11, 10, -30m, "Refund");
+        var totalBefore = PictureOn(2026, 12, 11).TotalOwed;
+        refund.DecideRefund([RefundTarget.ForOffer(robertDyas.Id, 10m)]);
+        var totalDecided = PictureOn(2026, 12, 11).TotalOwed;
+
+        refund.ClearRefundChoice();
+
+        using (new AssertionScope())
+        {
+            totalBefore.Should().Be(172.94m);
+            totalDecided.Should().Be(192.94m);
+            ShouldAddUpTo(172.94m, PictureOn(2026, 12, 11));
+            OfferOf(PictureOn(2026, 12, 11), robertDyas).AmountOwed.Should().Be(102.94m);
+        }
+    }
+
+    [Fact]
+    public void DecidedRefund_ReducesOnlyItsTargets_OnItsDate()
+    {
+        Charge(2026, 10, 20, 52.93m);
+        var backmarket = Offer(2026, 10, 12, 108.20m, new DateOnly(2027, 1, 10), "Backmarket");
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 8, 40m);
+        var refund = Refund(2026, 11, 10, 60m, RefundTarget.ForOffer(robertDyas.Id, 25m), RefundTarget.ForStatement(2026, 12, 15m));
+
+        var dayBefore = PictureOn(2026, 11, 9);
+        var picture = PictureOn(2026, 11, 10);
+
+        using (new AssertionScope())
+        {
+            OfferOf(dayBefore, robertDyas).AmountOwed.Should().Be(102.94m);
+            StatementOf(dayBefore, 2026, 12).StandardBalance.Should().Be(40m);
+            OfferOf(picture, robertDyas).AmountOwed.Should().Be(77.94m);
+            StatementOf(picture, 2026, 12).StandardBalance.Should().Be(25m);
+            OfferOf(picture, backmarket).AmountOwed.Should().Be(108.20m);
+            StatementOf(picture, 2026, 11).RemainingRequired.Should().Be(52.93m);
+            picture.Payments.Should().BeEmpty();
+            picture.Refunds.Single().Should().Be(new CardRefundFigures(refund, 40m, 20m, 0m));
+            picture.Refunds.Single().Status.Should().Be(CardRefundStatus.PartlyApplied);
+            ShouldAddUpTo(264.07m, picture);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-05")]
+    public void RefundLeftNotApplied_RaisesTheTotalOwedByItsWholeAmount()
+    {
+        Charge(2026, 11, 8, 40m);
+        var refund = Charge(2026, 11, 10, -25m, "Refund");
+        var totalBefore = PictureOn(2026, 11, 20).TotalOwed;
+
+        refund.DecideRefund([]);
+
+        var picture = PictureOn(2026, 11, 20);
+        using (new AssertionScope())
+        {
+            totalBefore.Should().Be(15m);
+            picture.Refunds.Single().Should().Be(new CardRefundFigures(refund, 0m, 25m, 0m));
+            picture.Refunds.Single().Status.Should().Be(CardRefundStatus.NotApplied);
+            ShouldAddUpTo(40m, picture);
+        }
+    }
+
+    [Fact]
+    public void RefundToCardCredit_PaysTheStatementThatClosesNext()
+    {
+        var refund = Refund(2026, 11, 10, 30m, RefundTarget.ForCardCredit(30m));
+        Charge(2026, 11, 20, 50m);
+
+        var onTheDate = PictureOn(2026, 11, 10);
+        var closed = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            onTheDate.Credit.Should().Be(30m);
+            onTheDate.Refunds.Single().Should().Be(new CardRefundFigures(refund, 30m, 0m, 0m));
+            onTheDate.Refunds.Single().Status.Should().Be(CardRefundStatus.Applied);
+            StatementOf(closed, 2026, 12).RequiredAmount.Should().Be(20m);
+            closed.Credit.Should().Be(0m);
+            ShouldAddUpTo(20m, closed);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-10")]
+    public void ExcessRefund_BecomesCredit()
+    {
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var refund = Refund(2026, 11, 10, 102.94m, RefundTarget.ForOffer(robertDyas.Id, 102.94m));
+        var statusBefore = PictureOn(2026, 11, 20).Refunds.Single().Status;
+        Payment(2026, 11, 8, 50m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            statusBefore.Should().Be(CardRefundStatus.Applied);
+            OfferOf(picture, robertDyas).Status.Should().Be(CardOfferStatus.PaidOff);
+            picture.Credit.Should().Be(50m);
+            picture.Refunds.Single().Should().Be(new CardRefundFigures(refund, 52.94m, 0m, 50m));
+            picture.Refunds.Single().Status.Should().Be(CardRefundStatus.Check);
+            ShouldAddUpTo(-50m, picture);
+        }
+    }
+
+    [Theory]
+    [InlineData("purchase left out")]
+    [InlineData("purchase dated later")]
+    [InlineData("statement without records")]
+    [InlineData("statement closed before tracking")]
+    public void RefundWhoseTargetOwesNothing_BecomesCreditAndDoesNotFail(string scenario)
+    {
+        Charge(2026, 9, 20, 60m);
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 60m);
+        var target = scenario switch
+        {
+            "purchase left out" => RefundTarget.ForOffer(Guid.NewGuid(), 30m),
+            "purchase dated later" => RefundTarget.ForOffer(Offer(2026, 11, 11, 99m, RobertDyasEnd).Id, 30m),
+            "statement without records" => RefundTarget.ForStatement(2026, 1, 30m),
+            _ => RefundTarget.ForStatement(2026, 10, 30m)
+        };
+        Refund(2026, 11, 10, 30m, target);
+
+        var picture = PictureOn(2026, 11, 10);
+
+        using (new AssertionScope())
+        {
+            picture.Credit.Should().Be(30m);
+            picture.Refunds.Single().Status.Should().Be(CardRefundStatus.Check);
+            picture.Refunds.Single().Excess.Should().Be(30m);
+        }
+    }
+
+    [Fact]
+    public void RefundAndPaymentOnTheSameDay_TheRefundIsAppliedFirst()
+    {
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var payment = Payment(2026, 11, 10, 10m);
+        Refund(2026, 11, 10, 100m, RefundTarget.ForOffer(robertDyas.Id, 100m));
+
+        var picture = PictureOn(2026, 11, 10);
+
+        using (new AssertionScope())
+        {
+            picture.Refunds.Single().Excess.Should().Be(0m);
+            LinesOf(picture, payment).Should().Equal(
+                new CardPaymentLine(CardPaymentLineKind.Offer, 2.94m, Offer: robertDyas, OfferOwedAfter: 0m),
+                new CardPaymentLine(CardPaymentLineKind.Credit, 7.06m));
+        }
+    }
+
+    [Fact]
+    public void SeveralRefundsOnTheSameDay_AreAppliedInTheOrderOfTheirIds()
+    {
+        Charge(2026, 10, 20, 60m);
+        Expense[] refunds =
+        [
+            Refund(2026, 11, 10, 40m, RefundTarget.ForStatement(2026, 11, 40m)),
+            Refund(2026, 11, 10, 40m, RefundTarget.ForStatement(2026, 11, 40m))
+        ];
+        var first = refunds.MinBy(refund => refund.Id)!;
+
+        var picture = PictureOn(2026, 11, 10);
+
+        using (new AssertionScope())
+        {
+            picture.Refunds.Select(figures => figures.Excess).Should().Equal(0m, 20m);
+            picture.Refunds[0].Refund.Should().BeSameAs(first);
+            picture.Credit.Should().Be(20m);
+            ShouldAddUpTo(-20m, picture);
+        }
+    }
+
+    [Fact]
+    public void RefundOnAStatementClosedBeforeTracking_HasNoFigures()
+    {
+        Charge(2026, 9, 20, -60m, "Refund");
+        PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 10), 45m);
+
+        PictureOn(2026, 11, 20).Refunds.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-15")]
+    public void PayPalDecember2026_WithRefundApplications()
+    {
+        var backmarket = Offer(2026, 10, 12, 108.20m, new DateOnly(2027, 1, 10), "Backmarket");
+        var robertDyas = Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        Charge(2026, 11, 8, 19.76m);
+        Charge(2026, 11, 8, 18.27m);
+        Charge(2026, 11, 18, 14.90m);
+        Charge(2026, 11, 24, 1.36m);
+        Charge(2026, 11, 25, 58.95m);
+        var wayfair = Offer(2026, 11, 27, 192.99m, new DateOnly(2027, 3, 27), "Wayfair");
+        Refund(2026, 12, 4, 192.99m, RefundTarget.ForOffer(wayfair.Id, 192.99m));
+        Refund(2026, 11, 8, 18.27m, RefundTarget.ForOffer(backmarket.Id, 18.27m));
+        Refund(2026, 11, 9, 11.92m, RefundTarget.ForOffer(backmarket.Id, 11.92m));
+        Payment(2026, 11, 17, 78.01m);
+        Payment(2026, 11, 30, 5m);
+
+        var picture = PictureOn(2026, 12, 11);
+
+        using (new AssertionScope())
+        {
+            OfferOf(picture, backmarket).Status.Should().Be(CardOfferStatus.PaidOff);
+            OfferOf(picture, wayfair).Status.Should().Be(CardOfferStatus.PaidOff);
+            OfferOf(picture, robertDyas).AmountOwed.Should().Be(97.94m);
+            StatementOf(picture, 2026, 11).Should().BeEquivalentTo(
+                new { RequiredAmount = 5m, AmountPaid = 83.01m, Status = CardStatementStatus.Paid });
+            StatementOf(picture, 2026, 12).Should().BeEquivalentTo(new
+            {
+                StandardBalance = 113.24m,
+                StatementBalance = 211.18m,
+                MinimumPayment = 5m,
+                MinimumPaymentSource = MinimumPaymentSource.Estimated,
+                RequiredAmount = 113.24m,
+                DueDate = new ResolvedDueDate(new DateOnly(2026, 12, 30), CardDueDateSource.Calculated)
+            });
+            ShouldAddUpTo(211.18m, picture);
+        }
+    }
 }
