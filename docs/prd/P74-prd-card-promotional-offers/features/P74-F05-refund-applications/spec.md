@@ -78,7 +78,7 @@ The stages here start after it merges.
 | Target | `RefundTarget` value object: a 0% purchase (by charge id), a statement (by month, closed or not) or card credit (neither), and an amount above 0.00 with at most two decimals. Each target appears once | Three subclasses | One JSON shape. A statement month covers both "closed statement" and "new purchases", which are the same thing before and after closing |
 | Entity rules | `DecideRefund(targets)`: only an unpaid refund on a tracked card, and the amounts add up to no more than the refund. `ClearRefundChoice()` is allowed on any refund. `UpdateDetails` clears the choice when the value, date or card changes | Check in the service | The entity stays valid on every path, as with offers |
 | Balance | `ContributionTo` on the card returns the applied total for a decided refund, and the whole refund otherwise | Adjust the total in each service | Every balance (header, Accounts, month ends, breakdown) already goes through it |
-| Walk | Refunds are events between the pre-tracking credit and the payments of the same day. Each target takes at most what it owes on that date; the excess, and the credit target, go to the walk's credit once every refund of that day has reached its targets. That credit is used the same day, in the payment order, so a statement it covers is Paid from the refund date. A refund left not applied does nothing on its date. A decided refund is no longer an item of its own statement | Turn it into a payment | It must not count as paid, and it goes where the user said, not down the list |
+| Walk | Refunds are events between the pre-tracking credit and the payments of the same day. Each target takes at most what it owes on that date; the excess, and the credit target, go to the walk's credit once every refund of that day has reached its targets. That credit is used the same day, in the payment order, so a statement it covers is Paid from the refund date. Accepted: an applied refund also makes card credit that is waiting pay what is owed on its date, as a payment does. A refund left not applied does nothing on its date. A decided refund is no longer an item of its own statement | Turn it into a payment | It must not count as paid, and it goes where the user said, not down the list |
 | Lower ask | A closed statement keeps the total of refunds applied to it since it closed. It asks for the larger of its standard balance less that total and its minimum, capped as today, less what was paid. `RequiredAmount` keeps the figure at closing; only `RemainingRequired` goes down | Lower `RequiredAmount` | The Required column must match the provider's statement |
 | Check refund | `CardPaymentPicture` gains the figures of each refund that can be applied: its status, the part not applied (worked out from the choice) and the excess. Excess above 0.00 → "Check refund" | Store a flag | It depends on later edits, so it's worked out live |
 | Suggestion | New `CardRefundSuggestion.For(refund, records)`: runs the walk as of the refund date (`CardPaymentOrder.JustBefore`) without this refund and without that day's payments and credit sent to a bank, but with the other refunds decided on that day, so two refunds are never suggested for the same money. Then it lists the targets that owe money. Exact-amount 0% purchase first, then the payment order; what is left goes to card credit. Two matching purchases → the one ending first | Suggest from today's figures | PRD: "on the refund date" |
@@ -86,10 +86,10 @@ The stages here start after it merges.
 | Same limits for suggesting and saving | The service checks the request against the same targets `CardRefundSuggestion` returns, with `CardRefundSuggestion.EnsureAllows`; `Expense.DecideRefund` checks the total and that no target is listed twice | A second calculation | One rule; a stale panel gets the same message |
 | Refund status | `NotDecided`, `Applied`, `PartlyApplied`, `NotApplied`, `Check`. Null on untracked cards, on settled charges and on statements closed before tracking, where nothing can be applied | Work it out in the web | Business rule |
 | Grid data | `AccountTransactionDTO` gains an optional `Refund` (status, amount not applied), filled only on a card's own rows | Put it on `ExpenseDTO` | The status needs the walk; `ExpenseDTO` is also returned by calls that don't run it |
-| Excluding pending (stage 2) | In the run without pending charges, a decided refund's target that is a left-out purchase is left out too, with its amount, instead of becoming credit. The refund's other targets stay. The rule sits in `CardRecords.WithoutPendingCharges`, which uses a copy of the refund without those targets that `Expense` makes; the stored refund never changes. Until then only the statement amount uses that method and the total filters the records itself: the total now takes its expenses from there too, with the other records unchanged. Only a 0% purchase can be such a target: a refund applied to a statement month isn't tied to one purchase | Let it become credit, as after stage 1 | User decision 2026-12-16. Otherwise a closed statement that asks for £100.00 shows £0.00 when a pending £200.00 offer has its £200.00 refund applied |
+| Excluding pending (stage 2) | In the run without pending charges, a decided refund's target that is a left-out purchase is left out too, with its amount, instead of becoming credit. The refund's other targets stay. The rule sits in `CardRecords.WithoutPendingCharges`, which uses a copy of the refund without those targets that `Expense` makes; the stored refund never changes. Until then only the statement amount uses that method and the total filters the records itself: the total now takes its expenses from there too, with the other records unchanged. Only a 0% purchase can be such a target: a refund applied to a statement month isn't tied to one purchase | Let it become credit, as after stage 1 | User decision 2026-12-16. Otherwise a closed statement that asks for £100.00 shows £0.00 when a pending £200.00 offer has its £200.00 refund applied. Accepted limit: a refund applied to "Not yet on a statement" isn't tied to one purchase, so when the purchase it paid is an ordinary pending one, the amount excluding pending can be too low once that statement closes |
 | Purchase guards | `ExpenseService` refuses to delete a purchase that is a refund's target, remove its offer or change its card. Lowering its amount below what is covered is refused with the refund message when a refund is applied to it, and with F03's message otherwise | Let it become excess | PRD |
 | Tracking off | `AccountAdminService` refuses while the card has a decided refund | Clear the choices | PRD |
-| Service | New `ICardRefundService` / `CardRefundService`: get, apply, remove, with the usual spans and logs, then a calendar sync of the card | Grow `ExpenseService` | Its own use case and dependencies |
+| Service | New `ICardRefundService` / `CardRefundService`: get, apply, remove, with the usual spans and logs, then a calendar sync of the card when something was stored. Removing a choice that doesn't exist changes nothing. An inactive card refuses a new choice, as it refuses every new entry, but lets an earlier one be removed | Grow `ExpenseService` | Its own use case and dependencies |
 | Panel | New `RefundApplicationPanel.tsx` and `useRefundApplication.ts`, in the page's form area. Table with Target, Still owes, Amount and Include, like "Suggest values". Reuses `NumberField`, the form panel styles, `LoadingState` and `ErrorState` | Extend `SuggestedValuesPanel` | That one saves row by row and is tied to snapshots |
 | Opening | After a refund is saved on a tracked card's screen, when the saved refund is not decided: new refund, or amount, date or card changed. Also from the row action. Through the same unsaved-changes guard as every form | Always | PRD |
 | Panel buttons | "Apply N suggestions" (primary, disabled with no included row), "Leave not applied", "Decide later". With an earlier choice, "Remove choice" too, and "Decide later" reads "Close" | One button and an empty selection | Three different outcomes |
@@ -144,7 +144,7 @@ Tests: `ExpenseTests`, `RefundTargetTests` (new), `CardPaymentOrderTests`, `Card
 
 Tests: `CardRefundServiceTests` (new), `AccountQueryServiceTests`, `ExpenseTests`, `CardRefundApplicationAcceptanceTests`
 (new), plus the generated snapshot and `openapi.ts`. Nine code files, one over the limit since "Excluding pending" was
-added: agree the overage or a split with the user before starting.
+added; the user approved the overage on 2026-12-16.
 
 **Stage 3 — Screen** (branch `feat/p74-f05-refund-panel`)
 
@@ -178,10 +178,10 @@ All under `/api/v1/financial/expenses/{id}/refund-application`, with no authenti
 | `notApplied` | decimal | The part left not applied; 0.00 when not decided |
 | `targets` | array | In suggestion order |
 
-Each target: `kind` (`Statement`, `Offer`, `NewPurchases`, `Credit`), `year?`, `month?` (the statement), `chargeId?`,
+Each target: `kind` (`Statement`, `Offer`, `NewPurchases`, `Credit`, as on the refund date), `year?`, `month?` (the statement), `chargeId?`,
 `description?`, `offerEndDate?`, `owed?` (null for credit), `suggestedAmount` (0.00 when nothing is suggested there),
 `appliedAmount?` (null when this target isn't in the choice). A target in the choice that owes nothing any more is still
-listed.
+listed, after the ones that owe money and before card credit, with `owed` and `suggestedAmount` 0.00.
 
 ```json
 {
@@ -202,7 +202,8 @@ listed.
 Fields with no value are returned as null; the example leaves most of them out.
 
 **PUT** — stores the choice. Body `{ "targets": [ { "kind", "year", "month", "chargeId", "amount" } ] }`; an empty list
-leaves the refund not applied. 200 with the new `RefundApplicationDTO`.
+leaves the refund not applied, and a body without `targets` is a 400. 200 with the new `RefundApplicationDTO`. `Statement` and
+`NewPurchases` name the same target, a statement month, so either is accepted.
 
 ```json
 {
@@ -227,6 +228,9 @@ nothing to apply.
 | 400 | An amount is larger than the target owes | "<target> only owes £X." |
 | 400 | An amount is 0 or negative, or has more than two decimals | "Enter an amount greater than 0, or untick the row." |
 | 400 | A target isn't on the card, owes nothing on that date, or is listed twice | "This refund can't be applied there." |
+| 400 | A target has an unknown kind, or lacks its month or its purchase | "This refund can't be applied there." |
+| 400 | The month isn't from 1 to 12 | "The statement month is not a valid month." (existing message) |
+| 400 | Applying on an inactive card | "<card> is inactive." (existing message) |
 | 400 | Deleting a purchase a refund is applied to, removing its offer, changing its card or lowering it too far | "A refund is applied to this offer. Change the refund first." |
 | 400 | Turning tracking off with a decided refund | "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off." |
 | 404 | No such expense | The existing not-found message |
