@@ -55,8 +55,7 @@ const OFFER_PAYMENT: PaymentDueDto = {
 }
 
 function rowTexts(): string[] {
-  const badge = screen.getByLabelText(/ – (urgent|soon|upcoming)$/)
-  return Array.from(badge.parentElement!.children, (cell) => cell.textContent ?? '')
+  return Array.from(screen.getByRole('listitem').children, (cell) => cell.textContent ?? '')
 }
 
 describe('PaymentDueBanner', () => {
