@@ -257,9 +257,10 @@ public class FailedSaveRollbackTests
             RoundUpAmount = 0.50m
         });
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Round-up only applies to an expense paid directly from a bank*");
         using (new AssertionScope())
         {
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.UpdateExpense");
             var stored = _repository.GetExpenses().Should().ContainSingle().Subject;
             stored.Value.Should().Be(-30m);
             stored.RefundTargets.Should().Equal(RefundTarget.ForCardCredit(30m));

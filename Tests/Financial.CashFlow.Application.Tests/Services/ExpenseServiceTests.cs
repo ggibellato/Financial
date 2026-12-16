@@ -1474,22 +1474,18 @@ public class ExpenseServiceTests
     {
         var added = await AddOfferChargeWithARefundAppliedToItAsync();
         var savesBefore = _repository.SaveChangesCallCount;
-        var update = ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards());
-        var otherCard = ResolveCreditCardId(_repository, "BarclaysPlatinumVisa8003");
-        var request = new ExpenseUpdateDTO
+        var original = OfferChargeRequestOnTrackedCards();
+        var request = change switch
         {
-            Date = update.Date,
-            Description = update.Description,
-            Value = change == "lower below what is covered" ? 102.49m : update.Value,
-            CategoryId = update.CategoryId,
-            CreditCardId = change == "change card" ? otherCard : update.CreditCardId,
-            InvoiceDate = update.InvoiceDate,
-            OfferEndDate = change == "remove the offer" ? null : update.OfferEndDate
+            "remove the offer" => original with { OfferEndDate = null },
+            "change card" => original with { CardTag = "BarclaysPlatinumVisa8003" },
+            "lower below what is covered" => original with { Value = 102.49m },
+            _ => original
         };
 
         Func<Task> act = change == "delete"
             ? () => _sut.DeleteExpenseAsync(added.Id)
-            : () => _sut.UpdateExpenseAsync(added.Id, request);
+            : () => _sut.UpdateExpenseAsync(added.Id, ToUpdateDto(_repository, request));
 
         await act.Should().ThrowAsync<ArgumentException>().WithMessage("A refund is applied to this offer. Change the refund first.");
         using (new AssertionScope())

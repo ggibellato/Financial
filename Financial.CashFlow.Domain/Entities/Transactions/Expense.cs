@@ -135,7 +135,7 @@ public class Expense : IAccountTransaction
             EnsureCanBePending(value, paymentSourceAccount, creditCard);
         }
 
-        var keepsRefundChoice = date == Date && value == Value && creditCard?.Id == CreditCard?.Id;
+        var changesRefund = date != Date || value != Value || creditCard?.Id != CreditCard?.Id;
 
         if (PaymentStatus == ExpensePaymentStatus.CreditCardSettled)
         {
@@ -166,7 +166,7 @@ public class Expense : IAccountTransaction
         Value = value;
         Category = category;
         CountsAsTithe = countsAsTithe;
-        if (!keepsRefundChoice)
+        if (changesRefund)
         {
             ClearRefundChoice();
         }
@@ -359,7 +359,7 @@ public class Expense : IAccountTransaction
 
     public void DecideRefund(IReadOnlyCollection<RefundTarget> targets)
     {
-        if (!IsCardRefund || !CreditCard!.TracksPartPayments)
+        if (!IsRefundOnTrackedCard)
         {
             throw new ArgumentException(RefundOnTrackedCardOnlyMessage);
         }
@@ -427,6 +427,8 @@ public class Expense : IAccountTransaction
         }
     }
 
+    private decimal? AppliedRefund => RefundTargets?.Sum(target => target.Amount);
+
     private bool IsPaidFromCashbackBank =>
         PaymentStatus == ExpensePaymentStatus.ImmediatePayment && PaymentSourceAccount?.EarnsCashback == true;
 
@@ -436,9 +438,11 @@ public class Expense : IAccountTransaction
 
     public bool IsCardRefund => Value < 0 && PaymentStatus == ExpensePaymentStatus.CreditCardCharge;
 
+    public bool IsRefundOnTrackedCard => IsCardRefund && CreditCard!.TracksPartPayments;
+
     public bool HasDecidedRefund => RefundTargets is not null;
 
-    public decimal RefundNotApplied => RefundTargets is { } targets ? -Value - targets.Sum(target => target.Amount) : 0m;
+    public decimal RefundNotApplied => -Value - AppliedRefund ?? 0m;
 
     public bool IsRefundAppliedTo(Guid chargeId) => RefundTargets?.Any(target => target.ChargeId == chargeId) == true;
 
@@ -447,7 +451,7 @@ public class Expense : IAccountTransaction
 
     public decimal ContributionTo(Account account) =>
         PaymentSourceAccount?.Id == account.Id ? -(Value + (RoundUpAmount ?? 0))
-        : IsUnpaidChargeOn(account) ? RefundTargets?.Sum(target => target.Amount) ?? -Value
+        : IsUnpaidChargeOn(account) ? AppliedRefund ?? -Value
         : RoundUpRoutedTo(account) + CashbackRoutedTo(account);
 
     public decimal RoundUpRoutedTo(Account account) =>

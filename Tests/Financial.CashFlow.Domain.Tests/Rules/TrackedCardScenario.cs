@@ -41,6 +41,9 @@ internal sealed class TrackedCardScenario
     public void Payment(DateOnly date, decimal amount) =>
         _transfers.Add(Transfer.CreateCardPayment(date, _barclays, Card, amount, null, date));
 
+    public void CreditSentToTheBank(DateOnly date, decimal amount) =>
+        _transfers.Add(Transfer.CreateCreditRefund(date, Card, _barclays, amount, null, date));
+
     public void PreTrackingPayment(int year, int month, DateOnly date, decimal amount)
     {
         var linked = Transfer.CreateStatementPayment(date, _barclays, Card, amount, date);

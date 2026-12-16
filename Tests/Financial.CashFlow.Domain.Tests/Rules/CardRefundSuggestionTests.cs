@@ -16,15 +16,15 @@ public class CardRefundSuggestionTests
 
     private readonly TrackedCardScenario _card = new();
 
-    private static CardRefundTarget Credit(decimal suggested) => new(CardRefundTargetKind.Credit, null, suggested);
+    private static SuggestedRefundTarget Credit(decimal suggested) => new(CardRefundTargetKind.Credit, null, suggested);
 
-    private static CardRefundTarget Offer(Expense charge, decimal owed, decimal suggested) =>
+    private static SuggestedRefundTarget Offer(Expense charge, decimal owed, decimal suggested) =>
         new(CardRefundTargetKind.Offer, owed, suggested, Offer: charge);
 
-    private static CardRefundTarget Statement(DateOnly month, decimal owed, decimal suggested) =>
+    private static SuggestedRefundTarget Statement(DateOnly month, decimal owed, decimal suggested) =>
         new(CardRefundTargetKind.Statement, owed, suggested, month);
 
-    private static CardRefundTarget NewPurchases(DateOnly month, decimal owed, decimal suggested) =>
+    private static SuggestedRefundTarget NewPurchases(DateOnly month, decimal owed, decimal suggested) =>
         new(CardRefundTargetKind.NewPurchases, owed, suggested, month);
 
     [Fact]
@@ -103,6 +103,7 @@ public class CardRefundSuggestionTests
         _card.Charge(new DateOnly(2026, 11, 20), 50m);
         _card.Payment(RefundDate.AddDays(-1), 10m);
         _card.Payment(RefundDate, 15m);
+        _card.CreditSentToTheBank(RefundDate, 12m);
         _card.Payment(RefundDate.AddDays(1), 25m);
         var refund = _card.Refund(RefundDate, 60m);
 
@@ -157,7 +158,7 @@ public class CardRefundSuggestionTests
         _card.SuggestionFor(refund).EnsureAllows(suggested);
         refund.DecideRefund(suggested);
 
-        _card.PictureOn(RefundDate).Refunds.Single().Should().Be(new CardRefundFigures(refund, 200m, 0m, 0m));
+        _card.PictureOn(RefundDate).Refunds.Single().Should().Be(new CardRefundFigures(refund, 0m));
     }
 
     [Theory]
