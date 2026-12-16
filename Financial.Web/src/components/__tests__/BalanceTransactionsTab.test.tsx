@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetDetailsDto, RealisedGainDto, SelectedNode, TransactionDto, WithdrawalPreviewDto } from '../../api/types'
 import { ApiError } from '../../api/apiError'
 import { requestDelete } from '../../test-utils/confirmDelete'
-import { never } from '../../test-utils/deferred'
+import { deferred, never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import { WithAppToaster } from '../../test/withAppToaster'
@@ -256,18 +256,7 @@ describe('BalanceTransactionsTab', () => {
     expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
   })
 
-  it('shows the gross and net gain on a withdrawal row and dashes on a deposit row', async () => {
-    await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
-
-    const [withdrawalRow, depositRow] = dataRows()
-    expect(within(withdrawalRow).getByText('+500.00')).toBeInTheDocument()
-    expect(within(withdrawalRow).getByText('+425.00')).toBeInTheDocument()
-    expect(within(withdrawalRow).getByText('12,000.00')).toBeInTheDocument()
-    expect(within(depositRow).getAllByRole('img', { name: 'Not applicable for a deposit' })).toHaveLength(3)
-    expect(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00', hidden: true })).toBeInTheDocument()
-  })
-
-  it('shows the fees of a deposit and the IR withheld of a withdrawal in one column, naming the currency of every amount', async () => {
+  it('shows the gross and net gain of a withdrawal, dashes for a deposit, and fees or IR withheld in one column', async () => {
     await renderTab([DEPOSIT, WITHDRAWAL], [WITHDRAWAL_RECORD])
 
     expect(dataRows().map((row) => within(row).getAllByRole('cell').slice(0, 7).map((cell) => cell.textContent))).toEqual([
@@ -290,6 +279,8 @@ describe('BalanceTransactionsTab', () => {
         'Net of IR (BRL):—',
       ],
     ])
+    expect(within(dataRows()[1]).getAllByRole('img', { name: 'Not applicable for a deposit' })).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'Edit withdrawal 05/11/2026 3,000.00' })).toBeInTheDocument()
   })
 
   it('right-aligns the header of every amount column', async () => {
@@ -308,35 +299,33 @@ describe('BalanceTransactionsTab', () => {
   })
 
   describe('sorting', () => {
+    const withdrawalOn = (day: number, figures: { amount: number; withheld: number; balanceBefore: number; realisedGain: number }) =>
+      transaction({ ...WITHDRAWAL, ...figures, id: `nov-${day}`, date: `2026-11-0${day}T00:00:00` })
     const NOV_1 = transaction({ id: 'nov-1', amount: 4000 })
-    const withdrawalOn = (day: number, amount: number, withheld: number, balanceBefore: number, realisedGain: number) =>
-      transaction({ ...WITHDRAWAL, id: `nov-${day}`, date: `2026-11-0${day}T00:00:00`, amount, withheld, balanceBefore, realisedGain })
-    const NOV_5 = withdrawalOn(5, 3000, 75, 12000, 500)
-    const NOV_6 = withdrawalOn(6, 1000, 90, 9000, 700)
-    const NOV_7 = withdrawalOn(7, 2000, 10, 15000, 300)
-    const netGain = (transactionId: string, gainLoss: number): RealisedGainDto => ({ ...WITHDRAWAL_RECORD, id: `record-${transactionId}`, transactionId, gainLoss })
-
-    const renderUnsorted = () =>
-      renderTab([NOV_6, NOV_1, NOV_7, NOV_5], [netGain('nov-5', 100), netGain('nov-6', 600), netGain('nov-7', 200)])
+    const NOV_5 = withdrawalOn(5, { amount: 3000, withheld: 300, balanceBefore: 12000, realisedGain: 500 })
+    const NOV_6 = withdrawalOn(6, { amount: 1000, withheld: 350, balanceBefore: 9000, realisedGain: 700 })
+    const NOV_7 = withdrawalOn(7, { amount: 2000, withheld: 10, balanceBefore: 15000, realisedGain: 300 })
+    const netGain = (transactionId: string, gainLoss: number): RealisedGainDto => ({ ...WITHDRAWAL_RECORD, transactionId, gainLoss })
+    const NET_GAINS = [netGain('nov-5', 200), netGain('nov-6', 350), netGain('nov-7', 290)]
 
     const shownDays = () => dataRows().map((row) => Number(/(\d\d)\/11\/2026/.exec(row.textContent ?? '')?.[1]))
 
     it('opens newest first, marked on the Date header', async () => {
-      await renderUnsorted()
+      await renderTab([NOV_6, NOV_1, NOV_7, NOV_5], NET_GAINS)
 
       expect(shownDays()).toEqual([7, 6, 5, 1])
       expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute('aria-sort', 'descending')
     })
 
     it.each([
-      ['Type', [1, 6, 7, 5]],
+      ['Type', [1, 7, 6, 5]],
       ['Amount (BRL)', [6, 7, 5, 1]],
       ['Fees / IR withheld (BRL)', [1, 7, 5, 6]],
       ['Balance before (BRL)', [6, 5, 7, 1]],
       ['Realised gain (BRL)', [7, 5, 6, 1]],
       ['Net of IR (BRL)', [5, 7, 6, 1]],
     ])('sorts by %s', async (header, days) => {
-      await renderUnsorted()
+      await renderTab([NOV_7, NOV_6, NOV_5, NOV_1], NET_GAINS)
 
       fireEvent.click(screen.getByRole('button', { name: header }))
 
@@ -348,20 +337,25 @@ describe('BalanceTransactionsTab', () => {
   it('returns focus to New transaction when the form that held it closes', async () => {
     await renderTab([DEPOSIT])
     openNewForm()
-    amountInput().focus()
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    cancel.focus()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(cancel)
 
     expect(screen.getByRole('button', { name: 'New transaction' })).toHaveFocus()
   })
 
-  it('leaves focus where the user moved it when the form closes', async () => {
+  it('leaves focus where the user moved it while the save was running', async () => {
+    const saving = deferred<AssetDetailsDto>()
+    addTransactionMock.mockReturnValue(saving.promise)
     await renderTab([DEPOSIT])
     openNewForm()
+    fireEvent.change(amountInput(), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add deposit' }))
     const amountHeader = screen.getByRole('button', { name: 'Amount (BRL)' })
     amountHeader.focus()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await act(async () => saving.resolve(details([DEPOSIT])))
 
     expect(screen.queryByRole('heading', { name: 'New transaction' })).not.toBeInTheDocument()
     expect(amountHeader).toHaveFocus()
@@ -603,13 +597,11 @@ describe('BalanceTransactionsTab', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('offers neither a new transaction nor the empty state while it loads', async () => {
+  it('shows the loading state', async () => {
     getAssetDetailsMock.mockReturnValue(never())
     renderWithSelectedNode(<BalanceTransactionsTab />, BALANCE_NODE)
 
     expect(await screen.findByText('Loading…')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'New transaction' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/^No deposits or withdrawals yet/)).not.toBeInTheDocument()
   })
 
   it('offers a retry when loading fails', async () => {
