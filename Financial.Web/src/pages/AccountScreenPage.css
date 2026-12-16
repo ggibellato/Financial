@@ -115,7 +115,7 @@
 
 .data-table tbody tr.account-screen__row--viewed {
   background-color: var(--colorBrandBackground2);
-  scroll-margin-top: calc(var(--data-table-header-row-height) + 8px);
+  scroll-margin-top: calc(var(--data-table-header-row-height) + var(--spacingVerticalS));
 }
 
 .pots-tab__name,

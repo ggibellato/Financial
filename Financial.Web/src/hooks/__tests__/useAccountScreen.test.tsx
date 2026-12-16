@@ -1,7 +1,7 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, fireEvent, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountDto, AccountTransactionDto } from '../../api/types'
@@ -389,6 +389,128 @@ describe('useAccountScreen', () => {
       act(() => result.current.navigate(`${ACCOUNT}?month=2026-09&tab=statements`))
 
       expect(result.current.screen.linkKey).not.toBeNull()
+    })
+  })
+
+  describe('showing the linked row', () => {
+    const ACCOUNT = `/cashflow/accounts/${BARCLAYS_ID}`
+    const scrollIntoView = vi.fn()
+    const row = document.createElement('tr')
+    row.scrollIntoView = scrollIntoView
+
+    beforeEach(() => {
+      scrollIntoView.mockReset()
+    })
+
+    afterEach(() => {
+      document.body.replaceChildren()
+    })
+
+    async function renderLinkedCharge() {
+      getAccountMock.mockResolvedValue({ ...DETAIL, hasStatements: true })
+      const view = renderAccountScreen(`${ACCOUNT}?month=2026-10&charge=c1`)
+      await waitFor(() => expect(view.result.current.screen.isLoading).toBe(false))
+      return view
+    }
+
+    const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key })
+
+    function pressPointerAt(offsetX: number) {
+      const area = document.createElement('div')
+      Object.defineProperty(area, 'clientWidth', { value: 100 })
+      document.body.append(area)
+      const pointer = new MouseEvent('pointerdown', { bubbles: true })
+      Object.defineProperty(pointer, 'offsetX', { value: offsetX })
+      fireEvent(area, pointer)
+    }
+
+    function control(html: string): Element {
+      const host = document.createElement('div')
+      host.innerHTML = html
+      document.body.append(host)
+      return host.querySelector('[data-target]') ?? host.children[0]
+    }
+
+    it('scrolls as little as needed to the row', async () => {
+      const { result } = await renderLinkedCharge()
+
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
+    })
+
+    it.each([
+      ['the wheel', () => fireEvent.wheel(document.body)],
+      ['a finger', () => fireEvent.touchMove(document.body)],
+      ['a scrollbar', () => pressPointerAt(100)],
+      ['ArrowUp', () => press('ArrowUp')],
+      ['ArrowDown', () => press('ArrowDown')],
+      ['PageUp', () => press('PageUp')],
+      ['PageDown', () => press('PageDown')],
+      ['Home', () => press('Home')],
+      ['End', () => press('End')],
+      ['Space', () => press(' ')],
+      ['a scroll key on a button', () => press('PageDown', control('<button>Save</button>'))],
+      ['a scroll key on text that is not editable', () => press('End', control('<p contenteditable="false">Text</p>'))],
+    ])('leaves the screen alone once the user has scrolled with %s', async (_, scroll) => {
+      const { result } = await renderLinkedCharge()
+
+      scroll()
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a press beside the scrollbar', () => pressPointerAt(99)],
+      ['a press on something without a size', () => fireEvent(document.body, new MouseEvent('pointerdown', { bubbles: true }))],
+      ['another key', () => press('Tab')],
+      ['a scroll key in an input', () => press('End', control('<input />'))],
+      ['a scroll key in a text area', () => press('PageDown', control('<textarea></textarea>'))],
+      ['a scroll key in a select', () => press('ArrowDown', control('<select></select>'))],
+      ['a scroll key in a Fluent dropdown', () => press('ArrowDown', control('<button role="combobox"></button>'))],
+      ['a scroll key inside editable text', () => press(' ', control('<div contenteditable="true"><b data-target>Text</b></div>'))],
+    ])('still scrolls to the row after %s', async (_, interact) => {
+      const { result } = await renderLinkedCharge()
+
+      interact()
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['the same link is followed again', `${ACCOUNT}?month=2026-10&charge=c1`],
+      ['another link is followed', `${ACCOUNT}?month=2026-10&charge=c2`],
+    ])('scrolls again after %s', async (_, path) => {
+      const { result } = await renderLinkedCharge()
+      fireEvent.wheel(document.body)
+
+      act(() => result.current.screen.followLink(path))
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it('scrolls again when the address changes to another charge, as on Back', async () => {
+      const { result } = await renderLinkedCharge()
+      fireEvent.wheel(document.body)
+
+      act(() => result.current.navigate(`${ACCOUNT}?month=2026-10&charge=c2`))
+      result.current.screen.showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
+
+    it('stops listening when the screen closes', async () => {
+      const { result, unmount } = await renderLinkedCharge()
+      const { showLinkedRow } = result.current.screen
+      unmount()
+
+      fireEvent.wheel(document.body)
+      showLinkedRow(row)
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
     })
   })
 
