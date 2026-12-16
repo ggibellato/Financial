@@ -1747,4 +1747,47 @@ public class AccountAdminServiceTests
             result.HasPendingCharges.Should().BeTrue();
         }
     }
+
+    private Expense AddRefundTo(Account card)
+    {
+        var refund = Expense.Create(new DateOnly(2026, 10, 10), "Refund", -20m, _holidays, null, card);
+        _repository.Expenses.Add(refund);
+        return refund;
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-13")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TurnTrackingOff_WithADecidedRefund_IsRefused(bool applied)
+    {
+        var card = TrackedCardWithAnOffer();
+        AddRefundTo(card).DecideRefund(applied ? [RefundTarget.ForCardCredit(20m)] : []);
+
+        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: false, minimumPurchase: null, months: null, name: "Paypal"));
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(
+                "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off.");
+            card.Name.Should().Be("Paypal Credit");
+            card.TracksPartPayments.Should().BeTrue();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-13")]
+    public async Task TurnTrackingOff_OnceTheRefundChoiceIsRemoved_IsAccepted()
+    {
+        var card = AddTrackedCard();
+        var refund = AddRefundTo(card);
+        refund.DecideRefund([]);
+        refund.ClearRefundChoice();
+
+        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: false, minimumPurchase: null, months: null));
+
+        card.TracksPartPayments.Should().BeFalse();
+    }
 }

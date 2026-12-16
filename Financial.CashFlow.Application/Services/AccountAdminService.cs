@@ -19,6 +19,8 @@ public sealed class AccountAdminService : IAccountAdminService
     private const string EntityType = "Account";
     private const string DisplayName = "An account";
     private const string TrackingOffWithOffersMessage = "This card has 0% offers or part payments. Remove them before turning tracking off.";
+    private const string TrackingOffWithDecidedRefundsMessage =
+        "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off.";
     private const string PendingOffWithPendingChargesMessage = "Confirm this card's pending charges before turning pending charges off.";
     private const string TrackingOnWithPotWithdrawalsMessage =
         "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
@@ -151,6 +153,11 @@ public sealed class AccountAdminService : IAccountAdminService
             var minimumPayment = RequestedMinimumPayment(zeroPercentOffers, request.MinimumPaymentPercentage, request.LowestMinimumPayment);
             var tracksPendingCharges = RequestedTracksPendingCharges(targetHas, request.TracksPendingCharges);
             var hasZeroPercentOfferCharges = AccountQueryService.HasZeroPercentOfferCharges(_repository, id);
+            if (zeroPercentOffers is null && HasDecidedRefunds(account))
+            {
+                throw new ArgumentException(TrackingOffWithDecidedRefundsMessage);
+            }
+
             if (zeroPercentOffers is null && (hasZeroPercentOfferCharges || HasRecordedCardPayments(account)))
             {
                 throw new ArgumentException(TrackingOffWithOffersMessage);
@@ -404,6 +411,9 @@ public sealed class AccountAdminService : IAccountAdminService
 
     private bool HasRecordedCardPayments(Account account) =>
         CardPaymentOrder.RecordedPaymentsOn(account, _repository.GetTransfers(), _repository.GetCardStatements()).Count > 0;
+
+    private bool HasDecidedRefunds(Account account) =>
+        _repository.GetExpenses().Any(expense => expense.HasDecidedRefund && expense.IsUnpaidChargeOn(account));
 
     private bool HasUnpaidPotWithdrawals(Account account) =>
         CardChargeFilter.PotLinkedOwed(account, _repository.GetExpenses(), _repository.GetCardStatements()) > 0m;
