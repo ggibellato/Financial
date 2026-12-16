@@ -650,6 +650,33 @@ describe('useAccountActionForms', () => {
     })
 
     it.each([
+      ['a tracked', 'r1', PAYPAL],
+      ['an untracked', null, { ...PAYPAL, tracksPartPayments: false }],
+    ])('after a new charge typed as a negative amount on %s card, opens Apply refund for: %s', async (_, openedRefundId, card) => {
+      createExpenseMock.mockResolvedValue(REFUND)
+      const { result } = renderCard(card)
+      act(() => result.current.openAction('AddCharge', openerButton()))
+      act(() => result.current.expenseForm.setField('description', 'Wayfair'))
+      act(() => result.current.expenseForm.setField('value', '-80'))
+
+      await act(async () => result.current.expenseForm.submit())
+
+      expect(result.current.refundApplication.refundId).toBe(openedRefundId)
+      expect(result.current.expenseForm.isOpen).toBe(openedRefundId === null)
+    })
+
+    it('opens Apply refund after a charge is edited to a negative amount', async () => {
+      updateExpenseMock.mockResolvedValue(REFUND)
+      const { result } = renderCard()
+      act(() => result.current.openRowEdit({ ...REFUND_ROW, kind: 'CardCharge', expense: { ...REFUND, value: 80 } }, openerButton()))
+      act(() => result.current.expenseForm.setField('value', '-80'))
+
+      await act(async () => result.current.expenseForm.submit())
+
+      expect(result.current.refundApplication.refundId).toBe('r1')
+    })
+
+    it.each([
       ['value', '90', 'r1'],
       ['description', 'Wayfair sofa', null],
     ] as const)('[AC P74-F05-refund-applications-12] opens Apply refund after the %s is changed to %s: %s', async (field, value, openedRefundId) => {

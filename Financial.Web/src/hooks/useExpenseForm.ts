@@ -479,7 +479,8 @@ export function useExpenseForm(
         }
         setStoredDefault(CATEGORY_KEY, state.categoryId)
         dispatch({ type: keepOpenAfterSave && !state.isEditing ? 'SAVE_SUCCESS_KEEP_OPEN' : 'SAVE_SUCCESS' })
-        onSaved(state.isEditing, state.isRefund, state.isRefund && !keepsRefundChoice(state) ? savedExpense : null)
+        const isUndecidedRefund = lockedCard !== undefined && savedExpense.value < 0 && !keepsRefundChoice(state)
+        onSaved(state.isEditing, state.isRefund, isUndecidedRefund ? savedExpense : null)
       })
       .catch((err: unknown) => {
         const record = state.isRefund ? 'refund' : 'expense'
