@@ -312,6 +312,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Deleting, removing the offer from, or lowering too far a charge a refund is applied to → "A refund is applied to this offer. Change the refund first."
 - The figures changed since the panel opened and an amount no longer fits → the row's message above; nothing is applied and the panel loads the new figures.
 - Applying fails on the server → "The refund couldn't be applied. Try again."; the panel keeps the entered amounts.
+- Turning tracking off with a decided refund → "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off."
 
 ## 7. Out of Scope
 
@@ -459,7 +460,7 @@ graph TD
 - [ ] **P74-F05-refund-applications-10** When a payment dated earlier leaves a refund applied to more than its target owes, the excess becomes card credit, the refund shows "Check refund" and the panel's lines still add up.
 - [ ] **P74-F05-refund-applications-11** Deleting a 0% purchase a refund is applied to, removing its offer, or lowering it below what is already covered is rejected with the F05 message.
 - [ ] **P74-F05-refund-applications-12** Changing a refund's amount, date or card makes it "Not decided" and reopens the panel; changing its description or category keeps its choice.
-- [ ] **P74-F05-refund-applications-13** Turning tracking off on a card with a decided refund is rejected with the F02 message.
+- [ ] **P74-F05-refund-applications-13** Turning tracking off on a card with a decided refund is rejected with the F05 message.
 - [ ] **P74-F05-refund-applications-14** A refund that cancels a closed statement's whole debt, applied to it, leaves that statement asking for nothing in the panel and the payment-due banner.
 - [ ] **P74-F05-refund-applications-15** PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
   - charges SHEIN £19.76 and £18.27 (8 Nov), UNIQLO £14.90 (18 Nov), SHEIN £1.36 (24 Nov), Sonic Dental £58.95 (25 Nov);
