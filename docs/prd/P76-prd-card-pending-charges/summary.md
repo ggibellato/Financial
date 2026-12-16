@@ -20,9 +20,7 @@ Full PRD: [prd-card-pending-charges.md](prd-card-pending-charges.md)
 
 ## What you need to decide
 
-1. **Which amount is the main one?** The PRD keeps today's amounts (including pending) as the main figures and adds "Excluding pending" below. The alternative is the confirmed amount as the main figure with "Including pending" below; that would also raise whether the amount to pay and minimum payment should ignore pending charges.
-2. **Do pending charges count everywhere else?** The PRD says yes: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events all include them. The alternative (leave them out until confirmed) changes the payment rules and is a much larger change.
-3. **Show the line when nothing is pending?** The PRD shows "Excluding pending" whenever the switch is on, even when it repeats the main amount. The alternative is to show it only while a charge is pending.
+Nothing is open. Review the "By the AI" list below.
 
 ## Decisions already taken
 
@@ -32,6 +30,9 @@ Full PRD: [prd-card-pending-charges.md](prd-card-pending-charges.md)
 - The two existing totals are extended; no additional totals.
 - The feature is configurable per card, independently; off means existing behaviour.
 - Pending charges are attributed to their statement like any charge.
+- 2026-12-16: today's amounts (including pending) stay the main figures; "Excluding pending" is the added line below each.
+- 2026-12-16: pending charges keep counting everywhere else: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events.
+- 2026-12-16: the "Excluding pending" line shows whenever the switch is on, even when it repeats the main amount.
 
 ### By the AI (review these)
 
