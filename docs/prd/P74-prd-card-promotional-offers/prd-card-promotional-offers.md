@@ -95,7 +95,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - As the user, I want tracked-card amounts due or overdue, and offers about to end, to appear in the existing payment-due banner so that I see them without opening the card.
 
 ### F05. Refund Applications
-- As the user, I want the app to suggest where a refund goes, in date order, and to edit the suggestion, apply it or leave the refund unapplied, so that the balance follows what the provider did even when the provider used the refund on something not in the app.
+- As the user, I want the app to suggest where a refund goes, in date order, and to edit the suggestion, apply it, leave the refund not applied or decide later, so that the balance follows what the provider did even when the provider used the refund on something not in the app.
 
 ## 6. Functionalities
 
@@ -142,14 +142,14 @@ Any credit card can get a statement closing day and a "payment due N days after 
 
 **Capabilities:**
 - New settings on an account with the Credit card template, in the account form: "Track 0% offers and part payments" (on/off, default off) and, when it is on, the 0% offer rule: "Minimum purchase for a 0% offer" (amount 0.00–100,000.00, two decimal places, default 99.00 when tracking is first turned on) and "0% offer length" (whole months 1–120, default 4). Both are the provider's terms for the card, so they are settings, not fixed values. Changing them affects only charges marked as an offer afterwards; existing offers keep their end dates.
-- Turning tracking off is allowed only when the card has no charge marked as a 0% offer (F03 adds: and no payment recorded with "Record payment"; F05 adds: and no refund application). Otherwise the form shows why.
+- Turning tracking off is allowed only when the card has no charge marked as a 0% offer (F03 adds: and no payment recorded with "Record payment"; F05 adds: and no decided refund). Otherwise the form shows why.
 - The settings are optional fields in the CashFlow data file, left out when empty, with no data version change.
 - A charge on a tracked card whose value is at least the card's minimum purchase for a 0% offer (£99.00 for PayPal) can carry a 0% offer end date. The end date must be after the charge date.
 - A charge below the minimum purchase can't be an offer: it is an ordinary charge in its statement's amount to pay (F03: standard balance), owed by that statement's due date, after which the provider charges interest.
 - Default end date: the charge date plus the card's offer length (4 months for PayPal: 4 October 2026 → 4 February 2027). The user can change it to match the provider's stated expiry date.
 - A 0% offer charge keeps its purchase statement for category totals, reports and listing, like any other charge (the existing reporting date rules are unchanged). It is left out of what its statement asks to be paid and owed through its offer instead.
 - On a tracked card, a 0% offer charge is left out of its statement's amount to pay and status, so "Pay statement" pays the statement without it. It still counts in the statement's total, in category totals and in the card's total owed. F03 replaces the amount to pay with the standard balance and required amount.
-- Until F05, a refund on a tracked card reduces its own statement's amount to pay, as refunds do today.
+- Until the user chooses where it goes (F05), a refund on a tracked card reduces its own statement's amount to pay, as refunds do today.
 - A tracked card can't pay a pot withdrawal: its statements are never marked paid, so nothing would record the withdrawal from the investment and the "from Pots" amounts would never clear. The pot withdrawal form doesn't offer tracked cards, and a tracked card has no "Withdraw from pots". Turning tracking on is refused while the card has pot withdrawals on unpaid statements: "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on." A statement paid or settled before tracking started can't be unmarked while the card tracks and the statement has pot withdrawals, because their investment withdrawals couldn't be recorded again. One still on a tracked card can be edited or deleted, and its charge is never a 0% offer.
 - A refund is never itself an offer: it has no end date. Refunds on untracked cards work as today.
 - The offer end date can be added, changed or removed on an unpaid charge.
@@ -186,7 +186,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - The percentage is optional because providers rarely publish it. For PayPal the November 2026 statement (£5.00 minimum on £211.14) fits 2 % (2 % × £211.14 = £4.22, raised to the £5.00 lowest amount) and rules out 2.5 % (£5.28), so PayPal's percentage is set to 2. Leaving the percentage empty makes every estimate equal the lowest amount, and the user types the real figure per statement.
 - Turning tracking off (F02) is also refused while the card has any payment recorded with "Record payment". No date for turning tracking on is stored.
 - Once payments have reduced an offer's amount owed, the charge's amount can't be lowered below the amount already paid towards it.
-- Until F05, a refund on a tracked card is a negative charge in its own statement's standard balance.
+- Until the user chooses where a refund goes (F05), a refund on a tracked card is a negative charge in its own statement's standard balance.
 - On a tracked card, a payment is a new kind of transfer from a bank account to the card with a date and amount, not tied to one statement. Any number of payments a month. A payment is edited or deleted from the card's transactions, like other transfers. The existing "pay this statement" flow, which creates one transfer linked to one statement, stays for untracked cards.
 - Statements closed before tracking is turned on (marked paid with their linked payment, or settled) stay as they are: their charges count as paid and are left out of the payment order, which runs over every other charge and offer. No history is rebuilt.
 - A tracked card's statements are never marked paid: their status is worked out from the payments. Editing a charge or a due date on them isn't locked as it is on a paid statement today; the edit recalculates every figure. The only limit is the offer amount rule above.
@@ -197,13 +197,14 @@ Any credit card can get a statement closing day and a "payment due N days after 
   1. The standard balance of closed statements still unpaid, oldest first.
   2. 0% offers, soonest end date first.
   3. Charges without an offer on statements not yet closed and dated on or before the payment date, i.e. purchases that will be on the next statement.
-  4. Anything left after everything owed is paid is card credit, as today.
+  4. What statements marked paid before tracking started were paid short (F04's "Earlier statements"), oldest first. Decided in the F05 review; it stops the card from showing money owed and card credit at the same time.
+  5. Anything left after everything owed is paid is card credit, as today.
 - This is the order PayPal's 5 December 2026 statement shows. The November statement closed on 5 November with a standard balance of £0.00 and two offers, Backmarket £108.20 (ending first) and Robert Dyas £102.94. The £18.27 and £11.92 SHEIN refunds and the £78.01 payment of 17 November cleared Backmarket, and the £5.00 payment of 30 November reduced Robert Dyas to £97.94. The purchases made since 5 November (£113.24) stayed in full on the December statement.
 - So a payment made before a statement closes does not reduce that statement: while any offer is owed, it goes to the offers. To clear a statement's standard balance, pay after it closes.
 - Standard balance of a statement at closing = its charges without an offer, less any money the order applied to them before the statement closed. The December 2026 statement: £19.76 + £18.27 + £14.90 + £1.36 + £58.95 = £113.24.
 - Statement balance at closing = the total owed on the card at the closing date: the standard balance of every closed statement still unpaid plus every offer's amount owed. December 2026: £113.24 + £97.94 = £211.18.
 - Required amount of a statement = the larger of its standard balance and its minimum payment, but no more than its statement balance. The November 2026 statement (standard £0.00, minimum £5.00) required £5.00; the December 2026 statement (standard £113.24, minimum £5.00) requires £113.24 by 30 December. Paying only the minimum keeps the 0% offers, and the provider charges interest on the standard balance left unpaid.
-- Paid towards a statement = the payments dated after its closing date and on or before its due date. Payments dated after the due date and before the next statement closes count towards it only while it is still short. When more than one closed statement is short, a payment counts towards what each one still asks for, oldest first, so no money counts twice; this includes a missed statement, one still short after the next statement closed. Anything above that counts towards the statement whose payment period it is in. Example: January requires £100.00, of which £70.00 was paid, and February requires £50.00; a later £50.00 payment covers January's £30.00 and £20.00 of February. A statement never asks for more than is still owed of its own statement balance, so once everything in that balance is paid, its minimum asks for nothing. A missed statement also asks for less by any refund credit applied to it since it closed. Refunds don't count, even when applied: they reduce the balance but are not a payment. November 2026: £78.01 + £5.00 = £83.01 between 6 and 30 November, against £5.00 required.
+- Paid towards a statement = the payments dated after its closing date and on or before its due date. Payments dated after the due date and before the next statement closes count towards it only while it is still short. When more than one closed statement is short, a payment counts towards what each one still asks for, oldest first, so no money counts twice; this includes a missed statement, one still short after the next statement closed. Anything above that counts towards the statement whose payment period it is in. Example: January requires £100.00, of which £70.00 was paid, and February requires £50.00; a later £50.00 payment covers January's £30.00 and £20.00 of February. A statement never asks for more than is still owed of its own statement balance, so once everything in that balance is paid, its minimum asks for nothing. A missed statement also asks for less by any refund credit applied to it since it closed. A refund is never a payment, so it never counts towards a minimum payment. A refund applied to a closed statement (F05) does lower what that statement asks for, because less of its standard balance is owed, but never below the part of its minimum not yet paid. Example: a statement requires £100.00 with a £5.00 minimum and offers are open; after a £30.00 refund is applied to it, it asks for £70.00; after a £98.00 refund, for £5.00. November 2026: £78.01 + £5.00 = £83.01 between 6 and 30 November, against £5.00 required.
 - Statement status: **Paid** when it asks for nothing more by its due date; **Paid late** when that happens after its due date, including after the next statement has closed (a statement with no due date shows Paid); **Unpaid** when the due date hasn't passed and it doesn't; **Overdue** when the due date has passed and it doesn't; **Nothing due** when the required amount is 0.00. Settled statements (closed by pot withdrawals only) keep today's Settled status with nothing due.
 - Offer status: **Open**, **Ending soon** (30 days or fewer to the end date with money owed), **Paid off** (amount owed 0.00), **Ended unpaid** (end date passed with money owed).
 - Each 0% offer's amount owed is returned by the API and named in the payment toast; F04's balance panel shows it on the card's screen.
@@ -240,7 +241,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
   - one line per 0% offer that isn't paid off (description, purchase date, end date, amount owed, days left);
   - "Not yet on a statement": the purchases on statements not yet closed, less what payments and refunds have already covered;
   - "Card credit", as a negative amount, only when the card has credit;
-  - "Earlier statements", only when a statement marked paid before tracking started was paid less than its charges.
+  - "Earlier statements", only when a statement marked paid before tracking started was paid less than its charges and no later money has covered the difference (F03 payment order).
 - The lines add up exactly to the total owed shown on the card. If they don't, the breakdown shows "These figures don't add up — please report this" instead of a wrong total. Each line is worked out on its own, never as the difference that makes the sum match.
 - A statement's minimum payment is never a line: it is paid into the standard balance or the offers, so adding it would count the same money twice.
 - "To pay by <due date>" = the remaining required amount of the oldest closed statement that still asks for money and whose due date hasn't passed. It is shown above the lines and isn't part of the sum. A statement without a due date reads "To pay on the <month> statement". It is left out when no such statement exists.
@@ -276,29 +277,40 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - F03: payment order, each statement's standard balance and each offer's amount owed on a date
 
 **Provides:**
-- Refund applications: for each refund, the amounts the user applied to closed statements, 0% offers or purchases since the last closing (used by F03's payment order and, through F03's figures, F04)
+- Refund applications: for each refund, the amounts the user applied to closed statements, 0% offers, purchases since the last closing or card credit (used by F03's payment order and, through F03's figures, F04)
 
 **Capabilities:**
-- A refund (negative charge) on a tracked card reduces the balance only where the user applies it, from a suggestion, the same way "Suggest values" works on the Investment snapshots page:
-  - The suggestion follows date order: on the refund date, F03's payment order (closed statements' standard balance, then 0% offers by soonest end date, then purchases since the last closing). A 0% purchase on the card for exactly the refund's amount, made on or before the refund date, is suggested first, because the refund most likely cancels it.
-  - The user can change any suggested amount, untick any row, apply, or apply nothing. The total applied can't be more than the refund.
-  - Only what the user applied is stored. An applied refund reduces its targets on the refund date, before later payments. The part not applied reduces no balance; this covers a refund the provider used on a purchase that isn't in the app.
-  - Every refund keeps its own statement for category totals and reports, applied or not, as today.
+- A refund (negative charge) on a tracked card is in one of two states:
+  - **Not decided**: the user hasn't chosen where it goes. It works as before this feature: it reduces its own statement. Every existing refund starts here, so no figure changes when this feature ships or when tracking is turned on for a card that already has refunds.
+  - **Decided**: the user applied all, part or none of it. It reduces only what the user applied it to.
+- The app suggests where a refund goes, the same way "Suggest values" works on the Investment snapshots page:
+  - The suggestion follows date order: on the refund date, F03's payment order (closed statements' standard balance, then 0% offers by soonest end date, then purchases since the last closing). What is left after everything owed on that date is suggested as card credit. A 0% purchase on the card for exactly the refund's amount, made on or before the refund date, is suggested first, because the refund most likely cancels it. If payments have already reduced that purchase, only what it still owes is suggested there, and the rest follows the order.
+  - The user can change any suggested amount, untick any row, apply, leave the refund not applied, or close the panel and decide later. The total applied can't be more than the refund.
+  - Only what the user chose is stored, as an optional field of the refund, with no data version change. An applied refund reduces its targets on the refund date, before the payments of that day and later ones.
+- The part not applied reduces no balance; this covers a refund the provider used on a purchase that isn't in the app. The card's total owed therefore goes up by that part everywhere it is shown: the card's header, the Accounts page, "What you owe today", the statements tab and the month-end balances. Those figures keep adding up.
+- Every refund keeps its own statement for category totals and reports, decided or not, as today.
 - From the 5 December 2026 statement: the £192.99 Wayfair refund is suggested in full against the £192.99 Wayfair 0% purchase, as PayPal did. The £18.27 and £11.92 SHEIN refunds went to the Backmarket offer. Recorded today, the user would leave such refunds not applied, because Backmarket's records before tracking stay as they are.
-- If a later edit (a deleted charge, a changed amount) leaves a refund applied to more than a target owes, the excess becomes not applied and the refund's row shows "Check refund".
-- Turning tracking off (F02) is also refused while the card has a refund application.
-- Until this feature ships, a refund on a tracked card reduces its own statement (F02, F03).
+- A refund applied to a closed statement lowers what that statement asks for, never its minimum payment (F03 "Paid towards a statement").
+- If a later edit (a payment dated before the refund, a deleted or changed charge) leaves a refund applied to more than a target owes, the excess becomes card credit, so no money disappears from the card, and the refund's row shows "Check refund".
+- A 0% purchase that a refund is applied to can't be deleted, lose its offer, or have its amount lowered below what payments and refunds have already covered, until the refund is changed.
+- Changing a refund's amount, date or card clears its choice: the refund is not decided again and the panel reopens. Changing only its description or category keeps the choice. Deleting a refund deletes its choice.
+- A refund on a statement marked paid before tracking started stays as it is and can't be applied.
+- Turning tracking off (F02) is also refused while the card has a decided refund.
 
 **Experience:**
-- Saving a refund on a tracked card opens an "Apply refund" panel laid out like "Suggest values": one row per target (statement or 0% offer) with what it still owes, the suggested amount in an editable number field and an "Include" checkbox, then "Apply N suggestions" and "Not now". A line under the table shows "£X not applied" when the included amounts are less than the refund.
-- "Apply refund" is also in the refund's row actions, to change or remove an earlier application.
-- The panel has loading, error-with-retry and applying states like "Suggest values"; the refund itself is already saved, so closing the panel loses nothing but the application.
-- In the card's transaction grid a refund shows "Applied", "Partly applied (£X not applied)" or "Not applied" next to its description, as text.
+- Saving a refund on a tracked card's screen opens an "Apply refund" panel that looks like "Suggest values": one row per target (statement, 0% offer, new purchases or card credit) with what it still owes, the suggested amount in an editable number field and an "Include" checkbox, then "Apply N suggestions", "Leave not applied" and "Decide later". A line under the table shows "£X not applied" when the included amounts are less than the refund.
+- All the rows are saved together: either the whole choice is stored or nothing is.
+- "Apply refund" is also in the refund's row actions on the card's screen, to make, change or remove a choice. With an earlier choice, the panel opens with its amounts, and "Remove choice" makes the refund not decided again.
+- A negative card expense typed outside the card's screen is saved as not decided; nothing opens there.
+- The panel has loading, error-with-retry and applying states like "Suggest values"; the refund itself is already saved, so closing the panel loses nothing but the choice.
+- In the card's transaction grid a refund shows "Not decided", "Applied", "Partly applied (£X not applied)", "Not applied" or "Check refund" next to its description, as text.
 
 **Error Handling:**
 - Included amounts larger than the refund → "You can apply at most £X of this refund." Nothing is applied.
 - An amount larger than what a row still owes → "<target> only owes £X."
-- Removing the offer from a charge a refund is applied to → "A refund is applied to this offer. Change the refund first."
+- An included amount that is empty, 0 or negative → "Enter an amount greater than 0, or untick the row."
+- Deleting, removing the offer from, or lowering too far a charge a refund is applied to → "A refund is applied to this offer. Change the refund first."
+- The figures changed since the panel opened and an amount no longer fits → the row's message above; nothing is applied and the panel loads the new figures.
 - Applying fails on the server → "The refund couldn't be applied. Try again."; the panel keeps the entered amounts.
 
 ## 7. Out of Scope
@@ -415,6 +427,7 @@ graph TD
 - [x] **P74-F03-part-payments-20** Turning tracking off on a card with a payment recorded with "Record payment" is rejected with the F02 message; once every such payment and offer is removed, it is allowed.
 - [x] **P74-F03-part-payments-21** A statement marked paid before tracking is turned on keeps its status and linked payment, and its charges take no money from the payment order.
 - [x] **P74-F03-part-payments-22** On a tracked card, editing a charge on a closed statement is allowed and recalculates that statement's figures and status.
+- [ ] **P74-F03-part-payments-23** With statements marked paid before tracking that were paid £15.00 short, money left after every closed statement, offer and new purchase is paid clears those £15.00 before any card credit appears; only the rest becomes credit. (Added in the F05 review, built with F05.)
 
 ### F04. Balance Breakdown and Warnings
 - [x] **P74-F04-balance-breakdown-01** For a tracked card, the panel's lines add up exactly to the total owed shown on the card, including with a statement whose only required amount is its £5.00 minimum, with card credit, and with a statement paid short before tracking started.
@@ -434,14 +447,21 @@ graph TD
 - [x] **P74-F04-balance-breakdown-15** The panel is usable by keyboard, each line's link has an accessible name and opens its statement row or its charge, and at 375 px wide the lines stack with amounts right-aligned.
 
 ### F05. Refund Applications
-- [ ] Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
-- [ ] With no 0% purchase of the same amount, a refund's suggestion follows F03's payment order on its date: closed statements' standard balance first, then the soonest-ending offer.
-- [ ] An edited suggested amount or an unticked row is applied as edited; "Not now" stores no application, and the refund shows "Not applied", reduces no balance and still counts as a negative amount in its own statement's category totals.
-- [ ] Included amounts above the refund, or above what a row owes, are rejected with the F05 messages and nothing is applied.
-- [ ] "Apply refund" from a refund's row actions changes an earlier application, and the statements and offers update without a reload.
-- [ ] "Apply refund" doesn't appear on untracked cards, and refunds there work as today.
-- [ ] A refund dated between a statement's closing and due dates doesn't count towards that statement's required amount, whether applied or not.
-- [ ] PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
+- [ ] **P74-F05-refund-applications-01** Saving a £192.99 refund on a tracked card with a £192.99 0% purchase opens "Apply refund" with £192.99 suggested against that purchase; applying it leaves the offer Paid off and every other balance unchanged.
+- [ ] **P74-F05-refund-applications-02** With no 0% purchase of the same amount, a refund's suggestion follows F03's payment order on its date: closed statements' standard balance first, then the soonest-ending offer, then new purchases, and what is left as card credit.
+- [ ] **P74-F05-refund-applications-03** An edited suggested amount or an unticked row is applied as edited. "Leave not applied" makes the refund show "Not applied" and reduce no balance, and it still counts as a negative amount in its own statement's category totals.
+- [ ] **P74-F05-refund-applications-04** A refund with no choice, including every refund recorded before this feature and after "Decide later", shows "Not decided" and gives the same figures as before this feature.
+- [ ] **P74-F05-refund-applications-05** After a refund is left not applied, wholly or partly, the card's total owed is higher by that part in the header, the Accounts page and "What you owe today", and the panel's lines still add up to the total.
+- [ ] **P74-F05-refund-applications-06** Included amounts above the refund, or above what a row owes, are rejected with the F05 messages and nothing is applied.
+- [ ] **P74-F05-refund-applications-07** "Apply refund" from a refund's row actions changes or removes an earlier choice, and the statements, offers and panel update without a reload.
+- [ ] **P74-F05-refund-applications-08** "Apply refund" doesn't appear on untracked cards, and refunds there work as today.
+- [ ] **P74-F05-refund-applications-09** A refund dated between a statement's closing and due dates never counts towards its minimum payment. Applied to a statement that requires £100.00 with a £5.00 minimum and open offers, a £30.00 refund makes it ask for £70.00 and a £98.00 refund makes it ask for £5.00; applied elsewhere or not applied, it changes nothing that statement asks for.
+- [ ] **P74-F05-refund-applications-10** When a payment dated earlier leaves a refund applied to more than its target owes, the excess becomes card credit, the refund shows "Check refund" and the panel's lines still add up.
+- [ ] **P74-F05-refund-applications-11** Deleting a 0% purchase a refund is applied to, removing its offer, or lowering it below what is already covered is rejected with the F05 message.
+- [ ] **P74-F05-refund-applications-12** Changing a refund's amount, date or card makes it "Not decided" and reopens the panel; changing its description or category keeps its choice.
+- [ ] **P74-F05-refund-applications-13** Turning tracking off on a card with a decided refund is rejected with the F02 message.
+- [ ] **P74-F05-refund-applications-14** A refund that cancels a closed statement's whole debt, applied to it, leaves that statement asking for nothing in the panel and the payment-due banner.
+- [ ] **P74-F05-refund-applications-15** PayPal's 5 December 2026 statement is reproduced. With closing day 5, a 2 % / £5.00 rule, and the November 2026 statement closed with standard balance £0.00 and offers Backmarket £108.20 (ending first) and Robert Dyas £102.94 (ending 5 February 2027), record:
   - charges SHEIN £19.76 and £18.27 (8 Nov), UNIQLO £14.90 (18 Nov), SHEIN £1.36 (24 Nov), Sonic Dental £58.95 (25 Nov);
   - Wayfair £192.99 (27 Nov) as a 0% offer, and its £192.99 refund (4 Dec) applied as suggested (to Wayfair);
   - SHEIN refunds of £18.27 (8 Nov) and £11.92 (9 Nov), applied as suggested (to Backmarket);
@@ -453,6 +473,6 @@ graph TD
 - [x] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.
 - [x] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
 - [x] A 0% offer charge from F02 (amount, purchase date, end date) is owed through its offer in F03's payment order, not through its statement.
-- [ ] A refund application from F05 reduces its targets in F03 on the refund date; a refund not applied changes no F03 figure.
+- [ ] A refund application from F05 reduces its targets in F03 on the refund date; the part left not applied reduces none of F03's statements or offers.
 - [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
 - [x] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.

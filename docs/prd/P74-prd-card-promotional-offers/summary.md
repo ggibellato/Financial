@@ -17,7 +17,7 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   | 2 | F02 0% offers on charges | Opt-in "Track 0% offers and part payments" switch and the 0% offer rule. Mark a charge of at least the card's minimum (£99.00 for PayPal) as a 0% offer with an end date (default: the card's offer length, 4 months). It still counts in its purchase month for categories and reports. On a tracked card it is left out of its statement's amount to pay |
   | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
   | 4 | F04 Balance breakdown | "What you owe today" panel: the amount to pay by the next due date, the lines that make up the total, each open offer with days left, and warnings. The payment-due banner shows tracked cards' amounts |
-  | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit or skip, using F03's payment order. Until then a refund reduces its own statement, as today |
+  | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit, skip or leave for later, using F03's payment order. A refund you haven't decided on reduces its own statement, as today |
 
 - **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
 - **Cards you don't switch on work exactly as today.**
@@ -58,12 +58,22 @@ Nothing is open. Review the "By the AI" list below.
   - On a phone the banner uses the full width. On every size it takes at most half the window's height and its rows scroll, so the close button is always in view (decided by the user, 2026-12-16).
   - The panel sits between the header and the tabs and always shows today's figures. Each line opens its statement, or the month of its charge with the charge highlighted.
   - F04 is built in four stages: figures and API, the panel with its warnings, the links, then the banner.
+- **F05 decisions** (F05 review, 16 Dec 2026):
+  - A refund you haven't decided on keeps working as today, so nothing changes when F05 ships or when you turn tracking on. Closing the panel means "decide later"; leaving the refund not applied is an explicit choice.
+  - Leaving a refund not applied raises the card's total owed everywhere, so the figures keep adding up.
+  - A refund applied to a closed statement lowers what it asks for, but never its minimum payment.
+  - If a later edit leaves too much applied, the extra becomes card credit and the refund shows "Check refund".
+  - A 0% purchase with a refund applied can't be deleted, lose its offer or be lowered too far until the refund is changed.
+  - Changing a refund's amount, date or card asks for the choice again.
+  - Money left over pays "Earlier statements" (paid short before tracking started) before becoming card credit. It's built first, in its own small PR.
+  - The panel is a component of its own, because it saves all its rows together.
+  - F05 is built in three stages: rules and storage, the API, then the screen.
 - **Calculated due dates are never stored.** The card's due date becomes the oldest closed, unpaid statement's, else the next to close. Cards without due days keep today's behaviour.
 - **With a closing day, a due date can fall up to 60 days after closing**, even in the next month. Without one, it stays in the statement's month, as today.
 - **No data version change.** The new settings are optional fields, as Cashback and SettledOn were.
 - Payments are applied in an **automatic order**, with no choice per payment. The order is the one your 5 December statement shows: closed statements' standard balance first, then 0% offers by soonest end date, then purchases not yet on a statement.
 - **A payment made before a statement closes goes to the 0% offers, not to that period's purchases.** This replaces the earlier decision that such a payment covers the open period first, which the 5 December statement disproved. The £78.01 and £5.00 went to Backmarket and Robert Dyas while every November purchase stayed on the December statement (£113.24). To clear a statement's standard balance, pay after it closes.
-- **Refunds are applied from a suggestion**, like "Suggest values" on the Investment snapshots page. The app suggests where the refund goes in date order; you edit the amounts, apply, or leave it not applied. Wayfair's £192.99 is suggested against the Wayfair 0% purchase. For a refund that paid an offer not tracked in the app, you leave it not applied.
+- **Refunds are applied from a suggestion**, like "Suggest values" on the Investment snapshots page. The app suggests where the refund goes in date order; you edit the amounts, apply, leave it not applied or decide later. Wayfair's £192.99 is suggested against the Wayfair 0% purchase. For a refund that paid an offer not tracked in the app, you leave it not applied.
 - **0% offers need the card's minimum purchase** (£99.00 for PayPal). A smaller charge is an ordinary charge, owed by its statement's due date or interest is charged. The minimum and the offer length (4 months) are card settings, not fixed values.
 - **PayPal's minimum payment is 2% of the balance, at least £5.00** (or the whole balance if smaller), 0% offers included. This comes from the PayPal rules you found, and your November statement confirms it: 2.5% would have asked for £5.28, not £5.00.
 - **Missing the minimum can cancel the 0% offers** (and bring a £12 late fee), so the app warns 3 days before the due date and after it.
@@ -84,11 +94,13 @@ Nothing is open. Review the "By the AI" list below.
 - The offer end date only has to be after the purchase date; it defaults to the card's offer length.
 
 **Refunds (F05)**
-- The "Apply refund" panel opens when you save a refund on a tracked card and stays in the refund's row actions for later changes.
+- The "Apply refund" panel opens when you save a refund on a tracked card's screen and stays in the refund's row actions for later changes.
 - A 0% purchase for exactly the refund's amount is suggested first; otherwise the suggestion follows the payment order on the refund date.
-- The part of a refund you don't apply reduces no balance but still counts in its statement's category totals. The grid shows "Applied", "Partly applied" or "Not applied".
-- If a later edit leaves a refund applied to more than a target owes, the excess becomes not applied and the refund shows "Check refund".
-- Refunds never count towards a statement's minimum payment, applied or not. Only payments do. That's the safe side: the app may ask you to pay when PayPal wouldn't, never the reverse.
+- What is left after everything owed is suggested as **card credit**. Without this row, a refund on a card that owes nothing could only be left "not applied", and the credit would be lost.
+- A refund is taken before the payments of the same day.
+- The grid shows "Not decided", "Applied", "Partly applied", "Not applied" or "Check refund".
+- "Remove choice" makes a refund not decided again.
+- A refund on a statement marked paid before tracking started can't be applied.
 
 **Payments and minimum**
 - A statement is Paid when the payments made after it closes, up to its due date, reach its required amount. November: £78.01 + £5.00 = £83.01 against £5.00 required.
