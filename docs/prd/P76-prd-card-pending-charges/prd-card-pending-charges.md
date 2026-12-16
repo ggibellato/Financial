@@ -107,16 +107,18 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 - Changing a pending charge's card to one with the switch off is refused.
 - A pending charge gets its statement by the same rule as any charge: from its date and the card's closing day, or the statement the user picked. Re-dating it and "Move to statement" behave as today and keep the status.
 - Confirming changes only the status. It is allowed when the charge's statement is already paid; marking a charge pending on a paid statement is not.
+- A charge on an inactive card can't be confirmed, like every other change to an inactive card's rows; reactivate the card first.
 - Paying a statement is not blocked by pending charges, and does not confirm them.
 - The card's "Track pending charges" switch can't be turned off while the card has at least one pending charge.
 - Stored on the expense as an optional field, left out when the charge is confirmed. The file version stays 5.
 - The expense's API data carries the status on read, create and update, and a confirm action is added. The OpenAPI snapshot and the web types are regenerated in the same change.
 
 **Experience:**
-- Expense form on the card's page: a checkbox "Pending", shown when the selected card has the switch on. Off by default for a new charge.
+- Expense form on the card's page: a checkbox "Pending", shown for a charge (not a refund) when that card has the switch on. Off by default for a new charge, and off again for the next one when the form stays open after a save.
 - Transaction list on the card's page: a "Pending" tag next to the description, in the same place as the "0% until <date>" tag. A charge with both shows both.
-- The same tag in the month's "All transactions" grid.
-- A "Confirm" row action on a pending charge. It confirms in place, shows the saving state on the row, and the tag disappears. On failure the row keeps its tag and the error is shown as for other row actions.
+- The month's "All transactions" grid shows the same tags, "Pending" and "0% until <date>"; it showed neither before.
+- A "Confirm" row action on a pending charge, on the card's page only, also on rows whose statement is paid. One click confirms, with no dialog: the button shows progress, then the tag disappears and "Charge confirmed" is shown. On failure the row keeps its tag and the message appears above the grid.
+- With unsaved changes in an open form, "Confirm" first asks "Discard unsaved changes?", so a form opened earlier can't save the old status back.
 - The tag is text, so the status never depends on colour.
 
 **Error Handling:**
@@ -212,7 +214,7 @@ graph LR
 - [ ] **P76-F02-pending-status-01** On a card with the setting on, a charge saved with "Pending" ticked reads back as pending.
 - [ ] **P76-F02-pending-status-02** The "Pending" checkbox is not shown in the expense form for a card with the setting off, and saving a pending charge on such a card is refused with "This card doesn't track pending charges."
 - [ ] **P76-F02-pending-status-03** A pending charge shows a "Pending" text tag next to its description in the card's transaction list and in the month's "All transactions" grid; a confirmed charge shows none.
-- [ ] **P76-F02-pending-status-04** A pending charge with a 0% offer shows both tags.
+- [ ] **P76-F02-pending-status-04** A pending charge with a 0% offer shows both tags, in the card's transaction list and in the month's "All transactions" grid.
 - [ ] **P76-F02-pending-status-05** "Confirm" on a pending charge makes it confirmed and removes the tag without opening the form; the action is offered only on pending charges.
 - [ ] **P76-F02-pending-status-06** Unticking "Pending" in the form confirms the charge.
 - [ ] **P76-F02-pending-status-07** On a card closing on day 5, a pending charge dated 6 December 2026 is on the January 2027 statement, and one dated 5 December 2026 is on the December 2026 statement.
@@ -223,6 +225,8 @@ graph LR
 - [ ] **P76-F02-pending-status-12** A data file at version 5 without the field loads every charge as confirmed, and a confirmed charge is written without the field. The version stays 5.
 - [ ] **P76-F02-pending-status-13** Marking a charge pending or confirming it leaves the statement's amount to pay, the minimum payment, "Total owed", "What you owe today", the month's category totals and the tithe unchanged.
 - [ ] **P76-F02-pending-status-14** Turning "Track pending charges" off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; after the charge is confirmed it is saved.
+- [ ] **P76-F02-pending-status-15** When "Confirm" fails, the charge keeps its tag, the message is shown above the grid, and the action can be tried again.
+- [ ] **P76-F02-pending-status-16** "Confirm" is not offered on an inactive card's rows, and confirming such a charge is refused.
 
 ### F03. Totals With and Without Pending
 

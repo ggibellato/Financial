@@ -31,6 +31,7 @@ Nothing is open. Review the "By the AI" list below.
 - The feature is configurable per card, independently; off means existing behaviour.
 - Pending charges are attributed to their statement like any charge.
 - 2026-12-16 (F01 review): the turn-off guard moves from F01 to F02; F01 was planned in two stages. 2026-12-16 (implementation): F01 ships as one PR of 10 code files, over the limit of 8, because the generated request types make the dialog change with the API contract.
+- 2026-12-16 (F02 review): F02 ships as one PR of about 23 code files, over the limit of 8.
 - 2026-12-16: today's amounts (including pending) stay the main figures; "Excluding pending" is the added line below each.
 - 2026-12-16: pending charges keep counting everywhere else: amount to pay, minimum payment, "What you owe today", category totals, tithe and calendar events.
 - 2026-12-16: the "Excluding pending" line shows whenever the switch is on, even when it repeats the main amount.
@@ -46,7 +47,8 @@ Nothing is open. Review the "By the AI" list below.
 - Only an unpaid card charge can be pending; 0% offer charges can, pot withdrawal charges and refunds can't.
 - "Confirm" is a row action; confirming is also done by unticking the checkbox in the form.
 - Paying a statement is not blocked by pending charges and doesn't confirm them. A pending charge on a paid statement can still be confirmed; a charge on a paid statement can't be marked pending.
-- The tag also shows in the month's "All transactions" grid.
+- The month's "All transactions" grid shows the "Pending" tag and, new there, the "0% until" tag, from one shared component.
+- "Confirm" is one click with no dialog, on the card's page only; it works on paid-statement rows but not on an inactive card, and asks before discarding unsaved changes in an open form.
 
 **Totals**
 - "Excluding pending" means the same figure calculated as if the pending charges were not on the card.
