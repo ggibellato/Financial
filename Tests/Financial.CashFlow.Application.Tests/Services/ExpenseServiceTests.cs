@@ -1453,4 +1453,78 @@ public class ExpenseServiceTests
             _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.ConfirmExpense");
         }
     }
+
+    private async Task<ExpenseDTO> AddOfferChargeWithARefundAppliedToItAsync()
+    {
+        var added = await AddOfferChargeWithAPaymentTowardsItAsync();
+        var card = _repository.CardAccounts.Single(c => c.Name == "BaAmex");
+        var refund = Expense.Create(new DateOnly(2026, 9, 20), "Refund", -2.50m, MercadoFixture, null, card);
+        refund.DecideRefund([RefundTarget.ForOffer(added.Id, 2.50m)]);
+        _repository.Expenses.Add(refund);
+        return added;
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F05-refund-applications-11")]
+    [InlineData("delete")]
+    [InlineData("remove the offer")]
+    [InlineData("change card")]
+    [InlineData("lower below what is covered")]
+    public async Task PurchaseWithARefundApplied_IsProtected(string change)
+    {
+        var added = await AddOfferChargeWithARefundAppliedToItAsync();
+        var savesBefore = _repository.SaveChangesCallCount;
+        var update = ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards());
+        var otherCard = ResolveCreditCardId(_repository, "BarclaysPlatinumVisa8003");
+        var request = new ExpenseUpdateDTO
+        {
+            Date = update.Date,
+            Description = update.Description,
+            Value = change == "lower below what is covered" ? 102.49m : update.Value,
+            CategoryId = update.CategoryId,
+            CreditCardId = change == "change card" ? otherCard : update.CreditCardId,
+            InvoiceDate = update.InvoiceDate,
+            OfferEndDate = change == "remove the offer" ? null : update.OfferEndDate
+        };
+
+        Func<Task> act = change == "delete"
+            ? () => _sut.DeleteExpenseAsync(added.Id)
+            : () => _sut.UpdateExpenseAsync(added.Id, request);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("A refund is applied to this offer. Change the refund first.");
+        using (new AssertionScope())
+        {
+            var purchase = _repository.Expenses.Single(expense => expense.Id == added.Id);
+            purchase.Value.Should().Be(102.94m);
+            purchase.OfferEndDate.Should().Be(OfferEnd);
+            purchase.CreditCard!.Name.Should().Be("BaAmex");
+            _repository.SaveChangesCallCount.Should().Be(savesBefore);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>(
+                change == "delete" ? "CashFlow.ExpenseService.DeleteExpense" : "CashFlow.ExpenseService.UpdateExpense");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-11")]
+    public async Task PurchaseWithARefundApplied_CanBeLoweredToWhatIsCovered()
+    {
+        var added = await AddOfferChargeWithARefundAppliedToItAsync();
+
+        var result = await _sut.UpdateExpenseAsync(
+            added.Id, ToUpdateDto(_repository, OfferChargeRequestOnTrackedCards() with { Value = 102.50m }));
+
+        result.Value.Should().Be(102.50m);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F05-refund-applications-11")]
+    public async Task PurchaseWithARefundApplied_CanBeDeletedOnceTheChoiceIsRemoved()
+    {
+        var added = await AddOfferChargeWithARefundAppliedToItAsync();
+        _repository.Expenses.Single(expense => expense.IsCardRefund).ClearRefundChoice();
+
+        await _sut.DeleteExpenseAsync(added.Id);
+
+        _repository.Expenses.Should().ContainSingle().Which.IsCardRefund.Should().BeTrue();
+    }
 }

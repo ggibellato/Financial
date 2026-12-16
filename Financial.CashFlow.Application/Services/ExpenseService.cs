@@ -17,6 +17,7 @@ public sealed class ExpenseService : IExpenseService
     private const string EntityType = "Expense";
     private const string PaidStatementMessage = "This charge's statement is paid; unmark it first.";
     private const string PendingOnPaidStatementMessage = "A charge on a paid statement can't be pending.";
+    private const string RefundAppliedToOfferMessage = "A refund is applied to this offer. Change the refund first.";
     private const string StatementPaidStatus = "CreditCardStatementPaid";
 
     private readonly ICashFlowRepository _repository;
@@ -90,6 +91,7 @@ public sealed class ExpenseService : IExpenseService
                 request.Description, request.CategoryId, request.PaymentSourceBankId, request.CreditCardId);
             EnsurePaidStatementLocksHold(expense, request, paymentSource, creditCard);
             EnsureRefundIsNotFutureDated(request.Value, creditCard, request.Date);
+            EnsureRefundedOfferStays(expense, request, creditCard);
             EnsureOfferKeepsItsPaidAmount(expense, request);
             EnsureNotMadePendingOnPaidStatement(expense, request);
             var previousCardId = expense.CreditCard?.Id;
@@ -146,6 +148,11 @@ public sealed class ExpenseService : IExpenseService
             if (CardChargeFilter.IsOnPaidStatement(expense, _repository.GetCardStatements()))
             {
                 throw new ArgumentException(PaidStatementMessage);
+            }
+
+            if (HasRefundApplied(expense))
+            {
+                throw new ArgumentException(RefundAppliedToOfferMessage);
             }
 
             var cardId = expense.CreditCard?.Id;
@@ -278,6 +285,17 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
+    private bool HasRefundApplied(Expense charge) =>
+        _repository.GetExpenses().Any(expense => expense.IsRefundAppliedTo(charge.Id));
+
+    private void EnsureRefundedOfferStays(Expense charge, ExpenseUpdateDTO request, Account? creditCard)
+    {
+        if ((request.OfferEndDate is null || creditCard?.Id != charge.CreditCard?.Id) && HasRefundApplied(charge))
+        {
+            throw new ArgumentException(RefundAppliedToOfferMessage);
+        }
+    }
+
     private void EnsureOfferKeepsItsPaidAmount(Expense charge, ExpenseUpdateDTO request)
     {
         if (charge is not { HasZeroPercentOffer: true, CreditCard: { TracksPartPayments: true } card }
@@ -292,8 +310,9 @@ public sealed class ExpenseService : IExpenseService
             .PaidTowardsOffer(charge.Id);
         if (request.Value < paid)
         {
-            throw new ArgumentException(
-                FormattableString.Invariant($"£{paid:F2} has already been paid towards this offer, so the amount can't be lower."));
+            throw new ArgumentException(HasRefundApplied(charge)
+                ? RefundAppliedToOfferMessage
+                : FormattableString.Invariant($"£{paid:F2} has already been paid towards this offer, so the amount can't be lower."));
         }
     }
 
