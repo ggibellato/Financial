@@ -17,7 +17,16 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const SAMPLE_PAYMENTS: PaymentDueDto[] = [
-  { type: 'Mensais', name: 'Internet', dueDate: '2026-09-05', daysRemaining: 3 },
+  {
+    type: 'Mensais',
+    name: 'Internet',
+    dueDate: '2026-09-05',
+    daysRemaining: 3,
+    amount: null,
+    currency: null,
+    offerDescription: null,
+    offersEndingSoon: 0,
+  },
 ]
 
 describe('usePaymentsDue', () => {

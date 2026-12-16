@@ -1,8 +1,10 @@
 import { Badge, Button, Text, makeStyles, tokens, type BadgeProps } from '@fluentui/react-components'
 import { AlertFilled, CalendarRegular, ClockRegular, DismissRegular } from '@fluentui/react-icons'
 import { usePaymentsDue } from '../hooks/usePaymentsDue'
-import { formatShortDateUtc } from '../utils/formatters'
+import { formatAmount, formatDayMonthUtc, formatShortDateUtc } from '../utils/formatters'
 import type { PaymentDueDto } from '../api/types'
+
+const OFFER_TYPE = 'CreditCardOffer'
 
 type UrgencyTier = 'today' | 'soon' | 'upcoming'
 
@@ -13,19 +15,25 @@ const TIER_BY_DAYS_REMAINING: Record<UrgencyTier, { color: BadgeProps['color']; 
 }
 
 function urgencyTier(daysRemaining: number): UrgencyTier {
-  if (daysRemaining === 0) return 'today'
+  if (daysRemaining <= 0) return 'today'
   if (daysRemaining <= 2) return 'soon'
   return 'upcoming'
 }
 
-function daysRemainingText(daysRemaining: number): string {
+function badgeText({ type, dueDate, daysRemaining }: PaymentDueDto): string {
+  if (type === OFFER_TYPE) return `0% offer ${daysRemaining < 0 ? 'ended' : 'ends'} ${formatDayMonthUtc(dueDate)}`
+  if (daysRemaining < 0) return `Overdue since ${formatDayMonthUtc(dueDate)}`
   if (daysRemaining === 0) return 'Due today'
   if (daysRemaining === 1) return 'Due in 1 day'
   return `Due in ${daysRemaining} days`
 }
 
 function typeLabel(type: string): string {
-  return type === 'CreditCard' ? 'Credit card' : type
+  return type === 'CreditCard' || type === OFFER_TYPE ? 'Credit card' : type
+}
+
+function offersEndingSoonText(count: number): string {
+  return count === 1 ? '1 offer ends within 30 days' : `${count} offers end within 30 days`
 }
 
 const useStyles = makeStyles({
@@ -63,22 +71,32 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     flexWrap: 'wrap',
   },
+  amount: {
+    fontVariantNumeric: 'tabular-nums',
+  },
 })
 
 function PaymentRow({ payment }: { payment: PaymentDueDto }) {
   const styles = useStyles()
   const tier = urgencyTier(payment.daysRemaining)
   const { color, icon, word } = TIER_BY_DAYS_REMAINING[tier]
-  const daysText = daysRemainingText(payment.daysRemaining)
+  const text = badgeText(payment)
 
   return (
     <div className={styles.item}>
-      <Badge appearance="filled" color={color} icon={icon} aria-label={`${daysText} – ${word}`}>
-        {daysText}
+      <Badge appearance="filled" color={color} icon={icon} aria-label={`${text} – ${word}`}>
+        {text}
       </Badge>
       <Text>{typeLabel(payment.type)}</Text>
       <Text weight="semibold">{payment.name}</Text>
+      {payment.offerDescription && <Text>{payment.offerDescription}</Text>}
       <Text>{formatShortDateUtc(payment.dueDate)}</Text>
+      {payment.amount != null && (
+        <Text weight="semibold" className={styles.amount}>
+          {formatAmount(payment.amount, payment.currency)}
+        </Text>
+      )}
+      {payment.offersEndingSoon > 0 && <Text>{offersEndingSoonText(payment.offersEndingSoon)}</Text>}
     </div>
   )
 }
