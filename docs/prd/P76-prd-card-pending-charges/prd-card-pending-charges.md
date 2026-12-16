@@ -138,7 +138,7 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 - The existing figures stay the "including pending" amounts and are calculated exactly as today:
   - the selected statement figure (the statement's amount to pay);
   - "Total owed".
-- For a card with the switch on, each gets an "excluding pending" amount: the same figure calculated as if the card's pending charges did not exist.
+- For a card with the switch on, each gets an "excluding pending" amount: the same figure calculated as if the card's pending charges did not exist. One exception (P74 F05, user decision 2026-12-16): a refund applied to a pending 0% purchase is left out together with that purchase, with the amount applied to it; what the refund paid elsewhere still counts.
 - A pending charge counts against the statement it is on. Leaving it out can also change another statement's excluding amount, when card credit or a payment that covered it moves to that statement instead.
 - The statement's excluding amount is always what would be left to pay, and never goes below 0.00. It is 0.00 when the payments already cover the confirmed charges.
 - A confirmed charge is in both amounts. With no pending charges the two amounts are equal.
@@ -248,6 +248,6 @@ graph LR
 
 ### Cross-Feature Integration
 
-- [x] Each "Excluding pending" amount equals the statement's amount to pay, or "Total owed", after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
+- [x] Each "Excluding pending" amount equals the statement's amount to pay, or "Total owed", after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments". Exception, added by P74 F05: a purchase with a refund applied to it can't be deleted, and the refund's amount applied to a pending 0% purchase is left out with it.
 - [x] Turning the setting on, marking charges pending, confirming them all and turning the setting off leaves the data file identical to the file before.
 - [x] With pending charges present, an unpaid statement's figure on the header equals its "To pay" in the Statements tab, and "Total owed" equals the card's accumulated outstanding.

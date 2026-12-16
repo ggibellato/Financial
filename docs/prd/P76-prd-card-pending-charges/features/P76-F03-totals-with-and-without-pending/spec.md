@@ -51,7 +51,7 @@ graph TD
 | Switch off | Both null and no second run | Always fill them | A card with the switch off can't have pending charges (F02 guard), and its header stays as it is |
 | Where the text is | "Excluding pending <amount> <currency>" directly under the amount, above "from Pots", the status and the due date | After the status | The two amounts are read together |
 | Allowed actions | "Refund credit to bank" keeps using today's "Total owed" | Use the excluding amount | Pending charges are real charges |
-| P74 F05 | A refund may be applied to a pending 0% purchase. Without that purchase, the refund's money goes wherever the payment order puts the excess. Whichever of F03 and P74 F05 stage 1 merges second adds a test that the second run doesn't fail and that its total still matches | Order the two features | They share no code file until P74 F05 stage 2 (`AccountQueryService`) |
+| P74 F05 | A refund may be applied to a pending 0% purchase. Without that purchase, the refund's money goes wherever the payment order puts the excess (until P74 F05 stage 2, which leaves out the amount applied to that purchase together with it, user decision 2026-12-16; the refund's other targets stay). Whichever of F03 and P74 F05 stage 1 merges second adds a test that the second run doesn't fail and that its total still matches | Order the two features | They share no code file until P74 F05 stage 2 (`AccountQueryService`) |
 | Delivery | One PR | Backend and web apart | User decision, 2026-12-16 |
 
 ## 4. Component Overview
