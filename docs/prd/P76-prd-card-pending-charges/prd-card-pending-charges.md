@@ -211,22 +211,22 @@ graph LR
 
 ### F02. Pending Status on a Charge
 
-- [ ] **P76-F02-pending-status-01** On a card with the setting on, a charge saved with "Pending" ticked reads back as pending.
-- [ ] **P76-F02-pending-status-02** The "Pending" checkbox is not shown in the expense form for a card with the setting off, and saving a pending charge on such a card is refused with "This card doesn't track pending charges."
-- [ ] **P76-F02-pending-status-03** A pending charge shows a "Pending" text tag next to its description in the card's transaction list and in the month's "All transactions" grid; a confirmed charge shows none.
-- [ ] **P76-F02-pending-status-04** A pending charge with a 0% offer shows both tags, in the card's transaction list and in the month's "All transactions" grid.
-- [ ] **P76-F02-pending-status-05** "Confirm" on a pending charge makes it confirmed and removes the tag without opening the form; the action is offered only on pending charges.
-- [ ] **P76-F02-pending-status-06** Unticking "Pending" in the form confirms the charge.
-- [ ] **P76-F02-pending-status-07** On a card closing on day 5, a pending charge dated 6 December 2026 is on the January 2027 statement, and one dated 5 December 2026 is on the December 2026 statement.
-- [ ] **P76-F02-pending-status-08** Moving a pending charge to another statement, or changing its date, keeps it pending.
-- [ ] **P76-F02-pending-status-09** A charge on a paid statement can't be marked pending ("A charge on a paid statement can't be pending."); a pending charge on a paid statement can be confirmed.
-- [ ] **P76-F02-pending-status-10** A statement with a pending charge can be paid, and the charge stays pending.
-- [ ] **P76-F02-pending-status-11** An expense paid from a bank, a pot withdrawal charge and a refund can't be marked pending.
-- [ ] **P76-F02-pending-status-12** A data file at version 5 without the field loads every charge as confirmed, and a confirmed charge is written without the field. The version stays 5.
-- [ ] **P76-F02-pending-status-13** Marking a charge pending or confirming it leaves the statement's amount to pay, the minimum payment, "Total owed", "What you owe today", the month's category totals and the tithe unchanged.
-- [ ] **P76-F02-pending-status-14** Turning "Track pending charges" off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; after the charge is confirmed it is saved.
-- [ ] **P76-F02-pending-status-15** When "Confirm" fails, the charge keeps its tag, the message is shown above the grid, and the action can be tried again.
-- [ ] **P76-F02-pending-status-16** "Confirm" is not offered on an inactive card's rows, and confirming such a charge is refused.
+- [x] **P76-F02-pending-status-01** On a card with the setting on, a charge saved with "Pending" ticked reads back as pending.
+- [x] **P76-F02-pending-status-02** The "Pending" checkbox is not shown in the expense form for a card with the setting off, and saving a pending charge on such a card is refused with "This card doesn't track pending charges."
+- [x] **P76-F02-pending-status-03** A pending charge shows a "Pending" text tag next to its description in the card's transaction list and in the month's "All transactions" grid; a confirmed charge shows none.
+- [x] **P76-F02-pending-status-04** A pending charge with a 0% offer shows both tags, in the card's transaction list and in the month's "All transactions" grid.
+- [x] **P76-F02-pending-status-05** "Confirm" on a pending charge makes it confirmed and removes the tag without opening the form; the action is offered only on pending charges.
+- [x] **P76-F02-pending-status-06** Unticking "Pending" in the form confirms the charge.
+- [x] **P76-F02-pending-status-07** On a card closing on day 5, a pending charge dated 6 December 2026 is on the January 2027 statement, and one dated 5 December 2026 is on the December 2026 statement.
+- [x] **P76-F02-pending-status-08** Moving a pending charge to another statement, or changing its date, keeps it pending.
+- [x] **P76-F02-pending-status-09** A charge on a paid statement can't be marked pending ("A charge on a paid statement can't be pending."); a pending charge on a paid statement can be confirmed.
+- [x] **P76-F02-pending-status-10** A statement with a pending charge can be paid, and the charge stays pending.
+- [x] **P76-F02-pending-status-11** An expense paid from a bank, a pot withdrawal charge and a refund can't be marked pending.
+- [x] **P76-F02-pending-status-12** A data file at version 5 without the field loads every charge as confirmed, and a confirmed charge is written without the field. The version stays 5.
+- [x] **P76-F02-pending-status-13** Marking a charge pending or confirming it leaves the statement's amount to pay, the minimum payment, "Total owed", "What you owe today", the month's category totals and the tithe unchanged.
+- [x] **P76-F02-pending-status-14** Turning "Track pending charges" off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; after the charge is confirmed it is saved.
+- [x] **P76-F02-pending-status-15** When "Confirm" fails, the charge keeps its tag, the message is shown above the grid, and the action can be tried again.
+- [x] **P76-F02-pending-status-16** "Confirm" is not offered on an inactive card's rows, and confirming such a charge is refused.
 
 ### F03. Totals With and Without Pending
 
@@ -244,5 +244,5 @@ graph LR
 ### Cross-Feature Integration
 
 - [ ] Each "Excluding pending" amount equals the main amount shown after deleting the card's pending charges, for a card with and a card without "Track 0% offers and part payments".
-- [ ] Turning the setting on, marking charges pending, confirming them all and turning the setting off leaves the data file identical to the file before.
+- [x] Turning the setting on, marking charges pending, confirming them all and turning the setting off leaves the data file identical to the file before.
 - [ ] The parity checklist's card header checks (statement figure equals the Statements tab's "To pay"; "Total owed" equals the accumulated outstanding) still hold with pending charges present.
