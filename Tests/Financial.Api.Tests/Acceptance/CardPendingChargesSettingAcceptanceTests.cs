@@ -73,12 +73,8 @@ public class CardPendingChargesSettingAcceptanceTests : ApiEndpointTests
         });
         var accounts = await AccountsAsync();
 
-        using (new AssertionScope())
-        {
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            (await response.Content.ReadAsStringAsync()).Should().Contain("Only credit cards can track pending charges.");
-            accounts[BarclaysId].TracksPendingCharges.Should().BeFalse();
-        }
+        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest, "Only credit cards can track pending charges.");
+        accounts[BarclaysId].TracksPendingCharges.Should().BeFalse();
     }
 
     [Fact]

@@ -66,10 +66,7 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             account.SetMinimumPayment(MinimumPaymentRule.Create(minimumPayment.Percentage, minimumPayment.LowestAmount));
         }
 
-        if (record.TracksPendingCharges is { } tracksPendingCharges)
-        {
-            account.SetTracksPendingCharges(tracksPendingCharges);
-        }
+        account.SetTracksPendingCharges(record.TracksPendingCharges);
 
         if (account.Has(Capability.HasPots) != record.Pots is not null)
         {
@@ -115,7 +112,7 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
             value.StatementSchedule is { } schedule ? new StatementScheduleRecord(schedule.ClosingDay, schedule.DueDays) : null,
             value.ZeroPercentOffers is { } offers ? new ZeroPercentOfferRuleRecord(offers.MinimumPurchase, offers.LengthMonths) : null,
             value.MinimumPayment is { } minimumPayment ? new MinimumPaymentRuleRecord(minimumPayment.Percentage, minimumPayment.LowestAmount) : null,
-            value.TracksPendingCharges ? true : null);
+            value.TracksPendingCharges);
 
         JsonSerializer.Serialize(writer, record, _recordOptions);
     }
@@ -227,7 +224,7 @@ public sealed class AccountJsonConverter(ReferenceResolutionContext? context = n
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StatementScheduleRecord? StatementSchedule,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZeroPercentOfferRuleRecord? ZeroPercentOffers,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MinimumPaymentRuleRecord? MinimumPayment,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TracksPendingCharges);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool TracksPendingCharges = false);
 
     private sealed record OpeningBalanceRecord(decimal Amount, DateOnly StartDate);
 
