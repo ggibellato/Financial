@@ -135,15 +135,15 @@ Follow the `testing-guide-Financial` skill. Expected amounts are literals, and d
 | 03 | `APendingChargeOnTheNextStatement_IsLeftOutThere`: December 300.00 and 300.00; January 50.00 and 0.00 |
 | 04 | `ConfirmingTheCharge_BringsTheAmountsTogether`; page test: the line follows after "Confirm" |
 | 05 | `NoPendingCharges_RepeatsTheMainAmounts`; header test shows both lines |
-| 06 | `GetAccount_CardNotTrackingPendingCharges_HasNoExcludingAmounts`; header test shows no line |
+| 06 | `GetAccount_NotTrackingPendingCharges_HasNoExcludingAmounts`; header test shows no line |
 | 07 | `GetAccount_PaidOrSettledStatement_HasNoStatementAmount` theory: marked paid, covered by payments, paid late, settled; total still filled |
-| 08 | `GetAccount_CreditLargerThanConfirmedCharges`: statement 0.00, total below zero; header test reads "Excluding pending Credit 20.00 GBP" |
-| 09 | `GetAccount_PendingZeroPercentPurchase`: a small one leaves the statement amount alone and lowers the total; a large one, 100.00 standard plus 6,000.00 at 0% with a 2% minimum, gives 122.00 and 100.00, and 6,100.00 and 100.00 |
-| 10 | `MarkingAChargePending_ChangesNoOtherRead`: statements, breakdown, payments due and Accounts overview responses are identical before and after; `CardStatementServiceTests`: same amount due with and without the status |
+| 08 | `GetAccount_CreditLargerThanTheConfirmedCharges_StopsTheStatementAtZeroAndLeavesTheTotalInCredit`: statement 0.00, total below zero; header test reads "Excluding pending Credit 20.00 GBP" |
+| 09 | `GetAccount_PendingZeroPercentPurchase_IsLeftOutAsFarAsItCounts`: a small one leaves the statement amount alone and lowers the total; a large one, 100.00 standard plus 6,000.00 at 0% with a 2% minimum, gives 122.00 and 100.00, and 6,100.00 and 100.00 |
+| 10 | `MarkingAChargePending_ChangesNoOtherRead`, on a card with and one without part payments: statements, breakdown, payments due and Accounts overview responses are identical before and after; `CardStatementServiceTests`: same amount due with and without the status |
 | 11 | `GetAccount_CreditUsedByAPendingCharge_MovesToTheNextStatement`: December 0.00 and 0.00, January 170.00 and 120.00 |
-| 12 | `GetAccount_PaymentCoveringTheConfirmedCharges_LeavesNothingToPay`: 50.00 and 0.00 |
+| 12 | `GetAccount_PaymentCoveringTheConfirmedCharges_LeavesNothingToPayExcludingPending`: 50.00 and 0.00 |
 | 13 | `PayingAStatementWithAPendingCharge_LeavesCreditExcludingPending`: 0.00 and -50.00 |
-| Cross-feature: same as deleting | `ExcludingPending_EqualsTheFiguresAfterDeletingThePendingCharges` theory: untracked card with credit brought in; tracked card with a part payment and a 0% purchase. Reads the amounts, deletes the pending charges through the API, and compares with `outstandingTotal` and `totalOwed` |
-| Cross-feature: header matches | `WithPendingCharges_TheHeaderMatchesTheStatementsTab`: unpaid statement figure equals its `outstandingTotal` in the list, "Total owed" equals the accumulated outstanding |
+| Cross-feature: same as deleting | `ExcludingPending_OnACardWithCredit_EqualsTheFiguresAfterDeletingThePendingCharge` and `ExcludingPending_OnACardTrackingPartPayments_EqualsTheFiguresAfterDeletingThePendingCharges` (part payment and a 0% purchase). Reads the amounts, deletes the pending charges through the API, and compares with `outstandingTotal` and `totalOwed` |
+| Cross-feature: header matches | `WithPendingCharges_TheHeaderMatchesTheStatementsTabAndTheAccountsOverview`: unpaid statement figure equals its `outstandingTotal` in the list, "Total owed" equals the card's in the Accounts overview, which is its accumulated outstanding |
 
 Definition of Done items (Release build, lint, web build, coverage gates, UI review checklist for the header) apply as in `docs/rules/implementation.md`.
