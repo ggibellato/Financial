@@ -62,6 +62,7 @@ const {
   setStatementDueDateMock,
   markCardStatementPaidMock,
   unmarkCardStatementPaidMock,
+  confirmExpenseMock,
   moveChargeToStatementMock,
   getPayableStatementsMock,
   getPotsMock,
@@ -115,6 +116,7 @@ const {
   setStatementDueDateMock: vi.fn<FinancialApiClient['setStatementDueDate']>(),
   markCardStatementPaidMock: vi.fn<FinancialApiClient['markCardStatementPaid']>(),
   unmarkCardStatementPaidMock: vi.fn<FinancialApiClient['unmarkCardStatementPaid']>(),
+  confirmExpenseMock: vi.fn<FinancialApiClient['confirmExpense']>(),
   moveChargeToStatementMock: vi.fn<FinancialApiClient['moveChargeToStatement']>(),
   getPayableStatementsMock: vi.fn<FinancialApiClient['getPayableStatements']>(),
   getPotsMock: vi.fn<FinancialApiClient['getPots']>(),
@@ -165,6 +167,7 @@ vi.mock('../../api/financialApiClient', () => ({
     setStatementDueDate: setStatementDueDateMock,
     markCardStatementPaid: markCardStatementPaidMock,
     unmarkCardStatementPaid: unmarkCardStatementPaidMock,
+    confirmExpense: confirmExpenseMock,
     moveChargeToStatement: moveChargeToStatementMock,
     getPayableStatements: getPayableStatementsMock,
     getPots: getPotsMock,
@@ -1745,6 +1748,7 @@ describe('AccountScreenPage actions', () => {
     suggestedCashbackAmount: null,
     countsAsTithe: true,
     offerEndDate: null,
+    isPending: false,
   }
 
   const SAVED_INCOME: IncomeDto = {
@@ -2242,6 +2246,7 @@ describe('AccountScreenPage transfers, reconcile and row actions', () => {
     suggestedCashbackAmount: null,
     countsAsTithe: true,
     offerEndDate: null,
+    isPending: false,
   }
 
   const TRANSFER: AccountTransferDto = {
@@ -2580,6 +2585,7 @@ describe('AccountScreenPage card screen', () => {
     suggestedCashbackAmount: null,
     countsAsTithe: true,
     offerEndDate: null,
+    isPending: false,
   }
 
   const CARD_ROWS: AccountTransactionDto[] = [
@@ -2728,6 +2734,82 @@ describe('AccountScreenPage card screen', () => {
       ),
     )
     expect(await screen.findByText('Charge updated')).toBeInTheDocument()
+  })
+
+  describe('confirming a pending charge', () => {
+    const chargeRow = (isPending: boolean) =>
+      accountTransactionRow({ id: 'c1', kind: 'CardCharge', date: '2026-09-28', description: 'Taxi', amount: -30, canEdit: true, expense: { ...TAXI, isPending } })
+    const confirmButton = () => screen.findByRole('button', { name: 'Confirm card charge Taxi, 28/09/2026' })
+
+    beforeEach(() => {
+      confirmExpenseMock.mockReset()
+      getAccountsMock.mockResolvedValue(ACCOUNTS.map((candidate) => (candidate.id === AMEX_ID ? { ...candidate, tracksPendingCharges: true } : candidate)))
+      getAccountTransactionsMock.mockResolvedValue([chargeRow(true)])
+    })
+
+    it('[AC P76-F02-pending-status-05] confirms in one click, drops the tag and keeps focus in the row', async () => {
+      const user = userEvent.setup()
+      confirmExpenseMock.mockImplementation(() => {
+        getAccountTransactionsMock.mockResolvedValue([chargeRow(false)])
+        return Promise.resolve(TAXI)
+      })
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      await user.click(await confirmButton())
+
+      expect(await screen.findByText('Charge confirmed')).toBeInTheDocument()
+      expect(confirmExpenseMock.mock.calls).toEqual([['c1']])
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText('Pending')).not.toBeInTheDocument())
+      expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^Move card charge Taxi\b/ })).toHaveFocus()
+    })
+
+    it('[AC P76-F02-pending-status-15] keeps the tag and shows why when it fails, and can be tried again', async () => {
+      const user = userEvent.setup()
+      confirmExpenseMock.mockRejectedValueOnce(new ApiError('This charge is not pending.', 400))
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      await user.click(await confirmButton())
+
+      expect(await screen.findByText('This charge is not pending.')).toBeInTheDocument()
+      expect(screen.getByText('Pending')).toBeInTheDocument()
+      confirmExpenseMock.mockResolvedValueOnce(TAXI)
+      await user.click(await confirmButton())
+      expect(await screen.findByText('Charge confirmed')).toBeInTheDocument()
+      expect(screen.queryByText('This charge is not pending.')).not.toBeInTheDocument()
+    })
+
+    it('asks before closing a changed form', async () => {
+      const user = userEvent.setup()
+      confirmExpenseMock.mockResolvedValue(TAXI)
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      await user.click(await enabledButton(/^Edit card charge\b/))
+      await user.type(screen.getByLabelText(/^Description/), ' home')
+
+      await user.click(await confirmButton())
+      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })
+      expect(confirmExpenseMock).not.toHaveBeenCalled()
+      await user.click(within(prompt).getByRole('button', { name: /Discard/ }))
+
+      await waitFor(() => expect(confirmExpenseMock).toHaveBeenCalledWith('c1'))
+      expect(screen.queryByRole('heading', { name: 'Edit charge' })).not.toBeInTheDocument()
+    })
+
+    it('marks a new charge as pending from the form', async () => {
+      const user = userEvent.setup()
+      withActions(['AddCharge'])
+      createExpenseMock.mockResolvedValue({ ...TAXI, isPending: true })
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+
+      await user.click(await enabledButton('New charge'))
+      await user.type(screen.getByLabelText(/^Description/), 'Train')
+      await user.type(screen.getByLabelText(/^Value/), '50')
+      await user.click(screen.getByRole('checkbox', { name: 'Pending' }))
+      await user.click(screen.getByRole('button', { name: 'Add charge' }))
+
+      await waitFor(() => expect(createExpenseMock).toHaveBeenCalledWith(expect.objectContaining({ description: 'Train', isPending: true })))
+    })
   })
 
   describe('credit refund to a bank', () => {
@@ -4052,6 +4134,7 @@ describe('AccountScreenPage expenses on a Savings account', () => {
     suggestedCashbackAmount: null,
     countsAsTithe: true,
     offerEndDate: null,
+    isPending: false,
   }
 
   const SAVINGS_EXPENSE_ROW = accountTransactionRow({

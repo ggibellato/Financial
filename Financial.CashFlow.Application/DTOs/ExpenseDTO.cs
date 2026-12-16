@@ -50,4 +50,6 @@ public sealed class ExpenseDTO
     public bool CountsAsTithe { get; init; } = true;
 
     public DateOnly? OfferEndDate { get; init; }
+
+    public required bool IsPending { get; init; }
 }

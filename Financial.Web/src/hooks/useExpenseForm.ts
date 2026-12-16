@@ -54,6 +54,7 @@ const EDITABLE_FIELDS = [
   'cashbackAmount',
   'countsAsTithe',
   'paymentMode',
+  'isPending',
   'hasOffer',
   'offerEndDate',
 ] as const
@@ -100,6 +101,7 @@ interface ExpenseFormState {
   cashbackAmount: string
   cashbackAmountAuto: boolean
   countsAsTithe: string
+  isPending: string
   hasOffer: string
   offerEndDate: string
   offerEndDatePinned: boolean
@@ -137,6 +139,7 @@ const BLANK_ENTRY = {
   cashbackAmount: '',
   cashbackAmountAuto: true,
   countsAsTithe: 'true',
+  isPending: 'false',
   hasOffer: 'false',
   offerEndDate: '',
   offerEndDatePinned: false,
@@ -211,6 +214,7 @@ function reducer(state: ExpenseFormState, action: ExpenseFormAction): ExpenseFor
         cashbackAmount: expense.cashbackAmount != null ? expense.cashbackAmount.toFixed(2) : '',
         cashbackAmountAuto: false,
         countsAsTithe: String(expense.countsAsTithe),
+        isPending: String(expense.isPending),
         hasOffer: String(offerEndDate !== ''),
         offerEndDate,
         offerEndDatePinned: offerEndDate !== '' && offerEndDate !== defaultOfferEndDate(expense.date, offers),
@@ -291,6 +295,8 @@ export interface UseExpenseFormResult {
   cashbackRate: number | null
   showsCashbackField: boolean
   countsAsTithe: string
+  isPending: boolean
+  showsPendingCheckbox: boolean
   offer: ExpenseOffer
   paymentMode: PaymentMode
   isRefund: boolean
@@ -318,14 +324,14 @@ export function useExpenseForm(
   const closingDay = lockedCard?.statementClosingDay
   const offers = lockedCard?.zeroPercentOffers
   const hasOffer = state.hasOffer === 'true'
-  const canHaveOffer = state.paymentMode === 'card' && !state.isRefund && !state.isSettled
+  const isOpenCardCharge = state.paymentMode === 'card' && !state.isRefund && !state.isSettled
   const enteredValue = parseValidatedNumber(state.value)
   const meetsOfferMinimum = offers != null && enteredValue !== null && enteredValue >= offers.minimumPurchase
-  const showsOfferCheckbox = canHaveOffer && (hasOffer || state.offerCheckboxKept || meetsOfferMinimum)
-  const sendsOffer = canHaveOffer && hasOffer
+  const showsOfferCheckbox = isOpenCardCharge && (hasOffer || state.offerCheckboxKept || meetsOfferMinimum)
+  const sendsOffer = isOpenCardCharge && hasOffer
   const keepsSavedOffer = state.openedValues?.hasOffer === 'true' && enteredValue === parseValidatedNumber(state.openedValues.value)
   const offerMinimumError = sendsOffer && offers && !keepsSavedOffer && enteredValue !== null && !meetsOfferMinimum ? offerMinimumMessage(offers.minimumPurchase) : null
-  const offerHint = canHaveOffer && offers && !showsOfferCheckbox ? offerStartsAtHint(offers.minimumPurchase) : null
+  const offerHint = isOpenCardCharge && offers && !showsOfferCheckbox ? offerStartsAtHint(offers.minimumPurchase) : null
 
   const defaultInvoiceMonth = (date: string) => computeDefaultInvoiceMonth(date, state.isEditing ? null : firstOpenStatementMonth, closingDay)
   const invoiceMonth = state.invoiceDate || (state.paymentMode === 'card' ? defaultInvoiceMonth(state.date) : '')
@@ -454,6 +460,7 @@ export function useExpenseForm(
       roundUpAmount,
       cashbackAmount,
       countsAsTithe: state.countsAsTithe === 'true',
+      isPending: state.isPending === 'true',
       offerEndDate: sendsOffer ? state.offerEndDate : null,
     }
 
@@ -496,6 +503,8 @@ export function useExpenseForm(
     cashbackRate: state.paymentMode === 'bank' ? cashbackRateOf(banks, state.paymentSource) : null,
     showsCashbackField: showsCashbackField(state, banks),
     countsAsTithe: state.countsAsTithe,
+    isPending: state.isPending === 'true',
+    showsPendingCheckbox: isOpenCardCharge && lockedCard?.tracksPendingCharges === true,
     offer: { isTicked: sendsOffer, endDate: state.offerEndDate, showsCheckbox: showsOfferCheckbox, hint: offerHint, minimumError: offerMinimumError },
     paymentMode: state.paymentMode,
     isRefund: state.isRefund,

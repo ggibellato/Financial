@@ -648,6 +648,20 @@ describe('AccountFormDialog', () => {
       await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tracksPendingCharges: false })))
     })
 
+    it('[AC P76-F02-pending-status-14] stays on with the message while the card has pending charges, until the next change', async () => {
+      const message = "Confirm this card's pending charges before turning pending charges off."
+      const { onSubmit } = renderDialog({ account: { ...AMEX, tracksPendingCharges: true, hasPendingCharges: true }, templates: [CREDIT_CARD] })
+
+      fireEvent.click(pendingSwitch())
+
+      expect(pendingSwitch()).toBeChecked()
+      expect(pendingSwitch()).toHaveAccessibleDescription(expect.stringContaining(message))
+      fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'BA Amex' } })
+      expect(screen.queryByText(message)).not.toBeInTheDocument()
+      save('Save')
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'BA Amex', tracksPendingCharges: true })))
+    })
+
     it('asks before discarding a changed switch', async () => {
       const { onCancel } = renderDialog({ account: AMEX, templates: [CREDIT_CARD] })
 

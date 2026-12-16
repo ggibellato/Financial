@@ -70,7 +70,8 @@ public sealed class AccountQueryService : IAccountQueryService
         try
         {
             var referencedIds = AccountReferenceReader.ReferencedAccountIds(_repository);
-            var cardsWithOffers = CardsWithZeroPercentOfferCharges(_repository);
+            var cardsWithOffers = CardIdsOfCharges(_repository, IsZeroPercentOffer).ToHashSet();
+            var cardsWithPending = CardIdsOfCharges(_repository, IsPending).ToHashSet();
             var today = _timeProvider.GetLocalToday();
             var accounts = _repository.GetAccounts().ToList();
             var cardRecords = new Lazy<CardRecords>(() => CardRecords.Read(_repository));
@@ -82,6 +83,7 @@ public sealed class AccountQueryService : IAccountQueryService
                     account,
                     referencedIds.Contains(account.Id),
                     cardsWithOffers.Contains(account.Id),
+                    cardsWithPending.Contains(account.Id),
                     account.TracksPartPayments ? CardPaymentFactsOf(account, cardRecords.Value, today) : CardPaymentFacts.None,
                     accounts,
                     account.Has(Capability.HasStatements) ? _repository.GetCardDueDate(account, today)?.DueDate : null,
@@ -654,6 +656,7 @@ public sealed class AccountQueryService : IAccountQueryService
         Account account,
         bool hasRecords,
         bool hasZeroPercentOfferCharges,
+        bool hasPendingCharges,
         CardPaymentFacts cardPayments,
         IEnumerable<Account> accounts,
         DateOnly? dueDate = null,
@@ -685,6 +688,7 @@ public sealed class AccountQueryService : IAccountQueryService
         MinimumPaymentPercentage = account.MinimumPayment?.Percentage,
         LowestMinimumPayment = account.MinimumPayment?.LowestAmount,
         TracksPendingCharges = account.TracksPendingCharges,
+        HasPendingCharges = hasPendingCharges,
         HasRecordedCardPayments = cardPayments.HasRecordedPayments,
         ZeroPercentOffersOwed = cardPayments.ZeroPercentOffersOwed,
         DueDate = dueDate,
@@ -704,13 +708,18 @@ public sealed class AccountQueryService : IAccountQueryService
     }
 
     internal static bool HasZeroPercentOfferCharges(ICashFlowRepository repository, Guid cardId) =>
-        ZeroPercentOfferCardIds(repository).Contains(cardId);
+        CardIdsOfCharges(repository, IsZeroPercentOffer).Contains(cardId);
 
-    private static HashSet<Guid> CardsWithZeroPercentOfferCharges(ICashFlowRepository repository) => [.. ZeroPercentOfferCardIds(repository)];
+    internal static bool HasPendingCharges(ICashFlowRepository repository, Guid cardId) =>
+        CardIdsOfCharges(repository, IsPending).Contains(cardId);
 
-    private static IEnumerable<Guid> ZeroPercentOfferCardIds(ICashFlowRepository repository) =>
+    private static bool IsZeroPercentOffer(Expense expense) => expense.HasZeroPercentOffer;
+
+    private static bool IsPending(Expense expense) => expense.IsPending;
+
+    private static IEnumerable<Guid> CardIdsOfCharges(ICashFlowRepository repository, Func<Expense, bool> matches) =>
         repository.GetExpenses()
-            .Where(expense => expense.HasZeroPercentOffer)
+            .Where(matches)
             .Select(expense => expense.CreditCard?.Id)
             .OfType<Guid>();
 

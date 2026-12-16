@@ -30,6 +30,7 @@ export type ExpenseFormField =
   | 'roundUpAmount'
   | 'cashbackAmount'
   | 'countsAsTithe'
+  | 'isPending'
   | 'hasOffer'
   | 'offerEndDate'
 
@@ -49,6 +50,8 @@ interface ExpenseFormProps {
   cashbackRate: number | null
   showsCashbackField: boolean
   countsAsTithe: boolean
+  isPending: boolean
+  showsPendingCheckbox: boolean
   offer: ExpenseOffer
   paymentMode: PaymentMode
   banks: BankOption[]
@@ -81,6 +84,8 @@ export default function ExpenseForm({
   cashbackRate,
   showsCashbackField,
   countsAsTithe,
+  isPending,
+  showsPendingCheckbox,
   offer,
   paymentMode,
   banks,
@@ -256,6 +261,16 @@ export default function ExpenseForm({
               </Field>
               <StatusAnnouncement message={invoiceMonthMovedHint} />
             </>
+          )}
+
+          {showsPendingCheckbox && (
+            <div className={styles.spanTwo}>
+              <Checkbox
+                label="Pending"
+                checked={isPending}
+                onChange={(_, data) => onFieldChange('isPending', data.checked ? 'true' : 'false')}
+              />
+            </div>
           )}
 
           {offer.showsCheckbox && (

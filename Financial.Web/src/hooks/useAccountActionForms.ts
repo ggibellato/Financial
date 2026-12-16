@@ -82,6 +82,7 @@ export function useAccountActionForms(
   const tracksOffers = cardSettings?.tracksZeroPercentOffers === true
   const offerMinimum = tracksOffers ? cardSettings.zeroPercentOfferMinimumPurchase : null
   const offerMonths = tracksOffers ? cardSettings.zeroPercentOfferMonths : null
+  const tracksPendingCharges = cardSettings?.tracksPendingCharges === true
   const lockedCard = useMemo(
     () =>
       isCard && accountId && accountName
@@ -91,9 +92,10 @@ export function useAccountActionForms(
             firstOpenStatementMonth,
             statementClosingDay,
             zeroPercentOffers: offerMinimum != null && offerMonths != null ? { minimumPurchase: offerMinimum, months: offerMonths } : null,
+            tracksPendingCharges,
           }
         : undefined,
-    [isCard, accountId, accountName, firstOpenStatementMonth, statementClosingDay, offerMinimum, offerMonths],
+    [isCard, accountId, accountName, firstOpenStatementMonth, statementClosingDay, offerMinimum, offerMonths, tracksPendingCharges],
   )
   const balances = currentAccount ? [{ bankId: currentAccount.id, bank: currentAccount.name, balance: currentAccount.balance }] : []
   const isNextEntryFocusPending = useRef(false)

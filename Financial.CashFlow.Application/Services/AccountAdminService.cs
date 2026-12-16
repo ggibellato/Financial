@@ -19,6 +19,7 @@ public sealed class AccountAdminService : IAccountAdminService
     private const string EntityType = "Account";
     private const string DisplayName = "An account";
     private const string TrackingOffWithOffersMessage = "This card has 0% offers or part payments. Remove them before turning tracking off.";
+    private const string PendingOffWithPendingChargesMessage = "Confirm this card's pending charges before turning pending charges off.";
     private const string TrackingOnWithPotWithdrawalsMessage =
         "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
 
@@ -104,7 +105,7 @@ public sealed class AccountAdminService : IAccountAdminService
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "CreateAccount");
             return AccountQueryService.ToAccountDto(
-                account, hasRecords: false, hasZeroPercentOfferCharges: false, CardPaymentFactsOf(account), _repository.GetAccounts());
+                account, hasRecords: false, hasZeroPercentOfferCharges: false, hasPendingCharges: false, CardPaymentFactsOf(account), _repository.GetAccounts());
         }
         catch (Exception ex)
         {
@@ -155,6 +156,12 @@ public sealed class AccountAdminService : IAccountAdminService
                 throw new ArgumentException(TrackingOffWithOffersMessage);
             }
 
+            var hasPendingCharges = AccountQueryService.HasPendingCharges(_repository, id);
+            if (!tracksPendingCharges && hasPendingCharges)
+            {
+                throw new ArgumentException(PendingOffWithPendingChargesMessage);
+            }
+
             if (zeroPercentOffers is not null && !account.TracksPartPayments && HasUnpaidPotWithdrawals(account))
             {
                 throw new ArgumentException(TrackingOnWithPotWithdrawalsMessage);
@@ -182,7 +189,7 @@ public sealed class AccountAdminService : IAccountAdminService
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateAccount");
             return AccountQueryService.ToAccountDto(
-                account, hasRecords, hasZeroPercentOfferCharges, CardPaymentFactsOf(account), _repository.GetAccounts());
+                account, hasRecords, hasZeroPercentOfferCharges, hasPendingCharges, CardPaymentFactsOf(account), _repository.GetAccounts());
         }
         catch (Exception ex)
         {
