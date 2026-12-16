@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
-import type { AccountDetailDto, AccountDto, AccountTransactionDto } from '../api/types'
+import type { AccountDetailDto, AccountDto, AccountTransactionDto, ExpenseDto } from '../api/types'
 import { isRecordedCardPayment, operationDeletedMessage, rowKey, type AccountFormAction, type PotOperationNoun } from '../components/accountActions'
 import type { AccountFormOptions } from './useAccountFormOptions'
 import { useAccountTransferForm } from './useAccountTransferForm'
@@ -19,12 +19,14 @@ import { usePotDepositForm } from './usePotDepositForm'
 import { usePotTransactionEditForm } from './usePotTransactionEditForm'
 import { usePotWithdrawalForm } from './usePotWithdrawalForm'
 import { useRecordCardPaymentForm } from './useRecordCardPaymentForm'
+import { useRefundApplication } from './useRefundApplication'
 import { useSettlementEntryForm } from './useSettlementEntryForm'
 import type { YearMonth } from './useMonthSelection'
 import { deleteFailedMessage } from '../utils/formatters'
 
 const FIRST_FIELD_SELECTOR = 'input, select, textarea'
 const NEXT_ENTRY_FIELD_SELECTOR = 'input[name="description"]'
+const PANEL_HEADING_SELECTOR = 'h2[tabindex="-1"]'
 const RESTING_FOCUS_SELECTOR = '[role="tab"][aria-selected="true"], #account-screen-transactions'
 
 export interface ScreenForm {
@@ -99,6 +101,7 @@ export function useAccountActionForms(
   )
   const balances = currentAccount ? [{ bankId: currentAccount.id, bank: currentAccount.name, balance: currentAccount.balance }] : []
   const isNextEntryFocusPending = useRef(false)
+  const refundToApply = useRef<ExpenseDto | null>(null)
   const settings = { lockedBank, keepOpenAfterSave: true, viewedMonth }
   const expenseNoun = isCard ? 'Charge' : 'Expense'
 
@@ -110,9 +113,12 @@ export function useAccountActionForms(
   const expenseForm = useExpenseForm(
     options.banks,
     options.categories,
-    (isEdit, isRefund) => {
+    (isEdit, isRefund, undecidedRefund) => {
       const noun = isRefund ? 'Refund' : expenseNoun
-      saved(isEdit ? `${noun} updated` : `${noun} added`)
+      const message = isEdit ? `${noun} updated` : `${noun} added`
+      refundToApply.current = currentAccount?.tracksPartPayments ? undecidedRefund : null
+      if (refundToApply.current) onSaved(message)
+      else saved(message)
     },
     { ...settings, lockedCard },
   )
@@ -151,6 +157,7 @@ export function useAccountActionForms(
   const withdrawalForm = usePotWithdrawalForm(accounts, options.categories, viewedMonth, () => saved('Withdrawal saved'))
   const settlementEntryForm = useSettlementEntryForm(currentAccount, viewedMonth, saved)
   const paymentForm = useExternalPaymentForm(currentAccountOption, viewedMonth, saved)
+  const refundApplication = useRefundApplication(onSaved)
   const [isManagePotsOpen, setIsManagePotsOpen] = useState(false)
 
   const openers: Record<AccountFormAction, () => void> = {
@@ -206,12 +213,15 @@ export function useAccountActionForms(
     depositForm.isOpen ||
     withdrawalForm.isOpen ||
     settlementEntryForm.isOpen ||
-    paymentForm.isOpen
+    paymentForm.isOpen ||
+    refundApplication.isOpen
   const [editedRowKey, setEditedRowKey] = useState<string | null>(null)
   const editingRowKey = activeAction === null && isAnyFormOpen ? editedRowKey : null
   const activeFormKey = activeAction
     ? `${activeAction}${incomeForm.isIncomeFormOpen ? ':income' : ''}`
-    : editingRowKey && `${moveForm.isOpen ? 'move' : 'edit'}:${editingRowKey}`
+    : refundApplication.refundId
+      ? `refund:${refundApplication.refundId}`
+      : editingRowKey && `${moveForm.isOpen ? 'move' : 'edit'}:${editingRowKey}`
 
   const isDirty =
     expenseForm.isDirty ||
@@ -228,6 +238,7 @@ export function useAccountActionForms(
     withdrawalForm.isDirty ||
     settlementEntryForm.isDirty ||
     paymentForm.isDirty ||
+    refundApplication.isDirty ||
     screenForm.isDirty
   const discardPrompt = useDiscardPrompt(isDirty)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -248,6 +259,7 @@ export function useAccountActionForms(
     if (withdrawalForm.isOpen) withdrawalForm.cancel()
     if (settlementEntryForm.isOpen) settlementEntryForm.cancel()
     if (paymentForm.isOpen) paymentForm.cancel()
+    if (refundApplication.isOpen) refundApplication.close()
     setIsManagePotsOpen(false)
     screenForm.close()
   }
@@ -259,7 +271,9 @@ export function useAccountActionForms(
   }
 
   useEffect(() => {
-    if (activeFormKey) {
+    if (refundApplication.isOpen) {
+      formAreaRef.current?.querySelector<HTMLElement>(PANEL_HEADING_SELECTOR)?.focus()
+    } else if (activeFormKey) {
       const firstField = formAreaRef.current?.querySelector<HTMLInputElement>(FIRST_FIELD_SELECTOR)
       const checkedChoice = firstField?.type === 'radio' ? formAreaRef.current?.querySelector<HTMLElement>(`input[name="${firstField.name}"]:checked`) : null
       const fieldToFocus = checkedChoice ?? firstField
@@ -267,7 +281,7 @@ export function useAccountActionForms(
     } else if (document.activeElement === document.body) {
       openerRef.current?.focus()
     }
-  }, [activeFormKey])
+  }, [activeFormKey, refundApplication.isOpen])
 
   useEffect(() => {
     if (!isNextEntryFocusPending.current) return
@@ -331,6 +345,27 @@ export function useAccountActionForms(
     })
   }
 
+  const openRowRefund = (row: AccountTransactionDto, button: HTMLButtonElement) => {
+    discardPrompt.confirmDiscard(() => {
+      closeForms()
+      openerRef.current = button
+      setEditedRowKey(rowKey(row))
+      if (row.expense) refundApplication.open(row.expense)
+    })
+  }
+
+  useEffect(() => {
+    const refund = refundToApply.current
+    if (!refund) return
+    refundToApply.current = null
+    if (refund.creditCardId !== accountId) return
+    discardPrompt.confirmDiscard(() => {
+      closeForms()
+      setEditedRowKey(null)
+      refundApplication.open(refund)
+    })
+  })
+
   const openDepositFromIncome = () => {
     discardPrompt.confirmDiscard(() => {
       closeForms()
@@ -362,7 +397,8 @@ export function useAccountActionForms(
   }
 
   const closeFormsOf = (row: AccountTransactionDto) => {
-    if (editingRowKey === rowKey(row)) closeForms()
+    const isItsRefundOpen = row.expense != null && row.expense.id === refundApplication.refundId
+    if (isItsRefundOpen || editingRowKey === rowKey(row)) closeForms()
   }
 
   const closeFormOfRemovedRow = (rows: readonly AccountTransactionDto[]) => {
@@ -390,6 +426,7 @@ export function useAccountActionForms(
     withdrawalForm,
     settlementEntryForm,
     paymentForm,
+    refundApplication,
     operationDelete,
     isOperationFormOpen,
     isManagePotsOpen,
@@ -403,6 +440,7 @@ export function useAccountActionForms(
     openAction,
     openRowEdit,
     openRowMove,
+    openRowRefund,
     openDepositFromIncome,
     openOperation,
     followOperation,

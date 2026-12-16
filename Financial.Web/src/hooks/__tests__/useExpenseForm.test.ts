@@ -1218,7 +1218,7 @@ describe('useExpenseForm with a locked card', () => {
       expect(createExpenseMock).toHaveBeenCalledWith(
         expect.objectContaining({ date: '2026-10-14', value: -40, creditCardId: 'card-baamex', paymentSourceBankId: null, invoiceDate: '2026-10-01', roundUpAmount: null }),
       )
-      expect(onSaved).toHaveBeenCalledWith(false, true)
+      expect(onSaved).toHaveBeenCalledWith(false, true, { ...REFUND, id: 'r2' })
     })
 
     it.each(['', '0', '-5', 'abc'])('refuses the amount %j without saving', async (amount) => {
@@ -1300,8 +1300,36 @@ describe('useExpenseForm with a locked card', () => {
       await act(() => result.current.submit())
 
       expect(updateExpenseMock).toHaveBeenCalledWith('r1', expect.objectContaining({ value: -55, invoiceDate: '2026-11-01', creditCardId: 'card-baamex' }))
-      expect(onSaved).toHaveBeenCalledWith(true, true)
+      expect(onSaved).toHaveBeenCalledWith(true, true, { ...REFUND, value: -55 })
       expect(result.current.isOpen).toBe(false)
+    })
+
+    it.each([
+      ['date', '2026-10-09', true],
+      ['value', '40.00', false],
+      ['description', 'Boots returned', false],
+      ['categoryId', 'category-extras', false],
+    ] as const)('[AC P74-F05-refund-applications-12] after changing the %s to %s, passes on the refund as undecided: %s', async (field, value, isUndecided) => {
+      updateExpenseMock.mockResolvedValue(REFUND)
+      const { result } = lockedCardForm()
+      act(() => result.current.showEditForm(REFUND))
+      act(() => result.current.setField(field, value))
+
+      await act(() => result.current.submit())
+
+      expect(onSaved).toHaveBeenCalledWith(true, true, isUndecided ? REFUND : null)
+    })
+
+    it('passes on no refund after saving a charge', async () => {
+      createExpenseMock.mockResolvedValue({ ...REFUND, value: 40 })
+      const { result } = lockedCardForm()
+      act(() => result.current.showCreateForm('card'))
+      act(() => result.current.setField('description', 'Shoes'))
+      act(() => result.current.setField('value', '40'))
+
+      await act(() => result.current.submit())
+
+      expect(onSaved).toHaveBeenCalledWith(false, false, null)
     })
 
     it('refuses an edit with the description cleared without saving', async () => {

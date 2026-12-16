@@ -28,6 +28,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import AccountScreenPage from '../AccountScreenPage'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { cardBreakdown, cardBreakdownLine, cardWarning } from '../../test/cardBreakdown'
+import { refundApplication } from '../../test/refundApplication'
 import { recurringBill } from '../../test/recurringBill'
 import { account, accountDetail, cardAccount, potsAccount, savingsAccount, settlementAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
@@ -63,6 +64,8 @@ const {
   markCardStatementPaidMock,
   unmarkCardStatementPaidMock,
   confirmExpenseMock,
+  getRefundApplicationMock,
+  applyRefundMock,
   moveChargeToStatementMock,
   getPayableStatementsMock,
   getPotsMock,
@@ -117,6 +120,8 @@ const {
   markCardStatementPaidMock: vi.fn<FinancialApiClient['markCardStatementPaid']>(),
   unmarkCardStatementPaidMock: vi.fn<FinancialApiClient['unmarkCardStatementPaid']>(),
   confirmExpenseMock: vi.fn<FinancialApiClient['confirmExpense']>(),
+  getRefundApplicationMock: vi.fn<FinancialApiClient['getRefundApplication']>(),
+  applyRefundMock: vi.fn<FinancialApiClient['applyRefund']>(),
   moveChargeToStatementMock: vi.fn<FinancialApiClient['moveChargeToStatement']>(),
   getPayableStatementsMock: vi.fn<FinancialApiClient['getPayableStatements']>(),
   getPotsMock: vi.fn<FinancialApiClient['getPots']>(),
@@ -168,6 +173,8 @@ vi.mock('../../api/financialApiClient', () => ({
     markCardStatementPaid: markCardStatementPaidMock,
     unmarkCardStatementPaid: unmarkCardStatementPaidMock,
     confirmExpense: confirmExpenseMock,
+    getRefundApplication: getRefundApplicationMock,
+    applyRefund: applyRefundMock,
     moveChargeToStatement: moveChargeToStatementMock,
     getPayableStatements: getPayableStatementsMock,
     getPots: getPotsMock,
@@ -3216,6 +3223,29 @@ describe('AccountScreenPage card screen', () => {
 
       await waitFor(() => expect(updateExpenseMock).toHaveBeenCalledWith('r1', expect.objectContaining({ value: -55, creditCardId: AMEX_ID })))
       expect(await screen.findByText('Refund updated')).toBeInTheDocument()
+    })
+
+    it('[AC P74-F05-refund-applications-07] applies a refund from its row', async () => {
+      const user = userEvent.setup()
+      const refundRows = (status: string) => [accountTransactionRow({ ...REFUND_ROWS.at(-1)!, refund: { status, notApplied: 0 } })]
+      getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), tracksPartPayments: true }))
+      getAccountTransactionsMock.mockResolvedValue(refundRows('NotDecided'))
+      getRefundApplicationMock.mockReset().mockResolvedValue(refundApplication())
+      applyRefundMock.mockReset().mockResolvedValue(refundApplication({ status: 'Applied' }))
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      expect(await screen.findByText('Not decided')).toBeInTheDocument()
+      const breakdownLoads = getCardBreakdownMock.mock.calls.length
+
+      await user.click(await enabledButton(/^Apply refund Shoes returned/))
+      const form = screen.getByRole('form', { name: 'Apply refund' })
+      getAccountTransactionsMock.mockResolvedValue(refundRows('Applied'))
+      await user.click(await within(form).findByRole('button', { name: 'Apply 2 suggestions' }))
+
+      expect(await screen.findByText('Refund applied')).toBeInTheDocument()
+      expect(await screen.findByText('Applied')).toBeInTheDocument()
+      expect(screen.queryByRole('form', { name: 'Apply refund' })).not.toBeInTheDocument()
+      expect(getCardBreakdownMock.mock.calls.length).toBe(breakdownLoads + 1)
+      expect(screen.getByRole('button', { name: /^Apply refund Shoes returned/ })).toHaveFocus()
     })
 
     const openMoveRefund = async (user: ReturnType<typeof userEvent.setup>) => {

@@ -29,6 +29,7 @@ import PotDepositForm from '../components/PotDepositForm'
 import PotWithdrawalForm from '../components/PotWithdrawalForm'
 import PotsTab from '../components/PotsTab'
 import RecordCardPaymentForm from '../components/RecordCardPaymentForm'
+import RefundApplicationPanel from '../components/RefundApplicationPanel'
 import SettlementEntryForm from '../components/SettlementEntryForm'
 import TransferForm from '../components/TransferForm'
 import { useAccountActionForms } from '../hooks/useAccountActionForms'
@@ -109,6 +110,7 @@ export default function AccountScreenPage() {
     withdrawalForm,
     settlementEntryForm,
     paymentForm,
+    refundApplication,
     operationDelete,
     isManagePotsOpen,
     closeManagePots,
@@ -121,6 +123,7 @@ export default function AccountScreenPage() {
     openAction,
     openRowEdit,
     openRowMove,
+    openRowRefund,
     closeActiveForm,
     closeFormsOf,
     closeFormOfRemovedRow,
@@ -419,6 +422,7 @@ export default function AccountScreenPage() {
         {recordPaymentForm.isOpen && <RecordCardPaymentForm paymentForm={recordPaymentForm} onCancel={closeActiveForm} />}
         {creditRefundForm.isOpen && <CardCreditRefundForm refundForm={creditRefundForm} onCancel={closeActiveForm} />}
         {paymentForm.isOpen && <ExternalPaymentForm form={paymentForm} onCancel={closeActiveForm} />}
+        {refundApplication.isOpen && <RefundApplicationPanel panel={refundApplication} onClose={closeActiveForm} />}
         {adjustmentForm.isOpen && (
           <BalanceAdjustmentForm
             isEditing={adjustmentForm.isEditing}
@@ -516,6 +520,7 @@ export default function AccountScreenPage() {
               accountIsActive={isAccountActive}
               onMove={isCard ? openRowMove : undefined}
               isMoveDisabled={!isAccountCurrent}
+              onApplyRefund={isTrackedCard ? openRowRefund : undefined}
               onConfirmCharge={lockedCard?.tracksPendingCharges ? (chargeId) => guardChange(() => chargeConfirm.confirm(chargeId)) : undefined}
               confirmingChargeId={chargeConfirm.confirmingId}
               onOpenStatement={followLink}

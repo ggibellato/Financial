@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
+  Badge,
   Button,
   Skeleton,
   SkeletonItem,
@@ -10,9 +11,12 @@ import {
   TableHeader,
   TableRow,
   Tooltip,
+  makeStyles,
+  mergeClasses,
+  tokens,
 } from '@fluentui/react-components'
-import { CalendarArrowRightRegular, CheckmarkRegular } from '@fluentui/react-icons'
-import type { AccountTransactionDto, AccountTransactionOperationDto } from '../api/types'
+import { CalendarArrowRightRegular, CheckmarkRegular, MoneyHandRegular, WarningRegular } from '@fluentui/react-icons'
+import type { AccountTransactionDto, AccountTransactionOperationDto, AccountTransactionRefundDto } from '../api/types'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
@@ -45,6 +49,58 @@ import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import MissingValue from './MissingValue'
 import { orMissing } from '../utils/orMissing'
 
+const useStyles = makeStyles({
+  refund: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: tokens.spacingHorizontalS,
+    rowGap: tokens.spacingVerticalXXS,
+    minWidth: 0,
+  },
+  badge: { maxWidth: '100%', height: 'auto', whiteSpace: 'normal' },
+  check: { color: tokens.colorStatusWarningForeground1 },
+})
+
+const UNDECIDED_REFUND = 'NotDecided'
+const REFUND_TO_CHECK = 'Check'
+
+function refundStatusText({ status, notApplied }: AccountTransactionRefundDto, currency: string | null | undefined): string {
+  switch (status) {
+    case UNDECIDED_REFUND:
+      return 'Not decided'
+    case 'PartlyApplied':
+      return `Partly applied (${formatAmount(notApplied, currency)} not applied)`
+    case 'NotApplied':
+      return 'Not applied'
+    case REFUND_TO_CHECK:
+      return 'Check refund'
+    default:
+      return 'Applied'
+  }
+}
+
+function DescriptionCell({ row }: { row: AccountTransactionDto }) {
+  const styles = useStyles()
+  const { refund, expense, currency } = row
+  const description = <ChargeDescription text={shownDescription(row)} expense={expense} />
+  if (!refund) return description
+  const needsCheck = refund.status === REFUND_TO_CHECK
+  return (
+    <span className={styles.refund}>
+      {description}
+      <Badge
+        appearance="outline"
+        color={needsCheck ? 'warning' : 'informative'}
+        icon={needsCheck ? <WarningRegular /> : undefined}
+        className={mergeClasses(styles.badge, needsCheck && styles.check)}
+      >
+        {refundStatusText(refund, currency)}
+      </Badge>
+    </span>
+  )
+}
+
 interface TransactionColumn {
   key: string
   header: string
@@ -60,7 +116,7 @@ const DESCRIPTION_COLUMN: TransactionColumn = {
   key: 'description',
   header: 'Description',
   accessor: shownDescription,
-  render: (row) => <ChargeDescription text={shownDescription(row)} expense={row.expense} />,
+  render: (row) => <DescriptionCell row={row} />,
   filter: 'text',
 }
 
@@ -175,8 +231,8 @@ function filterTextOf(accessor: SortAccessor<AccountTransactionDto>) {
 const CONFIRM_RUNNING = 'This charge is being confirmed.'
 const OTHER_CONFIRM_RUNNING = 'Another charge is being confirmed.'
 
-function actionColumnClass(hasMove: boolean, hasConfirm: boolean): string {
-  if (hasConfirm) return 'data-table__col--action data-table__col--action-quadruple'
+function actionColumnClass(hasMove: boolean, hasFourthAction: boolean): string {
+  if (hasFourthAction) return 'data-table__col--action data-table__col--action-quadruple'
   return hasMove ? 'data-table__col--action data-table__col--action-triple' : 'data-table__col--action'
 }
 
@@ -194,6 +250,7 @@ type AccountTransactionsGridProps = ColumnSelection & {
   accountIsActive: boolean
   onMove?: (row: AccountTransactionDto, button: HTMLButtonElement) => void
   isMoveDisabled?: boolean
+  onApplyRefund?: (row: AccountTransactionDto, button: HTMLButtonElement) => void
   onConfirmCharge?: (chargeId: string) => void
   confirmingChargeId?: string | null
   onOpenStatement: (path: string) => void
@@ -215,6 +272,7 @@ export default function AccountTransactionsGrid({
   accountIsActive,
   onMove,
   isMoveDisabled = false,
+  onApplyRefund,
   onConfirmCharge,
   confirmingChargeId = null,
   onOpenStatement,
@@ -247,7 +305,7 @@ export default function AccountTransactionsGrid({
   const headerOf = (column: TransactionColumn) => (column.key === 'date' ? dateHeader : column.header)
   const confirmCharge = accountIsActive ? onConfirmCharge : undefined
   const isConfirming = ({ expense }: AccountTransactionDto) => expense != null && expense.id === confirmingChargeId
-  const actionClassName = actionColumnClass(onMove !== undefined, confirmCharge !== undefined)
+  const actionClassName = actionColumnClass(onMove !== undefined, confirmCharge !== undefined || onApplyRefund !== undefined)
   const editHandler = (edit: RowEdit, row: AccountTransactionDto): ((button: HTMLButtonElement) => void) | undefined => {
     switch (edit.kind) {
       case 'record':
@@ -283,6 +341,7 @@ export default function AccountTransactionsGrid({
     const name = transactionRowName(row)
     const edit = rowEdit(row, accountId, accountIsActive)
     const deleteBlockedReason = rowDeleteBlockedReason(row, accountId, accountIsActive)
+    const applyRefundBlockedReason = !accountIsActive && row.refund?.status === UNDECIDED_REFUND ? deleteBlockedReason : undefined
     return (
       <RowActionsCell
         className={actionClassName}
@@ -294,6 +353,16 @@ export default function AccountTransactionsGrid({
         onDelete={deleteHandler(row)}
       >
         {renderConfirm(row, name)}
+        {onApplyRefund && row.refund && (
+          <IconAction
+            label={`Apply ${name}`}
+            icon={<MoneyHandRegular />}
+            blockedReason={applyRefundBlockedReason}
+            disabled={isMoveDisabled}
+            disabledFocusable={!!applyRefundBlockedReason}
+            onClick={(event) => onApplyRefund(row, event.currentTarget)}
+          />
+        )}
         {onMove && edit.kind === 'record' && canMoveToStatement(row) && (
           <Tooltip content="Move to a later statement" relationship="inaccessible">
             <Button
