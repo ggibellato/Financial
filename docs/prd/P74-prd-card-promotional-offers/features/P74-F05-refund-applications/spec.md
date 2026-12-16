@@ -27,7 +27,9 @@ debt leaves "£60 due in 3 days" on a card that owes nothing.
 refund not applied raises the card's total owed everywhere; a refund lowers what a closed statement asks for, never its
 minimum; excess becomes card credit with "Check refund"; a purchase with a refund applied is protected; changing a
 refund's amount, date or card clears the choice; left-over money pays "Earlier statements" before becoming credit; the
-panel is its own component and saves everything at once; three stages after the first small PR.
+panel is its own component and saves everything at once; three stages after the first small PR. Decided later, during
+stage 1: "Excluding pending" (P76 F03) leaves out the part of a refund applied to a pending 0% purchase together with
+that purchase.
 
 **Assumptions to check with the user:**
 1. The first PR also fixes two gaps found while writing this spec, both reproduced with a failing test before the fix: the calendar event of a tracked card takes its amount from the pre-F03 ledger, which ignores part
@@ -84,6 +86,7 @@ The stages here start after it merges.
 | Same limits for suggesting and saving | The service checks the request against the same targets `CardRefundSuggestion` returns, with `CardRefundSuggestion.EnsureAllows`; `Expense.DecideRefund` checks the total and that no target is listed twice | A second calculation | One rule; a stale panel gets the same message |
 | Refund status | `NotDecided`, `Applied`, `PartlyApplied`, `NotApplied`, `Check`. Null on untracked cards, on settled charges and on statements closed before tracking, where nothing can be applied | Work it out in the web | Business rule |
 | Grid data | `AccountTransactionDTO` gains an optional `Refund` (status, amount not applied), filled only on a card's own rows | Put it on `ExpenseDTO` | The status needs the walk; `ExpenseDTO` is also returned by calls that don't run it |
+| Excluding pending (stage 2) | In the run without pending charges, a decided refund's target that is a left-out purchase is left out too, with its amount, instead of becoming credit. The refund's other targets stay. `CardRecords.WithoutPendingCharges` gives both amounts their expenses, using a copy of the refund without those targets that `Expense` makes; the stored refund never changes. Only a 0% purchase can be such a target: a refund applied to a statement month isn't tied to one purchase | Let it become credit, as after stage 1 | User decision 2026-12-16. Otherwise a closed statement that asks for £100.00 shows £0.00 when a pending £200.00 offer has its £200.00 refund applied |
 | Purchase guards | `ExpenseService` refuses to delete a purchase that is a refund's target, remove its offer or change its card. Lowering its amount below what is covered is refused with the refund message when a refund is applied to it, and with F03's message otherwise | Let it become excess | PRD |
 | Tracking off | `AccountAdminService` refuses while the card has a decided refund | Clear the choices | PRD |
 | Service | New `ICardRefundService` / `CardRefundService`: get, apply, remove, with the usual spans and logs, then a calendar sync of the card | Grow `ExpenseService` | Its own use case and dependencies |
@@ -134,12 +137,14 @@ Tests: `ExpenseTests`, `RefundTargetTests` (new), `CardPaymentOrderTests`, `Card
 | `Financial.CashFlow.Application/DTOs/AccountTransactionDTO.cs` | Modified | Grid row | Optional refund status |
 | `Financial.CashFlow.Application/Interfaces/ICardRefundService.cs` | New | Service contract | Get, apply, remove |
 | `Financial.CashFlow.Application/Services/CardRefundService.cs` | New | Use cases | Suggest, check, save, sync the calendar |
-| `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Mapping | Status of each refund row |
+| `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Mapping | Status of each refund row; "Excluding pending" leaves out refund targets that are pending purchases |
+| `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs` | Modified | Excluding pending | A copy of a refund without given purchases |
 | `Financial.CashFlow.Application/DependencyInjection/CashFlowApplicationServiceCollectionExtensions.cs` | Modified | DI | Register the service |
 | `Financial.Api/Controllers/ExpensesController.cs` | Modified | Endpoints | §5 |
 
-Tests: `CardRefundServiceTests` (new), `AccountQueryServiceTests`, `CardRefundApplicationAcceptanceTests` (new), plus the
-generated snapshot and `openapi.ts`. Eight code files.
+Tests: `CardRefundServiceTests` (new), `AccountQueryServiceTests`, `ExpenseTests`, `CardRefundApplicationAcceptanceTests`
+(new), plus the generated snapshot and `openapi.ts`. Nine code files, one over the limit since "Excluding pending" was
+added: agree the overage or a split with the user before starting.
 
 **Stage 3 — Screen** (branch `feat/p74-f05-refund-panel`)
 
@@ -273,6 +278,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `useAccountActionForms.test.ts` "opens Apply refund after" | 12 | New refund; changed amount; changed description; untracked card | Opens; opens; doesn't; doesn't |
 | `AccountAdminServiceTests.TurnTrackingOff_WithADecidedRefund_IsRefused` | 13 | Applied; not applied; choice removed | Refused; refused; allowed |
 | `CardRefundApplicationAcceptanceTests.RefundThatCancelsTheDebt` | 14 | £60.00 statement and refund | Nothing to pay in the breakdown and the banner |
+| `AccountQueryServiceTests.ExcludingPending_LeavesOutARefundWithItsPendingPurchase_*` (stage 2) | — | Closed statement asking for £100.00 and a pending £200.00 offer: its £200.00 refund applied to it; a £150.00 refund split, £120.00 to the offer and £30.00 to the statement | Statement and total excluding pending £100.00; both £70.00. The stored choice is unchanged |
 | `CardRefundApplicationAcceptanceTests.DecemberStatement2026` | 15 | The PRD's example, whole | Every figure in the criterion |
 | `CashFlowTypeInfoResolverTests.RefundTargets_*` | — | Not decided, not applied, applied; file without the key | Key absent, empty, full; loads as not decided |
 | `ExpenseTests.DecideRefund_*`, `RefundTargetTests` | — | Bank expense, purchase, untracked card, too much, twice the same target | Refused |
