@@ -309,6 +309,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Included amounts larger than the refund → "You can apply at most £X of this refund." Nothing is applied.
 - An amount larger than what a row still owes → "<target> only owes £X."
 - An included amount that is empty, 0 or negative → "Enter an amount greater than 0, or untick the row."
+- Applying a refund, or leaving it not applied, on an inactive card → the existing inactive-card message, as for any new entry; an earlier choice can still be removed.
 - Deleting, removing the offer from, or lowering too far a charge a refund is applied to → "A refund is applied to this offer. Change the refund first."
 - The figures changed since the panel opened and an amount no longer fits → the row's message above; nothing is applied and the panel loads the new figures.
 - Applying fails on the server → "The refund couldn't be applied. Try again."; the panel keeps the entered amounts.

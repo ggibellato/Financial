@@ -138,7 +138,7 @@ Tests: `ExpenseTests`, `RefundTargetTests` (new), `CardPaymentOrderTests`, `Card
 | `Financial.CashFlow.Application/Interfaces/ICardRefundService.cs` | New | Service contract | Get, apply, remove |
 | `Financial.CashFlow.Application/Services/CardRefundService.cs` | New | Use cases | Suggest, check, save, sync the calendar |
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Mapping | Status of each refund row; "Excluding pending" leaves out refund targets that are pending purchases |
-| `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs` | Modified | Excluding pending | A copy of a refund without given purchases |
+| `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs` | Modified | Excluding pending, limits | A copy of a refund without given purchases; an inactive card refuses a new choice |
 | `Financial.CashFlow.Application/DependencyInjection/CashFlowApplicationServiceCollectionExtensions.cs` | Modified | DI | Register the service |
 | `Financial.Api/Controllers/ExpensesController.cs` | Modified | Endpoints | §5 |
 
