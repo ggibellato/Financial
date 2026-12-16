@@ -2780,6 +2780,20 @@ describe('AccountScreenPage card screen', () => {
       expect(screen.queryByText('This charge is not pending.')).not.toBeInTheDocument()
     })
 
+    it('keeps the charge from being edited until the confirm has finished, so a save cannot undo it', async () => {
+      const user = userEvent.setup()
+      const confirming = deferred<ExpenseDto>()
+      confirmExpenseMock.mockReturnValue(confirming.promise)
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      const edit = await enabledButton(/^Edit card charge Taxi\b/)
+
+      await user.click(await confirmButton())
+      expect(edit).toBeDisabled()
+      await act(async () => confirming.resolve(TAXI))
+
+      await waitFor(() => expect(edit).toBeEnabled())
+    })
+
     it('asks before closing a changed form', async () => {
       const user = userEvent.setup()
       confirmExpenseMock.mockResolvedValue(TAXI)
