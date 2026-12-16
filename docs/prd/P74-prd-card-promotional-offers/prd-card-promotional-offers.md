@@ -266,7 +266,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - On narrow screens the panel stacks into one line per item, with the amount on its own line and right-aligned.
 - The panel and the warnings update without a page reload after a payment, charge, due date or minimum is saved or deleted.
 - Loading and error states reuse the card screen's existing ones; an error offers a retry and leaves the rest of the screen usable. A tracked card that owes nothing shows "Nothing owed on this card.", followed by the "Card credit" line when it has credit.
-- In the banner an overdue row reads "Overdue since <due date>", and an offer row reads "0% offer ends <end date>" or "0% offer ended <end date>", each with text and an icon.
+- In the banner an overdue row reads "Overdue since <due date>", and an offer row reads "0% offer ends <end date>" or "0% offer ended <end date>", each with text and an icon. On a phone the banner uses the full width; on every size it takes at most half the window's height and its rows scroll, with the close button always in view.
 - Untracked cards show no panel and no card-screen warnings.
 
 ### F05. Refund Applications
