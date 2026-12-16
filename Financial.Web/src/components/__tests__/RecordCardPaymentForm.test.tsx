@@ -72,6 +72,7 @@ describe('RecordCardPaymentForm', () => {
     renderForm()
 
     expect(screen.queryByText(/^Paid before the statement closes/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Date/)).not.toHaveAccessibleDescription()
   })
 
   it.each([
@@ -88,12 +89,24 @@ describe('RecordCardPaymentForm', () => {
     ['waits for the suggested amount', { values: { date: '2026-11-17', amount: '', bankId: '', note: '' } }, true],
     ['saves an amount typed before the statements load', {}, false],
     ['saves an edit before the statements load', { isEditing: true }, false],
+    ['stops waiting once the statements loaded without an amount to suggest', { isLoading: false, values: { date: '2026-11-17', amount: '', bankId: '', note: '' } }, false],
   ])('%s', (_, overrides, isWaiting) => {
     renderForm({ isLoading: true, ...overrides })
 
     const save = screen.getByRole('button', { name: /^(Record payment|Save)$/ })
+    const amount = screen.getByRole('textbox', { name: /^Amount/ })
     expect(save.hasAttribute('disabled')).toBe(isWaiting)
-    expect(screen.getByRole('textbox', { name: /^Amount/ })).toHaveAttribute('aria-busy', String(isWaiting))
+    expect(amount).toHaveAttribute('aria-busy', String(isWaiting))
+    expect(amount.getAttribute('placeholder')).toBe(isWaiting ? 'Loading…' : null)
+  })
+
+  it('submits without leaving the page', () => {
+    const { paymentForm } = renderForm()
+
+    const notPrevented = fireEvent.submit(screen.getByRole('form', { name: 'Record payment' }))
+
+    expect(notPrevented).toBe(false)
+    expect(paymentForm.submit).toHaveBeenCalledOnce()
   })
 
   it('passes every change on', () => {
