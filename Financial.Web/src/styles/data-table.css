@@ -141,6 +141,10 @@
     width: max-content;
   }
 
+  .data-table__col--action-quadruple .data-table__actions-cell {
+    justify-content: flex-end;
+  }
+
   .data-table tbody:has(+ tfoot) > tr:last-child > td {
     border-bottom: none;
   }

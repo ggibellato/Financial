@@ -172,6 +172,7 @@ function filterTextOf(accessor: SortAccessor<AccountTransactionDto>) {
   }
 }
 
+const CONFIRM_RUNNING = 'This charge is being confirmed.'
 const OTHER_CONFIRM_RUNNING = 'Another charge is being confirmed.'
 
 function actionColumnClass(hasMove: boolean, hasConfirm: boolean): string {
@@ -286,8 +287,8 @@ export default function AccountTransactionsGrid({
       <RowActionsCell
         className={actionClassName}
         itemName={name}
-        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && (isConfirming(row) || isEditDisabled?.(row))}
-        editBlockedReason={edit.kind === 'blocked' ? edit.reason : undefined}
+        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && isEditDisabled?.(row)}
+        editBlockedReason={edit.kind === 'blocked' ? edit.reason : isConfirming(row) ? CONFIRM_RUNNING : undefined}
         deleteBlockedReason={deleteBlockedReason}
         onEdit={editHandler(edit, row)}
         onDelete={deleteHandler(row)}

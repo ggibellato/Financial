@@ -155,7 +155,7 @@ export default function AccountScreenPage() {
     if (isCreditRefund(row)) payStatementForm.retry()
     notifySaved(deletedMessage(row))
   })
-  const chargeConfirm = useConfirmCharge(`${screen.accountId}-${screen.monthInputValue}`, () => notifySaved('Charge confirmed'))
+  const chargeConfirm = useConfirmCharge(activeTab === 'transactions' ? screen.transactions : null, () => notifySaved('Charge confirmed'))
   const deleteKind = rowDelete.row?.kind ?? ''
   const gridColumns =
     hasParticipants && account

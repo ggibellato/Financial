@@ -2788,10 +2788,42 @@ describe('AccountScreenPage card screen', () => {
       const edit = await enabledButton(/^Edit card charge Taxi\b/)
 
       await user.click(await confirmButton())
-      expect(edit).toBeDisabled()
+      expect(edit).toHaveAttribute('aria-disabled', 'true')
+      expect(edit).toHaveAccessibleDescription('This charge is being confirmed.')
       await act(async () => confirming.resolve(TAXI))
 
-      await waitFor(() => expect(edit).toBeEnabled())
+      await waitFor(() => expect(edit).not.toHaveAttribute('aria-disabled'))
+    })
+
+    it('drops an earlier failure once the charge is confirmed from its form', async () => {
+      const user = userEvent.setup()
+      confirmExpenseMock.mockRejectedValue(new ApiError('This charge is not pending.', 400))
+      updateExpenseMock.mockResolvedValue(TAXI)
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      await user.click(await confirmButton())
+      await screen.findByText('This charge is not pending.')
+      getAccountTransactionsMock.mockResolvedValue([chargeRow(false)])
+
+      await user.click(await enabledButton(/^Edit card charge\b/))
+      await user.click(screen.getByRole('checkbox', { name: 'Pending' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText('Charge updated')).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText('This charge is not pending.')).not.toBeInTheDocument())
+    })
+
+    it('does not bring an earlier failure back after visiting Statements', async () => {
+      const user = userEvent.setup()
+      confirmExpenseMock.mockRejectedValue(new ApiError('This charge is not pending.', 400))
+      renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
+      await user.click(await confirmButton())
+      await screen.findByText('This charge is not pending.')
+
+      await user.click(screen.getByRole('tab', { name: 'Statements' }))
+      await user.click(screen.getByRole('tab', { name: 'Transactions' }))
+
+      expect(await confirmButton()).toBeInTheDocument()
+      expect(screen.queryByText('This charge is not pending.')).not.toBeInTheDocument()
     })
 
     it('asks before closing a changed form', async () => {

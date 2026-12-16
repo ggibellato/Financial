@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
+import type { AccountTransactionDto } from '../api/types'
 import { getSaveErrorMessage } from '../utils/formatters'
 
 const CONFIRM_FAILED_MESSAGE = "The charge couldn't be confirmed. Try again."
 
-export function useConfirmCharge(screenKey: string, onConfirmed: () => Promise<void>) {
+type ShownRows = readonly AccountTransactionDto[] | null
+
+export function useConfirmCharge(shownRows: ShownRows, onConfirmed: () => Promise<void>) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
-  const [failure, setFailure] = useState<{ screenKey: string; message: string } | null>(null)
+  const [failure, setFailure] = useState<{ rows: ShownRows; message: string } | null>(null)
+  if (failure && failure.rows !== shownRows) setFailure(null)
 
   const confirm = (chargeId: string) => {
     if (confirmingId !== null) return
@@ -15,9 +19,9 @@ export function useConfirmCharge(screenKey: string, onConfirmed: () => Promise<v
     void apiClient
       .confirmExpense(chargeId)
       .then(onConfirmed)
-      .catch((err: unknown) => setFailure({ screenKey, message: getSaveErrorMessage(err, CONFIRM_FAILED_MESSAGE) }))
+      .catch((err: unknown) => setFailure({ rows: shownRows, message: getSaveErrorMessage(err, CONFIRM_FAILED_MESSAGE) }))
       .finally(() => setConfirmingId(null))
   }
 
-  return { confirmingId, error: failure?.screenKey === screenKey ? failure.message : null, confirm }
+  return { confirmingId, error: failure?.message ?? null, confirm }
 }
