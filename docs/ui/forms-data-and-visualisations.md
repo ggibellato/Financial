@@ -427,6 +427,10 @@ Due date and Minimum buttons are an exception: they are named text buttons in
 `.data-table__col--action-wide`, as the P60 F08 and F13, P62 F04 and P74 F03
 specs define them.
 
+`AccountTransactionsGrid.tsx`'s pending charges are an exception: their row shows
+four direct icons, Confirm, Move, Edit and Delete, as the P76 F02 spec defines.
+Confirm goes once it is used, and the row is back to three icons.
+
 A row's Edit and Delete are never reached through a link on its description:
 the description stays plain text. A row that another screen or record owns
 still gets the Edit and Delete icons. Its Edit opens that record where it

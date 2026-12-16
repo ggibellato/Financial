@@ -61,6 +61,7 @@ graph TD
 | Tags | A new `ChargeDescription` component: truncated text, then "Pending" and "0% until <date>" badges. Replaces `DescriptionWithOffer`, and is used by `AccountTransactionsGrid` and `MonthTransactionsGrid` | A second copy in the month grid | One place for both tags. The month grid gains the 0% tag, which it lacks today |
 | Tag look | `Badge appearance="outline"`; "Pending" uses `color="warning"`, the 0% tag keeps `informative` | Same colour for both | The text carries the meaning; colour only helps tell them apart |
 | Confirm on the row | `IconAction` with a checkmark icon, first in the row's actions, shown when the row's expense is pending and the account is active, whatever `canEdit` says. A `useConfirmCharge` hook holds the running charge id and the error; one confirm runs at a time | Reusing `useConfirmedDelete` | That hook is built around a dialog; this action has none |
+| Four icons on a pending row | Confirm, Move, Edit and Delete stay direct icons, recorded as an exception in `docs/ui/forms-data-and-visualisations.md` | The guide's "More actions" menu at four actions | User decision, 2026-12-16: Confirm is temporary, and Move and Delete keep their place on every row |
 | Open forms | "Confirm" runs through `guardChange`, which prompts when a form is dirty and closes open forms | Closing only that charge's form | Already the rule for every other change on the page |
 | Delivery | One PR, about 23 code files | Four PRs of at most 8 | User decision, 2026-12-16 |
 
@@ -109,7 +110,7 @@ Docs: `context.md` line on pending charges updated; the PRD's F02 boxes ticked i
 |---|---|---|---|
 | Initial | Off for a new charge, the stored value on edit | Shown on pending rows | Stored value |
 | Hidden | Card doesn't track pending charges, refund, bank expense, or locked by a paid statement | Confirmed rows, inactive card, "All transactions" | Template without statements |
-| Saving | Form's existing disabled fieldset | Spinner, "Confirming <row name>"; other Confirm buttons unavailable | Dialog's existing |
+| Saving | Form's existing disabled fieldset | Spinner, "Confirming <row name>"; other Confirm buttons unavailable; that row's Edit is unavailable until the refreshed rows arrive, so a save can't put the charge back to pending | Dialog's existing |
 | Success | Existing toast | Tag and action disappear, toast "Charge confirmed" | Existing toast |
 | Error | Server message in the form's existing alert | `ActionErrorAlert` above the grid; cleared by the next attempt | Message under the switch; cleared by the next change |
 | Unsaved changes | Part of the form's dirty tracking | "Discard unsaved changes?" first | Existing |
