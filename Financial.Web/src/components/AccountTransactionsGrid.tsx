@@ -19,6 +19,7 @@ import { CalendarArrowRightRegular, CheckmarkRegular, MoneyHandRegular, WarningR
 import type { AccountTransactionDto, AccountTransactionOperationDto, AccountTransactionRefundDto } from '../api/types'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
+import { UNDECIDED_REFUND } from '../hooks/useRefundApplication'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { formatAmount, formatCurrency, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
@@ -62,7 +63,6 @@ const useStyles = makeStyles({
   check: { color: tokens.colorStatusWarningForeground1 },
 })
 
-const UNDECIDED_REFUND = 'NotDecided'
 const REFUND_TO_CHECK = 'Check'
 
 function refundStatusText({ status, notApplied }: AccountTransactionRefundDto, currency: string | null | undefined): string {
@@ -75,8 +75,6 @@ function refundStatusText({ status, notApplied }: AccountTransactionRefundDto, c
       return 'Not applied'
     case REFUND_TO_CHECK:
       return 'Check refund'
-    case 'Applied':
-      return 'Applied'
     default:
       return status
   }

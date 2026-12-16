@@ -33,7 +33,8 @@ function OpenPanel({ onClose }: { onClose: () => void }) {
   return panel.isOpen ? <RefundApplicationPanel panel={panel} onClose={onClose} /> : null
 }
 
-function renderPanel(onClose = vi.fn<() => void>()) {
+function renderPanel() {
+  const onClose = vi.fn<() => void>()
   render(<OpenPanel onClose={onClose} />)
   return { onClose, user: userEvent.setup() }
 }

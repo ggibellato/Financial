@@ -33,13 +33,13 @@ interface SaveButtonProps {
   label: string
   busyLabel: string
   saving: RefundSave | null
-  isSubmit?: boolean
   disabled?: boolean
   onClick?: () => void
 }
 
-function SaveButton({ action, label, busyLabel, saving, isSubmit = false, disabled = false, onClick }: SaveButtonProps) {
+function SaveButton({ action, label, busyLabel, saving, disabled = false, onClick }: SaveButtonProps) {
   const isRunning = saving === action
+  const isSubmit = action === 'apply'
   return (
     <Button
       type={isSubmit ? 'submit' : 'button'}
@@ -66,11 +66,15 @@ function amountFieldId(idPrefix: string, key: string): string {
   return `${idPrefix}-${key}`
 }
 
-function RefundTargets({ panel, idPrefix }: { panel: RefundApplicationPanelState; idPrefix: string }) {
+interface RefundTargetsProps {
+  panel: RefundApplicationPanelState
+  currency: string
+  idPrefix: string
+}
+
+function RefundTargets({ panel, currency, idPrefix }: RefundTargetsProps) {
   const styles = useStyles()
-  const { application, rows, saving, setAmount, setIncluded } = panel
-  if (!application) return null
-  const { currency } = application
+  const { rows, saving, setAmount, setIncluded } = panel
   const amountHeader = inCurrency('Amount', currency)
 
   return (
@@ -160,7 +164,7 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
           </Text>
           <Text size={200}>Still owes shows each amount on that date, before this refund.</Text>
           <div className={styles.tableScroll}>
-            <RefundTargets panel={panel} idPrefix={idPrefix} />
+            <RefundTargets panel={panel} currency={shown.currency} idPrefix={idPrefix} />
           </div>
           <div role="status" className={styles.notApplied}>
             {notApplied > 0 && (
@@ -177,7 +181,6 @@ export default function RefundApplicationPanel({ panel, onClose }: RefundApplica
           <>
             <SaveButton
               action="apply"
-              isSubmit
               label={`Apply ${includedCount} ${includedCount === 1 ? 'suggestion' : 'suggestions'}`}
               busyLabel="Applying…"
               saving={saving}

@@ -75,13 +75,8 @@ function followsChargeDate(invoiceMonth: string, date: string, closingDay?: numb
   return invoiceMonth === statementMonthOf(date) || invoiceMonth === statementMonthOf(date, closingDay)
 }
 
-function keepsRefundChoice({ isEditing, openedValues, date, value, creditCardId }: ExpenseFormState): boolean {
-  return (
-    isEditing &&
-    openedValues?.date === date &&
-    openedValues.creditCardId === creditCardId &&
-    parseValidatedNumber(openedValues.value) === parseValidatedNumber(value)
-  )
+function keepsRefundChoice({ isEditing, openedValues, date, value }: ExpenseFormState): boolean {
+  return isEditing && openedValues?.date === date && parseValidatedNumber(openedValues.value) === parseValidatedNumber(value)
 }
 
 function invoiceMonthMovedFrom(state: ExpenseFormState): string | null {

@@ -271,17 +271,16 @@ export function useAccountActionForms(
   }
 
   useEffect(() => {
-    if (refundApplication.isOpen) {
-      formAreaRef.current?.querySelector<HTMLElement>(PANEL_HEADING_SELECTOR)?.focus()
-    } else if (activeFormKey) {
+    if (activeFormKey) {
+      const panelHeading = formAreaRef.current?.querySelector<HTMLElement>(PANEL_HEADING_SELECTOR)
       const firstField = formAreaRef.current?.querySelector<HTMLInputElement>(FIRST_FIELD_SELECTOR)
       const checkedChoice = firstField?.type === 'radio' ? formAreaRef.current?.querySelector<HTMLElement>(`input[name="${firstField.name}"]:checked`) : null
-      const fieldToFocus = checkedChoice ?? firstField
-      fieldToFocus?.focus()
+      const elementToFocus = panelHeading ?? checkedChoice ?? firstField
+      elementToFocus?.focus()
     } else if (document.activeElement === document.body) {
       openerRef.current?.focus()
     }
-  }, [activeFormKey, refundApplication.isOpen])
+  }, [activeFormKey])
 
   useEffect(() => {
     if (!isNextEntryFocusPending.current) return
@@ -320,11 +319,16 @@ export function useAccountActionForms(
     })
   }
 
-  const openRowEdit = (row: AccountTransactionDto, button: HTMLButtonElement | null) => {
+  const openFromRow = (row: AccountTransactionDto, button: HTMLButtonElement | null, openForm: () => void) =>
     discardPrompt.confirmDiscard(() => {
       closeForms()
       openerRef.current = button
       setEditedRowKey(rowKey(row))
+      openForm()
+    })
+
+  const openRowEdit = (row: AccountTransactionDto, button: HTMLButtonElement | null) => {
+    openFromRow(row, button, () => {
       if (row.expense) expenseForm.showEditForm(row.expense)
       else if (row.income) incomeForm.showEditIncomeForm(row.income, row.isInterest)
       else if (row.transfer && isRecordedCardPayment(row)) recordPaymentForm.openEdit(row.transfer)
@@ -337,19 +341,13 @@ export function useAccountActionForms(
   }
 
   const openRowMove = (row: AccountTransactionDto, button: HTMLButtonElement) => {
-    discardPrompt.confirmDiscard(() => {
-      closeForms()
-      openerRef.current = button
-      setEditedRowKey(rowKey(row))
+    openFromRow(row, button, () => {
       if (row.expense) moveForm.open(row.expense)
     })
   }
 
   const openRowRefund = (row: AccountTransactionDto, button: HTMLButtonElement) => {
-    discardPrompt.confirmDiscard(() => {
-      closeForms()
-      openerRef.current = button
-      setEditedRowKey(rowKey(row))
+    openFromRow(row, button, () => {
       if (row.expense) refundApplication.open(row.expense)
     })
   }
@@ -397,8 +395,7 @@ export function useAccountActionForms(
   }
 
   const closeFormsOf = (row: AccountTransactionDto) => {
-    const isItsRefundOpen = row.expense != null && row.expense.id === refundApplication.refundId
-    if (isItsRefundOpen || editingRowKey === rowKey(row)) closeForms()
+    if (row.expense?.id === refundApplication.refundId || editingRowKey === rowKey(row)) closeForms()
   }
 
   const closeFormOfRemovedRow = (rows: readonly AccountTransactionDto[]) => {

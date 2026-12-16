@@ -25,7 +25,6 @@ vi.mock('../../api/financialApiClient', () => ({
 const STATEMENT_KEY = '2026-12'
 const OFFER_KEY = 'c1'
 const CREDIT_KEY = 'credit'
-const APPLY_FAILED = "The refund couldn't be applied. Try again."
 
 async function openWith(application: RefundApplicationDto = refundApplication()) {
   getRefundApplicationMock.mockResolvedValue(application)
@@ -195,7 +194,7 @@ describe('useRefundApplication', () => {
   })
 
   it.each([
-    ['applying', APPLY_FAILED, (panel: ReturnType<typeof useRefundApplication>) => panel.apply()],
+    ['applying', "The refund couldn't be applied. Try again.", (panel: ReturnType<typeof useRefundApplication>) => panel.apply()],
     ['removing', "The refund's choice couldn't be removed. Try again.", (panel: ReturnType<typeof useRefundApplication>) => panel.removeChoice()],
   ])('keeps the panel and its amounts when %s fails on the server', async (_, message, save) => {
     const { result } = await openWith()
