@@ -95,7 +95,7 @@ public class CardTotalsExcludingPendingAcceptanceTests : ApiEndpointTests
         {
             (await DecemberAsync(cardId)).Should().Be(new Header(Statement: 350m, StatementExcluding: 300m, Total: 350m, TotalExcluding: 300m));
             (await OtherReadsAsync()).Should().Equal(before);
-            before["payments-due"].Should().Contain("350");
+            before["payments-due"].Should().Contain("2026-12-18");
         }
     }
 
