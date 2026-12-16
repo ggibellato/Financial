@@ -446,15 +446,15 @@ public class PaymentsDueServiceTests
         OffersEndingSoon = offersEndingSoon
     };
 
-    private static PaymentDueDTO OfferRow(DateOnly endDate, int daysRemaining, decimal amount = 102.94m, string description = "Robert Dyas") => new()
+    private static PaymentDueDTO OfferRow(DateOnly endDate, int daysRemaining) => new()
     {
         Type = "CreditCardOffer",
         Name = "Paypal Credit",
         DueDate = endDate,
         DaysRemaining = daysRemaining,
-        Amount = amount,
+        Amount = 102.94m,
         Currency = "GBP",
-        OfferDescription = description,
+        OfferDescription = "Robert Dyas",
         OffersEndingSoon = 0
     };
 
