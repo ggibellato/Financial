@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.TestUtilities;
 
 namespace Financial.CashFlow.Domain.Tests.Rules;
@@ -17,13 +18,24 @@ internal sealed class TrackedCardScenario
 
     public decimal TotalOwed => CardChargeFilter.TotalOwed(Card, [.. _expenses, .. _transfers]);
 
-    public void Charge(DateOnly date, decimal value) => Add(date, value, "Charge");
+    public Expense Charge(DateOnly date, decimal value) => Add(date, value, "Charge");
 
     public Expense Offer(DateOnly date, decimal value, DateOnly endDate, string description = "Robert Dyas")
     {
         var charge = Add(date, value, description);
         charge.SetOfferEndDate(endDate);
         return charge;
+    }
+
+    public Expense Refund(DateOnly date, decimal amount, params RefundTarget[] targets)
+    {
+        var refund = Add(date, -amount, "Refund");
+        if (targets.Length > 0)
+        {
+            refund.DecideRefund(targets);
+        }
+
+        return refund;
     }
 
     public void Payment(DateOnly date, decimal amount) =>
@@ -39,6 +51,9 @@ internal sealed class TrackedCardScenario
     }
 
     public CardPaymentPicture PictureOn(DateOnly today) => CardPaymentOrder.For(Card, _expenses, _statements, _transfers, today);
+
+    public CardRefundSuggestion SuggestionFor(Expense refund) =>
+        CardRefundSuggestion.For(refund, _expenses, _statements, _transfers);
 
     public CardBreakdown BreakdownOn(DateOnly today) => CardBreakdown.For(PictureOn(today), TotalOwed, today);
 
