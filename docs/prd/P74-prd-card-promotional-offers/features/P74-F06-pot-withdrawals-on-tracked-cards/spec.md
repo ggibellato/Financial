@@ -148,6 +148,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `PotsServiceTests.Withdraw_OnATrackedCard_*` | 01 | New; edited; card changed | Saved on the chosen statement |
 | `AccountActionsTests` | 01 | Tracked card | Has "Withdraw from pots" |
 | `AccountAdminServiceTests.TurnTrackingOn_WithUnpaidPotWithdrawals_IsAllowed` | 09 | Unpaid withdrawal | Saved |
+| `AccountAdminServiceTests.UpdateAsync_ClosingDayOfATrackedCard_KeepsOnlyTheEntriesItsPaymentStillCovers` | 05 | Same closing day; an earlier one, which the payment no longer covers | Same entry; removed, in one save |
 | `CardStatementServiceTests.Unmark_TrackedCardWithPotWithdrawals_*`, `Unsettle_TrackedCard_*` | 10 | No payment; credit only; payment that covers it | Entries removed; removed; recorded again |
 | `PotWithdrawalForm.test.tsx`, `CardStatementsTab.test.tsx` | 01, 08, 10 | Card list, pending and locked texts, unmark dialog | Texts; no delete |
 | `TrackedCardPotWithdrawalsAcceptanceTests.PayPalDecember2026` | 02, 03, 11 | Through the API: £82.40 of purchases and withdrawals of £1.36 and £29.48, paid £113.24; the same on an untracked card | Bank −£82.40; "from Pots" 0.00 in December, January and February; pot balance unchanged; same bank and category totals on both cards |
