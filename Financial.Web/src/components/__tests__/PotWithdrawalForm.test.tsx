@@ -650,16 +650,12 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
       expect(screen.getByRole('combobox', { name: /^Card/ })).toHaveValue('amex')
       expect(screen.queryByText(/0% offer/)).not.toBeInTheDocument()
-      expect(
-        screen.getByText(
-          "Investment withdrawal: Pending — this card tracks part payments, so it won't be recorded. Change the withdrawal to a bank or another card.",
-        ),
-      ).toBeInTheDocument()
+      expect(screen.getByText('Investment withdrawal: Pending — taken when a payment covers the October 2026 statement')).toBeInTheDocument()
     })
 
-    it('says that the paid statement cannot be unmarked', async () => {
+    it('[P74-F06-pot-withdrawals-08] says what to change before a paid withdrawal can be changed or deleted', async () => {
       const done = { ...CARD_OPERATION, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
-      const reason = "Its card statement is paid, and can't be unmarked while the card tracks part payments."
+      const reason = 'This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement.'
       render(<Harness accounts={tracked} edit={done} />)
       await potsLoaded()
 
@@ -668,16 +664,16 @@ describe('PotWithdrawalForm paid by credit card', () => {
       expect(screen.queryByText(/Unmark the statement/)).not.toBeInTheDocument()
     })
 
-    it('drops its warning once another card or a bank is chosen', async () => {
-      const warning = /this card tracks part payments/
+    it('changes the pending text once another card or a bank is chosen', async () => {
+      const takenByAPayment = /taken when a payment covers/
       render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} edit={CARD_OPERATION} />)
       await potsLoaded()
-      expect(screen.getByText(warning)).toBeInTheDocument()
+      expect(screen.getByText(takenByAPayment)).toBeInTheDocument()
 
       fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'visa' } })
 
       expect(await screen.findByText(/^Investment withdrawal: Pending — taken when the \w+ \d{4} statement is paid$/)).toBeInTheDocument()
-      expect(screen.queryByText(warning)).not.toBeInTheDocument()
+      expect(screen.queryByText(takenByAPayment)).not.toBeInTheDocument()
 
       choosePaidWith('Bank')
 

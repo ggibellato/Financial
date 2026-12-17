@@ -22,11 +22,9 @@ import NumberField from './NumberField'
 const PAID_WITH_LABELS: Record<PaidWith, string> = { none: 'None', bank: 'Bank', card: 'Credit card' }
 const ROUND_UP_HINT = 'Charged to the bank, not taken from the pot.'
 const NO_PAYING_CARD = "No active credit card can pay a withdrawal. Cards that track part payments can't."
-const PENDING_ON_TRACKED_CARD =
-  "Investment withdrawal: Pending — this card tracks part payments, so it won't be recorded. Change the withdrawal to a bank or another card."
 const PAID_STATEMENT_LOCK = 'Its card statement is paid. Unmark the statement to change it.'
 const PAID_STATEMENT_DELETE = 'Unmark the statement to delete this withdrawal.'
-const TRACKED_STATEMENT_LOCK = "Its card statement is paid, and can't be unmarked while the card tracks part payments."
+const TRACKED_CARD_LOCK = 'This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement.'
 const BANK_INFO =
   'Choose a bank when the money passes through it. The bank records a return from the Pots account and an expense in the category you pick, so it nets to zero.'
 
@@ -60,9 +58,9 @@ function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOptio
   const withdrawal = form.investmentWithdrawal
   if (!withdrawal) return null
   if (!form.isStatementPaidLocked) {
-    if (form.cardTracksPartPayments) return PENDING_ON_TRACKED_CARD
     if (statementMonth === '') return null
-    return `Investment withdrawal: Pending — taken when the ${formatStatementMonthLabel(statementMonth)} statement is paid`
+    const statement = `the ${formatStatementMonthLabel(statementMonth)} statement`
+    return `Investment withdrawal: Pending — taken when ${form.cardTracksPartPayments ? `a payment covers ${statement}` : `${statement} is paid`}`
   }
   const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
   const date = withdrawal.date ? formatDayMonthYearUtc(withdrawal.date) : null
@@ -193,7 +191,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
 
   const isLocked = form.isStatementPaidLocked
   const [lockReason, deleteLockReason] = form.cardTracksPartPayments
-    ? [TRACKED_STATEMENT_LOCK, TRACKED_STATEMENT_LOCK]
+    ? [TRACKED_CARD_LOCK, TRACKED_CARD_LOCK]
     : [PAID_STATEMENT_LOCK, PAID_STATEMENT_DELETE]
   const isCategoryUnlisted = values.categoryId !== '' && !form.categories.some((category) => category.id === values.categoryId)
   const status = investmentWithdrawalText(form, banks, values.statementMonth)
