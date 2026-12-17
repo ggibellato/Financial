@@ -165,7 +165,7 @@ P62 builds on P60 (`docs/prd/P60-prd-cashflow-accounts-generalization/prd-cashfl
 - **Pots account → Withdraw:** fields Pot, Date, Description, Amount, Paid with (radio: None, Bank, Credit card; default None), then Bank (when Bank), or Card and Statement month (month picker, default the expense date's month, paid statements not offered) (when Credit card), and Category (when Bank or Credit card). Switching "Paid with" keeps Pot, Date, Description and Amount.
 - **Card screen → Withdraw from pots:** a card action next to Add charge; fields Pots account (only active Pots accounts; preselected when there is one), Pot, Date, Description, Amount, Statement month, Category; the card is locked to the screen's card. Saves the same records as the Pots account form.
 - **Rows:** the card charge, the pot movement and the −X bank expense each open the operation; Edit and Delete apply to the whole operation and follow F01's locks.
-- **Inactive cards** are not offered; when no active card can pay (since P74, cards that track part payments can't), the Credit card option is disabled with the hint "No active credit card can pay a withdrawal. Cards that track part payments can't."
+- **Inactive cards** are not offered; when no active card can pay, the Credit card option is disabled with the hint "No active credit card can pay a withdrawal."
 
 **Experience:**
 - States: loading (the form's lists load, Save disabled), validation (inline per field, the first invalid field focused on Save), saving (Save shows progress and is disabled), success (dialog closes, the screen refreshes, toast "Withdrawal saved"), server error (message in the dialog, values kept), unsaved changes (closing with edits asks "Discard changes?").
