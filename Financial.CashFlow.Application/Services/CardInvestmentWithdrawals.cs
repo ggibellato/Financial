@@ -8,7 +8,7 @@ internal static class CardInvestmentWithdrawals
 {
     internal static Task<bool> SaveAsync(ICashFlowRepository repository, IEnumerable<Account?> cards, DateOnly today, Func<bool> change)
     {
-        var trackedCards = cards.OfType<Account>().Where(card => card.TracksPartPayments).DistinctBy(card => card.Id).ToList();
+        var changedCards = cards.OfType<Account>().DistinctBy(card => card.Id).ToList();
         return repository.ApplyAndSaveAsync(() =>
         {
             if (!change())
@@ -16,7 +16,11 @@ internal static class CardInvestmentWithdrawals
                 return false;
             }
 
-            trackedCards.ForEach(card => Sync(repository, card, today));
+            foreach (var card in changedCards.Where(card => card.TracksPartPayments))
+            {
+                Sync(repository, card, today);
+            }
+
             return true;
         });
     }

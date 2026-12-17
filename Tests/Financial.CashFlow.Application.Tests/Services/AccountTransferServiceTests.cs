@@ -722,13 +722,14 @@ public class AccountTransferServiceTests
         return card;
     }
 
-    private CardPaymentRequestDTO CardPaymentRequest(Account card, decimal amount, string bank = "Barclays") => new()
+    private CardPaymentRequestDTO CardPaymentRequest(
+        Account card, decimal amount, string bank = "Barclays", DateOnly? date = null, string? note = null) => new()
     {
         CardId = card.Id,
         BankId = IdOf(bank),
-        Date = new DateOnly(2026, 10, 2),
+        Date = date ?? new DateOnly(2026, 10, 2),
         Amount = amount,
-        Note = null
+        Note = note
     };
 
     private Transfer SeedRecordedPayment(Account card, decimal amount)
@@ -886,14 +887,8 @@ public class AccountTransferServiceTests
         return paypal;
     }
 
-    private CardPaymentRequestDTO PayPalPayment(Account card, decimal amount, string bank = "Barclays", DateOnly? date = null, string? note = null) => new()
-    {
-        CardId = card.Id,
-        BankId = IdOf(bank),
-        Date = date ?? PayPalPaymentDate,
-        Amount = amount,
-        Note = note
-    };
+    private CardPaymentRequestDTO PayPalPayment(Account card, decimal amount, string bank = "Barclays", DateOnly? date = null, string? note = null) =>
+        CardPaymentRequest(card, amount, bank, date ?? PayPalPaymentDate, note);
 
     private IReadOnlyList<Expense> RecordedWithdrawals() => TestPotWithdrawals.RecordedIn(_repository);
 
