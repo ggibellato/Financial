@@ -97,6 +97,9 @@ Any credit card can get a statement closing day and a "payment due N days after 
 ### F05. Refund Applications
 - As the user, I want the app to suggest where a refund goes, in date order, and to edit the suggestion, apply it, leave the refund not applied or decide later, so that the balance follows what the provider did even when the provider used the refund on something not in the app.
 
+### F06. Pot Withdrawals on Tracked Cards
+- As the user, I want to pay for something from my pots with a tracked card, and have the money taken from the investment when I pay the card, so that it works like my other cards.
+
 ## 6. Functionalities
 
 ### F01. Card Statement Settings
@@ -150,7 +153,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - A 0% offer charge keeps its purchase statement for category totals, reports and listing, like any other charge (the existing reporting date rules are unchanged). It is left out of what its statement asks to be paid and owed through its offer instead.
 - On a tracked card, a 0% offer charge is left out of its statement's amount to pay and status, so "Pay statement" pays the statement without it. It still counts in the statement's total, in category totals and in the card's total owed. F03 replaces the amount to pay with the standard balance and required amount.
 - Until the user chooses where it goes (F05), a refund on a tracked card reduces its own statement's amount to pay, as refunds do today.
-- A tracked card can't pay a pot withdrawal: its statements are never marked paid, so nothing would record the withdrawal from the investment and the "from Pots" amounts would never clear. The pot withdrawal form doesn't offer tracked cards, and a tracked card has no "Withdraw from pots". Turning tracking on is refused while the card has pot withdrawals on unpaid statements: "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on." A statement paid or settled before tracking started can't be unmarked while the card tracks and the statement has pot withdrawals, because their investment withdrawals couldn't be recorded again. One still on a tracked card can be edited or deleted, and its charge is never a 0% offer.
+- A tracked card can't pay a pot withdrawal until F06, which replaces this rule and the two checks that came with it (turning tracking on, and unmarking a statement with pot withdrawals). A pot withdrawal's charge is never a 0% offer.
 - A refund is never itself an offer: it has no end date. Refunds on untracked cards work as today.
 - The offer end date can be added, changed or removed on an unpaid charge.
 
@@ -208,11 +211,11 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Statement status: **Paid** when it asks for nothing more by its due date; **Paid late** when that happens after its due date, including after the next statement has closed (a statement with no due date shows Paid); **Unpaid** when the due date hasn't passed and it doesn't; **Overdue** when the due date has passed and it doesn't; **Nothing due** when the required amount is 0.00. Settled statements (closed by pot withdrawals only) keep today's Settled status with nothing due.
 - Offer status: **Open**, **Ending soon** (30 days or fewer to the end date with money owed), **Paid off** (amount owed 0.00), **Ended unpaid** (end date passed with money owed).
 - Each 0% offer's amount owed is returned by the API and named in the payment toast; F04's balance panel shows it on the card's screen.
-- Deleting or editing a payment or charge recalculates every status. Nothing is stored except the payments, charges, refund applications (F05), offer end dates, and the due dates and minimum payments typed from the provider's statements.
+- Deleting or editing a payment or charge recalculates every status. Nothing is stored except the payments, charges, refund applications (F05), offer end dates, the due dates and minimum payments typed from the provider's statements, and the investment withdrawals of pot withdrawals (F06), which are real bank entries.
 
 **Experience:**
 - In the account form, with tracking on, "Minimum payment" appears as one line: "[percentage] % of the statement balance, at least [amount]", with the amount prefilled with £5.00 in the card's currency and the percentage empty (placeholder "Unknown").
-- On a tracked card's screen the action bar shows "Record payment". The statements tab has no row "Pay" action for a tracked card (statements marked paid before tracking started keep their existing row actions, but one with pot withdrawals can't be unmarked), and the bank screen's "Pay card statement" action doesn't list tracked cards. The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
+- On a tracked card's screen the action bar shows "Record payment". The statements tab has no row "Pay" action for a tracked card (statements marked paid before tracking started keep their existing row actions), and the bank screen's "Pay card statement" action doesn't list tracked cards. The form has Date (default today), Amount (default: the next statement's remaining required amount), From (bank accounts that can pay) and an optional note.
 - After saving, the statement list updates without a page reload. The success toast says how the payment was applied: "£78.01 recorded: £52.93 to the November statement, £25.08 to Robert Dyas (0% until 5 Feb 2027)."
 - When the payment date is before the next statement closes, an offer is owed and no closed statement still owes its standard balance (which the payment would pay first), the form shows a hint: "Paid before the statement closes, this goes to your 0% offers first. To clear the statement's standard balance, pay after <closing date>."
 - The statements tab for a tracked card shows one row per statement with columns Statement, Closes, Due, Statement balance, Standard balance, Minimum, Required, Paid, Remaining, Status. Numbers are right-aligned. Status is shown with text and an icon, not colour alone.
@@ -315,6 +318,38 @@ Any credit card can get a statement closing day and a "payment due N days after 
 - Applying fails on the server → "The refund couldn't be applied. Try again."; the panel keeps the entered amounts.
 - Turning tracking off with a decided refund → "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off."
 
+### F06. Pot Withdrawals on Tracked Cards
+
+**Consumes:**
+- F02: card tracking setting
+- F03: payment order (which payment covers which statement)
+- F05: refund applications, through F03's payment order
+
+**Provides:**
+- Pot withdrawals paid by a tracked card, with their investment withdrawal recorded by the payment that covers them
+
+**Capabilities:**
+- A tracked card can pay a pot withdrawal, like any other credit card: in the pot withdrawal form, and with "Withdraw from pots" on the card's screen. Its charge is never a 0% offer, so it is always in its statement's standard balance.
+- A pot withdrawal is **covered** by the first payment after which its statement owes nothing on the payment's date. A purchase made after that payment doesn't change this, even on the same statement.
+- When a payment covers a withdrawal, the app records the investment withdrawal by itself, as marking a statement paid does on an untracked card: the same amount, into the bank the payment came from, on the payment date, in the Pots account's category, and reported in the statement's month. There is no button and no question.
+- A payment that covers only part of a statement records nothing. When payments from two banks cover a statement, the money goes to the bank of the payment that completes it.
+- A statement completed by a refund or by card credit has no bank to use. Its withdrawals wait for the next payment recorded on the card, and are recorded with that payment's bank and date.
+- The recorded investment withdrawals always follow the payments. When a payment, charge, refund, credit sent to a bank or withdrawal is added, changed or deleted, the app adds the ones now covered, removes the ones no longer covered, and corrects the bank or date of the others, in the same save.
+- A withdrawal whose investment withdrawal is recorded is locked, as on a paid statement today: only its description and category can change. It can't be deleted or moved to another statement until its payment is changed or deleted.
+- The "from Pots" amounts leave out withdrawals whose investment withdrawal is recorded, under the statement, under Total owed and on the Accounts page.
+- Turning tracking on is no longer refused because of pot withdrawals on unpaid statements. A statement paid or settled before tracking started can be unmarked even with pot withdrawals: its investment withdrawals are removed, and the payment that covers it records them again.
+- Untracked cards work as today.
+
+**Experience:**
+- The pot withdrawal form offers tracked cards. An unpaid withdrawal on one says "Investment withdrawal: Pending — taken when a payment covers the December 2026 statement"; once covered, "Investment withdrawal: Done — Barclays, 30/12/2026".
+- The payment's success toast says what was taken from the pots: "£113.24 recorded: £113.24 to the December statement. £30.84 taken from pots into Barclays." The account screen updates without a reload.
+- A locked withdrawal says why in the form and offers no delete.
+
+**Error Handling:**
+- Changing, deleting or moving a withdrawal that is already paid → "This pot withdrawal is paid. Change or delete its card payment first."
+- The Pots account has no category → the existing "Set a category on <Pots account> first." The payment isn't saved.
+- The bank of the covering payment has since been made inactive and the entry has to be recorded again → the existing inactive-account message. Nothing is saved.
+
 ## 7. Out of Scope
 
 **Importing provider data**
@@ -350,6 +385,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 | F03 | Part Payments and Minimum Payment | 1 | F01, F02 |
 | F04 | Balance Breakdown and Warnings | 2 | F01, F03 |
 | F05 | Refund Applications | 1 | F02, F03 |
+| F06 | Pot Withdrawals on Tracked Cards | 2 | F02, F03, F05 |
 
 ### Execution Waves
 Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
@@ -358,6 +394,7 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 2**: F02
 - **Wave 3**: F03
 - **Wave 4**: F04, F05
+- **Wave 5**: F06
 
 ### Priority levels
 - **1** = Essential — product does not work without it
@@ -373,6 +410,9 @@ graph TD
   F01 --> F04
   F02 --> F05[F05 Refund applications]
   F03 --> F05
+  F02 --> F06[F06 Pot withdrawals]
+  F03 --> F06
+  F05 --> F06
 ```
 
 ## 9. Acceptance Criteria
@@ -403,7 +443,7 @@ graph TD
 - [x] **P74-F02-zero-percent-offers-07** With an offer length of 6 months, ticking "0% offer" on a charge dated 4 October 2026 prefills 4 April 2027.
 - [x] **P74-F02-zero-percent-offers-08** The "0% offer" checkbox doesn't appear for untracked cards or for refunds.
 - [x] **P74-F02-zero-percent-offers-09** A charge on the February 2027 statement edited to the October 2026 statement and ticked "0% offer" is saved with its offer end date and adds £0.00 to the October 2026 statement's amount to pay.
-- [x] **P74-F02-zero-percent-offers-10** A pot withdrawal can't be paid by a tracked card: the form doesn't offer it and the API refuses it. One already on the card can still be edited or deleted, and offers no "0% offer" option.
+- [x] **P74-F02-zero-percent-offers-10** A pot withdrawal can't be paid by a tracked card: the form doesn't offer it and the API refuses it. One already on the card can still be edited or deleted, and offers no "0% offer" option. (Shipped with F02 and F03; replaced by F06.)
 - [x] **P74-F02-zero-percent-offers-11** Removing the offer from an unpaid charge puts its full amount back into its statement's amount to pay.
 
 ### F03. Part Payments and Minimum Payment
@@ -471,6 +511,21 @@ graph TD
 
   Then Backmarket and Wayfair show Paid off and Robert Dyas owes £97.94. The November statement shows required £5.00, paid £83.01, Paid. The December statement shows standard balance £113.24, statement balance £211.18, minimum £5.00 (Estimated), required £113.24, due 30 December.
 
+### F06. Pot Withdrawals on Tracked Cards
+- [ ] **P74-F06-pot-withdrawals-01** The pot withdrawal form offers tracked cards, a tracked card's screen has "Withdraw from pots", and the withdrawal is saved on the chosen statement with no "0% offer" option.
+- [ ] **P74-F06-pot-withdrawals-02** With a £113.24 statement that includes £30.84 of pot withdrawals, a £113.24 payment from Barclays on 30 December 2026 lowers Barclays by £82.40, records £30.84 from the pots into Barclays on that date, and leaves the pot's balance unchanged. An untracked card with the same records, marked paid, gives the same bank balance and category totals.
+- [ ] **P74-F06-pot-withdrawals-03** After that payment "from Pots" is 0.00 under Total owed and on the Accounts page, for that and every later month.
+- [ ] **P74-F06-pot-withdrawals-04** A £50.00 payment towards that statement records nothing from the pots and "from Pots" stays £30.84. A later £63.24 payment from Chase records the £30.84 into Chase on its date.
+- [ ] **P74-F06-pot-withdrawals-05** Deleting the covering payment, or lowering it so the statement still owes money, removes the recorded investment withdrawal; changing its bank or date changes it to match.
+- [ ] **P74-F06-pot-withdrawals-06** A purchase dated after the payment, on the same still-open statement, leaves the recorded investment withdrawal in place.
+- [ ] **P74-F06-pot-withdrawals-07** A statement completed by a refund records nothing until the next payment on the card, which records its withdrawals.
+- [ ] **P74-F06-pot-withdrawals-08** A paid withdrawal can have its description and category changed; changing anything else, deleting it or moving its charge is rejected with the F06 message.
+- [ ] **P74-F06-pot-withdrawals-09** Tracking can be turned on for a card with pot withdrawals on unpaid statements, and the next payment that covers one records its investment withdrawal.
+- [ ] **P74-F06-pot-withdrawals-10** A statement marked paid before tracking started keeps its recorded investment withdrawals. Unmarking it removes them, and the payment that covers it records them again.
+- [ ] **P74-F06-pot-withdrawals-11** The payment toast names the amount taken from the pots and the bank, and says nothing about pots when there was none.
+- [ ] **P74-F06-pot-withdrawals-12** A pot withdrawal that was already on a tracked card before this feature is recorded by the payment that covers it. If it was paid before this feature shipped, the next payment, charge, refund or withdrawal saved on the card records it with the original payment's bank and date.
+- [ ] **P74-F06-pot-withdrawals-13** Untracked cards still record investment withdrawals only when a statement is marked paid or settled.
+
 ### Cross-Feature Integration
 - [x] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.
 - [x] The F01 closing day gives each statement's closing date that F03 uses for statement balances and the payment order.
@@ -478,3 +533,4 @@ graph TD
 - [x] A refund application from F05 reduces its targets in F03 on the refund date; the part left not applied reduces none of F03's statements or offers.
 - [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
 - [x] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
+- [ ] The payment that covers a statement in F03's payment order, refund applications from F05 included, is the one that records its pot withdrawals in F06.
