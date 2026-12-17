@@ -46,7 +46,8 @@ public sealed class PotsService : IPotsService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var operation = await SaveAsync(BuildDeposit(potsAccountId, request, Guid.NewGuid())).ConfigureAwait(false);
+            var operation = BuildDeposit(potsAccountId, request, Guid.NewGuid());
+            await SaveAsync(operation).ConfigureAwait(false);
 
             span.SetAttribute(TelemetryAttributeKeys.EntityId, operation.OperationId.ToString());
             span.MarkSuccess();
@@ -70,7 +71,8 @@ public sealed class PotsService : IPotsService
 
             var existing = FindOperationOfKind(operationId, PotOperationKind.Deposit, potsAccountId);
             EnsureNotAnIncomeDeposit(existing);
-            var operation = await SaveAsync(BuildDeposit(potsAccountId, request, operationId), existing).ConfigureAwait(false);
+            var operation = BuildDeposit(potsAccountId, request, operationId);
+            await SaveAsync(operation, existing).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateDeposit");
@@ -90,8 +92,9 @@ public sealed class PotsService : IPotsService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var withdrawal = BuildWithdrawal(potsAccountId, request, Guid.NewGuid(), _repository.GetPotTransactions());
-            var operation = await SaveAsync(withdrawal).ConfigureAwait(false);
+            var operationId = Guid.NewGuid();
+            await SaveAsync(BuildWithdrawal(potsAccountId, request, operationId, _repository.GetPotTransactions())).ConfigureAwait(false);
+            var operation = FindOperation(operationId);
 
             span.SetAttribute(TelemetryAttributeKeys.EntityId, operation.OperationId.ToString());
             span.MarkSuccess();
@@ -283,7 +286,8 @@ public sealed class PotsService : IPotsService
     {
         var otherTransactions = _repository.GetPotTransactions().Where(transaction => transaction.OperationId != existing.OperationId);
         var operation = BuildWithdrawal(existing.PotsAccount.Id, request, existing.OperationId, otherTransactions, existing.CreditCard);
-        return await SaveAsync(operation, existing).ConfigureAwait(false);
+        await SaveAsync(operation, existing).ConfigureAwait(false);
+        return FindOperation(existing.OperationId);
     }
 
     private async Task<PotOperation> RelabelLockedAsync(PotOperation existing, PotWithdrawalRequestDTO request, PotOperationLock lockedBy)
@@ -373,7 +377,7 @@ public sealed class PotsService : IPotsService
         PotOperation.Read(operationId, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts())
             ?? throw new KeyNotFoundException($"Operation '{operationId}' was not found.");
 
-    private async Task<PotOperation> SaveAsync(PotOperation operation, PotOperation? replaced = null)
+    private async Task SaveAsync(PotOperation operation, PotOperation? replaced = null)
     {
         await SaveCardChangesAsync([replaced?.CreditCard, operation.CreditCard], () =>
         {
@@ -387,7 +391,6 @@ public sealed class PotsService : IPotsService
         }).ConfigureAwait(false);
 
         NotifyStatementsChanged(replaced is null ? [operation] : [replaced, operation]);
-        return FindOperation(operation.OperationId);
     }
 
     private void AddRecords(PotOperation operation)
