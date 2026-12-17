@@ -41,6 +41,13 @@ Nothing is open. You accepted F06's choices on 2026-12-17.
 - **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
 - **A tracked card can pay pot withdrawals, like the other cards, with no button to settle them** (decided by the user, 2026-12-17). This is F06. It replaces the decision of 2026-12-15 to block them, the block on turning tracking on, and the block on unmarking older statements with pot withdrawals.
 - **F06 is built in two stages:** recording the withdrawal, then allowing new ones. The payment message doesn't mention the pots (decided by the user, 2026-12-17).
+- **F06 choices** (accepted by the user, 2026-12-17):
+  - A withdrawal is taken from the investment by the first payment after which its statement owes nothing. The money goes to that payment's bank, on its date.
+  - A purchase made after that payment doesn't undo it, even on the same statement.
+  - If a refund or card credit completes the statement, there is no bank to use, so the next payment on the card takes the money. Until then "from Pots" stays.
+  - Changing or deleting a payment, or anything that makes the statement owe money on that date again, removes or corrects the entry in the same save.
+  - Once taken, only the withdrawal's description and category can change, as on a paid statement today. To change more, change or delete the payment first.
+  - The £30.84 on PayPal needs no manual change. If December is paid before F06 is live, the next payment, charge, refund or withdrawal saved on PayPal records it with the original payment's bank and date.
 - **F02 is built in three stages:** domain and storage, account settings, then the offer on a charge.
 - **F03 decisions** (F03 review, 14 Dec 2026):
   - A payment is a new kind of card transfer, not tied to a statement, edited or deleted from the card's transactions. On a tracked card, "Record payment" replaces the row "Pay", and the bank's "Pay card statement" leaves tracked cards out.
@@ -104,15 +111,6 @@ Nothing is open. You accepted F06's choices on 2026-12-17.
 - The grid shows "Not decided", "Applied", "Partly applied", "Not applied" or "Check refund".
 - "Remove choice" makes a refund not decided again.
 - A refund on a statement marked paid before tracking started can't be applied.
-
-**Pot withdrawals (F06)**
-- A withdrawal is taken from the investment by the first payment after which its statement owes nothing. The money goes to that payment's bank, on its date.
-- A purchase made after that payment doesn't undo it, even on the same statement.
-- If a refund or card credit completes the statement, there is no bank to use, so the next payment on the card takes the money. Until then "from Pots" stays.
-- Changing or deleting a payment, or anything that makes the statement owe money on that date again, removes or corrects the entry in the same save.
-- Once taken, only the withdrawal's description and category can change, as on a paid statement today. To change more, change or delete the payment first.
-- F06 is priority 2.
-- The £30.84 on PayPal needs no manual change. If December is paid before F06 is live, the next payment, charge, refund or withdrawal saved on PayPal records it with the original payment's bank and date.
 
 **Payments and minimum**
 - A statement is Paid when the payments made after it closes, up to its due date, reach its required amount. November: £78.01 + £5.00 = £83.01 against £5.00 required.
