@@ -84,11 +84,12 @@ card work; after stage 2, new ones can be added.
 | `Financial.CashFlow.Application/Services/ExpenseService.cs` | Modified | Trigger, lock | Charges; refuse moving a paid withdrawal |
 | `Financial.CashFlow.Application/Services/CardRefundService.cs` | Modified | Trigger | Refund choices |
 | `Financial.CashFlow.Application/Services/PotsService.cs` | Modified | Trigger, lock | Withdrawals on the card |
+| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Texts | Pending and locked on a tracked card |
 
 Tests: `CardPaymentOrderTests`, `PotOperationTests`, `CardChargeFilterTests`, `AccountTransferServiceTests`,
-`ExpenseServiceTests`, `CardRefundServiceTests`, `PotsServiceTests`, and the shared seeding helper
-`Tests/Financial.TestUtilities/TestPotWithdrawals.cs`. Eight code files, 16 in total. Until stage 2 the form keeps its
-untracked-card texts; it already locks a withdrawal that is done.
+`ExpenseServiceTests`, `CardRefundServiceTests`, `PotsServiceTests`, `PotWithdrawalForm.test.tsx`, and the shared seeding
+helper `Tests/Financial.TestUtilities/TestPotWithdrawals.cs`. Nine code files, 18 in total, accepted by the user
+(2026-12-17): the form said that a withdrawal on a tracked card isn't recorded, which stops being true in this stage.
 
 **Stage 2 — Allow the withdrawal** (branch `feat/p74-f06-allow-withdrawals`)
 
@@ -100,7 +101,7 @@ untracked-card texts; it already locks a withdrawal that is done.
 | `Financial.CashFlow.Application/Services/AccountAdminService.cs` | Modified | Rule, trigger | Turning tracking on; sync after the settings are saved |
 | `Financial.CashFlow.Application/Services/CardStatementService.cs` | Modified | Rule, trigger | Unmark and unsettle, then sync |
 | `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Cards | Offer tracked cards |
-| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Texts | Pending, locked, and the hint when no card can pay |
+| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Text | The hint when no card can pay |
 | `Financial.Web/src/components/CardStatementsTab.tsx` | Modified | Dialog | Unmark works as on other cards |
 
 Tests: `AccountActionsTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `CardStatementServiceTests`,

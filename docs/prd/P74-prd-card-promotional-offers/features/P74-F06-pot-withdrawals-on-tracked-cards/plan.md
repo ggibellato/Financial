@@ -18,14 +18,15 @@ already match.
 
 **3. Triggers** - Run the sync in the same save as every change to the card's payments, charges, refunds and withdrawals.
 
-**4. Lock and amounts** - Lock a withdrawal once it is paid and leave it out of the "from Pots" amounts.
+**4. Lock and amounts** - Lock a withdrawal once it is paid, leave it out of the "from Pots" amounts, and correct the
+withdrawal form's pending and locked texts.
 
 ### Stage 2: Allow the withdrawal
 
 **5. Rules** - Remove the three blocks on tracked cards (new withdrawals, turning tracking on, unmarking a statement) and
 sync after a statement is unmarked or unsettled, or the card's settings are saved.
 
-**6. Screens** - Offer tracked cards in the withdrawal form, correct its pending and locked texts, and make the unmark dialog the same as on other cards.
+**6. Screens** - Offer tracked cards in the withdrawal form, and make the unmark dialog the same as on other cards.
 
 **7. PayPal example** - Prove the December 2026 case end to end against an untracked card with the same records.
 
