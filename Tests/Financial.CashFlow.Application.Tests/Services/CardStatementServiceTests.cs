@@ -17,9 +17,6 @@ namespace Financial.CashFlow.Application.Tests.Services;
 [Trait("Category", "Unit")]
 public class CardStatementServiceTests
 {
-    private const string UnmarkWithPotWithdrawalsMessage =
-        "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments.";
-
     private readonly StubCashFlowRepository _repository;
     private readonly RecordingTelemetryTracer _tracer;
     private readonly CardStatementService _sut;
@@ -601,8 +598,12 @@ public class CardStatementServiceTests
         return paypal;
     }
 
-    private void Pay(Account card, DateOnly date, decimal amount) =>
-        _repository.Transfers.Add(Transfer.CreateCardPayment(date, Bank("Barclays"), card, amount, null, date));
+    private Transfer Pay(Account card, DateOnly date, decimal amount)
+    {
+        var payment = Transfer.CreateCardPayment(date, Bank("Barclays"), card, amount, null, date);
+        _repository.Transfers.Add(payment);
+        return payment;
+    }
 
     [Theory]
     [InlineData(30, 70)]
@@ -758,26 +759,55 @@ public class CardStatementServiceTests
         }
     }
 
-    [Fact]
-    public async Task UnmarkStatementPaidAsync_TrackedCardWithPotWithdrawals_ThrowsAndSavesNothing()
-    {
-        var reserva = AddPotsAccount(Category.Create("Reserva"));
-        var flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
-        var statement = SeedStatement(Visa, 2026, 7);
-        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
-        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
-        var savesBefore = _repository.SaveChangesCallCount;
+    private static readonly DateOnly TrackedPaymentDate = new(2026, 8, 20);
 
-        var act = async () => await _sut.UnmarkStatementPaidAsync(statement.Id);
+    private IEnumerable<(string Bank, DateOnly Date, decimal Value)> RecordedWithdrawals() =>
+        TestPotWithdrawals.RecordedIn(_repository).Select(entry => (entry.PaymentSourceAccount!.Name, entry.Date, entry.Value));
+
+    private async Task<CardStatement> SeedStatementPaidBeforeTrackingAsync()
+    {
+        AddCardPotWithdrawal(AddPotsAccount(Category.Create("Reserva")), Visa, 120m, July);
+        var statement = SeedStatement(Visa, 2026, 7);
+        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Chase"));
+        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        return statement;
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-10")]
+    public async Task Unmark_TrackedCardWithPotWithdrawals_RemovesTheirEntriesWithThePayment()
+    {
+        var statement = await SeedStatementPaidBeforeTrackingAsync();
+        var savesBefore = _repository.SaveChangesCallCount;
+        var recordedBefore = RecordedWithdrawals().ToList();
+
+        await _sut.UnmarkStatementPaidAsync(statement.Id);
 
         using (new AssertionScope())
         {
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage(UnmarkWithPotWithdrawalsMessage);
-            statement.IsPaid.Should().BeTrue();
-            _repository.Transfers.Should().ContainSingle();
-            InvestmentWithdrawalsOf(flights).Should().ContainSingle();
-            _repository.SaveChangesCallCount.Should().Be(savesBefore);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.UnmarkStatementPaid");
+            recordedBefore.Should().Equal(("Chase", TestClock.Today, -120m));
+            statement.IsPaid.Should().BeFalse();
+            _repository.Transfers.Should().BeEmpty();
+            RecordedWithdrawals().Should().BeEmpty();
+            _repository.SaveChangesCallCount.Should().Be(savesBefore + 1);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-10")]
+    [InlineData(120, true)]
+    [InlineData(60, false)]
+    public async Task Unmark_TrackedCardWithPotWithdrawals_RecordsThemAgainOnlyIfAnotherPaymentCoversThem(decimal paid, bool isRecorded)
+    {
+        var statement = await SeedStatementPaidBeforeTrackingAsync();
+        var payment = Pay(Visa, TrackedPaymentDate, paid);
+
+        await _sut.UnmarkStatementPaidAsync(statement.Id);
+
+        using (new AssertionScope())
+        {
+            _repository.Transfers.Should().Equal(payment);
+            RecordedWithdrawals().Should().Equal(isRecorded ? [("Barclays", TrackedPaymentDate, -120m)] : []);
         }
     }
 
@@ -878,23 +908,26 @@ public class CardStatementServiceTests
         await ShouldRefuseSettlement<ArgumentException>(act, statement, "This card tracks part payments; record a payment instead.");
     }
 
-    [Fact]
-    public async Task UnsettlePotWithdrawalsAsync_TrackedCard_ThrowsAndSavesNothing()
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-10")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unsettle_TrackedCard_RecordsTheEntriesAgainOnlyWithALaterPayment(bool hasLaterPayment)
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out var flights);
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
+        var statement = SeedNothingDueStatementWithPotCharge(out _);
+        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom(new DateOnly(2026, 8, 3)));
         Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
-        var savesBefore = _repository.SaveChangesCallCount;
+        if (hasLaterPayment)
+        {
+            Pay(Visa, TrackedPaymentDate, 10m);
+        }
 
-        var act = async () => await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
+        await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
 
         using (new AssertionScope())
         {
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage(UnmarkWithPotWithdrawalsMessage);
-            statement.IsSettled.Should().BeTrue();
-            InvestmentWithdrawalsOf(flights).Should().ContainSingle();
-            _repository.SaveChangesCallCount.Should().Be(savesBefore);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.UnsettlePotWithdrawals");
+            statement.IsSettled.Should().BeFalse();
+            RecordedWithdrawals().Should().Equal(hasLaterPayment ? [("Barclays", TrackedPaymentDate, -120m)] : []);
         }
     }
 

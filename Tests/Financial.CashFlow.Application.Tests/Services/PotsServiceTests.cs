@@ -1002,27 +1002,41 @@ public class PotsServiceTests
     }
 
     [Fact]
-    [Trait("AC", "P74-F02-zero-percent-offers-10")]
-    public async Task WithdrawAsync_CardThatTracksPartPayments_ThrowsAndSavesNothing() =>
-        await ShouldRefuseAndSaveNothing(
-            CardWithdrawal(cardId: TrackedCard().Id),
-            "PayPal Credit tracks part payments, so it can't pay a pot withdrawal. Choose a bank or another card.");
-
-    [Fact]
-    public async Task UpdateWithdrawalAsync_ToACardThatTracksPartPayments_ThrowsAndKeepsTheRecords()
+    [Trait("AC", "P74-F06-pot-withdrawals-01")]
+    public async Task Withdraw_OnATrackedCard_IsSavedOnTheChosenStatementWithNoOffer()
     {
         var paypal = TrackedCard();
-        var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
-        var recordsBefore = OperationRecordIds(created.OperationId);
 
-        var act = async () => await _sut.UpdateWithdrawalAsync(Reserva.Id, created.OperationId, CardWithdrawal(cardId: paypal.Id));
+        var result = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(amount: 100m, cardId: paypal.Id, statementMonth: 11));
 
-        await act.Should().ThrowAsync<ArgumentException>().WithMessage("PayPal Credit tracks part payments*");
-        OperationRecordIds(created.OperationId).Should().Equal(recordsBefore);
+        var charge = _repository.Expenses.Should().ContainSingle().Subject;
+        using (new AssertionScope())
+        {
+            charge.CreditCard.Should().BeSameAs(paypal);
+            charge.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
+            charge.OfferEndDate.Should().BeNull();
+            result.InvestmentWithdrawal.Should().Be("Pending");
+        }
     }
 
     [Fact]
-    public async Task WithdrawalAlreadyOnACardThatTracksPartPayments_CanBeEditedMovedToABankAndDeleted()
+    [Trait("AC", "P74-F06-pot-withdrawals-01")]
+    public async Task Withdraw_OnATrackedCard_AfterAChangeOfCard()
+    {
+        var paypal = TrackedCard();
+        var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
+
+        var result = await _sut.UpdateWithdrawalAsync(Reserva.Id, created.OperationId, CardWithdrawal(cardId: paypal.Id));
+
+        using (new AssertionScope())
+        {
+            result.CreditCardId.Should().Be(paypal.Id);
+            _repository.Expenses.Should().ContainSingle().Which.CreditCard.Should().BeSameAs(paypal);
+        }
+    }
+
+    [Fact]
+    public async Task Withdraw_OnATrackedCard_CanBeEditedMovedToABankAndDeleted()
     {
         var edited = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
         var deleted = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(description: "Hotel"));

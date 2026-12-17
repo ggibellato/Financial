@@ -104,7 +104,8 @@ public class AccountActionsTests
     }
 
     [Fact]
-    public void AllowedFor_CardTrackingPartPayments_OffersRecordCardPaymentAndNoWithdrawFromPots()
+    [Trait("AC", "P74-F06-pot-withdrawals-01")]
+    public void AllowedFor_CardTrackingPartPayments_OffersRecordCardPaymentAndWithdrawFromPots()
     {
         var card = TestAccounts.CreditCard("PayPal Credit");
         card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
@@ -113,7 +114,8 @@ public class AccountActionsTests
             AccountAction.AddCharge,
             AccountAction.AddRefund,
             AccountAction.RecordCardPayment,
-            AccountAction.RefundCreditToBank);
+            AccountAction.RefundCreditToBank,
+            AccountAction.WithdrawFromPots);
     }
 
     [Fact]
