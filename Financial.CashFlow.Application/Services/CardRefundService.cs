@@ -67,7 +67,7 @@ public sealed class CardRefundService : ICardRefundService
             var targets = request.Targets.Select(ToRefundTarget).ToList();
             suggestion.EnsureAllows(targets);
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(refund, () =>
             {
                 refund.DecideRefund(targets);
                 return true;
@@ -94,7 +94,7 @@ public sealed class CardRefundService : ICardRefundService
         {
             var (refund, records, suggestion) = ReadRefund(expenseId);
 
-            var changed = await _repository.ApplyAndSaveAsync(() =>
+            var changed = await SaveCardChangeAsync(refund, () =>
             {
                 var hadChoice = refund.HasDecidedRefund;
                 refund.ClearRefundChoice();
@@ -126,6 +126,9 @@ public sealed class CardRefundService : ICardRefundService
         span.SetAttribute(TelemetryAttributeKeys.EntityId, expenseId.ToString());
         return span;
     }
+
+    private Task<bool> SaveCardChangeAsync(Expense refund, Func<bool> change) =>
+        CardInvestmentWithdrawals.SaveAsync(_repository, [refund.CreditCard], _timeProvider.GetLocalToday(), change);
 
     private (Expense Refund, CardRecords Records, CardRefundSuggestion Suggestion) ReadRefund(Guid expenseId)
     {

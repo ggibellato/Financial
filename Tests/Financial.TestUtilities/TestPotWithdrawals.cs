@@ -1,0 +1,40 @@
+using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Rules;
+
+namespace Financial.TestUtilities;
+
+public static class TestPotWithdrawals
+{
+    public static PotOperation SeedOnCard(
+        StubCashFlowRepository repository, Account card, decimal amount, DateOnly date, DateOnly statementMonth, string description = "Dentist")
+    {
+        var reserva = repository.EnsureReserva();
+        if (reserva.Category is null)
+        {
+            reserva.SetCategory(Category.Create("Reserva"));
+        }
+
+        if (reserva.Pots!.Count == 0)
+        {
+            reserva.AddPot(Pot.Create("Investimento", 100m));
+        }
+
+        var operation = PotWithdrawal.Build(
+            reserva, reserva.Pots.First(), amount, date, description, bank: null, Category.Create("Saude"), Guid.NewGuid(), date,
+            new PotWithdrawalCard(card, statementMonth));
+        repository.PotTransactions.AddRange(operation.Transactions);
+        repository.Expenses.AddRange(operation.Expenses);
+        return operation;
+    }
+
+    public static Expense SeedRecorded(StubCashFlowRepository repository, PotOperation operation, Account bank, DateOnly date)
+    {
+        var entry = operation.WithdrawFromInvestment(bank, date);
+        repository.Expenses.Add(entry);
+        return entry;
+    }
+
+    public static IReadOnlyList<Expense> RecordedIn(StubCashFlowRepository repository) =>
+        repository.Expenses.Where(expense => expense is { OperationId: not null, PaymentSourceAccount: not null }).ToList();
+}

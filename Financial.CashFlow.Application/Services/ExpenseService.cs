@@ -55,7 +55,7 @@ public sealed class ExpenseService : IExpenseService
             {
                 throw new ArgumentException(PaidStatementMessage);
             }
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangesAsync([expense.CreditCard], () =>
             {
                 _repository.AddExpense(expense);
                 CardStatementCreation.EnsureFor(_repository, expense);
@@ -94,10 +94,10 @@ public sealed class ExpenseService : IExpenseService
             EnsureRefundedOfferStays(expense, request, creditCard);
             EnsureOfferKeepsItsPaidAmount(expense, request);
             EnsureNotMadePendingOnPaidStatement(expense, request);
-            var previousCardId = expense.CreditCard?.Id;
+            var previousCard = expense.CreditCard;
             var previousInvoiceDate = expense.InvoiceDate;
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangesAsync([previousCard, creditCard], () =>
             {
                 ApplyOfferEndDateBeforeDetails(expense, request.OfferEndDate);
                 if (!request.IsPending)
@@ -120,8 +120,8 @@ public sealed class ExpenseService : IExpenseService
                 return true;
             }).ConfigureAwait(false);
 
-            NotifyInvoiceChanged(previousCardId, previousInvoiceDate);
-            if (previousCardId != expense.CreditCard?.Id || previousInvoiceDate != expense.InvoiceDate)
+            NotifyInvoiceChanged(previousCard?.Id, previousInvoiceDate);
+            if (previousCard?.Id != expense.CreditCard?.Id || previousInvoiceDate != expense.InvoiceDate)
             {
                 NotifyInvoiceChanged(expense.CreditCard?.Id, expense.InvoiceDate);
             }
@@ -158,7 +158,7 @@ public sealed class ExpenseService : IExpenseService
             var cardId = expense.CreditCard?.Id;
             var invoiceDate = expense.InvoiceDate;
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangesAsync([expense.CreditCard], () =>
             {
                 _repository.DeleteExpense(id);
                 return true;
@@ -189,7 +189,7 @@ public sealed class ExpenseService : IExpenseService
             EnsureStatementsOpenForMove(expense, target);
             var previousInvoiceDate = expense.InvoiceDate;
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangesAsync([expense.CreditCard], () =>
             {
                 expense.MoveToStatement(target);
                 CardStatementCreation.EnsureFor(_repository, expense);
@@ -259,6 +259,9 @@ public sealed class ExpenseService : IExpenseService
             throw;
         }
     }
+
+    private Task SaveCardChangesAsync(IEnumerable<Account?> cards, Func<bool> change) =>
+        CardInvestmentWithdrawals.SaveAsync(_repository, cards, _timeProvider.GetLocalToday(), change);
 
     private void NotifyInvoiceChanged(Guid? creditCardId, DateOnly? invoiceDate)
     {
@@ -379,12 +382,21 @@ public sealed class ExpenseService : IExpenseService
             throw new ArgumentException(PaidStatementMessage);
         }
 
+        if (IsPaidPotWithdrawal(expense, statements))
+        {
+            throw new ArgumentException(PotOperation.PaidByCardPaymentMessage);
+        }
+
         if (CardChargeFilter.IsStatementPaid(statements, card, target.Year, target.Month))
         {
             throw new ArgumentException(Expense.LaterUnpaidStatementMessage);
         }
     }
 
+    private bool IsPaidPotWithdrawal(Expense expense, IReadOnlyCollection<CardStatement> statements) =>
+        expense.OperationId is { } operationId
+        && PotOperation.Read(operationId, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts())
+            ?.LockOn(statements) is not null;
 
     private (Category Category, Account? PaymentSourceAccount, Account? CreditCard) ValidateFields(
         string description, Guid categoryId, Guid? paymentSourceBankId, Guid? creditCardId)

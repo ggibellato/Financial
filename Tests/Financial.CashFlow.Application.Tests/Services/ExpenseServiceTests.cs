@@ -7,6 +7,7 @@ using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
 using FluentAssertions;
 using FluentAssertions.Execution;
@@ -1522,5 +1523,107 @@ public class ExpenseServiceTests
         await _sut.DeleteExpenseAsync(added.Id);
 
         _repository.Expenses.Should().ContainSingle().Which.IsCardRefund.Should().BeTrue();
+    }
+
+    private static readonly DateOnly TrackedPaymentDate = new(2026, 10, 20);
+
+    private Account Barclays => _repository.Accounts.First(account => account.Name == "Barclays");
+
+    private (Account Card, PotOperation Withdrawal) SeedTrackedCardPaidWithAPotWithdrawal()
+    {
+        var card = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(card);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 10), "Argos", 82.40m, MercadoFixture, null, card));
+        _repository.Transfers.Add(Transfer.CreateCardPayment(TrackedPaymentDate, Barclays, card, 113.24m, null, TrackedPaymentDate));
+        return (card, TestPotWithdrawals.SeedOnCard(_repository, card, 30.84m, new DateOnly(2026, 10, 12), new DateOnly(2026, 11, 1)));
+    }
+
+    private Expense SeedRecorded(PotOperation withdrawal) =>
+        TestPotWithdrawals.SeedRecorded(_repository, withdrawal, Barclays, TrackedPaymentDate);
+
+    private Expense SeedPurchaseBeforeThePayment(Account card)
+    {
+        var purchase = Expense.Create(new DateOnly(2026, 10, 14), "Tesco", 20m, _repository.Categories.First(), null, card);
+        _repository.Expenses.Add(purchase);
+        return purchase;
+    }
+
+    private Task<ExpenseDTO> AddPurchaseAsync(Account card, DateOnly date) =>
+        _sut.AddExpenseAsync(new() { Date = date, Description = "Boots", Value = 20m, CategoryId = _repository.Categories.First().Id, CreditCardId = card.Id });
+
+    private IEnumerable<Guid?> RecordedOperations() => TestPotWithdrawals.RecordedIn(_repository).Select(entry => entry.OperationId);
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-06")]
+    [InlineData(25, true)]
+    [InlineData(15, false)]
+    public async Task TrackedCharge_SyncsThePotWithdrawals_PurchaseAfterOrBeforeThePayment(int day, bool isKept)
+    {
+        var (card, withdrawal) = SeedTrackedCardPaidWithAPotWithdrawal();
+        var recorded = SeedRecorded(withdrawal);
+
+        await AddPurchaseAsync(card, new DateOnly(2026, 10, day));
+
+        TestPotWithdrawals.RecordedIn(_repository).Should().Equal(isKept ? [recorded] : []);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-11")]
+    public async Task TrackedCharge_SyncsThePotWithdrawals_PaidBeforeTheyWereRecorded()
+    {
+        var (card, withdrawal) = SeedTrackedCardPaidWithAPotWithdrawal();
+
+        await AddPurchaseAsync(card, new DateOnly(2026, 11, 4));
+
+        TestPotWithdrawals.RecordedIn(_repository).Select(entry => (entry.OperationId, entry.PaymentSourceAccount, entry.Date, entry.Value))
+            .Should().Equal((withdrawal.OperationId, Barclays, TrackedPaymentDate, -30.84m));
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("move to a later statement")]
+    public async Task TrackedCharge_SyncsThePotWithdrawals_WhenAPurchaseLeavesTheStatement(string change)
+    {
+        var (card, withdrawal) = SeedTrackedCardPaidWithAPotWithdrawal();
+        var purchase = SeedPurchaseBeforeThePayment(card);
+
+        await (change == "delete" ? _sut.DeleteExpenseAsync(purchase.Id) : MoveAsync(purchase.Id, 2026, 12));
+
+        RecordedOperations().Should().Equal(withdrawal.OperationId);
+    }
+
+    [Fact]
+    public async Task TrackedCharge_SyncsThePotWithdrawals_OfBothCardsWhenItChangesCard()
+    {
+        var (from, withdrawalOnFrom) = SeedTrackedCardPaidWithAPotWithdrawal();
+        var (to, withdrawalOnTo) = SeedTrackedCardPaidWithAPotWithdrawal();
+        SeedRecorded(withdrawalOnTo);
+        var purchase = SeedPurchaseBeforeThePayment(from);
+
+        await _sut.UpdateExpenseAsync(
+            purchase.Id,
+            new() { Date = purchase.Date, Description = purchase.Description, Value = 20m, CategoryId = purchase.Category.Id, CreditCardId = to.Id });
+
+        RecordedOperations().Should().Equal(withdrawalOnFrom.OperationId);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-08")]
+    public async Task MovePaidPotWithdrawal_IsRefused()
+    {
+        var (_, withdrawal) = SeedTrackedCardPaidWithAPotWithdrawal();
+        var recorded = SeedRecorded(withdrawal);
+        var charge = withdrawal.Expenses.Single();
+
+        var act = () => MoveAsync(charge.Id, 2026, 12);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("This pot withdrawal is paid. Change or delete its card payment first.");
+        using (new AssertionScope())
+        {
+            charge.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
+            TestPotWithdrawals.RecordedIn(_repository).Should().Equal(recorded);
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.ExpenseService.MoveToStatement");
+        }
     }
 }
