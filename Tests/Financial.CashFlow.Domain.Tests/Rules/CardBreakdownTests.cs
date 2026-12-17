@@ -13,7 +13,7 @@ public class CardBreakdownTests
 
     private readonly TrackedCardScenario _scenario = new();
 
-    private static void ShouldAddUp(CardBreakdown breakdown, decimal totalOwed, params (CardBreakdownLineKind Kind, decimal Amount)[] lines)
+    private static void ShouldAddUp(CardBreakdown breakdown, decimal totalOwed, params (CardPaymentLineKind Kind, decimal Amount)[] lines)
     {
         using (new AssertionScope())
         {
@@ -36,10 +36,10 @@ public class CardBreakdownTests
         ShouldAddUp(
             _scenario.BreakdownOn(EleventhOfDecember),
             173.32m,
-            (CardBreakdownLineKind.Statement, 32.93m),
-            (CardBreakdownLineKind.Statement, 30m),
-            (CardBreakdownLineKind.Offer, 102.94m),
-            (CardBreakdownLineKind.NewPurchases, 7.45m));
+            (CardPaymentLineKind.Statement, 32.93m),
+            (CardPaymentLineKind.Statement, 30m),
+            (CardPaymentLineKind.Offer, 102.94m),
+            (CardPaymentLineKind.NewPurchases, 7.45m));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class CardBreakdownTests
 
         var breakdown = _scenario.BreakdownOn(new(2026, 11, 20));
 
-        ShouldAddUp(breakdown, 102.94m, (CardBreakdownLineKind.Offer, 102.94m));
+        ShouldAddUp(breakdown, 102.94m, (CardPaymentLineKind.Offer, 102.94m));
         breakdown.ToPay!.AmountToPay.Should().Be(5m);
     }
 
@@ -61,7 +61,7 @@ public class CardBreakdownTests
         _scenario.Charge(new(2026, 10, 20), 52.93m);
         _scenario.Payment(new(2026, 11, 20), 80m);
 
-        ShouldAddUp(_scenario.BreakdownOn(EleventhOfDecember), -27.07m, (CardBreakdownLineKind.Credit, -27.07m));
+        ShouldAddUp(_scenario.BreakdownOn(EleventhOfDecember), -27.07m, (CardPaymentLineKind.Credit, -27.07m));
     }
 
     [Fact]
@@ -74,8 +74,8 @@ public class CardBreakdownTests
         ShouldAddUp(
             _scenario.BreakdownOn(EleventhOfDecember),
             40.43m,
-            (CardBreakdownLineKind.Statement, 52.93m),
-            (CardBreakdownLineKind.NewPurchases, -12.50m));
+            (CardPaymentLineKind.Statement, 52.93m),
+            (CardPaymentLineKind.NewPurchases, -12.50m));
     }
 
     [Fact]
@@ -89,8 +89,8 @@ public class CardBreakdownTests
         ShouldAddUp(
             _scenario.BreakdownOn(EleventhOfDecember),
             45m,
-            (CardBreakdownLineKind.Statement, 30m),
-            (CardBreakdownLineKind.EarlierStatements, 15m));
+            (CardPaymentLineKind.Statement, 30m),
+            (CardPaymentLineKind.EarlierStatements, 15m));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class CardBreakdownTests
 
         var breakdown = _scenario.BreakdownOn(EleventhOfDecember);
 
-        ShouldAddUp(breakdown, 37.45m, (CardBreakdownLineKind.NewPurchases, 37.45m));
+        ShouldAddUp(breakdown, 37.45m, (CardPaymentLineKind.NewPurchases, 37.45m));
         breakdown.Lines[0].Statement.Should().BeEquivalentTo(new { Year = 2027, Month = 1 });
     }
 

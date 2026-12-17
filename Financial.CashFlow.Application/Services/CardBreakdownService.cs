@@ -91,7 +91,7 @@ public sealed class CardBreakdownService : ICardBreakdownService
         Amount = line.Amount,
         Year = line.Statement?.Year ?? line.Offer?.Charge.InvoiceDate?.Year,
         Month = line.Statement?.Month ?? line.Offer?.Charge.InvoiceDate?.Month,
-        DueDate = line.Kind == CardBreakdownLineKind.Statement ? line.Statement?.DueDate?.Date : null,
+        DueDate = line.Kind == CardPaymentLineKind.Statement ? line.Statement?.DueDate?.Date : null,
         ExpenseId = line.Offer?.Charge.Id,
         Description = line.Offer?.Charge.Description,
         PurchaseDate = line.Offer?.Charge.Date,

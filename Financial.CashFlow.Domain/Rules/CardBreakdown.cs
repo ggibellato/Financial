@@ -4,17 +4,8 @@ using System.Linq;
 
 namespace Financial.CashFlow.Domain.Rules;
 
-public enum CardBreakdownLineKind
-{
-    Statement,
-    Offer,
-    NewPurchases,
-    EarlierStatements,
-    Credit
-}
-
 public sealed record CardBreakdownLine(
-    CardBreakdownLineKind Kind,
+    CardPaymentLineKind Kind,
     decimal Amount,
     CardStatementFigures? Statement = null,
     CardOfferFigures? Offer = null,
@@ -35,28 +26,28 @@ public sealed record CardBreakdown(CardStatementFigures? ToPay, IReadOnlyList<Ca
             .. ClosedStatementLines(picture),
             .. OfferLines(picture, today),
             .. NewPurchasesLine(picture),
-            .. LineWhenNotZero(CardBreakdownLineKind.EarlierStatements, picture.EarlierStatementsOwed),
-            .. LineWhenNotZero(CardBreakdownLineKind.Credit, -picture.Credit)
+            .. LineWhenNotZero(CardPaymentLineKind.EarlierStatements, picture.EarlierStatementsOwed),
+            .. LineWhenNotZero(CardPaymentLineKind.Credit, -picture.Credit)
         ];
 
     private static IEnumerable<CardBreakdownLine> ClosedStatementLines(CardPaymentPicture picture) =>
         picture.Statements
             .Where(statement => statement.Status != CardStatementStatus.Open && statement.StandardOwed != 0m)
-            .Select(statement => new CardBreakdownLine(CardBreakdownLineKind.Statement, statement.StandardOwed, statement));
+            .Select(statement => new CardBreakdownLine(CardPaymentLineKind.Statement, statement.StandardOwed, statement));
 
     private static IEnumerable<CardBreakdownLine> OfferLines(CardPaymentPicture picture, DateOnly today) =>
         picture.Offers
             .Where(offer => offer.AmountOwed > 0m)
             .Select(offer => new CardBreakdownLine(
-                CardBreakdownLineKind.Offer, offer.AmountOwed, Offer: offer, DaysLeft: offer.EndDate.DayNumber - today.DayNumber));
+                CardPaymentLineKind.Offer, offer.AmountOwed, Offer: offer, DaysLeft: offer.EndDate.DayNumber - today.DayNumber));
 
     private static IEnumerable<CardBreakdownLine> NewPurchasesLine(CardPaymentPicture picture)
     {
         var open = picture.Statements.Where(statement => statement.Status == CardStatementStatus.Open).ToList();
-        return LineWhenNotZero(CardBreakdownLineKind.NewPurchases, open.Sum(statement => statement.StandardOwed), open.FirstOrDefault());
+        return LineWhenNotZero(CardPaymentLineKind.NewPurchases, open.Sum(statement => statement.StandardOwed), open.FirstOrDefault());
     }
 
     private static IEnumerable<CardBreakdownLine> LineWhenNotZero(
-        CardBreakdownLineKind kind, decimal amount, CardStatementFigures? statement = null) =>
+        CardPaymentLineKind kind, decimal amount, CardStatementFigures? statement = null) =>
         amount == 0m ? [] : [new(kind, amount, statement)];
 }
