@@ -86,8 +86,9 @@ card work; after stage 2, new ones can be added.
 | `Financial.CashFlow.Application/Services/PotsService.cs` | Modified | Trigger, lock | Withdrawals on the card |
 
 Tests: `CardPaymentOrderTests`, `PotOperationTests`, `CardChargeFilterTests`, `AccountTransferServiceTests`,
-`ExpenseServiceTests`, `CardRefundServiceTests`, `PotsServiceTests`. Eight code files, 15 in total. Until stage 2 the form
-keeps its untracked-card texts; it already locks a withdrawal that is done.
+`ExpenseServiceTests`, `CardRefundServiceTests`, `PotsServiceTests`, and the shared seeding helper
+`Tests/Financial.TestUtilities/TestPotWithdrawals.cs`. Eight code files, 16 in total. Until stage 2 the form keeps its
+untracked-card texts; it already locks a withdrawal that is done.
 
 **Stage 2 — Allow the withdrawal** (branch `feat/p74-f06-allow-withdrawals`)
 
