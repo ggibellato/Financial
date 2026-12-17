@@ -363,6 +363,8 @@ Consequence to know when existing records are fixed by hand (PRD §7): an old st
 lists the months of the payment order, while `StatementDueDateService` looked only through today's month. Both now read the
 same list, `AccountQueryService.ListedStatementMonths`; a month the tab doesn't list is still refused.
 
+*Replaced by F06 (2026-12-17):* tracked cards pay pot withdrawals again. See the F06 spec.
+
 *Pot withdrawals.* Decided with the user (2026-12-15): a tracked card can't pay a pot withdrawal, as nothing would record
 the withdrawal from the investment and the "from Pots" amounts would never clear. `PotWithdrawalValidator` refuses it, for
 a new withdrawal and for one changed to a tracked card: "PayPal Credit tracks part payments, so it can't pay a pot
@@ -376,6 +378,8 @@ withdrawals on unpaid statements, the same amount the card shows as "from Pots" 
 another card, before turning tracking on." (400). A card that already tracks can still be saved. Tests:
 `StatementDueDateServiceTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `AccountActionsTests`,
 `CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`. Eight code files.
+
+*Replaced by F06 (2026-12-17):* the statement can be unmarked. See the F06 spec.
 
 **Fix after stage 6: unmarking a statement with pot withdrawals** (branch `fix/p74-f03-unmark-pot-withdrawals`). Decided
 with the user (2026-12-15), changing the stage 3 decision: on a tracked card, `CardStatementService` refuses to unmark a

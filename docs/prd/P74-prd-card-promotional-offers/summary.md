@@ -9,7 +9,7 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   - A £5.00 copy is split off a charge so the minimum payment shows.
   - Payments to PayPal are recorded as categorised bank expenses, so no statement ever shows as paid.
 - **The goal.** The app's PayPal figures match PayPal's, period by period. At any moment you can see what must be paid, and by when, to avoid 23.9% interest.
-- **Five features, built in this order:**
+- **Six features, built in this order:**
 
   | Wave | Feature | What it adds |
   |---|---|---|
@@ -18,13 +18,14 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
   | 4 | F04 Balance breakdown | "What you owe today" panel: the amount to pay by the next due date, the lines that make up the total, each open offer with days left, and warnings. The payment-due banner shows tracked cards' amounts |
   | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit, skip or leave for later, using F03's payment order. A refund you haven't decided on reduces its own statement, as today |
+  | 5 | F06 Pot withdrawals | A tracked card can pay pot withdrawals. The payment that covers the statement takes the money from the investment into the paying bank, with no button |
 
-- **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
+- **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, the investment withdrawals of pot withdrawals, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
 - **Cards you don't switch on work exactly as today.**
 
 ## What you need to decide
 
-Nothing is open. Review the "By the AI" list below.
+Nothing is open. Review the "By the AI" list below; F06's choices are new.
 
 ## Decisions already taken
 
@@ -38,7 +39,7 @@ Nothing is open. Review the "By the AI" list below.
 - **Refund applications are their own feature, F05, after F03** (F02 review, 13 Dec 2026). Their suggestions need what each statement and offer still owes, which only exists once F03 adds part payments. Until F05, a refund on a tracked card reduces its own statement, as today.
 - **In F02 a 0% charge is left out of its statement's amount to pay and status** on a tracked card, so "Pay statement" pays the statement without it. It still counts in the statement's total, categories and the card's total owed. F03 replaces this with the standard balance.
 - **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
-- **A tracked card can't pay pot withdrawals** (decided by the user, 2026-12-15). Its statements are never marked paid, so nothing would record the withdrawal from the investment. For the same reason tracking can't be turned on while the card has pot withdrawals on unpaid statements, and an older paid or settled statement with pot withdrawals can't be unmarked while the card tracks.
+- **A tracked card can pay pot withdrawals, like the other cards, with no button to settle them** (decided by the user, 2026-12-17). This is F06. It replaces the decision of 2026-12-15 to block them, the block on turning tracking on, and the block on unmarking older statements with pot withdrawals.
 - **F02 is built in three stages:** domain and storage, account settings, then the offer on a charge.
 - **F03 decisions** (F03 review, 14 Dec 2026):
   - A payment is a new kind of card transfer, not tied to a statement, edited or deleted from the card's transactions. On a tracked card, "Record payment" replaces the row "Pay", and the bank's "Pay card statement" leaves tracked cards out.
@@ -103,6 +104,16 @@ Nothing is open. Review the "By the AI" list below.
 - "Remove choice" makes a refund not decided again.
 - A refund on a statement marked paid before tracking started can't be applied.
 
+**Pot withdrawals (F06)**
+- A withdrawal is taken from the investment by the first payment after which its statement owes nothing. The money goes to that payment's bank, on its date.
+- A purchase made after that payment doesn't undo it, even on the same statement.
+- If a refund or card credit completes the statement, there is no bank to use, so the next payment on the card takes the money. Until then "from Pots" stays.
+- Changing or deleting a payment, or anything that makes the statement owe money on that date again, removes or corrects the entry in the same save.
+- Once taken, only the withdrawal's description and category can change, as on a paid statement today. To change more, change or delete the payment first.
+- The payment message says how much was taken from the pots.
+- F06 is priority 2 and built in three stages: the rule, allowing the withdrawals, then the payment message.
+- The £30.84 on PayPal needs no manual change. If December is paid before F06 is live, the next payment, charge, refund or withdrawal saved on PayPal records it with the original payment's bank and date.
+
 **Payments and minimum**
 - A statement is Paid when the payments made after it closes, up to its due date, reach its required amount. November: £78.01 + £5.00 = £83.01 against £5.00 required.
 - A new status, **Paid late**, for a statement covered only after its due date. Later payments cover what the oldest short statement is missing first, and only the rest counts towards the current one, so each pound counts once (decided by the user, 2026-12-15).
@@ -131,6 +142,7 @@ Nothing is open. Review the "By the AI" list below.
 - F01–F03 are essential (priority 1).
 - The breakdown (F04) is priority 2.
 - Refund applications (F05) are priority 1, built in wave 4 alongside F04.
+- Pot withdrawals (F06) are priority 2, built last.
 
 ## Before implementation starts
 
