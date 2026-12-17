@@ -68,6 +68,7 @@ card work; after stage 2, new ones can be added.
 | Allowing it | `PotWithdrawalValidator` drops the tracked-card check, `AccountActions` gives every card "Withdraw from pots", `AccountAdminService` drops the check when tracking is turned on, `CardStatementService` drops the one on unmarking and unsettling | Keep some | Each existed only because nothing recorded the money |
 | Unmarking | Deletes the recorded entries as today, then syncs, because an existing payment or credit may already cover the reopened statement | Delete only | Keeps the sync rule |
 | Form texts | Pending: "Investment withdrawal: Pending — taken when a payment covers the <month> statement". Locked on a tracked card, with no delete: "This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement." | Two locked texts | The form doesn't know whether the statement was paid before tracking started; the text covers both |
+| Unmark dialog | On a tracked card: "This also removes N investment withdrawals, unless another payment on this card covers them." ("it" for one), and for a settled statement "This removes its N investment withdrawals, unless another payment on this card covers them." Decided by the user (2026-12-17) | The text of other cards | The same save can record the entry again, and a reopened statement may not be "Nothing due" |
 | Existing records | No migration. The first save on the card after the deploy syncs it | A start-up step | A restart never changes data |
 
 ## 4. Component Overview
@@ -102,7 +103,7 @@ helper `Tests/Financial.TestUtilities/TestPotWithdrawals.cs`. Nine code files, 1
 | `Financial.CashFlow.Application/Services/CardStatementService.cs` | Modified | Rule, trigger | Unmark and unsettle, then sync |
 | `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Cards | Offer tracked cards |
 | `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Text | The hint when no card can pay |
-| `Financial.Web/src/components/CardStatementsTab.tsx` | Modified | Dialog | Unmark works as on other cards |
+| `Financial.Web/src/components/CardStatementsTab.tsx` | Modified | Dialog | Unmark is confirmed, with the tracked-card text (§3) |
 
 Tests: `AccountActionsTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `CardStatementServiceTests`,
 `CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`, `CardStatementsTab.test.tsx`,
