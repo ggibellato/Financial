@@ -15,8 +15,7 @@ public enum CardStatementStatus
     Paid,
     PaidLate,
     Unpaid,
-    Overdue,
-    Settled
+    Overdue
 }
 
 public enum MinimumPaymentSource
@@ -69,7 +68,7 @@ public sealed record CardStatementFigures(
 {
     public bool ClosedBeforeTracking => Statement?.IsClosed == true;
     public bool IsShort => RemainingRequired > 0m;
-    public bool IsCovered => Status is CardStatementStatus.Paid or CardStatementStatus.PaidLate or CardStatementStatus.Settled;
+    public bool IsCovered => Status is CardStatementStatus.Paid or CardStatementStatus.PaidLate;
     public bool AwaitsPayment => Status is CardStatementStatus.Open or CardStatementStatus.Unpaid or CardStatementStatus.Overdue;
     public decimal MinimumStillToPay => Math.Max(0m, (MinimumPayment ?? 0m) - AmountPaid);
     public decimal AmountToPay => Status == CardStatementStatus.Open ? Math.Max(0m, StandardBalance ?? 0m) : RemainingRequired ?? 0m;
@@ -710,8 +709,7 @@ public static class CardPaymentOrder
         {
             if (statement.ClosedBeforeTracking)
             {
-                var status = statement.Stored!.IsSettled ? CardStatementStatus.Settled : CardStatementStatus.Paid;
-                return FiguresOf(statement, status) with { AmountPaid = statement.LinkedPayment?.Amount ?? 0m };
+                return FiguresOf(statement, CardStatementStatus.Paid) with { AmountPaid = statement.LinkedPayment?.Amount ?? 0m };
             }
 
             if (!statement.IsClosed)
