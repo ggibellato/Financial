@@ -385,7 +385,7 @@ public class CardPaymentOrderTests
     }
 
     [Fact]
-    public void SettledStatement_KeepsItsSettledStatus()
+    public void SettledStatement_IsPaidWithNothingPaid()
     {
         Charge(2026, 9, 20, 60m);
         StoredStatement(2026, 10).SettleWithoutPayment(new DateOnly(2026, 10, 8), new DateOnly(2026, 10, 8));
@@ -394,7 +394,7 @@ public class CardPaymentOrderTests
 
         using (new AssertionScope())
         {
-            october.Status.Should().Be(CardStatementStatus.Settled);
+            october.Status.Should().Be(CardStatementStatus.Paid);
             october.AmountPaid.Should().Be(0m);
         }
     }
