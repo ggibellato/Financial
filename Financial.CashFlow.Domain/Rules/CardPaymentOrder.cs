@@ -518,9 +518,8 @@ public static class CardPaymentOrder
         {
             foreach (var statement in OrderedStatements(closed: true))
             {
-                statement.Remaining = statement.Remaining == 0m
-                    ? 0m
-                    : Math.Max(0m, Math.Min(statement.Remaining, MostItCanAskOn(statement, date)));
+                var most = statement.Remaining == 0m ? 0m : MostItCanAskOn(statement, date);
+                statement.Remaining = Math.Max(0m, Math.Min(statement.Remaining, most));
                 if (statement.Remaining == 0m)
                 {
                     statement.ClearedOn ??= date;
