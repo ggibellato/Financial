@@ -205,6 +205,9 @@ public class Account
         _cashback = cashback;
     }
 
+    public DateOnly StatementMonthOf(DateOnly date) =>
+        StatementSchedule?.StatementMonthOf(date) ?? new DateOnly(date.Year, date.Month, 1);
+
     public void SetStatementSchedule(StatementSchedule? schedule)
     {
         if (schedule is not null)
