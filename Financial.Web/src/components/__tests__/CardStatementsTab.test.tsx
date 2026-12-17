@@ -860,17 +860,31 @@ describe('CardStatementsTab', () => {
     const cellOf = (month: string, column: string) =>
       within(rowOf(month)).getAllByRole('cell')[screen.getAllByRole('columnheader').findIndex((header) => header.textContent?.startsWith(column))]
 
+    const SETTLED_SEPTEMBER: StoredStatement = { ...SEPTEMBER, status: 'Settled', settledOn: '2026-10-01' }
+
     it.each([
-      ['paid', SEPTEMBER, 'Unmark statement', 'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal.', 'Unmark'],
       [
-        'settled',
-        { ...SEPTEMBER, status: 'Settled' as const, settledOn: '2026-10-01' },
-        'Unmark settled statement',
-        'Unmark September 2026 as settled? This removes its 1 investment withdrawal and it goes back to Nothing due.',
+        'a paid statement with one pot withdrawal', SEPTEMBER, [INVESTIMENTO_WITHDRAWAL], 'Unmark statement',
+        'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal, unless another payment on this card covers it.',
+        'Unmark',
+      ],
+      [
+        'a paid statement with two pot withdrawals', SEPTEMBER, [INVESTIMENTO_WITHDRAWAL, { ...INVESTIMENTO_WITHDRAWAL, operationId: 'op2' }], 'Unmark statement',
+        'Unmark September 2026 as paid? The payment will be deleted. This also removes 2 investment withdrawals, unless another payment on this card covers them.',
+        'Unmark',
+      ],
+      [
+        'a paid statement with no pot withdrawals', SEPTEMBER, [], 'Unmark statement',
+        'Unmark September 2026 as paid? The payment will be deleted.',
+        'Unmark',
+      ],
+      [
+        'a settled statement', SETTLED_SEPTEMBER, [INVESTIMENTO_WITHDRAWAL], 'Unmark settled statement',
+        'Unmark September 2026 as settled? This removes its 1 investment withdrawal, unless another payment on this card covers it.',
         'Unmark settled',
       ],
-    ])('[P74-F06-pot-withdrawals-10] confirms unmarking a %s statement with pot withdrawals, as on other cards', (_, closed, title, message, confirm) => {
-      const statement = { ...closed, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }
+    ])('[P74-F06-pot-withdrawals-10] confirms unmarking %s, saying when its withdrawals stay recorded', (_, closed, potWithdrawals, title, message, confirm) => {
+      const statement = { ...closed, potWithdrawals }
 
       render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
 
