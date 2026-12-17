@@ -295,4 +295,21 @@ public class CardChargeFilterTests
             CardChargeFilter.IsOnPaidStatement(charge, [settled]).Should().BeTrue();
         }
     }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-03")]
+    public void PotLinked_LeavesOutRecordedWithdrawals_InBothFigures()
+    {
+        var pending = PotCharge(_amex, new DateOnly(2026, 10, 3), 120m);
+        var recorded = PotCharge(_amex, new DateOnly(2026, 10, 4), 40m);
+        var entry = Expense.Create(
+            new DateOnly(2026, 10, 20), "Flights", -40m, _groceries, _barclays, null, operationId: recorded.OperationId, reportingMonth: new DateOnly(2026, 10, 1));
+        Expense[] expenses = [pending, recorded, entry];
+
+        using (new AssertionScope())
+        {
+            CardChargeFilter.PotLinkedOwed(_amex, expenses, []).Should().Be(120m);
+            CardChargeFilter.PotLinkedOnStatement(_amex, expenses, 2026, 10).Should().Be(120m);
+        }
+    }
 }

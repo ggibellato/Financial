@@ -350,4 +350,102 @@ public class PotOperationTests
         var records = PotWithdrawal.Build(_reserva, _pot, 20m, Date, "Boots", _bank, _health, OperationId, Today);
         return PotOperation.Read(OperationId, records.Transactions, records.Expenses, [_bank, _reserva])!;
     }
+
+    private static readonly DateOnly PaymentDate = new(2026, 11, 3);
+
+    private PotOperation CardWithdrawal(Expense? recorded = null)
+    {
+        var records = BuildByCard();
+        return PotOperation.Read(OperationId, records.Transactions, recorded is null ? records.Expenses : [.. records.Expenses, recorded], [_card, _reserva])!;
+    }
+
+    private CardPaymentAllocation PaymentCovering(PotOperation withdrawal, Account bank, DateOnly date) =>
+        new(Transfer.CreateStatementPayment(date, bank, _card, 120m, date), [], [withdrawal.Expenses.Single(expense => expense.CreditCard is not null)]);
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    public void InvestmentWithdrawalChanges_CoveredAndNotRecorded_AddTheEntry()
+    {
+        var withdrawal = CardWithdrawal();
+
+        var changes = PotOperation.ChangesToMatch([PaymentCovering(withdrawal, _bank, PaymentDate)], [withdrawal]);
+
+        using (new AssertionScope())
+        {
+            changes.ToDelete.Should().BeEmpty();
+            changes.ToAdd
+                .Select(entry => (entry.Value, entry.Date, entry.PaymentSourceAccount, entry.Category, entry.OperationId, entry.ReportingMonth))
+                .Should().Equal((-120m, PaymentDate, _bank, _reserva.Category!, OperationId, new DateOnly(2026, 11, 1)));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    public void InvestmentWithdrawalChanges_RecordedWithTheCoveringBankAndDate_AreNone()
+    {
+        var withdrawal = CardWithdrawal(InvestmentWithdrawalExpense());
+
+        var changes = PotOperation.ChangesToMatch([PaymentCovering(withdrawal, _bank, PaymentDate)], [withdrawal]);
+
+        using (new AssertionScope())
+        {
+            changes.ToAdd.Should().BeEmpty();
+            changes.ToDelete.Should().BeEmpty();
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    [InlineData("Barclays", 3)]
+    [InlineData("Chase", 4)]
+    public void InvestmentWithdrawalChanges_AnotherBankOrDate_ReplaceTheEntry(string bankName, int day)
+    {
+        var recorded = InvestmentWithdrawalExpense();
+        var withdrawal = CardWithdrawal(recorded);
+        var bank = bankName == _bank.Name ? _bank : TestAccounts.Bank(bankName);
+        var date = new DateOnly(2026, 11, day);
+
+        var changes = PotOperation.ChangesToMatch([PaymentCovering(withdrawal, bank, date)], [withdrawal]);
+
+        using (new AssertionScope())
+        {
+            changes.ToDelete.Should().Equal(recorded);
+            changes.ToAdd.Select(entry => (entry.PaymentSourceAccount, entry.Date, entry.Value)).Should().Equal((bank, date, -120m));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    public void InvestmentWithdrawalChanges_NoLongerCovered_DeleteTheEntry()
+    {
+        var recorded = InvestmentWithdrawalExpense();
+
+        var changes = PotOperation.ChangesToMatch([], [CardWithdrawal(recorded)]);
+
+        using (new AssertionScope())
+        {
+            changes.ToAdd.Should().BeEmpty();
+            changes.ToDelete.Should().Equal(recorded);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-08")]
+    [InlineData(false, false, null)]
+    [InlineData(true, false, PotOperationLock.CardPayment)]
+    [InlineData(false, true, PotOperationLock.PaidStatement)]
+    [InlineData(true, true, PotOperationLock.PaidStatement)]
+    public void Lock_FollowsTheRecordedEntryAndThePaidStatement(bool isRecorded, bool isOnPaidStatement, PotOperationLock? expected)
+    {
+        var november = CardStatement.Create(_card, 2026, 11);
+        if (isOnPaidStatement)
+        {
+            november.MarkPaidBy(Guid.NewGuid());
+        }
+
+        CardWithdrawal(isRecorded ? InvestmentWithdrawalExpense() : null).LockOn([november]).Should().Be(expected);
+    }
+
+    [Fact]
+    public void Lock_BankWithdrawal_IsNone() => ReadBankWithdrawal().LockOn([]).Should().BeNull();
 }

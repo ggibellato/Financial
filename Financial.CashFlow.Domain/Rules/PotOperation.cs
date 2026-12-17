@@ -24,9 +24,19 @@ public enum InvestmentWithdrawalStatus
     Done
 }
 
+public enum PotOperationLock
+{
+    PaidStatement,
+    CardPayment
+}
+
+public sealed record InvestmentWithdrawalChanges(IReadOnlyList<Expense> ToAdd, IReadOnlyList<Expense> ToDelete);
+
 public sealed record PotOperation(
     Guid OperationId, Account PotsAccount, IReadOnlyList<PotTransaction> Transactions, IReadOnlyList<Expense> Expenses)
 {
+    public const string PaidByCardPaymentMessage = "This pot withdrawal is paid. Change or delete its card payment first.";
+
     public PotOperationKind Kind => Transactions.Any(transaction => transaction.Amount < 0) ? PotOperationKind.Withdrawal : PotOperationKind.Deposit;
     public DateOnly Date => Transactions[0].Date;
     public string Description => Transactions[0].Description;
@@ -53,7 +63,7 @@ public sealed record PotOperation(
         : InvestmentWithdrawalExpense is null ? InvestmentWithdrawalStatus.Pending
         : InvestmentWithdrawalStatus.Done;
     public Expense? InvestmentWithdrawalExpense =>
-        CreditCard is null ? null : Expenses.FirstOrDefault(expense => expense.PaymentSourceAccount is not null);
+        CreditCard is null ? null : Expenses.FirstOrDefault(IsLinkedBankEntry);
     public Guid? IncomeId => Transactions.Select(transaction => transaction.Income?.Id).FirstOrDefault(id => id is not null);
 
     private Expense? ChosenExpense =>
@@ -61,6 +71,11 @@ public sealed record PotOperation(
 
     public bool IsOnPaidStatement(IEnumerable<CardStatement> statements) =>
         CreditCard is not null && Expenses.Any(expense => CardChargeFilter.IsOnPaidStatement(expense, statements));
+
+    public PotOperationLock? LockOn(IEnumerable<CardStatement> statements) =>
+        IsOnPaidStatement(statements) ? PotOperationLock.PaidStatement
+        : InvestmentWithdrawal == InvestmentWithdrawalStatus.Done ? PotOperationLock.CardPayment
+        : null;
 
     public bool ChangesLockedFields(Guid potId, decimal amount, DateOnly date, Guid? bankId, Guid? creditCardId, DateOnly? statementMonth) =>
         potId != Pot?.Id
@@ -81,6 +96,30 @@ public sealed record PotOperation(
         return Expense.Create(
             date, charge.Description, -charge.Value, potsCategory, bank, creditCard: null, operationId: OperationId, reportingMonth: charge.InvoiceDate);
     }
+
+    public static bool IsLinkedBankEntry(Expense expense) => expense is { OperationId: not null, PaymentSourceAccount: not null };
+
+    public static InvestmentWithdrawalChanges ChangesToMatch(
+        IReadOnlyList<CardPaymentAllocation> payments, IReadOnlyCollection<PotOperation> withdrawals)
+    {
+        var paymentOf = payments
+            .SelectMany(allocation => allocation.CoveredWithdrawals.Select(charge => (charge.OperationId, allocation.Payment)))
+            .ToDictionary(covered => covered.OperationId!.Value, covered => covered.Payment);
+        var toChange = withdrawals
+            .Select(withdrawal => (Withdrawal: withdrawal, Payment: paymentOf.GetValueOrDefault(withdrawal.OperationId)))
+            .Where(covered => !covered.Withdrawal.IsRecordedFrom(covered.Payment))
+            .ToList();
+
+        return new(
+            toChange
+                .Where(covered => covered.Payment is not null)
+                .Select(covered => covered.Withdrawal.WithdrawFromInvestment(covered.Payment!.SourceAccount, covered.Payment.Date))
+                .ToList(),
+            toChange.Select(covered => covered.Withdrawal.InvestmentWithdrawalExpense).OfType<Expense>().ToList());
+    }
+
+    private bool IsRecordedFrom(Transfer? payment) =>
+        InvestmentWithdrawalExpense?.PaymentSourceAccount?.Id == payment?.SourceAccount.Id && InvestmentWithdrawalExpense?.Date == payment?.Date;
 
     public void Relabel(string description, Category category)
     {
