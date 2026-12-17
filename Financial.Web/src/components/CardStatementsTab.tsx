@@ -94,16 +94,23 @@ function investmentWithdrawalsText(statement: AccountStatementDto): string {
   return `${count} investment withdrawal${count === 1 ? '' : 's'}`
 }
 
-function unmarkText(statement: AccountStatementDto): { title: string; message: string; confirmLabel: string } {
+function removedWithdrawalsText(statement: AccountStatementDto, tracksPartPayments: boolean): string {
+  const withdrawals = investmentWithdrawalsText(statement)
+  if (!tracksPartPayments) return withdrawals
+  return `${withdrawals}, unless another payment on this card covers ${statement.potWithdrawals.length === 1 ? 'it' : 'them'}`
+}
+
+function unmarkText(statement: AccountStatementDto, tracksPartPayments: boolean): { title: string; message: string; confirmLabel: string } {
   const month = monthOf(statement)
+  const removed = removedWithdrawalsText(statement, tracksPartPayments)
   if (isSettledStatement(statement)) {
     return {
       title: 'Unmark settled statement',
-      message: `Unmark ${month} as settled? This removes its ${investmentWithdrawalsText(statement)} and it goes back to Nothing due.`,
+      message: `Unmark ${month} as settled? This removes its ${removed}${tracksPartPayments ? '' : ' and it goes back to Nothing due'}.`,
       confirmLabel: 'Unmark settled',
     }
   }
-  const withdrawals = statement.potWithdrawals.length === 0 ? [] : [`This also removes ${investmentWithdrawalsText(statement)}.`]
+  const withdrawals = statement.potWithdrawals.length === 0 ? [] : [`This also removes ${removed}.`]
   return { title: 'Unmark statement', message: [`Unmark ${month} as paid? The payment will be deleted.`, ...withdrawals].join(' '), confirmLabel: 'Unmark' }
 }
 
@@ -346,7 +353,7 @@ export default function CardStatementsTab({
     retry()
   }
 
-  const unmarkDialog = unmark ? unmarkText(unmark.statement) : null
+  const unmarkDialog = unmark ? unmarkText(unmark.statement, tracksPartPayments) : null
 
   const isViewed = (statement: AccountStatementDto) => statement.year === viewedYear && statement.month === viewedMonth
 
