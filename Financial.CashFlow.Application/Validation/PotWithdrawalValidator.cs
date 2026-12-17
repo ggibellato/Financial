@@ -51,9 +51,7 @@ internal static class PotWithdrawalValidator
         PotWithdrawalRequestDTO request, IEnumerable<Account> creditCards, Guid cardId, IEnumerable<CardStatement> statements)
     {
         var card = CashFlowReferenceResolver.ResolveCreditCard(creditCards, cardId);
-        var statementMonth = RequestedStatementMonth(request)
-            ?? card.StatementSchedule?.StatementMonthOf(request.Date)
-            ?? new DateOnly(request.Date.Year, request.Date.Month, 1);
+        var statementMonth = RequestedStatementMonth(request) ?? card.StatementMonthOf(request.Date);
         if (CardChargeFilter.IsStatementPaid(statements, card, statementMonth.Year, statementMonth.Month))
         {
             throw new ArgumentException(PaidStatementMessage);
