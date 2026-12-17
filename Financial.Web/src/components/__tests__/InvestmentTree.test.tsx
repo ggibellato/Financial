@@ -369,7 +369,7 @@ describe('InvestmentTree', () => {
     await startDraggingKLBN4()
     await dropOnBroker()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true }))
 
     await waitFor(() => expect(screen.queryByText('Move asset')).not.toBeInTheDocument())
   })

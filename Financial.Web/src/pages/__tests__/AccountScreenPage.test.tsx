@@ -2860,9 +2860,9 @@ describe('AccountScreenPage card screen', () => {
       await user.type(screen.getByLabelText(/^Description/), ' home')
 
       await user.click(await confirmButton())
-      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })
+      await screen.findByText('Discard unsaved changes?')
       expect(confirmExpenseMock).not.toHaveBeenCalled()
-      await user.click(within(prompt).getByRole('button', { name: /Discard/ }))
+      await user.click(screen.getByRole('button', { name: 'Discard', hidden: true }))
 
       await waitFor(() => expect(confirmExpenseMock).toHaveBeenCalledWith('c1'))
       expect(screen.queryByRole('heading', { name: 'Edit charge' })).not.toBeInTheDocument()

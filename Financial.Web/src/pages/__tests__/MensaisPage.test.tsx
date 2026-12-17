@@ -733,7 +733,7 @@ describe('MensaisPage', () => {
       fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit bill' })).not.toBeInTheDocument())
-      expect(screen.getByRole('button', { name: 'Edit bill INSS' })).toHaveFocus()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Edit bill INSS' })).toHaveFocus())
     })
 
     it('keeps a saving Edit open and blocks New bill and the other Edits until it settles', async () => {
