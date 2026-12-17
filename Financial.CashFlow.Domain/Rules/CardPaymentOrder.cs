@@ -305,7 +305,7 @@ public static class CardPaymentOrder
         private List<StatementState> BuildStatements(List<Expense> charges, List<CardStatement> stored, List<Transfer> transfers)
         {
             var months = charges.Select(charge => charge.InvoiceDate!.Value)
-                .Concat(_creditRefunds.Select(refund => StatementMonthOf(refund.Date)))
+                .Concat(_creditRefunds.Select(refund => _card.StatementMonthOf(refund.Date)))
                 .Concat(stored.Select(statement => new DateOnly(statement.Year, statement.Month, 1)))
                 .ToList();
             if (months.Count == 0)
@@ -313,7 +313,7 @@ public static class CardPaymentOrder
                 return [];
             }
 
-            var last = new[] { months.Max(), StatementMonthOf(_today) }.Max();
+            var last = new[] { months.Max(), _card.StatementMonthOf(_today) }.Max();
             var result = new List<StatementState>();
             for (var month = months.Min(); month <= last; month = month.AddMonths(1))
             {
@@ -547,7 +547,7 @@ public static class CardPaymentOrder
             var fromCredit = Math.Min(_credit, refund.Amount);
             _credit -= fromCredit;
             var notFromCredit = refund.Amount - fromCredit;
-            if (notFromCredit == 0m || StatementFor(StatementMonthOf(refund.Date)) is not { } statement)
+            if (notFromCredit == 0m || StatementFor(_card.StatementMonthOf(refund.Date)) is not { } statement)
             {
                 return;
             }
@@ -698,9 +698,6 @@ public static class CardPaymentOrder
 
         private StatementState? StatementFor(DateOnly month) =>
             _statements.FirstOrDefault(statement => statement.Year == month.Year && statement.Month == month.Month);
-
-        private DateOnly StatementMonthOf(DateOnly date) =>
-            _card.StatementSchedule?.StatementMonthOf(date) ?? new DateOnly(date.Year, date.Month, 1);
 
         private DateOnly ClosingDateOf(DateOnly month) =>
             _card.StatementSchedule?.ClosingDate(month.Year, month.Month) ?? month.AddMonths(1).AddDays(-1);

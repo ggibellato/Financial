@@ -243,6 +243,18 @@ public class AccountTests
         card.StatementSchedule.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(5, 11, 5, 11)]
+    [InlineData(5, 11, 6, 12)]
+    [InlineData(null, 11, 30, 11)]
+    public void StatementMonthOf_FollowsTheClosingDayOrTheCalendarMonth(int? closingDay, int month, int day, int statementMonth)
+    {
+        var card = TestAccounts.CreditCard("Paypal Credit");
+        card.SetStatementSchedule(StatementSchedule.Create(closingDay, null));
+
+        card.StatementMonthOf(new DateOnly(2026, month, day)).Should().Be(new DateOnly(2026, statementMonth, 1));
+    }
+
     [Fact]
     public void SetStatementSchedule_OnANonCardTemplate_Throws()
     {

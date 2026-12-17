@@ -108,7 +108,7 @@ public class Expense : IAccountTransaction
             PaymentSourceAccount = paymentSourceAccount,
             CreditCard = creditCard,
             ChargeDate = creditCard is not null ? date : null,
-            InvoiceDate = creditCard is not null ? FirstOfMonth(invoiceDate ?? StatementMonthOf(creditCard, date)) : null,
+            InvoiceDate = creditCard is not null ? FirstOfMonth(invoiceDate ?? creditCard.StatementMonthOf(date)) : null,
             CountsAsTithe = countsAsTithe,
             OperationId = operationId,
             ReportingMonth = reportingMonth is { } month ? FirstOfMonth(month) : null
@@ -198,19 +198,16 @@ public class Expense : IAccountTransaction
 
         if (PaymentStatus != ExpensePaymentStatus.CreditCardCharge)
         {
-            return StatementMonthOf(creditCard, date);
+            return creditCard.StatementMonthOf(date);
         }
 
         var currentCard = CreditCard!;
         var dateOrCardChanges = date != Date || creditCard.Id != currentCard.Id;
-        return dateOrCardChanges && InvoiceMonthFollowsDate(currentCard) ? StatementMonthOf(creditCard, date) : InvoiceDate;
+        return dateOrCardChanges && InvoiceMonthFollowsDate(currentCard) ? creditCard.StatementMonthOf(date) : InvoiceDate;
     }
 
     private bool InvoiceMonthFollowsDate(Account currentCard) =>
-        InvoiceDate == FirstOfMonth(Date) || InvoiceDate == StatementMonthOf(currentCard, Date);
-
-    private static DateOnly StatementMonthOf(Account creditCard, DateOnly date) =>
-        creditCard.StatementSchedule?.StatementMonthOf(date) ?? FirstOfMonth(date);
+        InvoiceDate == FirstOfMonth(Date) || InvoiceDate == currentCard.StatementMonthOf(Date);
 
     public bool ChangesLockedFields(
         DateOnly date, decimal value, Account? paymentSourceAccount, Account? creditCard, DateOnly? requestedInvoiceDate, decimal? roundUpAmount) =>
@@ -447,7 +444,7 @@ public class Expense : IAccountTransaction
 
     public bool IsRefundAppliedTo(Guid chargeId) => RefundTargets?.Any(target => target.ChargeId == chargeId) == true;
 
-    public bool IsDatedAfterClosingOf(DateOnly statementMonth) => statementMonth < StatementMonthOf(CreditCard!, Date);
+    public bool IsDatedAfterClosingOf(DateOnly statementMonth) => statementMonth < CreditCard!.StatementMonthOf(Date);
 
     public Expense WithoutRefundAppliedTo(IReadOnlySet<Guid> chargeIds)
     {
