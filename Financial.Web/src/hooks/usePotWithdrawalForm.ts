@@ -149,7 +149,6 @@ export function usePotWithdrawalForm(
   const potsRead = usePots(form?.values.potsAccountId || null, viewedMonth.year, viewedMonth.month)
   const pots = potsRead.data?.pots ?? null
   const eligibleCategories = eligibleWithdrawalCategories(categories, accountCategoryIds(accounts))
-  const openedCardId = form?.opened.creditCardId
   const statementCardId = form?.values.paidWith === 'card' ? form.values.creditCardId : ''
   const statementCard = accounts.find((account) => account.id === statementCardId)
   const statementMonths = useStatementMonthOptions(
@@ -297,7 +296,7 @@ export function usePotWithdrawalForm(
     isEditing: form?.operationId != null,
     isPaymentLocked: form?.isPaymentLocked ?? false,
     cardTracksPartPayments: statementCard?.tracksZeroPercentOffers ?? false,
-    isStatementPaidLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
+    isLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,
     investmentWithdrawal: form?.investmentWithdrawal ?? null,
@@ -306,7 +305,7 @@ export function usePotWithdrawalForm(
     openedBankId: form?.opened.bankId ?? '',
     openedCategoryId: form?.opened.categoryId ?? '',
     potsAccounts: accountsWith(accounts, 'HasPots'),
-    cards: accountsWith(accounts, 'HasStatements', openedCardId),
+    cards: accountsWith(accounts, 'HasStatements', form?.opened.creditCardId),
     categories: eligibleCategories,
     statementMonths,
     currency: potsRead.data?.currency ?? '',

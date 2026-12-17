@@ -57,7 +57,7 @@ function saveLabel(form: PotWithdrawalFormModel): string {
 function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOption[], statementMonth: string): string | null {
   const withdrawal = form.investmentWithdrawal
   if (!withdrawal) return null
-  if (!form.isStatementPaidLocked) {
+  if (!form.isLocked) {
     if (statementMonth === '') return null
     const statement = `the ${formatStatementMonthLabel(statementMonth)} statement`
     const takenWhen = form.cardTracksPartPayments ? `a payment covers ${statement}` : `${statement} is paid`
@@ -79,7 +79,7 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 
 function PaidWithField({ form }: { form: PotWithdrawalFormModel }) {
   const styles = useFormPanelStyles()
-  if (form.isStatementPaidLocked) return <ReadOnlyField label="Paid with" value={PAID_WITH_LABELS[form.paidWith]} />
+  if (form.isLocked) return <ReadOnlyField label="Paid with" value={PAID_WITH_LABELS[form.paidWith]} />
   if (form.isPaymentLocked) return null
   const hasCards = form.cards.length > 0
   return (
@@ -122,7 +122,7 @@ function BankField({ form, validation, banks, lockedBank, bankId }: PaymentField
 function CardFields({ form, validation, lockedCard, creditCardId, statementMonth }: PaymentFieldProps & { lockedCard?: LockedCard; creditCardId: string; statementMonth: string }) {
   const styles = useFormPanelStyles()
   const cardName = lockedCard?.name ?? form.cards.find((card) => card.id === creditCardId)?.name ?? ''
-  if (form.isStatementPaidLocked) {
+  if (form.isLocked) {
     return (
       <>
         <ReadOnlyField label="Card" value={cardName} />
@@ -190,7 +190,6 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
     )
   }
 
-  const isLocked = form.isStatementPaidLocked
   const [lockReason, deleteLockReason] = form.cardTracksPartPayments
     ? [TRACKED_CARD_LOCK, TRACKED_CARD_LOCK]
     : [PAID_STATEMENT_LOCK, PAID_STATEMENT_DELETE]
@@ -219,7 +218,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
             {title}
           </Text>
           <ActionErrorAlert message={form.error} />
-          {isLocked && (
+          {form.isLocked && (
             <MessageBar intent="info">
               <MessageBarBody>{lockReason}</MessageBarBody>
             </MessageBar>
@@ -240,7 +239,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
               </Field>
             )}
 
-            {isLocked ? (
+            {form.isLocked ? (
               <>
                 <ReadOnlyField label="Date" value={formatDayMonthYearUtc(values.date)} />
                 <ReadOnlyField label="Pot" value={form.potName} />
@@ -290,7 +289,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
               <Input name="description" value={values.description} onChange={(event) => form.setField('description', event.target.value)} />
             </Field>
 
-            {isLocked ? (
+            {form.isLocked ? (
               <ReadOnlyField label="Amount" value={amountText} />
             ) : (
               <NumberField
@@ -319,7 +318,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
         <PotFormFooter
           saveLabel={saveLabel(form)}
           deleteLabel={form.isEditing ? 'Delete withdrawal' : null}
-          deleteBlockedReason={isLocked ? deleteLockReason : undefined}
+          deleteBlockedReason={form.isLocked ? deleteLockReason : undefined}
           isSaving={form.isSaving}
           isSaveDisabled={form.pots === null}
           onDelete={onDelete}
