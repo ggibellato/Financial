@@ -440,7 +440,7 @@ recorded now follows the card chosen in the form, and no "Pending" note shows wh
 | Payment not found, or not a recorded payment (update, delete) | 404 | Existing not-found shape |
 | Lowering a 0% charge below its amount paid | 400 | "£25.08 has already been paid towards this offer, so the amount can't be lower." |
 | Pay statement on a tracked card | 400 | "This card tracks part payments; record a payment instead." |
-| Unmark a paid or settled statement with pot withdrawals on a tracked card | 400 | "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments." |
+| Unmark a paid or settled statement with pot withdrawals on a tracked card (replaced by F06, 2026-12-17: no longer refused) | 400 | "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments." |
 | Typed minimum out of range | 400 | The lowest-amount message |
 | Typed minimum on an untracked card / a pre-tracking statement | 400 | "Only a card that tracks part payments has a minimum payment." / "This statement closed before tracking started." |
 | Save or delete fails (web) | — | The server's message or the app's connection message, else "The payment couldn't be saved. Try again." (delete: "The record could not be deleted. Try again."); the screen changes only after the server confirms |
