@@ -26,7 +26,7 @@ withdrawal form's pending and locked texts.
 **5. Rules** - Remove the three blocks on tracked cards (new withdrawals, turning tracking on, unmarking a statement) and
 sync after a statement is unmarked or unsettled, or the card's settings are saved.
 
-**6. Screens** - Offer tracked cards in the withdrawal form, and make the unmark dialog the same as on other cards.
+**6. Screens** - Offer tracked cards in the withdrawal form, and let the unmark dialog confirm, saying when a withdrawal stays recorded.
 
 **7. PayPal example** - Prove the December 2026 case end to end against an untracked card with the same records.
 
