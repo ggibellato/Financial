@@ -83,7 +83,7 @@ public sealed class AccountTransferService : IAccountTransferService
             EnsureWithinCredit(refund);
             EnsureWithinCreditOnItsDate(refund);
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(card, () =>
             {
                 _repository.AddTransfer(refund);
                 CardStatementCreation.EnsureFor(_repository, card, refund.Date.Year, refund.Date.Month);
@@ -168,7 +168,7 @@ public sealed class AccountTransferService : IAccountTransferService
                 throw new ArgumentException("This transfer is not a card credit refund.");
             }
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(transfer.SourceAccount, () =>
             {
                 _repository.DeleteTransfer(id);
                 return true;
@@ -196,7 +196,7 @@ public sealed class AccountTransferService : IAccountTransferService
             var (bank, card) = ResolveAccounts(request.BankId, request.CardId);
             var payment = Transfer.CreateCardPayment(request.Date, bank, card, request.Amount, request.Note, _timeProvider.GetLocalToday());
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(card, () =>
             {
                 _repository.AddTransfer(payment);
                 return true;
@@ -227,7 +227,7 @@ public sealed class AccountTransferService : IAccountTransferService
             var (bank, card) = ResolveAccounts(request.BankId, request.CardId);
             var payment = RecordedCardPaymentOrThrow(card, id);
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(card, () =>
             {
                 payment.UpdateCardPayment(request.Date, bank, request.Amount, request.Note, _timeProvider.GetLocalToday());
                 _repository.UpdateTransfer(payment);
@@ -256,7 +256,7 @@ public sealed class AccountTransferService : IAccountTransferService
             var card = _repository.GetTransfers().FirstOrThrow(t => t.Id == id, EntityType, id).DestinationAccount;
             RecordedCardPaymentOrThrow(card, id);
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangeAsync(card, () =>
             {
                 _repository.DeleteTransfer(id);
                 return true;
@@ -337,6 +337,9 @@ public sealed class AccountTransferService : IAccountTransferService
         _logger.LogInformation("{Operation} started", operationName);
         return _tracer.StartServiceSpan("CashFlow", nameof(AccountTransferService), operationName, EntityType);
     }
+
+    private Task SaveCardChangeAsync(Account card, Func<bool> change) =>
+        CardInvestmentWithdrawals.SaveAsync(_repository, [card], _timeProvider.GetLocalToday(), change);
 
     private Transfer FindEditableTransferOrThrow(Guid id)
     {

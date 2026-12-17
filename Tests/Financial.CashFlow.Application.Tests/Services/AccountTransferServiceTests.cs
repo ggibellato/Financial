@@ -868,4 +868,217 @@ public class AccountTransferServiceTests
         await act.Should().ThrowAsync<KeyNotFoundException>();
         _repository.Transfers.Should().ContainSingle();
     }
+
+    private static readonly DateOnly PayPalPaymentDate = new(2026, 12, 30);
+
+    private Account SeedPayPalDecember2026()
+    {
+        _clock.SetUtcNow(new DateTimeOffset(2027, 1, 20, 12, 0, 0, TimeSpan.Zero));
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        var extras = Category.Create("Extras");
+        _repository.Expenses.AddRange([
+            Expense.Create(new DateOnly(2026, 11, 8), "Argos", 60m, extras, null, paypal),
+            Expense.Create(new DateOnly(2026, 11, 22), "Tesco", 22.40m, extras, null, paypal)]);
+        var december = new DateOnly(2026, 12, 1);
+        TestPotWithdrawals.SeedOnCard(_repository, paypal, 1.36m, new DateOnly(2026, 11, 28), december, "Boots");
+        TestPotWithdrawals.SeedOnCard(_repository, paypal, 29.48m, new DateOnly(2026, 12, 3), december);
+        return paypal;
+    }
+
+    private CardPaymentRequestDTO PayPalPayment(Account card, decimal amount, string bank = "Barclays", DateOnly? date = null, string? note = null) => new()
+    {
+        CardId = card.Id,
+        BankId = IdOf(bank),
+        Date = date ?? PayPalPaymentDate,
+        Amount = amount,
+        Note = note
+    };
+
+    private IReadOnlyList<Expense> RecordedWithdrawals() => TestPotWithdrawals.RecordedIn(_repository);
+
+    private decimal BalanceOf(string bank) =>
+        AccountBalanceRule.Balance(Named(bank), TestClock.Today.AddYears(1), [.. _repository.Expenses, .. _repository.Transfers]);
+
+    private decimal FromPots(Account card) => CardChargeFilter.PotLinkedOwed(card, _repository.Expenses, _repository.CardStatements);
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-02")]
+    [Trait("AC", "P74-F06-pot-withdrawals-03")]
+    public async Task CardPayment_RecordsThePotWithdrawals_ThatItsStatementIncludes()
+    {
+        var paypal = SeedPayPalDecember2026();
+
+        await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 113.24m));
+
+        using (new AssertionScope())
+        {
+            RecordedWithdrawals()
+                .Select(entry => (entry.Description, entry.Value, entry.Date, entry.PaymentSourceAccount!.Name, entry.Category.Name, entry.ReportingMonth))
+                .Should().BeEquivalentTo([
+                    ("Boots", -1.36m, PayPalPaymentDate, "Barclays", "Reserva", (DateOnly?)new DateOnly(2026, 12, 1)),
+                    ("Dentist", -29.48m, PayPalPaymentDate, "Barclays", "Reserva", (DateOnly?)new DateOnly(2026, 12, 1))]);
+            BalanceOf("Barclays").Should().Be(-82.40m);
+            FromPots(paypal).Should().Be(0m);
+            AccountBalanceRule.PotBalance(_repository.ReservaPots.Single(), DateOnly.MaxValue, _repository.PotTransactions).Should().Be(-30.84m);
+            _repository.SaveChangesCallCount.Should().Be(1);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-11")]
+    public async Task CardPayment_RecordsThePotWithdrawals_OfAnEarlierPaymentWithItsOwnBankAndDate()
+    {
+        var paypal = SeedPayPalDecember2026();
+        _repository.Transfers.Add(Transfer.CreateCardPayment(PayPalPaymentDate, Named("Barclays"), paypal, 113.24m, null, PayPalPaymentDate));
+
+        await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 10m, "Chase", new DateOnly(2027, 1, 15)));
+
+        using (new AssertionScope())
+        {
+            RecordedWithdrawals().Should().HaveCount(2)
+                .And.OnlyContain(entry => entry.PaymentSourceAccount == Named("Barclays") && entry.Date == PayPalPaymentDate);
+            BalanceOf("Barclays").Should().Be(-82.40m);
+            BalanceOf("Chase").Should().Be(-10m);
+            FromPots(paypal).Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-04")]
+    public async Task CardPayment_RecordsThePotWithdrawals_OnlyFromThePaymentThatCompletesTheStatement()
+    {
+        var paypal = SeedPayPalDecember2026();
+
+        await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 50m));
+        var (recordedAfterPartial, fromPotsAfterPartial) = (RecordedWithdrawals().Count, FromPots(paypal));
+        var chaseDate = new DateOnly(2027, 1, 4);
+        await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 63.24m, "Chase", chaseDate));
+
+        using (new AssertionScope())
+        {
+            recordedAfterPartial.Should().Be(0);
+            fromPotsAfterPartial.Should().Be(30.84m);
+            RecordedWithdrawals().Should().OnlyContain(entry => entry.PaymentSourceAccount == Named("Chase") && entry.Date == chaseDate);
+            RecordedWithdrawals().Sum(entry => entry.Value).Should().Be(-30.84m);
+            BalanceOf("Chase").Should().Be(-32.40m);
+            FromPots(paypal).Should().Be(0m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-12")]
+    public async Task CardPayment_RecordsThePotWithdrawals_NeverOnAnUntrackedCard()
+    {
+        var amex = SeedCardWithCredit(60m);
+        TestPotWithdrawals.SeedOnCard(_repository, amex, 10m, Date, new DateOnly(2026, 9, 1));
+
+        await AddCreditRefund(10m);
+
+        using (new AssertionScope())
+        {
+            _repository.SaveChangesCallCount.Should().Be(1);
+            RecordedWithdrawals().Should().BeEmpty();
+            FromPots(amex).Should().Be(10m);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CardPaymentChanged_CorrectsThePotWithdrawals_RemovedWhenNoLongerCovered(bool isDeleted)
+    {
+        var paypal = SeedPayPalDecember2026();
+        var payment = await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 113.24m));
+
+        await (isDeleted
+            ? _sut.DeleteCardPaymentAsync(payment.TransferId)
+            : _sut.UpdateCardPaymentAsync(payment.TransferId, PayPalPayment(paypal, 113.23m)));
+
+        using (new AssertionScope())
+        {
+            RecordedWithdrawals().Should().BeEmpty();
+            FromPots(paypal).Should().Be(30.84m);
+            _repository.SaveChangesCallCount.Should().Be(2);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    [InlineData("Chase", 30)]
+    [InlineData("Barclays", 31)]
+    public async Task CardPaymentChanged_CorrectsThePotWithdrawals_ReplacedWhenTheBankOrDateChanges(string bank, int day)
+    {
+        var paypal = SeedPayPalDecember2026();
+        var payment = await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 113.24m));
+        var date = new DateOnly(2026, 12, day);
+
+        await _sut.UpdateCardPaymentAsync(payment.TransferId, PayPalPayment(paypal, 113.24m, bank, date));
+
+        RecordedWithdrawals().Select(entry => (entry.PaymentSourceAccount!.Name, entry.Date, entry.Value))
+            .Should().BeEquivalentTo([(bank, date, -1.36m), (bank, date, -29.48m)]);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    public async Task CardPaymentChanged_CorrectsThePotWithdrawals_KeptWhenOnlyTheNoteChanges()
+    {
+        var paypal = SeedPayPalDecember2026();
+        var payment = await _sut.AddCardPaymentAsync(PayPalPayment(paypal, 113.24m));
+        var recorded = RecordedWithdrawals();
+
+        await _sut.UpdateCardPaymentAsync(payment.TransferId, PayPalPayment(paypal, 113.24m, note: "December"));
+
+        RecordedWithdrawals().Should().HaveCount(2).And.Equal(recorded);
+    }
+
+    [Fact]
+    public async Task CardPayment_WithoutAPotsCategory_SavesNothing()
+    {
+        var paypal = SeedPayPalDecember2026();
+        var uncategorised = TestAccounts.Pots("Reserva");
+        uncategorised.AddPot(_repository.ReservaPots.Single());
+        _repository.Accounts.Remove(_repository.EnsureReserva());
+        _repository.Accounts.Add(uncategorised);
+
+        var act = () => _sut.AddCardPaymentAsync(PayPalPayment(paypal, 113.24m));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Set a category on Reserva first.");
+        using (new AssertionScope())
+        {
+            RecordedWithdrawals().Should().BeEmpty();
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountTransferService.AddCardPayment");
+        }
+    }
+
+    [Fact]
+    public async Task CreditRefund_OnATrackedCard_RecordsThePotWithdrawalsOfAnEarlierPayment()
+    {
+        var paypal = SeedPayPalDecember2026();
+        _repository.Transfers.Add(Transfer.CreateCardPayment(PayPalPaymentDate, Named("Barclays"), paypal, 133.24m, null, PayPalPaymentDate));
+
+        await AddCreditRefund(20m, date: new DateOnly(2027, 1, 15), card: "Paypal Credit");
+
+        RecordedWithdrawals().Should().HaveCount(2).And.OnlyContain(entry => entry.Date == PayPalPaymentDate);
+    }
+
+    [Fact]
+    public async Task DeleteCreditRefund_OnATrackedCard_RecordsThePotWithdrawalsItLeavesCovered()
+    {
+        _clock.SetUtcNow(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero));
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 10), "Refund", -30m, Category.Create("Extras"), null, paypal));
+        var sentToBankDate = new DateOnly(2026, 10, 12);
+        var sentToBank = Transfer.CreateCreditRefund(sentToBankDate, paypal, Named("Barclays"), 30m, null, sentToBankDate);
+        var paymentDate = new DateOnly(2026, 10, 20);
+        _repository.Transfers.AddRange([sentToBank, Transfer.CreateCardPayment(paymentDate, Named("Barclays"), paypal, 5m, null, paymentDate)]);
+        TestPotWithdrawals.SeedOnCard(_repository, paypal, 10m, new DateOnly(2026, 10, 15), new DateOnly(2026, 11, 1));
+
+        await _sut.DeleteCreditRefundAsync(sentToBank.Id);
+
+        RecordedWithdrawals().Select(entry => (entry.Value, entry.Date)).Should().Equal((-10m, paymentDate));
+    }
 }

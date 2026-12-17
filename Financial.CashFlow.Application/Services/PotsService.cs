@@ -46,8 +46,7 @@ public sealed class PotsService : IPotsService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var operation = BuildDeposit(potsAccountId, request, Guid.NewGuid());
-            await SaveAsync(operation).ConfigureAwait(false);
+            var operation = await SaveAsync(BuildDeposit(potsAccountId, request, Guid.NewGuid())).ConfigureAwait(false);
 
             span.SetAttribute(TelemetryAttributeKeys.EntityId, operation.OperationId.ToString());
             span.MarkSuccess();
@@ -71,8 +70,7 @@ public sealed class PotsService : IPotsService
 
             var existing = FindOperationOfKind(operationId, PotOperationKind.Deposit, potsAccountId);
             EnsureNotAnIncomeDeposit(existing);
-            var operation = BuildDeposit(potsAccountId, request, operationId);
-            await SaveAsync(operation, existing).ConfigureAwait(false);
+            var operation = await SaveAsync(BuildDeposit(potsAccountId, request, operationId), existing).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateDeposit");
@@ -92,8 +90,8 @@ public sealed class PotsService : IPotsService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var operation = BuildWithdrawal(potsAccountId, request, Guid.NewGuid(), _repository.GetPotTransactions());
-            await SaveAsync(operation).ConfigureAwait(false);
+            var withdrawal = BuildWithdrawal(potsAccountId, request, Guid.NewGuid(), _repository.GetPotTransactions());
+            var operation = await SaveAsync(withdrawal).ConfigureAwait(false);
 
             span.SetAttribute(TelemetryAttributeKeys.EntityId, operation.OperationId.ToString());
             span.MarkSuccess();
@@ -116,8 +114,8 @@ public sealed class PotsService : IPotsService
             ArgumentNullException.ThrowIfNull(request);
 
             var existing = FindOperationOfKind(operationId, PotOperationKind.Withdrawal, potsAccountId);
-            var operation = existing.IsOnPaidStatement(_repository.GetCardStatements())
-                ? await RelabelLockedAsync(existing, request).ConfigureAwait(false)
+            var operation = existing.LockOn(_repository.GetCardStatements()) is { } lockedBy
+                ? await RelabelLockedAsync(existing, request, lockedBy).ConfigureAwait(false)
                 : await RebuildWithdrawalAsync(existing, request).ConfigureAwait(false);
 
             span.MarkSuccess();
@@ -158,12 +156,12 @@ public sealed class PotsService : IPotsService
         {
             var operation = FindOperation(operationId);
             EnsureNotAnIncomeDeposit(operation);
-            if (operation.IsOnPaidStatement(_repository.GetCardStatements()))
+            if (operation.LockOn(_repository.GetCardStatements()) is { } lockedBy)
             {
-                throw new ArgumentException(LockedDeleteMessage);
+                throw new ArgumentException(MessageFor(lockedBy, LockedDeleteMessage));
             }
 
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveCardChangesAsync([operation.CreditCard], () =>
             {
                 RemoveRecords(operation);
                 return true;
@@ -285,17 +283,16 @@ public sealed class PotsService : IPotsService
     {
         var otherTransactions = _repository.GetPotTransactions().Where(transaction => transaction.OperationId != existing.OperationId);
         var operation = BuildWithdrawal(existing.PotsAccount.Id, request, existing.OperationId, otherTransactions, existing.CreditCard);
-        await SaveAsync(operation, existing).ConfigureAwait(false);
-        return operation;
+        return await SaveAsync(operation, existing).ConfigureAwait(false);
     }
 
-    private async Task<PotOperation> RelabelLockedAsync(PotOperation existing, PotWithdrawalRequestDTO request)
+    private async Task<PotOperation> RelabelLockedAsync(PotOperation existing, PotWithdrawalRequestDTO request, PotOperationLock lockedBy)
     {
         var changesLockedFields = existing.ChangesLockedFields(
             request.PotId, request.Amount, request.Date, request.BankId, request.CreditCardId, PotWithdrawalValidator.RequestedStatementMonth(request));
         if (changesLockedFields)
         {
-            throw new ArgumentException(LockedChangeMessage);
+            throw new ArgumentException(MessageFor(lockedBy, LockedChangeMessage));
         }
 
         PotWithdrawal.EnsureRoundUpOnlyWithBank(existing.Bank, request.RoundUpAmount);
@@ -304,13 +301,19 @@ public sealed class PotsService : IPotsService
         var category = PotWithdrawalValidator.ResolveCategory(request.CategoryId, request.Description, _repository.GetAccounts(), _repository.GetCategories())
             ?? throw new ArgumentException(PotWithdrawal.CardWithoutCategoryMessage);
 
-        await _repository.ApplyAndSaveAsync(() =>
+        await SaveCardChangesAsync([existing.CreditCard], () =>
         {
             existing.Relabel(request.Description, category);
             return true;
         }).ConfigureAwait(false);
         return existing;
     }
+
+    private static string MessageFor(PotOperationLock lockedBy, string paidStatementMessage) =>
+        lockedBy == PotOperationLock.CardPayment ? PotOperation.PaidByCardPaymentMessage : paidStatementMessage;
+
+    private Task SaveCardChangesAsync(IEnumerable<Account?> cards, Func<bool> change) =>
+        CardInvestmentWithdrawals.SaveAsync(_repository, cards, _timeProvider.GetLocalToday(), change);
 
     private void NotifyStatementsChanged(IEnumerable<PotOperation> operations)
     {
@@ -370,9 +373,9 @@ public sealed class PotsService : IPotsService
         PotOperation.Read(operationId, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts())
             ?? throw new KeyNotFoundException($"Operation '{operationId}' was not found.");
 
-    private async Task SaveAsync(PotOperation operation, PotOperation? replaced = null)
+    private async Task<PotOperation> SaveAsync(PotOperation operation, PotOperation? replaced = null)
     {
-        await _repository.ApplyAndSaveAsync(() =>
+        await SaveCardChangesAsync([replaced?.CreditCard, operation.CreditCard], () =>
         {
             if (replaced is not null)
             {
@@ -384,6 +387,7 @@ public sealed class PotsService : IPotsService
         }).ConfigureAwait(false);
 
         NotifyStatementsChanged(replaced is null ? [operation] : [replaced, operation]);
+        return FindOperation(operation.OperationId);
     }
 
     private void AddRecords(PotOperation operation)

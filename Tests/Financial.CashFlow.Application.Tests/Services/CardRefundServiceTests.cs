@@ -353,4 +353,26 @@ public class CardRefundServiceTests
         _tracer.ShouldHaveFailedSpan<TException>(spanName);
         _logger.Entries.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Level = LogLevel.Information, Exception = (Exception?)null });
     }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-07")]
+    public async Task RefundChoice_SyncsThePotWithdrawals_OfTheStatementItCompletes()
+    {
+        TestPotWithdrawals.SeedOnCard(_repository, _paypal, 20m, new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 1));
+
+        await ApplyAsync(DecemberStatement(80m));
+        var recordedByTheRefund = TestPotWithdrawals.RecordedIn(_repository);
+        var paymentDate = new DateOnly(2026, 12, 10);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(paymentDate, _barclays, _paypal, 5m, null, Today));
+        await ApplyAsync(DecemberStatement(80m));
+        var recordedWithTheNextPayment = TestPotWithdrawals.RecordedIn(_repository);
+        await _sut.RemoveChoiceAsync(_refund.Id);
+
+        using (new AssertionScope())
+        {
+            recordedByTheRefund.Should().BeEmpty();
+            recordedWithTheNextPayment.Select(entry => (entry.Value, entry.PaymentSourceAccount, entry.Date)).Should().Equal((-20m, _barclays, paymentDate));
+            TestPotWithdrawals.RecordedIn(_repository).Should().BeEmpty();
+        }
+    }
 }

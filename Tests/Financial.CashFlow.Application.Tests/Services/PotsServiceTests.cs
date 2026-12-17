@@ -4,6 +4,7 @@ using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
@@ -1176,6 +1177,111 @@ public class PotsServiceTests
             _repository.Expenses.Should().BeEmpty();
             _repository.PotTransactions.Should().NotContain(transaction => transaction.OperationId == created.OperationId);
             _calendarSync.InvoiceChecks.Should().Equal((_card.Id, new DateOnly(2026, 10, 1)));
+        }
+    }
+
+    private const string PaidByCardPaymentMessage = "This pot withdrawal is paid. Change or delete its card payment first.";
+    private static readonly DateOnly TrackedPaymentDate = new(2026, 10, 2);
+
+    private async Task<Guid> SeedWithdrawalOnATrackedCardPaidAsync(decimal paid)
+    {
+        var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
+        _card.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
+        _repository.Transfers.Add(Transfer.CreateCardPayment(TrackedPaymentDate, Bank("Barclays"), _card, paid, null, TrackedPaymentDate));
+        return created.OperationId;
+    }
+
+    private async Task<Guid> SeedRecordedWithdrawalOnATrackedCardAsync()
+    {
+        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(30m);
+        var operation = PotOperation.Read(operationId, _repository.PotTransactions, _repository.Expenses, _repository.Accounts)!;
+        TestPotWithdrawals.SeedRecorded(_repository, operation, Bank("Barclays"), TrackedPaymentDate);
+        return operationId;
+    }
+
+    private IEnumerable<(Guid? OperationId, string Bank, DateOnly Date, decimal Value)> RecordedWithdrawals() =>
+        TestPotWithdrawals.RecordedIn(_repository).Select(entry => (entry.OperationId, entry.PaymentSourceAccount!.Name, entry.Date, entry.Value));
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-11")]
+    [InlineData(30)]
+    [InlineData(25)]
+    public async Task EditedWithdrawalOnATrackedCard_IsRecordedWhenAnEarlierPaymentCoversIt(decimal paid)
+    {
+        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(paid);
+
+        var result = await _sut.UpdateWithdrawalAsync(Reserva.Id, operationId, CardWithdrawal(amount: paid));
+
+        using (new AssertionScope())
+        {
+            RecordedWithdrawals().Should().Equal((operationId, "Barclays", TrackedPaymentDate, -paid));
+            result.InvestmentWithdrawal.Should().Be("Done");
+            result.InvestmentWithdrawalDate.Should().Be(TrackedPaymentDate);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithdrawalLeavesATrackedCard_RecordsTheOneItsPaymentNowCovers(bool isDeleted)
+    {
+        var leaving = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(amount: 20m, description: "Hotel"));
+        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(30m);
+
+        await (isDeleted
+            ? _sut.DeleteOperationAsync(leaving.OperationId)
+            : _sut.UpdateWithdrawalAsync(Reserva.Id, leaving.OperationId, Withdrawal(amount: 20m, withBank: false)));
+
+        RecordedWithdrawals().Should().Equal((operationId, "Barclays", TrackedPaymentDate, -30m));
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-08")]
+    public async Task PaidWithdrawalOnATrackedCard_IsRelabelledOnBothRecords()
+    {
+        var operationId = await SeedRecordedWithdrawalOnATrackedCardAsync();
+        var ids = OperationRecordIds(operationId);
+
+        var result = await _sut.UpdateWithdrawalAsync(Reserva.Id, operationId, CardWithdrawal(category: "Mercado", description: "Flights to Lisbon"));
+
+        using (new AssertionScope())
+        {
+            OperationRecordIds(operationId).Should().Equal(ids);
+            _repository.Expenses.Select(expense => (expense.Description, expense.Category.Name, expense.Value))
+                .Should().BeEquivalentTo([("Flights to Lisbon", "Mercado", 30m), ("Flights to Lisbon", "Reserva", -30m)]);
+            result.InvestmentWithdrawal.Should().Be("Done");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-08")]
+    public async Task PaidWithdrawalOnATrackedCard_RefusesAnotherAmount()
+    {
+        var operationId = await SeedRecordedWithdrawalOnATrackedCardAsync();
+
+        var act = () => _sut.UpdateWithdrawalAsync(Reserva.Id, operationId, CardWithdrawal(amount: 31m));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidByCardPaymentMessage);
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Select(expense => expense.Value).Should().BeEquivalentTo([30m, -30m]);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.PotsService.UpdateWithdrawal");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-08")]
+    public async Task PaidWithdrawalOnATrackedCard_RefusesToBeDeleted()
+    {
+        var operationId = await SeedRecordedWithdrawalOnATrackedCardAsync();
+
+        var act = () => _sut.DeleteOperationAsync(operationId);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidByCardPaymentMessage);
+        using (new AssertionScope())
+        {
+            OperationRecordIds(operationId).Should().HaveCount(3);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.PotsService.DeleteOperation");
         }
     }
 }
