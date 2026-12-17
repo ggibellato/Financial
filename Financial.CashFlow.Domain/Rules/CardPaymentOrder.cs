@@ -108,9 +108,6 @@ public sealed record CardPaymentPicture(
     decimal Credit,
     decimal EarlierStatementsOwed)
 {
-    public decimal TotalOwed =>
-        Statements.Sum(statement => statement.StandardOwed) + EarlierStatementsOwed + Offers.Sum(offer => offer.AmountOwed) - Credit;
-
     public CardStatementFigures? NextToPay => Statements.FirstOrDefault(statement => statement.AmountToPay > 0m);
 
     public decimal OffersOwedOn(DateOnly date) => Offers.Where(offer => offer.Charge.Date <= date).Sum(offer => offer.AmountOwed);

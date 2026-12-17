@@ -76,6 +76,12 @@ public class CardPaymentOrderTests
     private static CardStatementFigures StatementOf(CardPaymentPicture picture, int year, int month) =>
         picture.Statements.Single(statement => statement.Year == year && statement.Month == month);
 
+    private static decimal TotalOwedIn(CardPaymentPicture picture) =>
+        picture.Statements.Sum(statement => statement.StandardOwed)
+            + picture.EarlierStatementsOwed
+            + picture.Offers.Sum(offer => offer.AmountOwed)
+            - picture.Credit;
+
     private static CardPaymentLine[] LinesOf(CardPaymentPicture picture, Transfer payment) =>
         [.. picture.Payments.Single(allocation => allocation.Payment == payment).Lines];
 
@@ -142,7 +148,7 @@ public class CardPaymentOrderTests
                 new CardPaymentLine(CardPaymentLineKind.Credit, 104.13m));
             picture.Credit.Should().Be(79.13m);
             StatementOf(picture, 2026, 12).StandardBalance.Should().Be(0m);
-            picture.TotalOwed.Should().Be(-79.13m);
+            TotalOwedIn(picture).Should().Be(-79.13m);
             picture.Offers.Single().Status.Should().Be(CardOfferStatus.PaidOff);
         }
     }
@@ -373,7 +379,7 @@ public class CardPaymentOrderTests
             });
             LinesOf(picture, payment).Should().Equal(new CardPaymentLine(CardPaymentLineKind.Statement, 52.93m, 2026, 11));
             StatementOf(picture, 2026, 11).Status.Should().Be(CardStatementStatus.Paid);
-            picture.TotalOwed.Should().Be(0m);
+            TotalOwedIn(picture).Should().Be(0m);
             CardPaymentOrder.RecordedPaymentsOn(_paypal, _transfers, _statements).Should().Equal(payment);
         }
     }
@@ -634,7 +640,7 @@ public class CardPaymentOrderTests
                 Status = CardStatementStatus.Paid
             });
             picture.NextToPay.Should().BeNull();
-            picture.TotalOwed.Should().Be(0m);
+            TotalOwedIn(picture).Should().Be(0m);
         }
     }
 
@@ -743,7 +749,7 @@ public class CardPaymentOrderTests
         var refundDate = new DateOnly(2026, 10, 25);
         _transfers.Add(Transfer.CreateCreditRefund(refundDate, _paypal, _barclays, 50m, null, refundDate));
 
-        PictureOn(2026, 11, 20).TotalOwed.Should().Be(200m);
+        TotalOwedIn(PictureOn(2026, 11, 20)).Should().Be(200m);
     }
 
     [Fact]
@@ -765,7 +771,7 @@ public class CardPaymentOrderTests
             StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
             picture.Credit.Should().Be(0m);
             picture.EarlierStatementsOwed.Should().Be(0m);
-            picture.TotalOwed.Should().Be(52.93m);
+            TotalOwedIn(picture).Should().Be(52.93m);
         }
     }
 
@@ -787,7 +793,7 @@ public class CardPaymentOrderTests
         {
             StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m - creditUsed);
             picture.EarlierStatementsOwed.Should().Be(earlierOwed);
-            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+            TotalOwedIn(picture).Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
         }
     }
 
@@ -823,7 +829,7 @@ public class CardPaymentOrderTests
         {
             picture.EarlierStatementsOwed.Should().Be(15m);
             StatementOf(picture, 2026, 10).StandardOwed.Should().Be(0m);
-            picture.TotalOwed.Should().Be(15m);
+            TotalOwedIn(picture).Should().Be(15m);
         }
     }
 
@@ -850,7 +856,7 @@ public class CardPaymentOrderTests
         {
             picture.EarlierStatementsOwed.Should().Be(earlierOwed);
             StatementOf(picture, 2026, 11).StandardOwed.Should().Be(52.93m);
-            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+            TotalOwedIn(picture).Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
         }
     }
 
@@ -886,7 +892,7 @@ public class CardPaymentOrderTests
             LinesOf(picture, payment).Should().Equal(expectedLines);
             picture.EarlierStatementsOwed.Should().Be(15m - toEarlier);
             picture.Credit.Should().Be(credit);
-            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+            TotalOwedIn(picture).Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
         }
     }
 
@@ -1002,7 +1008,7 @@ public class CardPaymentOrderTests
         {
             picture.Credit.Should().Be(0m);
             StatementOf(picture, 2026, 11).StandardBalance.Should().Be(10m);
-            picture.TotalOwed.Should().Be(10m);
+            TotalOwedIn(picture).Should().Be(10m);
         }
     }
 
@@ -1047,7 +1053,7 @@ public class CardPaymentOrderTests
                 Status = CardStatementStatus.Unpaid
             });
             StatementOf(picture, 2027, 1).Status.Should().Be(CardStatementStatus.Open);
-            picture.TotalOwed.Should().Be(211.18m);
+            TotalOwedIn(picture).Should().Be(211.18m);
         }
     }
 
@@ -1070,8 +1076,8 @@ public class CardPaymentOrderTests
 
         using (new AssertionScope())
         {
-            picture.TotalOwed.Should().Be(65.91m);
-            picture.TotalOwed.Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
+            TotalOwedIn(picture).Should().Be(65.91m);
+            TotalOwedIn(picture).Should().Be(CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]));
         }
     }
 
@@ -1083,7 +1089,7 @@ public class CardPaymentOrderTests
         using (new AssertionScope())
         {
             picture.Statements.Should().BeEmpty();
-            picture.TotalOwed.Should().Be(0m);
+            TotalOwedIn(picture).Should().Be(0m);
         }
     }
 
@@ -1099,7 +1105,7 @@ public class CardPaymentOrderTests
 
     private void ShouldAddUpTo(decimal totalOwed, CardPaymentPicture picture)
     {
-        picture.TotalOwed.Should().Be(totalOwed);
+        TotalOwedIn(picture).Should().Be(totalOwed);
         CardChargeFilter.TotalOwed(_paypal, [.. _expenses, .. _transfers]).Should().Be(totalOwed);
     }
 
@@ -1228,9 +1234,9 @@ public class CardPaymentOrderTests
     {
         var robertDyas = OneHundredOnTheNovemberStatementAndAnOffer();
         var refund = Charge(2026, 11, 10, -30m, "Refund");
-        var totalBefore = PictureOn(2026, 12, 11).TotalOwed;
+        var totalBefore = TotalOwedIn(PictureOn(2026, 12, 11));
         refund.DecideRefund([RefundTarget.ForOffer(robertDyas.Id, 10m)]);
-        var totalDecided = PictureOn(2026, 12, 11).TotalOwed;
+        var totalDecided = TotalOwedIn(PictureOn(2026, 12, 11));
 
         refund.ClearRefundChoice();
 
@@ -1277,7 +1283,7 @@ public class CardPaymentOrderTests
     {
         Charge(2026, 11, 8, 40m);
         var refund = Charge(2026, 11, 10, -25m, "Refund");
-        var totalBefore = PictureOn(2026, 11, 20).TotalOwed;
+        var totalBefore = TotalOwedIn(PictureOn(2026, 11, 20));
 
         refund.DecideRefund([]);
 
