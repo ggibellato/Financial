@@ -35,15 +35,15 @@ This replaces the decisions of 2026-12-15 in the F03 spec ("Fix after stage 6", 
 
 ## 2. Architecture Impact
 
-Inside the CashFlow bounded context. Domain owns the rule "which payment covers which withdrawal", in the payment order.
-Application compares the result with what is recorded and writes the difference through `ICashFlowRepository`, which
-Application already declares, so Domain learns nothing of storage. Single responsibility: one class does the comparison and
-every service that changes a card calls it. No new project, endpoint or dependency.
+Inside the CashFlow bounded context. Domain owns both rules: which payment covers which withdrawal, in the payment
+order, and which recorded entries to add or delete. Application writes the difference through `ICashFlowRepository`, which
+it already declares, so Domain learns nothing of storage. Single responsibility: one class saves and syncs, and every
+service that changes a card calls it. No new project, endpoint or dependency.
 
 ```mermaid
 graph TD
     C["Payment, charge, refund or withdrawal saved"] --> S["Application service"]
-    S --> R["CardInvestmentWithdrawals.Sync, in the same save"]
+    S --> R["CardInvestmentWithdrawals, in the same save"]
     R --> O["CardPaymentOrder: covered withdrawals"]
     R --> P["PotOperation.WithdrawFromInvestment"]
     P --> B["Bank entry from the pots"]
@@ -57,15 +57,14 @@ card work; after stage 2, new ones can be added.
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Covering payment | The walk in `CardPaymentOrder` notes, after each payment, every pot-withdrawal charge dated on or before it, on a statement that isn't closed before tracking, that isn't covered yet and whose statement owes nothing on that date. `CardPaymentPicture` returns them as pairs of charge and payment | Use the statement's Paid status | A paid status needs the statement to be closed and follows later purchases; this is fixed by the payments' dates and also works for a statement paid before it closes |
-| Closed statement | Once closed, "owes nothing" counts every charge of the statement, as the walk does today; while open, only the charges dated on or before the payment | One rule for both | Same balance the payment order uses, so the two never disagree |
+| Covering payment | The walk in `CardPaymentOrder` notes, after each payment, every pot-withdrawal charge dated on or before it, on a statement that isn't closed before tracking, that isn't covered yet and whose existing `StatementState.OwedOn(payment.Date)` is 0. They go in that payment's `CardPaymentAllocation`, as `CoveredWithdrawals` | Use the statement's Paid status | A paid status needs the statement to be closed and follows later purchases; this is fixed by the payments' dates and also works for a statement paid before it closes. `OwedOn` already treats closed and open statements as the payment order does |
 | Refund or credit | Not a payment, so it covers nothing. A statement it completes is covered at the next payment | Ask for a bank | The user wants no extra step |
 | Recorded entry | The existing `PotOperation.WithdrawFromInvestment(bank, date)`: a negative bank expense in the Pots account's category, linked to the operation, reported in the statement's month | Work the entry out live | The bank's balance, reports and transactions read stored expenses; untracked cards store the same entry |
-| Sync | New `CardInvestmentWithdrawals.Sync(repository, card, today)`, internal static like `CardStatementCreation`. For a tracked card it compares the covered pairs with the recorded entries on statements not closed before tracking, adds what is missing, deletes what is no longer covered, and replaces an entry whose bank, date, amount or statement month differs. An entry that already matches isn't touched. It does nothing on an untracked card | One call per kind of change | One rule, and running it twice changes nothing |
-| When | Inside the `ApplyAndSaveAsync` of each change: payment added, edited, deleted; credit sent to a bank added or deleted; charge added, edited, deleted, moved (both cards when the card changes); refund applied or its choice removed; withdrawal added, edited, deleted; statement unmarked or unsettled (stage 2) | Only on payments | The entry never disagrees with the screen, and a failed save leaves nothing half done |
-| Not a trigger | Due dates, minimum payments, confirming a pending charge, the card's settings | Sync there too | The first three don't change which payment covers a statement. After a closing-day change, the next save on the card syncs |
-| Lock | A withdrawal whose investment withdrawal is recorded takes the same path as one on a paid statement: `RelabelLockedAsync`, and no delete. `ExpenseService.MoveToStatementAsync` refuses it too. On a tracked card the message is §5's | Let it change and sync | Same as untracked cards |
-| "from Pots" amounts | `CardChargeFilter.PotLinkedOwed` and `PotLinkedOnStatement` leave out a charge whose operation has a bank entry | Leave out paid statements | One place feeds the header, the statements and the Accounts page |
+| Sync | Domain compares and Application writes. Next to `PotOperation.WithdrawFromInvestment`, a Domain rule takes the covered withdrawals and the card's operations on statements not closed before tracking, and returns the entries to add and to delete: missing, no longer covered, or with another bank or date (a delete and an add). Amount and statement month can't differ, because a recorded withdrawal is locked. `CardInvestmentWithdrawals`, internal static like `CardStatementCreation`, applies them. It does nothing on an untracked card or one with no pot withdrawals | Compare in Application | What makes an entry right stays in one layer, testable without a repository; running it twice changes nothing |
+| When | `CardInvestmentWithdrawals.SaveAsync(repository, cards, today, change)` wraps `ApplyAndSaveAsync`: the change, then the sync of the cards it touches, in one save. Used for: payment added, edited, deleted; credit sent to a bank added or deleted; charge added, edited, deleted, moved (both cards when the card changes); refund applied or its choice removed; withdrawal added, edited, deleted; in stage 2, statement unmarked or unsettled and the card's settings saved | A sync call written in each save | The entry never disagrees with the screen, and a failed save leaves nothing half done |
+| Not a trigger | Due dates, minimum payments, confirming a pending charge | Sync there too | They don't change which payment covers a statement |
+| Lock | One rule on `PotOperation`: locked when its investment withdrawal is `Done` or its statement is paid, and which message applies. `PotsService` uses it to take `RelabelLockedAsync` and refuse a delete, and `ExpenseService.MoveToStatementAsync` to refuse the move. On a tracked card the message is §5's | Let it change and sync | Same as untracked cards |
+| "from Pots" amounts | `CardChargeFilter.PotLinkedOwed` and `PotLinkedOnStatement` leave out a charge whose operation has a bank entry, looked up in a set of operation ids built once per call | Leave out paid statements | One place feeds the header, the statements and the Accounts page |
 | Allowing it | `PotWithdrawalValidator` drops the tracked-card check, `AccountActions` gives every card "Withdraw from pots", `AccountAdminService` drops the check when tracking is turned on, `CardStatementService` drops the one on unmarking and unsettling | Keep some | Each existed only because nothing recorded the money |
 | Unmarking | Deletes the recorded entries as today, then syncs, because an existing payment or credit may already cover the reopened statement | Delete only | Keeps the sync rule |
 | Form texts | Pending: "Investment withdrawal: Pending — taken when a payment covers the <month> statement". Locked on a tracked card, with no delete: "This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement." | Two locked texts | The form doesn't know whether the statement was paid before tracking started; the text covers both |
@@ -78,16 +77,17 @@ card work; after stage 2, new ones can be added.
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
 | `Financial.CashFlow.Domain/Rules/CardPaymentOrder.cs` | Modified | Walk | Covered withdrawals and their payment |
+| `Financial.CashFlow.Domain/Rules/PotOperation.cs` | Modified | Entries, lock | Entries to add and delete; one lock rule |
 | `Financial.CashFlow.Domain/Rules/CardChargeFilter.cs` | Modified | Amounts | "from Pots" without recorded withdrawals |
-| `Financial.CashFlow.Application/Services/CardInvestmentWithdrawals.cs` | New | Sync | Compare, add, replace, delete |
+| `Financial.CashFlow.Application/Services/CardInvestmentWithdrawals.cs` | New | Save and sync | Run the change, then write the entries to add and delete |
 | `Financial.CashFlow.Application/Services/AccountTransferService.cs` | Modified | Trigger | Payments and credit sent to a bank |
 | `Financial.CashFlow.Application/Services/ExpenseService.cs` | Modified | Trigger, lock | Charges; refuse moving a paid withdrawal |
 | `Financial.CashFlow.Application/Services/CardRefundService.cs` | Modified | Trigger | Refund choices |
 | `Financial.CashFlow.Application/Services/PotsService.cs` | Modified | Trigger, lock | Withdrawals on the card |
-| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Texts | Pending and locked |
 
-Tests: `CardPaymentOrderTests`, `CardChargeFilterTests`, `AccountTransferServiceTests`, `ExpenseServiceTests`,
-`CardRefundServiceTests`, `PotsServiceTests`, `PotWithdrawalForm.test.tsx`. Eight code files, 15 in total.
+Tests: `CardPaymentOrderTests`, `PotOperationTests`, `CardChargeFilterTests`, `AccountTransferServiceTests`,
+`ExpenseServiceTests`, `CardRefundServiceTests`, `PotsServiceTests`. Eight code files, 15 in total. Until stage 2 the form
+keeps its untracked-card texts; it already locks a withdrawal that is done.
 
 **Stage 2 — Allow the withdrawal** (branch `feat/p74-f06-allow-withdrawals`)
 
@@ -96,10 +96,10 @@ Tests: `CardPaymentOrderTests`, `CardChargeFilterTests`, `AccountTransferService
 | `Financial.CashFlow.Domain/Rules/AccountActions.cs` | Modified | Action | "Withdraw from pots" on every card |
 | `Financial.CashFlow.Application/Validation/PotWithdrawalValidator.cs` | Modified | Rule | Accept tracked cards |
 | `Financial.CashFlow.Application/Services/PotsService.cs` | Modified | Clean-up | Stop passing the current card, which only that rule used |
-| `Financial.CashFlow.Application/Services/AccountAdminService.cs` | Modified | Rule | Turning tracking on |
+| `Financial.CashFlow.Application/Services/AccountAdminService.cs` | Modified | Rule, trigger | Turning tracking on; sync after the settings are saved |
 | `Financial.CashFlow.Application/Services/CardStatementService.cs` | Modified | Rule, trigger | Unmark and unsettle, then sync |
 | `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Cards | Offer tracked cards |
-| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Text | The hint when no card can pay |
+| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Texts | Pending, locked, and the hint when no card can pay |
 | `Financial.Web/src/components/CardStatementsTab.tsx` | Modified | Dialog | Unmark works as on other cards |
 
 Tests: `AccountActionsTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `CardStatementServiceTests`,
@@ -134,6 +134,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | Test | Criterion | What | Asserts |
 |---|---|---|---|
 | `CardPaymentOrderTests.CoveredWithdrawals_*` | 02, 04, 06, 07 | Paid in full; in part; in two payments; before closing, then a later purchase; completed by a refund, by credit; statement closed before tracking; offers open | The covering payment, or none |
+| `PotOperationTests.InvestmentWithdrawalChanges_*`, `Lock_*` | 05, 08 | Missing; matching; other bank; other date; no longer covered. Recorded; on a paid statement; neither | The entries to add and delete, none when they match; locked or not, and which message |
 | `CardChargeFilterTests.PotLinked_LeavesOutRecordedWithdrawals_*` | 03 | Recorded and pending on the same card | Only the pending amount, in both figures |
 | `AccountTransferServiceTests.CardPayment_RecordsThePotWithdrawals_*` | 02, 04, 11, 12 | Covering; partial; second bank; withdrawal paid before the feature, then any later payment; untracked card | One entry with bank, date, amount, category, month; none; Chase; the original payment's bank and date; nothing |
 | `AccountTransferServiceTests.CardPaymentChanged_CorrectsThePotWithdrawals_*` | 05 | Deleted; lowered; bank; date; note only | Removed; removed; replaced; replaced; same entry id |
@@ -152,8 +153,8 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 
 **Cross-feature criterion:** `CardPaymentOrderTests.CoveredWithdrawals_FollowRefundApplications`.
 
-**Generated check:** the PR of stage 1 repeats F05's check over many generated cards, now with pot withdrawals: after any
-sequence of changes, the recorded entries are exactly the covered ones, and a second sync changes nothing.
+**Generated check:** the PR of stage 1 checks many generated cards with pot withdrawals, as F05's did (its generator wasn't
+committed, so it is written again): after any sequence of changes, the recorded entries are exactly the covered ones, and a second sync changes nothing.
 
 **Checked in the browser** on copies of `data/dev/data-cashflow.json` and the Investment example file, with `ui-reviewer`
 and every item of `docs/ui/review-checklist.md`: withdraw from a tracked card, pay in part, pay the rest, delete the
