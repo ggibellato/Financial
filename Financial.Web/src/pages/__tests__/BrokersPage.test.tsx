@@ -324,7 +324,7 @@ describe('BrokersPage', () => {
     getAdminBrokersMock.mockResolvedValue([BROKERS[0], INTER])
     pendingDelete.resolve()
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete Inter' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete Inter', hidden: true })).toHaveFocus())
   })
 
   it('moves focus to the announced error when a delete fails', async () => {

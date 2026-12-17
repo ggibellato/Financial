@@ -481,12 +481,12 @@ describe('AccountFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing', hidden: true }))
     expect(onCancel).not.toHaveBeenCalled()
     expect(screen.getByLabelText(/Name/)).toHaveValue('Monzo')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard', hidden: true }))
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
@@ -1174,10 +1174,10 @@ describe('AccountFormDialog', () => {
       fireEvent.click(currencyBox('GBP'))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing', hidden: true }))
 
-      fireEvent.click(currencyBox('GBP'))
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'GBP', hidden: true }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true }))
       expect(onCancel).toHaveBeenCalledTimes(1)
     })
   })

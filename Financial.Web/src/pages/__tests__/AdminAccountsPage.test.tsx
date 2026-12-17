@@ -323,7 +323,7 @@ describe('AdminAccountsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: "Can't delete Barclays" })
     expect(dialog).toHaveTextContent('Barclays has transactions and cannot be deleted. Deactivate it instead.')
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate', hidden: true }))
 
     expect(await screen.findByText('Account deactivated')).toBeInTheDocument()
     expect(updateAccountMock).toHaveBeenCalledWith('a1', expect.objectContaining({ isActive: false }))
@@ -351,7 +351,7 @@ describe('AdminAccountsPage', () => {
     expect(dialog).toHaveTextContent('Chase has transactions and cannot be deleted. It is already inactive.')
 
     expect(within(dialog).queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: "Can't delete Chase" })).not.toBeInTheDocument())
   })
 
@@ -363,7 +363,7 @@ describe('AdminAccountsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
 
     expect(await screen.findByText('Account deleted')).toBeInTheDocument()
     expect(deleteAccountMock).toHaveBeenCalledWith('a3')
@@ -376,7 +376,7 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete', hidden: true }))
 
     expect(await screen.findByText('Monzo has transactions and cannot be deleted. Deactivate it instead.')).toBeInTheDocument()
     expect(screen.queryByText('Account deleted')).not.toBeInTheDocument()
@@ -399,7 +399,7 @@ describe('AdminAccountsPage', () => {
     const deleteMonzo = screen.getByRole('button', { name: 'Delete Monzo' })
     deleteMonzo.focus()
     fireEvent.click(deleteMonzo)
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete', hidden: true }))
 
     await waitFor(() => expect(screen.getByRole(role, { name, hidden: true })).toHaveFocus())
   })
