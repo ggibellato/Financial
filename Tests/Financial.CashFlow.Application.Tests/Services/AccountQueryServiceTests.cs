@@ -988,7 +988,8 @@ public class AccountQueryServiceTests
     {
         var paypal = TestAccounts.TrackedPaypal();
         _repository.Accounts.Add(paypal);
-        AddCharge(paypal, new DateOnly(2026, 9, 10), 60m);
+        TestPotWithdrawals.SeedOnCard(_repository, paypal, 60m, new DateOnly(2026, 9, 10), new DateOnly(2026, 10, 1));
+        AddCharge(paypal, new DateOnly(2026, 9, 20), -60m);
         var october = CardStatement.Create(paypal, 2026, 10);
         october.SettleWithoutPayment(new DateOnly(2026, 10, 8), Today);
         _repository.CardStatements.Add(october);
@@ -997,7 +998,7 @@ public class AccountQueryServiceTests
 
         using (new AssertionScope())
         {
-            row.Status.Should().Be("Unpaid");
+            row.Status.Should().Be("NothingDue");
             row.IsPaid.Should().BeFalse();
             row.SettledOn.Should().Be(new DateOnly(2026, 10, 8));
             row.ClosedBeforeTracking.Should().BeTrue();
