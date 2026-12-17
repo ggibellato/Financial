@@ -984,6 +984,28 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
+    public void GetStatements_TrackedCardWithASettledStatement_KeepsTheLedgerStatusAndItsSettledDate()
+    {
+        var paypal = TestAccounts.TrackedPaypal();
+        _repository.Accounts.Add(paypal);
+        AddCharge(paypal, new DateOnly(2026, 9, 10), 60m);
+        var october = CardStatement.Create(paypal, 2026, 10);
+        october.SettleWithoutPayment(new DateOnly(2026, 10, 8), Today);
+        _repository.CardStatements.Add(october);
+
+        var row = _sut.GetStatements(paypal.Id).Single(statement => statement.Month == 10);
+
+        using (new AssertionScope())
+        {
+            row.Status.Should().Be("Unpaid");
+            row.IsPaid.Should().BeFalse();
+            row.SettledOn.Should().Be(new DateOnly(2026, 10, 8));
+            row.ClosedBeforeTracking.Should().BeTrue();
+            _sut.GetAccount(paypal.Id, 2026, 10).ViewedStatement.Should().BeEquivalentTo(row);
+        }
+    }
+
+    [Fact]
     public void GetStatements_UntrackedCard_HasNoTrackedFigures()
     {
         _repository.Accounts.Add(_amex);
