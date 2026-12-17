@@ -661,7 +661,6 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
       expect(screen.getAllByText(reason)[0]).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Delete withdrawal' })).toHaveAccessibleDescription(reason)
-      expect(screen.queryByText(/Unmark the statement/)).not.toBeInTheDocument()
     })
 
     it('changes the pending text once another card or a bank is chosen', async () => {

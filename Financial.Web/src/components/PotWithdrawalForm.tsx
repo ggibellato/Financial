@@ -60,7 +60,8 @@ function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOptio
   if (!form.isStatementPaidLocked) {
     if (statementMonth === '') return null
     const statement = `the ${formatStatementMonthLabel(statementMonth)} statement`
-    return `Investment withdrawal: Pending — taken when ${form.cardTracksPartPayments ? `a payment covers ${statement}` : `${statement} is paid`}`
+    const takenWhen = form.cardTracksPartPayments ? `a payment covers ${statement}` : `${statement} is paid`
+    return `Investment withdrawal: Pending — taken when ${takenWhen}`
   }
   const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
   const date = withdrawal.date ? formatDayMonthYearUtc(withdrawal.date) : null
