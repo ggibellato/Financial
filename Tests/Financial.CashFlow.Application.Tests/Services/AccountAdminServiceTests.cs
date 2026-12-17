@@ -683,7 +683,8 @@ public class AccountAdminServiceTests
         }
     }
 
-    private static AccountUpdateDTO EditTrackedCard(bool tracks, decimal? minimumPurchase, int? months, string name = "Paypal Credit") => new()
+    private static AccountUpdateDTO EditTrackedCard(
+        bool tracks, decimal? minimumPurchase, int? months, string name = "Paypal Credit", int? closingDay = null) => new()
     {
         TemplateName = "CreditCard",
         Name = name,
@@ -691,7 +692,8 @@ public class AccountAdminServiceTests
         IsActive = true,
         TracksZeroPercentOffers = tracks,
         ZeroPercentOfferMinimumPurchase = minimumPurchase,
-        ZeroPercentOfferMonths = months
+        ZeroPercentOfferMonths = months,
+        StatementClosingDay = closingDay
     };
 
     private Account AddTrackedCard()
@@ -801,20 +803,42 @@ public class AccountAdminServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_TrackingOnWithAPotWithdrawalOnAnUnpaidStatement_ThrowsAndSavesNothing()
+    [Trait("AC", "P74-F06-pot-withdrawals-09")]
+    public async Task TurnTrackingOn_WithUnpaidPotWithdrawals_IsAllowed()
     {
         var card = UntrackedCardWithAPotWithdrawal();
 
-        var act = () => _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4, name: "Paypal"));
+        var result = await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4));
 
         using (new AssertionScope())
         {
-            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage(
-                "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on.");
-            card.Name.Should().Be("Paypal Credit");
-            card.TracksPartPayments.Should().BeFalse();
-            _repository.SaveChangesCallCount.Should().Be(0);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
+            result.TracksZeroPercentOffers.Should().BeTrue();
+            card.TracksPartPayments.Should().BeTrue();
+            _repository.SaveChangesCallCount.Should().Be(1);
+        }
+    }
+
+    [Theory]
+    [Trait("AC", "P74-F06-pot-withdrawals-05")]
+    [InlineData(5, true)]
+    [InlineData(2, false)]
+    public async Task UpdateAsync_ClosingDayOfATrackedCard_KeepsOnlyTheEntriesItsPaymentStillCovers(int closingDay, bool isKept)
+    {
+        var card = TestAccounts.TrackedPaypal();
+        var barclays = TestAccounts.Bank("Barclays");
+        var paidOn = new DateOnly(2026, 10, 3);
+        _repository.Accounts.AddRange([card, barclays]);
+        var withdrawal = TestPotWithdrawals.SeedOnCard(_repository, card, 30m, new DateOnly(2026, 10, 2), new DateOnly(2026, 10, 1));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 4), "Argos", 20m, _holidays, null, card));
+        _repository.Transfers.Add(Transfer.CreateCardPayment(paidOn, barclays, card, 30m, null, paidOn));
+        var entry = TestPotWithdrawals.SeedRecorded(_repository, withdrawal, barclays, paidOn);
+
+        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4, closingDay: closingDay));
+
+        using (new AssertionScope())
+        {
+            TestPotWithdrawals.RecordedIn(_repository).Should().Equal(isKept ? [entry] : []);
+            _repository.SaveChangesCallCount.Should().Be(1);
         }
     }
 

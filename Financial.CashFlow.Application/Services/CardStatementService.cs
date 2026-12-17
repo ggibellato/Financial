@@ -18,8 +18,6 @@ public sealed class CardStatementService : ICardStatementService
     private const string PaymentChangedElsewhereMessage = "The payment for this statement was changed elsewhere. Reload and try again.";
     private const string SettledMessage = "This statement is settled; unmark it as settled first.";
     private const string TracksPartPaymentsMessage = "This card tracks part payments; record a payment instead.";
-    private const string UnmarkWithPotWithdrawalsMessage =
-        "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments.";
 
     private readonly ICashFlowRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -100,9 +98,7 @@ public sealed class CardStatementService : ICardStatementService
                 throw new StatementPaymentConflictException("This statement is not paid.");
             }
 
-            EnsurePotWithdrawalsCanBeRecordedAgain(statement);
-
-            await _repository.ApplyAndSaveAsync(statement.IsPaidByTransfer ? TransferPaymentReversal(statement) : LegacyPaymentReversal(statement))
+            await SaveStatementChangeAsync(statement, statement.IsPaidByTransfer ? TransferPaymentReversal(statement) : LegacyPaymentReversal(statement))
                 .ConfigureAwait(false);
 
             span.MarkSuccess();
@@ -178,10 +174,8 @@ public sealed class CardStatementService : ICardStatementService
                 throw new StatementPaymentConflictException("This statement is not settled.");
             }
 
-            EnsurePotWithdrawalsCanBeRecordedAgain(statement);
-
             var investmentWithdrawals = InvestmentWithdrawalsWrittenOn(statement);
-            await _repository.ApplyAndSaveAsync(() =>
+            await SaveStatementChangeAsync(statement, () =>
             {
                 investmentWithdrawals.ForEach(withdrawal => _repository.DeleteExpense(withdrawal.Id));
                 statement.UnsettleWithoutPayment();
@@ -241,13 +235,8 @@ public sealed class CardStatementService : ICardStatementService
         }
     }
 
-    private void EnsurePotWithdrawalsCanBeRecordedAgain(CardStatement statement)
-    {
-        if (statement.CreditCard.TracksPartPayments && PotWithdrawalsOn(statement).Count > 0)
-        {
-            throw new ArgumentException(UnmarkWithPotWithdrawalsMessage);
-        }
-    }
+    private Task SaveStatementChangeAsync(CardStatement statement, Func<bool> change) =>
+        CardInvestmentWithdrawals.SaveAsync(_repository, [statement.CreditCard], _timeProvider.GetLocalToday(), change);
 
     private Func<bool> TransferPaymentReversal(CardStatement statement)
     {

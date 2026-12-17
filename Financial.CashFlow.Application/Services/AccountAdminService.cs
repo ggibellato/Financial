@@ -22,8 +22,6 @@ public sealed class AccountAdminService : IAccountAdminService
     private const string TrackingOffWithDecidedRefundsMessage =
         "This card has refunds you've applied or left not applied. Remove those choices before turning tracking off.";
     private const string PendingOffWithPendingChargesMessage = "Confirm this card's pending charges before turning pending charges off.";
-    private const string TrackingOnWithPotWithdrawalsMessage =
-        "This card has pot withdrawals on unpaid statements. Pay or settle those statements, or change the withdrawals to a bank or another card, before turning tracking on.";
 
     private readonly ICashFlowRepository _repository;
     private readonly ICreditCardCalendarSyncService _calendarSyncTrigger;
@@ -169,12 +167,7 @@ public sealed class AccountAdminService : IAccountAdminService
                 throw new ArgumentException(PendingOffWithPendingChargesMessage);
             }
 
-            if (zeroPercentOffers is not null && !account.TracksPartPayments && HasUnpaidPotWithdrawals(account))
-            {
-                throw new ArgumentException(TrackingOnWithPotWithdrawalsMessage);
-            }
-
-            await _repository.ApplyAndSaveAsync(() =>
+            await CardInvestmentWithdrawals.SaveAsync(_repository, [account], _timeProvider.GetLocalToday(), () =>
             {
                 account.Update(request.Name);
                 account.ChangeSetup(template, currencies, hasRecords, savings);
@@ -414,9 +407,6 @@ public sealed class AccountAdminService : IAccountAdminService
 
     private bool HasDecidedRefunds(Account account) =>
         _repository.GetExpenses().Any(expense => expense.HasDecidedRefund && expense.IsUnpaidChargeOn(account));
-
-    private bool HasUnpaidPotWithdrawals(Account account) =>
-        CardChargeFilter.PotLinkedOwed(account, _repository.GetExpenses(), _repository.GetCardStatements()) > 0m;
 
     private CardPaymentFacts CardPaymentFactsOf(Account account) =>
         AccountQueryService.CardPaymentFactsOf(account, CardRecords.Read(_repository), _timeProvider.GetLocalToday());

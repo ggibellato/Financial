@@ -51,8 +51,8 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
-    [Trait("AC", "P74-F02-zero-percent-offers-10")]
-    public async Task PotWithdrawalByTrackedCard_Returns400_NothingSaved()
+    [Trait("AC", "P74-F06-pot-withdrawals-01")]
+    public async Task PotWithdrawalByTrackedCard_IsSavedOnItsStatementWithNoOffer()
     {
         ReplaceCashFlowDataBeforeStart(SeededData(TrackingKey, OfferKey));
 
@@ -68,11 +68,16 @@ public class CardZeroPercentOfferAcceptanceTests : ApiEndpointTests
             CategoryId = Guid.Parse(ViagemId)
         });
 
+        var detail = await Client.GetFromJsonAsync<AccountDetailDTO>($"{Api}/accounts/{PaypalId}/2026/11");
+        var charge = Repository.GetExpenses().Should().ContainSingle(expense => expense.OperationId != null).Subject;
+
         using (new AssertionScope())
         {
-            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            (await response.Content.ReadAsStringAsync()).Should().Contain("tracks part payments");
-            Repository.GetExpenses().Should().NotContain(expense => expense.OperationId != null);
+            response.StatusCode.Should().Be(HttpStatusCode.Created);
+            detail!.AllowedActions.Should().Contain("WithdrawFromPots");
+            charge.CreditCard!.Id.Should().Be(Guid.Parse(PaypalId));
+            charge.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
+            charge.OfferEndDate.Should().BeNull();
         }
     }
 
