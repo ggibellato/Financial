@@ -512,18 +512,18 @@ graph TD
   Then Backmarket and Wayfair show Paid off and Robert Dyas owes £97.94. The November statement shows required £5.00, paid £83.01, Paid. The December statement shows standard balance £113.24, statement balance £211.18, minimum £5.00 (Estimated), required £113.24, due 30 December.
 
 ### F06. Pot Withdrawals on Tracked Cards
-- [ ] **P74-F06-pot-withdrawals-01** The pot withdrawal form offers tracked cards, a tracked card's screen has "Withdraw from pots", and the withdrawal is saved on the chosen statement with no "0% offer" option.
-- [ ] **P74-F06-pot-withdrawals-02** With a £113.24 statement that includes £30.84 of pot withdrawals, a £113.24 payment from Barclays on 30 December 2026 lowers Barclays by £82.40, records £30.84 from the pots into Barclays on that date, and leaves the pot's balance unchanged. An untracked card with the same records, marked paid, gives the same bank balance and category totals.
-- [ ] **P74-F06-pot-withdrawals-03** After that payment "from Pots" is 0.00 under Total owed and on the Accounts page, for that and every later month.
-- [ ] **P74-F06-pot-withdrawals-04** A £50.00 payment towards that statement records nothing from the pots and "from Pots" stays £30.84. A later £63.24 payment from Chase records the £30.84 into Chase on its date.
-- [ ] **P74-F06-pot-withdrawals-05** Deleting the covering payment, or lowering it so the statement still owes money, removes the recorded investment withdrawal; changing its bank or date changes it to match.
-- [ ] **P74-F06-pot-withdrawals-06** A purchase dated after the payment, on the same still-open statement, leaves the recorded investment withdrawal in place.
-- [ ] **P74-F06-pot-withdrawals-07** A statement completed by a refund records nothing until the next payment on the card, which records its withdrawals.
-- [ ] **P74-F06-pot-withdrawals-08** A paid withdrawal can have its description and category changed; changing anything else, deleting it or moving its charge is rejected with the F06 message.
-- [ ] **P74-F06-pot-withdrawals-09** Tracking can be turned on for a card with pot withdrawals on unpaid statements, and the next payment that covers one records its investment withdrawal.
-- [ ] **P74-F06-pot-withdrawals-10** A statement marked paid before tracking started keeps its recorded investment withdrawals. Unmarking it removes them, and the payment that covers it records them again.
-- [ ] **P74-F06-pot-withdrawals-11** A pot withdrawal that was already on a tracked card before this feature is recorded by the payment that covers it. If it was paid before this feature shipped, the next payment, charge, refund or withdrawal saved on the card records it with the original payment's bank and date.
-- [ ] **P74-F06-pot-withdrawals-12** Untracked cards still record investment withdrawals only when a statement is marked paid or settled.
+- [x] **P74-F06-pot-withdrawals-01** The pot withdrawal form offers tracked cards, a tracked card's screen has "Withdraw from pots", and the withdrawal is saved on the chosen statement with no "0% offer" option.
+- [x] **P74-F06-pot-withdrawals-02** With a £113.24 statement that includes £30.84 of pot withdrawals, a £113.24 payment from Barclays on 30 December 2026 lowers Barclays by £82.40, records £30.84 from the pots into Barclays on that date, and leaves the pot's balance unchanged. An untracked card with the same records, marked paid, gives the same bank balance and category totals.
+- [x] **P74-F06-pot-withdrawals-03** After that payment "from Pots" is 0.00 under Total owed and on the Accounts page, for that and every later month.
+- [x] **P74-F06-pot-withdrawals-04** A £50.00 payment towards that statement records nothing from the pots and "from Pots" stays £30.84. A later £63.24 payment from Chase records the £30.84 into Chase on its date.
+- [x] **P74-F06-pot-withdrawals-05** Deleting the covering payment, or lowering it so the statement still owes money, removes the recorded investment withdrawal; changing its bank or date changes it to match.
+- [x] **P74-F06-pot-withdrawals-06** A purchase dated after the payment, on the same still-open statement, leaves the recorded investment withdrawal in place.
+- [x] **P74-F06-pot-withdrawals-07** A statement completed by a refund records nothing until the next payment on the card, which records its withdrawals.
+- [x] **P74-F06-pot-withdrawals-08** A paid withdrawal can have its description and category changed; changing anything else, deleting it or moving its charge is rejected with the F06 message.
+- [x] **P74-F06-pot-withdrawals-09** Tracking can be turned on for a card with pot withdrawals on unpaid statements, and the next payment that covers one records its investment withdrawal.
+- [x] **P74-F06-pot-withdrawals-10** A statement marked paid before tracking started keeps its recorded investment withdrawals. Unmarking it removes them, and the payment that covers it records them again.
+- [x] **P74-F06-pot-withdrawals-11** A pot withdrawal that was already on a tracked card before this feature is recorded by the payment that covers it. If it was paid before this feature shipped, the next payment, charge, refund or withdrawal saved on the card records it with the original payment's bank and date.
+- [x] **P74-F06-pot-withdrawals-12** Untracked cards still record investment withdrawals only when a statement is marked paid or settled.
 
 ### Cross-Feature Integration
 - [x] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.
@@ -532,4 +532,4 @@ graph TD
 - [x] A refund application from F05 reduces its targets in F03 on the refund date; the part left not applied reduces none of F03's statements or offers.
 - [x] The F01 due days give each statement's due date in F03, and a typed due date replaces it there and in F04.
 - [x] The F03 statement and offer figures are the ones shown in the F04 panel and the payment-due banner, with the same amounts and statuses.
-- [ ] The payment that covers a statement in F03's payment order, refund applications from F05 included, is the one that records its pot withdrawals in F06.
+- [x] The payment that covers a statement in F03's payment order, refund applications from F05 included, is the one that records its pot withdrawals in F06.
