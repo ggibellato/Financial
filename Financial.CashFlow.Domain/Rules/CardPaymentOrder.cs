@@ -84,7 +84,7 @@ public sealed record CardOfferFigures(
 public sealed record CardPaymentLine(
     CardPaymentLineKind Kind, decimal Amount, int? Year = null, int? Month = null, Expense? Offer = null, decimal? OfferOwedAfter = null);
 
-public sealed record CardPaymentAllocation(Transfer Payment, IReadOnlyList<CardPaymentLine> Lines);
+public sealed record CardPaymentAllocation(Transfer Payment, IReadOnlyList<CardPaymentLine> Lines, IReadOnlyList<Expense> CoveredWithdrawals);
 
 public sealed record CardRefundFigures(Expense Refund, decimal Excess)
 {
@@ -267,6 +267,7 @@ public static class CardPaymentOrder
         private readonly List<OfferState> _offers;
         private readonly List<RefundState> _refunds;
         private readonly List<CardPaymentAllocation> _allocations = [];
+        private readonly List<Expense> _uncoveredWithdrawals;
         private decimal _credit;
 
         public CardPaymentWalk(Account card, List<Expense> charges, List<CardStatement> stored, List<Transfer> transfers, DateOnly today)
@@ -287,6 +288,7 @@ public static class CardPaymentOrder
                 .OrderBy(charge => charge.Id)
                 .Select(charge => new RefundState(charge))
                 .ToList();
+            _uncoveredWithdrawals = charges.Where(charge => charge.IsPotWithdrawalCharge).ToList();
             AddStandardItems(charges);
             ComparePreTrackingPayments();
         }
@@ -484,9 +486,19 @@ public static class CardPaymentOrder
                 _credit += left;
             }
 
-            _allocations.Add(new(payment, lines));
+            _allocations.Add(new(payment, lines, CoverWithdrawals(payment.Date)));
             UpdateRemaining(payment.Date);
         }
+
+        private List<Expense> CoverWithdrawals(DateOnly date)
+        {
+            var covered = _uncoveredWithdrawals.Where(charge => charge.Date <= date && OwesNothingOn(charge.InvoiceDate!.Value, date)).ToList();
+            _uncoveredWithdrawals.RemoveAll(covered.Contains);
+            return covered;
+        }
+
+        private bool OwesNothingOn(DateOnly month, DateOnly date) =>
+            StatementFor(month) is { ClosedBeforeTracking: false } statement && statement.OwedOn(date) == 0m;
 
         private void CountTowardsStatements(Transfer payment)
         {

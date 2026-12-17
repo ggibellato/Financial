@@ -1574,4 +1574,140 @@ public class CardPaymentOrderTests
             ShouldAddUpTo(122.94m, picture);
         }
     }
+
+    private Expense PotWithdrawalCharge(int year, int month, int day, decimal value)
+    {
+        var charge = Expense.Create(new DateOnly(year, month, day), "Dentist", value, _extras, null, _paypal, operationId: Guid.NewGuid());
+        _expenses.Add(charge);
+        return charge;
+    }
+
+    private static IReadOnlyList<Expense> CoveredBy(CardPaymentPicture picture, Transfer payment) =>
+        picture.Payments.Single(allocation => allocation.Payment == payment).CoveredWithdrawals;
+
+    private Expense NovemberStatementWithAPotWithdrawal()
+    {
+        Charge(2026, 10, 20, 82.40m);
+        return PotWithdrawalCharge(2026, 10, 25, 30.84m);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-02")]
+    public void CoveredWithdrawals_StatementPaidInFull_AreOnThatPaymentEvenWithAnOpenOffer()
+    {
+        Offer(2026, 10, 10, 102.94m, RobertDyasEnd);
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        PotWithdrawalCharge(2026, 11, 10, 12m);
+        var payment = Payment(2026, 11, 17, 113.24m);
+
+        CoveredBy(PictureOn(2026, 11, 20), payment).Should().Equal(withdrawal);
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-04")]
+    public void CoveredWithdrawals_StatementPaidInTwoPayments_AreOnTheOneThatCompletesIt()
+    {
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        var partial = Payment(2026, 11, 17, 50m);
+        var completing = Payment(2026, 11, 20, 63.24m);
+        var later = Payment(2026, 11, 22, 10m);
+
+        var picture = PictureOn(2026, 11, 25);
+
+        using (new AssertionScope())
+        {
+            CoveredBy(picture, partial).Should().BeEmpty();
+            CoveredBy(picture, completing).Should().Equal(withdrawal);
+            CoveredBy(picture, later).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-06")]
+    public void CoveredWithdrawals_PaidBeforeClosing_StayCoveredAfterALaterPurchase()
+    {
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        var payment = Payment(2026, 10, 28, 113.24m);
+        Charge(2026, 11, 2, 20m);
+
+        using (new AssertionScope())
+        {
+            CoveredBy(PictureOn(2026, 11, 3), payment).Should().Equal(withdrawal);
+            CoveredBy(PictureOn(2026, 11, 20), payment).Should().Equal(withdrawal);
+        }
+    }
+
+    [Fact]
+    public void CoveredWithdrawals_DatedAfterThePayment_WaitForTheNextOne()
+    {
+        Charge(2026, 10, 20, 82.40m);
+        var early = Payment(2026, 10, 24, 82.40m);
+        var withdrawal = PotWithdrawalCharge(2026, 10, 25, 30.84m);
+        var next = Payment(2026, 10, 25, 30.84m);
+
+        var picture = PictureOn(2026, 10, 30);
+
+        using (new AssertionScope())
+        {
+            CoveredBy(picture, early).Should().BeEmpty();
+            CoveredBy(picture, next).Should().Equal(withdrawal);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-07")]
+    public void CoveredWithdrawals_StatementCompletedByARefund_WaitForTheNextPayment()
+    {
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        var before = Payment(2026, 11, 8, 50m);
+        DecidedRefund(2026, 11, 10, 63.24m, RefundTarget.ForStatement(2026, 11, 63.24m));
+        var next = Payment(2026, 12, 1, 5m);
+
+        var picture = PictureOn(2026, 12, 2);
+
+        using (new AssertionScope())
+        {
+            CoveredBy(picture, before).Should().BeEmpty();
+            CoveredBy(picture, next).Should().Equal(withdrawal);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P74-F06-pot-withdrawals-07")]
+    public void CoveredWithdrawals_StatementCompletedByCardCredit_WaitForTheNextPayment()
+    {
+        var overpaid = Payment(2026, 10, 10, 200m);
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        var next = Payment(2026, 11, 17, 5m);
+
+        var picture = PictureOn(2026, 11, 20);
+
+        using (new AssertionScope())
+        {
+            CoveredBy(picture, overpaid).Should().BeEmpty();
+            CoveredBy(picture, next).Should().Equal(withdrawal);
+        }
+    }
+
+    [Fact]
+    public void CoveredWithdrawals_StatementClosedBeforeTracking_AreOnNoPayment()
+    {
+        NovemberStatementWithAPotWithdrawal();
+        PreTrackingPayment(2026, 11, new DateOnly(2026, 11, 10), 113.24m);
+        Payment(2026, 11, 17, 50m);
+
+        PictureOn(2026, 11, 20).Payments.Should().ContainSingle().Which.CoveredWithdrawals.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CoveredWithdrawals_FollowRefundApplications(bool appliedToTheStatement)
+    {
+        var withdrawal = NovemberStatementWithAPotWithdrawal();
+        DecidedRefund(2026, 11, 10, 63.24m, appliedToTheStatement ? [RefundTarget.ForStatement(2026, 11, 63.24m)] : []);
+        var payment = Payment(2026, 11, 17, 50m);
+
+        CoveredBy(PictureOn(2026, 11, 20), payment).Should().Equal(appliedToTheStatement ? [withdrawal] : []);
+    }
 }
