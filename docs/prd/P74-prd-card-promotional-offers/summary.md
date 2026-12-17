@@ -25,7 +25,7 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
 
 ## What you need to decide
 
-Nothing is open. Review the "By the AI" list below; F06's choices are new.
+Nothing is open. You accepted F06's choices on 2026-12-17.
 
 ## Decisions already taken
 
@@ -40,6 +40,7 @@ Nothing is open. Review the "By the AI" list below; F06's choices are new.
 - **In F02 a 0% charge is left out of its statement's amount to pay and status** on a tracked card, so "Pay statement" pays the statement without it. It still counts in the statement's total, categories and the card's total owed. F03 replaces this with the standard balance.
 - **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
 - **A tracked card can pay pot withdrawals, like the other cards, with no button to settle them** (decided by the user, 2026-12-17). This is F06. It replaces the decision of 2026-12-15 to block them, the block on turning tracking on, and the block on unmarking older statements with pot withdrawals.
+- **F06 is built in two stages:** recording the withdrawal, then allowing new ones. The payment message doesn't mention the pots (decided by the user, 2026-12-17).
 - **F02 is built in three stages:** domain and storage, account settings, then the offer on a charge.
 - **F03 decisions** (F03 review, 14 Dec 2026):
   - A payment is a new kind of card transfer, not tied to a statement, edited or deleted from the card's transactions. On a tracked card, "Record payment" replaces the row "Pay", and the bank's "Pay card statement" leaves tracked cards out.
@@ -110,8 +111,7 @@ Nothing is open. Review the "By the AI" list below; F06's choices are new.
 - If a refund or card credit completes the statement, there is no bank to use, so the next payment on the card takes the money. Until then "from Pots" stays.
 - Changing or deleting a payment, or anything that makes the statement owe money on that date again, removes or corrects the entry in the same save.
 - Once taken, only the withdrawal's description and category can change, as on a paid statement today. To change more, change or delete the payment first.
-- The payment message says how much was taken from the pots.
-- F06 is priority 2 and built in three stages: the rule, allowing the withdrawals, then the payment message.
+- F06 is priority 2.
 - The £30.84 on PayPal needs no manual change. If December is paid before F06 is live, the next payment, charge, refund or withdrawal saved on PayPal records it with the original payment's bank and date.
 
 **Payments and minimum**

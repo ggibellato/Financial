@@ -342,7 +342,7 @@ Any credit card can get a statement closing day and a "payment due N days after 
 
 **Experience:**
 - The pot withdrawal form offers tracked cards. An unpaid withdrawal on one says "Investment withdrawal: Pending — taken when a payment covers the December 2026 statement"; once covered, "Investment withdrawal: Done — Barclays, 30/12/2026".
-- The payment's success toast says what was taken from the pots: "£113.24 recorded: £113.24 to the December statement. £30.84 taken from pots into Barclays." The account screen updates without a reload.
+- The payment's success toast stays as F03 has it. The recorded entry shows in the bank's transactions and the account screen updates without a reload.
 - A locked withdrawal says why in the form and offers no delete.
 
 **Error Handling:**
@@ -522,9 +522,8 @@ graph TD
 - [ ] **P74-F06-pot-withdrawals-08** A paid withdrawal can have its description and category changed; changing anything else, deleting it or moving its charge is rejected with the F06 message.
 - [ ] **P74-F06-pot-withdrawals-09** Tracking can be turned on for a card with pot withdrawals on unpaid statements, and the next payment that covers one records its investment withdrawal.
 - [ ] **P74-F06-pot-withdrawals-10** A statement marked paid before tracking started keeps its recorded investment withdrawals. Unmarking it removes them, and the payment that covers it records them again.
-- [ ] **P74-F06-pot-withdrawals-11** The payment toast names the amount taken from the pots and the bank, and says nothing about pots when there was none.
-- [ ] **P74-F06-pot-withdrawals-12** A pot withdrawal that was already on a tracked card before this feature is recorded by the payment that covers it. If it was paid before this feature shipped, the next payment, charge, refund or withdrawal saved on the card records it with the original payment's bank and date.
-- [ ] **P74-F06-pot-withdrawals-13** Untracked cards still record investment withdrawals only when a statement is marked paid or settled.
+- [ ] **P74-F06-pot-withdrawals-11** A pot withdrawal that was already on a tracked card before this feature is recorded by the payment that covers it. If it was paid before this feature shipped, the next payment, charge, refund or withdrawal saved on the card records it with the original payment's bank and date.
+- [ ] **P74-F06-pot-withdrawals-12** Untracked cards still record investment withdrawals only when a statement is marked paid or settled.
 
 ### Cross-Feature Integration
 - [x] The tracking setting from F02 controls whether the F03 "Record payment" action and minimum payment rule appear on a card.

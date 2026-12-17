@@ -2,10 +2,9 @@
 
 **Prerequisites:**
 - P74 F01 to F05 merged, and this PRD change, spec and plan merged.
-- Three PRs, each on its own branch off `origin/main`, opened as a draft until verified; each starts after the previous one
+- Two PRs, each on its own branch off `origin/main`, opened as a draft until verified; the second starts after the first
   merges.
 - `/code-review` and `/simplify` run with the Skill tool before every push, however small the change.
-- Contract regeneration as in CLAUDE.md (`UPDATE_OPENAPI_SNAPSHOT`, then `npm run generate-api-types`) for stage 3.
 - Local checks only on copies of `data/dev/data-cashflow.json`, with Investment pointed at a copy too; never the live
   files, and never ports 8080, 5190 or 5173.
 - Strict no-comments policy in all code.
@@ -29,10 +28,6 @@ sync after a statement is unmarked or unsettled.
 
 **6. Screens** - Offer tracked cards in the withdrawal form and make the unmark dialog the same as on other cards.
 
-### Stage 3: Payment message and acceptance
+**7. PayPal example** - Prove the December 2026 case end to end against an untracked card with the same records.
 
-**7. Payment message** - Return what a payment took from the pots and say it in the success message.
-
-**8. PayPal example** - Prove the December 2026 case end to end against an untracked card with the same records.
-
-**9. PRD boxes** - Tick the PRD's F06 boxes and the cross-feature box in their own commit.
+**8. PRD boxes** - Tick the PRD's F06 boxes and the cross-feature box in their own commit.

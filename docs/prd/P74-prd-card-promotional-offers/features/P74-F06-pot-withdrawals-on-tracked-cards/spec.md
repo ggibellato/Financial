@@ -13,23 +13,23 @@ the money coming from the investment and the "from Pots" amounts never cleared. 
 like the others (2026-12-17).
 
 **Scope:**
-- Included: everything in §4, in three PRs.
-- Excluded: any change to untracked cards; "Settle pot withdrawals" on tracked cards; a note in the payment form before
-  saving; a data version change or migration (§6).
+- Included: everything in §4, in two PRs.
+- Excluded: any change to untracked cards; "Settle pot withdrawals" on tracked cards; a note about pots in the payment
+  form or its success message; a data version change or migration (§6).
 
 **PRD traceability:** Consumes → §3 "Covering payment"; Provides and Capabilities → §3; Experience → §3 web rows; Error
-Handling → §5; Section 9 `P74-F06-pot-withdrawals-01` to `-13` and the F06 cross-feature criterion → §7.
+Handling → §5; Section 9 `P74-F06-pot-withdrawals-01` to `-12` and the F06 cross-feature criterion → §7.
 
 **Decisions taken with the user (2026-12-17):** tracked cards pay pot withdrawals like the others, with no settle button.
 This replaces the decisions of 2026-12-15 in the F03 spec ("Fix after stage 6", both parts).
 
-**Assumptions to check with the user:**
+**Choices accepted by the user (2026-12-17):**
 1. A withdrawal is covered by the first payment after which its statement owes nothing on that payment's date. Later
    purchases on the same open statement don't undo it.
 2. A statement completed by a refund or card credit waits for the next payment on the card, which gives the bank and date.
 3. Once recorded, only the description and category can change, as on a paid statement.
 4. A change that makes the statement owe money again on the covering payment's date removes the recorded withdrawal.
-5. The payment form shows no note before saving; only the success message names the pots amount.
+5. Neither the payment form nor its success message mentions the pots. The entry shows in the bank's transactions.
 6. A new purchase or withdrawal can still be added to a tracked statement that is already paid (F03's rule). On an
    untracked card this is refused.
 
@@ -50,7 +50,7 @@ graph TD
     B --> F["Bank balance, categories, from Pots amounts"]
 ```
 
-Order: stage 1 → stage 2 → stage 3. `main` can be deployed after each. After stage 1, withdrawals already on a tracked
+Order: stage 1 → stage 2. `main` can be deployed after each. After stage 1, withdrawals already on a tracked
 card work; after stage 2, new ones can be added.
 
 ## 3. Technical Decisions
@@ -68,7 +68,6 @@ card work; after stage 2, new ones can be added.
 | "from Pots" amounts | `CardChargeFilter.PotLinkedOwed` and `PotLinkedOnStatement` leave out a charge whose operation has a bank entry | Leave out paid statements | One place feeds the header, the statements and the Accounts page |
 | Allowing it | `PotWithdrawalValidator` drops the tracked-card check, `AccountActions` gives every card "Withdraw from pots", `AccountAdminService` drops the check when tracking is turned on, `CardStatementService` drops the one on unmarking and unsettling | Keep some | Each existed only because nothing recorded the money |
 | Unmarking | Deletes the recorded entries as today, then syncs, because an existing payment or credit may already cover the reopened statement | Delete only | Keeps the sync rule |
-| Payment result | `CardPaymentResultDTO` gains `PotsTaken`: the total of the withdrawals this payment covers, 0.00 when none. The toast uses it with the chosen bank's name | A list per pot | One short sentence |
 | Form texts | Pending: "Investment withdrawal: Pending — taken when a payment covers the <month> statement". Locked on a tracked card, with no delete: "This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement." | Two locked texts | The form doesn't know whether the statement was paid before tracking started; the text covers both |
 | Existing records | No migration. The first save on the card after the deploy syncs it | A start-up step | A restart never changes data |
 
@@ -104,36 +103,12 @@ Tests: `CardPaymentOrderTests`, `CardChargeFilterTests`, `AccountTransferService
 | `Financial.Web/src/components/CardStatementsTab.tsx` | Modified | Dialog | Unmark works as on other cards |
 
 Tests: `AccountActionsTests`, `PotsServiceTests`, `AccountAdminServiceTests`, `CardStatementServiceTests`,
-`CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`, `CardStatementsTab.test.tsx`. Eight code files,
-15 in total.
-
-**Stage 3 — Payment message and acceptance** (branch `feat/p74-f06-payment-message`)
-
-| File Path | New/Modified | Purpose | Key Responsibilities |
-|---|---|---|---|
-| `Financial.CashFlow.Application/DTOs/CardPaymentResultDTO.cs` | Modified | Contract | `PotsTaken` |
-| `Financial.CashFlow.Application/Services/AccountTransferService.cs` | Modified | Result | Fill it from the payment order |
-| `Financial.Web/src/hooks/useRecordCardPaymentForm.ts` | Modified | Toast | "£30.84 taken from pots into Barclays." |
-
-Tests: `AccountTransferServiceTests`, `TrackedCardPotWithdrawalsAcceptanceTests` (new), `useRecordCardPaymentForm.test.ts`,
-the generated snapshot and `openapi.ts`. Three code files. The last commit ticks the F06 boxes.
+`CardZeroPercentOfferAcceptanceTests`, `PotWithdrawalForm.test.tsx`, `CardStatementsTab.test.tsx`,
+`TrackedCardPotWithdrawalsAcceptanceTests` (new). Eight code files, 16 in total. The last commit ticks the F06 boxes.
 
 ## 5. API Contracts
 
-No new endpoint. `POST` and `PUT /api/v1/financial/accounts/card-payments` return one more field:
-
-| Field | Type | Description |
-|---|---|---|
-| `potsTaken` | decimal | Total this payment took from the pots into its bank; 0.00 when none |
-
-```json
-{
-  "transferId": "550e8400-e29b-41d4-a716-446655440000",
-  "amount": 113.24,
-  "lines": [{ "kind": "Statement", "year": 2026, "month": 12, "amount": 113.24 }],
-  "potsTaken": 30.84
-}
-```
+No new endpoint and no new field, so the contract snapshot doesn't change.
 
 **Errors**
 
@@ -160,10 +135,10 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 |---|---|---|---|
 | `CardPaymentOrderTests.CoveredWithdrawals_*` | 02, 04, 06, 07 | Paid in full; in part; in two payments; before closing, then a later purchase; completed by a refund, by credit; statement closed before tracking; offers open | The covering payment, or none |
 | `CardChargeFilterTests.PotLinked_LeavesOutRecordedWithdrawals_*` | 03 | Recorded and pending on the same card | Only the pending amount, in both figures |
-| `AccountTransferServiceTests.CardPayment_RecordsThePotWithdrawals_*` | 02, 04, 12, 13 | Covering; partial; second bank; withdrawal paid before the feature, then any later payment; untracked card | One entry with bank, date, amount, category, month; none; Chase; the original payment's bank and date; nothing |
+| `AccountTransferServiceTests.CardPayment_RecordsThePotWithdrawals_*` | 02, 04, 11, 12 | Covering; partial; second bank; withdrawal paid before the feature, then any later payment; untracked card | One entry with bank, date, amount, category, month; none; Chase; the original payment's bank and date; nothing |
 | `AccountTransferServiceTests.CardPaymentChanged_CorrectsThePotWithdrawals_*` | 05 | Deleted; lowered; bank; date; note only | Removed; removed; replaced; replaced; same entry id |
 | `AccountTransferServiceTests.CardPayment_WithoutAPotsCategory_SavesNothing` | — | Pots account with no category | Message; payment and entry not saved |
-| `ExpenseServiceTests.TrackedCharge_SyncsThePotWithdrawals_*` | 06, 12 | Purchase after the payment; purchase dated before it; delete; change of card | Kept; removed; recorded; both cards synced |
+| `ExpenseServiceTests.TrackedCharge_SyncsThePotWithdrawals_*` | 06, 11 | Purchase after the payment; purchase dated before it; delete; change of card | Kept; removed; recorded; both cards synced |
 | `ExpenseServiceTests.MovePaidPotWithdrawal_IsRefused` | 08 | Move the charge | Message; nothing changed |
 | `CardRefundServiceTests.RefundChoice_SyncsThePotWithdrawals_*` | 07 | Refund completes the statement, next payment; choice removed | None, then recorded; removed |
 | `PotsServiceTests.PaidWithdrawalOnATrackedCard_*` | 08 | Relabel; change the amount; delete | Saved on both records; refused; refused |
@@ -172,8 +147,7 @@ Tests follow the `testing-guide-Financial` skill. Dates come from a fixed `TimeP
 | `AccountAdminServiceTests.TurnTrackingOn_WithUnpaidPotWithdrawals_IsAllowed` | 09 | Unpaid withdrawal | Saved |
 | `CardStatementServiceTests.Unmark_TrackedCardWithPotWithdrawals_*`, `Unsettle_TrackedCard_*` | 10 | No payment; credit only; payment that covers it | Entries removed; removed; recorded again |
 | `PotWithdrawalForm.test.tsx`, `CardStatementsTab.test.tsx` | 01, 08, 10 | Card list, pending and locked texts, unmark dialog | Texts; no delete |
-| `useRecordCardPaymentForm.test.ts` | 11 | With and without pots | Toast texts |
-| `TrackedCardPotWithdrawalsAcceptanceTests.PayPalDecember2026` | 02, 03, 12 | Through the API: £82.40 of purchases and withdrawals of £1.36 and £29.48, paid £113.24; the same on an untracked card | Bank −£82.40; "from Pots" 0.00 in December, January and February; pot balance unchanged; same bank and category totals on both cards |
+| `TrackedCardPotWithdrawalsAcceptanceTests.PayPalDecember2026` | 02, 03, 11 | Through the API: £82.40 of purchases and withdrawals of £1.36 and £29.48, paid £113.24; the same on an untracked card | Bank −£82.40; "from Pots" 0.00 in December, January and February; pot balance unchanged; same bank and category totals on both cards |
 | `TrackedCardPotWithdrawalsAcceptanceTests.TurnTrackingOnThenPay` | 09 | Through the API | Recorded by the next payment |
 
 **Cross-feature criterion:** `CardPaymentOrderTests.CoveredWithdrawals_FollowRefundApplications`.
