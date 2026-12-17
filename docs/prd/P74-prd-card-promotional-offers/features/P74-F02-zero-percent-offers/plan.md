@@ -9,8 +9,8 @@
 
 ### Stage 1: Domain, JSON and ledger (PR 1)
 
-**1. Offer rule** - Add the value object that holds a card's minimum purchase and offer length, with their validation,
-the minimum check and the default end date (spec §3).
+**1. Offer rule** - Add the value object that holds a card's minimum purchase and offer length, with their validation
+and the minimum check (spec §3).
 
 **2. Card account** - Let a credit card hold the offer rule as its tracking switch, refuse it on other templates, and
 drop it when the template changes away from a card.

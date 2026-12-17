@@ -39,17 +39,6 @@ public class ZeroPercentOfferRuleTests
     }
 
     [Theory]
-    [InlineData(2026, 10, 4, 4, 2027, 2, 4)]
-    [InlineData(2026, 10, 4, 6, 2027, 4, 4)]
-    [InlineData(2026, 10, 31, 4, 2027, 2, 28)]
-    public void DefaultEndDate_AddsTheLength(int year, int month, int day, int lengthMonths, int endYear, int endMonth, int endDay)
-    {
-        var rule = ZeroPercentOfferRule.Create(99m, lengthMonths);
-
-        rule.DefaultEndDate(new DateOnly(year, month, day)).Should().Be(new DateOnly(endYear, endMonth, endDay));
-    }
-
-    [Theory]
     [InlineData("98.99", false)]
     [InlineData("99.00", true)]
     public void Allows_AtTheMinimum(string value, bool allowed)

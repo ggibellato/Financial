@@ -57,7 +57,7 @@ tests seed them); stage 2 makes tracking editable; stage 3 lets the user mark a 
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Where the rule lives | `Domain/ValueObjects/ZeroPercentOfferRule.cs`: `MinimumPurchase` (decimal 0.00–100,000.00, at most 2 decimals) and `LengthMonths` (int 1–120), created by `ZeroPercentOfferRule.Create(minimumPurchase, lengthMonths)`, which throws `ArgumentException` with the PRD messages; `Allows(value)` (value ≥ minimum) and `DefaultEndDate(purchaseDate)` (`purchaseDate.AddMonths(LengthMonths)`) | Loose fields on `Account` | Same shape as F01's `StatementSchedule`; the rule owns its validation and the default end date |
+| Where the rule lives | `Domain/ValueObjects/ZeroPercentOfferRule.cs`: `MinimumPurchase` (decimal 0.00–100,000.00, at most 2 decimals) and `LengthMonths` (int 1–120), created by `ZeroPercentOfferRule.Create(minimumPurchase, lengthMonths)`, which throws `ArgumentException` with the PRD messages, and `Allows(value)` (value ≥ minimum). The web form works out the default end date (`useExpenseForm.ts`) | Loose fields on `Account` | Same shape as F01's `StatementSchedule`; the rule owns its validation |
 | Tracking switch | `Account.ZeroPercentOffers` (`ZeroPercentOfferRule?`); tracking is on when it is set (`Account.TracksZeroPercentOffers`). `Account.SetZeroPercentOffers(rule?)`, guarded by `EnsureHasStatements` with its own message "Only credit cards can track 0% offers."; clearing with null is allowed on any template. `ApplyCapabilityDefaults` clears it when the template changes | A stored bool plus a rule | The rule exists only while tracking is on, so a separate flag could disagree with it (derive, don't store) |
 | Persistence of the rule | `AccountRecord` gains `ZeroPercentOffers` (`ZeroPercentOfferRuleRecord(decimal MinimumPurchase, int LengthMonths)`, `JsonIgnore(WhenWritingNull)`); read applies it through `SetZeroPercentOffers` | A version 6 step | Same as `StatementSchedule`; older files load untracked; version stays 5 |
 | Offer on a charge | `Expense.OfferEndDate` (`DateOnly?`) and `Expense.SetOfferEndDate(DateOnly?)`. Null clears. Setting a date checks, in order: a negative value → "A refund can't have an offer end date."; not an unpaid card charge, or a pot-withdrawal charge (`IsPotWithdrawalCharge`) → "Only a card charge can have a 0% offer."; the card not tracking → "This card doesn't track 0% offers."; a value below `MinimumPurchase` (only when the charge had no offer before) → "0% offers on this card need a purchase of at least £99.00." (minimum formatted `F2`, invariant culture); end date on or before `ChargeDate` → "The offer must end after the purchase date." | Validation in `ExpenseService` | Every caller gets the same rules; the PRD's minimum is checked when the offer is marked, so lowering the card's minimum later never breaks existing offers |
@@ -87,7 +87,7 @@ tests seed them); stage 2 makes tracking editable; stage 3 lets the user mark a 
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
-| `Financial.CashFlow.Domain/ValueObjects/ZeroPercentOfferRule.cs` | New | Rule value object | `Create` with validation and messages; `Allows`; `DefaultEndDate` |
+| `Financial.CashFlow.Domain/ValueObjects/ZeroPercentOfferRule.cs` | New | Rule value object | `Create` with validation and messages; `Allows` |
 | `Financial.CashFlow.Domain/Entities/Account.cs` | Modified | Tracking switch | `ZeroPercentOffers`, `TracksZeroPercentOffers`, `SetZeroPercentOffers`, message, clear in `ApplyCapabilityDefaults` |
 | `Financial.CashFlow.Infrastructure/Persistence/AccountJsonConverter.cs` | Modified | Persistence | `ZeroPercentOfferRuleRecord`, written only when set, applied on read |
 | `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs` | Modified | Offer on a charge | `OfferEndDate`, `SetOfferEndDate`, messages, re-check in `UpdateDetails` |
@@ -201,7 +201,7 @@ edit flow).
 
 | Test File | Type | Stage | Target |
 |---|---|---|---|
-| `Tests/Financial.CashFlow.Domain.Tests/ValueObjects/ZeroPercentOfferRuleTests.cs` | Unit | 1 | Validation, `Allows`, default end date |
+| `Tests/Financial.CashFlow.Domain.Tests/ValueObjects/ZeroPercentOfferRuleTests.cs` | Unit | 1 | Validation, `Allows` |
 | `Tests/Financial.CashFlow.Domain.Tests/Entities/AccountTests.cs` | Unit | 1 | Set, capability guard, template change clears |
 | `Tests/Financial.CashFlow.Domain.Tests/Entities/ExpenseTests.cs` | Unit | 1 | `SetOfferEndDate` rules, re-check in `UpdateDetails` |
 | `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/AccountJsonConverterTests.cs`, `CashFlowTypeInfoResolverTests.cs` | Unit | 1 | Round trip, omitted when null, old file |
@@ -215,7 +215,6 @@ edit flow).
 | Test Function | Stage | Description | Assertions |
 |---|---|---|---|
 | `ZeroPercentOfferRuleTests.Create_OutOfRange_Throws` (theory: minimum −0.01, 100,000.01, 99.001; length 0, 121) | 1 | Validation | `ArgumentException` with the §5 message |
-| `ZeroPercentOfferRuleTests.DefaultEndDate_AddsTheLength` (theory: 4 Oct 2026 + 4 → 4 Feb 2027; + 6 → 4 Apr 2027; 31 Oct + 4 → 28 Feb 2027) | 1 | Default | Date |
 | `ZeroPercentOfferRuleTests.Allows_AtTheMinimum` (theory: 98.99 false, 99.00 true) | 1 | Minimum | Bool |
 | `AccountTests.SetZeroPercentOffers_OnANonCardTemplate_Throws`; `…_TemplateChangeAwayFromCard_ClearsIt` | 1 | Guard | Throws; null after change |
 | `ExpenseTests.SetOfferEndDate_OnATrackedCard_SetsIt` | 1 | £102.94 dated 4 Oct, end 4 Feb 2027 | Stored |
