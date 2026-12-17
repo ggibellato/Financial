@@ -21,7 +21,7 @@ import NumberField from './NumberField'
 
 const PAID_WITH_LABELS: Record<PaidWith, string> = { none: 'None', bank: 'Bank', card: 'Credit card' }
 const ROUND_UP_HINT = 'Charged to the bank, not taken from the pot.'
-const NO_PAYING_CARD = "No active credit card can pay a withdrawal. Cards that track part payments can't."
+const NO_PAYING_CARD = 'No active credit card can pay a withdrawal.'
 const PAID_STATEMENT_LOCK = 'Its card statement is paid. Unmark the statement to change it.'
 const PAID_STATEMENT_DELETE = 'Unmark the statement to delete this withdrawal.'
 const TRACKED_CARD_LOCK = 'This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement.'

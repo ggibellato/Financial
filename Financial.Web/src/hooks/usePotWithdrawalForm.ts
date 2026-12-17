@@ -306,7 +306,7 @@ export function usePotWithdrawalForm(
     openedBankId: form?.opened.bankId ?? '',
     openedCategoryId: form?.opened.categoryId ?? '',
     potsAccounts: accountsWith(accounts, 'HasPots'),
-    cards: accountsWith(accounts, 'HasStatements', openedCardId).filter((card) => !card.tracksZeroPercentOffers || card.id === openedCardId),
+    cards: accountsWith(accounts, 'HasStatements', openedCardId),
     categories: eligibleCategories,
     statementMonths,
     currency: potsRead.data?.currency ?? '',
