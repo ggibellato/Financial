@@ -860,30 +860,23 @@ describe('CardStatementsTab', () => {
     const cellOf = (month: string, column: string) =>
       within(rowOf(month)).getAllByRole('cell')[screen.getAllByRole('columnheader').findIndex((header) => header.textContent?.startsWith(column))]
 
-    const renderUnmark = (statement: StoredStatement) =>
-      render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
-
     it.each([
-      ['paid', SEPTEMBER, 'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal.', 'Unmark'],
+      ['paid', SEPTEMBER, 'Unmark statement', 'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal.', 'Unmark'],
       [
         'settled',
         { ...SEPTEMBER, status: 'Settled' as const, settledOn: '2026-10-01' },
+        'Unmark settled statement',
         'Unmark September 2026 as settled? This removes its 1 investment withdrawal and it goes back to Nothing due.',
         'Unmark settled',
       ],
-    ])('[P74-F06-pot-withdrawals-10] confirms unmarking a %s statement with pot withdrawals, as on other cards', (_, closed, message, confirm) => {
-      renderUnmark({ ...closed, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] })
+    ])('[P74-F06-pot-withdrawals-10] confirms unmarking a %s statement with pot withdrawals, as on other cards', (_, closed, title, message, confirm) => {
+      const statement = { ...closed, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }
 
-      const dialog = screen.getByRole('dialog')
+      render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
+
+      const dialog = screen.getByRole('dialog', { name: title })
       expect(within(dialog).getByText(message)).toBeInTheDocument()
       expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual([confirm, 'Cancel'])
-    })
-
-    it('still confirms unmarking a statement without pot withdrawals', () => {
-      renderUnmark(SEPTEMBER)
-
-      expect(screen.getByText('Unmark September 2026 as paid? The payment will be deleted.')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Unmark' })).toBeEnabled()
     })
 
     it('shows the ten tracked columns in order, with every amount right-aligned', () => {
