@@ -37,6 +37,4 @@ public sealed record ZeroPercentOfferRule
     }
 
     public bool Allows(decimal value) => value >= MinimumPurchase;
-
-    public DateOnly DefaultEndDate(DateOnly purchaseDate) => purchaseDate.AddMonths(LengthMonths);
 }
