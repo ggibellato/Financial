@@ -382,7 +382,7 @@ public sealed class ExpenseService : IExpenseService
             throw new ArgumentException(PaidStatementMessage);
         }
 
-        if (IsPaidPotWithdrawal(expense, statements))
+        if (IsPaidByCardPayment(expense, statements))
         {
             throw new ArgumentException(PotOperation.PaidByCardPaymentMessage);
         }
@@ -393,10 +393,10 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
-    private bool IsPaidPotWithdrawal(Expense expense, IReadOnlyCollection<CardStatement> statements) =>
+    private bool IsPaidByCardPayment(Expense expense, IReadOnlyCollection<CardStatement> statements) =>
         expense.OperationId is { } operationId
         && PotOperation.Read(operationId, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts())
-            ?.LockOn(statements) is not null;
+            ?.LockOn(statements) == PotOperationLock.CardPayment;
 
     private (Category Category, Account? PaymentSourceAccount, Account? CreditCard) ValidateFields(
         string description, Guid categoryId, Guid? paymentSourceBankId, Guid? creditCardId)

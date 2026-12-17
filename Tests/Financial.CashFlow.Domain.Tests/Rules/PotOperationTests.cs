@@ -253,10 +253,10 @@ public class PotOperationTests
         }
     }
 
-    private PotOperation ReadCardWithdrawal()
+    private PotOperation ReadCardWithdrawal(Expense? recorded = null)
     {
         var records = BuildByCard();
-        return PotOperation.Read(OperationId, records.Transactions, records.Expenses, [_card, _reserva])!;
+        return PotOperation.Read(OperationId, records.Transactions, recorded is null ? records.Expenses : [.. records.Expenses, recorded], [_card, _reserva])!;
     }
 
     private PotOperation BuildByCard() =>
@@ -353,12 +353,6 @@ public class PotOperationTests
 
     private static readonly DateOnly PaymentDate = new(2026, 11, 3);
 
-    private PotOperation CardWithdrawal(Expense? recorded = null)
-    {
-        var records = BuildByCard();
-        return PotOperation.Read(OperationId, records.Transactions, recorded is null ? records.Expenses : [.. records.Expenses, recorded], [_card, _reserva])!;
-    }
-
     private CardPaymentAllocation PaymentCovering(PotOperation withdrawal, Account bank, DateOnly date) =>
         new(Transfer.CreateStatementPayment(date, bank, _card, 120m, date), [], [withdrawal.Expenses.Single(expense => expense.CreditCard is not null)]);
 
@@ -366,7 +360,7 @@ public class PotOperationTests
     [Trait("AC", "P74-F06-pot-withdrawals-05")]
     public void InvestmentWithdrawalChanges_CoveredAndNotRecorded_AddTheEntry()
     {
-        var withdrawal = CardWithdrawal();
+        var withdrawal = ReadCardWithdrawal();
 
         var changes = PotOperation.ChangesToMatch([PaymentCovering(withdrawal, _bank, PaymentDate)], [withdrawal]);
 
@@ -383,7 +377,7 @@ public class PotOperationTests
     [Trait("AC", "P74-F06-pot-withdrawals-05")]
     public void InvestmentWithdrawalChanges_RecordedWithTheCoveringBankAndDate_AreNone()
     {
-        var withdrawal = CardWithdrawal(InvestmentWithdrawalExpense());
+        var withdrawal = ReadCardWithdrawal(InvestmentWithdrawalExpense());
 
         var changes = PotOperation.ChangesToMatch([PaymentCovering(withdrawal, _bank, PaymentDate)], [withdrawal]);
 
@@ -401,7 +395,7 @@ public class PotOperationTests
     public void InvestmentWithdrawalChanges_AnotherBankOrDate_ReplaceTheEntry(string bankName, int day)
     {
         var recorded = InvestmentWithdrawalExpense();
-        var withdrawal = CardWithdrawal(recorded);
+        var withdrawal = ReadCardWithdrawal(recorded);
         var bank = bankName == _bank.Name ? _bank : TestAccounts.Bank(bankName);
         var date = new DateOnly(2026, 11, day);
 
@@ -420,7 +414,7 @@ public class PotOperationTests
     {
         var recorded = InvestmentWithdrawalExpense();
 
-        var changes = PotOperation.ChangesToMatch([], [CardWithdrawal(recorded)]);
+        var changes = PotOperation.ChangesToMatch([], [ReadCardWithdrawal(recorded)]);
 
         using (new AssertionScope())
         {
@@ -443,7 +437,7 @@ public class PotOperationTests
             november.MarkPaidBy(Guid.NewGuid());
         }
 
-        CardWithdrawal(isRecorded ? InvestmentWithdrawalExpense() : null).LockOn([november]).Should().Be(expected);
+        ReadCardWithdrawal(isRecorded ? InvestmentWithdrawalExpense() : null).LockOn([november]).Should().Be(expected);
     }
 
     [Fact]

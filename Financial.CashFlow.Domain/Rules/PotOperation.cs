@@ -69,7 +69,7 @@ public sealed record PotOperation(
     private Expense? ChosenExpense =>
         Kind == PotOperationKind.Withdrawal ? Expenses.FirstOrDefault(expense => expense.Value > 0) : null;
 
-    public bool IsOnPaidStatement(IEnumerable<CardStatement> statements) =>
+    private bool IsOnPaidStatement(IEnumerable<CardStatement> statements) =>
         CreditCard is not null && Expenses.Any(expense => CardChargeFilter.IsOnPaidStatement(expense, statements));
 
     public PotOperationLock? LockOn(IEnumerable<CardStatement> statements) =>
@@ -105,21 +105,30 @@ public sealed record PotOperation(
         var paymentOf = payments
             .SelectMany(allocation => allocation.CoveredWithdrawals.Select(charge => (charge.OperationId, allocation.Payment)))
             .ToDictionary(covered => covered.OperationId!.Value, covered => covered.Payment);
-        var toChange = withdrawals
-            .Select(withdrawal => (Withdrawal: withdrawal, Payment: paymentOf.GetValueOrDefault(withdrawal.OperationId)))
-            .Where(covered => !covered.Withdrawal.IsRecordedFrom(covered.Payment))
-            .ToList();
+        var toAdd = new List<Expense>();
+        var toDelete = new List<Expense>();
+        foreach (var withdrawal in withdrawals)
+        {
+            var payment = paymentOf.GetValueOrDefault(withdrawal.OperationId);
+            var recorded = withdrawal.InvestmentWithdrawalExpense;
+            if (payment is not null && recorded?.PaymentSourceAccount?.Id == payment.SourceAccount.Id && recorded.Date == payment.Date)
+            {
+                continue;
+            }
 
-        return new(
-            toChange
-                .Where(covered => covered.Payment is not null)
-                .Select(covered => covered.Withdrawal.WithdrawFromInvestment(covered.Payment!.SourceAccount, covered.Payment.Date))
-                .ToList(),
-            toChange.Select(covered => covered.Withdrawal.InvestmentWithdrawalExpense).OfType<Expense>().ToList());
+            if (recorded is not null)
+            {
+                toDelete.Add(recorded);
+            }
+
+            if (payment is not null)
+            {
+                toAdd.Add(withdrawal.WithdrawFromInvestment(payment.SourceAccount, payment.Date));
+            }
+        }
+
+        return new(toAdd, toDelete);
     }
-
-    private bool IsRecordedFrom(Transfer? payment) =>
-        InvestmentWithdrawalExpense?.PaymentSourceAccount?.Id == payment?.SourceAccount.Id && InvestmentWithdrawalExpense?.Date == payment?.Date;
 
     public void Relabel(string description, Category category)
     {

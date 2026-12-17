@@ -29,20 +29,21 @@ public static class CardChargeFilter
         expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, HasZeroPercentOffer: false } && IsOnPaidStatement(expense, statements);
 
     public static decimal PotLinkedOwed(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
-        PendingPotCharges(expenses, OpenPotCharges(card, expenses, statements)).Sum(expense => expense.Value);
-
-    public static IEnumerable<Expense> OpenPotCharges(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
-        expenses.Where(expense => expense.IsPotWithdrawalCharge && expense.IsUnpaidChargeOn(card) && !IsOnPaidStatement(expense, statements));
+        PendingPotTotal(expenses, OpenPotCharges(card, expenses, statements));
 
     public static decimal PotLinkedOnStatement(Account card, IEnumerable<Expense> expenses, int year, int month) =>
-        PendingPotCharges(
-                expenses, ChargesFor(expenses, card, year, month).Where(expense => expense.IsPotWithdrawalCharge && expense.IsUnpaidChargeOn(card)))
-            .Sum(expense => expense.Value);
+        PendingPotTotal(expenses, UnpaidPotCharges(card, ChargesFor(expenses, card, year, month)));
 
-    private static IEnumerable<Expense> PendingPotCharges(IEnumerable<Expense> expenses, IEnumerable<Expense> potCharges)
+    public static IEnumerable<Expense> OpenPotCharges(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
+        UnpaidPotCharges(card, expenses).Where(charge => !IsOnPaidStatement(charge, statements));
+
+    private static IEnumerable<Expense> UnpaidPotCharges(Account card, IEnumerable<Expense> charges) =>
+        charges.Where(charge => charge.IsPotWithdrawalCharge && charge.IsUnpaidChargeOn(card));
+
+    private static decimal PendingPotTotal(IEnumerable<Expense> expenses, IEnumerable<Expense> potCharges)
     {
-        var recorded = expenses.Where(PotOperation.IsLinkedBankEntry).Select(expense => expense.OperationId).ToHashSet();
-        return potCharges.Where(charge => !recorded.Contains(charge.OperationId));
+        var recorded = expenses.Where(PotOperation.IsLinkedBankEntry).Select(entry => entry.OperationId).ToHashSet();
+        return potCharges.Where(charge => !recorded.Contains(charge.OperationId)).Sum(charge => charge.Value);
     }
 
     public static decimal TotalOwed(Account card, IEnumerable<IAccountTransaction> records) =>
