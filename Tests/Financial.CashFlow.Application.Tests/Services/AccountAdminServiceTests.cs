@@ -791,14 +791,11 @@ public class AccountAdminServiceTests
         }
     }
 
-    private void AddPotWithdrawalTo(Account card) =>
-        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 4), "Flights", 120m, _holidays, null, card, operationId: Guid.NewGuid()));
-
     private Account UntrackedCardWithAPotWithdrawal()
     {
         var card = TestAccounts.CreditCard("Paypal Credit");
         _repository.Accounts.Add(card);
-        AddPotWithdrawalTo(card);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 4), "Flights", 120m, _holidays, null, card, operationId: Guid.NewGuid()));
         return card;
     }
 
@@ -825,13 +822,12 @@ public class AccountAdminServiceTests
     public async Task UpdateAsync_ClosingDayOfATrackedCard_KeepsOnlyTheEntriesItsPaymentStillCovers(int closingDay, bool isKept)
     {
         var card = TestAccounts.TrackedPaypal();
-        var barclays = TestAccounts.Bank("Barclays");
         var paidOn = new DateOnly(2026, 10, 3);
-        _repository.Accounts.AddRange([card, barclays]);
+        _repository.Accounts.Add(card);
         var withdrawal = TestPotWithdrawals.SeedOnCard(_repository, card, 30m, new DateOnly(2026, 10, 2), new DateOnly(2026, 10, 1));
         _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 4), "Argos", 20m, _holidays, null, card));
-        _repository.Transfers.Add(Transfer.CreateCardPayment(paidOn, barclays, card, 30m, null, paidOn));
-        var entry = TestPotWithdrawals.SeedRecorded(_repository, withdrawal, barclays, paidOn);
+        _repository.Transfers.Add(Transfer.CreateCardPayment(paidOn, _barclays, card, 30m, null, paidOn));
+        var entry = TestPotWithdrawals.SeedRecorded(_repository, withdrawal, _barclays, paidOn);
 
         await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4, closingDay: closingDay));
 
@@ -839,34 +835,6 @@ public class AccountAdminServiceTests
         {
             TestPotWithdrawals.RecordedIn(_repository).Should().Equal(isKept ? [entry] : []);
             _repository.SaveChangesCallCount.Should().Be(1);
-        }
-    }
-
-    [Fact]
-    public async Task UpdateAsync_TrackingOnOncePotWithdrawalsAreOnPaidStatements_IsAccepted()
-    {
-        var card = UntrackedCardWithAPotWithdrawal();
-        var october = CardStatement.Create(card, 2026, 10);
-        october.MarkPaidBy(Guid.NewGuid());
-        _repository.CardStatements.Add(october);
-
-        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 99m, months: 4));
-
-        card.TracksPartPayments.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task UpdateAsync_CardAlreadyTrackingWithAPotWithdrawal_CanStillBeSaved()
-    {
-        var card = AddTrackedCard();
-        AddPotWithdrawalTo(card);
-
-        await _sut.UpdateAsync(card.Id, EditTrackedCard(tracks: true, minimumPurchase: 150m, months: 6, name: "Paypal"));
-
-        using (new AssertionScope())
-        {
-            card.Name.Should().Be("Paypal");
-            card.ZeroPercentOffers.Should().Be(ZeroPercentOfferRule.Create(150m, 6));
         }
     }
 

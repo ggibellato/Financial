@@ -82,7 +82,7 @@ public class CardStatementServiceTests
     }
 
     private List<Expense> InvestmentWithdrawalsOf(PotOperation operation) =>
-        _repository.Expenses.Where(expense => expense.OperationId == operation.OperationId && expense.PaymentSourceAccount != null).ToList();
+        TestPotWithdrawals.RecordedIn(_repository).Where(expense => expense.OperationId == operation.OperationId).ToList();
 
     private static Expense AddCharge(
         StubCashFlowRepository repository, DateOnly date, decimal value, Account card)
