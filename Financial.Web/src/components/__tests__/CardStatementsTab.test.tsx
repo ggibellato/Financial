@@ -864,14 +864,19 @@ describe('CardStatementsTab', () => {
       render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
 
     it.each([
-      ['paid', SEPTEMBER, 'Unmark statement'],
-      ['settled', { ...SEPTEMBER, status: 'Settled' as const, settledOn: '2026-10-01' }, 'Unmark settled statement'],
-    ])('says why a %s statement with pot withdrawals cannot be unmarked, with nothing to confirm', (_, closed, title) => {
+      ['paid', SEPTEMBER, 'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal.', 'Unmark'],
+      [
+        'settled',
+        { ...SEPTEMBER, status: 'Settled' as const, settledOn: '2026-10-01' },
+        'Unmark September 2026 as settled? This removes its 1 investment withdrawal and it goes back to Nothing due.',
+        'Unmark settled',
+      ],
+    ])('[P74-F06-pot-withdrawals-10] confirms unmarking a %s statement with pot withdrawals, as on other cards', (_, closed, message, confirm) => {
       renderUnmark({ ...closed, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] })
 
-      const dialog = screen.getByRole('dialog', { name: title })
-      expect(within(dialog).getByText(/^This statement has pot withdrawals, and this card tracks part payments/)).toBeInTheDocument()
-      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Close'])
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByText(message)).toBeInTheDocument()
+      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual([confirm, 'Cancel'])
     })
 
     it('still confirms unmarking a statement without pot withdrawals', () => {

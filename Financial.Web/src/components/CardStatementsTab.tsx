@@ -64,9 +64,6 @@ const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be
 
 const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be unmarked or given a due date or minimum here."
 
-const UNMARK_BLOCKED_REASON =
-  "This statement has pot withdrawals, and this card tracks part payments, so their investment withdrawals couldn't be recorded again. Turn tracking off before unmarking it, which needs the card to have no 0% offers or part payments."
-
 const MONTH_DESC_SORT: SortState = { columnKey: 'month', direction: 'descending' }
 
 interface CardStatementsTabProps {
@@ -97,11 +94,8 @@ function investmentWithdrawalsText(statement: AccountStatementDto): string {
   return `${count} investment withdrawal${count === 1 ? '' : 's'}`
 }
 
-function unmarkText(statement: AccountStatementDto, tracksPartPayments: boolean): { title: string; message: string; confirmLabel?: string } {
+function unmarkText(statement: AccountStatementDto): { title: string; message: string; confirmLabel: string } {
   const month = monthOf(statement)
-  if (tracksPartPayments && statement.potWithdrawals.length > 0) {
-    return { title: isSettledStatement(statement) ? 'Unmark settled statement' : 'Unmark statement', message: UNMARK_BLOCKED_REASON }
-  }
   if (isSettledStatement(statement)) {
     return {
       title: 'Unmark settled statement',
@@ -352,7 +346,7 @@ export default function CardStatementsTab({
     retry()
   }
 
-  const unmarkDialog = unmark ? unmarkText(unmark.statement, tracksPartPayments) : null
+  const unmarkDialog = unmark ? unmarkText(unmark.statement) : null
 
   const isViewed = (statement: AccountStatementDto) => statement.year === viewedYear && statement.month === viewedMonth
 
@@ -479,7 +473,7 @@ export default function CardStatementsTab({
         title={unmarkDialog?.title ?? ''}
         message={unmarkDialog?.message ?? ''}
         confirmLabel={unmarkDialog?.confirmLabel}
-        cancelLabel={unmarkDialog && !unmarkDialog.confirmLabel ? 'Close' : 'Cancel'}
+        cancelLabel="Cancel"
         isBusy={unmark?.isBusy ?? false}
         error={unmark?.error}
         onConfirm={confirmUnmark}
