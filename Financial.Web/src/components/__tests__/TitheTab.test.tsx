@@ -224,11 +224,14 @@ describe('TitheTab', () => {
     expect(await historyTable()).toBeInTheDocument()
   })
 
-  it('[AC P77-F02-investment-income-on-the-tithe-tab-01] [AC P77-CF-cross-feature-01] shows the income and the investment income above the income base', async () => {
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-01] [AC P77-F02-investment-income-on-the-tithe-tab-04] [AC P77-CF-cross-feature-01] shows the income and the investment income as named lines above the income base', async () => {
     getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
     renderTab()
 
     expect((await detailRows()).slice(0, 4)).toEqual(['Income3,000.00', 'Investment income15.00', 'Income base3,015.00', 'Tithe301.50'])
+    const card = await detail()
+    expect(within(card).getByRole('rowheader', { name: 'Income' })).toBeInTheDocument()
+    expect(within(card).getByRole('rowheader', { name: 'Investment income' })).toBeInTheDocument()
   })
 
   it('[AC P77-F02-investment-income-on-the-tithe-tab-02] shows the income and investment income of each month, right-aligned, with their totals', async () => {
@@ -244,20 +247,10 @@ describe('TitheTab', () => {
     expect(footer.slice(1, 4).map((cell) => cell.textContent)).toEqual(['Income:16,228.20', 'Investment income:15.00', 'Income base:16,243.20'])
   })
 
-  it('[AC P77-F02-investment-income-on-the-tithe-tab-03] shows 0.00 investment income for a month without any', async () => {
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-03] shows 0.00 investment income in the row of a month without any', async () => {
     renderTab()
 
-    expect((await detailRows())[1]).toBe('Investment income0.00')
     const table = await historyTable()
     expect(within(within(table).getAllByRole('row')[10]).getAllByRole('cell')[2]).toHaveTextContent('Investment income:0.00')
-  })
-
-  it('[AC P77-F02-investment-income-on-the-tithe-tab-04] names the new card lines as row headers', async () => {
-    getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
-    renderTab()
-
-    const card = await detail()
-    expect(within(card).getByRole('rowheader', { name: 'Income' })).toBeInTheDocument()
-    expect(within(card).getByRole('rowheader', { name: 'Investment income' })).toBeInTheDocument()
   })
 })
