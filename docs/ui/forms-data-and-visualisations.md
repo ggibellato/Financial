@@ -611,6 +611,11 @@ Totals must:
   lays the parts out as a small table named by the card's heading, each line's
   label its row header and its value right-aligned and signed as it is applied
   (a figure taken off is negative), with the result in a bold `<tfoot>` row.
+  A line that totals the lines above it is a subtotal (`isSubtotal`: ruled
+  like the result, its value in `<strong>`), and a line that starts a new part
+  of the sum begins its own row group with extra space above (`startsGroup`):
+  the Tithe card totals Income and Investment income as "Income base", then
+  starts "Tithe (10%)", Tithe paid, carry-in and the balance as a second group.
   The result's label says what it means in words ("Surplus", "Balance owed");
   its green or red tone only repeats that. The account screen's "What you owe
   today" panel (`CardBreakdownPanel`) is the exception: its lines carry dates
