@@ -447,6 +447,20 @@ public class InvestmentsTests
     }
 
     [Fact]
+    public void RenameBroker_SavingANonGbpRecord_KeepsItsIncludedGbpTwinIncluded()
+    {
+        var investments = Investments.Create();
+        investments.AddActiveBroker(Broker.Create("Trading 212", "USD"));
+        var historic = Broker.Create("Trading 212", "GBP");
+        historic.SetIncludeInTithe(true);
+        investments.AddHistoricBroker(historic);
+
+        investments.RenameBroker("Trading 212", "Trading 212", "USD", null, null);
+
+        investments.FindHistoricBroker("Trading 212")!.IncludeInTithe.Should().BeTrue();
+    }
+
+    [Fact]
     public void ArchiveAsset_OfAnIncludedBrokerWithNoHistoricRecord_CreatesItIncluded()
     {
         var investments = CreateInvestmentsWithClosedAsset(withHistoricCounterpart: false);
