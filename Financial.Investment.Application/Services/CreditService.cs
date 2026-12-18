@@ -204,6 +204,43 @@ public sealed class CreditService : ICreditService, ICreditQueryService
         }
     }
 
+    public IReadOnlyList<PeriodCreditDTO> GetTitheCreditsBetween(DateOnly from, DateOnly to)
+    {
+        using var span = StartSpan("GetTitheCreditsBetween");
+        try
+        {
+            var investments = _repository.GetInvestments();
+            var result = investments.ActiveBrokers
+                .Concat(investments.HistoricBrokers)
+                .Where(broker => broker.IncludeInTithe)
+                .SelectMany(broker => broker.Portfolios
+                    .SelectMany(portfolio => portfolio.Assets)
+                    .SelectMany(asset => asset.Credits)
+                    .Select(credit => ToPeriodCredit(credit, broker.Name)))
+                .Where(credit => credit.Date >= from && credit.Date <= to)
+                .OrderBy(credit => credit.Date)
+                .ToList();
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "GetTitheCreditsBetween");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    private static PeriodCreditDTO ToPeriodCredit(Credit credit, string brokerName) => new()
+    {
+        Id = credit.Id,
+        Date = DateOnly.FromDateTime(credit.Date),
+        NetAmount = credit.NetAmount,
+        Currency = credit.Currency,
+        BrokerName = brokerName
+    };
+
     private ITelemetrySpan StartSpan(string operationName)
     {
         _logger.LogInformation("{Operation} started", operationName);
