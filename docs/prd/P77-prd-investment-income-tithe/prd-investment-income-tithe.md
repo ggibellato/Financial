@@ -73,8 +73,8 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 **Including a broker in the tithe**
 - A broker has an "Include in tithe" setting, off by default. Existing data reads as off, so no data migration is needed.
 - The setting is a checkbox in the existing broker dialog (create and edit), shown only for GBP brokers, the way legal name and CNPJ show only for BRL brokers.
-- Only a GBP broker can be included. Investment refuses the setting on any other currency, and changing an included broker's currency away from GBP turns it off.
-- A broker name can have both an Active and a Historic record. Setting it on one record sets it on both.
+- Only a GBP broker can be included. On any other currency Investment keeps the setting off, as it drops legal name and CNPJ on a non-BRL broker; changing an included broker's currency away from GBP turns it off.
+- A broker name can have both an Active and a Historic record. Setting it on one record sets it on both, the way legal name and CNPJ are copied to the other record today.
 - After F01 ships, the user ticks Trading 212, Freetrade and Coinbase before January 2027.
 
 **Which credits count**
@@ -171,7 +171,7 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 ### F01. UK Investment Income in the Tithe Base
 
 - [ ] The broker dialog shows an "Include in tithe" checkbox for GBP brokers only, saved on create and edit.
-- [ ] Investment refuses "Include in tithe" on a non-GBP broker, and changing an included broker's currency away from GBP turns it off.
+- [ ] Investment keeps "Include in tithe" off on a non-GBP broker, and changing an included broker's currency away from GBP turns it off.
 - [ ] Setting "Include in tithe" on a broker's Active or Historic record sets it on both.
 - [ ] A credit of an included broker dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
 - [ ] A credit of a broker not included never changes the tithe.
