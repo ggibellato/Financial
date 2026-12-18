@@ -70,7 +70,8 @@ Design checks (`docs/rules/design.md`):
 | Month | The credit's date month | Settlement date | PRD; credits have one date |
 | Start month setting | `TitheOptions` in `CashFlow.Application/Configuration`, section `CashFlow:Tithe`, `InvestmentIncomeFrom` string `yyyy-MM`, registered in `Program.cs` with validation on start | Ignore an invalid value | A typo would otherwise silently drop investment income from the tithe |
 | Where it's set | `2027-01` in `appsettings.Production.json` and `appsettings.Development.json`; absent from `appsettings.json` and test configuration | Base file | User decision |
-| Range read | `TitheService` asks the port once per request, from the first month it resolves (the carry-forward anchor or the requested month, whichever is earlier) to the last | One call per month | One pass over the credits per request |
+| Range read | `TitheService` asks the port once per request, from the later of the first month it resolves (the carry-forward anchor or the requested month, whichever is earlier) and the start month, to the last day of the last month; with no start month, or a request wholly before it, the port isn't called | One call per month | One pass over the credits per request; the default configuration never reads Investment for the tithe |
+| Test configuration | API tests set `CashFlow:Tithe:InvestmentIncomeFrom` to empty by default (the test host runs as Development, whose file sets `2027-01`); `ApiTestFactory` and `ApiEndpointTests` take an optional settings dictionary so a test can set it | Leave the Development value in force | Other tests keep today's tithe; only tests that set the month count investment income |
 | Failure | No catch: when the Investment repository can't be created or read, the exception reaches the existing error mapping and the tithe request fails | Treat as zero | PRD: never a tithe that silently leaves out investment income |
 | Contract | `TitheSummaryDTO` gains `Income` and `InvestmentIncome`, both required decimals; `IncomeBase` stays, equal to their sum | Replace `IncomeBase` | Additive; the web keeps working before F02 |
 | Delivery | Three PRs: stage 1 broker setting (8 code files), stage 2 query (3), stage 3 tithe (8 plus config) | Two PRs | The setting adds 8 code files; each stage leaves `main` deployable and usable. If stage 1 ends up over 8, split it into API then dialog |
@@ -228,7 +229,7 @@ Per the `testing-guide-Financial` skill; xUnit + FluentAssertions; Vitest + Test
 
 **Existing tests that must keep passing:** `BoundedContextIsolationTests`, `ControllerDependencyRuleTests`, `OpenApiContractTests` after regeneration, `TitheViewAcceptanceTests`, `TitheEndpointsTests`, the existing broker dialog and broker service tests.
 
-**Definition of Done items:** the live configuration criterion is checked by reading `appsettings.Production.json` in review; the existing wiring test resolves `ITitheService` and `IInvestmentIncomeReader`; `docs/ui/review-checklist.md` against the broker dialog in stage 1.
+**Definition of Done items:** the live configuration criterion is checked by reading `appsettings.Production.json` in review; `ProgramWiringTests` binds `TitheOptions`, resolves `IInvestmentIncomeReader` as the Api adapter, and shows a start month not in `yyyy-MM` stops the app at start; `docs/ui/review-checklist.md` against the broker dialog in stage 1.
 
 **PRD Section 9 map**
 
