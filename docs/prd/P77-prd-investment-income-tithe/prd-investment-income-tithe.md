@@ -189,11 +189,11 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 
 ### F02. Investment Income on the Tithe Tab
 
-- [ ] **P77-F02-investment-income-on-the-tithe-tab-01** The Tithe card shows "Income" and "Investment income" above "Income base".
-- [ ] **P77-F02-investment-income-on-the-tithe-tab-02** The year table shows "Income" and "Investment income" columns with totals, right-aligned.
-- [ ] **P77-F02-investment-income-on-the-tithe-tab-03** Months before the start month show 0.00 investment income.
-- [ ] **P77-F02-investment-income-on-the-tithe-tab-04** The new lines are read by screen readers with their labels, on desktop and mobile.
+- [x] **P77-F02-investment-income-on-the-tithe-tab-01** The Tithe card shows "Income" and "Investment income" above "Income base".
+- [x] **P77-F02-investment-income-on-the-tithe-tab-02** The year table shows "Income" and "Investment income" columns with totals, right-aligned.
+- [x] **P77-F02-investment-income-on-the-tithe-tab-03** Months before the start month show 0.00 investment income.
+- [x] **P77-F02-investment-income-on-the-tithe-tab-04** The new lines are read by screen readers with their labels, on desktop and mobile.
 
 ### Cross-Feature Integration
 
-- [ ] **P77-CF-cross-feature-01** With Trading 212 included in the tithe, a Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
+- [x] **P77-CF-cross-feature-01** With Trading 212 included in the tithe, a Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
