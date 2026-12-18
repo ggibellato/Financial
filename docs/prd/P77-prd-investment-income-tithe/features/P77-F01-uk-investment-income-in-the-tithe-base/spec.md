@@ -56,7 +56,7 @@ Design checks (`docs/rules/design.md`):
 | Integration style | Pull through a CashFlow-owned port, read on every tithe request | Domain event from Investment that writes an income into CashFlow | Events need a bus, idempotency, update and delete events, and two saves to two files that can drift. Pulling costs one in-memory pass over the credits per request |
 | Which brokers count | `Broker.IncludeInTithe`, a bool in Investment, default false | Every GBP broker; a broker-name list in CashFlow config | User decision: explicit per broker; a name list would break silently on a rename and tie CashFlow to Investment names |
 | GBP only | `Broker.AcceptsTithe` is true only for GBP; `Update` stores `IncludeInTithe` only when it accepts, else false | Throw on a non-GBP broker | Mirrors `AcceptsLegalIdentity` (BRL only) and its silent drop; the dialog never offers it for other currencies |
-| Both records | `Investments.RenameBroker` copies the flag to the twin record when the name is unchanged and the twin is GBP, as it copies legal name and CNPJ today | Per record | User decision; most credits sit on Historic records |
+| Both records | `Investments.RenameBroker` copies the flag to the twin record when the name is unchanged and the twin is GBP, as it copies legal name and CNPJ today; a Historic record created by archiving an asset copies it from the Active one | Per record | User decision; most credits sit on Historic records |
 | Create | `BrokerCreateDTO.IncludeInTithe` (optional, default false) passed to `CreateActiveBroker` | Edit only | The dialog is shared by create and edit; a new GBP broker can be included at once |
 | Persistence | No change: `InvestmentTypeInfoResolver` reads private setters and a missing property reads false | Data migration, version bump | Existing files stay valid; the field is written on the next save |
 | Investment query | `GetTitheCreditsBetween(DateOnly from, DateOnly to)` on `ICreditQueryService`, both dates inclusive, credits of brokers with `IncludeInTithe` only, returning `PeriodCreditDTO` | Return every credit with a flag; reuse `GetCreditsByBroker` | Investment owns the meaning of its own flag, so the adapter only translates. The existing queries need a broker name, read one scope only, and compute yield fields not needed here |
@@ -82,12 +82,12 @@ Design checks (`docs/rules/design.md`):
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
 | `Financial.Investment.Domain/Entities/Broker.cs` | Modified | Setting | `IncludeInTithe`, `AcceptsTithe` (GBP), `Update` takes the flag and keeps it off when not accepted |
-| `Financial.Investment.Domain/Entities/Investments.cs` | Modified | Aggregate | `CreateActiveBroker` and `RenameBroker` take the flag; `RenameBroker` copies it to a GBP twin |
+| `Financial.Investment.Domain/Entities/Investments.cs` | Modified | Aggregate | `CreateActiveBroker` and `RenameBroker` take the flag (`RenameBroker` as its last optional parameter, after `preferHistoric`); `RenameBroker` copies it to a GBP twin; archiving copies it to a new Historic record |
 | `Financial.Investment.Application/DTOs/BrokerDTO.cs` | Modified | Contract | `IncludeInTithe` |
 | `Financial.Investment.Application/DTOs/BrokerCreateDTO.cs` | Modified | Contract | Optional `IncludeInTithe` |
 | `Financial.Investment.Application/DTOs/BrokerUpdateDTO.cs` | Modified | Contract | Optional `IncludeInTithe` |
 | `Financial.Investment.Application/Services/BrokerService.cs` | Modified | Use cases | Passes the flag on create and update, maps it to `BrokerDTO` |
-| `Financial.Web/src/components/BrokerFormDialog.tsx` | Modified | UI | "Include in tithe" checkbox, shown only for GBP, sent only for GBP |
+| `Financial.Web/src/components/BrokerFormDialog.tsx` | Modified | UI | "Include in tithe" checkbox, shown only for GBP, sent only for GBP; a currency change away from GBP on a ticked broker shows "This broker will no longer be included in the tithe when you save." under Currency, like the legal identity warning |
 | `Financial.Web/src/pages/BrokersPage.tsx` | Modified | UI | Passes the flag to create and update |
 
 Plus the regenerated `openapi-v1.snapshot.json` and `openapi.ts`.
@@ -166,7 +166,7 @@ Errors: unchanged. A failure reading Investment data surfaces as the existing 50
 | Case | Behaviour |
 |------|-----------|
 | `includeInTithe: true` on a non-GBP broker | Stored false, as legal name and CNPJ on a non-BRL broker |
-| Included broker's currency changed away from GBP | Flag turns off |
+| Included broker's currency changed away from GBP | Flag turns off; the dialog warns before saving |
 | Twin record not GBP | Twin's flag stays as it is (off) |
 | Saving the broker fails | The dialog's existing saving and error states; nothing new |
 | No `CashFlow:Tithe:InvestmentIncomeFrom` | `investmentIncome` is 0 in every month; tithe as today |
@@ -185,9 +185,13 @@ Per the `testing-guide-Financial` skill; xUnit + FluentAssertions; Vitest + Test
 - `Update_Turns_IncludeInTithe_Off_When_Currency_Leaves_Gbp`
 - `RenameBroker_Copies_IncludeInTithe_To_Gbp_Twin` (from Active and from Historic)
 - `CreateActiveBroker_Stores_IncludeInTithe`
+- `ArchiveAsset_Of_An_Included_Broker_Creates_The_Historic_Record_Included`
 
-**Stage 1 — Application, `Tests/Financial.Investment.Application.Tests/Services/BrokerServiceTests.cs`**
-- Create and update pass the flag and return it in `BrokerDTO`; a request without it stores false.
+**Stage 1 — Persistence, `Tests/Financial.Investment.Infrastructure.Tests/Persistence/InvestmentTypeInfoResolverTests.cs`**
+- A broker without the property reads as off; the flag round-trips and `AcceptsTithe` isn't written.
+
+**Stage 1 — API, `Tests/Financial.Api.Tests/Acceptance/BrokerIncludeInTitheAcceptanceTests.cs`** (`Category=Integration`, AC-tagged)
+- Create and update save the flag; a BRL broker keeps it off; a currency change away from GBP turns it off; updating either record of a GBP twin sets both. The service only passes the flag through, so it is proven through the host rather than with a stub-repository unit test.
 
 **Stage 1 — Web, `Financial.Web/src/components/__tests__/BrokerFormDialog.test.tsx` and `BrokersPage` tests**
 - The checkbox shows for GBP and hides for BRL; switching currency away from GBP hides it and stops sending it.
