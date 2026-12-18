@@ -20,7 +20,7 @@
 
 ### Stage 3: Investment income in the tithe (PR 3)
 
-**4. Counting rule** - Add the Domain rule of which investment income counts (GBP, from the start month, nothing without one), with its tests.
+**4. Counting rule** - Add the Domain rule of which investment income counts (GBP only; the start-month window lives in the tithe calculation), with its tests.
 
 **5. Port and setting** - Declare the investment income port and its model in CashFlow.Application, and the start month options with validation (spec §3).
 
