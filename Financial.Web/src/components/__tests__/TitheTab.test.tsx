@@ -32,6 +32,8 @@ const OCTOBER: TitheSummaryDto = {
 
 const EMPTY: TitheSummaryDto = { income: 0, investmentIncome: 0, incomeBase: 0, calculatedTithe: 0, tithePaid: 0, titheBalance: 0, carryForward: null }
 
+const JANUARY_2027: TitheSummaryDto = { income: 3000, investmentIncome: 15, incomeBase: 3015, calculatedTithe: 301.5, tithePaid: 0, titheBalance: 301.5, carryForward: null }
+
 const OTHER_MONTH: TitheSummaryDto = { income: 1000.1, investmentIncome: 0, incomeBase: 1000.1, calculatedTithe: 100.01, tithePaid: 120, titheBalance: -19.99, carryForward: null }
 
 function history(): TitheMonthDto[] {
@@ -66,6 +68,8 @@ describe('TitheTab', () => {
     renderTab()
 
     expect(await detailRows()).toEqual([
+      'Income4,227.30',
+      'Investment income0.00',
       'Income base4,227.30',
       'Tithe422.73',
       'Tithe paid-400.00',
@@ -86,7 +90,7 @@ describe('TitheTab', () => {
     getTitheSummaryByMonthMock.mockResolvedValue(EMPTY)
     renderTab()
 
-    expect(await detailRows()).toEqual(['Income base0.00', 'Tithe0.00', 'Tithe paid0.00', 'Balance0.00'])
+    expect(await detailRows()).toEqual(['Income0.00', 'Investment income0.00', 'Income base0.00', 'Tithe0.00', 'Tithe paid0.00', 'Balance0.00'])
     expect(screen.getByText('No income this month.')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
@@ -121,6 +125,8 @@ describe('TitheTab', () => {
 
     await waitFor(() => expect(checkbox).not.toBeChecked())
     expect(await detailRows()).toEqual([
+      'Income4,227.30',
+      'Investment income0.00',
       'Income base4,227.30',
       'Tithe422.73',
       'Tithe paid-400.00',
@@ -159,7 +165,7 @@ describe('TitheTab', () => {
 
     const table = await historyTable()
     const [header, ...rows] = within(table).getAllByRole('row')
-    expect(within(header).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Month', 'Income base', 'Tithe', 'Tithe paid', 'Carry-in', 'Included', 'Balance'])
+    expect(within(header).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Month', 'Income', 'Investment income', 'Income base', 'Tithe', 'Tithe paid', 'Carry-in', 'Included', 'Balance'])
     const body = rows.slice(0, 12)
     expect(body).toHaveLength(12)
     expect(body[0]).toHaveTextContent('January 2026')
@@ -167,7 +173,7 @@ describe('TitheTab', () => {
     expect(body.filter((row) => row.getAttribute('aria-current') === 'date')).toEqual([body[9]])
     expect(within(body[9]).getByRole('button', { name: 'Show October 2026' })).toHaveAttribute('aria-current', 'date')
     expect(within(table).getAllByRole('button').filter((button) => button.hasAttribute('aria-current'))).toHaveLength(1)
-    expect(body[9]).toHaveTextContent(/4,227\.30.*422\.73.*400\.00.*120\.00.*Yes.*142\.73 owed/)
+    expect(body[9]).toHaveTextContent(/4,227\.30.*0\.00.*4,227\.30.*422\.73.*400\.00.*120\.00.*Yes.*142\.73 owed/)
     expect(within(body[8]).getByRole('img', { name: 'No carry-in' })).toBeInTheDocument()
     expect(body[0]).toHaveTextContent('19.99 in credit')
     const footer = rows[12]
@@ -202,7 +208,7 @@ describe('TitheTab', () => {
     renderTab()
 
     expect(await screen.findByText('Unable to load the tithe history.')).toBeInTheDocument()
-    expect((await detailRows())[0]).toBe('Income base4,227.30')
+    expect((await detailRows())[0]).toBe('Income4,227.30')
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -216,5 +222,42 @@ describe('TitheTab', () => {
 
     expect(await screen.findByText('Unable to load the tithe for this month.')).toBeInTheDocument()
     expect(await historyTable()).toBeInTheDocument()
+  })
+
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-01] [AC P77-CF-cross-feature-01] shows the income and the investment income above the income base', async () => {
+    getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
+    renderTab()
+
+    expect((await detailRows()).slice(0, 4)).toEqual(['Income3,000.00', 'Investment income15.00', 'Income base3,015.00', 'Tithe301.50'])
+  })
+
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-02] shows the income and investment income of each month, right-aligned, with their totals', async () => {
+    getTitheYearMock.mockResolvedValue(history().map((row) => (row.month === 1 ? { ...row, summary: JANUARY_2027 } : row)))
+    renderTab()
+
+    const table = await historyTable()
+    const [, ...rows] = within(table).getAllByRole('row')
+    const january = within(rows[0]).getAllByRole('cell')
+    expect(january.slice(1, 4).map((cell) => cell.textContent)).toEqual(['Income:3,000.00', 'Investment income:15.00', 'Income base:3,015.00'])
+    january.slice(1, 3).forEach((cell) => expect(cell).toHaveClass('data-table__col--numeric'))
+    const footer = within(rows[12]).getAllByRole('cell')
+    expect(footer.slice(1, 4).map((cell) => cell.textContent)).toEqual(['Income:16,228.20', 'Investment income:15.00', 'Income base:16,243.20'])
+  })
+
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-03] shows 0.00 investment income for a month without any', async () => {
+    renderTab()
+
+    expect((await detailRows())[1]).toBe('Investment income0.00')
+    const table = await historyTable()
+    expect(within(within(table).getAllByRole('row')[10]).getAllByRole('cell')[2]).toHaveTextContent('Investment income:0.00')
+  })
+
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-04] names the new card lines as row headers', async () => {
+    getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
+    renderTab()
+
+    const card = await detail()
+    expect(within(card).getByRole('rowheader', { name: 'Income' })).toBeInTheDocument()
+    expect(within(card).getByRole('rowheader', { name: 'Investment income' })).toBeInTheDocument()
   })
 })

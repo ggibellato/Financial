@@ -84,6 +84,8 @@ function TitheDetail({ summary, monthLabel, carryForwardUpdating, carryForwardEr
     <CalculationCard
       heading={`Tithe for ${monthLabel}`}
       lines={[
+        { label: 'Income', value: formatN2(summary.income) },
+        { label: 'Investment income', value: formatN2(summary.investmentIncome) },
         { label: 'Income base', value: formatN2(summary.incomeBase) },
         { label: 'Tithe', value: formatN2(summary.calculatedTithe) },
         { label: 'Tithe paid', value: formatSignedN2(-summary.tithePaid) },
@@ -122,6 +124,8 @@ interface HistoryColumn {
 }
 
 const HISTORY_COLUMNS: HistoryColumn[] = [
+  { label: 'Income', numeric: true, render: (s) => formatN2(s.income), total: (s) => s.income },
+  { label: 'Investment income', numeric: true, render: (s) => formatN2(s.investmentIncome), total: (s) => s.investmentIncome },
   { label: 'Income base', numeric: true, render: (s) => formatN2(s.incomeBase), total: (s) => s.incomeBase },
   { label: 'Tithe', numeric: true, render: (s) => formatN2(s.calculatedTithe), total: (s) => s.calculatedTithe },
   { label: 'Tithe paid', numeric: true, render: (s) => formatN2(s.tithePaid), total: (s) => s.tithePaid },
