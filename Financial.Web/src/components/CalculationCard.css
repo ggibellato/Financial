@@ -3,7 +3,7 @@
   align-self: flex-start;
   min-width: 240px;
   max-width: 22rem;
-  padding: 12px 16px;
+  padding: var(--spacingVerticalM) var(--spacingHorizontalL);
   border: 1px solid var(--colorNeutralStroke2);
   border-radius: var(--borderRadiusMedium);
   background: var(--colorNeutralBackground2);
@@ -11,7 +11,7 @@
 
 .calculation-card__sum {
   width: 100%;
-  margin-top: 8px;
+  margin-top: var(--spacingVerticalS);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -19,32 +19,27 @@
 .calculation-card__sum th {
   text-align: left;
   font-weight: normal;
-  padding: 4px 24px 4px 0;
+  padding: var(--spacingVerticalXS) var(--spacingHorizontalXXL) var(--spacingVerticalXS) 0;
 }
 
 .calculation-card__sum td {
   text-align: right;
   white-space: nowrap;
-  padding: 4px 0;
+  padding: var(--spacingVerticalXS) 0;
 }
 
 .calculation-card__sum tfoot th,
-.calculation-card__sum tfoot td {
-  border-top: 1px solid var(--colorNeutralForeground3);
-  padding-top: 8px;
-  font-weight: 600;
-}
-
+.calculation-card__sum tfoot td,
 .calculation-card__sum .calculation-card__line--subtotal th,
 .calculation-card__sum .calculation-card__line--subtotal td {
   border-top: 1px solid var(--colorNeutralForeground3);
-  padding-top: 8px;
-  font-weight: 600;
+  padding-top: var(--spacingVerticalS);
+  font-weight: var(--fontWeightSemibold);
 }
 
-.calculation-card__sum .calculation-card__line--group-start th,
-.calculation-card__sum .calculation-card__line--group-start td {
-  padding-top: 16px;
+.calculation-card__sum .calculation-card__group + .calculation-card__group > tr:first-child > th,
+.calculation-card__sum .calculation-card__group + .calculation-card__group > tr:first-child > td {
+  padding-top: var(--spacingVerticalL);
 }
 
 .calculation-card__value--positive {

@@ -165,7 +165,7 @@ describe('TitheTab', () => {
 
     const table = await historyTable()
     const [header, ...rows] = within(table).getAllByRole('row')
-    expect(within(header).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Month', 'Income', 'Investment income', 'Income base', 'Tithe', 'Tithe paid', 'Carry-in', 'Included', 'Balance'])
+    expect(within(header).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Month', 'Income', 'Investment income', 'Income base', 'Tithe (10%)', 'Tithe paid', 'Carry-in', 'Included', 'Balance'])
     const body = rows.slice(0, 12)
     expect(body).toHaveLength(12)
     expect(body[0]).toHaveTextContent('January 2026')
@@ -239,11 +239,11 @@ describe('TitheTab', () => {
     renderTab()
 
     const card = await detail()
-    const rowOf = (name: string) => within(card).getByRole('rowheader', { name }).closest('tr')
-    expect(rowOf('Income base')).toHaveClass('calculation-card__line--subtotal')
-    expect(rowOf('Tithe (10%)')).toHaveClass('calculation-card__line--group-start')
-    expect(rowOf('Income')).not.toHaveClass('calculation-card__line--subtotal')
-    expect(rowOf('Tithe paid')).not.toHaveClass('calculation-card__line--group-start')
+    const [incomeGroup, titheGroup] = within(card).getAllByRole('rowgroup')
+    expect(within(incomeGroup).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['Income', 'Investment income', 'Income base'])
+    expect(within(titheGroup).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['Tithe (10%)', 'Tithe paid'])
+    expect(within(incomeGroup).getByText('3,015.00').tagName).toBe('STRONG')
+    expect(within(incomeGroup).getByText('15.00').tagName).not.toBe('STRONG')
   })
 
   it('[AC P77-F02-investment-income-on-the-tithe-tab-02] shows the income and investment income of each month, right-aligned, with their totals', async () => {

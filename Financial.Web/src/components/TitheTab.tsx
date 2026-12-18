@@ -127,7 +127,7 @@ const HISTORY_COLUMNS: HistoryColumn[] = [
   { label: 'Income', numeric: true, render: (s) => formatN2(s.income), total: (s) => s.income },
   { label: 'Investment income', numeric: true, render: (s) => formatN2(s.investmentIncome), total: (s) => s.investmentIncome },
   { label: 'Income base', numeric: true, render: (s) => formatN2(s.incomeBase), total: (s) => s.incomeBase },
-  { label: 'Tithe', numeric: true, render: (s) => formatN2(s.calculatedTithe), total: (s) => s.calculatedTithe },
+  { label: 'Tithe (10%)', numeric: true, render: (s) => formatN2(s.calculatedTithe), total: (s) => s.calculatedTithe },
   { label: 'Tithe paid', numeric: true, render: (s) => formatN2(s.tithePaid), total: (s) => s.tithePaid },
   { label: 'Carry-in', numeric: true, render: (s) => formatN2(s.carryForward?.amount ?? 0) },
   { label: 'Included', numeric: false, render: (s) => includedCell(s.carryForward) },
