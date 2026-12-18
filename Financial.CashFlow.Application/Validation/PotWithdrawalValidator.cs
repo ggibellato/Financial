@@ -24,6 +24,11 @@ internal static class PotWithdrawalValidator
             throw new ArgumentException(StatementWithoutCardMessage);
         }
 
+        if (card is null && request.IsPending)
+        {
+            throw new ArgumentException(Expense.PendingOnUnpaidChargeOnlyMessage);
+        }
+
         if (request.BankId is null && card is null)
         {
             return request.CategoryId is null
@@ -57,7 +62,7 @@ internal static class PotWithdrawalValidator
             throw new ArgumentException(PaidStatementMessage);
         }
 
-        return new(card, statementMonth);
+        return new(card, statementMonth, request.IsPending);
     }
 
     internal static Category? ResolveCategory(Guid? categoryId, string description, IEnumerable<Account> accounts, IEnumerable<Category> categories)

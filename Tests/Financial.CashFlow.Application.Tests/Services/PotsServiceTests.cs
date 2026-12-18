@@ -880,7 +880,8 @@ public class PotsServiceTests
         bool withCard = true,
         string category = "Saude",
         string description = "Flights",
-        decimal? roundUpAmount = null) => new()
+        decimal? roundUpAmount = null,
+        bool isPending = false) => new()
     {
         PotId = PotNamed(pot).Id,
         Amount = amount,
@@ -891,7 +892,8 @@ public class PotsServiceTests
         StatementYear = statementYear,
         StatementMonth = statementMonth,
         CategoryId = withCategory ? CategoryNamed(category).Id : null,
-        RoundUpAmount = roundUpAmount
+        RoundUpAmount = roundUpAmount,
+        IsPending = isPending
     };
 
     private List<Guid> OperationRecordIds(Guid operationId) =>
@@ -1056,6 +1058,47 @@ public class PotsServiceTests
     }
 
     [Fact]
+    public async Task WithdrawAsync_PendingOnACardThatTracksPendingCharges_SavesAPendingChargeAndLeavesThePotUnchanged()
+    {
+        _card.SetTracksPendingCharges(true);
+
+        var result = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(isPending: true));
+
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Single().IsPending.Should().BeTrue();
+            _repository.PotTransactions.Should().ContainSingle(transaction => transaction.OperationId == result.OperationId && transaction.Amount == -30m);
+            result.IsPending.Should().BeTrue();
+            result.InvestmentWithdrawal.Should().Be("Pending");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateWithdrawalAsync_PendingWithdrawalSavedAsNotPending_ConfirmsTheCharge()
+    {
+        _card.SetTracksPendingCharges(true);
+        var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(isPending: true));
+
+        var result = await _sut.UpdateWithdrawalAsync(Reserva.Id, created.OperationId, CardWithdrawal());
+
+        using (new AssertionScope())
+        {
+            _repository.Expenses.Single().IsPending.Should().BeFalse();
+            result.IsPending.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public async Task WithdrawAsync_PendingOnACardThatDoesNotTrackPendingCharges_Throws() =>
+        await ShouldRefuseAndSaveNothing(CardWithdrawal(isPending: true), "This card doesn't track pending charges.");
+
+    [Fact]
+    public async Task WithdrawAsync_PendingWithoutACard_Throws() =>
+        await ShouldRefuseAndSaveNothing(
+            CardWithdrawal(withCard: false, bankId: Bank("Chase").Id, statementYear: null, statementMonth: null, isPending: true),
+            "Only an unpaid card charge can be pending.");
+
+    [Fact]
     public async Task WithdrawAsync_AccountThatIsNotACard_Throws() =>
         await ShouldRefuseAndSaveNothing(CardWithdrawal(cardId: Bank("Chase").Id), "Credit card '*' is not recognized.");
 
@@ -1116,7 +1159,7 @@ public class PotsServiceTests
         }
     }
 
-    public static TheoryData<string> LockedChanges => new() { "pot", "amount", "date", "card", "statement", "bank" };
+    public static TheoryData<string> LockedChanges => new() { "pot", "amount", "date", "card", "statement", "bank", "pending" };
 
     [Theory]
     [MemberData(nameof(LockedChanges))]
@@ -1124,10 +1167,12 @@ public class PotsServiceTests
     {
         var otherCard = TestAccounts.CreditCard("Amex");
         _repository.Accounts.Add(otherCard);
+        _card.SetTracksPendingCharges(true);
         var created = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal());
         PaidStatement(2026, 10);
         var request = field switch
         {
+            "pending" => CardWithdrawal(isPending: true),
             "pot" => CardWithdrawal(pot: "HouseTreats"),
             "amount" => CardWithdrawal(amount: 31m),
             "date" => CardWithdrawal(date: new DateOnly(2026, 10, 2)),

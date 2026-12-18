@@ -12,5 +12,6 @@ public sealed class PotWithdrawalRequestDTO
     public int? StatementMonth { get; init; }
     public Guid? CategoryId { get; init; }
     public decimal? RoundUpAmount { get; init; }
+    public bool IsPending { get; init; }
     public bool Confirmed { get; init; }
 }

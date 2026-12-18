@@ -17,6 +17,7 @@ public sealed class PotOperationDTO
     public Guid? CreditCardId { get; init; }
     public int? StatementYear { get; init; }
     public int? StatementMonth { get; init; }
+    public required bool IsPending { get; init; }
     public string? InvestmentWithdrawal { get; init; }
     public Guid? InvestmentWithdrawalBankId { get; init; }
     public DateOnly? InvestmentWithdrawalDate { get; init; }

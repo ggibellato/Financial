@@ -59,6 +59,7 @@ public sealed record PotOperation(
     public Account? CreditCard => ChosenExpense?.CreditCard;
     public DateOnly? StatementMonth => ChosenExpense?.InvoiceDate;
     public decimal? RoundUpAmount => ChosenExpense?.RoundUpAmount;
+    public bool IsPending => ChosenExpense?.IsPending ?? false;
     public InvestmentWithdrawalStatus? InvestmentWithdrawal => CreditCard is null ? null
         : InvestmentWithdrawalExpense is null ? InvestmentWithdrawalStatus.Pending
         : InvestmentWithdrawalStatus.Done;
@@ -77,8 +78,10 @@ public sealed record PotOperation(
         : InvestmentWithdrawal == InvestmentWithdrawalStatus.Done ? PotOperationLock.CardPayment
         : null;
 
-    public bool ChangesLockedFields(Guid potId, decimal amount, DateOnly date, Guid? bankId, Guid? creditCardId, DateOnly? statementMonth) =>
+    public bool ChangesLockedFields(
+        Guid potId, decimal amount, DateOnly date, Guid? bankId, Guid? creditCardId, DateOnly? statementMonth, bool isPending) =>
         potId != Pot?.Id
+        || isPending != IsPending
         || amount != Amount
         || date != Date
         || bankId is not null

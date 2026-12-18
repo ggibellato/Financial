@@ -101,7 +101,9 @@ public static class PotWithdrawal
             throw new ArgumentException(StatementBeforeExpenseMessage);
         }
 
-        return Expense.Create(
+        var charge = Expense.Create(
             date, description, amount, category, paymentSourceAccount: null, creditCard: card.Card, invoiceDate: card.StatementMonth, operationId: operationId);
+        charge.SetPending(card.IsPending);
+        return charge;
     }
 }

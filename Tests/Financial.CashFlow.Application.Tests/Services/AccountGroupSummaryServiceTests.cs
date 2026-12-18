@@ -657,7 +657,7 @@ public class AccountGroupSummaryServiceTests
     {
         var operation = PotWithdrawal.Build(
             potsAccount, potsAccount.Pots![0], amount, new DateOnly(2026, 8, 10), "Flights", bank: null, _home, Guid.NewGuid(),
-            new DateOnly(2026, 9, 1), new PotWithdrawalCard(card, statementMonth));
+            new DateOnly(2026, 9, 1), new PotWithdrawalCard(card, statementMonth, IsPending: false));
         _repository.PotTransactions.AddRange(operation.Transactions);
         _repository.Expenses.AddRange(operation.Expenses);
     }

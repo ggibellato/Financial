@@ -261,7 +261,7 @@ public class PotOperationTests
 
     private PotOperation BuildByCard() =>
         PotWithdrawal.Build(
-            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 11, 1)));
+            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 11, 1), IsPending: false));
 
     private Expense InvestmentWithdrawalExpense() =>
         ReadCardWithdrawal().WithdrawFromInvestment(_bank, new DateOnly(2026, 11, 3));
@@ -294,7 +294,7 @@ public class PotOperationTests
         var pot = Pot.Create("Car", 100m);
         uncategorised.AddPot(pot);
         var records = PotWithdrawal.Build(
-            uncategorised, pot, 50m, Date, "Tyres", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1)));
+            uncategorised, pot, 50m, Date, "Tyres", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1), IsPending: false));
         var operation = PotOperation.Read(OperationId, records.Transactions, records.Expenses, [_card, uncategorised])!;
 
         var act = () => operation.WithdrawFromInvestment(_bank, new DateOnly(2026, 11, 3));
@@ -336,7 +336,7 @@ public class PotOperationTests
     {
         var november = BuildByCard();
         var december = PotWithdrawal.Build(
-            _reserva, _pot, 30m, Date, "Hotel", bank: null, _health, Guid.NewGuid(), Today, new PotWithdrawalCard(_card, new DateOnly(2026, 12, 1)));
+            _reserva, _pot, 30m, Date, "Hotel", bank: null, _health, Guid.NewGuid(), Today, new PotWithdrawalCard(_card, new DateOnly(2026, 12, 1), IsPending: false));
         var unlinked = Expense.Create(Date, "Groceries", 12m, _health, paymentSourceAccount: null, _card, new DateOnly(2026, 11, 1));
 
         var operations = PotOperation.ReadOnStatement(
@@ -442,4 +442,26 @@ public class PotOperationTests
 
     [Fact]
     public void Lock_BankWithdrawal_IsNone() => ReadBankWithdrawal().LockOn([]).Should().BeNull();
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void ChangesLockedFields_WhenThePendingStatusDiffers_IsTrue(bool isPending, bool requestedPending, bool expected)
+    {
+        _card.SetTracksPendingCharges(true);
+        var records = PotWithdrawal.Build(
+            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 11, 1), isPending));
+        var operation = PotOperation.Read(OperationId, records.Transactions, records.Expenses, [_card, _reserva])!;
+
+        using (new AssertionScope())
+        {
+            operation.IsPending.Should().Be(isPending);
+            operation.ChangesLockedFields(_pot.Id, 120m, Date, null, _card.Id, null, requestedPending).Should().Be(expected);
+        }
+    }
+
+    [Fact]
+    public void IsPending_BankWithdrawal_IsFalse() => ReadBankWithdrawal().IsPending.Should().BeFalse();
 }

@@ -382,7 +382,7 @@ public class Expense : IAccountTransaction
 
     private void EnsureCanBePending(decimal value, Account? paymentSourceAccount, Account? creditCard)
     {
-        if (creditCard is null || paymentSourceAccount is not null || OperationId is not null || value < 0)
+        if (creditCard is null || paymentSourceAccount is not null || value < 0)
         {
             throw new ArgumentException(PendingOnUnpaidChargeOnlyMessage);
         }

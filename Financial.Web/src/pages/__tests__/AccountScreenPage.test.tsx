@@ -304,6 +304,7 @@ const SAVED_OPERATION: PotOperationDto = {
   creditCardId: null,
   statementYear: null,
   statementMonth: null,
+  isPending: false,
   investmentWithdrawal: null,
   investmentWithdrawalBankId: null,
   investmentWithdrawalDate: null,
@@ -464,6 +465,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
     creditCardId: null,
     statementYear: null,
     statementMonth: null,
+    isPending: false,
     investmentWithdrawal: null,
     investmentWithdrawalBankId: null,
     investmentWithdrawalDate: null,
@@ -482,6 +484,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
     creditCardId: null,
     statementYear: null,
     statementMonth: null,
+    isPending: false,
     investmentWithdrawal: null,
     investmentWithdrawalBankId: null,
     investmentWithdrawalDate: null,
@@ -611,6 +614,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
         statementYear: null,
         statementMonth: null,
         roundUpAmount: 0,
+        isPending: false,
         confirmed: false,
       }),
     )
@@ -646,6 +650,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
         statementYear: null,
         statementMonth: null,
         roundUpAmount: 0,
+        isPending: false,
         confirmed: false,
       }),
     )
@@ -2715,6 +2720,7 @@ describe('AccountScreenPage card screen', () => {
         statementMonth: 10,
         categoryId: 'category-home',
         roundUpAmount: null,
+        isPending: false,
         confirmed: false,
       }),
     )

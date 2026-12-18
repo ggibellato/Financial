@@ -293,7 +293,13 @@ public sealed class PotsService : IPotsService
     private async Task<PotOperation> RelabelLockedAsync(PotOperation existing, PotWithdrawalRequestDTO request, PotOperationLock lockedBy)
     {
         var changesLockedFields = existing.ChangesLockedFields(
-            request.PotId, request.Amount, request.Date, request.BankId, request.CreditCardId, PotWithdrawalValidator.RequestedStatementMonth(request));
+            request.PotId,
+            request.Amount,
+            request.Date,
+            request.BankId,
+            request.CreditCardId,
+            PotWithdrawalValidator.RequestedStatementMonth(request),
+            request.IsPending);
         if (changesLockedFields)
         {
             throw new ArgumentException(MessageFor(lockedBy, LockedChangeMessage));
@@ -445,6 +451,7 @@ public sealed class PotsService : IPotsService
         CreditCardId = operation.CreditCard?.Id,
         StatementYear = operation.StatementMonth?.Year,
         StatementMonth = operation.StatementMonth?.Month,
+        IsPending = operation.IsPending,
         InvestmentWithdrawal = operation.InvestmentWithdrawal?.ToString(),
         InvestmentWithdrawalBankId = operation.InvestmentWithdrawalExpense?.PaymentSourceAccount?.Id,
         InvestmentWithdrawalDate = operation.InvestmentWithdrawalExpense?.Date,
