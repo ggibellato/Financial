@@ -48,18 +48,18 @@ public class BrokerTests
         var broker = Broker.Create("Trading 212", "GBP");
         broker.SetIncludeInTithe(true);
 
-        broker.Update("Trading 212", "USD", null, null);
+        broker.Update("Trading 212", "USD", null, null, includeInTithe: true);
 
         broker.IncludeInTithe.Should().BeFalse();
     }
 
     [Fact]
-    public void Update_KeepingGbp_KeepsIncludeInTithe()
+    public void Update_InGbp_StoresIncludeInTithe()
     {
         var broker = Broker.Create("Trading 212", "GBP");
         broker.SetIncludeInTithe(true);
 
-        broker.Update("Trading 212 Invest", "GBP", null, null);
+        broker.Update("Trading 212 Invest", "GBP", null, null, includeInTithe: true);
 
         broker.IncludeInTithe.Should().BeTrue();
     }
@@ -69,7 +69,7 @@ public class BrokerTests
     {
         var broker = Broker.Create("Broker A", "USD");
 
-        broker.Update("Broker A Renamed", "BRL", null, null);
+        broker.Update("Broker A Renamed", "BRL", null, null, includeInTithe: false);
 
         using (new AssertionScope())
         {
