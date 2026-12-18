@@ -1,3 +1,4 @@
+using Financial.CashFlow.Application.Configuration;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities;
@@ -13,13 +14,23 @@ public sealed class TitheService : ITitheService
     private const string EntityType = "TitheSummary";
 
     private readonly ICashFlowRepository _repository;
+    private readonly IInvestmentIncomeReader _investmentIncomeReader;
+    private readonly DateOnly? _investmentIncomeStartMonth;
     private readonly TimeProvider _timeProvider;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<TitheService> _logger;
 
-    public TitheService(ICashFlowRepository repository, TimeProvider timeProvider, ITelemetryTracer tracer, ILogger<TitheService> logger)
+    public TitheService(
+        ICashFlowRepository repository,
+        IInvestmentIncomeReader investmentIncomeReader,
+        TitheOptions titheOptions,
+        TimeProvider timeProvider,
+        ITelemetryTracer tracer,
+        ILogger<TitheService> logger)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _investmentIncomeReader = investmentIncomeReader ?? throw new ArgumentNullException(nameof(investmentIncomeReader));
+        _investmentIncomeStartMonth = (titheOptions ?? throw new ArgumentNullException(nameof(titheOptions))).InvestmentIncomeStartMonth;
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -143,7 +154,8 @@ public sealed class TitheService : ITitheService
     private List<TitheMonthDTO> ResolveMonths(DateOnly first, DateOnly last, DateOnly anchor)
     {
         var anchorMonth = new DateOnly(anchor.Year, anchor.Month, 1);
-        var incomeBases = _repository.GetIncomes()
+        var start = first > anchorMonth ? anchorMonth : first;
+        var incomes = _repository.GetIncomes()
             .GroupBy(i => new DateOnly(i.Date.Year, i.Date.Month, 1))
             .ToDictionary(g => g.Key, g => g.Sum(i => i.NetValue));
         var tithePayments = _repository.GetExpenses()
@@ -153,15 +165,17 @@ public sealed class TitheService : ITitheService
         var decisions = _repository.GetTitheCarryForwards()
             .DistinctBy(d => (d.Year, d.Month))
             .ToDictionary(d => new DateOnly(d.Year, d.Month, 1), d => d.Included);
+        var investmentIncomes = ReadInvestmentIncome(start, last);
 
-        var start = first > anchorMonth ? anchorMonth : first;
         var count = (last.Year - start.Year) * 12 + last.Month - start.Month + 1;
         var months = new List<TitheMonthDTO>();
         var previousBalance = 0m;
         for (var i = 0; i < count; i++)
         {
             var month = start.AddMonths(i);
-            var incomeBase = incomeBases.GetValueOrDefault(month);
+            var income = incomes.GetValueOrDefault(month);
+            var investmentIncome = investmentIncomes.GetValueOrDefault(month);
+            var incomeBase = income + investmentIncome;
             var calculatedTithe = TitheRule.CalculateTithe(incomeBase);
             var tithePaid = tithePayments.GetValueOrDefault(month);
             var carryAmount = month > anchorMonth && previousBalance > 0 ? previousBalance : 0m;
@@ -176,6 +190,8 @@ public sealed class TitheService : ITitheService
                     Month = month.Month,
                     Summary = new TitheSummaryDTO
                     {
+                        Income = income,
+                        InvestmentIncome = investmentIncome,
                         IncomeBase = incomeBase,
                         CalculatedTithe = calculatedTithe,
                         TithePaid = tithePaid,
@@ -187,6 +203,21 @@ public sealed class TitheService : ITitheService
         }
 
         return months;
+    }
+
+    private Dictionary<DateOnly, decimal> ReadInvestmentIncome(DateOnly first, DateOnly last)
+    {
+        if (_investmentIncomeStartMonth is not { } startMonth || last < startMonth)
+        {
+            return new Dictionary<DateOnly, decimal>();
+        }
+
+        var from = first > startMonth ? first : startMonth;
+        var to = last.AddMonths(1).AddDays(-1);
+        return _investmentIncomeReader.GetIncome(from, to)
+            .Where(income => InvestmentIncomeRule.Counts(income.Date, income.Currency, startMonth))
+            .GroupBy(income => new DateOnly(income.Date.Year, income.Date.Month, 1))
+            .ToDictionary(group => group.Key, group => group.Sum(income => income.NetAmount));
     }
 
     private static TitheCarryForwardDTO CarryIn(DateOnly month, decimal amount, bool included)
