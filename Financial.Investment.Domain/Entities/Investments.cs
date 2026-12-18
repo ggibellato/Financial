@@ -72,18 +72,19 @@ public class Investments
     /// <exception cref="InvestmentRuleViolationException">
     /// A broker by this name already exists, Active or Historic.
     /// </exception>
-    public Broker CreateActiveBroker(string name, string currency, string? legalName = null, string? cnpj = null)
+    public Broker CreateActiveBroker(string name, string currency, string? legalName = null, string? cnpj = null, bool includeInTithe = false)
     {
         EnsureNameIsUnique(name, excluding: null);
 
         var broker = Broker.Create(name, currency);
         broker.SetLegalIdentity(legalName, cnpj);
+        broker.SetIncludeInTithe(includeInTithe);
         _activeBrokers.Add(broker);
         return broker;
     }
 
     /// <summary>
-    /// Renames and/or re-currencies a broker, Active or Historic, and sets its legal name and CNPJ.
+    /// Renames and/or re-currencies a broker, Active or Historic, and sets its legal name, CNPJ and tithe inclusion.
     /// </summary>
     /// <param name="preferHistoric">
     /// Resolve the Historic record first when <paramref name="currentName"/> belongs to both - a
@@ -96,7 +97,13 @@ public class Investments
     /// <paramref name="newName"/> already belongs to a different broker.
     /// </exception>
     public Broker RenameBroker(
-        string currentName, string newName, string newCurrency, string? legalName, string? cnpj, bool preferHistoric = false)
+        string currentName,
+        string newName,
+        string newCurrency,
+        string? legalName,
+        string? cnpj,
+        bool preferHistoric = false,
+        bool includeInTithe = false)
     {
         var broker = GetBroker(currentName, preferHistoric);
         var twin = IsActiveBroker(broker) ? FindHistoricBroker(currentName) : FindActiveBroker(currentName);
@@ -107,10 +114,12 @@ public class Investments
         }
 
         broker.Update(newName, newCurrency, legalName, cnpj);
+        broker.SetIncludeInTithe(includeInTithe);
         if (twin is not null && string.Equals(newName, currentName, StringComparison.OrdinalIgnoreCase))
         {
             var (twinLegalName, twinCnpj) = broker.AcceptsLegalIdentity ? (broker.LegalName, broker.Cnpj) : (twin.LegalName, twin.Cnpj);
             twin.Update(newName, twin.Currency, twinLegalName, twinCnpj);
+            twin.SetIncludeInTithe(broker.IncludeInTithe);
         }
 
         return broker;
@@ -230,6 +239,7 @@ public class Investments
 
         historicBroker = Broker.Create(activeBroker.Name, activeBroker.Currency);
         historicBroker.SetLegalIdentity(activeBroker.LegalName, activeBroker.Cnpj);
+        historicBroker.SetIncludeInTithe(activeBroker.IncludeInTithe);
         AddHistoricBroker(historicBroker);
 
         // A broker created this instant holds nothing, so there is no name to clash with.

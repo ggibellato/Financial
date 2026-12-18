@@ -390,6 +390,74 @@ public class InvestmentsTests
     }
 
     [Fact]
+    public void CreateActiveBroker_InGbp_StoresIncludeInTithe()
+    {
+        var investments = Investments.Create();
+
+        var broker = investments.CreateActiveBroker("Trading 212", "GBP", includeInTithe: true);
+
+        broker.IncludeInTithe.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RenameBroker_IncludingEitherRecordOfAGbpTwin_IncludesBothRecords(bool preferHistoric)
+    {
+        var investments = CreateGbpTwin();
+
+        investments.RenameBroker("Trading 212", "Trading 212", "GBP", null, null, preferHistoric, includeInTithe: true);
+
+        using (new AssertionScope())
+        {
+            investments.FindActiveBroker("Trading 212")!.IncludeInTithe.Should().BeTrue();
+            investments.FindHistoricBroker("Trading 212")!.IncludeInTithe.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void RenameBroker_ExcludingOneRecordOfAnIncludedGbpTwin_ExcludesBothRecords()
+    {
+        var investments = CreateGbpTwin();
+        investments.RenameBroker("Trading 212", "Trading 212", "GBP", null, null, includeInTithe: true);
+
+        investments.RenameBroker("Trading 212", "Trading 212", "GBP", null, null, preferHistoric: true, includeInTithe: false);
+
+        using (new AssertionScope())
+        {
+            investments.FindActiveBroker("Trading 212")!.IncludeInTithe.Should().BeFalse();
+            investments.FindHistoricBroker("Trading 212")!.IncludeInTithe.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void RenameBroker_IncludingABrokerWhoseTwinIsNotGbp_LeavesTheTwinOff()
+    {
+        var investments = Investments.Create();
+        investments.AddActiveBroker(Broker.Create("Trading 212", "GBP"));
+        investments.AddHistoricBroker(Broker.Create("Trading 212", "USD"));
+
+        investments.RenameBroker("Trading 212", "Trading 212", "GBP", null, null, includeInTithe: true);
+
+        using (new AssertionScope())
+        {
+            investments.FindActiveBroker("Trading 212")!.IncludeInTithe.Should().BeTrue();
+            investments.FindHistoricBroker("Trading 212")!.IncludeInTithe.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void ArchiveAsset_OfAnIncludedBrokerWithNoHistoricRecord_CreatesItIncluded()
+    {
+        var investments = CreateInvestmentsWithClosedAsset(withHistoricCounterpart: false);
+        investments.RenameBroker("XPI", "XPI", "GBP", null, null, includeInTithe: true);
+
+        investments.ArchiveAsset("XPI", "Default", "VOD", "Closed");
+
+        investments.FindHistoricBroker("XPI")!.IncludeInTithe.Should().BeTrue();
+    }
+
+    [Fact]
     public void RenameBroker_ChangesNameAndCurrency()
     {
         var investments = Investments.Create();
@@ -745,6 +813,14 @@ public class InvestmentsTests
         var investments = Investments.Create();
         investments.AddActiveBroker(Broker.Create("XPI", "BRL"));
         investments.AddHistoricBroker(Broker.Create("XPI", historicCurrency));
+        return investments;
+    }
+
+    private static Investments CreateGbpTwin()
+    {
+        var investments = Investments.Create();
+        investments.AddActiveBroker(Broker.Create("Trading 212", "GBP"));
+        investments.AddHistoricBroker(Broker.Create("Trading 212", "GBP"));
         return investments;
     }
 

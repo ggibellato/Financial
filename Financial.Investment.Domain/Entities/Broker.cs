@@ -11,6 +11,7 @@ public class Broker
     public const int MaxLegalNameLength = 120;
     public static readonly string LegalNameTooLongMessage = $"Legal name must be {MaxLegalNameLength} characters or fewer.";
     private const string LegalIdentityCurrency = nameof(Financial.Shared.Abstractions.Currencies.Currency.BRL);
+    private const string TitheCurrency = nameof(Financial.Shared.Abstractions.Currencies.Currency.GBP);
 
     public string Name { get; private set; } = string.Empty;
     public string Currency { get; private set; } = string.Empty;
@@ -18,6 +19,10 @@ public class Broker
     public string? Cnpj { get; private set; }
 
     public bool AcceptsLegalIdentity => string.Equals(Currency, LegalIdentityCurrency, StringComparison.OrdinalIgnoreCase);
+
+    public bool IncludeInTithe { get; private set; }
+
+    public bool AcceptsTithe => string.Equals(Currency, TitheCurrency, StringComparison.OrdinalIgnoreCase);
 
     public CostBasisMethod CostBasisMethod { get; private set; } = CostBasisMethod.AverageCost;
 
@@ -45,9 +50,12 @@ public class Broker
         Currency = currency;
         LegalName = AcceptsLegalIdentity ? normalizedLegalName : null;
         Cnpj = AcceptsLegalIdentity ? normalizedCnpj : null;
+        IncludeInTithe = IncludeInTithe && AcceptsTithe;
     }
 
     public void SetLegalIdentity(string? legalName, string? cnpj) => Update(Name, Currency, legalName, cnpj);
+
+    public void SetIncludeInTithe(bool includeInTithe) => IncludeInTithe = includeInTithe && AcceptsTithe;
 
     private static string? NormalizeLegalName(string? legalName)
     {

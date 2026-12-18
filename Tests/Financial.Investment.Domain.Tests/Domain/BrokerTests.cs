@@ -21,6 +21,50 @@ public class BrokerTests
     }
 
     [Fact]
+    public void SetIncludeInTithe_OnAGbpBroker_StoresIt()
+    {
+        var broker = Broker.Create("Trading 212", "GBP");
+
+        broker.SetIncludeInTithe(true);
+
+        broker.IncludeInTithe.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("BRL")]
+    [InlineData("USD")]
+    public void SetIncludeInTithe_OnANonGbpBroker_KeepsItOff(string currency)
+    {
+        var broker = Broker.Create("XPI", currency);
+
+        broker.SetIncludeInTithe(true);
+
+        broker.IncludeInTithe.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Update_MovingAnIncludedBrokerAwayFromGbp_TurnsIncludeInTitheOff()
+    {
+        var broker = Broker.Create("Trading 212", "GBP");
+        broker.SetIncludeInTithe(true);
+
+        broker.Update("Trading 212", "USD", null, null);
+
+        broker.IncludeInTithe.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Update_KeepingGbp_KeepsIncludeInTithe()
+    {
+        var broker = Broker.Create("Trading 212", "GBP");
+        broker.SetIncludeInTithe(true);
+
+        broker.Update("Trading 212 Invest", "GBP", null, null);
+
+        broker.IncludeInTithe.Should().BeTrue();
+    }
+
+    [Fact]
     public void Update_ChangesNameAndCurrency()
     {
         var broker = Broker.Create("Broker A", "USD");
