@@ -87,12 +87,12 @@ describe('BrokerFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ, includeInTithe: false })),
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })),
     )
   })
 
   it('shows the stored CNPJ masked when editing', () => {
-    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ, includeInTithe: false })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     expect(screen.getByRole('textbox', { name: /^Legal name/ })).toHaveValue(XP_LEGAL_NAME)
     expect(screen.getByRole('textbox', { name: /^CNPJ/ })).toHaveValue('02.332.886/0001-04')
@@ -161,7 +161,7 @@ describe('BrokerFormDialog', () => {
 
   it('warns that a currency change away from BRL removes the legal name and CNPJ, and submits neither', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ, includeInTithe: false })} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     const currencySelect = screen.getByLabelText(/^Currency/)
     expect(statusMessages()).not.toContain(REMOVAL_WARNING)
@@ -171,12 +171,12 @@ describe('BrokerFormDialog', () => {
     expect(currencySelect).toHaveAccessibleDescription(REMOVAL_WARNING)
     expect(statusMessages()).toContain(REMOVAL_WARNING)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'USD', legalName: null, cnpj: null, includeInTithe: false })))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'USD', legalName: null, cnpj: null })))
   })
 
   it.each([
     ['only a legal name', { legalName: XP_LEGAL_NAME }, true],
-    ['only a CNPJ', { cnpj: XP_CNPJ, includeInTithe: false }, true],
+    ['only a CNPJ', { cnpj: XP_CNPJ }, true],
     ['neither a legal name nor a CNPJ', {}, false],
   ])('on a change away from BRL, a broker with %s shows the removal warning: %s', (_, identity, warns) => {
     render(<BrokerFormDialog broker={brlBroker(identity)} onCancel={vi.fn()} onSubmit={vi.fn()} />)

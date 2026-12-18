@@ -42,7 +42,7 @@ public class Broker
 
     /// <summary>Updates this broker's identity fields. Callers own uniqueness checks, since only the
     /// aggregate root can see across both the Active and Historic collections.</summary>
-    public void Update(string name, string currency, string? legalName, string? cnpj)
+    public void Update(string name, string currency, string? legalName, string? cnpj, bool includeInTithe)
     {
         var normalizedLegalName = NormalizeLegalName(legalName);
         var normalizedCnpj = CnpjRules.Normalize(cnpj);
@@ -50,12 +50,12 @@ public class Broker
         Currency = currency;
         LegalName = AcceptsLegalIdentity ? normalizedLegalName : null;
         Cnpj = AcceptsLegalIdentity ? normalizedCnpj : null;
-        IncludeInTithe = IncludeInTithe && AcceptsTithe;
+        IncludeInTithe = includeInTithe && AcceptsTithe;
     }
 
-    public void SetLegalIdentity(string? legalName, string? cnpj) => Update(Name, Currency, legalName, cnpj);
+    public void SetLegalIdentity(string? legalName, string? cnpj) => Update(Name, Currency, legalName, cnpj, IncludeInTithe);
 
-    public void SetIncludeInTithe(bool includeInTithe) => IncludeInTithe = includeInTithe && AcceptsTithe;
+    public void SetIncludeInTithe(bool includeInTithe) => Update(Name, Currency, LegalName, Cnpj, includeInTithe);
 
     private static string? NormalizeLegalName(string? legalName)
     {

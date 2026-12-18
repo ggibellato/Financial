@@ -71,7 +71,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
   const legalIdentityWarning =
     !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0) ? LEGAL_IDENTITY_REMOVAL_WARNING : undefined
   const titheWarning = !showsTithe && includeInTithe ? TITHE_REMOVAL_WARNING : undefined
-  const currencyWarning = legalIdentityWarning ?? titheWarning
+  const currencyWarning = [legalIdentityWarning, titheWarning].filter(Boolean).join(' ') || undefined
   const canSubmit = validationMessage.length === 0 && legalNameValidationMessage.length === 0 && cnpjValidationMessage.length === 0
 
   const handleSubmit = () => {

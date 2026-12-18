@@ -170,7 +170,7 @@ describe('BrokersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI', currency: 'BRL', ...typed, includeInTithe: false }, 'historic'),
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI', currency: 'BRL', ...typed }, 'historic'),
     )
   })
 

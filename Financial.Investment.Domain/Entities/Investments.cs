@@ -113,13 +113,12 @@ public class Investments
             EnsureNameIsUnique(newName, excluding: broker);
         }
 
-        broker.Update(newName, newCurrency, legalName, cnpj);
-        broker.SetIncludeInTithe(includeInTithe);
+        broker.Update(newName, newCurrency, legalName, cnpj, includeInTithe);
         if (twin is not null && string.Equals(newName, currentName, StringComparison.OrdinalIgnoreCase))
         {
             var (twinLegalName, twinCnpj) = broker.AcceptsLegalIdentity ? (broker.LegalName, broker.Cnpj) : (twin.LegalName, twin.Cnpj);
-            twin.Update(newName, twin.Currency, twinLegalName, twinCnpj);
-            twin.SetIncludeInTithe(broker.AcceptsTithe ? broker.IncludeInTithe : twin.IncludeInTithe);
+            var twinIncludeInTithe = broker.AcceptsTithe ? broker.IncludeInTithe : twin.IncludeInTithe;
+            twin.Update(newName, twin.Currency, twinLegalName, twinCnpj, twinIncludeInTithe);
         }
 
         return broker;
