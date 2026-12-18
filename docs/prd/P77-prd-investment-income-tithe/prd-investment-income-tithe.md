@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-Credits recorded in the Investment area (dividends and other income) from the UK brokers count towards the monthly tithe automatically, from January 2027. The user stops typing UK dividends into CashFlow by hand a second time.
+Credits recorded in the Investment area (dividends and other income) from the brokers the user marks as included in the tithe count towards the monthly tithe automatically, from January 2027. Only GBP brokers can be marked, so the tithe never mixes currencies. The user stops typing UK dividends into CashFlow by hand a second time.
 
 It is for the single user of this self-hosted tool, who records broker credits in the Investment area and pays a tithe of 10% of each month's net income from CashFlow.
 
@@ -40,7 +40,7 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 ### Product Objectives
 
-1. UK broker credits dated from January 2027 count towards the tithe without being typed into CashFlow.
+1. Credits of the brokers marked as included in the tithe, dated from January 2027, count towards the tithe without being typed into CashFlow.
 2. The income base, tithe and balance of every month before January 2027 stay exactly as they are.
 3. The Tithe tab shows the investment part of the income base.
 4. Nothing else changes: the Summary tab, Income tab, Month result, account balances and the Investment area are untouched.
@@ -57,7 +57,8 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 ### F01. UK Investment Income in the Tithe Base
 
-- As the user, I want each month's net UK broker credits added to the tithe base, so I don't type them into CashFlow again.
+- As the user, I want to mark which brokers count towards the tithe when I edit a broker, so I choose exactly whose income is included.
+- As the user, I want each month's net credits of those brokers added to the tithe base, so I don't type them into CashFlow again.
 - As the user, I want a credit I edit or delete in the Investment area to change the tithe at once, so the two never drift.
 - As the user, I want the months before January 2027 left as they are, so my hand-typed dividends aren't counted twice.
 
@@ -69,8 +70,15 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 ### F01. UK Investment Income in the Tithe Base
 
+**Including a broker in the tithe**
+- A broker has an "Include in tithe" setting, off by default. Existing data reads as off, so no data migration is needed.
+- The setting is a checkbox in the existing broker dialog (create and edit), shown only for GBP brokers, the way legal name and CNPJ show only for BRL brokers.
+- Only a GBP broker can be included. Investment refuses the setting on any other currency, and changing an included broker's currency away from GBP turns it off.
+- A broker name can have both an Active and a Historic record. Setting it on one record sets it on both.
+- After F01 ships, the user ticks Trading 212, Freetrade and Coinbase before January 2027.
+
 **Which credits count**
-- Every credit of a broker whose currency is GBP (today Trading 212, Freetrade and Coinbase, and any GBP broker added later). XPI (BRL) is left out, as today.
+- Every credit of a broker included in the tithe whose own currency is GBP. CashFlow checks the currency again, so a non-GBP amount never reaches the tithe even if the data were edited by hand.
 - Every credit type (Dividend, JCP, Coupon, SecuritiesLendingIncome).
 - Credits of every broker, portfolio and asset, active or not: a credit on an asset sold since still counts.
 - The amount is the credit's net amount: value minus withheld tax minus intermediation fee. A negative credit (a correction) lowers the month's investment income.
@@ -89,28 +97,30 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 **Boundaries between the contexts**
 - CashFlow declares the port (in its Application layer) and the model it returns, in its own terms: date, net amount, currency.
-- The rule of which investment income counts (GBP only, from the start month) belongs to CashFlow.
-- Investment exposes a query for the credits in a period, with each credit's broker currency. It knows nothing about the tithe.
+- The rule of which investment income counts in the tithe base (GBP only, from the start month) belongs to CashFlow.
+- Investment owns the broker's "Include in tithe" setting, as the user's choice about their own brokers, and exposes a query for the credits of included brokers in a period, with each credit's currency. It doesn't work out anything about the tithe.
 - The adapter between them lives in `Financial.Api`, which already composes both contexts. It only translates.
 - `BoundedContextIsolationTests` keeps passing: no CashFlow assembly references Investment, and the reverse.
 
 **API**
+- `BrokerDTO`, `BrokerCreateDTO` and `BrokerUpdateDTO` gain `includeInTithe`.
 - Each tithe month in `GET` tithe summary and year responses gains two figures: `income` (CashFlow incomes) and `investmentIncome`. `incomeBase` stays and is their sum.
 
 **Design checks** (`docs/rules/design.md`)
-1. *Where it belongs:* CashFlow owns the tithe and the rule of which investment income counts; Investment owns the credits and only answers a query.
-2. *Layers and direction:* Investment.Application (query) ← Api adapter → CashFlow.Application (port, `TitheService`) → CashFlow.Domain (rule). No Domain or Infrastructure change in Investment.
+1. *Where it belongs:* CashFlow owns the tithe and the rule of which investment income counts; Investment owns the credits and the per-broker setting, and answers a query.
+2. *Layers and direction:* Investment.Domain (broker setting, GBP-only rule) ← Investment.Application (broker update, query) ← Api adapter → CashFlow.Application (port, `TitheService`) → CashFlow.Domain (rule). No Infrastructure change in Investment: the JSON resolver already reads private setters, and a missing value reads as off.
 3. *What keeps Domain clean:* the port is declared in CashFlow.Application and returns a CashFlow model; the Domain rule takes plain values. Neither Domain sees the other context or any storage.
 4. *SOLID:* dependency inversion at the port (CashFlow depends on its own interface, the adapter depends on both); single responsibility in the adapter (translation only) and the rule (what counts); open/closed in `TitheService`, which gains a second income source without changing how the tithe, balance or carry-in are worked out.
 
 **Stages and tests**
-- *Stage 1, Investment query:* a query on the existing credit query service returning every credit in a date range with its broker's currency, across every broker, portfolio and asset in any state. Application tests over the in-memory repository: range edges, inactive and sold items included, net amount. A working boundary on its own, used by F01 stage 2.
-- *Stage 2, CashFlow and API:* the port and its model, the Domain rule, the start month setting, `TitheService` and the two DTO figures, the adapter and its registration, the live configuration, then the OpenAPI snapshot and generated web types. Domain tests for the rule (currency, start month, negative amounts); `TitheService` tests with a stub port (base, balance and carry-in across the start month, setting missing); one API test through the real adapter over test data; the isolation test unchanged and passing.
+- *Stage 1, Include in tithe on a broker:* the Domain setting and its GBP-only rule, applied to both records of a name; the broker DTOs and service; the checkbox in the broker dialog; the OpenAPI snapshot and generated web types. Domain tests (GBP only, currency change turns it off, both records), service tests, dialog tests. Usable on its own: the user can mark brokers before the tithe reads them.
+- *Stage 2, Investment query:* a query on the existing credit query service returning the credits of included brokers in a date range with each credit's currency, across every portfolio and asset in any state, Active and Historic. Application tests over the in-memory repository: range edges, inactive and sold items included, excluded brokers left out, net amount. A working boundary on its own, used by F01 stage 3.
+- *Stage 3, CashFlow and API:* the port and its model, the Domain rule, the start month setting, `TitheService` and the two DTO figures, the adapter and its registration, the live configuration, then the OpenAPI snapshot and generated web types. Domain tests for the rule (currency, start month, negative amounts); `TitheService` tests with a stub port (base, balance and carry-in across the start month, setting missing); one API test through the real adapter over test data; the isolation test unchanged and passing.
 
 ### F02. Investment Income on the Tithe Tab
 
 **Tithe card**
-- Shows "Income" and "Investment income (UK brokers)" above "Income base". The two lines add up to the income base.
+- Shows "Income" and "Investment income" above "Income base". The two lines add up to the income base.
 - "No income this month." shows only when the income base is zero, as today.
 
 **Year table**
@@ -126,8 +136,7 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 ## 7. Out of Scope
 
-- XPI and any BRL credit, and currency conversion.
-- A per-broker on/off setting.
+- Including a non-GBP broker (XPI or any BRL broker), and currency conversion.
 - Investment income in the Summary tab, Income tab, Month result or any account balance.
 - Moving savings interest or other "Dividendo Juros" incomes out of CashFlow.
 - Changing or deleting the hand-typed AGNC incomes of Sep to Nov 2026.
@@ -138,17 +147,17 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 ## 8. Dependency Graph
 
 ```
-F01 (backend, two PRs) ──> F02 (web)
+F01 (broker setting, query, tithe; three PRs) ──> F02 (web)
 ```
 
 ### Execution Waves
 
 | Wave | Feature | Delivers |
 |---|---|---|
-| 1 | F01 UK investment income in the tithe base | Stage 1: Investment query of credits in a period. Stage 2: CashFlow port, rule, adapter, start month setting, API figures |
+| 1 | F01 UK investment income in the tithe base | Stage 1: "Include in tithe" on a broker, with the dialog checkbox. Stage 2: Investment query of included brokers' credits in a period. Stage 3: CashFlow port, rule, adapter, start month setting, API figures |
 | 2 | F02 Investment income on the Tithe tab | Tithe card lines and year table columns |
 
-Each PR leaves `main` deployable. After F01 the tithe already includes UK investment income from January 2027; F02 makes it visible.
+Each PR leaves `main` deployable. After F01 the tithe already includes the included brokers' income from January 2027; F02 makes it visible.
 
 ### Priority levels
 
@@ -161,8 +170,12 @@ Each PR leaves `main` deployable. After F01 the tithe already includes UK invest
 
 ### F01. UK Investment Income in the Tithe Base
 
-- [ ] A GBP-broker credit dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
-- [ ] A credit of a BRL broker never changes the tithe.
+- [ ] The broker dialog shows an "Include in tithe" checkbox for GBP brokers only, saved on create and edit.
+- [ ] Investment refuses "Include in tithe" on a non-GBP broker, and changing an included broker's currency away from GBP turns it off.
+- [ ] Setting "Include in tithe" on a broker's Active or Historic record sets it on both.
+- [ ] A credit of an included broker dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
+- [ ] A credit of a broker not included never changes the tithe.
+- [ ] A credit whose currency isn't GBP never changes the tithe.
 - [ ] A credit dated before the start month never changes the tithe; every month before the start month has the same income base, tithe and balance as before.
 - [ ] With no start month configured, the tithe is exactly as today.
 - [ ] Credits of inactive brokers, portfolios and sold assets count.
@@ -176,11 +189,11 @@ Each PR leaves `main` deployable. After F01 the tithe already includes UK invest
 
 ### F02. Investment Income on the Tithe Tab
 
-- [ ] The Tithe card shows "Income" and "Investment income (UK brokers)" above "Income base".
+- [ ] The Tithe card shows "Income" and "Investment income" above "Income base".
 - [ ] The year table shows "Income" and "Investment income" columns with totals, right-aligned.
 - [ ] Months before the start month show 0.00 investment income.
 - [ ] The new lines are read by screen readers with their labels, on desktop and mobile.
 
 ### Cross-Feature Integration
 
-- [ ] A Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
+- [ ] With Trading 212 included in the tithe, a Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
