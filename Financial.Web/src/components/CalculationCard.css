@@ -35,6 +35,18 @@
   font-weight: 600;
 }
 
+.calculation-card__sum .calculation-card__line--subtotal th,
+.calculation-card__sum .calculation-card__line--subtotal td {
+  border-top: 1px solid var(--colorNeutralForeground3);
+  padding-top: 8px;
+  font-weight: 600;
+}
+
+.calculation-card__sum .calculation-card__line--group-start th,
+.calculation-card__sum .calculation-card__line--group-start td {
+  padding-top: 16px;
+}
+
 .calculation-card__value--positive {
   color: var(--colorStatusSuccessForeground1);
 }

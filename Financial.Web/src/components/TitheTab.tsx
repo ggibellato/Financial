@@ -86,8 +86,8 @@ function TitheDetail({ summary, monthLabel, carryForwardUpdating, carryForwardEr
       lines={[
         { label: 'Income', value: formatN2(summary.income) },
         { label: 'Investment income', value: formatN2(summary.investmentIncome) },
-        { label: 'Income base', value: formatN2(summary.incomeBase) },
-        { label: 'Tithe', value: formatN2(summary.calculatedTithe) },
+        { label: 'Income base', value: formatN2(summary.incomeBase), isSubtotal: true },
+        { label: 'Tithe (10%)', value: formatN2(summary.calculatedTithe), startsGroup: true },
         { label: 'Tithe paid', value: formatSignedN2(-summary.tithePaid) },
         ...(carryForward ? [carryInLine(carryForward)] : []),
       ]}
