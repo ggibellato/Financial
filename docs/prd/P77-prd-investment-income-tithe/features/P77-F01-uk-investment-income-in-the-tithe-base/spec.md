@@ -51,6 +51,8 @@ Design checks (`docs/rules/design.md`):
 
 ## 3. Technical Decisions
 
+After release, F03 replaced the start month in configuration with a stored "ignore investment income through" month (empty means every month counts). The rows below about `TitheOptions`, `appsettings` and the test configuration describe the first release; see the F03 spec for the current design.
+
 | Decision | Chosen Approach | Alternative Considered | Trade-off |
 |----------|----------------|----------------------|-----------|
 | Integration style | Pull through a CashFlow-owned port, read on every tithe request | Domain event from Investment that writes an income into CashFlow | Events need a bus, idempotency, update and delete events, and two saves to two files that can drift. Pulling costs one in-memory pass over the credits per request |
