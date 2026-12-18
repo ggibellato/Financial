@@ -61,10 +61,10 @@ Design checks (`docs/rules/design.md`):
 | Persistence | No change: `InvestmentTypeInfoResolver` reads private setters and a missing property reads false | Data migration, version bump | Existing files stay valid; the field is written on the next save |
 | Investment query | `GetTitheCreditsBetween(DateOnly from, DateOnly to)` on `ICreditQueryService`, both dates inclusive, credits of brokers with `IncludeInTithe` only, returning `PeriodCreditDTO` | Return every credit with a flag; reuse `GetCreditsByBroker` | Investment owns the meaning of its own flag, so the adapter only translates. The existing queries need a broker name, read one scope only, and compute yield fields not needed here |
 | Brokers walked | Included brokers in `ActiveBrokers` and `HistoricBrokers`, every portfolio and asset | Active only | The same name appears in both collections, split by asset state; a credit on a sold asset still counts (PRD) |
-| `PeriodCreditDTO` | `Id`, `Date` (DateOnly), `NetAmount`, `Currency` (the credit's), `BrokerName` | Return domain `Credit` | Application returns DTOs |
+| `PeriodCreditDTO` | `Id`, `Date` (DateOnly), `NetAmount`, `Currency` (the credit's, as the shared `Currency` enum), `BrokerName` | Return domain `Credit`; currency as a string like `CreditDTO` | Application returns DTOs; the DTO is not on the wire, so the enum spares the adapter a parse |
 | Port | `IInvestmentIncomeReader.GetIncome(DateOnly from, DateOnly to)` returning `IReadOnlyList<InvestmentIncome>`, synchronous | Async, or monthly totals | Both repositories are in memory and `TitheService` reads synchronously today; returning items keeps grouping and the rule in CashFlow |
 | Port model | `InvestmentIncome(DateOnly Date, decimal NetAmount, Currency Currency)` in `CashFlow.Application/Models` | Carry broker names | CashFlow has no broker concept |
-| Adapter mapping | `Currency` parsed from the credit's currency string; a value that doesn't parse is left out | Throw | An unknown value can't be GBP, so leaving it out gives the same result as the rule |
+| Adapter mapping | Field-for-field: date, net amount, currency | Parse a currency string | The query already returns the shared `Currency` enum |
 | Counting rule | `InvestmentIncomeRule` in `CashFlow.Domain/Rules`: counts when `Currency` is GBP and the date is on or after the start month's first day; no start month means nothing counts | Trust Investment's GBP-only flag | The tithe is in GBP; checking again in CashFlow means a hand-edited data file can't put another currency into it |
 | Amount | `NetAmount` (value − withheld − fee); negative credits included as they are | Gross | PRD |
 | Month | The credit's date month | Settlement date | PRD; credits have one date |
@@ -172,7 +172,6 @@ Errors: unchanged. A failure reading Investment data surfaces as the existing 50
 | No `CashFlow:Tithe:InvestmentIncomeFrom` | `investmentIncome` is 0 in every month; tithe as today |
 | Setting not `yyyy-MM` | App fails at start with an options validation error |
 | Investment repository can't load or read | Tithe request fails with the existing problem response |
-| Credit currency not a known `Currency` | Left out by the adapter |
 | Negative credit | Lowers the month's investment income; the month's total may be negative only if the credits are |
 
 ## 7. Testing Strategy
