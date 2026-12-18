@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using Financial.CashFlow.Application.DTOs;
+using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.DTOs;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Financial.Api.Tests.Acceptance;
 
@@ -18,10 +20,19 @@ public class InvestmentIncomeTitheAcceptanceTests : ApiEndpointTests
     private static readonly DateTime JanuaryDividendDate = new(2027, 1, 10);
 
     public InvestmentIncomeTitheAcceptanceTests()
-        : base(
-            timeProvider: TestClock.At(new DateTimeOffset(2027, 2, 15, 12, 0, 0, TimeSpan.Zero)),
-            settings: new Dictionary<string, string?> { ["CashFlow:Tithe:InvestmentIncomeFrom"] = "2027-01" })
+        : base(timeProvider: TestClock.At(new DateTimeOffset(2027, 2, 15, 12, 0, 0, TimeSpan.Zero)))
     {
+    }
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        var repository = Services.GetRequiredService<ICashFlowRepository>();
+        await repository.ApplyAndSaveAsync(() =>
+        {
+            repository.SetTitheInvestmentIncomeIgnoredThrough(new DateOnly(2026, 12, 1));
+            return true;
+        });
     }
 
     [Fact]
