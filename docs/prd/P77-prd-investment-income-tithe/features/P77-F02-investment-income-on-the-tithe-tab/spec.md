@@ -31,6 +31,7 @@ Presentation only. `TitheTab` already renders the card from a list of lines (`Ca
 
 | Decision | Chosen Approach | Alternative Considered | Trade-off |
 |----------|----------------|----------------------|-----------|
+| Card groups | `CalculationCard` lines can be marked `isSubtotal` (rule above, semibold) or `startsGroup` (extra space above); the Tithe card marks Income base as the subtotal and "Tithe (10%)" as the start of the tithe group. Other cards are unchanged | A second card, or nested tables | Added after release at the user's request (2026-12-19): read as one flat list, the card hid that Income base is a total and Tithe is 10% of it |
 | Card lines | `Income` and `Investment income` as the first two `CalculationCard` lines, before `Income base`, formatted with `formatN2` | A nested "breakdown" under Income base | The card is already a flat list of labelled lines; two more keep it readable and need no component change |
 | When to show | Always, including months before the start month (0.00) | Hide when investment income is 0 | PRD criterion: months before the start month show 0.00; a line that comes and goes would move the other figures |
 | Table columns | Two `HISTORY_COLUMNS` entries before `Income base`, numeric (right-aligned), each with a `total` | Investment income only | PRD; the two columns add up to Income base, which stays |
