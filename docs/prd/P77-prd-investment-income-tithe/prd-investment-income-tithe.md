@@ -121,6 +121,7 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 
 **Tithe card**
 - Shows "Income" and "Investment income" above "Income base". The two lines add up to the income base.
+- The card reads in two groups (user decision after release, 2026-12-19): Income, Investment income and Income base, with a rule above Income base as their total; then, after a gap, "Tithe (10%)", Tithe paid, the carry-in and the balance, ruled as today.
 - "No income this month." shows only when the income base is zero, as today.
 
 **Year table**
@@ -193,6 +194,7 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 - [x] **P77-F02-investment-income-on-the-tithe-tab-02** The year table shows "Income" and "Investment income" columns with totals, right-aligned.
 - [x] **P77-F02-investment-income-on-the-tithe-tab-03** Months before the start month show 0.00 investment income.
 - [x] **P77-F02-investment-income-on-the-tithe-tab-04** The new lines are read by screen readers with their labels, on desktop and mobile.
+- [x] **P77-F02-investment-income-on-the-tithe-tab-05** The Tithe card shows Income base as the ruled total of the income group, and "Tithe (10%)", Tithe paid, carry-in and balance as a separate group after a gap.
 
 ### Cross-Feature Integration
 
