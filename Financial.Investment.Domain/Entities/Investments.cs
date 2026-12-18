@@ -119,7 +119,7 @@ public class Investments
         {
             var (twinLegalName, twinCnpj) = broker.AcceptsLegalIdentity ? (broker.LegalName, broker.Cnpj) : (twin.LegalName, twin.Cnpj);
             twin.Update(newName, twin.Currency, twinLegalName, twinCnpj);
-            twin.SetIncludeInTithe(broker.IncludeInTithe);
+            twin.SetIncludeInTithe(broker.AcceptsTithe ? broker.IncludeInTithe : twin.IncludeInTithe);
         }
 
         return broker;
