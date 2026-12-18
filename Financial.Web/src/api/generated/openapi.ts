@@ -8485,6 +8485,7 @@ export interface components {
             cnpj?: null | string;
             costBasisMethod?: null | components["schemas"]["CostBasisMethod"];
             currency: string;
+            includeInTithe?: boolean;
             legalName?: null | string;
             name: string;
         };
@@ -8492,6 +8493,7 @@ export interface components {
             cnpj?: null | string;
             costBasisMethod?: components["schemas"]["CostBasisMethod"];
             currency: string;
+            includeInTithe?: boolean;
             legalName?: null | string;
             name: string;
             /** Format: int32 */
@@ -8518,6 +8520,7 @@ export interface components {
         BrokerUpdateDTO: {
             cnpj?: null | string;
             currency: string;
+            includeInTithe?: boolean;
             legalName?: null | string;
             name: string;
         };

@@ -9,4 +9,6 @@ public class BrokerUpdateDTO
     public string? LegalName { get; set; }
 
     public string? Cnpj { get; set; }
+
+    public bool IncludeInTithe { get; set; }
 }

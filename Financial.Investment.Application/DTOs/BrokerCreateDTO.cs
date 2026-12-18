@@ -15,4 +15,6 @@ public class BrokerCreateDTO
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CostBasisMethod? CostBasisMethod { get; set; }
+
+    public bool IncludeInTithe { get; set; }
 }

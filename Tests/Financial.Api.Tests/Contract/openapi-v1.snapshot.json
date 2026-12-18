@@ -2743,6 +2743,9 @@
           "currency": {
             "type": "string"
           },
+          "includeInTithe": {
+            "type": "boolean"
+          },
           "legalName": {
             "type": [
               "null",
@@ -2772,6 +2775,9 @@
           },
           "currency": {
             "type": "string"
+          },
+          "includeInTithe": {
+            "type": "boolean"
           },
           "legalName": {
             "type": [
@@ -2872,6 +2878,9 @@
           },
           "currency": {
             "type": "string"
+          },
+          "includeInTithe": {
+            "type": "boolean"
           },
           "legalName": {
             "type": [

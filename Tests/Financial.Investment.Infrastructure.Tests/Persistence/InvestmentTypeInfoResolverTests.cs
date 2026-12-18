@@ -2,6 +2,7 @@ using Financial.Investment.Domain.Entities;
 using Financial.Investment.Infrastructure.Persistence;
 using Financial.TestUtilities;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -231,5 +232,38 @@ public class InvestmentTypeInfoResolverTests
 
         deserialized.Should().NotBeNull();
         deserialized!.CostBasisMethod.Should().Be(method);
+    }
+
+    [Fact]
+    public void GetTypeInfo_DeserializesBrokerJsonWithoutIncludeInTithe_LeavesItOff()
+    {
+        const string legacyJson = """
+            {
+                "Name": "Trading 212",
+                "Currency": "GBP",
+                "Portfolios": []
+            }
+            """;
+
+        var deserialized = JsonSerializer.Deserialize<Broker>(legacyJson, CreateOptions());
+
+        deserialized!.IncludeInTithe.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetTypeInfo_RoundTripsBrokerIncludeInTithe()
+    {
+        var options = CreateOptions();
+        var broker = Broker.Create("Trading 212", "GBP");
+        broker.SetIncludeInTithe(true);
+
+        var json = JsonSerializer.Serialize(broker, options);
+        var deserialized = JsonSerializer.Deserialize<Broker>(json, options);
+
+        using (new AssertionScope())
+        {
+            deserialized!.IncludeInTithe.Should().BeTrue();
+            json.Should().NotContain("AcceptsTithe");
+        }
     }
 }
