@@ -170,22 +170,22 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 
 ### F01. UK Investment Income in the Tithe Base
 
-- [ ] The broker dialog shows an "Include in tithe" checkbox for GBP brokers only, saved on create and edit.
-- [ ] Investment keeps "Include in tithe" off on a non-GBP broker, and changing an included broker's currency away from GBP turns it off.
-- [ ] Setting "Include in tithe" on a broker's Active or Historic record sets it on both.
-- [ ] A credit of an included broker dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
-- [ ] A credit of a broker not included never changes the tithe.
-- [ ] A credit whose currency isn't GBP never changes the tithe.
-- [ ] A credit dated before the start month never changes the tithe; every month before the start month has the same income base, tithe and balance as before.
-- [ ] With no start month configured, the tithe is exactly as today.
-- [ ] Credits of inactive brokers, portfolios and sold assets count.
-- [ ] Editing or deleting a credit changes the next tithe read with no other step.
-- [ ] A negative credit lowers the month's investment income.
-- [ ] The carry-in and balance of months after the start month use the new income base.
-- [ ] Tithe responses have `income`, `investmentIncome` and `incomeBase = income + investmentIncome`.
-- [ ] The Summary tab, Income tab, Month result and account balances don't change.
-- [ ] `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
-- [ ] The Production and Development configuration set `CashFlow:Tithe:InvestmentIncomeFrom` to `2027-01`; the base configuration and tests don't.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-01** The broker dialog shows an "Include in tithe" checkbox for GBP brokers only, saved on create and edit.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-02** Investment keeps "Include in tithe" off on a non-GBP broker, and changing an included broker's currency away from GBP turns it off.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-03** Setting "Include in tithe" on a broker's Active or Historic record sets it on both.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-04** A credit of an included broker dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-05** A credit of a broker not included never changes the tithe.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-06** A credit whose currency isn't GBP never changes the tithe.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-07** A credit dated before the start month never changes the tithe; every month before the start month has the same income base, tithe and balance as before.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-08** With no start month configured, the tithe is exactly as today.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-09** Credits of inactive brokers, portfolios and sold assets count.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-10** Editing or deleting a credit changes the next tithe read with no other step.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-11** A negative credit lowers the month's investment income.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-12** The carry-in and balance of months after the start month use the new income base.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-13** Tithe responses have `income`, `investmentIncome` and `incomeBase = income + investmentIncome`.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-14** The Summary tab, Income tab, Month result and account balances don't change.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-15** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
+- [ ] **P77-F01-uk-investment-income-in-the-tithe-base-16** The Production and Development configuration set `CashFlow:Tithe:InvestmentIncomeFrom` to `2027-01`; the base configuration and tests don't.
 
 ### F02. Investment Income on the Tithe Tab
 
@@ -196,4 +196,4 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 
 ### Cross-Feature Integration
 
-- [ ] With Trading 212 included in the tithe, a Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
+- [ ] **P77-CF-cross-feature-01** With Trading 212 included in the tithe, a Trading 212 dividend recorded in January 2027 shows on the Tithe tab for January 2027 without any CashFlow entry, and the tithe owed rises by 10% of its net amount.
