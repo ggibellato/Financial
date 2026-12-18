@@ -28,7 +28,6 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
     private readonly string? _webRootPath;
     private readonly string _cvmCacheDirectory;
     private readonly HttpMessageHandler _cvmHandler;
-    private readonly IReadOnlyDictionary<string, string?> _settings;
     private bool _disposed;
 
     public ApiTestFactory(
@@ -39,10 +38,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
         IReadOnlyDictionary<string, string>? webRootFiles = null,
         IAssetPriceService? assetPriceServiceOverride = null,
         IDividendService? dividendServiceOverride = null,
-        HttpMessageHandler? cvmHandlerOverride = null,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        HttpMessageHandler? cvmHandlerOverride = null)
     {
-        _settings = settings ?? new Dictionary<string, string?>();
         if (webRootFiles is not null)
         {
             _webRootPath = Path.Combine(Path.GetTempPath(), $"financial-api-webroot-{Guid.NewGuid():N}");
@@ -92,14 +89,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
                 ["CashFlow:GoogleCalendar:CredentialsPath"] = _calendarCredentialsPath,
                 ["FxRates:Repository:Provider"] = "LocalJson",
                 ["FxRates:DataJsonFile"] = _fxRatesDataFilePath,
-                ["Investment:PriceQuotes:Cvm:CacheDirectory"] = _cvmCacheDirectory,
-                ["CashFlow:Tithe:InvestmentIncomeFrom"] = string.Empty
+                ["Investment:PriceQuotes:Cvm:CacheDirectory"] = _cvmCacheDirectory
             };
-            foreach (var (key, value) in _settings)
-            {
-                settings[key] = value;
-            }
-
             config.AddInMemoryCollection(settings);
         });
 

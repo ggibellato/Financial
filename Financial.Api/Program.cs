@@ -1,7 +1,6 @@
 using Asp.Versioning;
 using Financial.Api.Adapters;
 using Financial.Api.Middleware;
-using Financial.CashFlow.Application.Configuration;
 using Financial.CashFlow.Application.DependencyInjection;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Infrastructure.DependencyInjection;
@@ -19,7 +18,6 @@ using Financial.Shared.Infrastructure.Hosting;
 using Financial.Shared.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.ResponseCompression;
-using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Serilog;
 using System.IO.Compression;
@@ -112,11 +110,6 @@ builder.Services.AddGoogleCalendarOAuthClient();
 builder.Services.AddSingleton<IJsonStorageFactory, JsonStorageFactory>();
 builder.Services.AddFinancialInfrastructure(configuration);
 builder.Services.AddFinancialCashFlowApplication();
-builder.Services.AddOptions<TitheOptions>()
-    .Bind(configuration.GetSection(TitheOptions.SectionName))
-    .Validate(options => options.IsValid, TitheOptions.InvalidInvestmentIncomeFromMessage)
-    .ValidateOnStart();
-builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<TitheOptions>>().Value);
 builder.Services.AddSingleton<IInvestmentIncomeReader, InvestmentIncomeReader>();
 builder.Services.AddFinancialCashFlowInfrastructure(configuration);
 builder.Services.AddFinancialFxRateInfrastructure(configuration);
