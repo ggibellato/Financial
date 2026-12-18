@@ -35,6 +35,7 @@ Presentation only. `TitheTab` already renders the card from a list of lines (`Ca
 | When to show | Always, including months before the start month (0.00) | Hide when investment income is 0 | PRD criterion: months before the start month show 0.00; a line that comes and goes would move the other figures |
 | Table columns | Two `HISTORY_COLUMNS` entries before `Income base`, numeric (right-aligned), each with a `total` | Investment income only | PRD; the two columns add up to Income base, which stays |
 | Narrow screens | Existing `DataTableCell` labels | Hide columns on mobile | The table already shows each cell with its column label on narrow screens and scrolls in `historyScroll` |
+| Table width | The table takes the shared `data-table--fit-content` class | Keep Fluent's fixed layout | Found in the browser: with nine columns Fluent's equal fixed widths overlapped the figures at 1024px; fit-content sizes columns to their content and `historyScroll` scrolls sideways |
 | Empty month text | Unchanged: "No income this month." when `incomeBase` is 0 | Also when `income` is 0 | A month with only investment income still has income |
 
 ## 4. Component Overview
