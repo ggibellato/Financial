@@ -28,11 +28,12 @@ Nothing is open. Review the "By the AI" list below.
 - Credits count from January 2027; you keep typing UK dividends for December 2026.
 - The Tithe tab shows investment income as a separate line.
 - Tithe only: the Summary tab, Income tab, Month result and balances don't change.
+- F01 review: any GBP broker counts, including Coinbase and GBP brokers added later; the start month is set in Production and Development configuration.
 
 ### By the AI (review these)
 
 **What counts**
-- A "UK broker" is a broker whose currency is GBP, the same split the tax rules already use (BRL is BR, anything else UK).
+- A "UK broker" is a broker whose currency is GBP (confirmed by you in the F01 review).
 - Every credit type counts (Dividend, JCP, Coupon, SecuritiesLendingIncome).
 - Credits on inactive brokers, portfolios and sold assets count.
 - A credit counts in the month of its date; a negative credit lowers that month.

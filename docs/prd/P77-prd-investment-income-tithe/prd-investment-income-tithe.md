@@ -70,14 +70,14 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 ### F01. UK Investment Income in the Tithe Base
 
 **Which credits count**
-- Every credit of a broker whose currency is GBP (today Trading 212 and Freetrade). XPI (BRL) is left out, as today.
+- Every credit of a broker whose currency is GBP (today Trading 212, Freetrade and Coinbase, and any GBP broker added later). XPI (BRL) is left out, as today.
 - Every credit type (Dividend, JCP, Coupon, SecuritiesLendingIncome).
 - Credits of every broker, portfolio and asset, active or not: a credit on an asset sold since still counts.
 - The amount is the credit's net amount: value minus withheld tax minus intermediation fee. A negative credit (a correction) lowers the month's investment income.
 - A credit counts in the month of its date.
 
 **From when**
-- Only credits dated in or after the start month count. The start month is a setting in configuration (`CashFlow:Tithe:InvestmentIncomeFrom`, `yyyy-MM`), set to `2027-01` for the live install.
+- Only credits dated in or after the start month count. The start month is a setting in configuration (`CashFlow:Tithe:InvestmentIncomeFrom`, `yyyy-MM`), set to `2027-01` for the live install and the local development app (`appsettings.Production.json` and `appsettings.Development.json`).
 - When the setting is missing, no investment income counts. Test and example data stay as they are.
 - The user stops typing UK dividends into CashFlow from January 2027. The hand-typed Sep to Nov 2026 incomes stay.
 
@@ -172,7 +172,7 @@ Each PR leaves `main` deployable. After F01 the tithe already includes UK invest
 - [ ] Tithe responses have `income`, `investmentIncome` and `incomeBase = income + investmentIncome`.
 - [ ] The Summary tab, Income tab, Month result and account balances don't change.
 - [ ] `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
-- [ ] The live configuration sets `CashFlow:Tithe:InvestmentIncomeFrom` to `2027-01`.
+- [ ] The Production and Development configuration set `CashFlow:Tithe:InvestmentIncomeFrom` to `2027-01`; the base configuration and tests don't.
 
 ### F02. Investment Income on the Tithe Tab
 
