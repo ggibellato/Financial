@@ -71,7 +71,7 @@ describe('TitheTab', () => {
       'Income4,227.30',
       'Investment income0.00',
       'Income base4,227.30',
-      'Tithe422.73',
+      'Tithe (10%)422.73',
       'Tithe paid-400.00',
       'Carry-in from September 2026+120.00',
       'Balance owed142.73',
@@ -90,7 +90,7 @@ describe('TitheTab', () => {
     getTitheSummaryByMonthMock.mockResolvedValue(EMPTY)
     renderTab()
 
-    expect(await detailRows()).toEqual(['Income0.00', 'Investment income0.00', 'Income base0.00', 'Tithe0.00', 'Tithe paid0.00', 'Balance0.00'])
+    expect(await detailRows()).toEqual(['Income0.00', 'Investment income0.00', 'Income base0.00', 'Tithe (10%)0.00', 'Tithe paid0.00', 'Balance0.00'])
     expect(screen.getByText('No income this month.')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
@@ -128,7 +128,7 @@ describe('TitheTab', () => {
       'Income4,227.30',
       'Investment income0.00',
       'Income base4,227.30',
-      'Tithe422.73',
+      'Tithe (10%)422.73',
       'Tithe paid-400.00',
       'Carry-in from September 2026Not included',
       'Balance owed22.73',
@@ -228,10 +228,22 @@ describe('TitheTab', () => {
     getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
     renderTab()
 
-    expect((await detailRows()).slice(0, 4)).toEqual(['Income3,000.00', 'Investment income15.00', 'Income base3,015.00', 'Tithe301.50'])
+    expect((await detailRows()).slice(0, 4)).toEqual(['Income3,000.00', 'Investment income15.00', 'Income base3,015.00', 'Tithe (10%)301.50'])
     const card = await detail()
     expect(within(card).getByRole('rowheader', { name: 'Income' })).toBeInTheDocument()
     expect(within(card).getByRole('rowheader', { name: 'Investment income' })).toBeInTheDocument()
+  })
+
+  it('[AC P77-F02-investment-income-on-the-tithe-tab-05] closes the income group with the income base as its total and starts the tithe group after it', async () => {
+    getTitheSummaryByMonthMock.mockResolvedValue(JANUARY_2027)
+    renderTab()
+
+    const card = await detail()
+    const rowOf = (name: string) => within(card).getByRole('rowheader', { name }).closest('tr')
+    expect(rowOf('Income base')).toHaveClass('calculation-card__line--subtotal')
+    expect(rowOf('Tithe (10%)')).toHaveClass('calculation-card__line--group-start')
+    expect(rowOf('Income')).not.toHaveClass('calculation-card__line--subtotal')
+    expect(rowOf('Tithe paid')).not.toHaveClass('calculation-card__line--group-start')
   })
 
   it('[AC P77-F02-investment-income-on-the-tithe-tab-02] shows the income and investment income of each month, right-aligned, with their totals', async () => {
