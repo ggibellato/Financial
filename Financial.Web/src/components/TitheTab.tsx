@@ -146,7 +146,7 @@ function TitheHistory({ year, month, rows, labelId, onSelectMonth }: { year: num
   const styles = useStyles()
   return (
     <div className={styles.historyScroll}>
-      <Table className="data-table" aria-labelledby={labelId}>
+      <Table className="data-table data-table--fit-content" aria-labelledby={labelId}>
         <TableHeader>
           <TableRow>
             <TableHeaderCell>Month</TableHeaderCell>
