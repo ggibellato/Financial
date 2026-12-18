@@ -65,7 +65,7 @@ Design checks (`docs/rules/design.md`):
 | Port | `IInvestmentIncomeReader.GetIncome(DateOnly from, DateOnly to)` returning `IReadOnlyList<InvestmentIncome>`, synchronous | Async, or monthly totals | Both repositories are in memory and `TitheService` reads synchronously today; returning items keeps grouping and the rule in CashFlow |
 | Port model | `InvestmentIncome(DateOnly Date, decimal NetAmount, Currency Currency)` in `CashFlow.Application/Models` | Carry broker names | CashFlow has no broker concept |
 | Adapter mapping | Field-for-field: date, net amount, currency | Parse a currency string | The query already returns the shared `Currency` enum |
-| Counting rule | `InvestmentIncomeRule` in `CashFlow.Domain/Rules`: counts when `Currency` is GBP and the date is on or after the start month's first day; no start month means nothing counts | Trust Investment's GBP-only flag | The tithe is in GBP; checking again in CashFlow means a hand-edited data file can't put another currency into it |
+| Counting rule | `InvestmentIncomeRule` in `CashFlow.Domain/Rules`: counts GBP income only. The start-month window is applied once, by `TitheService`, which reads only from the start month (and nothing without one) | Trust Investment's GBP-only flag; check the start month in both the rule and the service | The tithe is in GBP; checking again in CashFlow means a hand-edited data file can't put another currency into it |
 | Amount | `NetAmount` (value − withheld − fee); negative credits included as they are | Gross | PRD |
 | Month | The credit's date month | Settlement date | PRD; credits have one date |
 | Start month setting | `TitheOptions` in `CashFlow.Application/Configuration`, section `CashFlow:Tithe`, `InvestmentIncomeFrom` string `yyyy-MM`, registered in `Program.cs` with validation on start | Ignore an invalid value | A typo would otherwise silently drop investment income from the tithe |
@@ -105,7 +105,7 @@ Plus the regenerated `openapi-v1.snapshot.json` and `openapi.ts`.
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |-----------|--------------|---------|---------------------|
-| `Financial.CashFlow.Domain/Rules/InvestmentIncomeRule.cs` | New | What counts | GBP and on or after the start month; nothing without a start month |
+| `Financial.CashFlow.Domain/Rules/InvestmentIncomeRule.cs` | New | What counts | GBP only |
 | `Financial.CashFlow.Application/Interfaces/IInvestmentIncomeReader.cs` | New | Port | Investment income in a date range |
 | `Financial.CashFlow.Application/Models/InvestmentIncome.cs` | New | Port model | Date, net amount, currency |
 | `Financial.CashFlow.Application/Configuration/TitheOptions.cs` | New | Setting | Section name, `InvestmentIncomeFrom`, parsed start month |
@@ -205,10 +205,9 @@ Per the `testing-guide-Financial` skill; xUnit + FluentAssertions; Vitest + Test
 - `GetTitheCreditsBetween_Returns_Empty_When_No_Credits`
 
 **Stage 3 — Domain, `Tests/Financial.CashFlow.Domain.Tests/Rules/InvestmentIncomeRuleTests.cs`**
-- `Counts_Gbp_Income_On_Or_After_Start_Month` (first day of the start month counts)
-- `Does_Not_Count_Before_Start_Month` (last day of the previous month)
-- `Does_Not_Count_Non_Gbp_Income` (BRL, USD)
-- `Counts_Nothing_Without_Start_Month`
+- `Counts_GbpIncome`
+- `DoesNotCount_NonGbpIncome` (BRL, USD)
+- The start-month window (before it, none set) is tested through `TitheService`
 
 **Stage 3 — Application, `Tests/Financial.CashFlow.Application.Tests/Services/TitheServiceTests.cs`** (stub port)
 - `Summary_Adds_Counted_Investment_Income_To_Income_Base`
