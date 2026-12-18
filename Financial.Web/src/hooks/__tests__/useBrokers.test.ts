@@ -24,8 +24,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
-  { name: 'Avenue', currency: 'USD', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
+  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  { name: 'Avenue', currency: 'USD', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
 ]
 
 describe('useBrokers', () => {
@@ -66,15 +66,16 @@ describe('useBrokers', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     await act(async () => {
-      await result.current.createBroker({ name: 'New Broker', currency: 'BRL', costBasisMethod: null, legalName: null, cnpj: null })
+      await result.current.createBroker({ name: 'New Broker', currency: 'BRL', costBasisMethod: null, legalName: null, cnpj: null, includeInTithe: false })
     })
 
-    expect(createBrokerMock).toHaveBeenCalledWith({ name: 'New Broker', currency: 'BRL', costBasisMethod: null, legalName: null, cnpj: null })
+    expect(createBrokerMock).toHaveBeenCalledWith({ name: 'New Broker', currency: 'BRL', costBasisMethod: null, legalName: null, cnpj: null, includeInTithe: false })
     await waitFor(() => expect(getAdminBrokersMock).toHaveBeenCalledTimes(2))
   })
 
@@ -87,15 +88,16 @@ describe('useBrokers', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     await act(async () => {
-      await result.current.updateBroker('XPI', { name: 'XPI Renamed', currency: 'USD', legalName: null, cnpj: null })
+      await result.current.updateBroker('XPI', { name: 'XPI Renamed', currency: 'USD', legalName: null, cnpj: null, includeInTithe: false })
     })
 
-    expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'USD', legalName: null, cnpj: null }, undefined)
+    expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'USD', legalName: null, cnpj: null, includeInTithe: false }, undefined)
     await waitFor(() => expect(getAdminBrokersMock).toHaveBeenCalledTimes(2))
   })
 
@@ -108,6 +110,7 @@ describe('useBrokers', () => {
       costBasisMethod: 'FIFO',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
