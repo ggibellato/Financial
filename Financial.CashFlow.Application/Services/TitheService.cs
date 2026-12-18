@@ -215,7 +215,7 @@ public sealed class TitheService : ITitheService
         var from = first > startMonth ? first : startMonth;
         var to = new DateOnly(last.Year, last.Month, DateTime.DaysInMonth(last.Year, last.Month));
         return _investmentIncomeReader.GetIncome(from, to)
-            .Where(income => InvestmentIncomeRule.Counts(income.Date, income.Currency, startMonth))
+            .Where(income => InvestmentIncomeRule.Counts(income.Currency))
             .GroupBy(income => new DateOnly(income.Date.Year, income.Date.Month, 1))
             .ToDictionary(group => group.Key, group => group.Sum(income => income.NetAmount));
     }

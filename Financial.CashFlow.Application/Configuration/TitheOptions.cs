@@ -10,12 +10,10 @@ public sealed class TitheOptions
 
     public string? InvestmentIncomeFrom { get; init; }
 
-    public bool IsValid => !HasInvestmentIncomeFrom || TryParseMonth(out _);
+    public bool IsValid => !HasInvestmentIncomeFrom || InvestmentIncomeStartMonth is not null;
 
-    public DateOnly? InvestmentIncomeStartMonth => HasInvestmentIncomeFrom && TryParseMonth(out var month) ? month : null;
+    public DateOnly? InvestmentIncomeStartMonth =>
+        DateOnly.TryParseExact(InvestmentIncomeFrom, MonthFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? month : null;
 
     private bool HasInvestmentIncomeFrom => !string.IsNullOrWhiteSpace(InvestmentIncomeFrom);
-
-    private bool TryParseMonth(out DateOnly month) =>
-        DateOnly.TryParseExact(InvestmentIncomeFrom, MonthFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out month);
 }

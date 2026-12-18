@@ -167,12 +167,13 @@ public class InvestmentIncomeTitheAcceptanceTests : ApiEndpointTests
 
     private async Task<Guid> PostDividendAsync(decimal value, decimal withheld = 0m, decimal fee = 0m, DateTime? date = null)
     {
+        var creditDate = date ?? JanuaryDividendDate;
         var response = await Client.PostAsJsonAsync($"{Api}/credits", new CreditCreateDTO
         {
             BrokerName = Broker,
             PortfolioName = Portfolio,
             AssetName = Asset,
-            Date = date ?? JanuaryDividendDate,
+            Date = creditDate,
             Type = "Dividend",
             Value = value,
             Withheld = withheld,
@@ -180,7 +181,7 @@ public class InvestmentIncomeTitheAcceptanceTests : ApiEndpointTests
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var details = await response.Content.ReadFromJsonAsync<AssetDetailsDTO>();
-        return details!.Credits.Single(credit => credit.Date == (date ?? JanuaryDividendDate)).Id;
+        return details!.Credits.Single(credit => credit.Date == creditDate).Id;
     }
 
     private Task<HttpResponseMessage> DeleteCreditAsync(Guid id) =>
