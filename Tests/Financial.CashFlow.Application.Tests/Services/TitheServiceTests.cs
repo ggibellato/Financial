@@ -153,6 +153,20 @@ public class TitheServiceTests
     }
 
     [Fact]
+    public async Task GetTitheSummaryAsync_ForTheLastSupportedMonth_ReadsInvestmentIncomeToItsLastDay()
+    {
+        AddInvestmentIncome(9999, 12, 31, 10m);
+
+        var result = await CreateServiceCountingInvestmentIncomeFrom("2027-01").GetTitheSummaryAsync(9999, 12);
+
+        using (new AssertionScope())
+        {
+            result.InvestmentIncome.Should().Be(10m);
+            _investmentIncome.Calls.Should().ContainSingle().Which.To.Should().Be(new DateOnly(9999, 12, 31));
+        }
+    }
+
+    [Fact]
     public async Task GetTitheYearAsync_ReadsInvestmentIncomeOnceFromTheStartMonthToTheEndOfTheYear()
     {
         _repository.TitheCarryForwardEffectiveFrom = new DateOnly(2026, 8, 1);
