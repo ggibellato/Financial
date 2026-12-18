@@ -216,8 +216,8 @@ public sealed class CreditService : ICreditService, ICreditQueryService
                 .SelectMany(broker => broker.Portfolios
                     .SelectMany(portfolio => portfolio.Assets)
                     .SelectMany(asset => asset.Credits)
+                    .Where(credit => IsWithin(DateOnly.FromDateTime(credit.Date), from, to))
                     .Select(credit => ToPeriodCredit(credit, broker.Name)))
-                .Where(credit => credit.Date >= from && credit.Date <= to)
                 .OrderBy(credit => credit.Date)
                 .ToList();
 
@@ -231,6 +231,8 @@ public sealed class CreditService : ICreditService, ICreditQueryService
             throw;
         }
     }
+
+    private static bool IsWithin(DateOnly date, DateOnly from, DateOnly to) => date >= from && date <= to;
 
     private static PeriodCreditDTO ToPeriodCredit(Credit credit, string brokerName) => new()
     {
