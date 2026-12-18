@@ -74,4 +74,6 @@ public sealed class SyncStatusCashFlowRepositoryStub : ICashFlowRepository, ISyn
     public void AddTitheCarryForward(TitheCarryForward decision) => throw new NotImplementedException();
     public DateOnly? GetTitheCarryForwardEffectiveFrom() => throw new NotImplementedException();
     public void SetTitheCarryForwardEffectiveFrom(DateOnly date) => throw new NotImplementedException();
+    public DateOnly? GetTitheInvestmentIncomeIgnoredThrough() => throw new NotImplementedException();
+    public void SetTitheInvestmentIncomeIgnoredThrough(DateOnly? month) => throw new NotImplementedException();
 }

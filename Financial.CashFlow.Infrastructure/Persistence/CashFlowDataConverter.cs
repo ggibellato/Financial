@@ -8,6 +8,7 @@ namespace Financial.CashFlow.Infrastructure.Persistence;
 public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
 {
     private const string ExternalPaymentsProperty = "ExternalPayments";
+    private const string TitheInvestmentIncomeIgnoredThroughProperty = "TitheInvestmentIncomeIgnoredThrough";
 
     private static readonly JsonSerializerOptions UnresolvedOptions = CashFlowElementOptions.Create(context: null);
 
@@ -75,6 +76,12 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
             data.SetTitheCarryForwardEffectiveFrom(effectiveFromElement.Deserialize<DateOnly>(unresolvedOptions));
         }
 
+        if (root.TryGetProperty(TitheInvestmentIncomeIgnoredThroughProperty, out var ignoredThroughElement)
+            && ignoredThroughElement.ValueKind != JsonValueKind.Null)
+        {
+            data.SetTitheInvestmentIncomeIgnoredThrough(ignoredThroughElement.Deserialize<DateOnly>(unresolvedOptions));
+        }
+
         return data;
     }
 
@@ -111,6 +118,12 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
         else
         {
             writer.WriteNullValue();
+        }
+
+        if (value.TitheInvestmentIncomeIgnoredThrough is { } ignoredThrough)
+        {
+            writer.WritePropertyName(TitheInvestmentIncomeIgnoredThroughProperty);
+            JsonSerializer.Serialize(writer, ignoredThrough, elementOptions);
         }
 
         writer.WriteEndObject();

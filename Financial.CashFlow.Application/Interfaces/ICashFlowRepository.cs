@@ -47,6 +47,8 @@ public interface ICashFlowRepository
     void AddTitheCarryForward(TitheCarryForward decision);
     DateOnly? GetTitheCarryForwardEffectiveFrom();
     void SetTitheCarryForwardEffectiveFrom(DateOnly date);
+    DateOnly? GetTitheInvestmentIncomeIgnoredThrough();
+    void SetTitheInvestmentIncomeIgnoredThrough(DateOnly? month);
 
     IEnumerable<Income> GetIncomes();
     void AddIncome(Income income);

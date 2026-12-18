@@ -1,4 +1,3 @@
-using Financial.CashFlow.Application.Configuration;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities;
@@ -15,7 +14,6 @@ public sealed class TitheService : ITitheService
 
     private readonly ICashFlowRepository _repository;
     private readonly IInvestmentIncomeReader _investmentIncomeReader;
-    private readonly DateOnly? _investmentIncomeStartMonth;
     private readonly TimeProvider _timeProvider;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<TitheService> _logger;
@@ -23,14 +21,12 @@ public sealed class TitheService : ITitheService
     public TitheService(
         ICashFlowRepository repository,
         IInvestmentIncomeReader investmentIncomeReader,
-        TitheOptions titheOptions,
         TimeProvider timeProvider,
         ITelemetryTracer tracer,
         ILogger<TitheService> logger)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _investmentIncomeReader = investmentIncomeReader ?? throw new ArgumentNullException(nameof(investmentIncomeReader));
-        _investmentIncomeStartMonth = (titheOptions ?? throw new ArgumentNullException(nameof(titheOptions))).InvestmentIncomeStartMonth;
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -207,12 +203,13 @@ public sealed class TitheService : ITitheService
 
     private Dictionary<DateOnly, decimal> ReadInvestmentIncome(DateOnly first, DateOnly last)
     {
-        if (_investmentIncomeStartMonth is not { } startMonth || last < startMonth)
+        var ignoredThrough = _repository.GetTitheInvestmentIncomeIgnoredThrough();
+        if (ignoredThrough >= last)
         {
             return new Dictionary<DateOnly, decimal>();
         }
 
-        var from = first > startMonth ? first : startMonth;
+        var from = ignoredThrough is { } ignored && ignored.AddMonths(1) > first ? ignored.AddMonths(1) : first;
         var to = new DateOnly(last.Year, last.Month, DateTime.DaysInMonth(last.Year, last.Month));
         return _investmentIncomeReader.GetIncome(from, to)
             .Where(income => InvestmentIncomeRule.Counts(income.Currency))
