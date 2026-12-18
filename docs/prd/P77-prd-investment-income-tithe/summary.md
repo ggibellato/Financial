@@ -34,7 +34,7 @@ Nothing is open. Review the "By the AI" list below.
 ### By the AI (review these)
 
 **What counts**
-- Investment refuses "Include in tithe" on a non-GBP broker, and changing an included broker's currency away from GBP turns it off; CashFlow also counts only GBP credits.
+- Investment keeps "Include in tithe" off on a non-GBP broker (as it drops legal name and CNPJ on non-BRL brokers), and changing an included broker's currency away from GBP turns it off; CashFlow also counts only GBP credits.
 - Existing brokers read as not included; you tick Trading 212, Freetrade and Coinbase after F01 ships.
 - Every credit type counts (Dividend, JCP, Coupon, SecuritiesLendingIncome).
 - Credits on inactive brokers, portfolios and sold assets count.
