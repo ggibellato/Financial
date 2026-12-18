@@ -8249,7 +8249,15 @@
               }
             ]
           },
+          "income": {
+            "format": "double",
+            "type": "number"
+          },
           "incomeBase": {
+            "format": "double",
+            "type": "number"
+          },
+          "investmentIncome": {
             "format": "double",
             "type": "number"
           },
@@ -8263,6 +8271,8 @@
           }
         },
         "required": [
+          "income",
+          "investmentIncome",
           "incomeBase",
           "calculatedTithe",
           "tithePaid",

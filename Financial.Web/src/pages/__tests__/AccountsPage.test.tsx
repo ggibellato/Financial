@@ -48,7 +48,7 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-const TITHE_SUMMARY = { incomeBase: 100, calculatedTithe: 10, tithePaid: 0, titheBalance: 10, carryForward: null }
+const TITHE_SUMMARY = { income: 100, investmentIncome: 0, incomeBase: 100, calculatedTithe: 10, tithePaid: 0, titheBalance: 10, carryForward: null }
 
 const TITHE_YEAR = Array.from({ length: 12 }, (_, index) => ({ year: 2026, month: index + 1, summary: TITHE_SUMMARY }))
 

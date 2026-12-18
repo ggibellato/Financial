@@ -10129,7 +10129,11 @@ export interface components {
             calculatedTithe: number;
             carryForward?: null | components["schemas"]["TitheCarryForwardDTO"];
             /** Format: double */
+            income: number;
+            /** Format: double */
             incomeBase: number;
+            /** Format: double */
+            investmentIncome: number;
             /** Format: double */
             titheBalance: number;
             /** Format: double */
