@@ -85,8 +85,7 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 - A credit counts in the month of its date.
 
 **From when**
-- Only credits dated in or after the start month count. The start month is a setting in configuration (`CashFlow:Tithe:InvestmentIncomeFrom`, `yyyy-MM`), set to `2027-01` for the live install and the local development app (`appsettings.Production.json` and `appsettings.Development.json`).
-- When the setting is missing, no investment income counts. Test and example data stay as they are.
+- A stored setting, "Ignore investment income through" (a month, kept in the CashFlow data file), leaves out every credit dated in or before that month. Set to December 2026, credits count from January 2027. Empty, every credit counts. It is edited on the Settings → Tithe page (F03). It replaced, after release, a configuration setting (`CashFlow:Tithe:InvestmentIncomeFrom`), which is removed.
 - The user stops typing UK dividends into CashFlow from January 2027. The hand-typed Sep to Nov 2026 incomes stay.
 
 **How it is worked out**
@@ -142,12 +141,35 @@ The tithe stays a CashFlow calculation, worked out on demand and never stored. C
 - Changing or deleting the hand-typed AGNC incomes of Sep to Nov 2026.
 - Domain events, a message bus or copying credits into the CashFlow data file.
 - A separate Income bounded context.
-- Changing the start month from the app (it is configuration).
+
+### F03. Ignore Investment Income Through a Month
+
+Added after release at the user's request (2026-12-19).
+
+**Why**
+- People who already recorded dividends before this feature existed would see those old credits added to past tithe months, which they already settled. The setting lets them leave that legacy data out instead of deleting it.
+
+**The setting**
+- A month, "Ignore investment income through", stored in the CashFlow data file (`TitheInvestmentIncomeIgnoredThrough`). No configuration setting.
+- Empty: every investment income counts. A month: credits dated up to the end of that month are left out; counting starts the month after.
+
+**Settings → Tithe page**
+- A new page in the Settings section with a month field and Save, and help text next to the field: what the field does, and that it is a legacy setting for people who already have dividend records from before the feature existed.
+- Clearing the field and saving makes every month count.
+- States: loading, load error with Try again, saving, save error keeping the typed value, saved, unsaved changes as on the other Settings pages.
+
+**API**
+- `GET` and `PUT tithe/settings` read and write the month.
+
+**Stages**
+- *Stage 1:* the stored setting, the tithe reading it, and removing the configuration setting.
+- *Stage 2:* the API endpoint and the Settings → Tithe page.
 
 ## 8. Dependency Graph
 
 ```
 F01 (broker setting, query, tithe; three PRs) ──> F02 (web)
+F01 ──> F03 (stored setting, then Settings → Tithe page)
 ```
 
 ### Execution Waves
@@ -156,6 +178,7 @@ F01 (broker setting, query, tithe; three PRs) ──> F02 (web)
 |---|---|---|
 | 1 | F01 UK investment income in the tithe base | Stage 1: "Include in tithe" on a broker, with the dialog checkbox. Stage 2: Investment query of included brokers' credits in a period. Stage 3: CashFlow port, rule, adapter, start month setting, API figures |
 | 2 | F02 Investment income on the Tithe tab | Tithe card lines and year table columns |
+| 3 | F03 Ignore investment income through a month | Stage 1: stored setting read by the tithe, configuration removed. Stage 2: API and Settings → Tithe page |
 
 Each PR leaves `main` deployable. After F01 the tithe already includes the included brokers' income from January 2027; F02 makes it visible.
 
@@ -176,8 +199,8 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-04** A credit of an included broker dated in or after the start month adds its net amount (value − withheld − fee) to its month's tithe base.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-05** A credit of a broker not included never changes the tithe.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-06** A credit whose currency isn't GBP never changes the tithe.
-- [x] **P77-F01-uk-investment-income-in-the-tithe-base-07** A credit dated before the start month never changes the tithe; every month before the start month has the same income base, tithe and balance as before.
-- [x] **P77-F01-uk-investment-income-in-the-tithe-base-08** With no start month configured, the tithe is exactly as today.
+- [x] **P77-F01-uk-investment-income-in-the-tithe-base-07** A credit dated in or before the ignored-through month never changes the tithe; those months keep the same income base, tithe and balance as before.
+- [x] **P77-F01-uk-investment-income-in-the-tithe-base-08** With no ignored-through month set, the investment income of every month counts (changed with F03; before, no investment income counted).
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-09** Credits of inactive brokers, portfolios and sold assets count.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-10** Editing or deleting a credit changes the next tithe read with no other step.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-11** A negative credit lowers the month's investment income.
@@ -185,7 +208,7 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-13** Tithe responses have `income`, `investmentIncome` and `incomeBase = income + investmentIncome`.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-14** The Summary tab, Income tab, Month result and account balances don't change.
 - [x] **P77-F01-uk-investment-income-in-the-tithe-base-15** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
-- [x] **P77-F01-uk-investment-income-in-the-tithe-base-16** The Production and Development configuration set `CashFlow:Tithe:InvestmentIncomeFrom` to `2027-01`; the base configuration and tests don't.
+- [x] **P77-F01-uk-investment-income-in-the-tithe-base-16** No configuration setting controls investment income in the tithe; the ignored-through month is stored data (changed with F03; first shipped as configuration set to `2027-01`).
 
 ### F02. Investment Income on the Tithe Tab
 
@@ -193,6 +216,12 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 - [x] **P77-F02-investment-income-on-the-tithe-tab-02** The year table shows "Income" and "Investment income" columns with totals, right-aligned.
 - [x] **P77-F02-investment-income-on-the-tithe-tab-03** Months before the start month show 0.00 investment income.
 - [x] **P77-F02-investment-income-on-the-tithe-tab-04** The new lines are read by screen readers with their labels, on desktop and mobile.
+
+### F03. Ignore Investment Income Through a Month
+
+- [ ] **P77-F03-ignore-investment-income-through-a-month-01** The ignored-through month is stored in the CashFlow data file and survives a restart; there is no configuration setting for it.
+- [ ] **P77-F03-ignore-investment-income-through-a-month-02** Set to December 2026, a credit dated 31 December 2026 doesn't count and one dated 1 January 2027 does; empty, both count.
+- [ ] **P77-F03-ignore-investment-income-through-a-month-03** The Settings → Tithe page shows the month, saves a new one or an empty value, and shows help text explaining it is a legacy setting for dividend records from before the feature existed.
 
 ### Cross-Feature Integration
 

@@ -28,7 +28,7 @@ Nothing is open. Review the "By the AI" list below.
 - Credits count from January 2027; you keep typing UK dividends for December 2026.
 - The Tithe tab shows investment income as a separate line.
 - Tithe only: the Summary tab, Income tab, Month result and balances don't change.
-- F01 review: the start month is set in Production and Development configuration.
+- F01 review: the start month is set in Production and Development configuration. Replaced after release (2026-12-19, F03): a stored "Ignore investment income through" month on a Settings → Tithe page; empty means every month counts; no configuration setting.
 - F01 review (replaces "any GBP broker counts"): each broker has an "Include in tithe" setting in Investment, edited in the broker dialog; only GBP brokers can be included; setting it on a broker's Active or Historic record sets it on both.
 
 ### By the AI (review these)
@@ -41,7 +41,7 @@ Nothing is open. Review the "By the AI" list below.
 - A credit counts in the month of its date; a negative credit lowers that month.
 
 **How**
-- The start month is configuration (`CashFlow:Tithe:InvestmentIncomeFrom: 2027-01`), not stored data: no data file change. Missing means no investment income, so test and example data are unchanged.
+- The ignored-through month is stored in the CashFlow data file (F03), read on every tithe request; missing means every month counts.
 - If the Investment data can't be read, the tithe request fails rather than showing a lower tithe.
 - The API keeps `incomeBase` and adds `income` and `investmentIncome`.
 - Labels: "Income", "Investment income" on the card; "Income", "Investment income" as table columns.
@@ -50,4 +50,4 @@ Nothing is open. Review the "By the AI" list below.
 - F01 is three PRs (broker setting and checkbox, Investment query, then CashFlow and API) to stay within 8 code files each; F02 is one web PR.
 
 **Out of scope**
-- Including a non-GBP broker and currency conversion, a separate Income context, domain events, copying credits into CashFlow, changing the start month in the app, moving savings interest out of CashFlow.
+- Including a non-GBP broker and currency conversion, a separate Income context, domain events, copying credits into CashFlow, moving savings interest out of CashFlow.
