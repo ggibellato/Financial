@@ -28,8 +28,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
+  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
 ]
 
 describe('BrokersPage', () => {
@@ -86,6 +86,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -101,6 +102,7 @@ describe('BrokersPage', () => {
         costBasisMethod: 'AverageCost',
         legalName: null,
         cnpj: null,
+        includeInTithe: false,
       }),
     )
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New broker' })).not.toBeInTheDocument())
@@ -124,6 +126,7 @@ describe('BrokersPage', () => {
         costBasisMethod: 'AverageCost',
         legalName: 'XP INVESTIMENTOS CCTVM S/A',
         cnpj: '02332886000104',
+        includeInTithe: false,
       }),
     )
   })
@@ -137,6 +140,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -147,14 +151,14 @@ describe('BrokersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL', legalName: null, cnpj: null }, 'active'),
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI Renamed', currency: 'BRL', legalName: null, cnpj: null, includeInTithe: false }, 'active'),
     )
     expect(setCostBasisMethodMock).not.toHaveBeenCalled()
   })
 
   it('[AC P73-F02-broker-legal-name-and-cnpj-05] saves the legal name and CNPJ typed for a historic broker, forwarding scope=historic', async () => {
     const historic: BrokerDto = { ...BROKERS[0], status: 'Historic', portfolioCount: 0 }
-    const typed = { legalName: 'XP INVESTIMENTOS CCTVM S/A', cnpj: '02332886000104' }
+    const typed = { legalName: 'XP INVESTIMENTOS CCTVM S/A', cnpj: '02332886000104', includeInTithe: false }
     getAdminBrokersMock.mockResolvedValue([historic])
     updateBrokerMock.mockResolvedValue({ ...historic, ...typed })
     render(<BrokersPage />)
@@ -166,7 +170,7 @@ describe('BrokersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI', currency: 'BRL', ...typed }, 'historic'),
+      expect(updateBrokerMock).toHaveBeenCalledWith('XPI', { name: 'XPI', currency: 'BRL', ...typed, includeInTithe: false }, 'historic'),
     )
   })
 
@@ -191,7 +195,7 @@ describe('BrokersPage', () => {
     // forwarding the row's own status as the scope, this would resolve to the wrong (Active) one.
     getAdminBrokersMock.mockResolvedValue([
       ...BROKERS,
-      { name: 'Closed Broker', currency: 'GBP', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null },
+      { name: 'Closed Broker', currency: 'GBP', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
     ])
     updateBrokerMock.mockResolvedValue({
       name: 'Closed Broker Renamed',
@@ -201,6 +205,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('Closed Broker')).toBeInTheDocument())
@@ -212,7 +217,7 @@ describe('BrokersPage', () => {
     await waitFor(() =>
       expect(updateBrokerMock).toHaveBeenCalledWith(
         'Closed Broker',
-        { name: 'Closed Broker Renamed', currency: 'GBP', legalName: null, cnpj: null },
+        { name: 'Closed Broker Renamed', currency: 'GBP', legalName: null, cnpj: null, includeInTithe: false },
         'historic',
       ),
     )
@@ -227,6 +232,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     setCostBasisMethodMock.mockResolvedValue({
       name: 'XPI',
@@ -236,6 +242,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'FIFO',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -257,6 +264,7 @@ describe('BrokersPage', () => {
       costBasisMethod: 'AverageCost',
       legalName: null,
       cnpj: null,
+      includeInTithe: false,
     })
     setCostBasisMethodMock.mockRejectedValue(new Error('Regeneration failed'))
     render(<BrokersPage />)
@@ -336,6 +344,26 @@ describe('BrokersPage', () => {
     expect(alert).toHaveTextContent('Avenue could not be deleted.')
     await waitFor(() => expect(alert).toHaveFocus())
   })
+
+  it('[AC P77-F01-uk-investment-income-in-the-tithe-base-01] saves Include in tithe ticked on a GBP broker', async () => {
+    const gbpBroker: BrokerDto = { ...BROKERS[0], name: 'Trading 212', currency: 'GBP' }
+    getAdminBrokersMock.mockResolvedValue([gbpBroker])
+    updateBrokerMock.mockResolvedValue({ ...gbpBroker, includeInTithe: true })
+    render(<BrokersPage />)
+    await waitFor(() => expect(screen.getByText('Trading 212')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Trading 212' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include in tithe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateBrokerMock).toHaveBeenCalledWith(
+        'Trading 212',
+        { name: 'Trading 212', currency: 'GBP', legalName: null, cnpj: null, includeInTithe: true },
+        'active',
+      ),
+    )
+  })
 })
 
-const INTER: BrokerDto = { name: 'Inter', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null }
+const INTER: BrokerDto = { name: 'Inter', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false }

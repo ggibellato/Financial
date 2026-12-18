@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Field, InfoLabel, Input, Select } from '@fluentui/react-components'
+import { Checkbox, Field, InfoLabel, Input, Select } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { BrokerDto, CostBasisMethod } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
@@ -13,8 +13,10 @@ import { CURRENCIES } from '../utils/currency'
 import { cnpjDigits, cnpjError, formatCnpj } from '../utils/cnpj'
 
 const LEGAL_IDENTITY_REMOVAL_WARNING = 'The legal name and CNPJ will be removed when you save.'
+const TITHE_REMOVAL_WARNING = 'This broker will no longer be included in the tithe when you save.'
 
 const LEGAL_IDENTITY_CURRENCY = 'BRL'
+const TITHE_CURRENCY = 'GBP'
 const MAX_LEGAL_NAME_LENGTH = 120
 const LEGAL_NAME_HINT = "The broker's registered name, as written in the IRPF declaration, for example XP INVESTIMENTOS CCTVM S/A."
 const CNPJ_HINT = "The broker's CNPJ, written after its legal name in the IRPF Bens e Direitos text."
@@ -25,6 +27,7 @@ export interface BrokerFormValues {
   costBasisMethod: CostBasisMethod
   legalName: string | null
   cnpj: string | null
+  includeInTithe: boolean
 }
 
 interface BrokerFormDialogProps {
@@ -40,13 +43,23 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
   const [costBasisMethod, setCostBasisMethod] = useState<CostBasisMethod>(broker?.costBasisMethod ?? 'AverageCost')
   const [legalName, setLegalName] = useState(broker?.legalName ?? '')
   const [cnpj, setCnpj] = useState(formatCnpj(broker?.cnpj ?? ''))
+  const [includeInTithe, setIncludeInTithe] = useState(broker?.includeInTithe ?? false)
   const { isSaving, error, failure, submit } = useDialogSubmit('The broker could not be saved.')
   const showsLegalIdentity = currency === LEGAL_IDENTITY_CURRENCY
   const typedLegalName = legalName.trim()
   const typedCnpj = cnpjDigits(cnpj)
   const legalNameValue = showsLegalIdentity ? typedLegalName : ''
   const cnpjValue = showsLegalIdentity ? typedCnpj : ''
-  const form = useEntityForm({ name, currency, costBasisMethod, legalName: legalNameValue, cnpj: cnpjValue })
+  const showsTithe = currency === TITHE_CURRENCY
+  const includeInTitheValue = showsTithe && includeInTithe
+  const form = useEntityForm({
+    name,
+    currency,
+    costBasisMethod,
+    legalName: legalNameValue,
+    cnpj: cnpjValue,
+    includeInTithe: includeInTitheValue,
+  })
 
   const trimmedName = name.trim()
   const { nameRef, nameError, summaryError } = useDuplicateNameField(failure, error, trimmedName)
@@ -55,8 +68,10 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
   const legalNameValidationMessage =
     legalNameValue.length > MAX_LEGAL_NAME_LENGTH ? `Legal name must be ${MAX_LEGAL_NAME_LENGTH} characters or fewer.` : ''
   const cnpjValidationMessage = cnpjError(cnpjValue)
-  const currencyWarning =
+  const legalIdentityWarning =
     !showsLegalIdentity && (typedLegalName.length > 0 || typedCnpj.length > 0) ? LEGAL_IDENTITY_REMOVAL_WARNING : undefined
+  const titheWarning = !showsTithe && includeInTithe ? TITHE_REMOVAL_WARNING : undefined
+  const currencyWarning = legalIdentityWarning ?? titheWarning
   const canSubmit = validationMessage.length === 0 && legalNameValidationMessage.length === 0 && cnpjValidationMessage.length === 0
 
   const handleSubmit = () => {
@@ -69,6 +84,7 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
         costBasisMethod,
         legalName: legalNameValue || null,
         cnpj: cnpjValue || null,
+        includeInTithe: includeInTitheValue,
       }),
     )
   }
@@ -126,6 +142,14 @@ export default function BrokerFormDialog({ broker, onCancel, onSubmit }: BrokerF
           ))}
         </Select>
       </Field>
+
+      {showsTithe && (
+        <Checkbox
+          label="Include in tithe"
+          checked={includeInTithe}
+          onChange={(_, data) => setIncludeInTithe(data.checked === true)}
+        />
+      )}
 
       {showsLegalIdentity && (
         <>

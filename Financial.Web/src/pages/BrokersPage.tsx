@@ -54,15 +54,15 @@ export default function BrokersPage() {
     setIsCreating(false)
   }
 
-  const handleFormSubmit = async ({ name, currency, costBasisMethod, legalName, cnpj }: BrokerFormValues) => {
+  const handleFormSubmit = async ({ name, currency, costBasisMethod, legalName, cnpj, includeInTithe }: BrokerFormValues) => {
     if (!editingBroker) {
-      const created = await createBroker({ name, currency, costBasisMethod, legalName, cnpj })
+      const created = await createBroker({ name, currency, costBasisMethod, legalName, cnpj, includeInTithe })
       closeFormDialog()
       return created
     }
 
     const editingScope = editingBroker.status === 'Active' ? 'active' : 'historic'
-    const renamed = await updateBroker(editingBroker.name, { name, currency, legalName, cnpj }, editingScope)
+    const renamed = await updateBroker(editingBroker.name, { name, currency, legalName, cnpj, includeInTithe }, editingScope)
     // The rename already committed server-side by this point, so a thrown error from here on
     // must not be reported as if nothing was saved - and a resubmit must target the new name,
     // not the one that no longer exists.
