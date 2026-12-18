@@ -49,7 +49,7 @@ Nothing is open. Review the "By the AI" list below.
 
 **Status**
 - Two states only: pending or confirmed. Every existing charge is confirmed.
-- Only an unpaid card charge can be pending; 0% offer charges can, pot withdrawal charges and refunds can't.
+- Only an unpaid card charge can be pending; 0% offer charges and pot withdrawal charges can (decided by the user 2026-12-18; set from the Withdraw form, the pot side unchanged), refunds can't.
 - "Confirm" is a row action; confirming is also done by unticking the checkbox in the form.
 - Paying a statement is not blocked by pending charges and doesn't confirm them. A pending charge on a paid statement can still be confirmed; a charge on a paid statement can't be marked pending.
 - The month's "All transactions" grid shows the "Pending" tag and, new there, the "0% until" tag, from one shared component.

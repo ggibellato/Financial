@@ -102,7 +102,7 @@ The feature is switched on per card. A card with the switch off behaves exactly 
 **Capabilities:**
 - A card charge is either pending or confirmed. A charge is confirmed unless it was marked pending; every existing charge is confirmed.
 - A charge can be pending only when it is an unpaid charge on a card with the switch on. It may also have a 0% offer.
-- A charge that is not a card charge, a pot withdrawal charge, and a refund can't be pending.
+- A charge that is not a card charge, and a refund, can't be pending. A pot withdrawal paid by such a card can mark its card charge pending from the Withdraw form ("Card charge is pending" under Statement); the pot movement and the investment withdrawal don't change.
 - Pending is set when the charge is created or edited, and cleared by editing or by the "Confirm" action.
 - Changing a pending charge's card to one with the switch off is refused.
 - A pending charge gets its statement by the same rule as any charge: from its date and the card's closing day, or the statement the user picked. Re-dating it and "Move to statement" behave as today and keep the status.
@@ -223,7 +223,7 @@ graph LR
 - [x] **P76-F02-pending-status-08** Moving a pending charge to another statement, or changing its date, keeps it pending.
 - [x] **P76-F02-pending-status-09** A charge on a paid statement can't be marked pending ("A charge on a paid statement can't be pending."); a pending charge on a paid statement can be confirmed.
 - [x] **P76-F02-pending-status-10** A statement with a pending charge can be paid, and the charge stays pending.
-- [x] **P76-F02-pending-status-11** An expense paid from a bank, a pot withdrawal charge and a refund can't be marked pending.
+- [x] **P76-F02-pending-status-11** An expense paid from a bank and a refund can't be marked pending. (Changed 2026-12-18: a pot withdrawal's card charge can be pending, set from the Withdraw form.)
 - [x] **P76-F02-pending-status-12** A data file at version 5 without the field loads every charge as confirmed, and a confirmed charge is written without the field. The version stays 5.
 - [x] **P76-F02-pending-status-13** Marking a charge pending or confirming it leaves the statement's amount to pay, the minimum payment, "Total owed", "What you owe today", the month's category totals and the tithe unchanged.
 - [x] **P76-F02-pending-status-14** Turning "Track pending charges" off on a card with a pending charge is refused with "Confirm this card's pending charges before turning pending charges off."; after the charge is confirmed it is saved.

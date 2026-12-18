@@ -49,7 +49,7 @@ graph TD
 | Decision | Chosen Approach | Alternative Considered | Trade-off |
 |----------|----------------|----------------------|-----------|
 | Shape | `bool IsPending` on `Expense`, with `SetPending(bool)` and `Confirm()` | A new value of `ExpensePaymentStatus` | Payment status is derived (bank, card, settled) and read by every balance rule; pending is independent of it and must not change them |
-| Entity rule | A charge may be pending only when it has a card, no bank, no `OperationId` and a positive value ("Only an unpaid card charge can be pending."), and the card tracks pending charges ("This card doesn't track pending charges."). Checked by `SetPending(true)` and by `UpdateDetails` when the expense is pending, with the new card and value | Checking in the service | Same shape as `EnsureOfferFits`; the entity stays valid on every path |
+| Entity rule | A charge may be pending only when it has a card, no bank and a positive value (a pot withdrawal's card charge too, since 2026-12-18) ("Only an unpaid card charge can be pending."), and the card tracks pending charges ("This card doesn't track pending charges."). Checked by `SetPending(true)` and by `UpdateDetails` when the expense is pending, with the new card and value | Checking in the service | Same shape as `EnsureOfferFits`; the entity stays valid on every path |
 | Paid statement | `ExpenseService.UpdateExpenseAsync` refuses the change from confirmed to pending when the charge is on a paid statement ("A charge on a paid statement can't be pending."). A charge already pending there may stay so. Creating on a paid statement is already refused | In the entity | The paid state belongs to `CardStatement`, which the entity doesn't see |
 | Update order | When the request is not pending, the status is cleared before `UpdateDetails`; when it is, `SetPending(true)` runs after it | One call after | Lets a pending charge be confirmed and changed in one save without tripping the entity rule. A failure inside `ApplyAndSaveAsync` already restores the stored data |
 | Update contract | `bool IsPending` on create and update, default false, so an update that omits it confirms the charge | `bool?` meaning "leave unchanged" | Matches `TracksPendingCharges` and `OfferEndDate`. The expense form is the only caller of both endpoints |
@@ -153,7 +153,7 @@ Docs: `context.md` line on pending charges updated; the PRD's F02 boxes ticked i
 | Confirming an unknown expense | 404 | Existing |
 | Turning tracking off with pending charges | 400 | "Confirm this card's pending charges before turning pending charges off." |
 
-A pot withdrawal charge can't be updated through this endpoint at all (existing linked-operation refusal, 409), and the entity rule refuses it as well.
+A pot withdrawal charge can't be updated through this endpoint at all (existing linked-operation refusal, 409). Since 2026-12-18 its pending status is set through the withdrawal's own request (`IsPending` on `PotWithdrawalRequestDTO`, echoed on `PotOperationDTO`), and a withdrawal locked by a paid statement or a card payment refuses a change of it with the existing locked-change message; "Confirm" on its card row works as for any charge.
 
 ## 6. Data Model
 
@@ -191,7 +191,7 @@ Follow the `testing-guide-Financial` skill. Each assertion sits at the lowest la
 | 08 | `MoveOrRedateAPendingCharge_KeepsItPending` |
 | 09 | `MarkPendingOnAPaidStatement_Returns400`; `ConfirmOnAPaidStatement_Succeeds`; grid shows Confirm on a paid row |
 | 10 | `PayAStatementWithAPendingCharge_KeepsItPending` |
-| 11 | Domain theory: bank expense, pot withdrawal charge, refund |
+| 11 | Domain theory: bank expense, refund; `SetPending_PotWithdrawalCharge_MarksIt` |
 | 12 | `TheFile_HoldsTheKeyOnlyWhilePending_AndStaysAtVersion5` |
 | 13 | `MarkingAndConfirming_ChangeNoFigure`: amount to pay, minimum payment, total owed, breakdown, category totals and tithe, for a tracked card, against literal values |
 | 14 | `TurnTrackingOffWithAPendingCharge_Returns400_ThenSavesOnceConfirmed`; dialog keeps the switch on with the message, which clears on the next change |
