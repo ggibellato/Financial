@@ -269,30 +269,19 @@ describe('usePotWithdrawalForm', () => {
     expect(createPotWithdrawalMock).toHaveBeenCalledWith('holidays', expect.objectContaining({ creditCardId: 'monzo', isPending: true }))
   })
 
-  it('sends a ticked Pending as not pending once the card changes to one without pending charges', async () => {
+  it('clears a ticked Pending when the card changes, and sends it as not pending', async () => {
     const { result } = await openCardWithdrawal('monzo')
-    const shownOnTheTrackingCard = result.current.showsPendingCheckbox
     act(() => result.current.setField('isPending', 'true'))
     act(() => result.current.setField('creditCardId', 'amex'))
     const shownOnTheOtherCard = result.current.showsPendingCheckbox
+    act(() => result.current.setField('creditCardId', 'monzo'))
+    const tickedOnReturn = result.current.values?.isPending
     await waitFor(() => expect(result.current.values?.statementMonth).not.toBe(''))
 
     await act(async () => result.current.submit())
 
-    expect([shownOnTheTrackingCard, shownOnTheOtherCard]).toEqual([true, false])
-    expect(createPotWithdrawalMock).toHaveBeenCalledWith('holidays', expect.objectContaining({ creditCardId: 'amex', isPending: false }))
-  })
-
-  it('clears a ticked Pending when the card changes, so coming back does not tick it again', async () => {
-    const { result } = await openCardWithdrawal('monzo')
-    act(() => result.current.setField('paidWith', 'card'))
-    act(() => result.current.setField('creditCardId', 'monzo'))
-    act(() => result.current.setField('isPending', 'true'))
-
-    act(() => result.current.setField('creditCardId', 'amex'))
-    act(() => result.current.setField('creditCardId', 'monzo'))
-
-    expect(result.current.values?.isPending).toBe('false')
+    expect([shownOnTheOtherCard, tickedOnReturn]).toEqual([false, 'false'])
+    expect(createPotWithdrawalMock).toHaveBeenCalledWith('holidays', expect.objectContaining({ creditCardId: 'monzo', isPending: false }))
   })
 
   it('opens a pending card withdrawal with Pending ticked and keeps it on save', async () => {

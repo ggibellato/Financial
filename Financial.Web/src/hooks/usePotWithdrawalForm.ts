@@ -83,10 +83,6 @@ function takesRoundUp(values: WithdrawalValues, accounts: readonly AccountDto[])
   return values.paidWith === 'bank' && roundsUp(accounts, values.bankId)
 }
 
-function cardTracksPendingCharges(values: WithdrawalValues, accounts: readonly AccountDto[]): boolean {
-  return values.paidWith === 'card' && accounts.some((account) => account.id === values.creditCardId && account.tracksPendingCharges)
-}
-
 function roundUpAmountOf(values: WithdrawalValues, accounts: readonly AccountDto[]): number | null {
   return takesRoundUp(values, accounts) && values.roundUpAmount.trim() ? parseRoundUpAmount(values.roundUpAmount) : null
 }
@@ -124,7 +120,7 @@ function toRequest(values: WithdrawalValues, accounts: readonly AccountDto[], co
     statementMonth: statement?.month ?? null,
     categoryId: values.paidWith === 'none' ? null : values.categoryId,
     roundUpAmount: roundUpAmountOf(values, accounts),
-    isPending: cardTracksPendingCharges(values, accounts) && values.isPending === 'true',
+    isPending: values.isPending === 'true',
     confirmed,
   }
 }
@@ -308,7 +304,7 @@ export function usePotWithdrawalForm(
     isLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,
-    showsPendingCheckbox: values ? cardTracksPendingCharges(values, accounts) : false,
+    showsPendingCheckbox: statementCard?.tracksPendingCharges ?? false,
     investmentWithdrawal: form?.investmentWithdrawal ?? null,
     operationId: form?.operationId ?? null,
     values,
