@@ -587,6 +587,122 @@ public class CreditServiceTests
         asset.TaxClassifications.Should().BeEmpty();
     }
 
+    [Fact]
+    public void GetTitheCreditsBetween_ReturnsCreditsOfIncludedActiveAndHistoricBrokers()
+    {
+        var active = IncludedGbpBroker("Trading 212", Credit.Create(new DateTime(2027, 1, 10), Credit.CreditType.Dividend, 10m, currency: Currency.GBP));
+        var historic = IncludedGbpBroker("Trading 212", Credit.Create(new DateTime(2027, 1, 20), Credit.CreditType.Dividend, 5m, currency: Currency.GBP));
+        _repository.Investments = InvestmentsWith(active, historic);
+
+        var result = CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
+        result.Select(credit => credit.NetAmount).Should().Equal(10m, 5m);
+        _tracer.ShouldHaveSucceededSpan("Investment.CreditService.GetTitheCreditsBetween");
+    }
+
+    [Fact]
+    public void GetTitheCreditsBetween_LeavesOutBrokersNotIncluded()
+    {
+        var included = IncludedGbpBroker("Trading 212", Credit.Create(new DateTime(2027, 1, 10), Credit.CreditType.Dividend, 10m, currency: Currency.GBP));
+        var excluded = BrokerWithCredit("FreeTrade", "GBP", Credit.Create(new DateTime(2027, 1, 10), Credit.CreditType.Dividend, 7m, currency: Currency.GBP));
+        _repository.Investments = InvestmentsWith([included, excluded], []);
+
+        var result = CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
+        result.Should().ContainSingle().Which.BrokerName.Should().Be("Trading 212");
+    }
+
+    [Fact]
+    public void GetTitheCreditsBetween_IncludesBothRangeEndsAndLeavesOutDatesOutside()
+    {
+        var broker = IncludedGbpBroker(
+            "Trading 212",
+            Credit.Create(new DateTime(2026, 12, 31), Credit.CreditType.Dividend, 1m, currency: Currency.GBP),
+            Credit.Create(new DateTime(2027, 1, 1), Credit.CreditType.Dividend, 2m, currency: Currency.GBP),
+            Credit.Create(new DateTime(2027, 1, 31), Credit.CreditType.Dividend, 3m, currency: Currency.GBP),
+            Credit.Create(new DateTime(2027, 2, 1), Credit.CreditType.Dividend, 4m, currency: Currency.GBP));
+        _repository.Investments = InvestmentsWith([broker], []);
+
+        var result = CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
+        result.Select(credit => credit.NetAmount).Should().Equal(2m, 3m);
+    }
+
+    [Fact]
+    public void GetTitheCreditsBetween_MapsNetAmountCurrencyDateAndBroker()
+    {
+        var credit = Credit.Create(new DateTime(2027, 1, 10), Credit.CreditType.Dividend, 18.24m, withheld: 3.22m, currency: Currency.GBP, intermediationFee: 0.02m);
+        _repository.Investments = InvestmentsWith([IncludedGbpBroker("Trading 212", credit)], []);
+
+        var result = CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
+        result.Should().ContainSingle().Which.Should().BeEquivalentTo(new PeriodCreditDTO
+        {
+            Id = credit.Id,
+            Date = new DateOnly(2027, 1, 10),
+            NetAmount = 15m,
+            Currency = Currency.GBP,
+            BrokerName = "Trading 212"
+        });
+    }
+
+    [Fact]
+    public void GetTitheCreditsBetween_WithNoCredits_ReturnsEmpty()
+    {
+        _repository.Investments = InvestmentsWith([IncludedGbpBroker("Trading 212")], []);
+
+        CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetTitheCreditsBetween_WhenTheRepositoryThrows_RecordsFailedSpanAndRethrows()
+    {
+        _repository.ThrowOnGetInvestments = new InvalidOperationException("boom");
+
+        Action act = () => CreateService().GetTitheCreditsBetween(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31));
+
+        act.Should().Throw<InvalidOperationException>();
+        _tracer.ShouldHaveFailedSpan<InvalidOperationException>("Investment.CreditService.GetTitheCreditsBetween");
+    }
+
+    private static Broker IncludedGbpBroker(string name, params Credit[] credits)
+    {
+        var broker = BrokerWithCredit(name, "GBP", credits);
+        broker.SetIncludeInTithe(true);
+        return broker;
+    }
+
+    private static Broker BrokerWithCredit(string name, string currency, params Credit[] credits)
+    {
+        var broker = Broker.Create(name, currency);
+        var asset = MakeAsset();
+        foreach (var credit in credits)
+        {
+            asset.AddCredit(credit);
+        }
+
+        broker.AddPortfolio("Default").AddAsset(asset);
+        return broker;
+    }
+
+    private static Investments InvestmentsWith(Broker active, Broker historic) => InvestmentsWith([active], [historic]);
+
+    private static Investments InvestmentsWith(Broker[] active, Broker[] historic)
+    {
+        var investments = Investments.Create();
+        foreach (var broker in active)
+        {
+            investments.AddActiveBroker(broker);
+        }
+
+        foreach (var broker in historic)
+        {
+            investments.AddHistoricBroker(broker);
+        }
+
+        return investments;
+    }
+
     private CreditService CreateService() => new(_repository, new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance), _exchangeRateProvider, _reportingCurrencyProvider, TestClock.At(), _tracer, NullLogger<CreditService>.Instance);
 
     private static Asset MakeAsset(string name = "AAAA") =>
