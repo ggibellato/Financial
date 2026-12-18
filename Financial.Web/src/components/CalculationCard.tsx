@@ -21,12 +21,12 @@ interface CalculationCardProps {
   children?: ReactNode
 }
 
-function lineClass({ isSubtotal, startsGroup }: CalculationLine): string | undefined {
-  const classes = [
-    isSubtotal ? 'calculation-card__line--subtotal' : undefined,
-    startsGroup ? 'calculation-card__line--group-start' : undefined,
-  ].filter(Boolean)
-  return classes.length > 0 ? classes.join(' ') : undefined
+function groupLines(lines: CalculationLine[]): CalculationLine[][] {
+  return lines.reduce<CalculationLine[][]>((groups, line) => {
+    if (groups.length === 0 || line.startsGroup) groups.push([line])
+    else groups[groups.length - 1].push(line)
+    return groups
+  }, [])
 }
 
 export default function CalculationCard({ heading, headingLevel = 'h2', lines, result, className, children }: CalculationCardProps) {
@@ -38,14 +38,16 @@ export default function CalculationCard({ heading, headingLevel = 'h2', lines, r
         {heading}
       </Text>
       <table className="calculation-card__sum" aria-labelledby={headingId}>
-        <tbody>
-          {lines.map((line) => (
-            <tr key={line.label} className={lineClass(line)}>
-              <th scope="row">{line.label}</th>
-              <td>{line.value}</td>
-            </tr>
-          ))}
-        </tbody>
+        {groupLines(lines).map((group) => (
+          <tbody key={group[0].label} className="calculation-card__group">
+            {group.map((line) => (
+              <tr key={line.label} className={line.isSubtotal ? 'calculation-card__line--subtotal' : undefined}>
+                <th scope="row">{line.label}</th>
+                <td>{line.isSubtotal ? <strong>{line.value}</strong> : line.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
         <tfoot>
           <tr>
             <th scope="row">{result.label}</th>
