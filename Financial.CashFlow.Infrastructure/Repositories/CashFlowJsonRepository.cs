@@ -81,6 +81,8 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository, ISyncStatusPro
     public void AddTitheCarryForward(TitheCarryForward decision) => _data.AddTitheCarryForward(decision);
     public DateOnly? GetTitheCarryForwardEffectiveFrom() => _data.TitheCarryForwardEffectiveFrom;
     public void SetTitheCarryForwardEffectiveFrom(DateOnly date) => _data.SetTitheCarryForwardEffectiveFrom(date);
+    public DateOnly? GetTitheInvestmentIncomeIgnoredThrough() => _data.TitheInvestmentIncomeIgnoredThrough;
+    public void SetTitheInvestmentIncomeIgnoredThrough(DateOnly? month) => _data.SetTitheInvestmentIncomeIgnoredThrough(month);
 
     public IEnumerable<Income> GetIncomes() => _data.Incomes;
     public void AddIncome(Income income) => _data.AddIncome(income);

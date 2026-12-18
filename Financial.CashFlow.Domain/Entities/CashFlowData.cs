@@ -53,6 +53,8 @@ public class CashFlowData
 
     public DateOnly? TitheCarryForwardEffectiveFrom { get; private set; }
 
+    public DateOnly? TitheInvestmentIncomeIgnoredThrough { get; private set; }
+
     private CashFlowData() { }
 
     public static CashFlowData Create() => new();
@@ -96,6 +98,9 @@ public class CashFlowData
     public void AddTitheCarryForward(TitheCarryForward decision) => _titheCarryForwards.Add(decision);
 
     public void SetTitheCarryForwardEffectiveFrom(DateOnly date) => TitheCarryForwardEffectiveFrom = date;
+
+    public void SetTitheInvestmentIncomeIgnoredThrough(DateOnly? month) =>
+        TitheInvestmentIncomeIgnoredThrough = month is { } value ? new DateOnly(value.Year, value.Month, 1) : null;
 
     public void AddIncome(Income income) => _incomes.Add(income);
 

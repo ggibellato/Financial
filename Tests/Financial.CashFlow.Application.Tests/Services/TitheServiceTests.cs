@@ -1,4 +1,3 @@
-using Financial.CashFlow.Application.Configuration;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Application.Services;
@@ -40,14 +39,14 @@ public class TitheServiceTests
         _sut = CreateService();
     }
 
-    private TitheService CreateService(StubCashFlowRepository? repository = null, string? investmentIncomeFrom = null) =>
-        new(
-            repository ?? _repository,
-            _investmentIncome,
-            new TitheOptions { InvestmentIncomeFrom = investmentIncomeFrom },
-            TestClock.At(),
-            _tracer,
-            Logger);
+    private TitheService CreateService(StubCashFlowRepository? repository = null) =>
+        new(repository ?? _repository, _investmentIncome, TestClock.At(), _tracer, Logger);
+
+    private TitheService CreateServiceIgnoringInvestmentIncomeThrough(int year, int month)
+    {
+        _repository.TitheInvestmentIncomeIgnoredThrough = new DateOnly(year, month, 1);
+        return CreateService();
+    }
 
     private void AddInvestmentIncome(int year, int month, int day, decimal netAmount, Currency currency = Currency.GBP) =>
         _investmentIncome.Incomes.Add(new InvestmentIncome(new DateOnly(year, month, day), netAmount, currency));
@@ -61,7 +60,7 @@ public class TitheServiceTests
         AddInvestmentIncome(2027, 1, 10, 15m);
         AddInvestmentIncome(2027, 1, 20, 5.02m);
 
-        var result = await CreateService(investmentIncomeFrom: "2027-01").GetTitheSummaryAsync(2027, 1);
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheSummaryAsync(2027, 1);
 
         using (new AssertionScope())
         {
@@ -80,7 +79,7 @@ public class TitheServiceTests
     {
         AddInvestmentIncome(2027, 1, 10, 100m, currency);
 
-        var result = await CreateService(investmentIncomeFrom: "2027-01").GetTitheSummaryAsync(2027, 1);
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheSummaryAsync(2027, 1);
 
         result.InvestmentIncome.Should().Be(0m);
     }
@@ -92,7 +91,7 @@ public class TitheServiceTests
         _repository.Incomes.Add(Income.Create(new DateOnly(2026, 12, 1), Source("Gleison"), null, 3000m, Barclays));
         AddInvestmentIncome(2026, 12, 31, 50m);
 
-        var result = await CreateService(investmentIncomeFrom: "2027-01").GetTitheSummaryAsync(2026, 12);
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheSummaryAsync(2026, 12);
 
         using (new AssertionScope())
         {
@@ -104,17 +103,30 @@ public class TitheServiceTests
 
     [Fact]
     [Trait("AC", "P77-F01-uk-investment-income-in-the-tithe-base-08")]
-    public async Task GetTitheSummaryAsync_WithNoStartMonth_KeepsTheTitheAsTodayAndReadsNoInvestmentIncome()
+    public async Task GetTitheSummaryAsync_WithNothingIgnored_CountsInvestmentIncomeOfEveryMonth()
     {
-        _repository.Incomes.Add(Income.Create(new DateOnly(2027, 1, 1), Source("Gleison"), null, 3000m, Barclays));
-        AddInvestmentIncome(2027, 1, 10, 15m);
+        _repository.Incomes.Add(Income.Create(new DateOnly(2026, 3, 1), Source("Gleison"), null, 3000m, Barclays));
+        AddInvestmentIncome(2026, 3, 10, 15m);
 
-        var result = await _sut.GetTitheSummaryAsync(2027, 1);
+        var result = await _sut.GetTitheSummaryAsync(2026, 3);
+
+        using (new AssertionScope())
+        {
+            result.InvestmentIncome.Should().Be(15m);
+            result.IncomeBase.Should().Be(3015m);
+        }
+    }
+
+    [Fact]
+    public async Task GetTitheSummaryAsync_IgnoringTheLastSupportedMonth_ReadsNoInvestmentIncome()
+    {
+        AddInvestmentIncome(9999, 12, 31, 10m);
+
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(9999, 12).GetTitheSummaryAsync(9999, 12);
 
         using (new AssertionScope())
         {
             result.InvestmentIncome.Should().Be(0m);
-            result.IncomeBase.Should().Be(3000m);
             _investmentIncome.Calls.Should().BeEmpty();
         }
     }
@@ -126,7 +138,7 @@ public class TitheServiceTests
         AddInvestmentIncome(2027, 1, 10, 15m);
         AddInvestmentIncome(2027, 1, 12, -4m);
 
-        var result = await CreateService(investmentIncomeFrom: "2027-01").GetTitheSummaryAsync(2027, 1);
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheSummaryAsync(2027, 1);
 
         result.InvestmentIncome.Should().Be(11m);
     }
@@ -138,7 +150,7 @@ public class TitheServiceTests
         _repository.TitheCarryForwardEffectiveFrom = new DateOnly(2026, 12, 1);
         AddInvestmentIncome(2027, 1, 10, 100m);
 
-        var service = CreateService(investmentIncomeFrom: "2027-01");
+        var service = CreateServiceIgnoringInvestmentIncomeThrough(2026, 12);
         var january = await service.GetTitheSummaryAsync(2027, 1);
         var february = await service.GetTitheSummaryAsync(2027, 2);
 
@@ -155,7 +167,7 @@ public class TitheServiceTests
     {
         AddInvestmentIncome(9999, 12, 31, 10m);
 
-        var result = await CreateService(investmentIncomeFrom: "2027-01").GetTitheSummaryAsync(9999, 12);
+        var result = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheSummaryAsync(9999, 12);
 
         using (new AssertionScope())
         {
@@ -170,7 +182,7 @@ public class TitheServiceTests
         _repository.TitheCarryForwardEffectiveFrom = new DateOnly(2026, 8, 1);
         AddInvestmentIncome(2027, 3, 10, 30m);
 
-        var months = await CreateService(investmentIncomeFrom: "2027-01").GetTitheYearAsync(2027);
+        var months = await CreateServiceIgnoringInvestmentIncomeThrough(2026, 12).GetTitheYearAsync(2027);
 
         using (new AssertionScope())
         {

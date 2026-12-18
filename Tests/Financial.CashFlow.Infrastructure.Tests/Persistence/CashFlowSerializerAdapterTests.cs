@@ -72,6 +72,7 @@ public class CashFlowSerializerAdapterTests
         original.AddBalanceAdjustment(balanceAdjustment);
         original.AddTitheCarryForward(titheCarryForward);
         original.SetTitheCarryForwardEffectiveFrom(new DateOnly(2026, 6, 1));
+        original.SetTitheInvestmentIncomeIgnoredThrough(new DateOnly(2026, 12, 1));
 
         var json = _sut.Serialize(original);
         var result = _sut.Deserialize(json);
@@ -165,6 +166,7 @@ public class CashFlowSerializerAdapterTests
             resultTitheCarryForward.Month.Should().Be(titheCarryForward.Month);
             resultTitheCarryForward.Included.Should().Be(titheCarryForward.Included);
             result.TitheCarryForwardEffectiveFrom.Should().Be(new DateOnly(2026, 6, 1));
+            result.TitheInvestmentIncomeIgnoredThrough.Should().Be(new DateOnly(2026, 12, 1));
 
             // Reference-equality: every reference-typed property must be the exact same instance
             // as the matching entry in its owning collection, not merely an equivalent copy.
