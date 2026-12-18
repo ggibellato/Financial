@@ -23,6 +23,8 @@ vi.mock('../../api/financialApiClient', () => ({
 const AC_02 = '[AC P61-F03-tithe-tab-and-history-02]'
 
 const INCLUDED: TitheSummaryDto = {
+  income: 4227.3,
+  investmentIncome: 0,
   incomeBase: 4227.3,
   calculatedTithe: 422.73,
   tithePaid: 400,

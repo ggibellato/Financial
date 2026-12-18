@@ -1,3 +1,6 @@
+using Financial.Api.Adapters;
+using Financial.CashFlow.Application.Configuration;
+using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.Configuration;
 using Financial.Shared.Abstractions.Persistence;
 using FluentAssertions;
@@ -13,6 +16,7 @@ public class ProgramWiringTests : ApiEndpointTests
 {
     private const string AccountsPath = $"{Api}/accounts";
     private const string ClientOrigin = "http://localhost:5173";
+    private const string InvestmentIncomeFromKey = "CashFlow:Tithe:InvestmentIncomeFrom";
 
     [Fact]
     public async Task Cors_InProductionWithAConfiguredOrigin_AllowsIt()
@@ -71,6 +75,27 @@ public class ProgramWiringTests : ApiEndpointTests
         dividends.DefaultExchange.Should().Be("LSE");
         watchlist.Items.Should().ContainSingle(item => item.Group == "Tech" && item.Name == "MSFT");
         priceFetch.Portfolios.Should().ContainSingle(portfolio => portfolio.BrokerName == "XPI" && portfolio.PortfolioName == "Default");
+    }
+
+    [Fact]
+    [Trait("AC", "P77-F01-uk-investment-income-in-the-tithe-base-15")]
+    public async Task TitheOptions_AreBoundAndTheInvestmentIncomeReaderIsTheApiAdapter()
+    {
+        await using var factory = new ApiTestFactory(settings: new Dictionary<string, string?> { [InvestmentIncomeFromKey] = "2027-03" });
+
+        using var _ = new AssertionScope();
+        factory.Services.GetRequiredService<TitheOptions>().InvestmentIncomeStartMonth.Should().Be(new DateOnly(2027, 3, 1));
+        factory.Services.GetRequiredService<IInvestmentIncomeReader>().Should().BeOfType<InvestmentIncomeReader>();
+    }
+
+    [Fact]
+    public async Task AnInvestmentIncomeStartMonthNotInTheYearMonthFormat_StopsTheAppAtStart()
+    {
+        await using var factory = new ApiTestFactory(settings: new Dictionary<string, string?> { [InvestmentIncomeFromKey] = "2027-13" });
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<OptionsValidationException>().WithMessage($"*{TitheOptions.InvalidInvestmentIncomeFromMessage}*");
     }
 
     [Fact]

@@ -2245,7 +2245,7 @@ describe('financialApiClient', () => {
   })
 
   it('gets tithe summary by month', async () => {
-    const responseBody: TitheSummaryDto = { incomeBase: 1000, calculatedTithe: 100, tithePaid: 100, titheBalance: 0, carryForward: null }
+    const responseBody: TitheSummaryDto = { income: 1000, investmentIncome: 0, incomeBase: 1000, calculatedTithe: 100, tithePaid: 100, titheBalance: 0, carryForward: null }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
@@ -2256,7 +2256,7 @@ describe('financialApiClient', () => {
 
   it('[AC P61-F03-tithe-tab-and-history-04] gets the tithe months of a year', async () => {
     const responseBody: TitheMonthDto[] = [
-      { year: 2026, month: 1, summary: { incomeBase: 1000, calculatedTithe: 100, tithePaid: 100, titheBalance: 0, carryForward: null } },
+      { year: 2026, month: 1, summary: { income: 1000, investmentIncome: 0, incomeBase: 1000, calculatedTithe: 100, tithePaid: 100, titheBalance: 0, carryForward: null } },
     ]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -2268,7 +2268,7 @@ describe('financialApiClient', () => {
 
   it('puts a tithe carry-forward update', async () => {
     const requestBody: TitheCarryForwardUpdateDto = { included: true }
-    const responseBody: TitheSummaryDto = { incomeBase: 1000, calculatedTithe: 100, tithePaid: 150, titheBalance: 0, carryForward: { amount: 50, fromMonth: 6, fromYear: 2026, included: true } }
+    const responseBody: TitheSummaryDto = { income: 1000, investmentIncome: 0, incomeBase: 1000, calculatedTithe: 100, tithePaid: 150, titheBalance: 0, carryForward: { amount: 50, fromMonth: 6, fromYear: 2026, included: true } }
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

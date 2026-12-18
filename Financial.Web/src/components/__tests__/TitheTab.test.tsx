@@ -21,6 +21,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const OCTOBER: TitheSummaryDto = {
+  income: 4227.3,
+  investmentIncome: 0,
   incomeBase: 4227.3,
   calculatedTithe: 422.73,
   tithePaid: 400,
@@ -28,9 +30,9 @@ const OCTOBER: TitheSummaryDto = {
   carryForward: { amount: 120, included: true, fromYear: 2026, fromMonth: 9 },
 }
 
-const EMPTY: TitheSummaryDto = { incomeBase: 0, calculatedTithe: 0, tithePaid: 0, titheBalance: 0, carryForward: null }
+const EMPTY: TitheSummaryDto = { income: 0, investmentIncome: 0, incomeBase: 0, calculatedTithe: 0, tithePaid: 0, titheBalance: 0, carryForward: null }
 
-const OTHER_MONTH: TitheSummaryDto = { incomeBase: 1000.1, calculatedTithe: 100.01, tithePaid: 120, titheBalance: -19.99, carryForward: null }
+const OTHER_MONTH: TitheSummaryDto = { income: 1000.1, investmentIncome: 0, incomeBase: 1000.1, calculatedTithe: 100.01, tithePaid: 120, titheBalance: -19.99, carryForward: null }
 
 function history(): TitheMonthDto[] {
   return Array.from({ length: 12 }, (_, index) => ({ year: 2026, month: index + 1, summary: index + 1 === 10 ? OCTOBER : index + 1 === 9 ? EMPTY : OTHER_MONTH }))
