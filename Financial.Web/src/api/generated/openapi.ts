@@ -9662,6 +9662,7 @@ export interface components {
             investmentWithdrawalBankId?: null | string;
             /** Format: date */
             investmentWithdrawalDate?: null | string;
+            isPending: boolean;
             kind: string;
             /** Format: uuid */
             operationId: string;
@@ -9697,6 +9698,7 @@ export interface components {
             /** Format: date */
             date: string;
             description: string;
+            isPending?: boolean;
             /** Format: uuid */
             potId: string;
             /** Format: double */

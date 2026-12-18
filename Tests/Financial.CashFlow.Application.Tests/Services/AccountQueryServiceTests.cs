@@ -1076,7 +1076,7 @@ public class AccountQueryServiceTests
         {
             var withdrawal = PotWithdrawal.Build(
                 reserva, reserva.Pots![0], 10m, new DateOnly(2026, 10, 2), "Flights", bank: null, _groceries, Guid.NewGuid(),
-                Today, new PotWithdrawalCard(paypal, new DateOnly(2026, month, 1)));
+                Today, new PotWithdrawalCard(paypal, new DateOnly(2026, month, 1), IsPending: false));
             _repository.Expenses.AddRange(withdrawal.Expenses);
         }
 

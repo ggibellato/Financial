@@ -1564,7 +1564,6 @@ public class ExpenseTests
     [Trait("AC", "P76-F02-pending-status-11")]
     [InlineData("bank expense", "Only an unpaid card charge can be pending.")]
     [InlineData("settled charge", "Only an unpaid card charge can be pending.")]
-    [InlineData("pot withdrawal charge", "Only an unpaid card charge can be pending.")]
     [InlineData("refund", "Only an unpaid card charge can be pending.")]
     [InlineData("card without pending charges", "This card doesn't track pending charges.")]
     public void SetPending_Rejected(string scenario, string message)
@@ -1574,7 +1573,6 @@ public class ExpenseTests
         {
             "bank expense" => CreateImmediateExpense(),
             "settled charge" => CreateSettledExpense(),
-            "pot withdrawal charge" => Expense.Create(PendingChargeDate, "Flights", 50m, Extras, null, card, operationId: Guid.NewGuid()),
             "refund" => Expense.Create(PendingChargeDate, "Refund", -50m, Extras, null, card),
             "card without pending charges" => CreateCardCharge(),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
@@ -1587,6 +1585,16 @@ public class ExpenseTests
             act.Should().Throw<ArgumentException>().WithMessage(message);
             expense.IsPending.Should().BeFalse();
         }
+    }
+
+    [Fact]
+    public void SetPending_PotWithdrawalCharge_MarksIt()
+    {
+        var expense = Expense.Create(PendingChargeDate, "Flights", 50m, Extras, null, PendingCard(), operationId: Guid.NewGuid());
+
+        expense.SetPending(true);
+
+        expense.IsPending.Should().BeTrue();
     }
 
     [Fact]

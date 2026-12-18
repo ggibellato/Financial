@@ -120,6 +120,7 @@ const OPERATION: PotOperationDto = {
   investmentWithdrawalBankId: null,
   investmentWithdrawalDate: null,
   roundUpAmount: null,
+  isPending: false,
   potId: 'pot-b',
   bankId: 'b1',
   categoryId: 'cat-saude',
@@ -272,6 +273,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
       statementYear: null,
       statementMonth: null,
       roundUpAmount: null,
+      isPending: false,
       confirmed: false,
     })
   })
@@ -482,6 +484,7 @@ describe('PotWithdrawalForm from a bank', () => {
       statementYear: null,
       statementMonth: null,
       roundUpAmount: null,
+      isPending: false,
       confirmed: false,
     })
   })
@@ -534,6 +537,7 @@ describe('PotWithdrawalForm editing an operation', () => {
       statementYear: null,
       statementMonth: null,
       roundUpAmount: null,
+      isPending: false,
       confirmed: false,
     })
   })
@@ -626,7 +630,52 @@ describe('PotWithdrawalForm paid by credit card', () => {
       statementMonth: 12,
       categoryId: 'cat-ariana',
       roundUpAmount: null,
+      isPending: false,
       confirmed: false,
+    })
+  })
+
+  describe('a card that tracks pending charges', () => {
+    const tracking = [...ACCOUNTS, cardAccount({ id: 'monzo', name: 'Monzo Flex', tracksPendingCharges: true })]
+    const pendingCheckbox = () => screen.queryByRole('checkbox', { name: 'Card charge is pending' })
+
+    it('offers Pending only for that card, and sends the charge as pending without changing the pot withdrawal', async () => {
+      render(<Harness accounts={tracking} />)
+      await potsLoaded()
+      fillWithdrawal()
+      choosePaidWith('Credit card')
+      fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'amex' } })
+      const offeredOnAnotherCard = pendingCheckbox()
+      fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'monzo' } })
+      await waitFor(() => expect(statementSelect()).toHaveValue('2026-10'))
+
+      await userEvent.click(pendingCheckbox()!)
+      save()
+
+      await waitFor(() => expect(createPotWithdrawalMock).toHaveBeenCalledOnce())
+      expect(offeredOnAnotherCard).not.toBeInTheDocument()
+      expect(createPotWithdrawalMock).toHaveBeenCalledWith('reserva', expect.objectContaining({ potId: 'pot-a', amount: 38.25, creditCardId: 'monzo', isPending: true }))
+    })
+
+    it('opens a pending withdrawal with Pending ticked and saves it confirmed once unticked', async () => {
+      render(<Harness accounts={tracking} edit={{ ...CARD_OPERATION, creditCardId: 'monzo', isPending: true }} />)
+      await potsLoaded()
+      await waitFor(() => expect(statementSelect()).toHaveValue('2026-10'))
+      expect(pendingCheckbox()).toBeChecked()
+
+      await userEvent.click(pendingCheckbox()!)
+      save('Save')
+
+      await waitFor(() => expect(updatePotWithdrawalMock).toHaveBeenCalledWith('reserva', 'op1', expect.objectContaining({ isPending: false })))
+    })
+
+    it('shows a paid withdrawal still pending as read-only text', async () => {
+      const done = { ...CARD_OPERATION, creditCardId: 'monzo', isPending: true, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
+      render(<Harness accounts={tracking} edit={done} />)
+      await potsLoaded()
+
+      expect(pendingCheckbox()).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Card charge' })).toHaveValue('Pending')
     })
   })
 
@@ -736,6 +785,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
       statementMonth: 10,
       categoryId: 'cat-ariana',
       roundUpAmount: null,
+      isPending: false,
       confirmed: false,
     })
   })

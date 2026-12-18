@@ -1,4 +1,4 @@
-import { Button, Field, InfoLabel, Input, MessageBar, MessageBarBody, Radio, RadioGroup, Select, Text } from '@fluentui/react-components'
+import { Button, Checkbox, Field, InfoLabel, Input, MessageBar, MessageBarBody, Radio, RadioGroup, Select, Text } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { BankOption } from '../api/types'
 import type { LockedBank, LockedCard } from '../hooks/formSettings'
@@ -119,7 +119,14 @@ function BankField({ form, validation, banks, lockedBank, bankId }: PaymentField
   )
 }
 
-function CardFields({ form, validation, lockedCard, creditCardId, statementMonth }: PaymentFieldProps & { lockedCard?: LockedCard; creditCardId: string; statementMonth: string }) {
+function CardFields({
+  form,
+  validation,
+  lockedCard,
+  creditCardId,
+  statementMonth,
+  isPending,
+}: PaymentFieldProps & { lockedCard?: LockedCard; creditCardId: string; statementMonth: string; isPending: boolean }) {
   const styles = useFormPanelStyles()
   const cardName = lockedCard?.name ?? form.cards.find((card) => card.id === creditCardId)?.name ?? ''
   if (form.isLocked) {
@@ -127,6 +134,7 @@ function CardFields({ form, validation, lockedCard, creditCardId, statementMonth
       <>
         <ReadOnlyField label="Card" value={cardName} />
         <ReadOnlyField label="Statement" value={formatStatementMonthLabel(statementMonth)} />
+        {isPending && <ReadOnlyField label="Card charge" value="Pending" />}
       </>
     )
   }
@@ -159,6 +167,15 @@ function CardFields({ form, validation, lockedCard, creditCardId, statementMonth
       {form.statementMonths.error && (
         <div className={styles.spanTwo}>
           <ErrorState message={STATEMENTS_LOAD_ERROR} onRetry={form.statementMonths.retry} />
+        </div>
+      )}
+      {form.showsPendingCheckbox && (
+        <div className={styles.spanTwo}>
+          <Checkbox
+            label="Card charge is pending"
+            checked={isPending}
+            onChange={(_, data) => form.setField('isPending', data.checked ? 'true' : 'false')}
+          />
         </div>
       )}
     </>
@@ -268,6 +285,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
                 lockedCard={lockedCard}
                 creditCardId={values.creditCardId}
                 statementMonth={values.statementMonth}
+                isPending={values.isPending === 'true'}
               />
             )}
 

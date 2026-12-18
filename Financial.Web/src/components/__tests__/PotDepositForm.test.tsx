@@ -59,6 +59,7 @@ const SAVED_OPERATION: PotOperationDto = {
   creditCardId: null,
   statementYear: null,
   statementMonth: null,
+  isPending: false,
   investmentWithdrawal: null,
   investmentWithdrawalBankId: null,
   investmentWithdrawalDate: null,

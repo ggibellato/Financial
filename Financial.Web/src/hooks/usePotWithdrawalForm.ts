@@ -34,6 +34,7 @@ const FIELDS = [
   'statementMonth',
   'categoryId',
   'roundUpAmount',
+  'isPending',
 ] as const
 
 const ROUND_UP_SOURCES: readonly PotWithdrawalField[] = ['amount', 'bankId']
@@ -65,12 +66,13 @@ interface WithdrawalFormState {
 
 const NO_ERRORS: FieldErrors<PotWithdrawalField> = {}
 
-const PAYMENT_FIELDS_CLEARED: Pick<WithdrawalValues, 'bankId' | 'creditCardId' | 'statementMonth' | 'categoryId' | 'roundUpAmount'> = {
+const PAYMENT_FIELDS_CLEARED: Pick<WithdrawalValues, 'bankId' | 'creditCardId' | 'statementMonth' | 'categoryId' | 'roundUpAmount' | 'isPending'> = {
   bankId: '',
   creditCardId: '',
   statementMonth: '',
   categoryId: '',
   roundUpAmount: '',
+  isPending: 'false',
 }
 
 function paidWithIn(values: WithdrawalValues): PaidWith {
@@ -79,6 +81,10 @@ function paidWithIn(values: WithdrawalValues): PaidWith {
 
 function takesRoundUp(values: WithdrawalValues, accounts: readonly AccountDto[]): boolean {
   return values.paidWith === 'bank' && roundsUp(accounts, values.bankId)
+}
+
+function cardTracksPendingCharges(values: WithdrawalValues, accounts: readonly AccountDto[]): boolean {
+  return values.paidWith === 'card' && accounts.some((account) => account.id === values.creditCardId && account.tracksPendingCharges)
 }
 
 function roundUpAmountOf(values: WithdrawalValues, accounts: readonly AccountDto[]): number | null {
@@ -118,6 +124,7 @@ function toRequest(values: WithdrawalValues, accounts: readonly AccountDto[], co
     statementMonth: statement?.month ?? null,
     categoryId: values.paidWith === 'none' ? null : values.categoryId,
     roundUpAmount: roundUpAmountOf(values, accounts),
+    isPending: cardTracksPendingCharges(values, accounts) && values.isPending === 'true',
     confirmed,
   }
 }
@@ -218,6 +225,7 @@ export function usePotWithdrawalForm(
         statementMonth: operation.statementYear && operation.statementMonth ? formatMonthInputValue(operation.statementYear, operation.statementMonth) : '',
         categoryId: operation.categoryId ?? '',
         roundUpAmount: operation.roundUpAmount != null ? operation.roundUpAmount.toFixed(2) : '',
+        isPending: String(operation.isPending),
       },
       investmentWithdrawalOf(operation),
     )
@@ -237,6 +245,7 @@ export function usePotWithdrawalForm(
         ...(field === 'paidWith' ? PAYMENT_FIELDS_CLEARED : {}),
         [field]: value,
         ...(field === 'potsAccountId' ? { potId: '' } : {}),
+        ...(field === 'creditCardId' ? { isPending: 'false' } : {}),
       }
       const isRoundUpSuggested = field !== 'roundUpAmount' && (field === 'paidWith' || current.isRoundUpSuggested)
       const suggests = isRoundUpSuggested && ROUND_UP_SOURCES.includes(field)
@@ -299,6 +308,7 @@ export function usePotWithdrawalForm(
     isLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,
+    showsPendingCheckbox: values ? cardTracksPendingCharges(values, accounts) : false,
     investmentWithdrawal: form?.investmentWithdrawal ?? null,
     operationId: form?.operationId ?? null,
     values,

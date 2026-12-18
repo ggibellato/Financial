@@ -75,7 +75,7 @@ public class CardStatementServiceTests
         var pot = potsAccount.Pots![0];
         var operation = PotWithdrawal.Build(
             potsAccount, pot, amount, new DateOnly(2026, 7, 10), "Flights", bank: null, Category.Create("Viagem"), Guid.NewGuid(),
-            new DateOnly(2026, 10, 5), new PotWithdrawalCard(card, statementMonth));
+            new DateOnly(2026, 10, 5), new PotWithdrawalCard(card, statementMonth, IsPending: false));
         _repository.PotTransactions.AddRange(operation.Transactions);
         _repository.Expenses.AddRange(operation.Expenses);
         return operation;

@@ -65,6 +65,7 @@ const OPERATION: PotOperationDto = {
   creditCardId: null,
   statementYear: null,
   statementMonth: null,
+  isPending: false,
   investmentWithdrawal: null,
   investmentWithdrawalBankId: null,
   investmentWithdrawalDate: null,
@@ -75,8 +76,22 @@ const OPERATION: PotOperationDto = {
   fundingLines: [],
 }
 
-function renderForm(onSaved = vi.fn()) {
-  return renderHook(() => usePotWithdrawalForm(ACCOUNTS, CATEGORIES, { year: 2026, month: 10 }, onSaved))
+const PENDING_CARD = cardAccount({ id: 'monzo', name: 'Monzo Flex', categoryId: 'cat-monzo', tracksPendingCharges: true })
+
+function renderForm(onSaved = vi.fn(), accounts = ACCOUNTS) {
+  return renderHook(() => usePotWithdrawalForm(accounts, CATEGORIES, { year: 2026, month: 10 }, onSaved))
+}
+
+async function openCardWithdrawal(cardId: string) {
+  getAccountStatementsMock.mockResolvedValue([])
+  createPotWithdrawalMock.mockResolvedValue(OPERATION)
+  const rendered = renderForm(vi.fn(), [...ACCOUNTS, PENDING_CARD])
+  act(() => rendered.result.current.openFromCard(cardId))
+  await waitFor(() => expect(rendered.result.current.pots).not.toBeNull())
+  await waitFor(() => expect(rendered.result.current.values?.statementMonth).not.toBe(''))
+  fillValidWithdrawal(rendered.result)
+  act(() => rendered.result.current.setField('categoryId', 'cat-saude'))
+  return rendered
 }
 
 async function openWithPotsLoaded() {
@@ -241,6 +256,57 @@ describe('usePotWithdrawalForm', () => {
     act(() => result.current.setField('date', date))
 
     await waitFor(() => expect(result.current.values?.statementMonth).toBe(statement))
+  })
+
+  it('offers Pending only on a card that tracks pending charges and sends it', async () => {
+    const { result } = await openCardWithdrawal('monzo')
+    const isShown = result.current.showsPendingCheckbox
+    act(() => result.current.setField('isPending', 'true'))
+
+    await act(async () => result.current.submit())
+
+    expect(isShown).toBe(true)
+    expect(createPotWithdrawalMock).toHaveBeenCalledWith('holidays', expect.objectContaining({ creditCardId: 'monzo', isPending: true }))
+  })
+
+  it('sends a ticked Pending as not pending once the card changes to one without pending charges', async () => {
+    const { result } = await openCardWithdrawal('monzo')
+    const shownOnTheTrackingCard = result.current.showsPendingCheckbox
+    act(() => result.current.setField('isPending', 'true'))
+    act(() => result.current.setField('creditCardId', 'amex'))
+    const shownOnTheOtherCard = result.current.showsPendingCheckbox
+    await waitFor(() => expect(result.current.values?.statementMonth).not.toBe(''))
+
+    await act(async () => result.current.submit())
+
+    expect([shownOnTheTrackingCard, shownOnTheOtherCard]).toEqual([true, false])
+    expect(createPotWithdrawalMock).toHaveBeenCalledWith('holidays', expect.objectContaining({ creditCardId: 'amex', isPending: false }))
+  })
+
+  it('clears a ticked Pending when the card changes, so coming back does not tick it again', async () => {
+    const { result } = await openCardWithdrawal('monzo')
+    act(() => result.current.setField('paidWith', 'card'))
+    act(() => result.current.setField('creditCardId', 'monzo'))
+    act(() => result.current.setField('isPending', 'true'))
+
+    act(() => result.current.setField('creditCardId', 'amex'))
+    act(() => result.current.setField('creditCardId', 'monzo'))
+
+    expect(result.current.values?.isPending).toBe('false')
+  })
+
+  it('opens a pending card withdrawal with Pending ticked and keeps it on save', async () => {
+    getAccountStatementsMock.mockResolvedValue([])
+    updatePotWithdrawalMock.mockResolvedValue(OPERATION)
+    const { result } = renderForm(vi.fn(), [...ACCOUNTS, PENDING_CARD])
+    const pending = { ...OPERATION, bankId: null, creditCardId: 'monzo', statementYear: 2026, statementMonth: 10, isPending: true }
+    act(() => result.current.openEdit(pending))
+    await waitFor(() => expect(result.current.pots).not.toBeNull())
+    await waitFor(() => expect(result.current.values?.statementMonth).toBe('2026-10'))
+
+    await act(async () => result.current.submit())
+
+    expect(updatePotWithdrawalMock).toHaveBeenCalledWith('reserva', 'op1', expect.objectContaining({ isPending: true }))
   })
 
   it('opens from a bank with the bank locked', () => {

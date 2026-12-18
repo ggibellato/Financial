@@ -6666,6 +6666,9 @@
               "string"
             ]
           },
+          "isPending": {
+            "type": "boolean"
+          },
           "kind": {
             "type": "string"
           },
@@ -6712,7 +6715,8 @@
           "potsAccountId",
           "date",
           "description",
-          "amount"
+          "amount",
+          "isPending"
         ],
         "type": "object"
       },
@@ -6779,6 +6783,9 @@
           },
           "description": {
             "type": "string"
+          },
+          "isPending": {
+            "type": "boolean"
           },
           "potId": {
             "format": "uuid",

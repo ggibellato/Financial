@@ -587,6 +587,7 @@ describe('financialApiClient', () => {
         creditCardId: null,
         statementYear: null,
         statementMonth: null,
+        isPending: false,
         roundUpAmount: null,
       })
       .catch((e: unknown) => e)

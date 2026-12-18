@@ -31,7 +31,7 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
         {
           "Accounts": [
             { "Id": "{{BarclaysId}}", "Name": "Barclays", "Template": "Bank", "Currency": "GBP", "IsActive": true, "OpeningBalance": { "Amount": 1000, "StartDate": "2026-01-01" }, "RoundUp": { "Enabled": false }, "Pots": null },
-            { "Id": "{{AmexId}}", "Name": "Amex", "Template": "CreditCard", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null },
+            { "Id": "{{AmexId}}", "Name": "Amex", "Template": "CreditCard", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null, "TracksPendingCharges": true },
             { "Id": "{{OldCardId}}", "Name": "Old card", "Template": "CreditCard", "Currency": "GBP", "IsActive": false, "OpeningBalance": null, "RoundUp": null },
             { "Id": "{{ReservaId}}", "Name": "Reserva", "Template": "Pots", "Currency": "GBP", "IsActive": true, "OpeningBalance": null, "RoundUp": null, "Pots": [
               { "Id": "{{InvestimentoId}}", "Name": "Investimento", "IsActive": true, "SplitPercentage": 100 }
@@ -73,7 +73,8 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
         string categoryId = ViagemId,
         string description = "Flights",
         DateOnly? date = null,
-        bool confirmed = false) => new()
+        bool confirmed = false,
+        bool isPending = false) => new()
     {
         PotId = Guid.Parse(InvestimentoId),
         Amount = amount,
@@ -83,7 +84,8 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
         StatementYear = statementYear,
         StatementMonth = statementMonth,
         CategoryId = Guid.Parse(categoryId),
-        Confirmed = confirmed
+        Confirmed = confirmed,
+        IsPending = isPending
     };
 
     private Task<HttpResponseMessage> WithdrawAsync(PotWithdrawalRequestDTO request) =>
@@ -270,6 +272,31 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
             ExpensesOf(operation.OperationId).Should().ContainSingle(expense =>
                 expense.Value == 120m && expense.Description == "Lisbon" && expense.Category.Id == Guid.Parse(MercadoId));
             MovementsOf(operation.OperationId).Should().ContainSingle(movement => movement.Amount == -120m && movement.Description == "Lisbon");
+        }
+    }
+
+    [Fact]
+    public async Task PendingCardWithdrawal_IsSavedPending_ConfirmedFromItsRow_AndLockedOncePaid()
+    {
+        var operation = await CreatedAsync(CardRequest(statementMonth: 10, isPending: true));
+        var whilePending = await Client.GetFromJsonAsync<PotOperationDTO>($"{Api}/accounts/operations/{operation.OperationId}");
+        var savedWhilePending = SavedCashFlowData();
+        var charge = ExpensesOf(operation.OperationId).Single();
+
+        var confirmed = await Client.PostAsync($"{Api}/expenses/{charge.Id}/confirm", content: null);
+        var onceConfirmed = await Client.GetFromJsonAsync<PotOperationDTO>($"{Api}/accounts/operations/{operation.OperationId}");
+        await MarkPaidAsync(2026, 10);
+        var madePendingOncePaid = await UpdateAsync(operation.OperationId, CardRequest(statementMonth: 10, isPending: true));
+
+        using (new AssertionScope())
+        {
+            whilePending!.IsPending.Should().BeTrue();
+            savedWhilePending.Split("IsPending").Should().HaveCount(2);
+            MovementsOf(operation.OperationId).Should().ContainSingle(movement => movement.Amount == -120m);
+            confirmed.StatusCode.Should().Be(HttpStatusCode.OK);
+            onceConfirmed!.IsPending.Should().BeFalse();
+            await ShouldBeProblemAsync(madePendingOncePaid, HttpStatusCode.BadRequest, LockedMessage);
+            ExpensesOf(operation.OperationId).Single(expense => expense.CreditCard is not null).IsPending.Should().BeFalse();
         }
     }
 

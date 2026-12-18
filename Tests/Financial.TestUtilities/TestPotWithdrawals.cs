@@ -22,7 +22,7 @@ public static class TestPotWithdrawals
 
         var operation = PotWithdrawal.Build(
             reserva, reserva.Pots.First(), amount, date, description, bank: null, Category.Create("Saude"), Guid.NewGuid(), date,
-            new PotWithdrawalCard(card, statementMonth));
+            new PotWithdrawalCard(card, statementMonth, IsPending: false));
         repository.PotTransactions.AddRange(operation.Transactions);
         repository.Expenses.AddRange(operation.Expenses);
         return operation;

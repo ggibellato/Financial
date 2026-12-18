@@ -163,7 +163,7 @@ public class PotWithdrawalTests
         var statement = new DateOnly(2026, 11, 1);
 
         var records = PotWithdrawal.Build(
-            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, statement));
+            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, statement, IsPending: false));
 
         var charge = records.Expenses.Single();
         using (new AssertionScope())
@@ -178,14 +178,39 @@ public class PotWithdrawalTests
             charge.InvoiceDate.Should().Be(statement);
             charge.CountsAsTithe.Should().BeTrue();
             charge.OperationId.Should().Be(OperationId);
+            charge.IsPending.Should().BeFalse();
         }
+    }
+
+    [Fact]
+    public void Build_PendingOnACardThatTracksPendingCharges_MarksOnlyTheChargePending()
+    {
+        _card.SetTracksPendingCharges(true);
+
+        var records = PotWithdrawal.Build(
+            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 11, 1), IsPending: true));
+
+        using (new AssertionScope())
+        {
+            records.Expenses.Single().IsPending.Should().BeTrue();
+            records.Transactions.Single().Amount.Should().Be(-120m);
+        }
+    }
+
+    [Fact]
+    public void Build_PendingOnACardThatDoesNotTrackPendingCharges_Throws()
+    {
+        var act = () => PotWithdrawal.Build(
+            _reserva, _pot, 120m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 11, 1), IsPending: true));
+
+        act.Should().Throw<ArgumentException>().WithMessage("This card doesn't track pending charges.");
     }
 
     [Fact]
     public void Build_WithACardOnTheExpenseMonthsStatement_IsAccepted()
     {
         var records = PotWithdrawal.Build(
-            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1)));
+            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1), IsPending: false));
 
         records.Expenses.Single().InvoiceDate.Should().Be(new DateOnly(2026, 10, 1));
     }
@@ -194,7 +219,7 @@ public class PotWithdrawalTests
     public void Build_WithACardOnAStatementBeforeTheExpenseMonth_Throws()
     {
         var act = () => PotWithdrawal.Build(
-            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 9, 1)));
+            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 9, 1), IsPending: false));
 
         act.Should().Throw<ArgumentException>().WithMessage("The statement can't be before the expense date.");
     }
@@ -203,7 +228,7 @@ public class PotWithdrawalTests
     public void Build_WithACardAndNoCategory_Throws()
     {
         var act = () => PotWithdrawal.Build(
-            _reserva, _pot, 10m, Date, "Flights", bank: null, category: null, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1)));
+            _reserva, _pot, 10m, Date, "Flights", bank: null, category: null, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1), IsPending: false));
 
         act.Should().Throw<ArgumentException>().WithMessage("Category is required when a credit card is selected.");
     }
@@ -212,7 +237,7 @@ public class PotWithdrawalTests
     public void Build_WithABankAndACard_Throws()
     {
         var act = () => PotWithdrawal.Build(
-            _reserva, _pot, 10m, Date, "Flights", _bank, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1)));
+            _reserva, _pot, 10m, Date, "Flights", _bank, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1), IsPending: false));
 
         act.Should().Throw<ArgumentException>().WithMessage("Choose a bank or a credit card, not both.");
     }
@@ -259,7 +284,7 @@ public class PotWithdrawalTests
     public void Build_RoundUpWithACard_Throws()
     {
         var act = () => PotWithdrawal.Build(
-            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1)), 0.5m);
+            _reserva, _pot, 10m, Date, "Flights", bank: null, _health, OperationId, Today, new PotWithdrawalCard(_card, new DateOnly(2026, 10, 1), IsPending: false), 0.5m);
 
         act.Should().Throw<ArgumentException>().WithMessage("Round-up only applies to a withdrawal paid from a bank.");
     }
