@@ -18,7 +18,7 @@ test('@smoke [AC P61-F03-tithe-tab-and-history-07] a bankless income raises the 
   await page.goto('/cashflow/accounts?month=2026-10&tab=tithe')
   await expect(page.getByRole('table', { name: 'Tithe for October 2026' })).toBeVisible()
   const baseBefore = await titheFigure(page, 'Income base')
-  const titheBefore = await titheFigure(page, 'Tithe')
+  const titheBefore = await titheFigure(page, 'Tithe (10%)')
 
   await page.getByRole('tab', { name: 'Income' }).click()
   await page.getByRole('button', { name: 'New income', exact: true }).click()
@@ -32,6 +32,6 @@ test('@smoke [AC P61-F03-tithe-tab-and-history-07] a bankless income raises the 
 
   await page.getByRole('tab', { name: 'Tithe' }).click()
   await expect.poll(() => titheFigure(page, 'Income base')).toBeCloseTo(baseBefore + NET_VALUE, 2)
-  expect(await titheFigure(page, 'Tithe')).toBeCloseTo(titheBefore + NET_VALUE * TITHE_RATE, 2)
+  expect(await titheFigure(page, 'Tithe (10%)')).toBeCloseTo(titheBefore + NET_VALUE * TITHE_RATE, 2)
   await expect(page.getByRole('table', { name: 'Tithe by month, 2026' }).getByRole('row').filter({ hasText: 'October 2026' })).toHaveAttribute('aria-current', 'date')
 })
