@@ -184,6 +184,11 @@ jobs:
       working-directory: Financial.Web
       run: npm install
 
+    - name: Lint
+      if: matrix.shard == 1
+      working-directory: Financial.Web
+      run: npm run lint
+
     - name: Run tests
       working-directory: Financial.Web
       run: npx vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=dot --reporter=blob
@@ -224,10 +229,6 @@ jobs:
     - name: Install dependencies
       working-directory: Financial.Web
       run: npm install
-
-    - name: Lint
-      working-directory: Financial.Web
-      run: npm run lint
 
     - name: Download blob reports
       uses: actions/download-artifact@v8
