@@ -95,8 +95,9 @@
   SPA fallback and receive HTML. Never assert the empty string as valid.
 - **`openapiFreshness.test.ts` compares ignoring CRLF** — on Windows checkouts the committed
   file is CRLF; a raw byte comparison would fail for the wrong reason. Keep that normalisation.
-- **`vitest run` does not type-check** — run `npm run build` (`tsc -b`) after each change; a
-  field rename passes vitest and fails the Docker build (`feedback_typescript_build_validation`).
+- **`vitest run` does not type-check** — a field rename passes vitest and fails the Docker
+  build. `npm run build` (`tsc -b`) is in the pre-push gate, and a type change runs `npx tsc -b`
+  once right away (`docs/rules/implementation.md` §Checks to run).
 - **A total regex like `/30[.,]00/` also matches `-30.00`** — assert the exact `formatN2` text.
 - **Vitest 4.1's `-t` matches the full name** (`describe > it` joined with ` > `) — escape the
   `[` in `-t "\[AC P42-F02"`.
