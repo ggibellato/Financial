@@ -158,7 +158,7 @@ Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTe
 A Web line, from the account screen's page test:
 
 ```
-Financial.Web/src/pages/__tests__/AccountScreenPage.test.tsx:  it('[AC P60-F10-linked-deposit-withdrawal-and-pots-screen-03] saves a deposit from t…
+Financial.Web/src/pages/__tests__/AccountScreenPage.depositsAndWithdrawals.test.tsx:  it('[AC P60-F10-linked-deposit-withdrawal-and-pots-screen-03] saves a deposit from t…
 ```
 
 ## An AC test proves the wired criterion, not the branches again

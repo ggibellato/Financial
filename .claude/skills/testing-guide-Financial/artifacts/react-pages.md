@@ -96,7 +96,7 @@ component's or hook's own rule that their Unit tests already prove (`../SKILL.md
 
 ## Examples from project
 
-- `Financial.Web/src/pages/__tests__/AccountScreenPage.test.tsx` — page test; the richest state/tab matrix in the suite (account tabs, statements, pots).
+- `Financial.Web/src/pages/__tests__/AccountScreenPage.*.test.tsx` — page tests; the richest state/tab matrix in the suite (account tabs, statements, pots), split by workflow so the files run in parallel. Their shared mocks, fixtures and helpers are in `src/test/accountScreenPageHarness.tsx`: import it first in the file (its `vi.mock` must register before `AccountScreenPage` loads) and call `beforeEach(resetAccountScreenMocks)`.
 - `Financial.Web/src/pages/__tests__/MensaisPage.test.tsx` — Integration; CRUD + status actions + UK expense prompt (P41).
 - `Financial.Web/src/pages/__tests__/CategoriesPage.test.tsx` — Integration; error state with retry on load failure.
 - `Financial.Web/src/__tests__/App.test.tsx` — Integration; shell, sidebar landmark, breadcrumb, storage cleanup.
