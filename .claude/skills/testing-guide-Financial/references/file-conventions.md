@@ -110,7 +110,7 @@ Playwright: `playwright.config.ts` (`testDir: './tests/e2e'`, `globalSetup`, `ba
 npm test                  # vitest run
 npm run test:watch
 npm run test:coverage     # what the web CI job runs
-npm run build             # tsc -b && vite build — the type-check gate (run after every change)
+npm run build             # tsc -b && vite build — the type-check gate (when to run: implementation.md §Checks to run)
 npm run lint
 npx vitest list -t "\[AC P42-F02"    # AC audit
 npm run smoke-test        # Playwright @smoke specs, needs the published API on test data (see e2e-environment.md)

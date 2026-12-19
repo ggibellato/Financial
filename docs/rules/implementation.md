@@ -170,6 +170,27 @@ Verify, and fix before you report:
 
 If any rule is violated, stop and propose a correction rather than shipping it.
 
+## Checks to run
+
+Run each check once, at the step that needs it. CI runs every full suite again on the PR and gates the merge, so repeating a full suite locally buys no extra safety.
+
+**While working**, run only the tests the change touches:
+
+- Backend: the touched test project, narrowed to the class with `--filter "FullyQualifiedName~<Class>"` when the project is large. `Financial.Api.Tests` alone takes about 75 s; every other project takes 15 s or less.
+- Web: the touched test files, `npx vitest run <file> [<file> …]` (about 9 s for one file).
+- A type change (a renamed field, a new required DTO property): run `npx tsc -b` once and fix every error it lists in one pass, then re-run once. Never loop it error by error. When the same object literal breaks in several test files, move it into a factory in `src/test-utils` (or `Tests/Financial.TestUtilities`) instead of editing each copy.
+
+**Before the first push**, run the gate for each side the change touched, once:
+
+| Side touched | Gate | Measured (2026-12-19) |
+|---|---|---|
+| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (it runs `tsc -b`, so never also run `npx tsc -b` on its own), then `npm test` | 22 s + 14 s + 4–8 min |
+| Backend (any .NET project) | `dotnet build`, then `dotnet test --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
+| API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the backend gate's `Financial.Api.Tests` and the web gate's `openapiFreshness.test.ts` then prove both copies | — |
+| Docs only | None | — |
+
+After a fix that `/code-review`, `/simplify` or a reviewer asked for, re-run only the touched tests and, if it changed types, `npm run build`; do not re-run the full gate unless the fix touched shared code (a test utility, a shared hook or component, DI, a base class). Coverage runs (`npm run test:coverage`, `--settings coverlet.runsettings`) are for reproducing a failed CI coverage gate, not for every change.
+
 ## Definition of Done
 
 A change is **not** complete unless:
@@ -179,7 +200,7 @@ A change is **not** complete unless:
 - [ ] No business logic in Presentation, no infrastructure concerns in Domain.
 - [ ] Unit tests added; integration tests added where appropriate.
 - [ ] A new web component or page with its own logic is listed in `Financial.Web/stryker.components.config.json`, and a new hook has its own test in `src/hooks/__tests__` (`.claude/skills/testing-guide-Financial/references/mutation-testing.md`).
-- [ ] Existing tests still pass.
+- [ ] Existing tests still pass: the gate in §Checks to run passed once for each side touched.
 - [ ] New code documented where necessary (see §Comments).
 - [ ] The change is a complete working vertical increment — implementation, configuration, tests and docs.
 - [ ] The application remains deployable after merge, and the PR documents the commands used to verify it (build, test, start-up under production config).
