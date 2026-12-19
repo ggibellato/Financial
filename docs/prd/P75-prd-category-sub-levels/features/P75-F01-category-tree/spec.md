@@ -45,6 +45,7 @@ consume it (F02 to F07).
    before F02 never moves it to the top level.
 3. Stage 1 extends the pot withdrawal server check to every category below a Pots account's category, matching the F04
    picker rule.
+4. Stage 3 refuses deleting a category that has sub-categories, so no delete can leave a parent id pointing nowhere.
 
 ## 2. Architecture Impact
 
@@ -80,6 +81,7 @@ stage 2 makes the totals right for it; stage 3 lets the API create and move sub-
 | Tree order | `CategoryService.GetCategories` returns parents before their children, siblings at every level sorted by `Name` with `StringComparer.CurrentCultureIgnoreCase` | Ordinal | Portuguese names with accents sort as a reader expects; the web renders the list as it comes |
 | Category contract | `CategoryDTO` gains `ParentId` (`Guid?`), `Path`, `Depth`, `IsEffectivelyActive`, `HasSubcategories`; `IsInvestment` and `IsTithe` return the effective flags; `Active` stays the own value. `CategoryCreateDTO` and `CategoryUpdateDTO` gain an optional `ParentId` (`Guid?`, not `required`): null means top level | A separate move endpoint | One request per save, as today; F02's dialog uses the same update |
 | Parent validation | `CategoryService` resolves `ParentId` before saving; an unknown id is an `ArgumentException` "The parent category was not found." (400, not 404: it is a body field). Then the sibling-name check at the destination, then `MoveTo` inside `ApplyAndSaveAsync` | Let the domain throw for everything | The service owns lookups and uniqueness; the domain owns loops and flags |
+| Delete with sub-categories | `CategoryService.DeleteCategoryAsync` refuses a category that has sub-categories, at any level, with `EntityInUseException` "Delete or move the sub-categories of Gleison first." (409), before today's in-use check | Leave delete to F03 | Deleting a parent would leave its children pointing to a missing parent, and the next load would fail (user decision 2026-12-19). F03 keeps this for top-level categories and replaces it for sub-levels with the move to the parent |
 | Edit save before F02 | `CategoriesPage` passes `editingCategory.parentId` in the update request; create sends none | Server keeps the parent when it's missing | Spec decision 2; null and missing mean the same on the wire |
 | No-comments policy | No comments in new or changed code; the `CategoriesController` XML docs that feed OpenAPI are updated, not added to | | CLAUDE.md |
 
@@ -121,7 +123,7 @@ files.
 | `Financial.CashFlow.Application/DTOs/CategoryDTO.cs` | Modified | `ParentId`, `Path`, `Depth`, `IsEffectivelyActive`, `HasSubcategories`; effective flags |
 | `Financial.CashFlow.Application/DTOs/CategoryCreateDTO.cs` | Modified | Optional `ParentId` |
 | `Financial.CashFlow.Application/DTOs/CategoryUpdateDTO.cs` | Modified | Optional `ParentId` |
-| `Financial.CashFlow.Application/Services/CategoryService.cs` | Modified | Parent resolution, sibling-unique names, `MoveTo` on update, tree order, `ToDto` |
+| `Financial.CashFlow.Application/Services/CategoryService.cs` | Modified | Parent resolution, sibling-unique names, `MoveTo` on update, delete refused with sub-categories, tree order, `ToDto` |
 | `Financial.CashFlow.Application/Validation/EntityLookupExtensions.cs` | Modified | `EnsureSiblingNameIsUnique` |
 | `Financial.Api/Controllers/CategoriesController.cs` | Modified | XML docs for the parent and the new errors |
 | `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | Update sends the current `parentId` |
@@ -166,8 +168,9 @@ Tests: `CategoryServiceTests`, `EntityLookupExtensionsTests`, `CategoryTreeAccep
 | Duplicate top-level name | 409 | A category named "Clothes" already exists. |
 | Unknown category id (PUT) | 404 | Unchanged |
 
-`DELETE` is unchanged in F01: a category with sub-categories counts as referenced (`HasReferences`) only through its
-expenses and accounts, as today; F03 adds the delete rules for sub-levels.
+**`DELETE /api/v1/financial/categories/{id}`** — a category with sub-categories is refused with 409 "Delete or move the
+sub-categories of Gleison first.", checked before today's in-use rule. `HasReferences` still counts only expenses and
+accounts, as today; F03 adds the delete-with-move for sub-levels.
 
 ## 6. Data Model
 
@@ -206,6 +209,7 @@ Unit tests follow the `testing-guide-Financial` skill; acceptance tests carry `[
 | -18 inactive parent: own Active, not effective | acceptance `GetCategories_SubLevelOfInactive_IsNotEffectivelyActive` | 3 |
 
 Also: `CategoryTests.MoveTo_ChangesEffectiveTithe_Throws` and `MoveTo_SubLevelOfUnflaggedTree_ToTopLevel_Succeeds`
-(spec decision 1); `PotWithdrawalTests.EnsureUsableCategory_BelowPotsCategory_Throws` (spec decision 3);
+(spec decision 1); `CategoryServiceTests.Delete_WithSubcategories_Throws` and an acceptance test that the delete returns 409
+and the file still loads; `PotWithdrawalTests.EnsureUsableCategory_BelowPotsCategory_Throws` (spec decision 3);
 `AccountAdminServiceTests` for an inactive-parent Pots category; a `CategoriesPage` test that an edit save sends the
 category's `parentId`; `OpenApiContractTests` with the regenerated snapshot.

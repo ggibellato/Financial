@@ -38,7 +38,7 @@ totals.
 optional parent to the create and update DTOs; regenerate the contract snapshot and the web types.
 
 **9. Category service** - Resolve and validate the parent, check names among siblings, apply moves on update, ignore
-flags for sub-levels, and list categories in tree order (spec §3, §5).
+flags for sub-levels, refuse deleting a category that has sub-categories, and list categories in tree order (spec §3, §5).
 
 **10. Controller docs** - Update the categories endpoints' API documentation for the parent and its errors.
 
