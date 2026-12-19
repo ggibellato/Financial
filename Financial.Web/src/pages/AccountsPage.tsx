@@ -15,7 +15,7 @@ import { useMonthTransactions } from '../hooks/useMonthTransactions'
 import { useOverviewAddress } from '../hooks/useOverviewAddress'
 import { useTabPanel } from '../hooks/useTabPanel'
 import { type AccountGridColumns, type AccountTemplateGrid, accountTemplateGrid } from '../utils/accountTemplateLabel'
-import { formatLongMonthYear, formatMonthInputValue, formatMonthYear, formatN2 } from '../utils/formatters'
+import { formatLongMonthYear, formatMonthInputValue, formatMonthYear, formatN2, formatPercentN2 } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import { formatLabelledBalance, formatOwedOrCredit } from '../utils/owedBalance'
 import { settlementBalanceText, settlementCounterparty } from '../utils/settlementBalance'
@@ -70,6 +70,14 @@ const cashbackColumn = {
   numeric: true,
   render: (row: AccountGroupMemberDto) => orMissing(row.cashbackTotal, formatN2, 'None'),
   sortAccessor: (row: AccountGroupMemberDto) => row.cashbackTotal,
+}
+
+const annualRateColumn = {
+  key: 'annualRate',
+  header: 'AER',
+  numeric: true,
+  render: (row: AccountGroupMemberDto) => orMissing(row.annualRatePercent, formatPercentN2, 'No rate'),
+  sortAccessor: (row: AccountGroupMemberDto) => row.annualRatePercent,
 }
 
 function statementColumn(year: number, month: number) {
@@ -156,7 +164,9 @@ function gridColumns(columns: AccountGridColumns, renderName: (row: AccountGroup
       totalOwedColumn,
       potLinkedOwedColumn,
     ]
-  return columns === 'bank' ? [...leading, balanceColumn, roundUpColumn, cashbackColumn] : [...leading, balanceColumn]
+  if (columns === 'bank') return [...leading, balanceColumn, roundUpColumn, cashbackColumn]
+  if (columns === 'savings') return [...leading, balanceColumn, annualRateColumn]
+  return [...leading, balanceColumn]
 }
 
 function AccountsTab({ year, month }: { year: number; month: number }) {

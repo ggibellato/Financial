@@ -84,6 +84,7 @@ import type {
 } from '../types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { account, accountDetail } from '../../test/account'
+import { accountGroupMember } from '../../test/accountGroupMember'
 import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
@@ -1627,7 +1628,7 @@ describe('financialApiClient', () => {
       year: 2026,
       month: 7,
       members: [
-        { accountId: 'b1', name: 'Barclays', templateName: 'Bank', currency: 'GBP', balance: 1500, currencyBalances: [{ currency: 'GBP', balance: 1500 }], otherParticipant: null, roundUpTotal: 0.5, cashbackTotal: null, statement: null, balanceIsOwed: false, isActive: true, totalOwed: null, nextStatement: null, potLinkedOwed: null },
+        accountGroupMember({ accountId: 'b1', name: 'Barclays', templateName: 'Bank', balance: 1500, roundUpTotal: 0.5 }),
       ],
       totals: [{ currency: 'GBP', balance: 1500, roundUpTotal: 0.5, cashbackTotal: 0, cardOutstandingTotal: 0 }],
       categoryTotalsSum: 320,
@@ -1647,7 +1648,7 @@ describe('financialApiClient', () => {
       {
         templateName: 'Pots',
         members: [
-          { accountId: 'reserva', name: 'Reserva', templateName: 'Pots', currency: 'GBP', balance: 704.08, currencyBalances: [{ currency: 'GBP', balance: 704.08 }], otherParticipant: null, roundUpTotal: null, cashbackTotal: null, statement: null, balanceIsOwed: false, isActive: true, totalOwed: null, nextStatement: null, potLinkedOwed: null },
+          accountGroupMember({ accountId: 'reserva', name: 'Reserva', templateName: 'Pots', balance: 704.08 }),
         ],
         totals: [{ currency: 'GBP', total: 704.08, cashbackTotal: null, openStatementTotal: null, nextStatementPotLinkedTotal: null, potLinkedOwedTotal: null }],
       },

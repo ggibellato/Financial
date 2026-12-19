@@ -546,6 +546,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "annualRatePercent": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "balance": {
             "format": "double",
             "type": "number"

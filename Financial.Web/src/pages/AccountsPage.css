@@ -52,6 +52,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  white-space: normal;
 }
 
 @media (max-width: 599px) {

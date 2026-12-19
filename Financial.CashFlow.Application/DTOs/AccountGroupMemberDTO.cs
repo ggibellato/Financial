@@ -17,4 +17,5 @@ public sealed class AccountGroupMemberDTO
     public required decimal? TotalOwed { get; init; }
     public required decimal? PotLinkedOwed { get; init; }
     public required AccountNextStatementDTO? NextStatement { get; init; }
+    public decimal? AnnualRatePercent { get; init; }
 }

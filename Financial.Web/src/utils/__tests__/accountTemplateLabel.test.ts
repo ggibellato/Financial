@@ -37,7 +37,7 @@ describe('accountTemplateGrid', () => {
   })
 
   it('[AC P64-F04-savings-web-03] shows Savings accounts with their balance under "Savings", totalled as "Savings total", with linked rows', () => {
-    expect(accountTemplateGrid('Savings')).toEqual({ heading: 'Savings', footerLabel: 'Savings total', columns: 'balance', linksRows: true })
+    expect(accountTemplateGrid('Savings')).toEqual({ heading: 'Savings', footerLabel: 'Savings total', columns: 'savings', linksRows: true })
   })
 
   it('shows any other template under its label with a "Total" footer, its balance and plain-text rows', () => {
