@@ -336,24 +336,24 @@ graph TD
 ## 9. Acceptance Criteria
 
 ### F01. Category Tree
-- [ ] **P75-F01-category-tree-01** A data file at version 5 with no parent ids loads unchanged; every category is top-level and every expense keeps its category.
-- [ ] **P75-F01-category-tree-02** A category saved with a parent is written with its parent id; a top-level category is written without the key; the file version stays 5.
-- [ ] **P75-F01-category-tree-03** A category can be created under a parent at any depth (a fifth level under four existing levels is accepted).
-- [ ] **P75-F01-category-tree-04** Creating `Clothes` under `Gleison` and under `Ariana` both succeed; a second `clothes` under `Gleison` is refused with the sibling-name message.
-- [ ] **P75-F01-category-tree-05** Setting a category's parent to itself or to one of its descendants is refused.
-- [ ] **P75-F01-category-tree-06** A name containing `›` is refused.
-- [ ] **P75-F01-category-tree-07** The category list returns each category's full path, depth, effective active state and effective flags, parents before children.
-- [ ] **P75-F01-category-tree-08** A sub-level under `Dizimo` reports Tithe on; a sub-level under `Investimento` reports Investment on; neither can have its own flag set.
-- [ ] **P75-F01-category-tree-09** An expense can be created on a category that has sub-levels and on a sub-level.
-- [ ] **P75-F01-category-tree-10** An expense on a sub-level whose parent is inactive is refused for new entries, with the same message as an inactive category today.
-- [ ] **P75-F01-category-tree-11** A tithe-month total includes an expense on a sub-level of `Dizimo` that counts as tithe.
-- [ ] **P75-F01-category-tree-12** A data file whose category points to a missing parent fails to load with an error naming the category.
-- [ ] **P75-F01-category-tree-13** A data file whose categories form a loop through their parents fails to load.
-- [ ] **P75-F01-category-tree-14** With 40.00 on `Gleison` and 150.00 on `Gleison › Clothes` in a month, the month category totals show one `Gleison` row of 190.00 and no `Clothes` row; the annual totals and historic averages show the same 190.00 under `Gleison`.
-- [ ] **P75-F01-category-tree-15** An expense on a sub-level of `Investimento` counts in Resultado.
-- [ ] **P75-F01-category-tree-16** Creating or editing a sub-level with Investment or Tithe sent as true saves it with its top-level category's flags.
-- [ ] **P75-F01-category-tree-17** The category list is in tree order, top-level categories included.
-- [ ] **P75-F01-category-tree-18** The category list returns a sub-level of an inactive category with its own Active value and as not effectively active.
+- [x] **P75-F01-category-tree-01** A data file at version 5 with no parent ids loads unchanged; every category is top-level and every expense keeps its category.
+- [x] **P75-F01-category-tree-02** A category saved with a parent is written with its parent id; a top-level category is written without the key; the file version stays 5.
+- [x] **P75-F01-category-tree-03** A category can be created under a parent at any depth (a fifth level under four existing levels is accepted).
+- [x] **P75-F01-category-tree-04** Creating `Clothes` under `Gleison` and under `Ariana` both succeed; a second `clothes` under `Gleison` is refused with the sibling-name message.
+- [x] **P75-F01-category-tree-05** Setting a category's parent to itself or to one of its descendants is refused.
+- [x] **P75-F01-category-tree-06** A name containing `›` is refused.
+- [x] **P75-F01-category-tree-07** The category list returns each category's full path, depth, effective active state and effective flags, parents before children.
+- [x] **P75-F01-category-tree-08** A sub-level under `Dizimo` reports Tithe on; a sub-level under `Investimento` reports Investment on; neither can have its own flag set.
+- [x] **P75-F01-category-tree-09** An expense can be created on a category that has sub-levels and on a sub-level.
+- [x] **P75-F01-category-tree-10** An expense on a sub-level whose parent is inactive is refused for new entries, with the same message as an inactive category today.
+- [x] **P75-F01-category-tree-11** A tithe-month total includes an expense on a sub-level of `Dizimo` that counts as tithe.
+- [x] **P75-F01-category-tree-12** A data file whose category points to a missing parent fails to load with an error naming the category.
+- [x] **P75-F01-category-tree-13** A data file whose categories form a loop through their parents fails to load.
+- [x] **P75-F01-category-tree-14** With 40.00 on `Gleison` and 150.00 on `Gleison › Clothes` in a month, the month category totals show one `Gleison` row of 190.00 and no `Clothes` row; the annual totals and historic averages show the same 190.00 under `Gleison`.
+- [x] **P75-F01-category-tree-15** An expense on a sub-level of `Investimento` counts in Resultado.
+- [x] **P75-F01-category-tree-16** Creating or editing a sub-level with Investment or Tithe sent as true saves it with its top-level category's flags.
+- [x] **P75-F01-category-tree-17** The category list is in tree order, top-level categories included.
+- [x] **P75-F01-category-tree-18** The category list returns a sub-level of an inactive category with its own Active value and as not effectively active.
 
 ### F02. Manage Sub-Levels
 - [ ] The Categories page shows sub-levels indented under their parent with an expand/collapse control operable by keyboard.
