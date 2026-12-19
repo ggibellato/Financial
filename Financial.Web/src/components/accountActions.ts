@@ -1,4 +1,5 @@
 import type { AccountTransactionDto, AccountTransactionOperationDto, AccountTransactionStatementDto, MonthTransactionDto } from '../api/types'
+import { isLockedByPaidStatement } from '../utils/expensePaymentStatus'
 import { formatMonthInputValue, formatShortDateUtc } from '../utils/formatters'
 
 export type AccountFormAction =
@@ -165,8 +166,16 @@ export function isOlderIncomeLine(row: AccountTransactionDto): boolean {
   return row.movement?.incomeId != null && !row.operation
 }
 
-export function canMoveToStatement(row: AccountTransactionDto): boolean {
+function isCardChargeRow(row: AccountTransactionDto): boolean {
   return row.kind === 'CardCharge' || row.kind === 'CardRefund'
+}
+
+function isChargeOnPaidStatement(row: AccountTransactionDto): boolean {
+  return isCardChargeRow(row) && row.expense != null && isLockedByPaidStatement(row.expense.paymentStatus)
+}
+
+export function canMoveToStatement(row: AccountTransactionDto): boolean {
+  return isCardChargeRow(row) && !isChargeOnPaidStatement(row)
 }
 
 export function transactionsPath(accountId: string, year: number, month: number): string {
@@ -201,6 +210,7 @@ const INACTIVE_ACCOUNT_REASON = 'This account is inactive, so its rows cannot be
 const INCOME_LINE_EDIT_REASON = 'Edit from the income.'
 const CREDIT_REFUND_EDIT_REASON = 'A credit refund cannot be edited. Delete it and refund the credit again.'
 const PAID_STATEMENT_REASON = 'Its card statement is paid. Unmark the statement to change it.'
+const PAID_STATEMENT_DELETE_REASON = 'Its card statement is paid. Unmark the statement to delete it.'
 const READ_ONLY_REASON = 'This row cannot be changed here.'
 const INCOME_DEPOSIT_DELETE_REASON = 'Delete the income to remove this deposit.'
 const OTHER_SCREEN_OPERATION_DELETE_REASON = 'Delete it from the pots account.'
@@ -268,7 +278,7 @@ function routedRowReason({ counterpart }: AccountTransactionDto): string {
 function readOnlyReason(row: AccountTransactionDto, accountId: string | null): string {
   if (isRoutedRow(row)) return routedRowReason(row)
   const { expense } = row
-  if (!canMoveToStatement(row) || !expense) return READ_ONLY_REASON
+  if (!isCardChargeRow(row) || !expense) return READ_ONLY_REASON
   if (expense.creditCardId && accountId && expense.creditCardId.toLowerCase() !== accountId.toLowerCase()) {
     const card = expense.creditCardName ?? 'card'
     return `Its ${card} statement is paid. Unmark it on the ${card} account to change it.`
@@ -280,6 +290,7 @@ export function rowDeleteBlockedReason(row: AccountTransactionDto, accountId: st
   if (row.statement) return STATEMENT_PAYMENT_DELETE_REASON
   if (!accountIsActive) return INACTIVE_ACCOUNT_REASON
   if (row.operation && accountId) return operationDeleteBlockedReason(row.operation, accountId)
+  if (row.canEdit && isChargeOnPaidStatement(row)) return PAID_STATEMENT_DELETE_REASON
   if (row.canEdit || isCreditRefund(row)) return undefined
   return isOlderIncomeLine(row) ? INCOME_DEPOSIT_DELETE_REASON : readOnlyReason(row, accountId)
 }

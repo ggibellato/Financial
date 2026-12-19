@@ -160,8 +160,8 @@ export default function ExpenseForm({
             <div className={styles.spanTwo}>
               <Text as="p" size={200}>
                 {paymentSource
-                  ? `Paid by ${selectedBank?.name ?? paymentSource} via card ${cardName}. Date, value, payment source and invoice month are locked while its card statement is paid — unmark the statement to change them.`
-                  : `Paid through ${cardName}'s statement. Date, value, card and invoice month are locked while the statement is paid — unmark the statement to change them.`}
+                  ? `Paid by ${selectedBank?.name ?? paymentSource} via card ${cardName}. Date, value, payment source and ${invoiceMonthFieldLabel.toLowerCase()} are locked while its card statement is paid — unmark the statement to change them. You can still change the description and category.`
+                  : `Paid through ${cardName}'s statement. Date, value, card and ${invoiceMonthFieldLabel.toLowerCase()} are locked while the statement is paid — unmark the statement to change them. You can still change the description and category.`}
               </Text>
             </div>
           ) : lockedBank ? (

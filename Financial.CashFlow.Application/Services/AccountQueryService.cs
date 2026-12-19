@@ -454,7 +454,7 @@ public sealed class AccountQueryService : IAccountQueryService
             charge.ChargeDate ?? charge.Date,
             charge.PaymentSourceAccount?.Name,
             roundUp: null,
-            canEdit: card.IsActive && !CardChargeFilter.IsPaid(charge, month.Statements),
+            canEdit: card.IsActive,
             month.Statements,
             refunds.GetValueOrDefault(charge.Id)));
     }

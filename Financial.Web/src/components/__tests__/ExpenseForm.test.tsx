@@ -95,11 +95,17 @@ describe('ExpenseForm', () => {
 
     expect(
       screen.getByText(
-        "Paid through BaAmex's statement. Date, value, card and invoice month are locked while the statement is paid — unmark the statement to change them.",
+        "Paid through BaAmex's statement. Date, value, card and invoice month are locked while the statement is paid — unmark the statement to change them. You can still change the description and category.",
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Paid by/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Card')).not.toBeInTheDocument()
+  })
+
+  it("names the statement month in a paid charge's lock message on its card screen", () => {
+    render(<ExpenseForm {...baseProps} isEditing isSettled paymentMode="card" paymentSource="" creditCardId="card-baamex" lockedCard={{ id: 'card-baamex', name: 'BaAmex' }} />)
+
+    expect(screen.getByText(/Date, value, card and statement month are locked/)).toBeInTheDocument()
   })
 
   it('shows the bank picker and no toggle in bank mode', () => {
