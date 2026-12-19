@@ -117,11 +117,12 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - An expense keeps a single category and may use any category in the tree, including one that has sub-levels. The same applies to the bill payment expense, the pot withdrawal expense and the Pots account's category.
 - **Names are unique among siblings**, case-insensitive, as the flat rule is today. Top-level names stay unique among top-level categories. The same name may exist under different parents.
 - **Full path** is derived, never stored: the names from the top-level category down, joined by ` › ` (for example `Gleison › Clothes › Sportswear`). A category name can't contain `›`.
+- **Tree order** is parents before their children, with the categories under each parent sorted alphabetically (case-insensitive). Every list, picker and grid in this PRD that says "tree order" uses it.
 - **Flags are inherited.** Investment and Tithe are set on top-level categories only. A sub-level's effective flags are those of its top-level category. Every rule that reads a flag today (tithe totals, "counts as tithe", Resultado, pot withdrawal eligibility, Pots account category) reads the effective flag.
 - **Active is per category, effective down the tree.** A category is effectively active when it and all its ancestors are active. New expenses require an effectively active category, as they require an active one today.
 - **A parent must be valid:** it exists, it is not the category itself and it is not one of the category's own descendants.
 - **Storage:** the parent id is an optional key on the category, left out when the category is top-level. The data file version stays 5 and no migration step is needed. A parent id that points to no category stops the file from loading, with the same "referenced but not found" error an unknown expense category gives today.
-- The category list endpoint returns every category with the fields listed under Provides, parents before their children, children in alphabetical order (case-insensitive).
+- The category list endpoint returns every category with the fields listed under Provides, in tree order.
 - The public API shape changes (category, create and update contracts gain the parent), so the OpenAPI snapshot and the generated web types are regenerated in the same change.
 
 **Experience:**
@@ -285,7 +286,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Category management**
 - Drag and drop to move categories. Moving is done with the Parent field.
-- Reordering categories or sub-levels by hand. Sub-levels are always listed alphabetically.
+- Reordering categories or sub-levels by hand.
 - Flags per sub-level (a non-tithe sub-level under Dizimo, an investment sub-level under a spending category). The per-expense "counts as tithe" switch stays as it is.
 - Merging two categories, or deleting a top-level category in use.
 - A depth limit.

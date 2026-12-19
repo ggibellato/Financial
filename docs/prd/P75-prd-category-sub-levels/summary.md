@@ -37,7 +37,7 @@ Nothing is open. Review the "By the AI" list below.
 - **Deleting a sub-level in use offers to move its expenses to the parent.** A top-level category in use stays refused, as today.
 - **No depth limit.**
 - Sub-levels are listed **alphabetically** under their parent; no manual reordering (2026-12-19).
-- Expanding a category shows a **"Gleison (direct)"** line with the amount assigned to the category itself, so the expanded lines add up to the row above. It is hidden when zero (2026-12-19).
+- Expanding a category shows a **"<category> (direct)"** line (for example "Gleison (direct)") with the amount assigned to the category itself, so the expanded lines add up to the row above. It is hidden when zero (2026-12-19).
 
 ### By the AI (review these)
 
