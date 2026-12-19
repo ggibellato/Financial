@@ -281,14 +281,20 @@ describe('AccountTransactionsGrid', () => {
       }
     })
 
-    it('sends a charge on a paid statement to its statement, with both actions blocked', () => {
-      const charge = accountTransactionRow({ id: 'c1', kind: 'CardCharge', date: '2026-10-10', description: 'Amazon', amount: -60, canEdit: false, expense: AMAZON_ON_AMEX })
-      render(<AccountTransactionsGrid accountId="card-1" transactions={[charge]} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} onMove={vi.fn()} />)
+    it('opens a charge on a paid statement for editing, blocking delete and move until the statement is unmarked', () => {
+      const charge = accountTransactionRow({
+        id: 'c1', kind: 'CardCharge', date: '2026-10-10', description: 'Amazon', amount: -60, canEdit: true,
+        expense: { ...AMAZON_ON_AMEX, paymentStatus: 'CreditCardStatementPaid' },
+      })
+      const onEdit = vi.fn()
+      render(<AccountTransactionsGrid accountId="card-1" transactions={[charge]} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} onEdit={onEdit} onMove={vi.fn()} />)
 
       const [edit, remove] = within(bodyRows()[0]).getAllByRole('button')
+      fireEvent.click(edit)
       expect(edit).toHaveAccessibleName('Edit card charge Amazon, 10/10/2026')
-      expect(edit).toHaveAccessibleDescription('Its card statement is paid. Unmark the statement to change it.')
+      expect(onEdit).toHaveBeenCalledWith(charge, edit)
       expect(remove).toHaveAttribute('aria-disabled', 'true')
+      expect(remove).toHaveAccessibleDescription('Its card statement is paid. Unmark the statement to delete it.')
       expect(within(bodyRows()[0]).queryByRole('button', { name: /^Move\b/ })).not.toBeInTheDocument()
     })
   })

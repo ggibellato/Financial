@@ -205,45 +205,12 @@ public class CardChargeFilterTests
         CardChargeFilter.IsPaidThroughStatement(charge, [Statement(_amex, 2026, 10, isPaid: false)]).Should().BeFalse();
     }
 
-    [Fact]
-    public void IsPaid_ChargeSettledToABank_IsTrue()
-    {
-        var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
-        charge.Settle(_barclays, new DateOnly(2026, 10, 20));
-
-        CardChargeFilter.IsPaid(charge, []).Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsPaid_ChargeOnAPaidStatement_IsTrue()
-    {
-        var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
-
-        CardChargeFilter.IsPaid(charge, [Statement(_amex, 2026, 10, isPaid: true)]).Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsPaid_ChargeOnAnUnpaidStatement_IsFalse()
-    {
-        var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
-
-        CardChargeFilter.IsPaid(charge, [Statement(_amex, 2026, 10, isPaid: false), Statement(_visa, 2026, 10, isPaid: true)]).Should().BeFalse();
-    }
-
     private Expense ZeroPercentCharge()
     {
         var card = TestAccounts.CreditCard("Paypal Credit", zeroPercentOffers: ZeroPercentOfferRule.Create(99m, 4));
         var charge = Charge(card, new DateOnly(2026, 10, 4), 102.94m);
         charge.SetOfferEndDate(new DateOnly(2027, 2, 4));
         return charge;
-    }
-
-    [Fact]
-    public void IsPaid_ZeroPercentChargeOnAPaidStatement_IsFalse()
-    {
-        var charge = ZeroPercentCharge();
-
-        CardChargeFilter.IsPaid(charge, [Statement(charge.CreditCard!, 2026, 10, isPaid: true)]).Should().BeFalse();
     }
 
     [Fact]
@@ -260,14 +227,6 @@ public class CardChargeFilterTests
         var charge = ZeroPercentCharge();
 
         CardChargeFilter.IsOnPaidStatement(charge, [Statement(charge.CreditCard!, 2026, 10, isPaid: true)]).Should().BeTrue();
-    }
-
-    [Fact]
-    public void IsPaid_ChargeWithNoStatement_IsFalse()
-    {
-        var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
-
-        CardChargeFilter.IsPaid(charge, []).Should().BeFalse();
     }
 
     [Fact]

@@ -103,10 +103,11 @@ describe('refund wording', () => {
     expect(deletedMessage(REFUND)).toBe('Refund deleted')
   })
 
-  it('lets a refund move to a later statement like a charge', () => {
+  it('lets a refund move to a later statement like a charge, unless its statement is paid', () => {
     expect(canMoveToStatement(REFUND)).toBe(true)
     expect(canMoveToStatement({ ...REFUND, kind: 'CardCharge' })).toBe(true)
     expect(canMoveToStatement({ ...REFUND, kind: 'Expense' })).toBe(false)
+    expect(canMoveToStatement({ ...REFUND, expense: { id: 'r1', paymentStatus: 'CreditCardStatementPaid' } as ExpenseDto })).toBe(false)
   })
 })
 
@@ -246,18 +247,17 @@ describe('All transactions row actions', () => {
     expect(monthRowDelete(monthRow(refund, 'bank-1', false))).toBe(INACTIVE)
   })
 
-  it('sends a charge on a paid statement to its statement', () => {
-    const paid = accountTransactionRow({ id: 'c1', kind: 'CardCharge', date: '2026-10-28', amount: -1.1, canEdit: false, expense: { id: 'c1', creditCardId: 'card-1', paymentStatus: 'CreditCardCharge' } as ExpenseDto })
-    const reason = 'Its card statement is paid. Unmark the statement to change it.'
-    expect(monthRowEdit(monthRow(paid, 'card-1'), MONTH)).toEqual({ blockedReason: reason })
-    expect(monthRowDelete(monthRow(paid, 'card-1'))).toBe(reason)
+  it('opens a charge on a paid statement for editing but keeps its delete blocked', () => {
+    const paid = accountTransactionRow({ id: 'c1', kind: 'CardCharge', date: '2026-10-28', amount: -1.1, canEdit: true, expense: { id: 'c1', creditCardId: 'card-1', paymentStatus: 'CreditCardStatementPaid' } as ExpenseDto })
+    expect(monthRowEdit(monthRow(paid, 'card-1'), MONTH)).toEqual({ path: '/cashflow/accounts/card-1?month=2026-10&tab=transactions&edit=CardCharge-c1' })
+    expect(monthRowDelete(monthRow(paid, 'card-1'))).toBe('Its card statement is paid. Unmark the statement to delete it.')
   })
 
-  it('sends a settled charge to its statement, its bank copy to the card, and blocks an inactive pots operation', () => {
+  it('blocks deleting a settled charge, sends its bank copy to the card, and blocks an inactive pots operation', () => {
     const charge = (fields: Partial<ExpenseDto>) =>
       accountTransactionRow({ id: 'c9', kind: 'CardCharge', date: '2026-10-02', amount: -9, canEdit: false, expense: { id: 'c9', creditCardId: 'card-1', creditCardName: 'BA Amex', paymentStatus: 'CreditCardCharge', ...fields } as ExpenseDto })
     const settled = charge({ paymentStatus: 'CreditCardSettled' })
-    expect(monthRowEdit(monthRow(settled, 'card-1'), MONTH)).toEqual({ blockedReason: 'Its card statement is paid. Unmark the statement to change it.' })
+    expect(monthRowDelete(monthRow({ ...settled, canEdit: true }, 'card-1'))).toBe('Its card statement is paid. Unmark the statement to delete it.')
     expect(monthRowDelete(monthRow(charge({}), 'card-1'))).toBe('Its card statement is paid. Unmark the statement to change it.')
     expect(monthRowDelete(monthRow(settled, 'bank-1'))).toBe('Its BA Amex statement is paid. Unmark it on the BA Amex account to change it.')
     const potsSide = accountTransactionRow({ id: 'p3', kind: 'PotTransaction', date: '2026-10-10', amount: 90, canEdit: false, operation: deposit })

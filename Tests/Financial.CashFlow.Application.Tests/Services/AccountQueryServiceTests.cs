@@ -656,7 +656,7 @@ public class AccountQueryServiceTests
             rows.Should().OnlyContain(row => row.Kind == "CardCharge" && row.CategoryName == "Mercado");
             rows.Select(row => row.Counterpart).Should().Equal("Barclays", null, null);
             rows.Select(row => row.Amount).Should().Equal(-20m, -30m, -7m);
-            rows.Select(row => row.CanEdit).Should().Equal(false, true, true);
+            rows.Should().OnlyContain(row => row.CanEdit);
         }
     }
 
@@ -690,7 +690,7 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
-    public void GetTransactions_RefundOnAPaidStatement_IsACardRefundThatCannotBeEdited()
+    public void GetTransactions_RefundOnAPaidStatement_IsAnEditableCardRefund()
     {
         AddSettledRefund();
 
@@ -700,7 +700,7 @@ public class AccountQueryServiceTests
         {
             row.Kind.Should().Be("CardRefund");
             row.Amount.Should().Be(40m);
-            row.CanEdit.Should().BeFalse();
+            row.CanEdit.Should().BeTrue();
         }
     }
 
@@ -721,13 +721,19 @@ public class AccountQueryServiceTests
     }
 
     [Fact]
-    public void GetTransactions_CardStatementPaid_ChargesAreReadOnly()
+    public void GetTransactions_CardStatementPaid_ChargesAreEditableAndMarkedPaid()
     {
         _repository.Accounts.Add(_amex);
         _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 10, 12), "Taxi", 30m, _groceries, null, _amex));
         _repository.CardStatements.Add(CardStatement.Create(_amex, 2026, 10).MarkLegacyPaid());
 
-        _sut.GetTransactions(_amex.Id, 2026, 10).Should().ContainSingle().Which.CanEdit.Should().BeFalse();
+        var row = _sut.GetTransactions(_amex.Id, 2026, 10).Should().ContainSingle().Subject;
+
+        using (new AssertionScope())
+        {
+            row.CanEdit.Should().BeTrue();
+            row.Expense!.PaymentStatus.Should().Be("CreditCardStatementPaid");
+        }
     }
 
     [Fact]

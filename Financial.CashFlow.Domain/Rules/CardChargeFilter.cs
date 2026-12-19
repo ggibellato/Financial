@@ -18,9 +18,6 @@ public static class CardChargeFilter
     public static IEnumerable<Expense> SettledChargesFor(IEnumerable<Expense> expenses, Account card, int year, int month) =>
         ChargesFor(expenses, card, year, month).Where(expense => expense.PaymentStatus == ExpensePaymentStatus.CreditCardSettled);
 
-    public static bool IsPaid(Expense expense, IEnumerable<CardStatement> statements) =>
-        expense.PaymentStatus == ExpensePaymentStatus.CreditCardSettled || IsPaidThroughStatement(expense, statements);
-
     public static bool IsOnPaidStatement(Expense expense, IEnumerable<CardStatement> statements) =>
         expense is { CreditCard: { } card, InvoiceDate: { } invoiceDate }
         && IsStatementPaid(statements, card, invoiceDate.Year, invoiceDate.Month);

@@ -428,11 +428,11 @@ public class StatementPaymentAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             september!.Select(row => (row.Id, row.Kind, row.Date, row.Counterpart, row.Amount, row.CanEdit)).Should().Equal(
-                (Guid.Parse(SettledSeptemberChargeId), "CardCharge", new DateOnly(2026, 9, 15), "Barclays", -7m, false),
-                (Guid.Parse(SeptemberChargeId), "CardCharge", new DateOnly(2026, 9, 10), (string?)null, -10m, false));
+                (Guid.Parse(SettledSeptemberChargeId), "CardCharge", new DateOnly(2026, 9, 15), "Barclays", -7m, true),
+                (Guid.Parse(SeptemberChargeId), "CardCharge", new DateOnly(2026, 9, 10), (string?)null, -10m, true));
             october!.Select(row => (row.Kind, row.Date, row.Counterpart, row.Amount, row.CanEdit)).Should().Equal(
                 ("CardPayment", new DateOnly(2026, 10, 12), "Barclays", 30m, false),
-                ("CardCharge", new DateOnly(2026, 10, 3), (string?)null, -30m, false));
+                ("CardCharge", new DateOnly(2026, 10, 3), (string?)null, -30m, true));
         }
     }
 

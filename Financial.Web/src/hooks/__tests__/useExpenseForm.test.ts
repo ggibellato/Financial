@@ -539,7 +539,7 @@ describe('useExpenseForm', () => {
     )
   })
 
-  it('treats a charge paid through its statement as a settled card charge and saves it unchanged', async () => {
+  it('treats a charge paid through its statement as a settled card charge and saves only its description and category', async () => {
     const statementPaid: ExpenseDto = {
       ...EXPENSE,
       id: 'e5',
@@ -559,12 +559,15 @@ describe('useExpenseForm', () => {
     expect(result.current.paymentMode).toBe('card')
 
     act(() => result.current.setField('description', 'Renamed'))
+    act(() => result.current.setField('categoryId', 'category-extras'))
     await act(() => result.current.submit())
 
     expect(updateExpenseMock).toHaveBeenCalledWith(
       'e5',
       expect.objectContaining({
         description: 'Renamed',
+        categoryId: 'category-extras',
+        value: EXPENSE.value,
         date: EXPENSE.date,
         paymentSourceBankId: null,
         creditCardId: 'card-baamex',

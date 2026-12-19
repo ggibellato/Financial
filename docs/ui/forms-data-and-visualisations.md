@@ -450,10 +450,12 @@ Statements tab, and pot-operation rows open the deposit or withdrawal, in
 place or on its Pots account). A Delete that cannot run here stays focusable
 but inert, with a tooltip that says where to do it (the `RowActionsCell`
 `deleteBlockedReason` prop): for example "Unmark the statement to remove this
-payment." or "Delete it from the pots account." An Edit that cannot run
-anywhere works the same way (the `editBlockedReason` prop), for example "Edit
-from the income." on a line of an older split income, or "Its card statement is
-paid. Unmark the statement to change it." No row leaves its Actions cell empty.
+payment.", "Its card statement is paid. Unmark the statement to delete it." or
+"Delete it from the pots account." An Edit that cannot run here works the same
+way (the `editBlockedReason` prop), for example "Edit from the income." on a
+line of an older split income, or "Its BA Amex statement is paid. Unmark it on
+the BA Amex account to change it." on a bank's copy of a settled card charge.
+No row leaves its Actions cell empty.
 Both transaction grids take these decisions from one rule, `rowEdit` and
 `rowDeleteBlockedReason` in `accountActions.ts`, and only map the result to
 their own callbacks or navigation.
