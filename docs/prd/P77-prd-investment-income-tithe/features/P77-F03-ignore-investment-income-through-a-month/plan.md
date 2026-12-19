@@ -8,7 +8,7 @@
 
 **2. Tithe reads it** - Make the tithe window start the month after the stored month (every month when empty), and remove the configuration setting, its registration, the appsettings entries and the test overrides.
 
-### Stage 2: Settings → Tithe page (PR 2)
+### Stage 2: Settings → Tithe page (same PR: the user chose one PR over the size limit, so the stored setting never ships without a way to set it)
 
 **3. API** - Add `GET` and `PUT tithe/settings` with their tests and the regenerated contract.
 
