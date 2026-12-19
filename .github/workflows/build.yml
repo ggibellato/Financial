@@ -162,8 +162,42 @@ jobs:
         name: coverage-report-backend
         path: CoverageReport
 
-  web:
+  # The unit suite split across three runners: each shard writes a blob report with its coverage,
+  # and `web` merges them so the coverage gate still reads one report for the whole suite.
+  web-tests:
     needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [ 1, 2, 3 ]
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: Financial.Web/.nvmrc
+
+    - name: Install dependencies
+      working-directory: Financial.Web
+      run: npm install
+
+    - name: Run tests
+      working-directory: Financial.Web
+      run: npx vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=dot --reporter=blob
+
+    - name: Upload blob report
+      uses: actions/upload-artifact@v7
+      with:
+        name: vitest-blob-${{ matrix.shard }}
+        path: Financial.Web/.vitest/blob
+        include-hidden-files: true
+        retention-days: 1
+
+  web:
+    needs: [ changes, web-tests ]
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     outputs:
@@ -195,9 +229,16 @@ jobs:
       working-directory: Financial.Web
       run: npm run lint
 
-    - name: Run tests
+    - name: Download blob reports
+      uses: actions/download-artifact@v8
+      with:
+        pattern: vitest-blob-*
+        path: Financial.Web/.vitest/blob
+        merge-multiple: true
+
+    - name: Merge test results and coverage
       working-directory: Financial.Web
-      run: npm run test:coverage
+      run: npx vitest --merge-reports --coverage --reporter=dot
 
     # Mirrors backend's own "Publish coverage summary" step: reportgenerator reads the lcov
     # report vitest's coverage.reporter also produces (vite.config.ts) and renders the same
@@ -399,7 +440,7 @@ jobs:
   # The one status check branch protection requires. Always runs; passes when every job either
   # succeeded or was legitimately skipped by `changes`, fails otherwise.
   ci-status:
-    needs: [ changes, ci-scripts, backend, web, web-e2e ]
+    needs: [ changes, ci-scripts, backend, web-tests, web, web-e2e ]
     if: always()
     runs-on: ubuntu-latest
     steps:
