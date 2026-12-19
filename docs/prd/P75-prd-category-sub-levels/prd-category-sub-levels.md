@@ -121,7 +121,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - **Active is per category, effective down the tree.** A category is effectively active when it and all its ancestors are active. New expenses require an effectively active category, as they require an active one today.
 - **A parent must be valid:** it exists, it is not the category itself and it is not one of the category's own descendants.
 - **Storage:** the parent id is an optional key on the category, left out when the category is top-level. The data file version stays 5 and no migration step is needed. A parent id that points to no category stops the file from loading, with the same "referenced but not found" error an unknown expense category gives today.
-- The category list endpoint returns every category with the fields listed under Provides, parents before their children, children in creation order.
+- The category list endpoint returns every category with the fields listed under Provides, parents before their children, children in alphabetical order (case-insensitive).
 - The public API shape changes (category, create and update contracts gain the parent), so the OpenAPI snapshot and the generated web types are regenerated in the same change.
 
 **Experience:**
@@ -174,7 +174,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - A category with no expenses, no sub-categories and no account using it is deleted as today, at any level.
 - A **sub-level** that has expenses or sub-categories can be deleted by moving what it holds to its parent, in one save:
   - its expenses take the parent as their category;
-  - its direct sub-categories become children of the parent, with everything below them;
+  - its sub-categories one level down become children of the parent, with everything below them;
   - a recurring bill whose remembered category is the deleted one remembers the parent instead.
 - The parent's total is unchanged by the delete; its direct amount grows by the deleted category's direct amount.
 - The delete is refused when one of the moved sub-categories has the same name as an existing child of the parent.
@@ -285,7 +285,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Category management**
 - Drag and drop to move categories. Moving is done with the Parent field.
-- Reordering categories or sub-levels. Children are listed in creation order.
+- Reordering categories or sub-levels by hand. Sub-levels are always listed alphabetically.
 - Flags per sub-level (a non-tithe sub-level under Dizimo, an investment sub-level under a spending category). The per-expense "counts as tithe" switch stays as it is.
 - Merging two categories, or deleting a top-level category in use.
 - A depth limit.

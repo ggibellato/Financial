@@ -36,6 +36,8 @@ Nothing is open. Review the "By the AI" list below.
 - **Investment and Tithe flags are set on the top level only** and inherited by every sub-level.
 - **Deleting a sub-level in use offers to move its expenses to the parent.** A top-level category in use stays refused, as today.
 - **No depth limit.**
+- Sub-levels are listed **alphabetically** under their parent; no manual reordering (2026-12-19).
+- Expanding a category shows a **"Gleison (direct)"** line with the amount assigned to the category itself, so the expanded lines add up to the row above. It is hidden when zero (2026-12-19).
 
 ### By the AI (review these)
 
@@ -43,7 +45,6 @@ Nothing is open. Review the "By the AI" list below.
 - Path separator is ` › `; a category name can't contain it.
 - Names are unique among siblings, case-insensitive, like today's flat rule.
 - Active is per category but effective down the tree: deactivating a parent hides its sub-levels from pickers; they keep their own value for when it is reactivated.
-- Children are listed in creation order; no reordering.
 
 **Moving**
 - Moving is done with a Parent field in the edit dialog, not drag and drop.
@@ -63,7 +64,6 @@ Nothing is open. Review the "By the AI" list below.
 - The pot withdrawal default (category named like the pot) prefers the match nearest the top level.
 
 **Totals**
-- The direct line is labelled "Gleison (direct)" and is hidden when zero. (The proposal called it "(unallocated)".)
 - Rows are collapsed by default, so the grids look the same as today until you expand.
 - The annual tab sorts top-level rows only; sub-levels stay under their parent.
 - Tithe keeps the per-expense "counts as tithe" switch; a sub-level such as `Dizimo › Offer` is still a tithe category.
