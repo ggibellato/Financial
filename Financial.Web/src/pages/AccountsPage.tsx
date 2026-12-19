@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Badge, Field, Input, MessageBar, MessageBarBody, Tab, Text } from '@fluentui/react-components'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import type { AccountGroupMemberDto, AccountNextStatementDto, AccountTemplateGroupDto, MonthTransactionDto } from '../api/types'
 import AccountsSummaryTab from '../components/AccountsSummaryTab'
 import ErrorState from '../components/ErrorState'
@@ -9,6 +9,7 @@ import LoadingState from '../components/LoadingState'
 import MonthTransactionsGrid from '../components/MonthTransactionsGrid'
 import PageTabList from '../components/PageTabList'
 import TitheTab from '../components/TitheTab'
+import TruncatedText from '../components/TruncatedText'
 import TotalsGrid, { type ColumnTotalsRow } from '../components/TotalsGrid'
 import { ACCOUNTS_LOAD_ERROR, useAccountTemplateGroups } from '../hooks/useAccountTemplateGroups'
 import { useMonthTransactions } from '../hooks/useMonthTransactions'
@@ -31,7 +32,7 @@ function nameColumn(renderName: (row: AccountGroupMemberDto) => ReactNode) {
       <span className="accounts-page__name">
         {renderName(row)}
         {!row.isActive && (
-          <Badge appearance="outline" color="informative">
+          <Badge className="accounts-page__inactive" appearance="outline" color="informative">
             Inactive
           </Badge>
         )}
@@ -186,8 +187,8 @@ function AccountsTab({ year, month }: { year: number; month: number }) {
           const grid = accountTemplateGrid(group.templateName)
           const tabParam = grid.rowLinkTab ? `&tab=${grid.rowLinkTab}` : ''
           const renderName = grid.linksRows
-            ? (row: AccountGroupMemberDto) => <Link to={`/cashflow/accounts/${row.accountId}?month=${monthInputValue}${tabParam}`}>{row.name}</Link>
-            : (row: AccountGroupMemberDto) => row.name
+            ? (row: AccountGroupMemberDto) => <TruncatedText text={row.name} to={`/cashflow/accounts/${row.accountId}?month=${monthInputValue}${tabParam}`} />
+            : (row: AccountGroupMemberDto) => <TruncatedText text={row.name} />
           return (
             <div key={group.templateName} className="accounts-page__group">
               <Text as="h2" weight="semibold" size={400}>

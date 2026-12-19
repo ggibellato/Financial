@@ -337,6 +337,16 @@ describe('AccountsPage', () => {
     )
   })
 
+  it('keeps every account name on one line, truncated, with linked rows still linking and the Inactive badge beside it', async () => {
+    renderPage()
+
+    const banks = await screen.findByRole('table', { name: 'Banks' })
+    expect(within(banks).getByRole('link', { name: 'Barclays' })).toHaveClass('truncated-text')
+    const inactiveRow = bodyRows(banks)[3]
+    expect(within(inactiveRow).getByRole('link', { name: 'Old Savings' })).toHaveClass('truncated-text')
+    expect(within(inactiveRow).getByText('Inactive')).toBeInTheDocument()
+  })
+
   it('links a Pots row to the Pots tab of its account screen for the month', async () => {
     renderPage()
 
