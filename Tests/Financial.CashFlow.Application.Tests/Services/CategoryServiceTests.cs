@@ -332,7 +332,7 @@ public class CategoryServiceTests
         var repository = new StubCashFlowRepository();
         var dizimo = Category.Create("Dizimo", isTithe: true);
         repository.Categories.Add(dizimo);
-        var request = new CategoryCreateDTO { Name = "Offer", Active = true, IsInvestment = true, IsTithe = false, ParentId = dizimo.Id };
+        var request = NewCategory("Offer", dizimo.Id, isInvestment: true, isTithe: false);
 
         var result = await CreateService(repository).CreateCategoryAsync(request);
 
@@ -348,7 +348,7 @@ public class CategoryServiceTests
     public async Task CreateCategoryAsync_UnknownParent_ThrowsAndWritesNothing()
     {
         var repository = new StubCashFlowRepository();
-        var request = new CategoryCreateDTO { Name = "Offer", Active = true, IsInvestment = false, IsTithe = false, ParentId = Guid.NewGuid() };
+        var request = NewCategory("Offer", Guid.NewGuid());
 
         var act = async () => await CreateService(repository).CreateCategoryAsync(request);
 
@@ -368,7 +368,7 @@ public class CategoryServiceTests
         var gleison = Category.Create("Gleison");
         var ariana = Category.Create("Ariana");
         repository.Categories.AddRange([gleison, ariana, Category.Create("Clothes"), Category.Create("Clothes", parent: gleison)]);
-        var request = new CategoryCreateDTO { Name = "clothes", Active = true, IsInvestment = false, IsTithe = false, ParentId = ariana.Id };
+        var request = NewCategory("clothes", ariana.Id);
 
         var result = await CreateService(repository).CreateCategoryAsync(request);
 
@@ -381,7 +381,7 @@ public class CategoryServiceTests
         var repository = new StubCashFlowRepository();
         var gleison = Category.Create("Gleison");
         repository.Categories.AddRange([gleison, Category.Create("Clothes", parent: gleison)]);
-        var request = new CategoryCreateDTO { Name = "CLOTHES", Active = true, IsInvestment = false, IsTithe = false, ParentId = gleison.Id };
+        var request = NewCategory("CLOTHES", gleison.Id);
 
         var act = async () => await CreateService(repository).CreateCategoryAsync(request);
 
@@ -399,7 +399,7 @@ public class CategoryServiceTests
         var gleison = Category.Create("Gleison");
         var clothes = Category.Create("Clothes");
         repository.Categories.AddRange([gleison, clothes]);
-        var request = new CategoryUpdateDTO { Name = "Clothes", Active = true, IsInvestment = false, IsTithe = false, ParentId = gleison.Id };
+        var request = Update("Clothes", gleison.Id);
 
         var result = await CreateService(repository).UpdateCategoryAsync(clothes.Id, request);
 
@@ -418,7 +418,7 @@ public class CategoryServiceTests
         var gleison = Category.Create("Gleison");
         var clothes = Category.Create("Clothes", parent: gleison);
         repository.Categories.AddRange([gleison, clothes]);
-        var request = new CategoryUpdateDTO { Name = "Clothes", Active = true, IsInvestment = false, IsTithe = false };
+        var request = Update("Clothes", null);
 
         var result = await CreateService(repository).UpdateCategoryAsync(clothes.Id, request);
 
@@ -436,7 +436,7 @@ public class CategoryServiceTests
         var dizimo = Category.Create("Dizimo", isTithe: true);
         var offer = Category.Create("Offer", parent: dizimo);
         repository.Categories.AddRange([dizimo, offer]);
-        var request = new CategoryUpdateDTO { Name = "Offering", Active = true, IsInvestment = true, IsTithe = false, ParentId = dizimo.Id };
+        var request = Update("Offering", dizimo.Id, isInvestment: true, isTithe: false);
 
         var result = await CreateService(repository).UpdateCategoryAsync(offer.Id, request);
 
@@ -450,7 +450,7 @@ public class CategoryServiceTests
         var gleison = Category.Create("Gleison");
         var clothes = Category.Create("Clothes", parent: gleison);
         repository.Categories.AddRange([gleison, clothes]);
-        var request = new CategoryUpdateDTO { Name = "Gleison", Active = true, IsInvestment = false, IsTithe = false, ParentId = clothes.Id };
+        var request = Update("Gleison", clothes.Id);
 
         var act = async () => await CreateService(repository).UpdateCategoryAsync(gleison.Id, request);
 
@@ -470,7 +470,7 @@ public class CategoryServiceTests
         var dizimo = Category.Create("Dizimo", isTithe: true);
         var offer = Category.Create("Offer", parent: dizimo);
         repository.Categories.AddRange([dizimo, offer]);
-        var request = new CategoryUpdateDTO { Name = "Offer", Active = true, IsInvestment = false, IsTithe = true };
+        var request = Update("Offer", null, isInvestment: false, isTithe: true);
 
         var act = async () => await CreateService(repository).UpdateCategoryAsync(offer.Id, request);
 
@@ -489,7 +489,7 @@ public class CategoryServiceTests
         var gleison = Category.Create("Gleison");
         var clothes = Category.Create("Clothes");
         repository.Categories.AddRange([gleison, clothes, Category.Create("Clothes", parent: gleison)]);
-        var request = new CategoryUpdateDTO { Name = "Clothes", Active = true, IsInvestment = false, IsTithe = false, ParentId = gleison.Id };
+        var request = Update("Clothes", gleison.Id);
 
         var act = async () => await CreateService(repository).UpdateCategoryAsync(clothes.Id, request);
 
@@ -518,4 +518,10 @@ public class CategoryServiceTests
             _tracer.ShouldHaveFailedSpan<EntityInUseException>("CashFlow.CategoryService.DeleteCategory");
         }
     }
+
+    private static CategoryCreateDTO NewCategory(string name, Guid? parentId, bool isInvestment = false, bool isTithe = false) =>
+        new() { Name = name, Active = true, IsInvestment = isInvestment, IsTithe = isTithe, ParentId = parentId };
+
+    private static CategoryUpdateDTO Update(string name, Guid? parentId, bool isInvestment = false, bool isTithe = false) =>
+        new() { Name = name, Active = true, IsInvestment = isInvestment, IsTithe = isTithe, ParentId = parentId };
 }
