@@ -31,10 +31,9 @@ public sealed class CategoryService : ICategoryService
             var referencedCategoryIds = _repository.GetExpenses().Select(e => e.Category.Id)
                 .Concat(_repository.GetAccounts().Select(account => account.Category?.Id).OfType<Guid>())
                 .ToHashSet();
-            var categories = _repository.GetCategories().ToList();
-            var parentIds = categories.Select(category => category.Parent?.Id).OfType<Guid>().ToHashSet();
-            var result = OrderAsTree(categories)
-                .Select(category => ToDto(category, referencedCategoryIds.Contains(category.Id), parentIds.Contains(category.Id)))
+            var childrenByParentId = _repository.GetCategories().ToLookup(category => category.Parent?.Id);
+            var result = InTreeOrder(childrenByParentId)
+                .Select(category => ToDto(category, referencedCategoryIds.Contains(category.Id), childrenByParentId.Contains(category.Id)))
                 .ToList();
 
             span.MarkSuccess();
@@ -102,11 +101,7 @@ public sealed class CategoryService : ICategoryService
                 var parent = ResolveParent(request.ParentId);
                 EnsureNameIsUniqueAmongSiblings(request.Name, id, parent);
 
-                if (category.Parent?.Id != parent?.Id)
-                {
-                    category.MoveTo(parent);
-                }
-
+                category.MoveTo(parent);
                 category.Update(request.Name, request.Active, request.IsInvestment, request.IsTithe);
                 return true;
             }).ConfigureAwait(false);
@@ -168,16 +163,10 @@ public sealed class CategoryService : ICategoryService
 
     private bool HasSubcategories(Guid categoryId) => _repository.GetCategories().Any(c => c.Parent?.Id == categoryId);
 
-    private static IEnumerable<Category> OrderAsTree(IReadOnlyCollection<Category> categories)
-    {
-        var childrenByParentId = categories.ToLookup(category => category.Parent?.Id);
-        return ChildrenInOrder(null);
-
-        IEnumerable<Category> ChildrenInOrder(Guid? parentId) =>
-            childrenByParentId[parentId]
-                .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase)
-                .SelectMany(category => ChildrenInOrder(category.Id).Prepend(category));
-    }
+    private static IEnumerable<Category> InTreeOrder(ILookup<Guid?, Category> childrenByParentId, Guid? parentId = null) =>
+        childrenByParentId[parentId]
+            .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase)
+            .SelectMany(category => InTreeOrder(childrenByParentId, category.Id).Prepend(category));
 
     private void EnsureNotReferenced(Guid categoryId)
     {
