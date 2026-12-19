@@ -90,6 +90,24 @@ public class HistoricAverageServiceTests
     }
 
     [Fact]
+    public void GetHistoricSummaryAverageFromYear_SubLevels_AverageUnderTheirTopLevelCategory()
+    {
+        var mercado = CategoryByName(_repository, "Mercado");
+        var feira = Category.Create("Feira", parent: mercado);
+        _repository.Categories.Add(feira);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Groceries", 240m, mercado, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 6), "Market", 360m, feira, Barclays, null));
+
+        var averages = _sut.GetHistoricSummaryAverageFromYear(2026)[0].AnnualAverages;
+
+        using (new AssertionScope())
+        {
+            averages.Single(a => a.Category == "Mercado").Value.Should().Be(50m);
+            averages.Should().NotContain(a => a.Category == "Feira");
+        }
+    }
+
+    [Fact]
     public void GetHistoricSummaryAverageFromYear_MergesIncomeAveragesIntoMatchingYearsInDescendingOrder()
     {
         _repository.Expenses.Add(Expense.Create(new DateOnly(TestClock.Today.Year + 1, 4, 5), "Should not be there", 10m, CategoryByName(_repository, "Mercado"), Barclays, null));

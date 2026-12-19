@@ -38,7 +38,7 @@ public sealed class HistoricAverageService : IHistoricAverageService
         {
             var incomeAverages = GetHistoricIncomeAverageFromYear(year);
             var categoryAverages = GetHistoricCategoriesAverageFromYear(year);
-            var categories = _repository.GetCategories().ToList();
+            var categories = _repository.GetCategories().Where(category => category.Parent is null).ToList();
             categoryAverages = AddMissingCategories(categoryAverages, categories);
             AddCategoryTotal(incomeAverages, categoryAverages, categories);
             AddIncomeToFinalResult(incomeAverages, categoryAverages);
@@ -261,17 +261,17 @@ public sealed class HistoricAverageService : IHistoricAverageService
             .ToList();
 
         var sumByYearMonthCategory = expenses
-            .GroupBy(e => (e.ReportingDate.Year, e.ReportingDate.Month, e.Category.Id))
+            .GroupBy(e => (e.ReportingDate.Year, e.ReportingDate.Month, e.Category.TopLevel.Id))
             .ToDictionary(g => g.Key, g => g.Sum(e => e.Value));
 
         var categoryNameById = expenses
-            .Select(e => e.Category)
+            .Select(e => e.Category.TopLevel)
             .DistinctBy(c => c.Id)
             .ToDictionary(c => c.Id, c => c.Name);
 
         var categoriesByYear = expenses
             .GroupBy(e => e.ReportingDate.Year)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Category.Id).Distinct().ToList());
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Category.TopLevel.Id).Distinct().ToList());
 
         var result = categoriesByYear.Select(yearGroup =>
         {
