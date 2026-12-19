@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BrokerDto, PortfolioDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { broker } from '../../test/broker'
 
 const {
   getAdminPortfoliosMock,
@@ -36,7 +37,7 @@ const PORTFOLIOS: PortfolioDto[] = [
 ]
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 1 }),
 ]
 
 describe('PortfoliosPage', () => {

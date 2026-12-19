@@ -86,6 +86,7 @@ import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { account, accountDetail } from '../../test/account'
 import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
+import { broker } from '../../test/broker'
 
 const okResponse = <T,>(payload: T) =>
   ({
@@ -693,7 +694,7 @@ describe('financialApiClient', () => {
 
   it('gets the admin brokers list', async () => {
     const responseBody: BrokerDto[] = [
-      { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+      broker({ name: 'XPI', portfolioCount: 2 }),
     ]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -746,7 +747,7 @@ describe('financialApiClient', () => {
 
   it('puts a broker cost basis method change, defaulting to scope=active', async () => {
     const requestBody: SetCostBasisMethodRequestDto = { method: 'FIFO' }
-    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'FIFO', legalName: null, cnpj: null, includeInTithe: false }
+    const responseBody: BrokerDto = broker({ name: 'XPI', costBasisMethod: 'FIFO' })
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
@@ -760,7 +761,7 @@ describe('financialApiClient', () => {
 
   it('puts a broker cost basis method change, scoped to historic', async () => {
     const requestBody: SetCostBasisMethodRequestDto = { method: 'FIFO' }
-    const responseBody: BrokerDto = { name: 'XPI', currency: 'BRL', status: 'Historic', portfolioCount: 0, costBasisMethod: 'FIFO', legalName: null, cnpj: null, includeInTithe: false }
+    const responseBody: BrokerDto = broker({ name: 'XPI', status: 'Historic', costBasisMethod: 'FIFO' })
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

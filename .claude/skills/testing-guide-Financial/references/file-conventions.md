@@ -82,7 +82,7 @@ src/navigation/__tests__/routes.test.tsx
 src/pages/__tests__/*.test.tsx
 src/utils/__tests__/*.test.ts
 src/acceptance/{feature-slug}.test.tsx                                 ← AC-tracing (most web AC tests carry the [AC …] title in place, in the component/page test)
-src/test/renderWithFluent.tsx, src/test/{account,recurringBill,…}.ts   ← builders
+src/test/renderWithFluent.tsx, src/test/{account,broker,recurringBill,…}.ts   ← builders: one per DTO used in more than one test file
 src/test-utils/{selectedNodeTestWrapper,renderWithSelectedNode}.tsx, confirmDelete.ts, pinDate.ts, …
 src/setupTests.ts
 tests/e2e/*.spec.ts, tests/e2e/{fixtures,global-setup}.ts                ← Playwright (E2E)

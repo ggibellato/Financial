@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BrokerDto } from '../../api/types'
 import { useBrokers } from '../useBrokers'
+import { broker } from '../../test/broker'
 
 const { getAdminBrokersMock, createBrokerMock, updateBrokerMock, setCostBasisMethodMock, deleteBrokerMock } =
   vi.hoisted(() => ({
@@ -24,8 +25,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
-  { name: 'Avenue', currency: 'USD', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 2 }),
+  broker({ name: 'Avenue', currency: 'USD', status: 'Historic' }),
 ]
 
 describe('useBrokers', () => {
@@ -58,16 +59,7 @@ describe('useBrokers', () => {
   })
 
   it('createBroker calls the API and re-fetches the list', async () => {
-    createBrokerMock.mockResolvedValue({
-      name: 'New Broker',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 0,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    createBrokerMock.mockResolvedValue(broker({ name: 'New Broker' }))
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
@@ -80,16 +72,7 @@ describe('useBrokers', () => {
   })
 
   it('updateBroker calls the API and re-fetches the list', async () => {
-    updateBrokerMock.mockResolvedValue({
-      name: 'XPI Renamed',
-      currency: 'USD',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    updateBrokerMock.mockResolvedValue(broker({ name: 'XPI Renamed', currency: 'USD', portfolioCount: 2 }))
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
@@ -102,16 +85,7 @@ describe('useBrokers', () => {
   })
 
   it('setCostBasisMethod calls the API and re-fetches the list', async () => {
-    setCostBasisMethodMock.mockResolvedValue({
-      name: 'XPI',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'FIFO',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    setCostBasisMethodMock.mockResolvedValue(broker({ name: 'XPI', portfolioCount: 2, costBasisMethod: 'FIFO' }))
     const { result } = renderHook(() => useBrokers())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 

@@ -6,10 +6,11 @@ import AssetFormDialog from '../AssetFormDialog'
 import type { AssetAdminDto, BrokerDto, PortfolioDto } from '../../api/types'
 import { duplicateNameRejection, expectDuplicateUnderName, saveFromTheSaveButton } from '../../test-utils/duplicateName'
 import { optionNames } from '../../test-utils/optionNames'
+import { broker } from '../../test/broker'
 
 const ACTIVE_BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 1 }),
+  broker({ name: 'Avenue', currency: 'USD', portfolioCount: 1 }),
 ]
 
 const PORTFOLIOS: PortfolioDto[] = [

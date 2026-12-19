@@ -6,6 +6,7 @@ import type { AssetAdminDto, BrokerDto, PortfolioDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { optionNames } from '../../test-utils/optionNames'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { broker } from '../../test/broker'
 
 const {
   getAdminAssetsMock,
@@ -80,7 +81,7 @@ const ASSETS: AssetAdminDto[] = [
 ]
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 1 }),
 ]
 const PORTFOLIOS: PortfolioDto[] = [{ name: 'Default', brokerName: 'XPI', brokerStatus: 'Active', assetCount: 1, arcaBucket: null }]
 

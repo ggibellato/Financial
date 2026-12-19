@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import { statusMessages } from '../../test-utils/status'
 import { describe, expect, it, vi } from 'vitest'
-import type { BrokerDto } from '../../api/types'
 import BrokerFormDialog from '../BrokerFormDialog'
+import { broker } from '../../test/broker'
 
 const AC = 'P73-F02-broker-legal-name-and-cnpj'
 const XP_LEGAL_NAME = 'XP INVESTIMENTOS CCTVM S/A'
@@ -12,10 +12,6 @@ const LEGAL_NAME_TOO_LONG = 'Legal name must be 120 characters or fewer.'
 const INVALID_CNPJ = 'Enter a valid 14-digit CNPJ.'
 const TITHE_AC = 'P77-F01-uk-investment-income-in-the-tithe-base'
 const TITHE_REMOVAL_WARNING = 'This broker will no longer be included in the tithe when you save.'
-
-function brlBroker(overrides: Partial<BrokerDto> = {}): BrokerDto {
-  return { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false, ...overrides }
-}
 
 describe('BrokerFormDialog', () => {
   it('renders in create mode with an empty name, the first currency, and Average cost selected', () => {
@@ -35,7 +31,7 @@ describe('BrokerFormDialog', () => {
   it('renders in edit mode pre-filled with the broker being edited', () => {
     render(
       <BrokerFormDialog
-        broker={brlBroker({ currency: 'USD', costBasisMethod: 'FIFO' })}
+        broker={broker({ name: 'XPI', currency: 'USD', costBasisMethod: 'FIFO' })}
         onCancel={vi.fn()}
         onSubmit={vi.fn()}
       />,
@@ -64,7 +60,7 @@ describe('BrokerFormDialog', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(
       <BrokerFormDialog
-        broker={brlBroker()}
+        broker={broker({ name: 'XPI' })}
         onCancel={vi.fn()}
         onSubmit={onSubmit}
       />,
@@ -80,7 +76,7 @@ describe('BrokerFormDialog', () => {
 
   it(`[AC ${AC}-01] submits the legal name and CNPJ digits of a BRL broker`, async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI' })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: `  ${XP_LEGAL_NAME} ` } })
     fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '02.332.886/0001-04' } })
@@ -92,7 +88,7 @@ describe('BrokerFormDialog', () => {
   })
 
   it('shows the stored CNPJ masked when editing', () => {
-    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     expect(screen.getByRole('textbox', { name: /^Legal name/ })).toHaveValue(XP_LEGAL_NAME)
     expect(screen.getByRole('textbox', { name: /^CNPJ/ })).toHaveValue('02.332.886/0001-04')
@@ -100,7 +96,7 @@ describe('BrokerFormDialog', () => {
 
   it(`[AC ${AC}-02] blocks saving with an invalid CNPJ and keeps the other values`, async () => {
     const onSubmit = vi.fn()
-    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI' })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: XP_LEGAL_NAME } })
     fireEvent.change(screen.getByRole('textbox', { name: /^CNPJ/ }), { target: { value: '02.332.886/0001-05' } })
@@ -113,7 +109,7 @@ describe('BrokerFormDialog', () => {
 
   it(`[AC ${AC}-03] blocks saving a legal name over 120 characters`, async () => {
     const onSubmit = vi.fn()
-    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI' })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     fireEvent.change(screen.getByRole('textbox', { name: /^Legal name/ }), { target: { value: 'X'.repeat(121) } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -124,7 +120,7 @@ describe('BrokerFormDialog', () => {
 
   it('saves a legal name of exactly 120 characters', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI' })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     const longestLegalName = 'X'.repeat(120)
 
@@ -135,7 +131,7 @@ describe('BrokerFormDialog', () => {
   })
 
   it('shows a legal name or CNPJ error when the field loses focus, before Save', () => {
-    render(<BrokerFormDialog broker={brlBroker()} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
     const legalName = screen.getByRole('textbox', { name: /^Legal name/ })
     const cnpj = screen.getByRole('textbox', { name: /^CNPJ/ })
 
@@ -153,7 +149,7 @@ describe('BrokerFormDialog', () => {
   })
 
   it(`[AC ${AC}-04] shows neither field for a GBP broker`, () => {
-    render(<BrokerFormDialog broker={brlBroker({ currency: 'GBP' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', currency: 'GBP' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     expect(screen.queryByRole('textbox', { name: /^Legal name/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /^CNPJ/ })).not.toBeInTheDocument()
@@ -161,7 +157,7 @@ describe('BrokerFormDialog', () => {
 
   it('warns that a currency change away from BRL removes the legal name and CNPJ, and submits neither', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker({ legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', legalName: XP_LEGAL_NAME, cnpj: XP_CNPJ })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     const currencySelect = screen.getByLabelText(/^Currency/)
     expect(statusMessages()).not.toContain(REMOVAL_WARNING)
@@ -179,7 +175,7 @@ describe('BrokerFormDialog', () => {
     ['only a CNPJ', { cnpj: XP_CNPJ }, true],
     ['neither a legal name nor a CNPJ', {}, false],
   ])('on a change away from BRL, a broker with %s shows the removal warning: %s', (_, identity, warns) => {
-    render(<BrokerFormDialog broker={brlBroker(identity)} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', ...identity })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText(/^Currency/), { target: { value: 'GBP' } })
 
@@ -200,7 +196,7 @@ describe('BrokerFormDialog', () => {
 
   it(`[AC ${TITHE_AC}-01] shows an included GBP broker ticked and submits it cleared when unticked`, async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker({ currency: 'GBP', includeInTithe: true })} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', currency: 'GBP', includeInTithe: true })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     const checkbox = screen.getByRole('checkbox', { name: 'Include in tithe' })
     expect(checkbox).toBeChecked()
@@ -211,14 +207,14 @@ describe('BrokerFormDialog', () => {
   })
 
   it.each(['BRL', 'USD'])(`[AC ${TITHE_AC}-01] offers no Include in tithe checkbox for a %s broker`, (currency) => {
-    render(<BrokerFormDialog broker={brlBroker({ currency })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', currency })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     expect(screen.queryByRole('checkbox', { name: 'Include in tithe' })).not.toBeInTheDocument()
   })
 
   it('warns that a currency change away from GBP takes an included broker out of the tithe, and submits it off', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
-    render(<BrokerFormDialog broker={brlBroker({ currency: 'GBP', includeInTithe: true })} onCancel={vi.fn()} onSubmit={onSubmit} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', currency: 'GBP', includeInTithe: true })} onCancel={vi.fn()} onSubmit={onSubmit} />)
 
     const currencySelect = screen.getByLabelText(/^Currency/)
     fireEvent.change(currencySelect, { target: { value: 'USD' } })
@@ -230,7 +226,7 @@ describe('BrokerFormDialog', () => {
   })
 
   it('gives no tithe warning on a currency change of a GBP broker that is not included', () => {
-    render(<BrokerFormDialog broker={brlBroker({ currency: 'GBP' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
+    render(<BrokerFormDialog broker={broker({ name: 'XPI', currency: 'GBP' })} onCancel={vi.fn()} onSubmit={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText(/^Currency/), { target: { value: 'USD' } })
 
