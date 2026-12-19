@@ -119,6 +119,50 @@ public sealed class TitheService : ITitheService
         }
     }
 
+    public TitheSettingsDTO GetSettings()
+    {
+        using var span = StartSpan("GetSettings");
+        try
+        {
+            var result = CurrentSettings();
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "GetSettings");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    public async Task<TitheSettingsDTO> UpdateSettingsAsync(TitheSettingsDTO request)
+    {
+        using var span = StartSpan("UpdateSettingsAsync");
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                _repository.SetTitheInvestmentIncomeIgnoredThrough(request.InvestmentIncomeIgnoredThrough);
+                return true;
+            }).ConfigureAwait(false);
+
+            var result = CurrentSettings();
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "UpdateSettingsAsync");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
+    private TitheSettingsDTO CurrentSettings() =>
+        new() { InvestmentIncomeIgnoredThrough = _repository.GetTitheInvestmentIncomeIgnoredThrough() };
+
     private async Task<DateOnly> ResolveAnchorAsync()
     {
         var effectiveFrom = _repository.GetTitheCarryForwardEffectiveFrom();

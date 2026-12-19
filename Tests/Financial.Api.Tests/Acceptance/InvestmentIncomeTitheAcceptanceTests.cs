@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using Financial.CashFlow.Application.DTOs;
-using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.DTOs;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Financial.Api.Tests.Acceptance;
 
@@ -27,12 +25,8 @@ public class InvestmentIncomeTitheAcceptanceTests : ApiEndpointTests
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        var repository = Services.GetRequiredService<ICashFlowRepository>();
-        await repository.ApplyAndSaveAsync(() =>
-        {
-            repository.SetTitheInvestmentIncomeIgnoredThrough(new DateOnly(2026, 12, 1));
-            return true;
-        });
+        var response = await Client.PutAsJsonAsync($"{Api}/tithe/settings", new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = new DateOnly(2026, 12, 1) });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

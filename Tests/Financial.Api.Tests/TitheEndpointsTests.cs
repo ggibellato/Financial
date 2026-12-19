@@ -50,4 +50,36 @@ public class TitheEndpointsTests : ApiEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    [Trait("AC", "P77-F03-ignore-investment-income-through-a-month-01")]
+    public async Task TitheSettings_StartEmpty_SaveAMonthAsItsFirstDay_AndPersistIt()
+    {
+        var initial = await Client.GetFromJsonAsync<TitheSettingsDTO>("/api/v1/financial/tithe/settings");
+
+        var response = await Client.PutAsJsonAsync("/api/v1/financial/tithe/settings", new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = new DateOnly(2026, 12, 15) });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        initial!.InvestmentIncomeIgnoredThrough.Should().BeNull();
+        (await response.Content.ReadFromJsonAsync<TitheSettingsDTO>())!.InvestmentIncomeIgnoredThrough.Should().Be(new DateOnly(2026, 12, 1));
+        System.Text.Json.Nodes.JsonNode.Parse(SavedCashFlowData())!["TitheInvestmentIncomeIgnoredThrough"]!.GetValue<string>().Should().Be("2026-12-01");
+    }
+
+    [Fact]
+    public async Task TitheSettings_SavingNull_ClearsTheMonth()
+    {
+        await Client.PutAsJsonAsync("/api/v1/financial/tithe/settings", new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = new DateOnly(2026, 12, 1) });
+
+        await Client.PutAsJsonAsync("/api/v1/financial/tithe/settings", new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = null });
+
+        (await Client.GetFromJsonAsync<TitheSettingsDTO>("/api/v1/financial/tithe/settings"))!.InvestmentIncomeIgnoredThrough.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TitheSettings_WithNoBody_Returns400()
+    {
+        var response = await Client.PutAsync("/api/v1/financial/tithe/settings", JsonContent.Create<TitheSettingsDTO?>(null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }
