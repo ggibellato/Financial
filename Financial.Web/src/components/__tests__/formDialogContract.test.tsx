@@ -11,10 +11,11 @@ import PortfolioFormDialog from '../PortfolioFormDialog'
 import RecurringBillFormDialog from '../RecurringBillFormDialog'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { broker } from '../../test/broker'
 
 const ACTIVE_BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 1, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 1 }),
+  broker({ name: 'Avenue', currency: 'USD', portfolioCount: 1 }),
 ]
 
 const PORTFOLIOS: PortfolioDto[] = [

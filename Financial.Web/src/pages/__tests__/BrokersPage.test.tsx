@@ -7,6 +7,7 @@ import { confirmDelete } from '../../test-utils/confirmDelete'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { deferred } from '../../test-utils/deferred'
 import { optionNames } from '../../test-utils/optionNames'
+import { broker } from '../../test/broker'
 
 const { getAdminBrokersMock, createBrokerMock, updateBrokerMock, setCostBasisMethodMock, deleteBrokerMock } =
   vi.hoisted(() => ({
@@ -28,8 +29,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const BROKERS: BrokerDto[] = [
-  { name: 'XPI', currency: 'BRL', status: 'Active', portfolioCount: 2, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
-  { name: 'Avenue', currency: 'USD', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+  broker({ name: 'XPI', portfolioCount: 2 }),
+  broker({ name: 'Avenue', currency: 'USD' }),
 ]
 
 describe('BrokersPage', () => {
@@ -78,16 +79,7 @@ describe('BrokersPage', () => {
   })
 
   it('creates a broker through the New broker dialog', async () => {
-    createBrokerMock.mockResolvedValue({
-      name: 'New Broker',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 0,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    createBrokerMock.mockResolvedValue(broker({ name: 'New Broker' }))
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
 
@@ -132,16 +124,7 @@ describe('BrokersPage', () => {
   })
 
   it('edits a broker through its row action', async () => {
-    updateBrokerMock.mockResolvedValue({
-      name: 'XPI Renamed',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    updateBrokerMock.mockResolvedValue(broker({ name: 'XPI Renamed', portfolioCount: 2 }))
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
 
@@ -195,18 +178,9 @@ describe('BrokersPage', () => {
     // forwarding the row's own status as the scope, this would resolve to the wrong (Active) one.
     getAdminBrokersMock.mockResolvedValue([
       ...BROKERS,
-      { name: 'Closed Broker', currency: 'GBP', status: 'Historic', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false },
+      broker({ name: 'Closed Broker', currency: 'GBP', status: 'Historic' }),
     ])
-    updateBrokerMock.mockResolvedValue({
-      name: 'Closed Broker Renamed',
-      currency: 'GBP',
-      status: 'Historic',
-      portfolioCount: 0,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    updateBrokerMock.mockResolvedValue(broker({ name: 'Closed Broker Renamed', currency: 'GBP', status: 'Historic' }))
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('Closed Broker')).toBeInTheDocument())
 
@@ -224,26 +198,8 @@ describe('BrokersPage', () => {
   })
 
   it('[AC P50-F04-react-disposals-and-cost-basis-04] also calls setCostBasisMethod when editing changes the cost basis method', async () => {
-    updateBrokerMock.mockResolvedValue({
-      name: 'XPI',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
-    setCostBasisMethodMock.mockResolvedValue({
-      name: 'XPI',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'FIFO',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    updateBrokerMock.mockResolvedValue(broker({ name: 'XPI', portfolioCount: 2 }))
+    setCostBasisMethodMock.mockResolvedValue(broker({ name: 'XPI', portfolioCount: 2, costBasisMethod: 'FIFO' }))
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
 
@@ -256,16 +212,7 @@ describe('BrokersPage', () => {
   })
 
   it('reports a partial-success error (not a full-failure one) when the rename commits but the method change fails', async () => {
-    updateBrokerMock.mockResolvedValue({
-      name: 'XPI Renamed',
-      currency: 'BRL',
-      status: 'Active',
-      portfolioCount: 2,
-      costBasisMethod: 'AverageCost',
-      legalName: null,
-      cnpj: null,
-      includeInTithe: false,
-    })
+    updateBrokerMock.mockResolvedValue(broker({ name: 'XPI Renamed', portfolioCount: 2 }))
     setCostBasisMethodMock.mockRejectedValue(new Error('Regeneration failed'))
     render(<BrokersPage />)
     await waitFor(() => expect(screen.getByText('XPI')).toBeInTheDocument())
@@ -366,4 +313,4 @@ describe('BrokersPage', () => {
   })
 })
 
-const INTER: BrokerDto = { name: 'Inter', currency: 'BRL', status: 'Active', portfolioCount: 0, costBasisMethod: 'AverageCost', legalName: null, cnpj: null, includeInTithe: false }
+const INTER: BrokerDto = broker({ name: 'Inter' })

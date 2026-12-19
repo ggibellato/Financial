@@ -95,7 +95,7 @@ As of 2026-08-28, `AssetPricesController.GetCurrentPrice` (7 scalars) is the onl
 
 Before adding a test class, check whether the setup you need already exists. Reuse beats re-creating, and it means the next change to that setup happens in one place.
 
-1. **Shared doubles live in `Tests/Financial.TestUtilities`** — `StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `FakeTimeProvider`, `TestDataPaths`. Every test project references it. Do not write a local copy.
+1. **Shared doubles live in `Tests/Financial.TestUtilities`** — `StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `FakeTimeProvider`, `TestDataPaths`. Every test project references it. Do not write a local copy. Web DTO builders live in `Financial.Web/src/test/` (`account`, `broker`, `statement`, …): a test builds the DTO through its builder and passes only the fields it is about, so a new required DTO property changes one file. Add a builder when a second test file needs the same DTO.
 2. **API tests derive from `ApiEndpointTests`** (`Tests/Financial.Api.Tests/ApiEndpointTests.cs:11`) — it owns the factory and exposes `Client` and `Services`. Never construct `ApiTestFactory` inside a test class.
 3. **Everywhere else the pattern is constructor + `Create*` helper, not a base class:**
 
@@ -178,7 +178,7 @@ Run each check once, at the step that needs it. CI runs every full suite again o
 
 - Backend: the touched test project, narrowed to the class with `--filter "FullyQualifiedName~<Class>"` when the project is large. `Financial.Api.Tests` alone takes about 75 s; every other project takes 15 s or less.
 - Web: the touched test files, `npx vitest run <file> [<file> …]` (about 9 s for one file).
-- A type change (a renamed field, a new required DTO property): run `npx tsc -b` once and fix every error it lists in one pass, then re-run once. Never loop it error by error. When the same object literal breaks in several test files, move it into a factory in `src/test-utils` (or `Tests/Financial.TestUtilities`) instead of editing each copy.
+- A type change (a renamed field, a new required DTO property): run `npx tsc -b` once and fix every error it lists in one pass, then re-run once. Never loop it error by error. When the same object literal breaks in several test files, move it into a builder in `Financial.Web/src/test/` (or `Tests/Financial.TestUtilities`) instead of editing each copy.
 
 **Before the first push**, run the gate for each side the change touched, once:
 
