@@ -40,7 +40,7 @@ CashFlow owns the value as part of its data, beside `TitheCarryForwardEffectiveF
 | `Financial.Api/Program.cs` | Modified | Options registration removed |
 | `Financial.Api/appsettings.Production.json`, `appsettings.Development.json` | Modified | Entries removed |
 
-**Stage 2:** `TitheSettingsDTO`, `ITitheService` and `TitheService` get/update, `TitheController` routes, the web API client and types, a settings hook, the Settings → Tithe page, its route and Settings navigation entry.
+**Also in the same PR (planned as stage 2, merged into one PR by user decision so the setting never ships without its page):** `TitheSettingsDTO`, `ITitheService` and `TitheService` get/update, `TitheController` routes, the web API client and types, a settings hook, the Settings → Tithe page, its route and Settings navigation entry.
 
 ## 5. Error Handling
 

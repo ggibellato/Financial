@@ -162,15 +162,14 @@ Added after release at the user's request (2026-12-19).
 **API**
 - `GET` and `PUT tithe/settings` read and write the month.
 
-**Stages**
-- *Stage 1:* the stored setting, the tithe reading it, and removing the configuration setting.
-- *Stage 2:* the API endpoint and the Settings → Tithe page.
+**Delivery**
+- One PR (user decision, 2026-12-19, over the 8-file limit): shipping the stored setting without its page would have left past months counting legacy dividends with no way to set the month.
 
 ## 8. Dependency Graph
 
 ```
 F01 (broker setting, query, tithe; three PRs) ──> F02 (web)
-F01 ──> F03 (stored setting, then Settings → Tithe page)
+F01 ──> F03 (stored setting and Settings → Tithe page, one PR)
 ```
 
 ### Execution Waves
@@ -179,7 +178,7 @@ F01 ──> F03 (stored setting, then Settings → Tithe page)
 |---|---|---|
 | 1 | F01 UK investment income in the tithe base | Stage 1: "Include in tithe" on a broker, with the dialog checkbox. Stage 2: Investment query of included brokers' credits in a period. Stage 3: CashFlow port, rule, adapter, start month setting, API figures |
 | 2 | F02 Investment income on the Tithe tab | Tithe card lines and year table columns |
-| 3 | F03 Ignore investment income through a month | Stage 1: stored setting read by the tithe, configuration removed. Stage 2: API and Settings → Tithe page |
+| 3 | F03 Ignore investment income through a month | Stored setting read by the tithe, configuration removed, API and Settings → Tithe page, in one PR |
 
 Each PR leaves `main` deployable. After F01 the tithe already includes the included brokers' income from January 2027; F02 makes it visible.
 
