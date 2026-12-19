@@ -28,6 +28,7 @@ namespace Financial.CashFlow.Domain.Entities
 
         public Category? Parent { get; private set; }
 
+        public bool IsTopLevel => Parent is null;
         public Category TopLevel => Parent?.TopLevel ?? this;
         public bool IsEffectivelyActive => Active && (Parent?.IsEffectivelyActive ?? true);
         public string Path => Parent is null ? Name : Parent.Path + PathSeparator + Name;
