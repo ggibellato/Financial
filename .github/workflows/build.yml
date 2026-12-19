@@ -337,14 +337,11 @@ jobs:
         path: coverage-comment.md
 
   # Boots the published API with the built SPA and drives it with Playwright. Runs whenever either
-  # side of the HTTP boundary changed; waits for backend/web but tolerates them being skipped.
+  # side of the HTTP boundary changed, in parallel with backend/web: it builds its own app, and
+  # ci-status still fails the run when any of them fails.
   web-e2e:
-    needs: [ changes, backend, web ]
-    if: >-
-      always()
-      && needs.changes.outputs.web_e2e == 'true'
-      && !contains(needs.*.result, 'failure')
-      && !contains(needs.*.result, 'cancelled')
+    needs: changes
+    if: needs.changes.outputs.web_e2e == 'true'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
