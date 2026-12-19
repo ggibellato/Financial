@@ -44,6 +44,39 @@ jobs:
     - name: Self-test the test-hygiene scanner
       run: bash .github/scripts/test-hygiene.test.sh
 
+    - name: Resolve the diff base
+      id: base
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA" 2>/dev/null; then
+          git fetch --no-tags origin "$BASE_SHA" || true
+        fi
+        merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA" 2>/dev/null || echo "$BASE_SHA")
+        echo "merge_base=$merge_base" >> "$GITHUB_OUTPUT"
+        echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+    - name: Detect affected jobs
+      id: detect
+      env:
+        FULL_RUN: ${{ github.event_name == 'push' }}
+      run: bash .github/scripts/detect-changes.sh "${{ steps.base.outputs.merge_base }}" "${{ steps.base.outputs.head }}"
+
+    - name: Scan added lines for test hygiene
+      if: github.event_name == 'pull_request'
+      run: bash .github/scripts/test-hygiene.sh "${{ steps.base.outputs.merge_base }}" "${{ steps.base.outputs.head }}"
+
+  # The CI scripts' own tests: a separate job so they no longer delay change detection and every
+  # job after it. ci-status needs it, so a failing self-test still blocks the merge.
+  ci-scripts:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
     - name: Self-test the coverage gate
       run: pwsh .github/scripts/coverage-gate.test.ps1
 
@@ -70,29 +103,6 @@ jobs:
 
     - name: Self-test the parity toolkit
       run: pwsh scripts/parity/Parity.test.ps1
-
-    - name: Resolve the diff base
-      id: base
-      env:
-        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      run: |
-        if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA" 2>/dev/null; then
-          git fetch --no-tags origin "$BASE_SHA" || true
-        fi
-        merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA" 2>/dev/null || echo "$BASE_SHA")
-        echo "merge_base=$merge_base" >> "$GITHUB_OUTPUT"
-        echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
-
-    - name: Detect affected jobs
-      id: detect
-      env:
-        FULL_RUN: ${{ github.event_name == 'push' }}
-      run: bash .github/scripts/detect-changes.sh "${{ steps.base.outputs.merge_base }}" "${{ steps.base.outputs.head }}"
-
-    - name: Scan added lines for test hygiene
-      if: github.event_name == 'pull_request'
-      run: bash .github/scripts/test-hygiene.sh "${{ steps.base.outputs.merge_base }}" "${{ steps.base.outputs.head }}"
 
   backend:
     needs: changes
@@ -389,7 +399,7 @@ jobs:
   # The one status check branch protection requires. Always runs; passes when every job either
   # succeeded or was legitimately skipped by `changes`, fails otherwise.
   ci-status:
-    needs: [ changes, backend, web, web-e2e ]
+    needs: [ changes, ci-scripts, backend, web, web-e2e ]
     if: always()
     runs-on: ubuntu-latest
     steps:
