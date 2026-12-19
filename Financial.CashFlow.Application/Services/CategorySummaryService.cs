@@ -114,7 +114,7 @@ public sealed class CategorySummaryService : ICategorySummaryService
         var totalsByCategoryAndMonth = BuildCategoryMonthlyTotals(yearExpenses);
         var totalsForAverageByCategoryAndMonth = BuildCategoryMonthlyTotals(yearExpenses.Where(e => e.ReportingDate < currentMonthCutoff));
 
-        return _repository.GetCategories()
+        return _repository.GetCategories().Where(category => category.Parent is null)
             .Select(category => (
                 category,
                 Display: MonthlySeries.FromMonths(month => totalsByCategoryAndMonth.GetValueOrDefault((category.Id, month))),
@@ -123,5 +123,5 @@ public sealed class CategorySummaryService : ICategorySummaryService
     }
 
     private static Dictionary<(Guid CategoryId, int Month), decimal> BuildCategoryMonthlyTotals(IEnumerable<Expense> expenses) =>
-        expenses.GroupBy(e => (e.Category.Id, e.ReportingDate.Month)).ToDictionary(g => g.Key, g => g.Sum(e => e.Value));
+        expenses.GroupBy(e => (e.Category.TopLevel.Id, e.ReportingDate.Month)).ToDictionary(g => g.Key, g => g.Sum(e => e.Value));
 }

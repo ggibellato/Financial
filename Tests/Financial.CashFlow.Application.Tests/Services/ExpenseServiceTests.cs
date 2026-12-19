@@ -482,6 +482,20 @@ public class ExpenseServiceTests
     }
 
     [Fact]
+    public void GetCategoryTotalsByMonth_ExpenseOnASubLevel_CountsUnderItsTopLevelCategory()
+    {
+        var gleison = Category.Create("Gleison");
+        var clothes = Category.Create("Clothes", parent: gleison);
+        _repository.Categories.AddRange([gleison, clothes]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 7, 3), "Lunch", 40m, gleison, ChaseFixture, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 7, 4), "Jacket", 150m, clothes, ChaseFixture, null));
+
+        var result = _sut.GetCategoryTotalsByMonth(2026, 7);
+
+        result.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Category = "Gleison", TotalValue = 190m });
+    }
+
+    [Fact]
     public async Task GetCategoryTotalsByMonth_NegativeValue_CountsTowardTotal()
     {
         await _sut.AddExpenseAsync(ToCreateDto(_repository, ValidCreateRequest() with { Category = "Reserva", Value = 100m }));

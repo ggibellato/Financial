@@ -241,7 +241,7 @@ public sealed class ExpenseService : IExpenseService
         {
             var result = _repository.GetExpenses()
                 .Where(e => e.ReportingDate.Year == year && e.ReportingDate.Month == month)
-                .GroupBy(e => e.Category.Name)
+                .GroupBy(e => e.Category.TopLevel.Name)
                 .Select(g => new CategoryTotalDTO
                 {
                     Category = g.Key,
