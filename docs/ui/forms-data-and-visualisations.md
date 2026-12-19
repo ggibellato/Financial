@@ -155,7 +155,10 @@ opening a `Popover` with the explanation, and handles the `aria-owns`/focus
 wiring itself. Use `InfoLabel` (not a plain tooltip) when the explanation is
 more than a few words or needs any interaction — a plain tooltip is for
 short, non-interactive text only. `BalanceAdjustmentForm.tsx`'s "Target
-Balance" field is the reference.
+Balance" field is the reference. Exception, by the user's request: the
+Settings → Tithe page keeps its legacy-setting explanation as a visible Field
+`hint` beside "Ignore investment income through", because the user asked for
+help text next to that field rather than behind an info button.
 
 **Inline computed-value sentence bolding:** a prose sentence reporting a
 computed value (e.g. "Current calculated balance for Barclays: £2,344.37",

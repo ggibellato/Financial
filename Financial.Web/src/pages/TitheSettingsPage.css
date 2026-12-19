@@ -14,12 +14,6 @@
   max-width: 40rem;
 }
 
-.tithe-settings-page__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacingHorizontalM);
-}
-
-.tithe-settings-page__saved {
-  margin: 0;
+.tithe-settings-page__month {
+  max-width: 12rem;
 }

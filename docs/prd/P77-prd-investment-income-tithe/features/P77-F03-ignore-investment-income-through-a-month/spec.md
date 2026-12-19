@@ -23,7 +23,8 @@ CashFlow owns the value as part of its data, beside `TitheCarryForwardEffectiveF
 | Empty | Every month counts | Nothing counts until set | User decision |
 | Configuration | `TitheOptions`, its registration and validation, the appsettings entries and the test factory's override are removed | Keep both | User decision: two places would confuse |
 | API (stage 2) | `GET`/`PUT tithe/settings` with `{ investmentIncomeIgnoredThrough: "yyyy-MM-dd" \| null }`, normalised to the first of the month | Month string | Same date format as the rest of the API |
-| Page (stage 2) | Settings → Tithe, a month input, Save, help text beside the field, the Settings pages' existing states | Field on the Tithe tab | User decision |
+| Page (stage 2) | Settings → Tithe, a narrow month input with its help text as a visible hint (recorded as an exception in the forms guide), the shared `FormSaveActions` row (Save enabled only when changed, saving shown on the button, Cancel puts the stored month back), the app success toast, focus back on the field after saving | Field on the Tithe tab; help in an `InfoLabel` | User decision; the UI review asked for the shared save row and kept focus |
+| Unsaved changes (stage 2) | No route-leave guard for this single field: leaving discards the edit, and Cancel reverts it | A leave guard | The app has no route-level guard; one field is cheap to retype |
 
 ## 4. Component Overview
 
