@@ -7978,6 +7978,8 @@ export interface components {
             /** Format: uuid */
             accountId: string;
             /** Format: double */
+            annualRatePercent?: null | number;
+            /** Format: double */
             balance: number;
             balanceIsOwed: boolean;
             /** Format: double */

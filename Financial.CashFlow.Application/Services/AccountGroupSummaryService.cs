@@ -163,7 +163,8 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
             BalanceIsOwed = account.BalanceIsOwed,
             TotalOwed = account.Has(Capability.HasStatements) ? CardChargeFilter.TotalOwed(account, records) : null,
             NextStatement = nextStatement,
-            PotLinkedOwed = potLinkedOwed
+            PotLinkedOwed = potLinkedOwed,
+            AnnualRatePercent = account.Savings?.CurrentRate(endOfMonth)?.AnnualPercent
         };
     }
 

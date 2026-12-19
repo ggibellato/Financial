@@ -347,6 +347,30 @@ public class AccountGroupSummaryServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(8, null)]
+    [InlineData(9, 4.5)]
+    [InlineData(10, 4.5)]
+    [InlineData(11, 3.75)]
+    public void GetTemplateGroups_SavingsMember_CarriesTheRateInForceAtMonthEnd(int month, double? expectedPercent)
+    {
+        var terms = SavingsTerms.Create(
+            InterestFrequency.Daily,
+            null,
+            isTaxFree: false,
+            [InterestRate.Create(4.5m, new DateOnly(2026, 9, 30)), InterestRate.Create(3.75m, new DateOnly(2026, 11, 1))]);
+        _repository.Accounts.Add(TestAccounts.Savings("Chase Save", terms));
+
+        var groups = _sut.GetTemplateGroups(2026, month);
+
+        using (new AssertionScope())
+        {
+            groups.Single(group => group.TemplateName == "Savings").Members.Single().AnnualRatePercent
+                .Should().Be((decimal?)expectedPercent);
+            groups.Single(group => group.TemplateName == "Bank").Members.Should().OnlyContain(member => member.AnnualRatePercent == null);
+        }
+    }
+
     [Fact]
     public void GetTemplateGroups_Members_CarryActiveFlagMonthEndBalanceAndCardTotalOwed()
     {

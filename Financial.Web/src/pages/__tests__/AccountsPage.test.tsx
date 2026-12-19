@@ -2,6 +2,7 @@ import { type InitialEntry, MemoryRouter, Route, Routes, useLocation } from 'rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountGroupMemberDto, AccountGroupSummaryDto, AccountTemplateGroupDto, ExpenseDto, MonthTransactionDto } from '../../api/types'
+import { accountGroupMember } from '../../test/accountGroupMember'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { requestDelete } from '../../test-utils/confirmDelete'
@@ -53,24 +54,7 @@ const TITHE_SUMMARY = { income: 100, investmentIncome: 0, incomeBase: 100, calcu
 const TITHE_YEAR = Array.from({ length: 12 }, (_, index) => ({ year: 2026, month: index + 1, summary: TITHE_SUMMARY }))
 
 function member(accountId: string, name: string, templateName: string, fields: Partial<AccountGroupMemberDto> = {}): AccountGroupMemberDto {
-  return {
-    accountId,
-    name,
-    templateName,
-    currency: 'GBP',
-    isActive: true,
-    balance: 0,
-    currencyBalances: [{ currency: fields.currency ?? 'GBP', balance: fields.balance ?? 0 }],
-    otherParticipant: null,
-    roundUpTotal: null,
-    cashbackTotal: null,
-    statement: null,
-    balanceIsOwed: false,
-    totalOwed: null,
-    nextStatement: null,
-    potLinkedOwed: null,
-    ...fields,
-  }
+  return accountGroupMember({ accountId, name, templateName, ...fields })
 }
 
 const BANKS: AccountTemplateGroupDto = {
@@ -523,6 +507,33 @@ describe('AccountsPage', () => {
     expect(footerRows(banks).map((row) => row.at(-1))).toEqual(['0.34', ''])
     expect(within(bodyRows(banks)[2]).getAllByRole('cell').at(-1)?.textContent).toContain('—')
     expect(headers(screen.getByRole('table', { name: 'Pots' }))).not.toContain('Cashback')
+  })
+
+  it("shows each savings account's AER right-aligned after its balance, a missing mark with no rate in force, and sorts by it", async () => {
+    getAccountTemplateGroupsMock.mockResolvedValue([
+      {
+        templateName: 'Savings',
+        members: [
+          member('chase-save', 'Chase Save', 'Savings', { balance: 1200, annualRatePercent: 4.5 }),
+          member('isa', 'Cash ISA', 'Savings', { balance: 300, annualRatePercent: null }),
+          member('trading', 'Trading 212', 'Savings', { balance: 50, annualRatePercent: 3.75 }),
+        ],
+        totals: [{ currency: 'GBP', total: 1550, cashbackTotal: null, openStatementTotal: null, nextStatementPotLinkedTotal: null, potLinkedOwedTotal: null }],
+      },
+    ])
+    renderPage()
+
+    const savings = await screen.findByRole('table', { name: 'Savings' })
+    expect(headers(savings)).toEqual(['Account', 'Currency', 'Balance', 'AER'])
+    const [chaseSave, isa] = bodyRows(savings)
+    const chaseRate = within(chaseSave).getAllByRole('cell').at(-1)
+    expect(chaseRate?.textContent).toContain('4.50%')
+    expect(chaseRate).toHaveClass('data-table__col--numeric')
+    expect(within(isa).getByRole('img', { name: 'No rate' })).toBeInTheDocument()
+
+    fireEvent.click(within(savings).getByRole('button', { name: 'AER' }))
+
+    expect(accountNames(savings)).toEqual(['Trading 212', 'Chase Save', 'Cash ISA'])
   })
 
   it('names the page with one level-1 heading above the grids’ level-2 headings', async () => {

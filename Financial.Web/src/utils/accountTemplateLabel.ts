@@ -4,7 +4,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   Pots: 'Pots',
 }
 
-export type AccountGridColumns = 'balance' | 'bank' | 'card' | 'settlement'
+export type AccountGridColumns = 'balance' | 'bank' | 'card' | 'savings' | 'settlement'
 
 export interface AccountTemplateGrid {
   heading: string
@@ -19,7 +19,7 @@ const TEMPLATE_GRIDS: Record<string, AccountTemplateGrid> = {
   CreditCard: { heading: 'Credit cards', footerLabel: 'Card total', columns: 'card', linksRows: true },
   Pots: { heading: 'Pots', footerLabel: 'Pots total', columns: 'balance', linksRows: true, rowLinkTab: 'pots' },
   Settlement: { heading: 'Settlement', columns: 'settlement', linksRows: true },
-  Savings: { heading: 'Savings', footerLabel: 'Savings total', columns: 'balance', linksRows: true },
+  Savings: { heading: 'Savings', footerLabel: 'Savings total', columns: 'savings', linksRows: true },
 }
 
 export function accountTemplateLabel(templateName: string): string {
