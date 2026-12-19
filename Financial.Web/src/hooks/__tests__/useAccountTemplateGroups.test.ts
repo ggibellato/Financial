@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountTemplateGroupDto } from '../../api/types'
-import { accountGroupMember } from '../../test/accountGroupMember'
+import { accountGroupMember } from '../../test/account'
 import { ACCOUNTS_LOAD_ERROR, useAccountTemplateGroups } from '../useAccountTemplateGroups'
 
 const { getAccountTemplateGroupsMock } = vi.hoisted(() => ({

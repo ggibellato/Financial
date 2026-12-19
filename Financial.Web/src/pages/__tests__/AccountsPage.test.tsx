@@ -2,7 +2,7 @@ import { type InitialEntry, MemoryRouter, Route, Routes, useLocation } from 'rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountGroupMemberDto, AccountGroupSummaryDto, AccountTemplateGroupDto, ExpenseDto, MonthTransactionDto } from '../../api/types'
-import { accountGroupMember } from '../../test/accountGroupMember'
+import { accountGroupMember } from '../../test/account'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { requestDelete } from '../../test-utils/confirmDelete'

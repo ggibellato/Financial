@@ -83,8 +83,7 @@ import type {
   ReserveMovementUpdateDto,
 } from '../types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
-import { account, accountDetail } from '../../test/account'
-import { accountGroupMember } from '../../test/accountGroupMember'
+import { account, accountDetail, accountGroupMember } from '../../test/account'
 import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
