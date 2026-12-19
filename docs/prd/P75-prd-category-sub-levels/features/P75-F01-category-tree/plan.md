@@ -10,15 +10,14 @@
 ### Stage 1: Domain and storage (PR 1)
 
 **1. Category tree** - Give a category an optional parent with the derived top level, effective flags, effective active
-state, path and depth; keep a sub-level's own flags off, refuse `›` in names, and add the move with its loop and
+state, path and depth; make a sub-level report its top-level category's flags, refuse `›` in names, and add the move with its loop and
 flag rules (spec §3).
 
 **2. Persistence** - Write the parent as an optional `ParentId` key left out for top-level categories, and read it in a
 second pass once every category is loaded, failing the load for an unknown parent or a loop; the data version stays 5.
 
-**3. Effective readers** - Switch the tithe total, the pot withdrawal category check, the Pots account category check
-and the new-entry active check to the effective values, and refuse a category below a Pots account's category for
-withdrawal expenses.
+**3. Active and Pots readers** - Switch the Pots account category check and the new-entry active check to the
+effective active state, and refuse a category below a Pots account's category for withdrawal expenses.
 
 ### Stage 2: Totals by top-level category (PR 2)
 
