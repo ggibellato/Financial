@@ -1,0 +1,25 @@
+.tithe-settings-page {
+  padding: var(--spacingVerticalXL);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalL);
+  flex: 1;
+  min-height: 0;
+}
+
+.tithe-settings-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalM);
+  max-width: 40rem;
+}
+
+.tithe-settings-page__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacingHorizontalM);
+}
+
+.tithe-settings-page__saved {
+  margin: 0;
+}

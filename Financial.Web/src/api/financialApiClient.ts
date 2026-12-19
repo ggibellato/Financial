@@ -111,6 +111,7 @@ import type {
   TaxWorkbookOptionDto,
   TitheCarryForwardUpdateDto,
   TitheMonthDto,
+  TitheSettingsDto,
   TitheSummaryDto,
   TransactionCreateDto,
   TransactionDeleteDto,
@@ -285,6 +286,8 @@ export interface FinancialApiClient {
   getTitheSummaryByMonth: (year: number, month: number) => Promise<TitheSummaryDto>
   getTitheYear: (year: number) => Promise<TitheMonthDto[]>
   updateTitheCarryForward: (year: number, month: number, request: TitheCarryForwardUpdateDto) => Promise<TitheSummaryDto>
+  getTitheSettings: () => Promise<TitheSettingsDto>
+  updateTitheSettings: (request: TitheSettingsDto) => Promise<TitheSettingsDto>
   createIncome: (request: IncomeCreateDto) => Promise<IncomeDto>
   updateIncome: (id: string, request: IncomeUpdateDto) => Promise<IncomeDto>
   deleteIncome: (id: string) => Promise<void>
@@ -795,6 +798,9 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         method: 'PUT',
         body: JSON.stringify(requestBody),
       }),
+    getTitheSettings: () => request<TitheSettingsDto>('/tithe/settings'),
+    updateTitheSettings: (requestBody) =>
+      request<TitheSettingsDto>('/tithe/settings', { method: 'PUT', body: JSON.stringify(requestBody) }),
     createIncome: (requestBody) =>
       request<IncomeDto>('/incomes', {
         method: 'POST',

@@ -2280,6 +2280,28 @@ describe('financialApiClient', () => {
     expect(JSON.parse(init?.body as string)).toEqual(requestBody)
   })
 
+  it('gets the tithe settings', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ investmentIncomeIgnoredThrough: '2026-12-01' }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    const settings = await client.getTitheSettings()
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/tithe/settings`)
+    expect(settings.investmentIncomeIgnoredThrough).toBe('2026-12-01')
+  })
+
+  it('puts the tithe settings', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ investmentIncomeIgnoredThrough: null }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.updateTitheSettings({ investmentIncomeIgnoredThrough: null })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/tithe/settings`)
+    expect(init?.method).toBe('PUT')
+    expect(JSON.parse(init?.body as string)).toEqual({ investmentIncomeIgnoredThrough: null })
+  })
+
   it('posts an income create request', async () => {
     const requestBody: IncomeCreateDto = {
       incomeSourceId: 'is1',

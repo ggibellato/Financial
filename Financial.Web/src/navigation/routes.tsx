@@ -25,6 +25,7 @@ import {
   RecurringBillsPage,
   ReportingCurrencyPage,
   TaxPage,
+  TitheSettingsPage,
 } from './lazyPages'
 
 export interface PageRoute {
@@ -63,6 +64,7 @@ export const PAGE_ROUTES: PageRoute[] = [
   { path: 'admin/cashflow/recurring-bills', element: <RecurringBillsPage /> },
   { path: 'settings/appearance', element: <AppearancePage /> },
   { path: 'settings/reporting-currency', element: <ReportingCurrencyPage /> },
+  { path: 'settings/tithe', element: <TitheSettingsPage /> },
   { path: 'settings/integrations', element: <IntegrationsPage /> },
 ]
 
