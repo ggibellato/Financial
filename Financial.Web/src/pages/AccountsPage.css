@@ -50,9 +50,13 @@
 .accounts-page__name {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
-  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.accounts-page__inactive {
+  flex-shrink: 0;
 }
 
 @media (max-width: 599px) {
