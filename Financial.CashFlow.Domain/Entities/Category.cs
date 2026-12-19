@@ -100,8 +100,8 @@ namespace Financial.CashFlow.Domain.Entities
 
         private void EnsureMoveKeepsFlags(Category? parent)
         {
-            var movedInvestment = parent is null ? Parent is null && _isInvestment : parent.IsInvestment;
-            var movedTithe = parent is null ? Parent is null && _isTithe : parent.IsTithe;
+            var movedInvestment = parent?.IsInvestment ?? (Parent is null && _isInvestment);
+            var movedTithe = parent?.IsTithe ?? (Parent is null && _isTithe);
             if (movedInvestment == IsInvestment && movedTithe == IsTithe)
             {
                 return;

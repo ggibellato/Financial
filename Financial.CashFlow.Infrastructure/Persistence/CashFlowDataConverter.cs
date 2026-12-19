@@ -26,7 +26,7 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
 
         var categories = DeserializeCollection<Category>(root, "Categories", unresolvedOptions);
         foreach (var category in categories) context.Categories[category.Id] = category;
-        QueueCategoryParents(root, categories, context);
+        QueueCategoryParents(root, context);
         context.ApplyPendingCategoryParents();
 
         var accounts = DeserializeCollection<Account>(root, "Accounts", resolvedOptions);
@@ -151,22 +151,20 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
         }
     }
 
-    private static void QueueCategoryParents(JsonElement root, List<Category> categories, ReferenceResolutionContext context)
+    private static void QueueCategoryParents(JsonElement root, ReferenceResolutionContext context)
     {
         if (!root.TryGetProperty("Categories", out var elements))
         {
             return;
         }
 
-        var index = 0;
         foreach (var element in elements.EnumerateArray())
         {
             if (element.TryGetProperty("ParentId", out var parentId) && parentId.ValueKind != JsonValueKind.Null)
             {
-                context.PendingCategoryParents.Add((categories[index], parentId.GetGuid()));
+                var category = context.Categories[element.GetProperty("Id").GetGuid()];
+                context.PendingCategoryParents.Add((category, parentId.GetGuid()));
             }
-
-            index++;
         }
     }
 
