@@ -36,7 +36,7 @@ built SPA from `wwwroot`) and Playwright's Chromium — over real HTTP against r
 
 Trigger rules live in `.github/scripts/detect-changes.sh`: the job runs when either side of
 the HTTP boundary changes (backend, web, `types.ts`, the OpenAPI snapshot) and on every push
-to `main`. It `needs: [changes, backend, web]` and tolerates them being skipped.
+to `main`. It `needs: changes` only and runs in parallel with `backend` and `web`.
 
 ## Running it locally
 
