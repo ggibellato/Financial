@@ -218,9 +218,9 @@ Each PR leaves `main` deployable. After F01 the tithe already includes the inclu
 
 ### F03. Ignore Investment Income Through a Month
 
-- [ ] **P77-F03-ignore-investment-income-through-a-month-01** The ignored-through month is stored in the CashFlow data file and survives a restart; there is no configuration setting for it.
-- [ ] **P77-F03-ignore-investment-income-through-a-month-02** Set to December 2026, a credit dated 31 December 2026 doesn't count and one dated 1 January 2027 does; empty, both count.
-- [ ] **P77-F03-ignore-investment-income-through-a-month-03** The Settings → Tithe page shows the month, saves a new one or an empty value, and shows help text explaining it is a legacy setting for dividend records from before the feature existed.
+- [x] **P77-F03-ignore-investment-income-through-a-month-01** The ignored-through month is stored in the CashFlow data file and survives a restart; there is no configuration setting for it.
+- [x] **P77-F03-ignore-investment-income-through-a-month-02** Set to December 2026, a credit dated 31 December 2026 doesn't count and one dated 1 January 2027 does; empty, both count.
+- [x] **P77-F03-ignore-investment-income-through-a-month-03** The Settings → Tithe page shows the month, saves a new one or an empty value, and shows help text explaining it is a legacy setting for dividend records from before the feature existed.
 
 ### Cross-Feature Integration
 
