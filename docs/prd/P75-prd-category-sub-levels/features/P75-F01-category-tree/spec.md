@@ -100,8 +100,9 @@ stage 2 makes the totals right for it; stage 3 lets the API create and move sub-
 | `Financial.CashFlow.Application/Validation/CashFlowReferenceResolver.cs` | Modified | New entries need an effectively active category |
 
 Tests: `CategoryTests`, `CashFlowDataConverterTests`, `TitheServiceTests`, `PotWithdrawalTests`,
-`AccountAdminServiceTests`, `CashFlowReferenceResolverTests`, `ExpenseServiceTests` (an expense on a sub-level and on a
-parent with sub-levels). 7 code files.
+`AccountAdminServiceTests`, `CashFlowReferenceResolverTests`, and
+`Tests/Financial.Api.Tests/Acceptance/CategoryTreeAcceptanceTests.cs` (criteria -09, -10, -11 through the host, on a
+data file seeding sub-levels). 7 code files.
 
 ### Stage 2: Totals by top-level category (PR 2)
 
@@ -111,9 +112,8 @@ parent with sub-levels). 7 code files.
 | `Financial.CashFlow.Application/Services/CategorySummaryService.cs` | Modified | Annual rows for top-level categories only, expenses grouped by top level, Resultado from the top-level Investment row |
 | `Financial.CashFlow.Application/Services/HistoricAverageService.cs` | Modified | Historic averages grouped, filled and ordered by top-level categories |
 
-Tests: `ExpenseServiceTests`, `CategorySummaryServiceTests`, `HistoricAverageServiceTests`, and one acceptance test file
-`Tests/Financial.Api.Tests/Acceptance/CategoryTreeAcceptanceTests.cs` seeding a sub-level in the data JSON. 3 code
-files.
+Tests: `ExpenseServiceTests`, `CategorySummaryServiceTests`, `HistoricAverageServiceTests`, and the totals criteria in
+`CategoryTreeAcceptanceTests` (created in stage 1). 3 code files.
 
 ### Stage 3: API (PR 3)
 
@@ -198,9 +198,9 @@ Unit tests follow the `testing-guide-Financial` skill; acceptance tests carry `[
 | -06 `›` refused | `CategoryTests.Create_NameWithSeparator_Throws`, `Update_NameWithSeparator_Throws` | 1 |
 | -07 list fields | acceptance `GetCategories_ReturnsPathDepthEffectiveFlagsAndActive` | 3 |
 | -08 inherited flags, no own flag | `CategoryTests.Create_UnderTitheCategory_IsTithe_IgnoresFlagsPassed` | 1 |
-| -09 expense on parent and on sub-level | `ExpenseServiceTests.Create_OnSubLevel_Succeeds`, `_OnParentWithSubLevels_Succeeds` | 1 |
-| -10 inactive parent refuses new entries | `CashFlowReferenceResolverTests.ResolveActiveCategory_ParentInactive_Throws` | 1 |
-| -11 tithe includes sub-level of Dizimo | `TitheServiceTests.Month_ExpenseOnDizimoSubLevel_CountsAsTithe` | 1 |
+| -09 expense on parent and on sub-level | `CategoryTreeAcceptanceTests.PostExpense_OnAParentWithSubLevelsAndOnASubLevel_AreBothSaved` | 1 |
+| -10 inactive parent refuses new entries | `CashFlowReferenceResolverTests.ResolveActiveCategory_SubLevelOfAnInactiveCategory_Throws`; acceptance `PostExpense_OnASubLevelOfAnInactiveCategory_Returns400WithTheInactiveMessage` | 1 |
+| -11 tithe includes sub-level of Dizimo | `TitheServiceTests.GetTitheSummaryAsync_ExpenseOnASubLevelOfDizimo_CountsAsTithe`; acceptance `TitheMonth_ExpenseOnASubLevelOfDizimo_CountsAsTithePaid` | 1 |
 | -12 missing parent fails load | `CashFlowDataConverterTests.Read_UnknownParentId_ThrowsNamingCategory` | 1 |
 | -13 loop fails load | `CashFlowDataConverterTests.Read_ParentLoop_Throws` | 1 |
 | -14 totals under top level (190.00) | `ExpenseServiceTests.CategoryTotalsByMonth_SubLevel_GroupsUnderTopLevel`, `CategorySummaryServiceTests`, `HistoricAverageServiceTests`; acceptance `Totals_SubLevelExpense_ShowUnderTopLevel` | 2 |
