@@ -5,6 +5,7 @@ import type { CategoryDto, RecurringBillDto } from '../../api/types'
 import { account, cardAccount } from '../../test/account'
 import { useMensais } from '../useMensais'
 import { deferred, never } from '../../test-utils/deferred'
+import { category } from '../../test/category'
 
 const {
   getMensaisBillsMock,
@@ -74,7 +75,7 @@ const CLOSED = account({ id: 'bank-2', name: 'Closed', isActive: false })
 const ACCOUNTS = [BARCLAYS, cardAccount({ id: 'card-1', name: 'Amex' }), CLOSED]
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'cat-1', name: 'Bills', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+  category('cat-1', 'Bills'),
 ]
 
 describe('useMensais', () => {

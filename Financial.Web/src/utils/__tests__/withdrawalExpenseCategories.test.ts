@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryDto } from '../../api/types'
 import { account, cardAccount, potsAccount } from '../../test/account'
 import { accountCategoryIds, defaultExpenseCategoryId, eligibleWithdrawalCategories } from '../withdrawalExpenseCategories'
-
-const category = (id: string, name: string, overrides: Partial<CategoryDto> = {}): CategoryDto => ({
-  id,
-  name,
-  active: true,
-  isInvestment: false,
-  isTithe: false,
-  hasReferences: false,
-  ...overrides,
-})
+import { category } from '../../test/category'
 
 describe('accountCategoryIds', () => {
   it("collects any account's category, as the server's withdrawal rule refuses", () => {

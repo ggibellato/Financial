@@ -35,6 +35,7 @@ import { ApiError } from '../../api/apiError'
 import type { ExpenseDto, IncomeDto } from '../../api/types'
 import { potsAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
+import { category } from '../../test/category'
 
 beforeEach(resetAccountScreenMocks)
 
@@ -91,7 +92,7 @@ describe('AccountScreenPage actions', () => {
 
   it('ticks Counts toward tithe for a tithe category and lets it be unticked', async () => {
     const user = userEvent.setup()
-    getCategoriesMock.mockResolvedValue([...CATEGORIES, { id: 'category-church', name: 'Church', active: true, isInvestment: false, isTithe: true, hasReferences: true }])
+    getCategoriesMock.mockResolvedValue([...CATEGORIES, category('category-church', 'Church', { isTithe: true, hasReferences: true })])
     await openScreen()
     await user.click(screen.getByRole('button', { name: 'New expense' }))
     await user.selectOptions(await screen.findByLabelText(/^Category/), 'category-church')

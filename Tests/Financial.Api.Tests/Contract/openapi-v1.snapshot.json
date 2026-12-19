@@ -3428,6 +3428,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -3443,12 +3450,22 @@
           "active": {
             "type": "boolean"
           },
+          "depth": {
+            "format": "int32",
+            "type": "integer"
+          },
           "hasReferences": {
+            "type": "boolean"
+          },
+          "hasSubcategories": {
             "type": "boolean"
           },
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "isEffectivelyActive": {
+            "type": "boolean"
           },
           "isInvestment": {
             "type": "boolean"
@@ -3458,14 +3475,29 @@
           },
           "name": {
             "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
+          "parentId",
+          "path",
+          "depth",
           "active",
+          "isEffectivelyActive",
           "isInvestment",
           "isTithe",
+          "hasSubcategories",
           "hasReferences"
         ],
         "type": "object"
@@ -3553,6 +3585,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -13292,6 +13331,7 @@
     },
     "/categories": {
       "get": {
+        "description": "A sub-category reports its top-level category\u0027s IsInvestment and IsTithe. Active is the category\u0027s\nown value; IsEffectivelyActive is true only while it and every category above it are active.",
         "responses": {
           "200": {
             "content": {
@@ -13307,7 +13347,7 @@
             "description": "200 OK with the full list of categories."
           }
         },
-        "summary": "Lists all categories, active and inactive.",
+        "summary": "Lists all categories, active and inactive, in tree order: each category is followed by its\nsub-categories, and categories that share a parent are sorted by name.",
         "tags": [
           "Categories"
         ]
@@ -13373,9 +13413,19 @@
               }
             },
             "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
-        "summary": "Creates a new category.",
+        "summary": "Creates a new category, top-level or under a parent category.",
         "tags": [
           "Categories"
         ]
@@ -13420,7 +13470,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Deletes a category, when no transaction still references it.",
+        "summary": "Deletes a category, when it has no sub-categories and no transaction still references it.",
         "tags": [
           "Categories"
         ]
@@ -13508,9 +13558,19 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
-        "summary": "Updates a category\u0027s name and Active/IsInvestment/IsTithe flags.",
+        "summary": "Updates a category\u0027s name, Active/IsInvestment/IsTithe flags and parent.",
         "tags": [
           "Categories"
         ]

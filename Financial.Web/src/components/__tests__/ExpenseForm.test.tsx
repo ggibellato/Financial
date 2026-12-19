@@ -5,6 +5,7 @@ import type { BankOption, CategoryDto } from '../../api/types'
 import { optionNames } from '../../test-utils/optionNames'
 import { pinDate } from '../../test-utils/pinDate'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { category } from '../../test/category'
 
 const BANKS: BankOption[] = [
   { id: 'bank-barclays', name: 'Barclays', roundUpEnabled: false, isActive: true },
@@ -12,9 +13,9 @@ const BANKS: BankOption[] = [
 ]
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'category-mercado', name: 'Mercado', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'category-casa', name: 'Casa', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'category-dizimo', name: 'Dizimo', active: true, isInvestment: false, isTithe: true, hasReferences: false },
+  category('category-mercado', 'Mercado'),
+  category('category-casa', 'Casa'),
+  category('category-dizimo', 'Dizimo', { isTithe: true }),
 ]
 
 const INACTIVE_BANK: BankOption = { ...BANKS[0], id: 'bank-chase', name: 'Chase', isActive: false }

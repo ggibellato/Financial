@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
-import type { AccountTemplateDto, CategoryDto } from '../../api/types'
+import type { AccountTemplateDto } from '../../api/types'
 import { SAVINGS_CAPABILITIES, account, cardAccount, potsAccount, savingsAccount, settlementAccount } from '../../test/account'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { duplicateNameRejection, expectDuplicateUnderName, saveFromTheSaveButton } from '../../test-utils/duplicateName'
 import AccountFormDialog from '../AccountFormDialog'
 import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { pinDate } from '../../test-utils/pinDate'
+import { category } from '../../test/category'
 
 const BANK: AccountTemplateDto = {
   name: 'Bank',
@@ -24,16 +25,6 @@ const SETTLEMENT: AccountTemplateDto = {
 const SAVINGS: AccountTemplateDto = { name: 'Savings', currencies: ['GBP'], capabilities: SAVINGS_CAPABILITIES }
 const MAE = settlementAccount({ id: 'm1', name: 'Mãe' })
 const SETTLEMENT_USD: AccountTemplateDto = { ...SETTLEMENT, name: 'SettlementUsd', currencies: ['GBP', 'USD'] }
-
-const category = (id: string, name: string, overrides: Partial<CategoryDto> = {}): CategoryDto => ({
-  id,
-  name,
-  active: true,
-  isInvestment: false,
-  isTithe: false,
-  hasReferences: false,
-  ...overrides,
-})
 
 const CATEGORIES = [
   category('c1', 'Reserva'),
