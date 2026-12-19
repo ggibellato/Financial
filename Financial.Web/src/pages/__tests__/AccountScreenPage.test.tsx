@@ -3244,7 +3244,7 @@ describe('AccountScreenPage card screen', () => {
       applyRefundMock.mockReset().mockResolvedValue(refundApplication({ status: 'Applied' }))
       renderScreen(`/cashflow/accounts/${AMEX_ID}?month=2026-10`)
       expect(await screen.findByText('Not decided')).toBeInTheDocument()
-      const breakdownLoads = getCardBreakdownMock.mock.calls.length
+      await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalledTimes(1))
 
       await user.click(await enabledButton(/^Apply refund Shoes returned/))
       const form = screen.getByRole('form', { name: 'Apply refund' })
@@ -3254,7 +3254,7 @@ describe('AccountScreenPage card screen', () => {
       expect(await screen.findByText('Refund applied')).toBeInTheDocument()
       expect(await screen.findByText('Applied')).toBeInTheDocument()
       expect(screen.queryByRole('form', { name: 'Apply refund' })).not.toBeInTheDocument()
-      expect(getCardBreakdownMock.mock.calls.length).toBe(breakdownLoads + 1)
+      await waitFor(() => expect(getCardBreakdownMock).toHaveBeenCalledTimes(2))
       expect(screen.getByRole('button', { name: /^Apply refund Shoes returned/ })).toHaveFocus()
     })
 
