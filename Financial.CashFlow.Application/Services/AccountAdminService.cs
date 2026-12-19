@@ -447,7 +447,7 @@ public sealed class AccountAdminService : IAccountAdminService
 
         return currentCategory?.Id == id
             ? currentCategory
-            : _repository.GetCategories().FirstOrDefault(category => category.Id == id && category.Active && !category.IsInvestment)
+            : _repository.GetCategories().FirstOrDefault(category => category.Id == id && category.IsEffectivelyActive && !category.IsInvestment)
                 ?? throw new ArgumentException($"Category '{id}' is not recognized.");
     }
 

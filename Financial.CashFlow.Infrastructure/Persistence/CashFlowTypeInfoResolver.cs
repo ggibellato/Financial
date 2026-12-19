@@ -59,6 +59,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         [(typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount))] = ("SavingsAccountId", false),
         [(typeof(IncomeSource), nameof(IncomeSource.PotsAccount))] = ("PotsAccountId", false),
         [(typeof(Income), nameof(Income.PotsAccount))] = ("PotsAccountId", false),
+        [(typeof(Category), nameof(Category.Parent))] = ("ParentId", false),
     };
 
     private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesOmittedWhenNull =
@@ -76,7 +77,14 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(RefundTarget), nameof(RefundTarget.StatementMonth)),
         (typeof(PotTransaction), nameof(PotTransaction.OperationId)),
         (typeof(RecurringBill), nameof(RecurringBill.LastPaidCategoryId)),
-        (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount))
+        (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount)),
+        (typeof(Category), nameof(Category.Parent))
+    ];
+
+    // A category's parent may come later in the same list, so CashFlowDataConverter applies it in a second pass.
+    private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesNotRead =
+    [
+        (typeof(Category), nameof(Category.Parent))
     ];
 
     private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesOmittedWhenFalse =
@@ -112,8 +120,15 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
             ReflectionJsonTypeInfoHelpers.WirePropertySetter(type, jsonProp);
             OmitWhenNull(type, jsonProp);
             OmitWhenFalse(type, jsonProp);
+            SkipOnRead(type, jsonProp);
             ConfigureReferenceProperty(type, jsonProp);
         }
+    }
+
+    private static void SkipOnRead(Type type, JsonPropertyInfo jsonProp)
+    {
+        if (PropertiesNotRead.Contains((type, jsonProp.Name)))
+            jsonProp.Set = null;
     }
 
     private static void OmitWhenNull(Type type, JsonPropertyInfo jsonProp)

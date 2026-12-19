@@ -271,6 +271,18 @@ public class TitheServiceTests
     }
 
     [Fact]
+    public async Task GetTitheSummaryAsync_ExpenseOnASubLevelOfDizimo_CountsAsTithe()
+    {
+        var offer = Category.Create("Offer", parent: Dizimo);
+        _repository.Incomes.Add(Income.Create(new DateOnly(2026, 7, 1), Source("Gleison"), null, 3000m, Barclays));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 7, 10), "Church offer", 200m, offer, Barclays, null));
+
+        var result = await _sut.GetTitheSummaryAsync(2026, 7);
+
+        result.TitheBalance.Should().Be(100m);
+    }
+
+    [Fact]
     public async Task GetTitheSummaryAsync_DizimoExpenseWithCountsAsTitheFalse_ExcludedFromDizimoTotal()
     {
         _repository.Incomes.Add(Income.Create(new DateOnly(2026, 7, 1), Source("Gleison"), null, 3000m, Barclays));

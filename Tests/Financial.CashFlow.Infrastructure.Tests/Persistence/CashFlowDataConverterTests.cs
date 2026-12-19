@@ -506,4 +506,74 @@ public class CashFlowDataConverterTests
         act.Should().Throw<InvalidDataException>()
             .WithMessage("data-cashflow.json is version 3; this build needs version 5. Run the migrate command first.");
     }
+
+    private const string SubLevelId = "5db5c88d-0000-0000-0000-000000000203";
+
+    private static string WithSubLevel(string parentId, string flags = "\"IsInvestment\":false,\"IsTithe\":false") => V5File.Replace(
+        "\"Categories\":[{",
+        "\"Categories\":[{\"Id\":\"" + SubLevelId + "\",\"Name\":\"Feira\",\"Active\":true," + flags + ",\"ParentId\":\"" + parentId + "\"},{");
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-01")]
+    public void Load_CategoriesWithoutAParentId_AreAllTopLevel()
+    {
+        var data = _serializer.Deserialize(V5File);
+
+        data.Categories.Should().OnlyContain(category => category.Parent == null);
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-02")]
+    public void LoadAndSave_SubLevelListedBeforeItsParent_KeepsItsParentIdAndTopLevelCategoriesWriteNone()
+    {
+        var withSubLevel = WithSubLevel(CategoryId);
+
+        var data = _serializer.Deserialize(withSubLevel);
+        var saved = _serializer.Serialize(data);
+
+        using (new AssertionScope())
+        {
+            data.Categories.Single(category => category.Id == Guid.Parse(SubLevelId)).Path.Should().Be("Mercado › Feira");
+            saved.Should().Be(withSubLevel);
+            saved.Should().Contain("\"Version\":5");
+            _serializer.Serialize(_serializer.Deserialize(V5File)).Should().NotContain("\"ParentId\"");
+        }
+    }
+
+    [Fact]
+    public void Load_SubLevelStoredWithInheritedFlags_TakesItsParentsFlags()
+    {
+        var withSubLevel = WithSubLevel(CategoryId, "\"IsInvestment\":true,\"IsTithe\":true");
+
+        var subLevel = _serializer.Deserialize(withSubLevel).Categories.Single(category => category.Id == Guid.Parse(SubLevelId));
+
+        using (new AssertionScope())
+        {
+            subLevel.IsInvestment.Should().BeFalse();
+            subLevel.IsTithe.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-12")]
+    public void Load_UnknownParentId_FailsNamingTheCategory()
+    {
+        var act = () => _serializer.Deserialize(WithSubLevel("5db5c88d-0000-0000-0000-000000000299"));
+
+        act.Should().Throw<JsonException>()
+            .WithMessage("Category 'Feira' (" + SubLevelId + ") has parent '5db5c88d-0000-0000-0000-000000000299', which is not in the Categories collection.");
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-13")]
+    public void Load_CategoriesInAParentLoop_Fail()
+    {
+        var loop = WithSubLevel(CategoryId).Replace(
+            "\"Name\":\"Mercado\",\"Active\":true,\"IsInvestment\":false,\"IsTithe\":false}",
+            "\"Name\":\"Mercado\",\"Active\":true,\"IsInvestment\":false,\"IsTithe\":false,\"ParentId\":\"" + SubLevelId + "\"}");
+
+        var act = () => _serializer.Deserialize(loop);
+
+        act.Should().Throw<JsonException>().WithMessage("Category * has an invalid parent: A category can't be moved under itself or one of its sub-categories.");
+    }
 }

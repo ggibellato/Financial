@@ -26,6 +26,8 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
 
         var categories = DeserializeCollection<Category>(root, "Categories", unresolvedOptions);
         foreach (var category in categories) context.Categories[category.Id] = category;
+        QueueCategoryParents(root, categories, context);
+        context.ApplyPendingCategoryParents();
 
         var accounts = DeserializeCollection<Account>(root, "Accounts", resolvedOptions);
         foreach (var account in accounts) context.Accounts[account.Id] = account;
@@ -146,6 +148,25 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
         catch (ArgumentException ex)
         {
             throw new JsonException($"SettlementTransaction {entry.Id} does not fit its account: {ex.Message}", ex);
+        }
+    }
+
+    private static void QueueCategoryParents(JsonElement root, List<Category> categories, ReferenceResolutionContext context)
+    {
+        if (!root.TryGetProperty("Categories", out var elements))
+        {
+            return;
+        }
+
+        var index = 0;
+        foreach (var element in elements.EnumerateArray())
+        {
+            if (element.TryGetProperty("ParentId", out var parentId) && parentId.ValueKind != JsonValueKind.Null)
+            {
+                context.PendingCategoryParents.Add((categories[index], parentId.GetGuid()));
+            }
+
+            index++;
         }
     }
 
