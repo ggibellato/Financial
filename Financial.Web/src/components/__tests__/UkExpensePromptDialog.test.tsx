@@ -4,6 +4,7 @@ import UkExpensePromptDialog from '../UkExpensePromptDialog'
 import type { BankOption, CategoryDto, RecurringBillDto } from '../../api/types'
 import { pinDate } from '../../test-utils/pinDate'
 import { setStoredDefault } from '../../utils/createFormDefaults'
+import { category } from '../../test/category'
 
 const BILL: RecurringBillDto = {
   id: 'b1',
@@ -23,7 +24,7 @@ const BANKS: BankOption[] = [
 ]
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'cat-1', name: 'Bills', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+  category('cat-1', 'Bills'),
 ]
 
 function renderDialog(overrides: Partial<React.ComponentProps<typeof UkExpensePromptDialog>> = {}) {

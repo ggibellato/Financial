@@ -39,6 +39,14 @@ public class EntityLookupExtensionsTests
     }
 
     [Fact]
+    public void EnsureNameIsUnique_WithAParentName_NamesTheParent()
+    {
+        var act = () => Items.EnsureNameIsUnique("Barclays", null, item => item.Name, item => item.Id, "A bank", "Gleison");
+
+        act.Should().Throw<DuplicateNameException>().WithMessage("A bank named \"Barclays\" already exists under Gleison.");
+    }
+
+    [Fact]
     public void EnsureNameIsUnique_TheItemBeingRenamed_IsNotACollision()
     {
         var act = () => Items.EnsureNameIsUnique("Barclays", Barclays.Id, item => item.Name, item => item.Id, "A bank");

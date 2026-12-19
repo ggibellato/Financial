@@ -12,6 +12,7 @@ import {
   type BillExpenseValues,
 } from '../billExpenseValues'
 import { INVALID_NUMBER_MESSAGE } from '../../utils/numberInput'
+import { category } from '../../test/category'
 
 const BILL = recurringBill({ id: 'bill-1', dueDay: 5, description: 'Council Tax', value: 120 })
 
@@ -23,7 +24,7 @@ const VALID: BillExpenseValues = {
   categoryId: 'cat-1',
 }
 
-const CATEGORIES = [{ id: 'cat-1', name: 'Home', active: true, isInvestment: false, isTithe: false, hasReferences: true }]
+const CATEGORIES = [category('cat-1', 'Home', { hasReferences: true })]
 
 describe('billExpenseValuesFor', () => {
   it('pre-fills the description and value from the bill, with no category', () => {

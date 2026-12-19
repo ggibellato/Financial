@@ -18,7 +18,10 @@ public sealed class CategoriesController : ControllerBase
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
     }
 
-    /// <summary>Lists all categories, active and inactive.</summary>
+    /// <summary>Lists all categories, active and inactive, in tree order: each category is followed by its
+    /// sub-categories, and categories that share a parent are sorted by name.</summary>
+    /// <remarks>A sub-category reports its top-level category's IsInvestment and IsTithe. Active is the category's
+    /// own value; IsEffectivelyActive is true only while it and every category above it are active.</remarks>
     /// <returns>200 OK with the full list of categories.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<CategoryDTO>), StatusCodes.Status200OK)]
@@ -28,12 +31,15 @@ public sealed class CategoriesController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Creates a new category.</summary>
-    /// <param name="request">The category's name and Active/IsInvestment/IsTithe flags.</param>
-    /// <returns>200 OK with the created category, or 400 Bad Request if the request is invalid.</returns>
+    /// <summary>Creates a new category, top-level or under a parent category.</summary>
+    /// <param name="request">The category's name, Active/IsInvestment/IsTithe flags and optional ParentId. The flags
+    /// are ignored when ParentId is set: a sub-category takes its top-level category's flags.</param>
+    /// <returns>200 OK with the created category, 400 Bad Request if the request is invalid or the parent is not
+    /// found, or 409 Conflict if a category with the same name already sits under the same parent.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(CategoryDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDTO>> CreateCategory([FromBody] CategoryCreateDTO? request)
     {
         if (request is null)
@@ -45,14 +51,19 @@ public sealed class CategoriesController : ControllerBase
         return Ok(category);
     }
 
-    /// <summary>Updates a category's name and Active/IsInvestment/IsTithe flags.</summary>
+    /// <summary>Updates a category's name, Active/IsInvestment/IsTithe flags and parent.</summary>
     /// <param name="id">The category's identifier.</param>
-    /// <param name="request">The new field values.</param>
-    /// <returns>200 OK with the updated category, 400 Bad Request if the request is invalid, or 404 Not Found if no such category exists.</returns>
+    /// <param name="request">The new field values. A ParentId different from the current one moves the category;
+    /// null or missing makes it top-level. The flags are ignored when ParentId is set.</param>
+    /// <returns>200 OK with the updated category; 400 Bad Request if the request is invalid, the parent is not
+    /// found, is the category itself or one of its sub-categories, or the move would change whether its expenses
+    /// count as investment or tithe; 404 Not Found if no such category exists; or 409 Conflict if a category with
+    /// the same name already sits under the same parent.</returns>
     [HttpPut("{id:guid}")]
     [ProducesResponseType(typeof(CategoryDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDTO>> UpdateCategory(Guid id, [FromBody] CategoryUpdateDTO? request)
     {
         if (request is null)
@@ -64,9 +75,10 @@ public sealed class CategoriesController : ControllerBase
         return Ok(category);
     }
 
-    /// <summary>Deletes a category, when no transaction still references it.</summary>
+    /// <summary>Deletes a category, when it has no sub-categories and no transaction still references it.</summary>
     /// <param name="id">The category's identifier.</param>
-    /// <returns>200 OK if deleted, 404 Not Found if no such category exists, or 409 Conflict if it is still referenced.</returns>
+    /// <returns>200 OK if deleted, 404 Not Found if no such category exists, or 409 Conflict if it has
+    /// sub-categories or is still referenced.</returns>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

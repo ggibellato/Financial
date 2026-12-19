@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import { describe, expect, it, vi } from 'vitest'
 import CategoryFormDialog from '../CategoryFormDialog'
+import { category } from '../../test/category'
 
 describe('CategoryFormDialog', () => {
   it('renders in create mode with an empty name, active on, and both classification flags off', () => {
@@ -16,14 +17,7 @@ describe('CategoryFormDialog', () => {
   it('renders in edit mode pre-filled with the category being edited', () => {
     render(
       <CategoryFormDialog
-        category={{
-          id: 'c1',
-          name: 'Mercado',
-          active: false,
-          isInvestment: true,
-          isTithe: true,
-          hasReferences: false,
-        }}
+        category={category('c1', 'Mercado', { active: false, isInvestment: true, isTithe: true })}
         onCancel={vi.fn()}
         onSubmit={vi.fn()}
       />,

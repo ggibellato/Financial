@@ -6,10 +6,11 @@ import { recurringBill } from '../../test/recurringBill'
 import { fireEvent, render, screen } from '../../test/renderWithFluent'
 import PayRecurringBillForm from '../PayRecurringBillForm'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { category } from '../../test/category'
 
 const COUNCIL_TAX = recurringBill({ id: 'council', dueDay: 5, description: 'Council Tax', value: 120 })
 
-const CATEGORIES = [{ id: 'cat-home', name: 'Home', active: true, isInvestment: false, isTithe: false, hasReferences: true }]
+const CATEGORIES = [category('cat-home', 'Home', { hasReferences: true })]
 
 const baseProps = {
   bills: [COUNCIL_TAX],

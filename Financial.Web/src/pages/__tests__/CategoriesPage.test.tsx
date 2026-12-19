@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CategoryDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { category } from '../../test/category'
 
 const { getCategoriesMock, createCategoryMock, updateCategoryMock, deleteCategoryMock } = vi.hoisted(() => ({
   getCategoriesMock: vi.fn<FinancialApiClient['getCategories']>(),
@@ -23,9 +24,9 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'c1', name: 'Mercado', active: true, isInvestment: false, isTithe: false, hasReferences: true },
-  { id: 'c2', name: 'Extras', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'c3', name: 'Reserva', active: false, isInvestment: false, isTithe: false, hasReferences: false },
+  category('c1', 'Mercado', { hasReferences: true }),
+  category('c2', 'Extras'),
+  category('c3', 'Reserva', { active: false }),
 ]
 
 describe('CategoriesPage', () => {
@@ -69,14 +70,7 @@ describe('CategoriesPage', () => {
   })
 
   it('creates a category through the New category dialog', async () => {
-    createCategoryMock.mockResolvedValue({
-      id: 'c4',
-      name: 'Lazer',
-      active: true,
-      isInvestment: false,
-      isTithe: false,
-      hasReferences: false,
-    })
+    createCategoryMock.mockResolvedValue(category('c4', 'Lazer'))
     render(<CategoriesPage />)
     await waitFor(() => expect(screen.getByText('Mercado')).toBeInTheDocument())
 
@@ -85,7 +79,7 @@ describe('CategoriesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
 
     await waitFor(() =>
-      expect(createCategoryMock).toHaveBeenCalledWith({ name: 'Lazer', active: true, isInvestment: false, isTithe: false }),
+      expect(createCategoryMock).toHaveBeenCalledWith({ name: 'Lazer', active: true, isInvestment: false, isTithe: false, parentId: null }),
     )
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New category' })).not.toBeInTheDocument())
   })
@@ -111,14 +105,7 @@ describe('CategoriesPage', () => {
   })
 
   it('edits a category through its row action', async () => {
-    updateCategoryMock.mockResolvedValue({
-      id: 'c1',
-      name: 'Mercado Renamed',
-      active: true,
-      isInvestment: false,
-      isTithe: false,
-      hasReferences: true,
-    })
+    updateCategoryMock.mockResolvedValue(category('c1', 'Mercado Renamed', { hasReferences: true }))
     render(<CategoriesPage />)
     await waitFor(() => expect(screen.getByText('Mercado')).toBeInTheDocument())
 
@@ -133,6 +120,28 @@ describe('CategoriesPage', () => {
         active: true,
         isInvestment: false,
         isTithe: false,
+        parentId: null,
+      }),
+    )
+  })
+
+  it('keeps a sub-category under its parent when its edit is saved', async () => {
+    getCategoriesMock.mockResolvedValue([...CATEGORIES, category('c5', 'Fruit', { parentId: 'c1', path: 'Mercado › Fruit', depth: 1 })])
+    updateCategoryMock.mockResolvedValue(category('c5', 'Fresh fruit', { parentId: 'c1', path: 'Mercado › Fresh fruit', depth: 1 }))
+    render(<CategoriesPage />)
+    await waitFor(() => expect(screen.getByText('Fruit')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Fruit' }))
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Fresh fruit' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateCategoryMock).toHaveBeenCalledWith('c5', {
+        name: 'Fresh fruit',
+        active: true,
+        isInvestment: false,
+        isTithe: false,
+        parentId: 'c1',
       }),
     )
   })

@@ -12,6 +12,7 @@ import { cardBreakdown } from './cardBreakdown'
 import { recurringBill } from './recurringBill'
 import { account, accountDetail, cardAccount, potsAccount } from './account'
 import { UNTRACKED_STATEMENT_FIGURES } from './statement'
+import { category } from './category'
 
 const {
   getAccountsMock,
@@ -198,8 +199,8 @@ export const CARD_STATEMENTS: AccountStatementDto[] = [
 ]
 
 export const CATEGORIES: CategoryDto[] = [
-  { id: 'category-groceries', name: 'Groceries', active: true, isInvestment: false, isTithe: false, hasReferences: true },
-  { id: 'category-home', name: 'Home', active: true, isInvestment: false, isTithe: false, hasReferences: true },
+  category('category-groceries', 'Groceries', { hasReferences: true }),
+  category('category-home', 'Home', { hasReferences: true }),
 ]
 
 export const INCOME_SOURCES: IncomeSourceDto[] = [

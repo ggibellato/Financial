@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CategoryDto } from '../../api/types'
 import { useCategories } from '../useCategories'
+import { category } from '../../test/category'
 
 const { getCategoriesMock, createCategoryMock, updateCategoryMock, deleteCategoryMock } = vi.hoisted(() => ({
   getCategoriesMock: vi.fn<FinancialApiClient['getCategories']>(),
@@ -21,8 +22,8 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'c1', name: 'Mercado', active: true, isInvestment: false, isTithe: false, hasReferences: true },
-  { id: 'c2', name: 'Extras', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+  category('c1', 'Mercado', { hasReferences: true }),
+  category('c2', 'Extras'),
 ]
 
 describe('useCategories', () => {
@@ -54,39 +55,25 @@ describe('useCategories', () => {
   })
 
   it('createCategory calls the API and re-fetches the list', async () => {
-    createCategoryMock.mockResolvedValue({
-      id: 'c3',
-      name: 'Lazer',
-      active: true,
-      isInvestment: false,
-      isTithe: false,
-      hasReferences: false,
-    })
+    createCategoryMock.mockResolvedValue(category('c3', 'Lazer'))
     const { result } = renderHook(() => useCategories())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     await act(async () => {
-      await result.current.createCategory({ name: 'Lazer', active: true, isInvestment: false, isTithe: false })
+      await result.current.createCategory({ name: 'Lazer', active: true, isInvestment: false, isTithe: false, parentId: null })
     })
 
-    expect(createCategoryMock).toHaveBeenCalledWith({ name: 'Lazer', active: true, isInvestment: false, isTithe: false })
+    expect(createCategoryMock).toHaveBeenCalledWith({ name: 'Lazer', active: true, isInvestment: false, isTithe: false, parentId: null })
     await waitFor(() => expect(getCategoriesMock).toHaveBeenCalledTimes(2))
   })
 
   it('updateCategory calls the API and re-fetches the list', async () => {
-    updateCategoryMock.mockResolvedValue({
-      id: 'c1',
-      name: 'Mercado Renamed',
-      active: false,
-      isInvestment: true,
-      isTithe: true,
-      hasReferences: true,
-    })
+    updateCategoryMock.mockResolvedValue(category('c1', 'Mercado Renamed', { active: false, isInvestment: true, isTithe: true, hasReferences: true }))
     const { result } = renderHook(() => useCategories())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     await act(async () => {
-      await result.current.updateCategory('c1', { name: 'Mercado Renamed', active: false, isInvestment: true, isTithe: true })
+      await result.current.updateCategory('c1', { name: 'Mercado Renamed', active: false, isInvestment: true, isTithe: true, parentId: null })
     })
 
     expect(updateCategoryMock).toHaveBeenCalledWith('c1', {
@@ -94,6 +81,7 @@ describe('useCategories', () => {
       active: false,
       isInvestment: true,
       isTithe: true,
+      parentId: null,
     })
     await waitFor(() => expect(getCategoriesMock).toHaveBeenCalledTimes(2))
   })

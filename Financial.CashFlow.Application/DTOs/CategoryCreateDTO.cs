@@ -9,4 +9,6 @@ public sealed class CategoryCreateDTO
     public required bool IsInvestment { get; init; }
 
     public required bool IsTithe { get; init; }
+
+    public Guid? ParentId { get; init; }
 }

@@ -34,8 +34,8 @@ export default function CategoriesPage() {
 
   const handleSubmit = (name: string, active: boolean, isInvestment: boolean, isTithe: boolean) =>
     editingCategory
-      ? updateCategory(editingCategory.id, { name, active, isInvestment, isTithe })
-      : createCategory({ name, active, isInvestment, isTithe })
+      ? updateCategory(editingCategory.id, { name, active, isInvestment, isTithe, parentId: editingCategory.parentId })
+      : createCategory({ name, active, isInvestment, isTithe, parentId: null })
 
   const closeFormDialog = () => {
     setEditingCategory(null)

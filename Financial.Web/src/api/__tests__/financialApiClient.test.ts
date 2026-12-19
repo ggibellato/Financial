@@ -87,6 +87,7 @@ import { account, accountDetail, accountGroupMember } from '../../test/account'
 import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
+import { category } from '../../test/category'
 
 const okResponse = <T,>(payload: T) =>
   ({
@@ -973,8 +974,8 @@ describe('financialApiClient', () => {
 
   it('gets the category list', async () => {
     const responseBody: CategoryDto[] = [
-      { id: 'category-mercado', name: 'Mercado', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-      { id: 'category-investimento', name: 'Investimento', active: true, isInvestment: true, isTithe: false, hasReferences: false },
+      category('category-mercado', 'Mercado'),
+      category('category-investimento', 'Investimento', { isInvestment: true }),
     ]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -1533,8 +1534,8 @@ describe('financialApiClient', () => {
   })
 
   it('posts a category create request', async () => {
-    const requestBody: CategoryCreateDto = { name: 'Lazer', active: true, isInvestment: false, isTithe: false }
-    const responseBody: CategoryDto = { id: 'category-lazer', ...requestBody, hasReferences: false }
+    const requestBody: CategoryCreateDto = { name: 'Lazer', active: true, isInvestment: false, isTithe: false, parentId: null }
+    const responseBody: CategoryDto = category('category-lazer', requestBody.name)
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
@@ -1547,8 +1548,8 @@ describe('financialApiClient', () => {
   })
 
   it('puts a category update', async () => {
-    const requestBody: CategoryUpdateDto = { name: 'Lazer Renamed', active: true, isInvestment: false, isTithe: false }
-    const responseBody: CategoryDto = { id: 'category-lazer', ...requestBody, hasReferences: false }
+    const requestBody: CategoryUpdateDto = { name: 'Lazer Renamed', active: true, isInvestment: false, isTithe: false, parentId: null }
+    const responseBody: CategoryDto = category('category-lazer', requestBody.name)
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

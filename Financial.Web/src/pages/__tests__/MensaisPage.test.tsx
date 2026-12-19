@@ -8,6 +8,7 @@ import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
 import { getStoredDefault } from '../../utils/createFormDefaults'
+import { category } from '../../test/category'
 
 const {
   getMensaisBillsMock,
@@ -75,7 +76,7 @@ const BILLS: RecurringBillDto[] = [
 const ACCOUNTS = [account({ id: 'bank-1', name: 'Barclays' })]
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'cat-1', name: 'Bills', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+  category('cat-1', 'Bills'),
 ]
 
 const INSS_NAME = 'bill INSS'

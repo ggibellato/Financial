@@ -7,6 +7,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
 import { ALREADY_PAID_ERROR, CHOOSE_BILL_ERROR, unpaidUkBills, usePayRecurringBill } from '../usePayRecurringBill'
 import { deferred, never } from '../../test-utils/deferred'
+import { category } from '../../test/category'
 
 const { getMensaisBillsMock, markMensaisBillPaidMock } = vi.hoisted(() => ({
   getMensaisBillsMock: vi.fn<FinancialApiClient['getMensaisBills']>(),
@@ -28,8 +29,8 @@ const BILLS = [COUNCIL_TAX, WATER, RENT_PAID, BRAZIL]
 
 const BARCLAYS = { id: 'barclays', name: 'Barclays' }
 const CATEGORIES = [
-  { id: 'cat-home', name: 'Home', active: true, isInvestment: false, isTithe: false, hasReferences: true },
-  { id: 'cat-utilities', name: 'Utilities', active: true, isInvestment: false, isTithe: false, hasReferences: true },
+  category('cat-home', 'Home', { hasReferences: true }),
+  category('cat-utilities', 'Utilities', { hasReferences: true }),
 ]
 
 const REOPENERS = [
