@@ -11,7 +11,7 @@ public static class CashFlowReferenceResolver
             throw new ArgumentException($"Category '{categoryId}' is not recognized.");
         }
 
-        if (!category.Active)
+        if (!category.IsEffectivelyActive)
         {
             throw new ArgumentException($"Category '{category.Name}' is inactive and cannot be used for new entries.");
         }

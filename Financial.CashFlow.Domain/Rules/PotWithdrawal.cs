@@ -82,7 +82,7 @@ public static class PotWithdrawal
 
     public static void EnsureUsableCategory(Category category, IEnumerable<Account> accounts)
     {
-        if (category.IsInvestment || accounts.Any(account => account.Category?.Id == category.Id))
+        if (category.IsInvestment || accounts.Any(account => account.Category is { } potsCategory && category.IsSelfOrDescendantOf(potsCategory)))
         {
             throw new ArgumentException($"Category '{category.Name}' cannot be used for a withdrawal expense.");
         }

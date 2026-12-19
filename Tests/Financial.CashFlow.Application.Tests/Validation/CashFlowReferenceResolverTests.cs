@@ -41,4 +41,26 @@ public class CashFlowReferenceResolverTests
 
         act.Should().Throw<ArgumentException>().WithMessage($"Pots account '{unknownId}' is not recognized.");
     }
+
+    [Fact]
+    public void ResolveActiveCategory_SubLevelOfAnInactiveCategory_Throws()
+    {
+        var gleison = Category.Create("Gleison", isActive: false);
+        var clothes = Category.Create("Clothes", parent: gleison);
+
+        var act = () => CashFlowReferenceResolver.ResolveActiveCategory([gleison, clothes], clothes.Id);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Category 'Clothes' is inactive and cannot be used for new entries.");
+    }
+
+    [Fact]
+    public void ResolveActiveCategory_SubLevelOfAnActiveCategory_ReturnsIt()
+    {
+        var gleison = Category.Create("Gleison");
+        var clothes = Category.Create("Clothes", parent: gleison);
+
+        var result = CashFlowReferenceResolver.ResolveActiveCategory([gleison, clothes], clothes.Id);
+
+        result.Should().BeSameAs(clothes);
+    }
 }

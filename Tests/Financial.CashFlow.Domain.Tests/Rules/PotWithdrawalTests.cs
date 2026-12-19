@@ -150,6 +150,26 @@ public class PotWithdrawalTests
     }
 
     [Fact]
+    public void EnsureUsableCategory_BelowAnAccountsCategory_Throws()
+    {
+        var emergency = Category.Create("Emergency", parent: _reservaCategory);
+
+        var act = () => PotWithdrawal.EnsureUsableCategory(emergency, [_bank, _reserva]);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Category 'Emergency' cannot be used for a withdrawal expense.");
+    }
+
+    [Fact]
+    public void EnsureUsableCategory_BelowTheInvestmentCategory_Throws()
+    {
+        var funds = Category.Create("Funds", parent: Category.Create("Investimentos", isInvestment: true));
+
+        var act = () => PotWithdrawal.EnsureUsableCategory(funds, [_reserva]);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Category 'Funds' cannot be used for a withdrawal expense.");
+    }
+
+    [Fact]
     public void EnsureUsableCategory_AnOrdinaryCategory_IsAllowed()
     {
         var act = () => PotWithdrawal.EnsureUsableCategory(_health, [_bank, _reserva]);

@@ -18,6 +18,30 @@ public sealed class ReferenceResolutionContext
     public Dictionary<Guid, Category> Categories { get; } = new();
     public Dictionary<Guid, Income> Incomes { get; } = new();
     public List<(Account Account, MoneyDestination? RoundUp, MoneyDestination? Cashback)> PendingDestinations { get; } = [];
+    public List<(Category Category, Guid ParentId)> PendingCategoryParents { get; } = [];
+
+    public void ApplyPendingCategoryParents()
+    {
+        foreach (var (category, parentId) in PendingCategoryParents)
+        {
+            if (!Categories.TryGetValue(parentId, out var parent))
+            {
+                throw new JsonException(
+                    $"Category '{category.Name}' ({category.Id}) has parent '{parentId}', which is not in the Categories collection.");
+            }
+
+            try
+            {
+                category.AttachStoredParent(parent);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new JsonException($"Category '{category.Name}' ({category.Id}) has an invalid parent: {ex.Message}", ex);
+            }
+        }
+
+        PendingCategoryParents.Clear();
+    }
 
     public void ApplyPendingDestinations()
     {

@@ -1122,6 +1122,22 @@ public class AccountAdminServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_PotsWithASubLevelOfAnInactiveCategory_Throws()
+    {
+        var emergency = Category.Create("Emergency", parent: _retired);
+        _repository.Categories.Add(emergency);
+
+        var act = () => _sut.CreateAsync(NewPots(emergency.Id));
+
+        using (new AssertionScope())
+        {
+            await act.Should().ThrowAsync<ArgumentException>().WithMessage($"Category '{emergency.Id}' is not recognized.");
+            _repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.CreateAccount");
+        }
+    }
+
+    [Fact]
     public async Task CreateAsync_PotsWithAnInactiveCategory_Throws()
     {
         var act = () => _sut.CreateAsync(NewPots(_retired.Id));
