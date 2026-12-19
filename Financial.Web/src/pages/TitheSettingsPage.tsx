@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { Button, Field, Input, Spinner } from '@fluentui/react-components'
+import { useRef, useState } from 'react'
+import { Field, Input } from '@fluentui/react-components'
 import ActionErrorAlert from '../components/ActionErrorAlert'
 import ErrorState from '../components/ErrorState'
+import FormSaveActions from '../components/FormSaveActions'
 import LoadingState from '../components/LoadingState'
+import { useSuccessToast } from '../hooks/useSuccessToast'
 import { useTitheSettings } from '../hooks/useTitheSettings'
-import { SAVING_LABEL } from '../utils/formatters'
 import './TitheSettingsPage.css'
 
 export const IGNORED_THROUGH_HINT =
@@ -23,53 +24,50 @@ function toDateValue(month: string): string | null {
   return month ? `${month}-01` : null
 }
 
-function TitheSettingsForm({ storedMonth, isSaving, saveError, onSave, onEdit }: {
+function TitheSettingsForm({ storedMonth, isSaving, saveError, onSave }: {
   storedMonth: string
   isSaving: boolean
   saveError: string | null
-  onSave: (ignoredThrough: string | null) => void
-  onEdit: () => void
+  onSave: (ignoredThrough: string | null) => Promise<boolean>
 }) {
   const [month, setMonth] = useState(storedMonth)
+  const monthRef = useRef<HTMLInputElement>(null)
+  const { showSuccess } = useSuccessToast()
   const isDirty = month !== storedMonth
+
+  const handleSubmit = async () => {
+    if (!isDirty || isSaving) return
+    if (await onSave(toDateValue(month))) {
+      showSuccess(SAVED_MESSAGE)
+      monthRef.current?.focus()
+    }
+  }
 
   return (
     <form
       className="tithe-settings-page__form"
       onSubmit={(event) => {
         event.preventDefault()
-        if (isDirty && !isSaving) onSave(toDateValue(month))
+        void handleSubmit()
       }}
     >
       <Field label="Ignore investment income through" hint={IGNORED_THROUGH_HINT}>
         <Input
+          ref={monthRef}
+          className="tithe-settings-page__month"
           type="month"
           value={month}
-          onChange={(_, data) => {
-            setMonth(data.value)
-            onEdit()
-          }}
+          onChange={(_, data) => setMonth(data.value)}
         />
       </Field>
-      <div className="tithe-settings-page__actions">
-        <Button appearance="primary" type="submit" disabled={!isDirty || isSaving}>
-          Save
-        </Button>
-        {isSaving && <Spinner size="tiny" label={SAVING_LABEL} labelPosition="after" />}
-      </div>
       <ActionErrorAlert message={saveError} />
+      <FormSaveActions saveLabel="Save" isSaving={isSaving} isSaveDisabled={!isDirty} isBusy={isSaving} onCancel={() => setMonth(storedMonth)} />
     </form>
   )
 }
 
 export default function TitheSettingsPage() {
   const { ignoredThrough, isLoading, error, retry, isSaving, saveError, save } = useTitheSettings()
-  const [savedMessage, setSavedMessage] = useState<string | undefined>(undefined)
-
-  const handleSave = async (value: string | null) => {
-    setSavedMessage(undefined)
-    if (await save(value)) setSavedMessage(SAVED_MESSAGE)
-  }
 
   if (isLoading) {
     return <LoadingState message="Loading the tithe settings…" />
@@ -79,23 +77,12 @@ export default function TitheSettingsPage() {
     return <ErrorState message={error} onRetry={retry} />
   }
 
-  const storedMonth = toMonthValue(ignoredThrough)
   return (
     <section className="tithe-settings-page">
       <header>
-        <h2>Tithe</h2>
+        <h2>Tithe settings</h2>
       </header>
-      <TitheSettingsForm
-        key={storedMonth}
-        storedMonth={storedMonth}
-        isSaving={isSaving}
-        saveError={saveError}
-        onSave={(value) => void handleSave(value)}
-        onEdit={() => setSavedMessage(undefined)}
-      />
-      <p role="status" className="tithe-settings-page__saved">
-        {savedMessage}
-      </p>
+      <TitheSettingsForm storedMonth={toMonthValue(ignoredThrough)} isSaving={isSaving} saveError={saveError} onSave={save} />
     </section>
   )
 }
