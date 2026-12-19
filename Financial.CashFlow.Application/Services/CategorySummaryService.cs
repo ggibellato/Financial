@@ -114,7 +114,7 @@ public sealed class CategorySummaryService : ICategorySummaryService
         var totalsByCategoryAndMonth = BuildCategoryMonthlyTotals(yearExpenses);
         var totalsForAverageByCategoryAndMonth = BuildCategoryMonthlyTotals(yearExpenses.Where(e => e.ReportingDate < currentMonthCutoff));
 
-        return _repository.GetCategories().Where(category => category.Parent is null)
+        return _repository.GetCategories().Where(category => category.IsTopLevel)
             .Select(category => (
                 category,
                 Display: MonthlySeries.FromMonths(month => totalsByCategoryAndMonth.GetValueOrDefault((category.Id, month))),
