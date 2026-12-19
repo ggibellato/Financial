@@ -76,7 +76,7 @@ npm run lint
 npm run build           # tsc -b && vite build — run this (not just vitest) to catch type errors
 npm test                 # vitest run
 npm run test:watch
-npm run test:coverage   # vitest run --coverage — same command the web CI job's coverage gate uses
+npm run test:coverage   # vitest run --coverage — the whole suite in one run; CI gets the same figures from three shards merged
 npm run smoke-test      # Playwright @smoke specs (needs SMOKE_APP_URL: a published app on the test data, see e2e-environment.md)
 npm run test:e2e        # every Playwright spec; add --headed, --ui or --debug to watch or step through one
 npm run generate-api-types  # regenerate src/api/generated/openapi.ts from the OpenAPI snapshot; commit the result
@@ -120,9 +120,10 @@ The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `do
 
 `.github/workflows/build.yml` runs only the jobs a change can affect: a `changes` job classifies the
 diff with `.github/scripts/detect-changes.sh`, then `backend` (Windows, API build + all non-E2E, non-Live
-tests with coverage), `web` (Ubuntu lint+test+build) and `web-e2e` (publishes the full app
-against seeded test JSON and runs the Playwright smoke specs) run conditionally. Docs-only changes run
-nothing; unknown paths or a missing base commit run everything, and every push to `main` always runs the
+tests with coverage), `web-tests` (Ubuntu, the Vitest suite with coverage in three shards, lint in the
+first), `web` (merges the shards' coverage, gate, build) and `web-e2e` (publishes the full app
+against seeded test JSON and runs the Playwright smoke specs) run conditionally, while `ci-scripts`
+self-tests the CI scripts on every run. Docs-only changes run nothing else; unknown paths or a missing base commit run everything, and every push to `main` always runs the
 full pipeline. On pull requests `changes` also scans the added lines for test-hygiene violations
 (`.github/scripts/test-hygiene.sh`: wall-clock reads, fixed delays, skipped or focused tests; exempt a line with
 `// hygiene-allow: <reason>`). `ci-status` is the single required
