@@ -58,4 +58,26 @@ public sealed class TitheController : ControllerBase
         var result = await _titheService.UpdateCarryForwardInclusionAsync(year, month, request.Included);
         return Ok(result);
     }
+
+    /// <summary>Returns the tithe settings: the last month whose investment income is left out of the tithe, if any.</summary>
+    /// <returns>200 OK with the settings.</returns>
+    [HttpGet("settings")]
+    [ProducesResponseType(typeof(TitheSettingsDTO), StatusCodes.Status200OK)]
+    public ActionResult<TitheSettingsDTO> GetSettings() => Ok(_titheService.GetSettings());
+
+    /// <summary>Saves the tithe settings. Investment income dated in or before the given month is left out of the tithe; null counts every month. Any day is stored as the first of its month.</summary>
+    /// <param name="request">The last month to leave out, or null.</param>
+    /// <returns>200 OK with the saved settings, or 400 Bad Request if the body is missing.</returns>
+    [HttpPut("settings")]
+    [ProducesResponseType(typeof(TitheSettingsDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TitheSettingsDTO>> UpdateSettings([FromBody] TitheSettingsDTO? request)
+    {
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        return Ok(await _titheService.UpdateSettingsAsync(request));
+    }
 }

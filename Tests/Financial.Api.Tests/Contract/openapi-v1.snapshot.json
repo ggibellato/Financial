@@ -8233,6 +8233,18 @@
         ],
         "type": "object"
       },
+      "TitheSettingsDTO": {
+        "properties": {
+          "investmentIncomeIgnoredThrough": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "TitheSummaryDTO": {
         "properties": {
           "calculatedTithe": {
@@ -17757,6 +17769,94 @@
           }
         },
         "summary": "Includes or excludes the previous month\u0027s carried-forward amount from this month\u0027s Tithe Balance.",
+        "tags": [
+          "Tithe"
+        ]
+      }
+    },
+    "/tithe/settings": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitheSettingsDTO"
+                }
+              }
+            },
+            "description": "200 OK with the settings."
+          }
+        },
+        "summary": "Returns the tithe settings: the last month whose investment income is left out of the tithe, if any.",
+        "tags": [
+          "Tithe"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TitheSettingsDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TitheSettingsDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TitheSettingsDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitheSettingsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Saves the tithe settings. Investment income dated in or before the given month is left out of the tithe; null counts every month. Any day is stored as the first of its month.",
         "tags": [
           "Tithe"
         ]

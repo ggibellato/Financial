@@ -1,3 +1,4 @@
+using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Application.Services;
@@ -739,5 +740,43 @@ public class TitheServiceTests
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.TitheService.GetTitheSummaryAsync");
+    }
+
+    [Fact]
+    public void GetSettings_ReturnsTheStoredIgnoredThroughMonth()
+    {
+        _repository.TitheInvestmentIncomeIgnoredThrough = new DateOnly(2026, 12, 1);
+
+        _sut.GetSettings().InvestmentIncomeIgnoredThrough.Should().Be(new DateOnly(2026, 12, 1));
+        _tracer.ShouldHaveSucceededSpan("CashFlow.TitheService.GetSettings");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateSettingsAsync_StoresTheMonthOrClearsIt(bool hasMonth)
+    {
+        _repository.TitheInvestmentIncomeIgnoredThrough = new DateOnly(2025, 6, 1);
+        DateOnly? month = hasMonth ? new DateOnly(2026, 12, 1) : null;
+
+        var result = await _sut.UpdateSettingsAsync(new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = month });
+
+        using (new AssertionScope())
+        {
+            result.InvestmentIncomeIgnoredThrough.Should().Be(month);
+            _repository.TitheInvestmentIncomeIgnoredThrough.Should().Be(month);
+            _repository.SaveChangesCallCount.Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_WhenTheSaveFails_RecordsAFailedSpan()
+    {
+        _repository.ThrowOnNextSave = true;
+
+        var act = () => _sut.UpdateSettingsAsync(new TitheSettingsDTO { InvestmentIncomeIgnoredThrough = new DateOnly(2026, 12, 1) });
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.TitheService.UpdateSettingsAsync");
     }
 }
