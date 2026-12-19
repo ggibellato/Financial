@@ -16,18 +16,10 @@ correct it.
 
 ## Mandatory reading
 
-Before significant UI work, read:
-
-1. `docs/rules/ui.md`
-2. `docs/ui/README.md`
-3. `docs/ui/standards-hierarchy.md`
-4. `docs/ui/ux-principles.md`
-5. `docs/ui/design-tokens.md`
-6. `docs/ui/forms-data-and-visualisations.md`
-7. `docs/ui/accessibility.md`
-8. Platform guidance: `docs/ui/react.md`
-9. Relevant ADRs under `docs/ui/decisions/`
-10. `docs/ui/review-checklist.md` before completion
+Before significant UI work, read `docs/rules/ui.md` in full, then do its "Required reading":
+the short `docs/ui/` files in full, `forms-data-and-visualisations.md` and `react.md` by section
+for the elements the work touches, the relevant ADRs under `docs/ui/decisions/`, and
+`docs/ui/review-checklist.md` before completion.
 
 Also inspect:
 

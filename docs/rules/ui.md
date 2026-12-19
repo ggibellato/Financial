@@ -27,11 +27,29 @@ read:
 2. `docs/ui/standards-hierarchy.md`
 3. `docs/ui/ux-principles.md`
 4. `docs/ui/design-tokens.md`
-5. `docs/ui/forms-data-and-visualisations.md`
+5. `docs/ui/forms-data-and-visualisations.md`, by section (see below)
 6. `docs/ui/accessibility.md`
-7. React guidance: `docs/ui/react.md`
+7. React guidance: `docs/ui/react.md`, by section (see below)
 8. Relevant decision records in `docs/ui/decisions/`
 9. `docs/ui/review-checklist.md` before declaring work complete
+
+Files 1–4, 6 and 9 are short: read them in full. The two long ones (items 5 and
+7, about 60 KB together) are read by section, so the reading covers every rule
+for the touched elements without the rules for elements the change does not
+have:
+
+- List their headings (`grep -n '^#' docs/ui/forms-data-and-visualisations.md docs/ui/react.md`).
+- Read in full every section for a kind of element the change touches: Forms for
+  a form or field, Data grids (with Alignment and Totals) for a grid, Tree views,
+  Charts and graphs, Grid-and-chart pages, Inline form, dialog, drawer, or page
+  for where a form opens. Always read `Action buttons`, and in `react.md` always
+  `Required state model` and `Verification`.
+- Search both files for the names of the touched components and elements (for
+  example `Dialog`, `MessageBar`, `row action`, `Total`) and read any section
+  that matches, so a rule filed under another heading is not missed.
+
+The Scope of compliance below still applies to everything a touched element is:
+section reading narrows what is read, never which rules apply to that element.
 
 For significant UI work, also use the `fluent-ui` skill.
 
