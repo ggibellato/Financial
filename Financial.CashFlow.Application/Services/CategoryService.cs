@@ -60,18 +60,17 @@ public sealed class CategoryService : ICategoryService
                 throw new ArgumentException("Category name is required.", nameof(request));
             }
 
-            var parent = ResolveParent(request.ParentId);
-            EnsureNameIsUniqueAmongSiblings(request.Name, null, parent);
-
-            var category = Category.Create(request.Name, request.IsInvestment, request.IsTithe, request.Active, parent);
-
+            Category? category = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
+                var parent = ResolveParent(request.ParentId);
+                EnsureNameIsUniqueAmongSiblings(request.Name, null, parent);
+                category = Category.Create(request.Name, request.IsInvestment, request.IsTithe, request.Active, parent);
                 _repository.AddCategory(category);
                 return true;
             }).ConfigureAwait(false);
 
-            span.SetAttribute(TelemetryAttributeKeys.EntityId, category.Id.ToString());
+            span.SetAttribute(TelemetryAttributeKeys.EntityId, category!.Id.ToString());
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "CreateCategory");
             return ToDto(category);
@@ -96,13 +95,13 @@ public sealed class CategoryService : ICategoryService
                 throw new ArgumentException("Category name is required.", nameof(request));
             }
 
-            var category = _repository.GetCategories().FirstOrThrow(c => c.Id == id, "Category", id);
-
-            var parent = ResolveParent(request.ParentId);
-            EnsureNameIsUniqueAmongSiblings(request.Name, id, parent);
-
+            Category? category = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
+                category = _repository.GetCategories().FirstOrThrow(c => c.Id == id, "Category", id);
+                var parent = ResolveParent(request.ParentId);
+                EnsureNameIsUniqueAmongSiblings(request.Name, id, parent);
+
                 if (category.Parent?.Id != parent?.Id)
                 {
                     category.MoveTo(parent);
@@ -114,7 +113,7 @@ public sealed class CategoryService : ICategoryService
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateCategory");
-            return ToDto(category);
+            return ToDto(category!);
         }
         catch (Exception ex)
         {
@@ -129,13 +128,11 @@ public sealed class CategoryService : ICategoryService
         span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
         try
         {
-            var category = _repository.GetCategories().FirstOrThrow(c => c.Id == id, "Category", id);
-
-            EnsureHasNoSubcategories(category);
-            EnsureNotReferenced(id);
-
             await _repository.ApplyAndSaveAsync(() =>
             {
+                var category = _repository.GetCategories().FirstOrThrow(c => c.Id == id, "Category", id);
+                EnsureHasNoSubcategories(category);
+                EnsureNotReferenced(id);
                 _repository.DeleteCategory(id);
                 return true;
             }).ConfigureAwait(false);
