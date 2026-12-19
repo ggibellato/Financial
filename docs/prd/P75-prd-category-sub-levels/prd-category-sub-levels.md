@@ -117,16 +117,17 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - An expense keeps a single category and may use any category in the tree, including one that has sub-levels. The same applies to the bill payment expense, the pot withdrawal expense and the Pots account's category.
 - **Names are unique among siblings**, case-insensitive, as the flat rule is today. Top-level names stay unique among top-level categories. The same name may exist under different parents.
 - **Full path** is derived, never stored: the names from the top-level category down, joined by ` › ` (for example `Gleison › Clothes › Sportswear`). A category name can't contain `›`.
-- **Tree order** is parents before their children, with the categories under each parent sorted alphabetically (case-insensitive). Every list, picker and grid in this PRD that says "tree order" uses it.
-- **Flags are inherited.** Investment and Tithe are set on top-level categories only. A sub-level's effective flags are those of its top-level category. Every rule that reads a flag today (tithe totals, "counts as tithe", Resultado, pot withdrawal eligibility, Pots account category) reads the effective flag.
-- **Active is per category, effective down the tree.** A category is effectively active when it and all its ancestors are active. New expenses require an effectively active category, as they require an active one today.
+- **Tree order** is parents before their children, with the categories under each parent sorted alphabetically (case-insensitive). Every list, picker and grid in this PRD that says "tree order" uses it. The top-level categories are sorted the same way, so the list starts Ariana, Carro, Casa, Dizimo, Estudo.
+- **Flags are inherited.** Investment and Tithe are set on top-level categories only. A sub-level's effective flags are those of its top-level category. Every rule that reads a flag today (tithe totals, "counts as tithe", Resultado, pot withdrawal eligibility, Pots account category) reads the effective flag. When a sub-level is created or edited, any Investment or Tithe value sent is ignored, and the category list returns every category's effective flags.
+- **Active is per category, effective down the tree.** A category is effectively active when it and all its ancestors are active. New expenses require an effectively active category, as they require an active one today. The category list returns both the category's own Active value (what the edit form shows) and whether it is effectively active.
 - **A parent must be valid:** it exists, it is not the category itself and it is not one of the category's own descendants.
-- **Storage:** the parent id is an optional key on the category, left out when the category is top-level. The data file version stays 5 and no migration step is needed. A parent id that points to no category stops the file from loading, with the same "referenced but not found" error an unknown expense category gives today.
+- **Storage:** the parent id is an optional key on the category, left out when the category is top-level. The data file version stays 5 and no migration step is needed. A parent id that points to no category stops the file from loading, with the same "referenced but not found" error an unknown expense category gives today. A data file whose categories point to each other in a loop through their parents also fails to load.
+- **Totals group by top-level category until F05 and F06.** The month category totals, the annual category totals, the historic summary averages and Resultado put each expense under its top-level category. A sub-level never shows as a row of its own, and every figure stays what it would be if the expense were on the top-level category. F05 and F06 replace this with the breakdown.
 - The category list endpoint returns every category with the fields listed under Provides, in tree order.
 - The public API shape changes (category, create and update contracts gain the parent), so the OpenAPI snapshot and the generated web types are regenerated in the same change.
 
 **Experience:**
-- No visible change on its own beyond the API: every screen keeps working with the 14 top-level categories. F02 adds the screens that create sub-levels.
+- No visible change on its own beyond the API: every screen keeps working with the 14 top-level categories, and the totals show top-level categories only. F02 adds the screens that create sub-levels.
 
 **Error Handling:**
 - Parent not found: "The parent category was not found."
@@ -227,7 +228,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - Roll-up rule: for a set of expenses, each category's direct amount and its total (direct plus the totals of all categories below it) (used by F06)
 
 **Capabilities:**
-- The month category totals return one row per category that has an expense in the month or has a category below it that does (so a parent whose amounts cancel out to 0.00 still has its row), with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name.
+- The month category totals return one row per category that has an expense in the month or has a category below it that does (so a parent whose amounts cancel out to 0.00 still has its row), with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name. This replaces F01's grouping by top-level category.
 - Direct = the sum of the month's expenses assigned to that exact category. Total = direct + the totals of its children. Expenses are placed in a month by the same reporting date as today.
 - The month's "Category total" (used by the month result) is the sum of the top-level totals and is the same figure as today.
 - Amounts keep their sign rules: a negative expense (refund, pot withdrawal counter-entry) reduces its category's direct amount and every total above it.
@@ -347,6 +348,12 @@ graph TD
 - [ ] An expense on a sub-level whose parent is inactive is refused for new entries, with the same message as an inactive category today.
 - [ ] A tithe-month total includes an expense on a sub-level of `Dizimo` that counts as tithe.
 - [ ] A data file whose category points to a missing parent fails to load with an error naming the category.
+- [ ] A data file whose categories form a loop through their parents fails to load.
+- [ ] With 40.00 on `Gleison` and 150.00 on `Gleison › Clothes` in a month, the month category totals show one `Gleison` row of 190.00 and no `Clothes` row; the annual totals and historic averages show the same 190.00 under `Gleison`.
+- [ ] An expense on a sub-level of `Investimento` counts in Resultado.
+- [ ] Creating or editing a sub-level with Investment or Tithe sent as true saves it with its top-level category's flags.
+- [ ] The category list starts with the top-level categories in alphabetical order, each followed by its sub-levels.
+- [ ] The category list returns a sub-level of an inactive category with its own Active value and as not effectively active.
 
 ### F02. Manage Sub-Levels
 - [ ] The Categories page shows sub-levels indented under their parent with an expand/collapse control operable by keyboard.

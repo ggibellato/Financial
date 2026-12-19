@@ -38,6 +38,11 @@ Nothing is open. Review the "By the AI" list below.
 - **No depth limit.**
 - Sub-levels are listed **alphabetically** under their parent; no manual reordering (2026-12-19).
 - Expanding a category shows a **"<category> (direct)"** line (for example "Gleison (direct)") with the amount assigned to the category itself, so the expanded lines add up to the row above. It is hidden when zero (2026-12-19).
+- **F01 review decisions** (2026-12-19):
+  - Top-level categories are sorted A–Z too, so Dizimo, Investimento and Reserva move up among the others in the Categories page and pickers. The annual and historic tables keep their order until F06.
+  - The category list returns inherited Investment and Tithe flags, so today's screens work for sub-levels unchanged. Flags sent for a sub-level are ignored. Active comes back as the category's own value plus whether it is active once its parents count; the pickers switch to the second in F04.
+  - Until F05 and F06, every total (month, annual, historic averages, Resultado) groups expenses under their top-level category, so the figures stay right from the day sub-levels exist.
+  - F01 is built in three stages: domain and storage, totals by top-level category, then the API.
 
 ### By the AI (review these)
 
