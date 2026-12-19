@@ -48,6 +48,7 @@
     "src/pages/CurrentValuesPage.tsx",
     "src/pages/DividendCheckPage.tsx",
     "src/pages/MensaisPage.tsx",
+    "src/pages/TitheSettingsPage.tsx",
     "src/pages/TaxPage.tsx"
   ],
   "reporters": [

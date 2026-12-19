@@ -7251,6 +7251,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tithe/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the tithe settings: the last month whose investment income is left out of the tithe, if any. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with the settings. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitheSettingsDTO"];
+                    };
+                };
+            };
+        };
+        /** Saves the tithe settings. Investment income dated in or before the given month is left out of the tithe; null counts every month. Any day is stored as the first of its month. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["TitheSettingsDTO"];
+                    "application/json": null | components["schemas"]["TitheSettingsDTO"];
+                    "text/json": null | components["schemas"]["TitheSettingsDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitheSettingsDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tithe/year/{year}": {
         parameters: {
             query?: never;
@@ -10123,6 +10194,10 @@ export interface components {
             summary: components["schemas"]["TitheSummaryDTO"];
             /** Format: int32 */
             year: number;
+        };
+        TitheSettingsDTO: {
+            /** Format: date */
+            investmentIncomeIgnoredThrough: null | string;
         };
         TitheSummaryDTO: {
             /** Format: double */

@@ -95,6 +95,7 @@ export const NAV_TREE: NavCategory[] = [
     children: [
       { id: 'appearance', label: 'Appearance', route: '/settings/appearance' },
       { id: 'reporting-currency', label: 'Reporting currency', route: '/settings/reporting-currency' },
+      { id: 'tithe', label: 'Tithe', route: '/settings/tithe' },
       { id: 'integrations', label: 'Integrations', route: '/settings/integrations' },
     ],
   },

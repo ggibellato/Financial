@@ -26,6 +26,7 @@ export const InvestmentSnapshotsPage = lazy(() => import('../pages/InvestmentSna
 export const MensaisPage = lazy(() => import('../pages/MensaisPage'))
 export const RecurringBillsPage = lazy(() => import('../pages/RecurringBillsPage'))
 export const ReportingCurrencyPage = lazy(() => import('../pages/ReportingCurrencyPage'))
+export const TitheSettingsPage = lazy(() => import('../pages/TitheSettingsPage'))
 export const MovedPageRedirect = lazy(() => import('../pages/MovedPageRedirect'))
 export const TaxPage = lazy(() => import('../pages/TaxPage'))
 
