@@ -184,7 +184,7 @@ Run each check once, at the step that needs it. CI runs every full suite again o
 
 | Side touched | Gate | Measured (2026-12-19) |
 |---|---|---|
-| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (it runs `tsc -b`, so never also run `npx tsc -b` on its own), then `npm test` | 22 s + 14 s + 4–8 min |
+| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (it runs `tsc -b`, so never also run `npx tsc -b` on its own), then `npx vitest run --maxWorkers=50%` (half the cores: 3 workers took 7–8 min on a 16-core machine, 50% took 4–4.5 min; if tests time out while other sessions are busy, re-run the failing files alone before calling it load) | 22 s + 14 s + 4–4.5 min |
 | Backend (any .NET project) | `dotnet build`, then `dotnet test --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
 | API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the backend gate's `Financial.Api.Tests` and the web gate's `openapiFreshness.test.ts` then prove both copies | — |
 | Docs only | None | — |
