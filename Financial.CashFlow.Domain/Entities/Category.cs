@@ -93,7 +93,8 @@ namespace Financial.CashFlow.Domain.Entities
             Parent = parent;
             if (parent is not null)
             {
-                SetOwnFlags(false, false);
+                _isInvestment = false;
+                _isTithe = false;
             }
         }
 
