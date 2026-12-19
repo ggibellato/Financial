@@ -278,6 +278,22 @@ namespace Financial.CashFlow.Domain.Tests.Entities
         }
 
         [Fact]
+        public void AttachStoredParent_ThenMoveToTheTopLevel_DropsTheFlagsStoredOnTheSubLevel()
+        {
+            var casa = Category.Create("Casa");
+            var old = Category.Create("Old", isInvestment: true);
+
+            old.AttachStoredParent(casa);
+            old.MoveTo(null);
+
+            using (new AssertionScope())
+            {
+                old.Parent.Should().BeNull();
+                old.IsInvestment.Should().BeFalse();
+            }
+        }
+
+        [Fact]
         public void IsSelfOrDescendantOf_IsTrueForItselfAndItsAncestorsOnly()
         {
             var reserva = Category.Create("Reserva");
