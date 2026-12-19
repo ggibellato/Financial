@@ -4,6 +4,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountTemplateDto, CategoryDto } from '../../api/types'
 import { account, cardAccount, potsAccount, settlementAccount } from '../../test/account'
 import { useAdminAccounts } from '../useAdminAccounts'
+import { category } from '../../test/category'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
   () => ({
@@ -31,7 +32,7 @@ const BARCLAYS = account({ id: 'a1', name: 'Barclays', hasRecords: true, opening
 const TEMPLATES: AccountTemplateDto[] = [
   { name: 'Bank', currencies: ['GBP'], capabilities: ['HasOpeningBalance', 'SupportsRoundUp'] },
 ]
-const CATEGORIES: CategoryDto[] = [{ id: 'c1', name: 'Reserva', active: true, isInvestment: false, isTithe: false, hasReferences: true }]
+const CATEGORIES: CategoryDto[] = [category('c1', 'Reserva', { hasReferences: true })]
 
 describe('useAdminAccounts', () => {
   beforeEach(() => {

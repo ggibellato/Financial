@@ -3443,7 +3443,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists all categories, active and inactive. */
+        /**
+         * Lists all categories, active and inactive, in tree order: each category is followed by its
+         *     sub-categories, and categories that share a parent are sorted by name.
+         * @description A sub-category reports its top-level category's IsInvestment and IsTithe. Active is the category's
+         *     own value; IsEffectivelyActive is true only while it and every category above it are active.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -3465,7 +3470,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Creates a new category. */
+        /** Creates a new category, top-level or under a parent category. */
         post: {
             parameters: {
                 query?: never;
@@ -3499,6 +3504,15 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -3515,7 +3529,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Updates a category's name and Active/IsInvestment/IsTithe flags. */
+        /** Updates a category's name, Active/IsInvestment/IsTithe flags and parent. */
         put: {
             parameters: {
                 query?: never;
@@ -3561,10 +3575,19 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         post?: never;
-        /** Deletes a category, when no transaction still references it. */
+        /** Deletes a category, when it has no sub-categories and no transaction still references it. */
         delete: {
             parameters: {
                 query?: never;
@@ -8748,15 +8771,24 @@ export interface components {
             isInvestment: boolean;
             isTithe: boolean;
             name: string;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         CategoryDTO: {
             active: boolean;
+            /** Format: int32 */
+            depth: number;
             hasReferences: boolean;
+            hasSubcategories: boolean;
             /** Format: uuid */
             id: string;
+            isEffectivelyActive: boolean;
             isInvestment: boolean;
             isTithe: boolean;
             name: string;
+            /** Format: uuid */
+            parentId: null | string;
+            path: string;
         };
         CategoryTotalDTO: {
             category: string;
@@ -8782,6 +8814,8 @@ export interface components {
             isInvestment: boolean;
             isTithe: boolean;
             name: string;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         /** @enum {unknown} */
         CostBasisMethod: "AverageCost" | "FIFO" | "SpecificId" | "ProportionalCost";

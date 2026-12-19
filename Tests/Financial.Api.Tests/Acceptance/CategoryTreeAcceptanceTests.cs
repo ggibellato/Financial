@@ -119,6 +119,125 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-03")]
+    public async Task CreateCategory_FifthLevel_IsAccepted()
+    {
+        var parentId = Guid.Parse(ClothesId);
+        foreach (var name in new[] { "Sportswear", "Running" })
+        {
+            parentId = (await CreateAsync(name, parentId)).Id;
+        }
+
+        var category = await CreateAsync("Shoes", parentId);
+
+        category.Should().BeEquivalentTo(new { Depth = 4, Path = "Gleison › Clothes › Sportswear › Running › Shoes" });
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-04")]
+    public async Task CreateCategory_NameTakenUnderTheSameParentOnly_IsRefusedThereAndAcceptedElsewhere()
+    {
+        var underDizimo = await Client.PostAsJsonAsync($"{Api}/categories", NewCategory("Clothes", Guid.Parse(DizimoId)));
+        var underGleison = await Client.PostAsJsonAsync($"{Api}/categories", NewCategory("clothes", Guid.Parse(GleisonId)));
+
+        using (new AssertionScope())
+        {
+            underDizimo.StatusCode.Should().Be(HttpStatusCode.OK);
+            await ShouldBeProblemAsync(underGleison, HttpStatusCode.Conflict, "A category named \"clothes\" already exists under Gleison.");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-05")]
+    public async Task UpdateCategory_UnderOneOfItsSubCategories_Returns400AndSavesNothing()
+    {
+        var savedBefore = SavedCashFlowData();
+
+        var response = await Client.PutAsJsonAsync($"{Api}/categories/{GleisonId}", Update("Gleison", Guid.Parse(ClothesId)));
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest, "A category can't be moved under itself or one of its sub-categories.");
+        SavedCashFlowData().Should().Be(savedBefore);
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-07")]
+    public async Task GetCategories_ReturnsPathDepthEffectiveFlagsAndActiveInTreeOrder()
+    {
+        var categories = await Client.GetFromJsonAsync<List<CategoryDTO>>($"{Api}/categories");
+
+        using (new AssertionScope())
+        {
+            categories!.Select(c => c.Path).Should().Equal(
+                "Dizimo", "Dizimo › Offer", "Gleison", "Gleison › Clothes", "Investimento", "Investimento › Funds", "Retired", "Retired › Kids");
+            categories.Single(c => c.Name == "Offer").Should().BeEquivalentTo(new
+            {
+                ParentId = (Guid?)Guid.Parse(DizimoId),
+                Depth = 1,
+                Active = true,
+                IsEffectivelyActive = true,
+                IsInvestment = false,
+                IsTithe = true,
+                HasSubcategories = false
+            });
+            categories.Single(c => c.Name == "Dizimo").HasSubcategories.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-16")]
+    public async Task UpdateCategory_FlagsSentForASubLevel_AreIgnored()
+    {
+        var response = await Client.PutAsJsonAsync($"{Api}/categories/{OfferId}", Update("Offer", Guid.Parse(DizimoId), isInvestment: true, isTithe: false));
+
+        var category = await response.Content.ReadFromJsonAsync<CategoryDTO>();
+        category.Should().BeEquivalentTo(new { IsInvestment = false, IsTithe = true });
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F01-category-tree-18")]
+    public async Task GetCategories_SubLevelOfAnInactiveCategory_IsActiveButNotEffectivelyActive()
+    {
+        var categories = await Client.GetFromJsonAsync<List<CategoryDTO>>($"{Api}/categories");
+
+        categories!.Single(c => c.Name == "Kids").Should().BeEquivalentTo(new { Active = true, IsEffectivelyActive = false });
+    }
+
+    [Fact]
+    public async Task UpdateCategory_MoveOutOfTheTitheTree_Returns400WithTheMoveMessage()
+    {
+        var response = await Client.PutAsJsonAsync($"{Api}/categories/{OfferId}", Update("Offer", Guid.Parse(GleisonId)));
+
+        await ShouldBeProblemAsync(
+            response,
+            HttpStatusCode.BadRequest,
+            "Moving Offer out of Dizimo would change whether its expenses count as tithe. Change the category on those expenses instead.");
+    }
+
+    [Fact]
+    public async Task DeleteCategory_WithSubCategories_Returns409AndKeepsTheFile()
+    {
+        var savedBefore = SavedCashFlowData();
+
+        var response = await Client.DeleteAsync($"{Api}/categories/{GleisonId}");
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict, "Delete or move the sub-categories of Gleison first.");
+        SavedCashFlowData().Should().Be(savedBefore);
+    }
+
+    private async Task<CategoryDTO> CreateAsync(string name, Guid parentId)
+    {
+        var response = await Client.PostAsJsonAsync($"{Api}/categories", NewCategory(name, parentId));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<CategoryDTO>())!;
+    }
+
+    private static CategoryCreateDTO NewCategory(string name, Guid parentId) =>
+        new() { Name = name, Active = true, IsInvestment = false, IsTithe = false, ParentId = parentId };
+
+    private static CategoryUpdateDTO Update(string name, Guid? parentId, bool isInvestment = false, bool isTithe = false) =>
+        new() { Name = name, Active = true, IsInvestment = isInvestment, IsTithe = isTithe, ParentId = parentId };
+
     private async Task PostAsync(ExpenseCreateDTO expense) =>
         (await Client.PostAsJsonAsync($"{Api}/expenses", expense)).EnsureSuccessStatusCode();
 

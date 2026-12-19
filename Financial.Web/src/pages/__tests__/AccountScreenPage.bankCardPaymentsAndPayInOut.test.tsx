@@ -39,6 +39,7 @@ import { ApiError } from '../../api/apiError'
 import type { AccountTransactionDto, CategoryDto, ExpenseDto, ExternalPaymentDto } from '../../api/types'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { accountDetail, savingsAccount } from '../../test/account'
+import { category } from '../../test/category'
 
 beforeEach(resetAccountScreenMocks)
 
@@ -425,7 +426,7 @@ describe('AccountScreenPage expense form focus', () => {
 describe('AccountScreenPage expenses on a Savings account', () => {
   const RAINY_DAY_ID = '8f3b1c1a-2e3a-4b1a-9a7f-700000000001'
   const RAINY_DAY = savingsAccount({ id: RAINY_DAY_ID, name: 'Rainy Day Save' })
-  const INVESTIMENTO: CategoryDto = { id: 'category-investimento', name: 'Investimento', active: true, isInvestment: true, isTithe: false, hasReferences: true }
+  const INVESTIMENTO: CategoryDto = category('category-investimento', 'Investimento', { isInvestment: true, hasReferences: true })
   const TRADING_212: ExpenseDto = {
     id: 'e70',
     date: '2026-10-15',

@@ -7,6 +7,7 @@ import { account, cardAccount, potsAccount, settlementAccount } from '../../test
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import AdminAccountsPage from '../AdminAccountsPage'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { category } from '../../test/category'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
   () => ({
@@ -58,7 +59,7 @@ describe('AdminAccountsPage', () => {
     getAccountsMock.mockResolvedValue([BARCLAYS, CHASE, MONZO])
     getAccountTemplatesMock.mockResolvedValue(TEMPLATES)
     getCategoriesMock.mockResolvedValue([
-      { id: 'c1', name: 'Holidays', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+      category('c1', 'Holidays'),
     ])
   })
 

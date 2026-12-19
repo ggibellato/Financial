@@ -16,13 +16,15 @@ public static class EntityLookupExtensions
         Guid? excludingId,
         Func<T, string> nameSelector,
         Func<T, Guid> idSelector,
-        string entityDisplayName)
+        string entityDisplayName,
+        string? parentName = null)
     {
         var collision = items.FirstOrDefault(
             item => string.Equals(nameSelector(item), name, StringComparison.OrdinalIgnoreCase) && idSelector(item) != excludingId);
         if (collision is not null)
         {
-            throw new DuplicateNameException($"{entityDisplayName} named \"{name}\" already exists.");
+            var underParent = parentName is null ? string.Empty : $" under {parentName}";
+            throw new DuplicateNameException($"{entityDisplayName} named \"{name}\" already exists{underParent}.");
         }
     }
 

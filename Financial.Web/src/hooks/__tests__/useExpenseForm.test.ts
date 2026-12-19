@@ -6,6 +6,7 @@ import { useExpenseForm } from '../useExpenseForm'
 import { ApiError } from '../../api/apiError'
 import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault, setStoredDefault } from '../../utils/createFormDefaults'
+import { category } from '../../test/category'
 
 const { createExpenseMock, updateExpenseMock } = vi.hoisted(() => ({
   createExpenseMock: vi.fn<FinancialApiClient['createExpense']>(),
@@ -26,10 +27,10 @@ const BANKS: BankOption[] = [
 ]
 
 const CATEGORIES: CategoryDto[] = [
-  { id: 'category-mercado', name: 'Mercado', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'category-extras', name: 'Extras', active: true, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'category-reserva', name: 'Reserva', active: false, isInvestment: false, isTithe: false, hasReferences: false },
-  { id: 'category-dizimo', name: 'Dizimo', active: true, isInvestment: false, isTithe: true, hasReferences: false },
+  category('category-mercado', 'Mercado'),
+  category('category-extras', 'Extras'),
+  category('category-reserva', 'Reserva', { active: false }),
+  category('category-dizimo', 'Dizimo', { isTithe: true }),
 ]
 
 const EXPENSE: ExpenseDto = {

@@ -1,12 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { CategoryDto, PotOperationDto, PotsSummaryDto } from '../../api/types'
+import type { PotOperationDto, PotsSummaryDto } from '../../api/types'
 import { account, cardAccount, potsAccount } from '../../test/account'
 import { pinDate } from '../../test-utils/pinDate'
 import { getStoredDefault } from '../../utils/createFormDefaults'
 import { usePotWithdrawalForm } from '../usePotWithdrawalForm'
 import { never } from '../../test-utils/deferred'
+import { category } from '../../test/category'
 
 const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock, getAccountStatementsMock } = vi.hoisted(() => ({
   createPotWithdrawalMock: vi.fn<FinancialApiClient['createPotWithdrawal']>(),
@@ -41,15 +42,6 @@ const ACCOUNTS = [
   potsAccount({ id: 'reserva', name: 'Reserva', categoryId: 'cat-reserva' }),
   potsAccount({ id: 'holidays', name: 'Holidays', categoryId: 'cat-holidays' }),
 ]
-
-const category = (id: string, name: string): CategoryDto => ({
-  id,
-  name,
-  active: true,
-  isInvestment: false,
-  isTithe: false,
-  hasReferences: false,
-})
 
 const CATEGORIES = [category('cat-casa', 'Casa'), category('cat-saude', 'Saude'), category('cat-reserva', 'Reserva')]
 

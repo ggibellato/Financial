@@ -9,6 +9,7 @@ import { pinDate } from '../../test-utils/pinDate'
 import type { AccountFormOptions } from '../useAccountFormOptions'
 import { useAccountActionForms } from '../useAccountActionForms'
 import { deferred, never } from '../../test-utils/deferred'
+import { category } from '../../test/category'
 
 const {
   createExpenseMock,
@@ -63,7 +64,7 @@ const BANKS: BankOption[] = [
   { id: 'bank-barclays', name: 'Barclays', roundUpEnabled: false, isActive: true },
 ]
 const CATEGORIES: CategoryDto[] = [
-  { id: 'category-extras', name: 'Extras', active: true, isInvestment: false, isTithe: false, hasReferences: false },
+  category('category-extras', 'Extras'),
 ]
 const INCOME_SOURCES: IncomeSourceDto[] = [
   { id: 'source-salary', name: 'Salary', isActive: true, group: 'Salary', potsAccountId: 'p1', hasReferences: false },
