@@ -206,7 +206,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Capabilities:**
 - Every category picker lists categories by full path, in tree order: the expense form, the bill payment expense fields (pay recurring bill and the UK expense prompt), the pot withdrawal form and the Pots account's category in the account dialog.
-- Each picker offers the effectively active categories that its current rule allows, with the rule applied to effective flags:
+- Each picker offers the effectively active categories that its current rule allows, with the rule applied to effective flags (F02 already switched the pickers to the effective active state, spec decision 3):
   - expense and bill payment: every effectively active category;
   - pot withdrawal: effectively active, not Investment, and not a Pots account's category or anything below one;
   - Pots account category: effectively active and not Investment, or the one already saved.
@@ -358,20 +358,20 @@ graph TD
 - [x] **P75-F01-category-tree-18** The category list returns a sub-level of an inactive category with its own Active value and as not effectively active.
 
 ### F02. Manage Sub-Levels
-- [ ] The Categories page shows sub-levels indented under their parent with an expand/collapse control operable by keyboard.
-- [ ] "Add sub-category" on a row opens the dialog with that row as Parent.
-- [ ] Changing Parent in edit moves the category and everything below it; its expenses now roll up to the new parent.
-- [ ] The Parent field never offers the category itself or its descendants.
-- [ ] Investment and Tithe switches are disabled for a sub-level and show the inherited values.
-- [ ] A move that would change the category's effective Investment or Tithe flag is refused with the "would change" message: a sub-level out of `Dizimo`, a category into `Investimento`, a top-level category with Tithe on under a category without it, and a Pots account's category under an Investment category.
-- [ ] A sub-level of a category with neither flag can be moved to the top level and has both flags off.
-- [ ] Deactivating a parent hides it and its sub-levels when "Show inactive" is off, and removes them all from the pickers; reactivating it restores the sub-levels that were active.
-- [ ] A category that is active itself below an inactive category shows "Yes (parent inactive)" in the Active column.
-- [ ] Delete is blocked in the confirmation dialog for a category with sub-categories, with the "Delete or move the sub-categories" message.
-- [ ] Saving a category deleted in the meantime shows "This category no longer exists." and reloads the table.
-- [ ] A duplicate name after a parent change is shown on the Parent field.
-- [ ] Renaming a parent changes the path shown for all its sub-levels and their expenses.
-- [ ] Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
+- [ ] **P75-F02-manage-sub-levels-01** The Categories page shows sub-levels indented under their parent with an expand/collapse control operable by keyboard.
+- [ ] **P75-F02-manage-sub-levels-02** "Add sub-category" on a row opens the dialog with that row as Parent.
+- [ ] **P75-F02-manage-sub-levels-03** Changing Parent in edit moves the category and everything below it; its expenses now roll up to the new parent.
+- [ ] **P75-F02-manage-sub-levels-04** The Parent field never offers the category itself or its descendants.
+- [ ] **P75-F02-manage-sub-levels-05** Investment and Tithe switches are disabled for a sub-level and show the inherited values.
+- [ ] **P75-F02-manage-sub-levels-06** A move that would change the category's effective Investment or Tithe flag is refused with the "would change" message: a sub-level out of `Dizimo`, a category into `Investimento`, a top-level category with Tithe on under a category without it, and a Pots account's category under an Investment category.
+- [ ] **P75-F02-manage-sub-levels-07** A sub-level of a category with neither flag can be moved to the top level and has both flags off.
+- [ ] **P75-F02-manage-sub-levels-08** Deactivating a parent hides it and its sub-levels when "Show inactive" is off, and removes them all from the pickers; reactivating it restores the sub-levels that were active.
+- [ ] **P75-F02-manage-sub-levels-09** A category that is active itself below an inactive category shows "Yes (parent inactive)" in the Active column.
+- [ ] **P75-F02-manage-sub-levels-10** Delete is blocked in the confirmation dialog for a category with sub-categories, with the "Delete or move the sub-categories" message.
+- [ ] **P75-F02-manage-sub-levels-11** Saving a category deleted in the meantime shows "This category no longer exists." and reloads the table.
+- [ ] **P75-F02-manage-sub-levels-12** A duplicate name after a parent change is shown on the Parent field.
+- [ ] **P75-F02-manage-sub-levels-13** Renaming a parent changes the path shown for all its sub-levels and their expenses.
+- [ ] **P75-F02-manage-sub-levels-14** Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
 
 ### F03. Delete a Sub-Level in Use
 - [ ] An unused sub-level with no sub-categories is deleted with today's confirmation.
