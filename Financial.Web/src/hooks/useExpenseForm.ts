@@ -356,7 +356,7 @@ export function useExpenseForm(
     const storedCategoryId = getStoredDefault(CATEGORY_KEY)
     const categoryId =
       state.categoryId ||
-      (storedCategoryId && categories.some((c) => c.id === storedCategoryId) ? storedCategoryId : (categories.find((c) => c.active)?.id ?? ''))
+      (storedCategoryId && categories.some((c) => c.id === storedCategoryId) ? storedCategoryId : (categories.find((c) => c.isEffectivelyActive)?.id ?? ''))
     dispatch({
       type: 'SHOW_CREATE_FORM',
       payload: { mode, isRefund, date: isRefund ? notAfterToday(date) : date, paymentSource, creditCardId, categoryId },

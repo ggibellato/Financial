@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
+import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CategoriesPage from '../CategoriesPage'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -6,6 +6,7 @@ import type { CategoryDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
 import { category } from '../../test/category'
+import { ApiError } from '../../api/apiError'
 
 const { getCategoriesMock, createCategoryMock, updateCategoryMock, deleteCategoryMock } = vi.hoisted(() => ({
   getCategoriesMock: vi.fn<FinancialApiClient['getCategories']>(),
@@ -131,7 +132,7 @@ describe('CategoriesPage', () => {
     render(<CategoriesPage />)
     await waitFor(() => expect(screen.getByText('Fruit')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Fruit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Mercado › Fruit' }))
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Fresh fruit' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -201,5 +202,132 @@ describe('CategoriesPage', () => {
     const other = screen.getByRole('button', { name: 'Delete Mercado' })
     expect(other).toHaveAttribute('aria-disabled', 'true')
     expect(other).toHaveAccessibleDescription('Another delete is in progress.')
+  })
+
+  describe('sub-levels', () => {
+    const TREE: CategoryDto[] = [
+      category('gleison', 'Gleison', { hasSubcategories: true }),
+      category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, hasSubcategories: true }),
+      category('sport', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', depth: 2 }),
+      category('mercado', 'Mercado'),
+    ]
+
+    beforeEach(() => getCategoriesMock.mockResolvedValue(TREE))
+
+    it('[AC P75-F02-manage-sub-levels-01] lists sub-levels under their parent named by path, and collapses and expands them', async () => {
+      render(<CategoriesPage />)
+      await screen.findByRole('row', { name: 'Gleison › Clothes › Sportswear' })
+      const toggle = screen.getByRole('button', { name: 'Hide sub-categories of Gleison' })
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+      fireEvent.click(toggle)
+
+      expect(screen.queryByRole('row', { name: 'Gleison › Clothes' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('row', { name: 'Gleison › Clothes › Sportswear' })).not.toBeInTheDocument()
+      const collapsed = screen.getByRole('button', { name: 'Show sub-categories of Gleison' })
+      expect(collapsed).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(collapsed)
+      expect(screen.getByRole('row', { name: 'Gleison › Clothes › Sportswear' })).toBeInTheDocument()
+    })
+
+    it('[AC P75-F02-manage-sub-levels-02] opens Add sub-category with that row as Parent', async () => {
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Add sub-category under Gleison › Clothes' }))
+
+      expect(screen.getByRole('heading', { name: 'New category' })).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Parent' })).toHaveValue('clothes')
+    })
+
+    it('creates a sub-level under the chosen parent and keeps it visible after the reload', async () => {
+      createCategoryMock.mockResolvedValue(category('running', 'Running', { parentId: 'sport', depth: 3 }))
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Hide sub-categories of Gleison' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add sub-category under Gleison' }))
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Shoes' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
+
+      await waitFor(() =>
+        expect(createCategoryMock).toHaveBeenCalledWith({ name: 'Shoes', active: true, isInvestment: false, isTithe: false, parentId: 'gleison' }),
+      )
+      expect(await screen.findByRole('button', { name: 'Hide sub-categories of Gleison' })).toBeInTheDocument()
+    })
+
+    it('[AC P75-F02-manage-sub-levels-03] moves a category to the parent chosen in edit', async () => {
+      updateCategoryMock.mockResolvedValue(category('clothes', 'Clothes', { parentId: 'mercado' }))
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Gleison › Clothes' }))
+      fireEvent.change(screen.getByRole('combobox', { name: 'Parent' }), { target: { value: 'mercado' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() =>
+        expect(updateCategoryMock).toHaveBeenCalledWith('clothes', { name: 'Clothes', active: true, isInvestment: false, isTithe: false, parentId: 'mercado' }),
+      )
+    })
+
+    it('[AC P75-F02-manage-sub-levels-08] hides an inactive parent and its sub-levels until Show inactive is on', async () => {
+      getCategoriesMock.mockResolvedValue([
+        category('gleison', 'Gleison', { active: false, hasSubcategories: true }),
+        category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, isEffectivelyActive: false }),
+        category('mercado', 'Mercado'),
+      ])
+      render(<CategoriesPage />)
+      await screen.findByRole('row', { name: 'Mercado' })
+      expect(screen.queryByRole('row', { name: 'Gleison' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('row', { name: 'Gleison › Clothes' })).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByLabelText('Show inactive'))
+
+      expect(screen.getByRole('row', { name: 'Gleison › Clothes' })).toBeInTheDocument()
+    })
+
+    it('[AC P75-F02-manage-sub-levels-09] marks a category that is active itself below an inactive one', async () => {
+      getCategoriesMock.mockResolvedValue([
+        category('gleison', 'Gleison', { active: false, hasSubcategories: true }),
+        category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, isEffectivelyActive: false }),
+        category('books', 'Books', { parentId: 'gleison', path: 'Gleison › Books', depth: 1, active: false }),
+      ])
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByLabelText('Show inactive'))
+
+      const activeCell = (path: string) => within(screen.getByRole('row', { name: path })).getAllByRole('cell')[1]
+      expect(activeCell('Gleison › Clothes')).toHaveTextContent('Active:Yes (parent inactive)')
+      expect(activeCell('Gleison › Books')).toHaveTextContent('Active:No')
+    })
+
+    it('[AC P75-F02-manage-sub-levels-10] blocks deleting a category that has sub-categories', async () => {
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison' }))
+
+      expect(screen.getByText('Delete or move the sub-categories of “Gleison” first.')).toBeInTheDocument()
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
+      expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled()
+    })
+
+    it('[AC P75-F02-manage-sub-levels-11] closes the dialog, reloads and says so when the category was deleted in the meantime', async () => {
+      updateCategoryMock.mockRejectedValue(new ApiError("Category 'clothes' was not found.", 404))
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Gleison › Clothes' }))
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Clothing' } })
+      getCategoriesMock.mockResolvedValue([category('mercado', 'Mercado')])
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText('This category no longer exists.')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Edit category' })).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('row', { name: 'Gleison' })).not.toBeInTheDocument())
+    })
+
+    it('[AC P75-F02-manage-sub-levels-13] shows the new path of every sub-level after a parent is renamed', async () => {
+      updateCategoryMock.mockResolvedValue(category('gleison', 'G. Gibellato', { hasSubcategories: true }))
+      render(<CategoriesPage />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Gleison' }))
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'G. Gibellato' } })
+      getCategoriesMock.mockResolvedValue([
+        category('gleison', 'G. Gibellato', { hasSubcategories: true }),
+        category('clothes', 'Clothes', { parentId: 'gleison', path: 'G. Gibellato › Clothes', depth: 1 }),
+      ])
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByRole('row', { name: 'G. Gibellato › Clothes' })).toBeInTheDocument()
+    })
   })
 })

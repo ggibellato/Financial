@@ -197,6 +197,19 @@ describe('AccountFormDialog', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'c4' })))
   })
 
+  it("offers no category below an inactive one for a Pots account, and marks a saved one inactive", () => {
+    const underOld = category('c5', 'Old shop', { parentId: 'c4', path: 'Old › Old shop', depth: 1, isEffectivelyActive: false })
+    renderDialog({
+      account: potsAccount({ id: 'p1', name: 'Reserva', categoryId: 'c5', hasRecords: true }),
+      templates: [POTS],
+      categories: [...CATEGORIES, underOld],
+    })
+
+    const select = screen.getByRole('combobox', { name: /^Bank expense category/ })
+    expect(within(select).getByRole('option', { name: 'Old shop (inactive)' })).toBeInTheDocument()
+    expect(within(select).queryByRole('option', { name: 'Old (inactive)' })).not.toBeInTheDocument()
+  })
+
   it('[AC P60-F06-admin-accounts-page-07] shows each problem under its field on submit and focuses the error summary listing them', async () => {
     const { onSubmit } = renderDialog()
 
