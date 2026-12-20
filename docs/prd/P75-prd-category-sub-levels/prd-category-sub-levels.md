@@ -211,6 +211,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
   - pot withdrawal: effectively active, not Investment, and not a Pots account's category or anything below one;
   - Pots account category: effectively active and not Investment, or the one already saved.
 - A picker that holds a saved category that is no longer offered keeps showing it as "Gleison › Clothes (no longer available)", and keeps it selected on save. Today the pot withdrawal form shows a generic "Saved category (no longer available)" and the expense form can't show it at all, so each picker also receives the full category list to name it.
+- Saving an expense or a pot withdrawal may keep the category it already has, even when that category is no longer active once its parents count; today the server refuses it ("inactive and cannot be used for new entries"). Choosing a different inactive category is still refused.
 - Typing filters the list: an option matches when every typed word appears somewhere in its path, case-insensitive and in any order. "sport" finds `Gleison › Clothes › Sportswear`, "gle clo" finds `Gleison › Clothes` and everything below it.
 - The remembered category (last expense category, a bill's last paid category) keeps working by id and may be a sub-level.
 - The pot withdrawal default (the category named like the pot) matches on the category's own name; when several match, the one nearest the top level wins (today the first match in list order wins).
