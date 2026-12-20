@@ -38,8 +38,8 @@ export default function CategoryFormDialog({ category, categories, initialParent
   const [name, setName] = useState(category?.name ?? '')
   const [parentId, setParentId] = useState(initialParentId)
   const [active, setActive] = useState(category?.active ?? true)
-  const [ownIsInvestment, setIsInvestment] = useState(category?.isInvestment ?? false)
-  const [ownIsTithe, setIsTithe] = useState(category?.isTithe ?? false)
+  const [ownIsInvestment, setOwnIsInvestment] = useState(category?.isInvestment ?? false)
+  const [ownIsTithe, setOwnIsTithe] = useState(category?.isTithe ?? false)
   const { isSaving, error, failure, submit } = useDialogSubmit('The category could not be saved.')
   const form = useEntityForm({ name, parentId, active, ownIsInvestment, ownIsTithe })
 
@@ -51,10 +51,10 @@ export default function CategoryFormDialog({ category, categories, initialParent
   const showsMoveNote = isEditing && isParentChanged && (category.hasReferences || category.hasSubcategories)
 
   const trimmedName = name.trim()
-  const { nameRef, nameError, summaryError } = useDuplicateNameField<FieldControl>(failure, error, `${parentId}/${trimmedName}`)
+  const { nameRef, nameError, summaryError } = useDuplicateNameField<FieldControl>(failure, error, JSON.stringify([parentId, trimmedName]))
   const validationMessage = trimmedName.length === 0 ? 'Name is required.' : ''
-  const nameMessage = form.shown(validationMessage) || (isParentChanged ? '' : nameError) || ''
-  const parentMessage = (isParentChanged && nameError) || ''
+  const nameMessage = form.shown(validationMessage) || (isParentChanged ? null : nameError)
+  const parentMessage = isParentChanged ? nameError : null
   const canSubmit = validationMessage.length === 0
 
   const handleSubmit = () => {
@@ -102,11 +102,11 @@ export default function CategoryFormDialog({ category, categories, initialParent
       </Field>
 
       <Field label="Investment" hint={inheritedHint}>
-        <Switch checked={isInvestment} disabled={parent !== undefined} onChange={(e) => setIsInvestment(e.target.checked)} />
+        <Switch checked={isInvestment} disabled={parent !== undefined} onChange={(e) => setOwnIsInvestment(e.target.checked)} />
       </Field>
 
       <Field label="Tithe" hint={inheritedHint}>
-        <Switch checked={isTithe} disabled={parent !== undefined} onChange={(e) => setIsTithe(e.target.checked)} />
+        <Switch checked={isTithe} disabled={parent !== undefined} onChange={(e) => setOwnIsTithe(e.target.checked)} />
       </Field>
 
       {showsMoveNote && (
