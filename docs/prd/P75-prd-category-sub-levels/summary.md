@@ -61,7 +61,7 @@ Nothing is open. Review the "By the AI" list below.
   - Typing matches when every typed word appears somewhere in the path, in any order.
   - The pot withdrawal default takes the matching category nearest the top level, and the pot withdrawal list leaves out everything below a Pots account's category.
   - The "active once its parents count" filter runs once, in the shared category options; the repeated checks go.
-  - Saving an expense or a pot withdrawal may keep its current category even if it is now inactive; a different inactive category is still refused. So F04 also changes the server.
+  - Editing an expense or a pot withdrawal may keep its current category even if it is now inactive; a different inactive category, or a bill payment on one, is still refused. So F04 also changes the server's shared active-category check.
   - F04 is one PR, even though it goes over the usual size limit (about 17 test files change with the picker).
 
 ### By the AI (review these)
