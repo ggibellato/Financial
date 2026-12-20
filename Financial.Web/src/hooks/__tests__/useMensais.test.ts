@@ -104,7 +104,7 @@ describe('useMensais', () => {
   })
 
   it('offers only active categories for the payment expense', async () => {
-    const retired = { ...CATEGORIES[0], id: 'cat-retired', name: 'Retired', active: false }
+    const retired = { ...CATEGORIES[0], id: 'cat-retired', name: 'Retired', active: false, isEffectivelyActive: false }
     getCategoriesMock.mockResolvedValue([...CATEGORIES, retired])
     const { result } = renderHook(() => useMensais())
 

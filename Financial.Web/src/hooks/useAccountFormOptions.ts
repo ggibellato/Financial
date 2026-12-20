@@ -25,7 +25,7 @@ export function billPayingAccounts(accounts: AccountDto[]): AccountDto[] {
 }
 
 export function activeCategories(categories: CategoryDto[]): CategoryDto[] {
-  return categories.filter((category) => category.active)
+  return categories.filter((category) => category.isEffectivelyActive)
 }
 
 function loadSharedFormOptions(): Promise<SharedFormOptions> {

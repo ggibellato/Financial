@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { ancestorIds, descendantIds, parentOptions, topLevelName, visibleCategoryRows } from '../categoryTree'
+import { category } from '../../test/category'
+
+const TREE = [
+  category('ariana', 'Ariana'),
+  category('gleison', 'Gleison'),
+  category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1 }),
+  category('sport', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', depth: 2 }),
+  category('books', 'Books', { parentId: 'gleison', path: 'Gleison › Books', depth: 1 }),
+  category('mercado', 'Mercado'),
+]
+
+const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
+
+describe('categoryTree', () => {
+  it('finds every level below a category, and nothing below a leaf', () => {
+    expect(descendantIds(TREE, 'gleison')).toEqual(['clothes', 'sport', 'books'])
+    expect(descendantIds(TREE, 'clothes')).toEqual(['sport'])
+    expect(descendantIds(TREE, 'sport')).toEqual([])
+  })
+
+  it('finds the ancestors from the parent up, and none for a top-level category', () => {
+    expect(ancestorIds(TREE, 'sport')).toEqual(['clothes', 'gleison'])
+    expect(ancestorIds(TREE, 'ariana')).toEqual([])
+  })
+
+  it('hides every level below a collapsed category', () => {
+    expect(ids(visibleCategoryRows(TREE, new Set(['gleison']), true))).toEqual(['ariana', 'gleison', 'mercado'])
+    expect(ids(visibleCategoryRows(TREE, new Set(['clothes']), true))).toEqual(['ariana', 'gleison', 'clothes', 'books', 'mercado'])
+  })
+
+  it('[AC P75-F02-manage-sub-levels-08] hides an inactive branch unless inactive categories are shown', () => {
+    const tree = TREE.map((row) =>
+      row.id === 'gleison' ? { ...row, active: false, isEffectivelyActive: false }
+        : ['clothes', 'sport', 'books'].includes(row.id) ? { ...row, isEffectivelyActive: false } : row,
+    )
+
+    expect(ids(visibleCategoryRows(tree, new Set(), false))).toEqual(['ariana', 'mercado'])
+    expect(ids(visibleCategoryRows(tree, new Set(), true))).toEqual(ids(TREE))
+  })
+
+  it('[AC P75-F02-manage-sub-levels-04] offers every category as parent except the edited one and everything below it', () => {
+    expect(ids(parentOptions(TREE, 'clothes'))).toEqual(['ariana', 'gleison', 'books', 'mercado'])
+    expect(ids(parentOptions(TREE, null))).toEqual(ids(TREE))
+  })
+
+  it('names the top-level category from the path', () => {
+    expect(topLevelName(TREE[3])).toBe('Gleison')
+    expect(topLevelName(TREE[0])).toBe('Ariana')
+  })
+})

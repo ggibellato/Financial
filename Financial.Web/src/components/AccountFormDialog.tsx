@@ -307,7 +307,7 @@ function cashbackRateMessage(ratePercent: string): string | undefined {
 
 function categoryOptions(categories: CategoryDto[], keptId: string): CategoryDto[] {
   return categories
-    .filter((category) => (category.active && !category.isInvestment) || category.id === keptId)
+    .filter((category) => (category.isEffectivelyActive && !category.isInvestment) || category.id === keptId)
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -585,7 +585,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
             <option value="">{hasCategoryChoices ? 'Select a category' : 'No active categories'}</option>
             {selectableCategories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.active ? category.name : `${category.name} (inactive)`}
+                {category.isEffectivelyActive ? category.name : `${category.name} (inactive)`}
               </option>
             ))}
           </Select>

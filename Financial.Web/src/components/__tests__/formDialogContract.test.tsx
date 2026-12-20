@@ -67,7 +67,7 @@ const CASES: FormDialogCase[] = [
   ),
   nameDialog(
     'CategoryFormDialog',
-    (h) => render(<CategoryFormDialog category={null} {...h} />),
+    (h) => render(<CategoryFormDialog category={null} categories={[]} initialParentId={null} {...h} />),
     'Mercado',
     'A category named "Mercado" already exists.',
     'Add category',

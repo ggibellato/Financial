@@ -880,7 +880,7 @@ describe('useExpenseForm', () => {
     const { result } = renderHook(() =>
       useExpenseForm(
         BANKS.map((bank) => ({ ...bank, isActive: false })),
-        CATEGORIES.map((category) => ({ ...category, active: false })),
+        CATEGORIES.map((category) => ({ ...category, active: false, isEffectivelyActive: false })),
         onSaved,
       ),
     )

@@ -16,11 +16,12 @@ describe('accountCategoryIds', () => {
 })
 
 describe('eligibleWithdrawalCategories', () => {
-  it('keeps only active, non-investment categories that no Pots account uses', () => {
+  it('keeps only categories active once their parents count, not investment, and that no Pots account uses', () => {
     const result = eligibleWithdrawalCategories(
       [
         category('1', 'Saude'),
         category('2', 'Old', { active: false }),
+        category('2a', 'Old shop', { parentId: '2', path: 'Old › Old shop', depth: 1, isEffectivelyActive: false }),
         category('3', 'Investimento', { isInvestment: true }),
         category('4', 'Reserva'),
         category('5', 'Mercado'),

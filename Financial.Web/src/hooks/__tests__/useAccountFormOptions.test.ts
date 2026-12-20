@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { CategoryDto, IncomeSourceDto } from '../../api/types'
+import type { IncomeSourceDto } from '../../api/types'
 import { account, cardAccount, potsAccount } from '../../test/account'
+import { category } from '../../test/category'
 import { FORM_OPTIONS_LOAD_ERROR, useAccountFormOptions } from '../useAccountFormOptions'
 
 const { getAccountsMock, getCategoriesMock, getIncomeSourcesMock, getTransferDestinationsMock, getTransferSourcesMock } =
@@ -27,8 +28,9 @@ vi.mock('../../api/financialApiClient', () => ({
 const BARCLAYS = account({ id: 'barclays', name: 'Barclays' })
 const CLOSED = account({ id: 'closed', name: 'Closed', isActive: false })
 const ACCOUNTS = [BARCLAYS, cardAccount({ id: 'amex', name: 'Amex' }), CLOSED, potsAccount({ id: 'reserva', name: 'Reserva' })]
-const GROCERIES = { id: 'groceries', name: 'Groceries', active: true } as CategoryDto
-const RETIRED = { id: 'retired', name: 'Retired', active: false } as CategoryDto
+const GROCERIES = category('groceries', 'Groceries')
+const RETIRED = category('retired', 'Retired', { active: false, hasSubcategories: true })
+const UNDER_RETIRED = category('old-shop', 'Old shop', { parentId: 'retired', path: 'Retired › Old shop', depth: 1, isEffectivelyActive: false })
 const SALARY = [{ id: 'salary', name: 'Salary' }] as IncomeSourceDto[]
 const CHASE = { id: 'chase', name: 'Chase', currency: 'GBP' }
 const WISE = { id: 'wise', name: 'Wise', currency: 'EUR' }
@@ -39,7 +41,7 @@ describe('useAccountFormOptions', () => {
       mock.mockReset()
     }
     getAccountsMock.mockResolvedValue(ACCOUNTS)
-    getCategoriesMock.mockResolvedValue([GROCERIES, RETIRED])
+    getCategoriesMock.mockResolvedValue([GROCERIES, RETIRED, UNDER_RETIRED])
     getIncomeSourcesMock.mockResolvedValue(SALARY)
     getTransferDestinationsMock.mockResolvedValue([CHASE])
     getTransferSourcesMock.mockResolvedValue([WISE])
@@ -55,7 +57,7 @@ describe('useAccountFormOptions', () => {
     expect(result.current.options).toEqual({ banks: [], categories: [], incomeSources: [], destinations: [], sources: [] })
   })
 
-  it('loads the shared options, with every account that can pay bills (inactive included) and only the active categories', async () => {
+  it('loads the shared options, with every account that can pay bills (inactive included) and only the categories active once their parents count', async () => {
     const { result } = renderHook(() => useAccountFormOptions(true, null))
 
     await waitFor(() => expect(result.current.isReady).toBe(true))
