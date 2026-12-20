@@ -55,6 +55,13 @@ Nothing is open. Review the "By the AI" list below.
   - Saving a category deleted in the meantime closes the dialog and shows the message above the table, as Income does.
   - The move note names the old and new top-level categories (one name when they are the same) and counts every sub-category below.
   - The category pickers switch to "active once its parents count" in F02 instead of F04, because F02 is the first time a parent with sub-levels can be deactivated.
+- **F04 review decisions** (2026-12-20):
+  - A saved category that a picker no longer offers shows as "Gleison › Clothes (no longer available)" in every picker, the expense form included.
+  - Options show the full path with no indentation; a long selected path is cut at the end, with the full path in the title.
+  - Typing matches when every typed word appears somewhere in the path, in any order.
+  - The pot withdrawal default takes the matching category nearest the top level, and the pot withdrawal list leaves out everything below a Pots account's category.
+  - The "active once its parents count" filter runs once, in the shared category options; the repeated checks go.
+  - F04 is one PR, even though it goes over the usual size limit (about 17 test files change with the picker).
 
 ### By the AI (review these)
 

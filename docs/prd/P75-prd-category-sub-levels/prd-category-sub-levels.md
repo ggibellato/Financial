@@ -210,15 +210,15 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
   - expense and bill payment: every effectively active category;
   - pot withdrawal: effectively active, not Investment, and not a Pots account's category or anything below one;
   - Pots account category: effectively active and not Investment, or the one already saved.
-- A picker that holds a saved category that is no longer offered keeps showing it, by its path, as the pot withdrawal form does today.
-- Typing filters the list by any part of the path, case-insensitive: "sport" finds `Gleison › Clothes › Sportswear`, "gle clo" finds `Gleison › Clothes` and everything below it.
+- A picker that holds a saved category that is no longer offered keeps showing it as "Gleison › Clothes (no longer available)", and keeps it selected on save. Today the pot withdrawal form shows a generic "Saved category (no longer available)" and the expense form can't show it at all, so each picker also receives the full category list to name it.
+- Typing filters the list: an option matches when every typed word appears somewhere in its path, case-insensitive and in any order. "sport" finds `Gleison › Clothes › Sportswear`, "gle clo" finds `Gleison › Clothes` and everything below it.
 - The remembered category (last expense category, a bill's last paid category) keeps working by id and may be a sub-level.
-- The pot withdrawal default (the category named like the pot) matches on the category's own name; when several match, the one nearest the top level wins.
+- The pot withdrawal default (the category named like the pot) matches on the category's own name; when several match, the one nearest the top level wins (today the first match in list order wins).
 - The tithe field in the expense form appears when the selected category's effective Tithe flag is on.
 
 **Experience:**
 - The picker is the Fluent combobox with type-to-filter in place of today's plain select, one shared category picker modelled on the ticker picker of the asset dialog; with no text typed it lists everything, so picking a top-level category takes the same number of actions as today.
-- Options are indented by depth and their accessible name is the full path. The selected value shows the full path; long paths are truncated at the start of the field's width with the full path in the title.
+- Options show the full path, with no indentation (the path already shows the depth), so their accessible name is the full path. The selected value shows the full path; a long path is truncated at the end of the field's width with the full path in the title.
 - "No categories match" is shown when the filter has no results. Required-field validation and its message are unchanged.
 
 ### F05. Month Category Totals Breakdown
@@ -389,9 +389,10 @@ graph TD
 - [ ] Typing "sport" shows `Gleison › Clothes › Sportswear`; typing text that matches nothing shows "No categories match".
 - [ ] A category whose ancestor is inactive is not offered.
 - [ ] The pot withdrawal picker doesn't offer Investment categories, a Pots account's category, or any sub-level of either.
+- [ ] When several categories are named like the pot, the pot withdrawal default is the one nearest the top level.
 - [ ] The last used expense category is preselected when it is a sub-level.
 - [ ] Selecting a sub-level of `Dizimo` shows the "counts as tithe" field.
-- [ ] A saved category that is no longer offered is still shown by its path when editing.
+- [ ] A saved category that is no longer offered is still shown as "<path> (no longer available)" when editing, in the expense form and the pot withdrawal form, and stays selected on save.
 - [ ] The picker is fully operable by keyboard and each option's accessible name is its full path.
 
 ### F05. Month Category Totals Breakdown
