@@ -51,6 +51,10 @@ Nothing is open. Review the "By the AI" list below.
   - Saving a category deleted in the meantime shows "This category no longer exists." and reloads the table.
   - A duplicate name after a parent change shows on the Parent field.
   - F02 is one stage, web only: the API from F01 already does everything it needs.
+- **F02 spec decisions** (2026-12-20):
+  - Saving a category deleted in the meantime closes the dialog and shows the message above the table, as Income does.
+  - The move note names the old and new top-level categories (one name when they are the same) and counts every sub-category below.
+  - The category pickers switch to "active once its parents count" in F02 instead of F04, because F02 is the first time a parent with sub-levels can be deactivated.
 
 ### By the AI (review these)
 
