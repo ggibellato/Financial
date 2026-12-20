@@ -14,9 +14,9 @@ export function descendantIds(categories: CategoryDto[], id: string): string[] {
   return found
 }
 
-export function ancestorIds(categories: CategoryDto[], id: string): string[] {
+export function selfAndAncestorIds(categories: CategoryDto[], id: string): string[] {
   const byId = new Map(categories.map((category) => [category.id, category]))
-  const found: string[] = []
+  const found = [id]
   let parentId = byId.get(id)?.parentId ?? null
   while (parentId !== null) {
     found.push(parentId)

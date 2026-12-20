@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ancestorIds, descendantIds, parentOptions, topLevelName, visibleCategoryRows } from '../categoryTree'
+import { descendantIds, selfAndAncestorIds, parentOptions, topLevelName, visibleCategoryRows } from '../categoryTree'
 import { category } from '../../test/category'
 
 const TREE = [
@@ -20,9 +20,9 @@ describe('categoryTree', () => {
     expect(descendantIds(TREE, 'sport')).toEqual([])
   })
 
-  it('finds the ancestors from the parent up, and none for a top-level category', () => {
-    expect(ancestorIds(TREE, 'sport')).toEqual(['clothes', 'gleison'])
-    expect(ancestorIds(TREE, 'ariana')).toEqual([])
+  it('lists a category and its ancestors from the parent up, and only itself at the top level', () => {
+    expect(selfAndAncestorIds(TREE, 'sport')).toEqual(['sport', 'clothes', 'gleison'])
+    expect(selfAndAncestorIds(TREE, 'ariana')).toEqual(['ariana'])
   })
 
   it('hides every level below a collapsed category', () => {

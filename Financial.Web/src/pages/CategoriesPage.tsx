@@ -22,7 +22,8 @@ import { isNotFound } from '../api/apiError'
 import type { CategoryDto } from '../api/types'
 import TruncatedText from '../components/TruncatedText'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
-import { ancestorIds, visibleCategoryRows } from '../utils/categoryTree'
+import { selfAndAncestorIds, visibleCategoryRows } from '../utils/categoryTree'
+import { MOBILE_MEDIA_QUERY } from '../styles/breakpoints'
 
 const CATEGORY_GONE = 'This category no longer exists.'
 
@@ -39,7 +40,7 @@ const useStyles = makeStyles({
   },
   parentPath: {
     display: 'none',
-    '@media (max-width: 599px)': {
+    [`@media ${MOBILE_MEDIA_QUERY}`]: {
       display: 'inline',
       color: tokens.colorNeutralForeground3,
       whiteSpace: 'nowrap',
@@ -55,6 +56,10 @@ interface CategoryDialog {
 function activeLabel(category: CategoryDto): string {
   if (!category.active) return 'No'
   return category.isEffectivelyActive ? 'Yes' : 'Yes (parent inactive)'
+}
+
+function isDeleteBlocked(category: CategoryDto): boolean {
+  return category.hasSubcategories || category.hasReferences
 }
 
 function deleteMessage(category: CategoryDto) {
@@ -99,7 +104,7 @@ export default function CategoriesPage() {
 
   const expandAncestorsOf = (parentId: string | null) => {
     if (parentId === null) return
-    const ancestors = new Set([parentId, ...ancestorIds(categories, parentId)])
+    const ancestors = new Set(selfAndAncestorIds(categories, parentId))
     setCollapsedIds((current) => new Set([...current].filter((id) => !ancestors.has(id))))
   }
 
@@ -160,7 +165,7 @@ export default function CategoriesPage() {
             <ConfirmDeleteDialog
               entityLabel="category"
               message={deleteMessage(pendingDelete)}
-              confirmDisabled={pendingDelete.hasSubcategories || pendingDelete.hasReferences}
+              confirmDisabled={isDeleteBlocked(pendingDelete)}
               onConfirm={deletion.confirm}
               onCancel={deletion.cancel}
             />
