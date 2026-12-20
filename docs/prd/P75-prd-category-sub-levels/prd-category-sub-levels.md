@@ -143,14 +143,16 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Capabilities:**
 - The Admin › CashFlow › Categories page shows the categories as an indented tree in one table: Name (indented by depth, with an expand/collapse control on categories that have sub-levels), Active, Investment, Tithe and the row actions.
-- Row actions: **Add sub-category**, Edit, Delete. "Add category" in the page header keeps creating a top-level category.
+- Row actions: **Add sub-category**, Edit, Delete. "New category" in the page header keeps creating a top-level category.
+- The Active column shows the category's own value. A category that is active itself but sits below an inactive category shows "Yes (parent inactive)", so the state is not carried by colour or indentation alone.
+- Delete is blocked in the confirmation dialog for a category that has sub-categories, as it is today for a category in use: "Delete or move the sub-categories of Gleison first." F03 replaces this for sub-levels with the move to the parent.
 - The create/edit dialog gains a **Parent** field: "None (top level)" or any category shown by its full path, in a plain select in tree order (the type-to-filter combobox belongs to F04). In edit, the category itself and its descendants are not offered.
 - **Moving** is changing the Parent in the edit dialog. The whole subtree moves with the category, and its expenses follow because they point to the category, not to its path.
 - The Investment and Tithe switches are editable only when Parent is "None (top level)". For a sub-level they show the inherited values, disabled, with the hint "Inherited from Gleison".
 - **A move never changes a category's effective Investment or Tithe flag.** A move that would is refused, so tithe and Resultado figures of past months never change because of a move. This covers every case: a sub-level can't leave or enter the `Dizimo` or `Investimento` tree, a top-level category with a flag on can't go under a category without it, and a Pots account's category can't go under an Investment category. A sub-level of an unflagged tree can become top-level, with both flags off.
 - Turning Investment on for a top-level category, or deactivating a category, is not refused when a Pots account's category is below it. This is today's rule for the Pots account's own category, which can be edited freely after the account is saved.
 - Deactivating a category makes its whole subtree effectively inactive. The sub-levels keep their own Active value, so reactivating the parent brings them back as they were.
-- "Show inactive" works as today, on effective active state: an inactive branch is hidden unless the switch is on.
+- "Show inactive" filters on effective active state (today it filters on the category's own value): an inactive branch is hidden unless the switch is on.
 - Rename changes only the name; paths everywhere update because they are derived.
 
 **Experience:**
@@ -158,14 +160,14 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - "Add sub-category" opens the dialog with Parent prefilled with that row's category and focus on Name.
 - On save the dialog closes, the table reloads and the saved row is visible (its ancestors are expanded).
 - When Parent changes in edit and the category has expenses or sub-levels, the dialog shows a note before saving: "Moves this category and its 3 sub-categories to Ariana. Totals of Gleison and Ariana will change for every month."
-- States: loading skeleton for the table; empty state with the "Add category" action; inline field errors for name and parent; the Save button shows progress and is disabled while saving; a server error shows in the dialog and keeps the typed values; closing a dialog with unsaved changes asks for confirmation, as the other Admin dialogs do (the category dialog keeps using the shared entity form dialog, which already provides it).
+- States: loading skeleton for the table; empty state with the "New category" action; inline field errors for name and parent; the Save button shows progress and is disabled while saving; a server error shows in the dialog and keeps the typed values; closing a dialog with unsaved changes asks for confirmation, as the other Admin dialogs do (the category dialog keeps using the shared entity form dialog, which already provides it).
 - Keyboard: rows are reachable in order, expand/collapse works with the keyboard and announces its state, and indentation is not the only cue for depth (each row's accessible name is its full path).
 - On mobile the Investment and Tithe columns follow the page's existing narrow-screen behaviour; the indentation step is small enough that three levels stay readable at 375 px.
 
 **Error Handling:**
-- Duplicate sibling name at the destination when moving: "A category named "Clothes" already exists under Ariana." on the Parent field.
+- Duplicate sibling name at the destination when moving: "A category named "Clothes" already exists under Ariana." on the Parent field when the parent was changed, on the Name field otherwise.
 - A move that would change the effective Investment or Tithe flag: "Moving Offer out of Dizimo would change whether its expenses count as tithe. Change the category on those expenses instead." (the wording names the flag and the tree involved).
-- The category was deleted in the meantime: "This category no longer exists." and the table reloads.
+- The category was deleted in the meantime: "This category no longer exists." in place of the server's "Category '<id>' was not found.", and the table reloads.
 
 ### F03. Delete a Sub-Level in Use
 
@@ -364,6 +366,10 @@ graph TD
 - [ ] A move that would change the category's effective Investment or Tithe flag is refused with the "would change" message: a sub-level out of `Dizimo`, a category into `Investimento`, a top-level category with Tithe on under a category without it, and a Pots account's category under an Investment category.
 - [ ] A sub-level of a category with neither flag can be moved to the top level and has both flags off.
 - [ ] Deactivating a parent hides it and its sub-levels when "Show inactive" is off, and removes them all from the pickers; reactivating it restores the sub-levels that were active.
+- [ ] A category that is active itself below an inactive category shows "Yes (parent inactive)" in the Active column.
+- [ ] Delete is blocked in the confirmation dialog for a category with sub-categories, with the "Delete or move the sub-categories" message.
+- [ ] Saving a category deleted in the meantime shows "This category no longer exists." and reloads the table.
+- [ ] A duplicate name after a parent change is shown on the Parent field.
 - [ ] Renaming a parent changes the path shown for all its sub-levels and their expenses.
 - [ ] Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
 

@@ -44,6 +44,13 @@ Nothing is open. Review the "By the AI" list below.
   - Until F05 and F06, every total (month, annual, historic averages, Resultado) groups expenses under their top-level category, so the figures stay right from the day sub-levels exist.
   - F01 is built in three stages: domain and storage, totals by top-level category, then the API.
 - **F01 spec decisions** (2026-12-19): the move rule (a move never changes the inherited flags) is enforced from F01, when the API first allows moves; the Categories page edit save sends the current parent so it never moves a sub-level to the top level; the pot withdrawal server check also refuses categories below a Pots account's category. Deleting a category that has sub-categories is refused from F01, so no delete leaves a parent pointing nowhere; F03 replaces this for sub-levels with the move to the parent.
+- **F02 review decisions** (2026-12-20):
+  - "Show inactive" filters on whether a category is active once its parents count, not on its own value.
+  - The Active column keeps the category's own value and shows "Yes (parent inactive)" when a category above it is inactive.
+  - The delete dialog blocks a category that has sub-categories, with "Delete or move the sub-categories of … first", until F03.
+  - Saving a category deleted in the meantime shows "This category no longer exists." and reloads the table.
+  - A duplicate name after a parent change shows on the Parent field.
+  - F02 is one stage, web only: the API from F01 already does everything it needs.
 
 ### By the AI (review these)
 
