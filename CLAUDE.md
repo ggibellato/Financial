@@ -152,8 +152,9 @@ Detailed description if there are many files or changes"
 **Always:**
 - Branch per change; never commit to `main`.
 - "Commit" means a local commit. Push only when the user asks.
+- Before every push, small fixes and docs included, run `/code-review` and then `/simplify` with the Skill tool on the branch diff, and re-run the checks their fixes touch. A hand-made review replaces neither.
 - Work on a branch in the repo folder (`git fetch`, then `git switch -c <branch> origin/main`). Switching branches there for quick side work is fine as long as the two branches are not being worked on at the same time: check `git status` first and commit what belongs to the current branch before switching.
-- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in. Before switching branches in the repo folder, check for other sessions working there, not only `git status`. After its PR merges, close the session that used the worktree, then run `E:/dev/scripts/delete-branches.ps1`.
+- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in: check for other sessions there, not only `git status`. Remove it after its PR merges as described in "Worktrees" above.
 - Run `git branch --show-current` before any merge, fast-forward or reset.
 - The user merges every PR (branch protection requires review). Wait for the user to confirm a merge before starting work that depends on it.
 
@@ -163,6 +164,7 @@ Detailed description if there are many files or changes"
 - Skip hooks (--no-verify) unless requested
 - Use `git commit --amend` unless explicitly safe
 - Force push to main/master
+- Merge `main` into a PR branch (the user rebase-merges): rebase its own commits on `origin/main`, and ask before the `--force-with-lease` push
 - Use `git stash`; compare through a worktree or `git show` instead
 - Approve your own PR, merge with `--admin`, or enable auto-merge
 
