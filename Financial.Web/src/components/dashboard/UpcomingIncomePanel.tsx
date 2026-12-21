@@ -52,10 +52,10 @@ export default function UpcomingIncomePanel({ entries, isLoading, error, retry }
         <p className="upcoming-income__empty">No upcoming payments detected in the next {windowDays} days</p>
       ) : (
         <div className="upcoming-income__table-wrapper" role="region" aria-label="Upcoming income payments" tabIndex={0}>
-          <Table className="data-table" aria-label="Upcoming income">
+          <Table className="data-table upcoming-income__table" aria-label="Upcoming income">
             <TableHeader>
               <TableRow>
-                <TableHeaderCell>Asset</TableHeaderCell>
+                <TableHeaderCell className="upcoming-income__asset-header">Asset</TableHeaderCell>
                 <TableHeaderCell>Broker</TableHeaderCell>
                 <TableHeaderCell>Projected date</TableHeaderCell>
                 <TableHeaderCell className="data-table__col--numeric">Projected amount</TableHeaderCell>
@@ -64,7 +64,7 @@ export default function UpcomingIncomePanel({ entries, isLoading, error, retry }
             <TableBody>
               {visibleEntries.map((entry) => (
                 <TableRow key={`${entry.brokerName}-${entry.assetName}-${entry.projectedNextDate}`}>
-                  <DataTableCell label="Asset"><TruncatedText text={entry.assetName} /></DataTableCell>
+                  <DataTableCell label="Asset" className="upcoming-income__asset"><TruncatedText text={entry.assetName} /></DataTableCell>
                   <DataTableCell label="Broker"><TruncatedText text={entry.brokerName} /></DataTableCell>
                   <DataTableCell label="Projected date">{formatShortDate(entry.projectedNextDate)}</DataTableCell>
                   <DataTableCell label="Projected amount" className="data-table__col--numeric">
