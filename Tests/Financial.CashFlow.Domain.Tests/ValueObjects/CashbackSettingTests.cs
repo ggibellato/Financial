@@ -85,10 +85,12 @@ public class CashbackSettingTests
     [Theory]
     [Trait("AC", "P65-F02-cashback-expenses-01")]
     [InlineData(2, 12.50, 0.25)]
-    [InlineData(2, 12.99, 0.25)]
-    [InlineData(1.5, 9.99, 0.14)]
-    [InlineData(1.5, 0.66, 0.00)]
-    public void SuggestionFor_IsRateTimesValueRoundedDownToThePenny(decimal ratePercent, decimal value, decimal expected)
+    [InlineData(2, 15.32, 0.31)]
+    [InlineData(2, 102.22, 2.04)]
+    [InlineData(2, 2.25, 0.05)]
+    [InlineData(2, 6.25, 0.13)]
+    [InlineData(1.5, 0.33, 0.00)]
+    public void SuggestionFor_IsRateTimesValueRoundedToTheNearestPennyWithHalvesUp(decimal ratePercent, decimal value, decimal expected)
     {
         CashbackSetting.On(ratePercent).SuggestionFor(value).Should().Be(expected);
     }

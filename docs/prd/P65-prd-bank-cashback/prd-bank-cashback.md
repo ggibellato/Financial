@@ -51,7 +51,7 @@ This PRD is the second of three planned together. Savings accounts (P64) came fi
 | Objective | Metric | Measurement |
 |---|---|---|
 | Enable | A Bank account can switch cashback on with a rate, change the rate and switch it off through the API and Admin → Accounts | Domain, Application, API and web tests |
-| Record | An expense paid from a cashback bank saves the cashback sent; the suggestion equals rate × value rounded down to the penny in 100% of tested values | Domain and Application tests |
+| Record | An expense paid from a cashback bank saves the cashback sent; the suggestion equals rate × value rounded to the nearest penny (half a penny goes up) in 100% of tested values | Domain and Application tests |
 | Show | The Accounts tab's cashback for a bank and month equals the sum of its expenses' cashback | Application tests |
 | Keep | Income, Result, tithe and balance tests stay green; every existing test stays green | Full test suite |
 
@@ -100,7 +100,7 @@ This PRD is the second of three planned together. Savings accounts (P64) came fi
 **Capabilities:**
 - **Amount:** an expense paid from a bank account stores an optional cashback amount: 0 or more, at most the expense's value, with at most 2 decimal places. It is created, edited and returned through the existing expense endpoints. There are no new endpoints.
 - **Only from a cashback bank:** a cashback amount is accepted only when the expense's payment source is a Bank account with cashback on at the time of saving. An edit that leaves an existing amount unchanged is accepted even after cashback is switched off, so old expenses stay editable.
-- **Suggestion:** the expense detail returns a suggested cashback of rate × value, rounded down to the penny, while the payment bank has cashback on. Like the round-up suggestion, it is only a suggestion; the stored amount is what counts.
+- **Suggestion:** the expense detail returns a suggested cashback of rate × value, rounded to the nearest penny with half a penny going up (as Chase pays it), while the payment bank has cashback on. Like the round-up suggestion, it is only a suggestion; the stored amount is what counts.
 - **Balances:** cashback doesn't change the bank's balance, or any other account's. Until P66, it stays recorded on the bank that earned it.
 - **Not income:** cashback is not counted in the Income tab, Summary income, the Result or the tithe base. Category totals still count the full expense value.
 - **Account transactions:** each expense row on the bank's transactions returns its cashback amount (positive), next to the existing round-up.
@@ -187,7 +187,7 @@ graph TD
 - [x] **P65-F01-cashback-setting-06** The OpenAPI snapshot and the generated web types include the cashback fields, and their freshness tests pass
 
 ### F02. Cashback on Expenses
-- [x] **P65-F02-cashback-expenses-01** An expense paid from a bank with cashback on saves and returns its cashback amount, and the expense detail returns rate × value rounded down to the penny as the suggestion
+- [x] **P65-F02-cashback-expenses-01** An expense paid from a bank with cashback on saves and returns its cashback amount, and the expense detail returns rate × value rounded to the nearest penny as the suggestion
 - [x] **P65-F02-cashback-expenses-02** A cashback amount below 0, above the expense value or with more than 2 decimal places is refused with 400
 - [x] **P65-F02-cashback-expenses-03** A new cashback amount on an expense paid by card, or from a bank with cashback off, is refused with 400; an unchanged amount on an older expense still saves after cashback is switched off
 - [x] **P65-F02-cashback-expenses-04** Cashback doesn't change any account's balance, and isn't in the Income tab, Summary income, the Result or the tithe base
