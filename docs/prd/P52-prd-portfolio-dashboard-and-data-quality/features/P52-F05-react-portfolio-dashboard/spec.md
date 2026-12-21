@@ -341,7 +341,7 @@ available to ask (Auto Mode). Ordered by where they surface in the rest of this 
 | `AllocationBreakdownPanel.tsx` | **New.** F02's four dimension tabs (`TabList`/`Tab`) + per-dimension `AllocationPieChart` + empty state when a dimension's entry list is empty (§1 Decisions 10–11). |
 | `AllocationBreakdownPanel.css` | **New.** |
 | `AllocationPieChart.tsx` | **New.** Dimension-agnostic pie chart + legend table, reusing `BrokerBreakdownCharts`' palette/tooltip pattern (§1 Decision 11). |
-| `DataQualityWarningsPanel.tsx` | **New.** F03's severity-ordered `Accordion`, hide-if-zero categories, stale-valuation count-only tile, click-through wiring via `useHoldingNavigation`, the `expandCategory` imperative handle (§1 Decisions 8, 12–15). |
+| `DataQualityWarningsPanel.tsx` | **New.** F03's severity-ordered `Accordion`, hide-if-zero categories, click-through wiring via `useHoldingNavigation`, the `expandCategory` imperative handle (§1 Decisions 8, 12–15). |
 | `DataQualityWarningsPanel.css` | **New.** |
 | `UpcomingIncomePanel.tsx` | **New.** F04's `FilterTabList` window selector + sorted table + empty state (§1 Decision 9). |
 | `UpcomingIncomePanel.css` | **New.** |
@@ -533,16 +533,17 @@ text and every relevant §9 acceptance criterion.
 
 1. Categories render as `AccordionItem`s in the PRD's fixed severity order: impossible cash-flow
    sequence (`SalesExceedPurchases`), missing price (`UnpricedOpenHoldings`), missing cost basis
-   (`OpenHoldingsMissingCostBasis`), stale valuation (`StaleValuationCount`), unresolved tax
+   (`OpenHoldingsMissingCostBasis`), stale valuation (`StaleValuations`), unresolved tax
    classification (`UnresolvedTaxClassifications`) — F03 Experience's own literal order.
 2. **Hide-if-zero**: a category whose count is 0 renders no `AccordionItem` at all
    (`P52-F03-data-quality-warnings-02`, proved at this UI layer). The header always shows the
    live count matching the backend list length (`P52-F03-data-quality-warnings-01`).
 3. **All-zero**: renders the success `MessageBar` in place of the accordion (§1 Decision 15).
-4. **Stale valuation** renders as a plain count row (no `AccordionItem`, no expand, no per-holding
-   list — F03's own backend Decision 4: this category carries no finding list at all).
+4. **Stale valuation** expands like the other categories (since 2026-12-21; it was a count-only row
+   before, see F03 Decision 4). Its rows add "price as of DD/MM/YYYY", or "balance as of DD/MM/YYYY"
+   for a holding tracked by balance.
 5. **Click-through**: every row inside `SalesExceedPurchases`/`UnpricedOpenHoldings`/
-   `OpenHoldingsMissingCostBasis`/`UnresolvedTaxClassifications`' expanded panel is a button
+   `OpenHoldingsMissingCostBasis`/`StaleValuations`/`UnresolvedTaxClassifications`' expanded panel is a button
    showing `AssetName` (plus `PortfolioName`/`BrokerName` as secondary text, plus
    `OffendingSaleDate`/`QuantityHeld`/`Shortfall` for sales-exceed-purchases rows or
    `TaxYear`/`EventCategory` for tax-classification rows). Clicking it calls
@@ -633,8 +634,8 @@ three bullets already appear in §9) — plan.md's final phase includes this as 
 - `AllocationPieChart.test.tsx`: legend table renders Label/Market Value/Percentage columns,
   right-aligned numerics, in the order the props array already provides (no re-sort).
 - `DataQualityWarningsPanel.test.tsx`: severity order of rendered `AccordionItem`s; a zero-count
-  category renders no item; all-zero renders the success `MessageBar`; stale valuation renders a
-  count with no expand affordance; clicking a finding row calls `navigateToHolding` with the right
+  category renders no item; all-zero renders the success `MessageBar`; stale valuation lists
+  each holding with its last price or balance date; clicking a finding row calls `navigateToHolding` with the right
   `brokerName`/`portfolioName`/`assetName`; a failed resolution shows the inline warning message;
   `expandCategory('missingPrice')` (invoked via the exposed ref) opens that item and calls
   `scrollIntoView` on the panel's own container.

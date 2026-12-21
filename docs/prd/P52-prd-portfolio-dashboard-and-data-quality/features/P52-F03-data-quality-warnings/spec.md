@@ -62,19 +62,11 @@ Recorded here because the PRD does not spell these out and no user was available
    a parameterless constructor (it is a pure, deterministic pass-through to `XirrCalculator`,
    explicitly exempt from the span/log wrapper per its own doc comment), so this adds no further
    transitive dependency.
-4. **Stale valuation is a portfolio-wide count only (`StaleValuationCount`), not a finding list.**
-   The PRD's own Capabilities text is explicit that this category maps to "a new rollup count of
-   every Active holding whose `MarketStatus` (P48) is `Stale` ... just counted across the whole
-   portfolio" — language it uses nowhere else among the 5 categories, all of which otherwise map to
-   a named finding list. Research task 3 in this feature's brief independently describes the same
-   thing as "a portfolio-wide rollup count," confirming the PRD's wording is deliberate, not a slip.
-   Consequence: F03's Experience bullet "clicking a listed holding navigates to that holding's node"
-   only applies to the 4 categories that carry per-holding identity in this backend response
-   (`SalesExceedPurchases`, `UnpricedOpenHoldings`, `OpenHoldingsMissingCostBasis`,
-   `UnresolvedTaxClassifications`); the stale-valuation tile in F05/F06 renders a count with no
-   per-holding expand/click-through in this wave. If a future feature wants stale-valuation
-   click-through, it is a new PRD decision (the count-only shape is this PRD's own explicit choice,
-   not an oversight this spec should silently "fix" by inventing a list the PRD never asked for).
+4. **Stale valuation is a finding list (`StaleValuations`), like the other categories.** Changed
+   2026-12-21 at the user's request: the count alone did not say which holdings were stale. Each
+   finding carries the date of its last price, and whether that is a balance typed by hand
+   (`IsTrackedByBalance`), so the dashboard row can say "price as of" or "balance as of".
+   Until then this category was a count only (`StaleValuationCount`), with nothing to click through to.
 5. **`OpenHoldingsMissingCostBasis`'s "0 or null" collapses to `== 0m`.** `AssetAmountBases.
    InvestedAmount` (via `AssetTotals.OpenPositionCost`) is a non-nullable `decimal` at this
    codebase's Domain/Application layers — there is no domain representation of a "null" cost basis,
@@ -105,31 +97,30 @@ Recorded here because the PRD does not spell these out and no user was available
    any client this codebase has, but keeping the DTO's declared property order consistent with the
    PRD's own stated order costs nothing and matches how a reader (or a future diff) would expect to
    scan it: `SalesExceedPurchases`, `UnpricedOpenHoldings`, `OpenHoldingsMissingCostBasis`,
-   `StaleValuationCount`, `UnresolvedTaxClassifications`, followed unchanged by
+   `StaleValuations`, `UnresolvedTaxClassifications`, followed unchanged by
    `UnclassifiedHoldings`, `HistoricHoldingsStillOpen`, `UnclassifiedAndUnpricedOpenHoldings` (the
    3 P46-F07 fields no dashboard category maps to).
 9. **"A category with 0 findings is hidden" is a frontend (F05/F06) rendering rule, not a backend
    response-shaping rule.** The endpoint always returns all 5 dashboard-relevant fields
-   unconditionally — empty lists (`[]`) where nothing is found, `StaleValuationCount = 0` when no
-   holding is stale — so F05/F06 can each apply their own hide-if-zero rendering independently and
+   unconditionally — empty lists (`[]`) where nothing is found — so F05/F06 can each apply their own hide-if-zero rendering independently and
    so the endpoint's response shape never depends on the data it happens to contain (consistent
    with every other list-returning endpoint in this codebase, and with `DataQualityReportService`'s
    existing behaviour for its other 5 fields today).
 10. **The console tool's text formatter is extended, not left silently stale.** CLAUDE.md's
     "vertical slices only" invariant (no disconnected infrastructure) argues against leaving
     `DataQualityReportFormatter.Format` printing a `DataQualityReportDTO` that has silently grown 3
-    fields it never mentions. `DataQualityReportFormatter.cs` gets 2 more `Append*` sections (one
-    per new finding list) plus one printed line for `StaleValuationCount`, following its own
+    fields it never mentions. `DataQualityReportFormatter.cs` gets 3 more `Append*` sections (one
+    per new finding list), following its own
     existing per-section format exactly. This is a small, mechanical, same-shape addition — not a
     redesign of the tool's output — so it stays in this feature's scope rather than being deferred.
 
 ## 2. Scope
 
 ### Included
-- 2 new Application DTOs (finding records): `OpenHoldingMissingCostBasisFinding`,
-  `UnresolvedTaxClassificationFinding`.
+- 3 new Application DTOs (finding records): `OpenHoldingMissingCostBasisFinding`,
+  `StaleValuationFinding`, `UnresolvedTaxClassificationFinding`.
 - Extension of the existing `DataQualityReportDTO` with 3 new fields:
-  `OpenHoldingsMissingCostBasis`, `StaleValuationCount`, `UnresolvedTaxClassifications`.
+  `OpenHoldingsMissingCostBasis`, `StaleValuations`, `UnresolvedTaxClassifications`.
 - Extension of the existing `DataQualityReportService.GenerateReport()` to compute the 3 new
   fields, using the same already-flattened holding list it computes the existing 5 fields from.
 - `IHoldingValuationService` added as a new constructor dependency of `DataQualityReportService`
@@ -159,7 +150,7 @@ Recorded here because the PRD does not spell these out and no user was available
 ### Out of scope (per PRD §7, applies to this feature too)
 - Computing tax due — unresolved-classification counts point at the existing tax workbook; no tax
   figure is computed or displayed here.
-- A configurable staleness threshold — `StaleValuationCount` reuses `MarketStatusCalculator`'s
+- A configurable staleness threshold — `StaleValuations` reuses `MarketStatusCalculator`'s
   existing, unmodified rule.
 - Automatic remediation of any finding (auto-price, auto-classify, auto-correct).
 - Click-through navigation from the allocation breakdown (F02's own scope, untouched).
@@ -200,7 +191,7 @@ new repository method.
 | File | Change |
 |---|---|
 | `Tools/InvestmentDataQualityReport/Program.cs` | **Changed.** Constructs `HoldingValuationService` (with a fresh `XirrCalculationService`, `NoOpTelemetryTracer.Instance`, `NullLogger<HoldingValuationService>.Instance`) and passes it as `DataQualityReportService`'s new 4th constructor argument. |
-| `Tools/InvestmentDataQualityReport/DataQualityReportFormatter.cs` | **Changed.** 2 new `Append*` private methods (`AppendOpenHoldingsMissingCostBasis`, `AppendUnresolvedTaxClassifications`) following the file's own existing per-section format, plus 1 new printed line for `StaleValuationCount`; all 3 wired into `Format`. |
+| `Tools/InvestmentDataQualityReport/DataQualityReportFormatter.cs` | **Changed.** 3 new `Append*` private methods (`AppendOpenHoldingsMissingCostBasis`, `AppendStaleValuations`, `AppendUnresolvedTaxClassifications`) following the file's own existing per-section format; all 3 wired into `Format`. |
 
 No `Financial.App` or `Financial.Web` file changes in this feature (F05/F06 consume the endpoint
 later).
@@ -231,7 +222,15 @@ No request body, no query string, no route parameters.
   "openHoldingsMissingCostBasis": [
     { "brokerName": "Avenue", "portfolioName": "Default", "assetName": "PROVIDERVALUED" }
   ],
-  "staleValuationCount": 4,
+  "staleValuations": [
+    {
+      "brokerName": "Coinbase",
+      "portfolioName": "Default",
+      "assetName": "STALE",
+      "priceAsOfDate": "2026-12-01",
+      "isTrackedByBalance": false
+    }
+  ],
   "unresolvedTaxClassifications": [
     {
       "brokerName": "XPI",
@@ -256,7 +255,7 @@ reflected here):
   "salesExceedPurchases": [],
   "unpricedOpenHoldings": [],
   "openHoldingsMissingCostBasis": [],
-  "staleValuationCount": 0,
+  "staleValuations": [],
   "unresolvedTaxClassifications": [],
   "unclassifiedHoldings": [],
   "historicHoldingsStillOpen": [],
@@ -287,6 +286,16 @@ section convention for computed DTOs, matching F01 §5's own "nothing persists" 
 | `PortfolioName` | `string` | Owning portfolio's name. |
 | `AssetName` | `string` | Affected asset's name. |
 
+**`StaleValuationFinding`** (new record)
+
+| Field | Type | Description |
+|---|---|---|
+| `BrokerName` | `string` | Owning broker's name. |
+| `PortfolioName` | `string` | Owning portfolio's name. |
+| `AssetName` | `string` | Affected asset's name. |
+| `PriceAsOfDate` | `DateOnly` | Date of the last saved price or balance. |
+| `IsTrackedByBalance` | `bool` | `true` when that value is a balance rather than a unit price. |
+
 **`UnresolvedTaxClassificationFinding`** (new record)
 
 | Field | Type | Description |
@@ -302,7 +311,7 @@ section convention for computed DTOs, matching F01 §5's own "nothing persists" 
 | Field | Type | Description |
 |---|---|---|
 | `OpenHoldingsMissingCostBasis` | `IReadOnlyList<OpenHoldingMissingCostBasisFinding>` | New. |
-| `StaleValuationCount` | `int` | New. Count only, no per-holding identity (Decision 4). |
+| `StaleValuations` | `IReadOnlyList<StaleValuationFinding>` | New (Decision 4). |
 | `UnresolvedTaxClassifications` | `IReadOnlyList<UnresolvedTaxClassificationFinding>` | New. |
 
 ## 6. Requirements / Business Rules
@@ -319,9 +328,10 @@ already builds today (`Flatten(investments.ActiveBrokers, InvestmentScope.Active
    0m` **and** `valuation.MarketValue is decimal marketValue && marketValue != 0m` (Decisions 5–6).
    Sort ascending by `BrokerName`, then `PortfolioName`, then `AssetName`, matching every other
    finding list's existing sort convention in this file.
-2. **`StaleValuationCount`** — `activeHoldings.Count(h => holdingValuationService.GetValuation
-   (h.Asset, InvestmentScope.Active).MarketStatus == MarketStatus.Stale)`. A Historic holding is
-   never counted (`HoldingValuationCalculator.NotMarkedToMarket` always returns
+2. **`StaleValuations`** — each holding in `activeHoldings` whose
+   `holdingValuationService.GetValuation(h.Asset, InvestmentScope.Active).MarketStatus` is
+   `MarketStatus.Stale`, sorted like every other finding list. A Historic holding is
+   never listed (`HoldingValuationCalculator.NotMarkedToMarket` always returns
    `MarketStatus.Current` for Historic holdings, so the exclusion is structural, not an extra
    filter this feature adds).
 3. **`UnresolvedTaxClassifications`** — for each holding in `allHoldings` (both scopes — an
@@ -335,9 +345,9 @@ already builds today (`Flatten(investments.ActiveBrokers, InvestmentScope.Active
    `PortfolioName`, then `AssetName`, then `TaxYear` (ordinal).
 4. **Field order matches the PRD's severity order for the 5 dashboard categories** (Decision 8):
    `SalesExceedPurchases`, `UnpricedOpenHoldings`, `OpenHoldingsMissingCostBasis`,
-   `StaleValuationCount`, `UnresolvedTaxClassifications`, then the 3 unchanged non-dashboard fields.
-5. **The response always includes all 8 fields unconditionally** — empty lists (never `null`) and
-   `StaleValuationCount = 0` on a fully clean portfolio (Decision 9); hiding a zero-count category
+   `StaleValuations`, `UnresolvedTaxClassifications`, then the 3 unchanged non-dashboard fields.
+5. **The response always includes all 8 fields unconditionally** — empty lists (never `null`)
+   on a fully clean portfolio (Decision 9); hiding a zero-count category
    is F05/F06's own rendering rule, not applied here.
 6. **No change to any existing field's computation.** `SalesExceedPurchases`,
    `UnpricedOpenHoldings`, `UnclassifiedHoldings`, `HistoricHoldingsStillOpen`,
@@ -373,10 +383,10 @@ bullets already appear in §9).
     exclusion: a holding already in `UnpricedOpenHoldings` (null market value) never also appears
     in `OpenHoldingsMissingCostBasis`.
   - `GenerateReport_HistoricHoldingMissingCostBasis_NeverReported` — the rule is Active-scope only.
-  - `GenerateReport_StaleValuationCount_CountsOnlyActiveHoldingsWithStaleMarketStatus` (using
-    `TestHoldingValuationService`'s configurable `MarketStatus` per asset).
-  - `GenerateReport_StaleValuationCount_ExcludesHistoricHoldings`.
-  - `GenerateReport_StaleValuationCount_ZeroWhenNoHoldingIsStale`.
+  - `GenerateReport_StaleValuations_NamesOnlyActiveHoldingsWithStaleMarketStatusAndTheirPriceDate`.
+  - `GenerateReport_StaleValuations_MarksAHoldingTrackedByBalance`.
+  - `GenerateReport_StaleValuations_ExcludesHistoricHoldings`.
+  - `GenerateReport_StaleValuations_EmptyWhenNoHoldingIsStale`.
   - `GenerateReport_UnresolvedTaxClassification_IncompleteStatus_IsNamed`.
   - `GenerateReport_UnresolvedTaxClassification_RequiresReviewStatus_IsNamed`.
   - `GenerateReport_TaxClassification_FinalOrEstimatedStatus_NotReported`.
@@ -404,7 +414,7 @@ bullets already appear in §9).
   - Missing-price count matches `UnpricedOpenHoldings.Count`.
   - Missing-cost-basis count matches `OpenHoldingsMissingCostBasis.Count`.
   - Stale-valuation count matches the number of Active holdings whose `MarketStatus` is `Stale`
-    (seed one current and one stale-priced Active holding, assert `StaleValuationCount == 1`).
+    (seed one current and one stale-priced Active holding, assert `StaleValuations` names only the stale one).
   - Unresolved-tax-classification count matches `UnresolvedTaxClassifications.Count`.
   - Impossible-cash-flow-sequence count matches `SalesExceedPurchases.Count`.
   - A clean portfolio still returns all 5 category fields present and empty/zero (proving the
