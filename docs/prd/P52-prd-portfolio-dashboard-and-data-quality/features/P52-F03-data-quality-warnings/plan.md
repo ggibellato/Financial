@@ -14,8 +14,8 @@
    with the same null-guard style every other constructor parameter in the file already uses.
 3. Implement the 3 new fields inside `GenerateReport()`, reusing the method's existing flattened
    `allHoldings`/`activeHoldings` locals, per spec.md §6 Rules 1–3: `OpenHoldingsMissingCostBasis`
-   (Active-only, zero invested amount plus nonzero market value), `StaleValuationCount` (Active-only
-   count of `MarketStatus.Stale`), `UnresolvedTaxClassifications` (both scopes, `Active`-status
+   (Active-only, zero invested amount plus nonzero market value), `StaleValuations` (Active-only,
+   `MarketStatus.Stale`), `UnresolvedTaxClassifications` (both scopes, `Active`-status
    classifications with `Incomplete`/`RequiresReview` calculation status).
 4. Update `DataQualityReportServiceTests.cs`'s `CreateService()` helper to pass a
    `TestHoldingValuationService` (from `Tests/Financial.TestUtilities`) as the new dependency, and
@@ -33,8 +33,8 @@
    (with a fresh `XirrCalculationService` and the tool's existing `NoOpTelemetryTracer`/
    `NullLogger` conventions) and pass it as `DataQualityReportService`'s new constructor argument,
    per spec.md Decision 3.
-3. Extend `Tools/InvestmentDataQualityReport/DataQualityReportFormatter.cs` with the 2 new
-   `Append*` sections and the `StaleValuationCount` line, in the file's own existing per-section
+3. Extend `Tools/InvestmentDataQualityReport/DataQualityReportFormatter.cs` with the 3 new
+   `Append*` sections, in the file's own existing per-section
    format, per spec.md Decision 10.
 4. Add `Controllers/DataQualityReportControllerTests.cs` (guard-clause/smoke test, matching
    whichever convention `DashboardControllerTests` already established).

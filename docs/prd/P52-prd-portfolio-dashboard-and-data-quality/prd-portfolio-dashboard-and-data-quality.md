@@ -133,8 +133,8 @@ field), and both `Financial.Web` and `Financial.App` ship at parity in the same 
   incomplete before I trust them
 - As a user, I want to see a count of open holdings with no derivable cost basis so that I know which
   gain/loss figures can't be computed
-- As a user, I want to see a count of holdings with a stale valuation so that I know which prices are
-  out of date
+- As a user, I want to see which holdings have a stale valuation, and the date of each last price or
+  balance, so that I know which ones are out of date
 - As a user, I want to see a count of disposals or income events with an unresolved tax classification
   so that I know which entries in my tax workbook still need a rule configured
 - As a user, I want to see a count of holdings with an impossible sale (more units sold than ever held)
@@ -250,18 +250,20 @@ field), and both `Financial.Web` and `Financial.App` ship at parity in the same 
 **Capabilities:**
 - Exposes `IDataQualityReportService.GenerateReport()` (P46-F07) for the first time through a new
   read-only endpoint, `GET /api/v1/financial/investment/data-quality-report`, returning the existing
-  `DataQualityReportDTO` plus 2 new finding lists:
+  `DataQualityReportDTO` plus 3 new finding lists:
   - `OpenHoldingsMissingCostBasis` (`BrokerName`, `PortfolioName`, `AssetName`) — every Active holding
     whose invested amount is 0 or null despite a nonzero market value: a provider-valued or otherwise
     cost-free open position with no derivable basis.
   - `UnresolvedTaxClassifications` (`BrokerName`, `PortfolioName`, `AssetName`, `TaxYear`,
     `EventCategory`) — every `TaxClassification` (P51) whose `CalculationStatus` is `Incomplete` or
     `RequiresReview`.
+  - `StaleValuations` (`BrokerName`, `PortfolioName`, `AssetName`, `PriceAsOfDate`,
+    `IsTrackedByBalance`) — every Active holding whose `MarketStatus` (P48) is `Stale`. Until
+    2026-12-21 this was only a count.
 - The dashboard's 5 warning categories map to existing and new report fields: missing price →
   `UnpricedOpenHoldings`; missing cost basis → the new `OpenHoldingsMissingCostBasis`; stale valuation →
-  a new rollup count of every Active holding whose `MarketStatus` (P48) is `Stale`, computed the same
-  way `HoldingValuationService` already computes it per holding, just counted across the whole
-  portfolio; unresolved tax classification → the new `UnresolvedTaxClassifications`; impossible
+  the new `StaleValuations`, whose status `HoldingValuationService` already computes per holding;
+  unresolved tax classification → the new `UnresolvedTaxClassifications`; impossible
   cash-flow sequence → the existing `SalesExceedPurchases`.
 - A category with 0 findings is hidden rather than shown as an empty state, so a clean portfolio shows
   a brief or absent warnings panel.

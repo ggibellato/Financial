@@ -63,7 +63,7 @@
     (`navigateToHolding` wrapping `useNavigate`), each with its own unit test suite per §7.
 16. **`useDataQualityReport` hook** + unit tests.
 17. **`DataQualityWarningsPanel` component.** Severity-ordered `Accordion` (`multiple`),
-    hide-if-zero categories, all-zero success `MessageBar`, stale-valuation count-only row, per-row
+    hide-if-zero categories, all-zero success `MessageBar`, per-row
     click-through calling `navigateToHolding`, the inline resolution-failure warning, and the
     `expandCategory` imperative handle, per §6.4 and §1 Decisions 8/12–15. Add
     `DataQualityWarningsPanel.css`.
