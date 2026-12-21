@@ -93,7 +93,7 @@ the repo folder):
 ```powershell
 ./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>   # ../financial-wt-<topic> on <branch> off origin/main
 ./scripts/new-worktree.ps1 -Topic pr<n> -Branch review/pr<n> -StartPoint origin/<pr-branch>   # a runnable copy of an open PR
-E:/dev/scripts/delete-branches.ps1                           # after the PR merges: removes merged branches and their worktrees
+E:/dev/scripts/delete-branches.ps1                           # after the PR merges and its session is closed: removes merged branches and their worktrees
 E:/dev/scripts/tidy-local.ps1                                # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
 ```
 
@@ -106,6 +106,11 @@ reaches the repo folder's data. To browse or smoke-test from the worktree, run i
 the script prints: they use ports that do not clash with the repo folder's 5190/5173 (defaults API 5191, SPA 5176;
 `-ApiPort`/`-WebPort` to change), and the script sets `API_PROXY_TARGET` in the worktree's `Financial.Web/.env` so its
 SPA talks to its own API.
+
+Windows can't delete a worktree folder while a session, dev server or terminal is open in it, even when the session is
+idle or the folder is empty. Close those first, then run `delete-branches.ps1`, which skips folders in use. Never empty or
+`git worktree remove` a folder whose session is still open. Steps:
+`.claude/skills/multi-session-implementation/references/cleanup.md`.
 
 ### Docker
 
@@ -148,7 +153,7 @@ Detailed description if there are many files or changes"
 - Branch per change; never commit to `main`.
 - "Commit" means a local commit. Push only when the user asks.
 - Work on a branch in the repo folder (`git fetch`, then `git switch -c <branch> origin/main`). Switching branches there for quick side work is fine as long as the two branches are not being worked on at the same time: check `git status` first and commit what belongs to the current branch before switching.
-- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in. Remove it with `E:/dev/scripts/delete-branches.ps1` after its PR merges.
+- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in. Before switching branches in the repo folder, check for other sessions working there, not only `git status`. After its PR merges, close the session that used the worktree, then run `E:/dev/scripts/delete-branches.ps1`.
 - Run `git branch --show-current` before any merge, fast-forward or reset.
 - The user merges every PR (branch protection requires review). Wait for the user to confirm a merge before starting work that depends on it.
 
