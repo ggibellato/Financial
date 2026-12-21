@@ -147,22 +147,23 @@
     table-layout: auto;
   }
 
+  .data-table--shared-text :is(.data-table__col--text, .data-table__col--text-long, .data-table__col--text-short) {
+    max-width: 0;
+  }
+
   .data-table--shared-text .data-table__col--text {
     width: 35%;
     min-width: 140px;
-    max-width: 0;
   }
 
   .data-table--shared-text .data-table__col--text-long {
     width: 50%;
     min-width: 180px;
-    max-width: 0;
   }
 
   .data-table--shared-text .data-table__col--text-short {
     width: 15%;
     min-width: 110px;
-    max-width: 0;
   }
 
   .data-table__col--action-quadruple .data-table__actions-cell {

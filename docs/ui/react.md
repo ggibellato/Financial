@@ -106,11 +106,9 @@ very different room picks one of two classes from `data-table.css`, both for
   `.data-table__col--text-long` (a value whose end tells rows apart, such as a
   category path), `.data-table__col--text` (Description, Note) or
   `.data-table__col--text-short` (a name such as Account or Counterpart) on the
-  text columns' headers and cells, and use `TruncatedText` in them. They share
-  the width the other columns' content leaves free (a grid with few text
-  columns spreads what they don't take over the others). Below the text
-  columns' minimum widths the grid's own container scrolls. The two transaction
-  grids (`MonthTransactionsGrid`, `AccountTransactionsGrid`) are the reference.
+  text columns' headers and cells, and use `TruncatedText` in them. On a narrow
+  screen the grid's own container scrolls. The two transaction grids
+  (`MonthTransactionsGrid`, `AccountTransactionsGrid`) are the reference.
 - `.data-table--fit-content` when no value may be cut: every column takes its
   content's width and a wide grid scrolls sideways.
 
