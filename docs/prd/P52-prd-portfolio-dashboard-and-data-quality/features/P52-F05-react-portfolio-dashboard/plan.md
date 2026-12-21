@@ -20,7 +20,7 @@
    `routes.tsx`.
 4. **Empty page shell.** Create `Financial.Web/src/pages/DashboardPage.tsx` rendering a page title
    and four placeholder `<section>` containers (no data yet) plus `DashboardPage.css` with the
-   responsive grid (KPI tiles full width; allocation beside warnings and upcoming income
+   responsive grid (KPI tiles full width; allocation beside upcoming income and warnings
    >1024px, stacked at 1024px and below) from §1 Decision 16/§6.1.
 5. **Routing verification.** Confirm the existing `routes.test.ts` (NAV_TREE/PAGE_ROUTES agreement)
    passes unmodified with the new entries; add a `DashboardPage.test.tsx` smoke test asserting the
