@@ -37,7 +37,7 @@ graph TD
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Counts | `CategoryDTO` gains `expenseCount`, `subcategoryCount` (one level down) and `potsAccountName` (null when none). `hasReferences` and `hasSubcategories` stay | Counts in the conflict's problem details | The dialog needs them before any request; the refusal can then be plain text, with no new exception type or middleware case |
+| Counts | `CategoryDTO` gains `expenseCount`, `subcategoryCount` (one level down) and `potsAccountName` (null when none). `hasReferences` and `hasSubcategories` stay, worked out by the server from the counts; the delete dialog reads only the new fields. Removing the two flags is a follow-up, as about 10 test files use them | Counts in the conflict's problem details | The dialog needs them before any request; the refusal can then be plain text, with no new exception type or middleware case |
 | Move instruction | `DELETE /categories/{id}?moveToParent=true`; false or missing is a plain delete | A second route | One operation; a single boolean fits the query string |
 | Order of checks | Not found; category of a Pots account; top-level with expenses; top-level with sub-categories; in use without the flag; name clash | — | Each refusal names the first thing the user has to fix |
 | Moving expenses | `Relabel(expense.Description, parent)` on each expense whose category is the deleted one, including charges on paid statements and pot withdrawal expenses | A new entity method | `Relabel` is the edit already allowed on paid statements; it touches only the category |
@@ -58,6 +58,9 @@ graph TD
 | Pots account's category | "Reserva › Emergency is the category of the account Pots. Choose another category for that account first." | Disabled |
 | Top-level with sub-categories | Today's text | Disabled |
 | Top-level with expenses | Today's text | Disabled |
+
+The dialog and the success message share the plural wording of `subcategoryCountLabel`, moved from `CategoryFormDialog` to
+`utils/categoryTree.ts`.
 
 When the parent is itself a sub-level, the message uses its full path and the button its name.
 
@@ -84,8 +87,9 @@ server's message in the dialog; loading, load error and empty are unchanged.
 | `Financial.Web/src/components/DeleteCategoryDialog.tsx` | New | The five cases |
 | `Financial.Web/src/components/ConfirmDialog.tsx` | Modified | `focusesCancel` |
 | `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | New flow and success message |
+| `Financial.Web/src/utils/categoryTree.ts`, `Financial.Web/src/components/CategoryFormDialog.tsx` | Modified | Share `subcategoryCountLabel` |
 
-10 code files, over the usual 8. Also: OpenAPI snapshot and `openapi.ts`; `DeleteCategoryDialog` in
+12 code files, over the usual 8; two of them only share a label. Also: OpenAPI snapshot and `openapi.ts`; `DeleteCategoryDialog` in
 `stryker.components.config.json`; the `category` test builder; `context.md`.
 
 ## 5. API Contracts

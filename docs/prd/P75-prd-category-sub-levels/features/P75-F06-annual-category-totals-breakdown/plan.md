@@ -15,7 +15,7 @@ the year's totals on top-level rows.
 
 **3. Contract and parity** - Regenerate the contract and web types, and keep the parity report on top-level annual rows.
 
-**4. Shared helpers** - Make the breakdown rows generic and share the set toggle.
+**4. Shared helpers** - Make the breakdown rows generic and share the set toggle with the Accounts page.
 
 **5. Annual table** - Make the category rows expandable, with top-level sorting and filter, and remove the gap after Reserva.
 
