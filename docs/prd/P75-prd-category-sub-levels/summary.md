@@ -63,6 +63,7 @@ Nothing is open. Review the "By the AI" list below.
   - The "active once its parents count" filter runs once, in the shared category options; the repeated checks go.
   - Editing an expense or a pot withdrawal may keep its current category even if it is now inactive; a different inactive category, or a bill payment on one, is still refused. So F04 also changes the server's shared active-category check.
   - F04 is one PR, even though it goes over the usual size limit (about 17 test files change with the picker).
+- **F04 spec decisions** (2026-12-21): the Pots account dialog's kept category uses the same "(no longer available)" label as every other picker, replacing "(inactive)".
 
 ### By the AI (review these)
 
