@@ -141,20 +141,26 @@
     width: max-content;
   }
 
-  /* The other columns size to their content; the text columns share what is left, and max-width: 0
+  /* The text columns share the width the other columns' content leaves free, and max-width: 0
      keeps a long value from widening its column. Below their minimums the grid's container scrolls. */
   .data-table.data-table--shared-text {
     table-layout: auto;
   }
 
   .data-table--shared-text .data-table__col--text {
-    width: 40%;
+    width: 35%;
+    min-width: 140px;
+    max-width: 0;
+  }
+
+  .data-table--shared-text .data-table__col--text-long {
+    width: 50%;
     min-width: 180px;
     max-width: 0;
   }
 
   .data-table--shared-text .data-table__col--text-short {
-    width: 20%;
+    width: 15%;
     min-width: 110px;
     max-width: 0;
   }

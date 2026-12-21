@@ -257,7 +257,7 @@ describe('MonthTransactionsGrid', () => {
   it.each([
     ['Account', 'data-table__col--text-short'],
     ['Description', 'data-table__col--text'],
-    ['Category', 'data-table__col--text'],
+    ['Category', 'data-table__col--text-long'],
   ])('gives the %s header and cells the same share of the free width', (header, className) => {
     renderGrid()
 

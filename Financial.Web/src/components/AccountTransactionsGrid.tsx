@@ -151,7 +151,7 @@ const ACCOUNT_COLUMNS: TransactionColumn[] = [
   {
     key: 'category',
     header: 'Category',
-    className: 'data-table__col--text',
+    className: 'data-table__col--text-long',
     accessor: (row) => row.categoryPath,
     render: (row) => <TruncatedText text={row.categoryPath} />,
     filter: 'categories',
