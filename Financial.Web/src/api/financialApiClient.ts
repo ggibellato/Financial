@@ -228,7 +228,7 @@ export interface FinancialApiClient {
   getCategories: () => Promise<CategoryDto[]>
   createCategory: (request: CategoryCreateDto) => Promise<CategoryDto>
   updateCategory: (id: string, request: CategoryUpdateDto) => Promise<CategoryDto>
-  deleteCategory: (id: string) => Promise<void>
+  deleteCategory: (id: string, moveToParent?: boolean) => Promise<void>
   getInvestmentAccounts: () => Promise<InvestmentAccountDto[]>
   createInvestmentAccount: (request: InvestmentAccountCreateDto) => Promise<InvestmentAccountDto>
   updateInvestmentAccount: (id: string, request: InvestmentAccountUpdateDto) => Promise<InvestmentAccountDto>
@@ -654,7 +654,8 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         method: 'PUT',
         body: JSON.stringify(requestBody),
       }),
-    deleteCategory: (id) => requestVoid(`/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    deleteCategory: (id, moveToParent = false) =>
+      requestVoid(`/categories/${encodeURIComponent(id)}${moveToParent ? '?moveToParent=true' : ''}`, { method: 'DELETE' }),
     getInvestmentAccounts: () => request<InvestmentAccountDto[]>('/investment-accounts'),
     createInvestmentAccount: (requestBody) =>
       request<InvestmentAccountDto>('/investment-accounts', { method: 'POST', body: JSON.stringify(requestBody) }),

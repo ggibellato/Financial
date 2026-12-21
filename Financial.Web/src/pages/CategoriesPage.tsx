@@ -11,16 +11,18 @@ import { AddRegular } from '@fluentui/react-icons'
 import AdminEntityPage from '../components/AdminEntityPage'
 import CategoryFormDialog from '../components/CategoryFormDialog'
 import CategoryNameCell from '../components/CategoryNameCell'
-import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import DeleteCategoryDialog from '../components/DeleteCategoryDialog'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
-import { rowDeleteState } from '../components/grid/rowDeleteState'
 import { useCategories } from '../hooks/useCategories'
-import { usePendingDelete } from '../hooks/usePendingDelete'
+import { useConfirmedDelete } from '../hooks/useConfirmedDelete'
+import { useSuccessToast } from '../hooks/useSuccessToast'
 import { isNotFound } from '../api/apiError'
 import type { CategoryDto } from '../api/types'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
+import { categoryDeletedMessage, movesToParentOnDelete } from '../utils/categoryDelete'
 import { selfAndAncestorIds, visibleCategoryRows } from '../utils/categoryTree'
+import { deleteFailedMessage } from '../utils/formatters'
 
 const CATEGORY_GONE = 'This category no longer exists.'
 
@@ -34,16 +36,6 @@ function activeLabel(category: CategoryDto): string {
   return category.isEffectivelyActive ? 'Yes' : 'Yes (parent inactive)'
 }
 
-function isDeleteBlocked(category: CategoryDto): boolean {
-  return category.hasSubcategories || category.hasReferences
-}
-
-function deleteMessage(category: CategoryDto) {
-  if (category.hasSubcategories) return <>Delete or move the sub-categories of &ldquo;{category.name}&rdquo; first.</>
-  if (category.hasReferences) return <>&ldquo;{category.name}&rdquo; is still used by a transaction and cannot be deleted.</>
-  return <>&ldquo;{category.name}&rdquo; will be permanently removed.</>
-}
-
 export default function CategoriesPage() {
   const {
     categories,
@@ -52,15 +44,18 @@ export default function CategoriesPage() {
     retry,
     createCategory,
     updateCategory,
-    deletingId,
-    deleteError,
     deleteCategory,
   } = useCategories()
   const [dialog, setDialog] = useState<CategoryDialog | null>(null)
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(new Set())
   const [notFoundMessage, setNotFoundMessage] = useState<string | null>(null)
-  const deletion = usePendingDelete((row: CategoryDto) => deleteCategory(row.id))
-  const pendingDelete = deletion.pendingRow
+  const { showSuccess } = useSuccessToast()
+  const parentOf = (category: CategoryDto) => categories.find(({ id }) => id === category.parentId)
+  const deletion = useConfirmedDelete(
+    (category: CategoryDto) => deleteCategory(category.id, movesToParentOnDelete(category)),
+    () => deleteFailedMessage('category'),
+    (category) => showSuccess(categoryDeletedMessage(category, parentOf(category))),
+  )
   const [showInactive, setShowInactive] = useState(false)
 
   const rows = visibleCategoryRows(categories, collapsedIds, showInactive)
@@ -119,7 +114,7 @@ export default function CategoriesPage() {
           onChange={(e) => setShowInactive(e.target.checked)}
         />
       }
-      actionError={deleteError ?? notFoundMessage}
+      actionError={notFoundMessage}
       isLoading={isLoading}
       loadError={error}
       onRetry={retry}
@@ -136,11 +131,13 @@ export default function CategoriesPage() {
               onSubmit={handleFormSubmit}
             />
           )}
-          {pendingDelete && (
-            <ConfirmDeleteDialog
-              entityLabel="category"
-              message={deleteMessage(pendingDelete)}
-              confirmDisabled={isDeleteBlocked(pendingDelete)}
+          {deletion.target && (
+            <DeleteCategoryDialog
+              category={deletion.target}
+              parent={parentOf(deletion.target)}
+              open={deletion.isOpen}
+              isDeleting={deletion.isDeleting}
+              error={deletion.error}
               onConfirm={deletion.confirm}
               onCancel={deletion.cancel}
             />
@@ -176,7 +173,6 @@ export default function CategoriesPage() {
               <DataTableCell label="Tithe">{category.isTithe ? 'Yes' : 'No'}</DataTableCell>
               <RowActionsCell
                 itemName={category.path}
-                {...rowDeleteState(deletingId, category.id)}
                 onEdit={() => openDialog({ category, parentId: category.parentId })}
                 onDelete={() => requestDelete(category)}
               >

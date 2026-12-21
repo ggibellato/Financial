@@ -25,6 +25,7 @@
     "src/components/CreditsTab.tsx",
     "src/components/RealisedGainsTab.tsx",
     "src/components/grid/ExpandToggleCell.tsx",
+    "src/components/DeleteCategoryDialog.tsx",
     "src/components/ExpenseForm.tsx",
     "src/components/IncomeForm.tsx",
     "src/components/IncomeTab.tsx",

@@ -7,6 +7,7 @@ import {
   DialogSurface,
   DialogTitle,
   Spinner,
+  mergeClasses,
 } from '@fluentui/react-components'
 import ActionErrorAlert from './ActionErrorAlert'
 import { useFormPanelStyles } from './formPanelStyles'
@@ -19,6 +20,7 @@ export interface ConfirmDialogProps {
   confirmLabel?: string
   cancelLabel: string
   confirmDisabled?: boolean
+  focusesCancel?: boolean
   isBusy?: boolean
   error?: string | null
   onConfirm: () => void
@@ -32,6 +34,7 @@ export default function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   confirmDisabled,
+  focusesCancel = false,
   isBusy = false,
   error,
   onConfirm,
@@ -39,6 +42,7 @@ export default function ConfirmDialog({
 }: ConfirmDialogProps) {
   const styles = useFormPanelStyles()
   const descriptionId = useId()
+  const cancelRef = useRef<HTMLButtonElement | null>(null)
   const restoreFocusTarget = useRef<HTMLElement | null>(null)
   const [shownContent, setShownContent] = useState({ message, error })
   if (open && (shownContent.message !== message || shownContent.error !== error)) setShownContent({ message, error })
@@ -55,6 +59,10 @@ export default function ConfirmDialog({
     }
   }, [open])
 
+  useEffect(() => {
+    if (open && focusesCancel) cancelRef.current?.focus()
+  }, [open, focusesCancel])
+
   return (
     <Dialog
       open={open}
@@ -69,7 +77,7 @@ export default function ConfirmDialog({
             <p id={descriptionId}>{shownContent.message}</p>
             <ActionErrorAlert message={shownContent.error} />
           </DialogContent>
-          <div className={styles.actions}>
+          <div className={mergeClasses(styles.actions, styles.spanAll)}>
             {confirmLabel && (
               <Button
                 appearance="primary"
@@ -80,7 +88,7 @@ export default function ConfirmDialog({
                 {confirmLabel}
               </Button>
             )}
-            <Button appearance="secondary" onClick={onCancel} disabled={isBusy}>
+            <Button ref={cancelRef} appearance="secondary" onClick={onCancel} disabled={isBusy}>
               {cancelLabel}
             </Button>
           </div>
