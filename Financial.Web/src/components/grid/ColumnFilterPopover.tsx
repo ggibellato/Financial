@@ -30,7 +30,9 @@ export default function ColumnFilterPopover({ label, isFiltered, children }: Col
             tabIndex={isStackedLayout ? -1 : undefined}
           />
         </PopoverTrigger>
-        <PopoverSurface className="column-filter-menu__surface">{children}</PopoverSurface>
+        <PopoverSurface className="column-filter-menu__surface" aria-label={filterTriggerLabel(label)}>
+          {children}
+        </PopoverSurface>
       </Popover>
       {isFiltered && (
         <span id={appliedId} hidden>

@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '../../../test/renderWithFluent'
 import { describe, expect, it, vi } from 'vitest'
-import type { ColumnFilterOption } from '../../../utils/categoryFilterOptions'
 import { matchesCategoryQuery } from '../../../utils/categoryTree'
-import ColumnFilterChecklist from '../ColumnFilterChecklist'
+import ColumnFilterChecklist, { type ColumnFilterOption } from '../ColumnFilterChecklist'
 
 const GLEISON = 'Gleison'
 const CLOTHES = 'Gleison › Clothes'
@@ -57,7 +56,14 @@ describe('ColumnFilterChecklist', () => {
     expect(option(CLOTHES)).not.toBeChecked()
     expect(option(CLOTHES)).not.toBePartiallyChecked()
     expect(option(SPORTSWEAR)).not.toBeChecked()
+    expect(option('(All)')).toBePartiallyChecked()
+  })
+
+  it('shows (All) unticked when nothing is selected', () => {
+    renderChecklist([])
+
     expect(option('(All)')).not.toBeChecked()
+    expect(option('(All)')).not.toBePartiallyChecked()
   })
 
   it.each([
@@ -81,10 +87,20 @@ describe('ColumnFilterChecklist', () => {
     expect(onSetValues).not.toHaveBeenCalled()
   })
 
-  it('has no search box for ten options or fewer', () => {
-    renderChecklist(undefined, MANY_OPTIONS.slice(0, 10))
+  it('says when the search matches no option', () => {
+    renderChecklist(undefined, MANY_OPTIONS)
+    expect(screen.queryByText('No matches')).not.toBeInTheDocument()
 
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Search Category'), { target: { value: 'zzz' } })
+
+    expect(screen.getByRole('status')).toHaveTextContent('No matches')
+    expect(shownOptions()).toEqual(['(All)'])
+  })
+
+  it('names its popover after the column', () => {
+    renderChecklist(undefined)
+
+    expect(screen.getByRole('group', { name: 'Filter by Category' })).toBeInTheDocument()
   })
 
   it('searches like the category pickers, and a shown category still covers its hidden sub-levels', () => {
