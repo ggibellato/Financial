@@ -505,6 +505,7 @@ public sealed class AccountQueryService : IAccountQueryService
             Date = date,
             Description = expense.Description,
             CategoryName = expense.Category.Name,
+            CategoryPath = expense.Category.Path,
             Counterpart = counterpart,
             Amount = -expense.Value,
             Currency = account.Currency.ToString(),

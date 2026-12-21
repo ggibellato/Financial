@@ -1044,6 +1044,12 @@
               "string"
             ]
           },
+          "categoryPath": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "counterpart": {
             "type": [
               "null",

@@ -7,6 +7,7 @@ export function accountTransactionRow(fields: RequiredRowFields & Partial<Accoun
     currency: 'GBP',
     description: null,
     categoryName: null,
+    categoryPath: fields.categoryName ?? null,
     counterpart: null,
     roundUp: null,
     cashback: null,

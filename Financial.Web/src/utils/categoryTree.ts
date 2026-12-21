@@ -1,6 +1,6 @@
 import type { CategoryDto } from '../api/types'
 
-const PATH_SEPARATOR = ' › '
+export const PATH_SEPARATOR = ' › '
 
 export function descendantIds(categories: CategoryDto[], id: string): string[] {
   const found: string[] = []
