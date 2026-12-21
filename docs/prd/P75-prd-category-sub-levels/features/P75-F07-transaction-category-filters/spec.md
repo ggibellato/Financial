@@ -48,7 +48,7 @@ graph TD
 | Search | `matchesCategoryQuery` from `utils/categoryTree`. It hides options only: ticking a shown category still covers all its sub-levels | Contains | Same matching as the pickers |
 | Wiring | `ColumnFilterKind` gains `'categories'`; both grids give it to their Category column and filter it like `'values'` | A prop on `'values'` | The kind already chooses the menu |
 | Shared text | The path separator and the " (direct)" suffix are exported from `utils/categoryTree.ts` and `utils/categoryBreakdown.ts`; in the second, F07 only adds the export, because F06 is changing that file | New constants | The filter must read like the pickers and the totals tables |
-| Long paths | One line, cut at the end, with the full path in the tooltip | Cut the start | As F04 decided for pickers |
+| Long paths | One line, cut at the end, with the full path in a tooltip on hover and keyboard focus. The checklist is shared, so every checklist filter shows long names this way | Cut the start | As F04 decided for pickers |
 
 **States:** unchanged. Options are native checkboxes in the existing popover: keyboard operable, named by path, and a partly
 ticked one is announced as mixed.
@@ -70,7 +70,7 @@ ticked one is announced as mixed.
 | `Financial.Web/src/components/AccountTransactionsGrid.tsx` | Modified | Path and filter kind |
 
 9 code files, one over the usual 8, plus the `export` keyword on the two shared constants. Also: OpenAPI snapshot and `openapi.ts`; `ColumnFilterChecklist` in `stryker.components.config.json`; the
-`accountTransactionRow` test builder; `context.md`.
+`accountTransactionRow` test builder; `ColumnFilterMenu.css`; `docs/ui/forms-data-and-visualisations.md`; `context.md`.
 
 ## 5. API Contracts
 
