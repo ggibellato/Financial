@@ -383,16 +383,16 @@ graph TD
 - [x] **P75-F02-manage-sub-levels-14** Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
 
 ### F03. Delete a Sub-Level in Use
-- [ ] **P75-F03-delete-a-sub-level-in-use-01** An unused sub-level with no sub-categories is deleted with today's confirmation.
-- [ ] **P75-F03-delete-a-sub-level-in-use-02** Deleting a sub-level with expenses shows the count of expenses and sub-categories and the parent's name before anything changes, with the focus on Cancel.
-- [ ] **P75-F03-delete-a-sub-level-in-use-03** After confirming, every expense of the deleted sub-level has the parent as its category and its sub-categories are children of the parent.
-- [ ] **P75-F03-delete-a-sub-level-in-use-04** The parent's total for every month is the same before and after the delete.
-- [ ] **P75-F03-delete-a-sub-level-in-use-05** A recurring bill that remembered the deleted category now remembers the parent.
-- [ ] **P75-F03-delete-a-sub-level-in-use-06** The delete is refused when a moved sub-category's name clashes with a child of the parent, and nothing changes.
-- [ ] **P75-F03-delete-a-sub-level-in-use-07** The delete is refused when the sub-level is a Pots account's category, naming the account.
-- [ ] **P75-F03-delete-a-sub-level-in-use-08** A top-level category with expenses or with sub-categories is refused, each with its own message.
-- [ ] **P75-F03-delete-a-sub-level-in-use-09** A plain delete request for a sub-level in use, without the move instruction, changes nothing and its message gives the counts.
-- [ ] **P75-F03-delete-a-sub-level-in-use-10** When the save fails, nothing is moved or deleted, and the dialog stays open with the error and can be tried again.
+- [x] **P75-F03-delete-a-sub-level-in-use-01** An unused sub-level with no sub-categories is deleted with today's confirmation.
+- [x] **P75-F03-delete-a-sub-level-in-use-02** Deleting a sub-level with expenses shows the count of expenses and sub-categories and the parent's name before anything changes, with the focus on Cancel.
+- [x] **P75-F03-delete-a-sub-level-in-use-03** After confirming, every expense of the deleted sub-level has the parent as its category and its sub-categories are children of the parent.
+- [x] **P75-F03-delete-a-sub-level-in-use-04** The parent's total for every month is the same before and after the delete.
+- [x] **P75-F03-delete-a-sub-level-in-use-05** A recurring bill that remembered the deleted category now remembers the parent.
+- [x] **P75-F03-delete-a-sub-level-in-use-06** The delete is refused when a moved sub-category's name clashes with a child of the parent, and nothing changes.
+- [x] **P75-F03-delete-a-sub-level-in-use-07** The delete is refused when the sub-level is a Pots account's category, naming the account.
+- [x] **P75-F03-delete-a-sub-level-in-use-08** A top-level category with expenses or with sub-categories is refused, each with its own message.
+- [x] **P75-F03-delete-a-sub-level-in-use-09** A plain delete request for a sub-level in use, without the move instruction, changes nothing and its message gives the counts.
+- [x] **P75-F03-delete-a-sub-level-in-use-10** When the save fails, nothing is moved or deleted, and the dialog stays open with the error and can be tried again.
 
 ### F04. Category Pickers with Paths
 - [x] **P75-F04-category-pickers-with-paths-01** The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
@@ -441,7 +441,7 @@ graph TD
 
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
-- [ ] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
+- [x] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
 - [x] A sub-level created in the tree (F01) appears in every picker (F04) by its full path, and an expense saved with it is stored with that category.
 - [x] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [x] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
