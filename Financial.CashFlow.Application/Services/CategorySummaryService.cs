@@ -43,25 +43,24 @@ public sealed class CategorySummaryService : ICategorySummaryService
         {
             var now = _timeProvider.GetUtcNow();
             var monthsElapsed = AnnualAverageMonthsCalculator.NumberOfMonthsForAverage(now, year);
-            MonthlySeries ForAverage(MonthlySeries series) => WithoutCurrentAndLaterMonths(series, year, now);
+            decimal AverageOf(MonthlySeries series) =>
+                WithoutCurrentAndLaterMonths(series, year, now).Average(monthsElapsed, AverageDecimalPlaces);
 
             var categories = _repository.GetCategories();
             var categoryRows = BuildCategoryRowsForYear(year, categories);
-            var categoryTotals = categoryRows.Select(row => ToDto(row, monthsElapsed, ForAverage)).ToList();
+            var categoryTotals = categoryRows.Select(row => ToDto(row, AverageOf)).ToList();
 
             var incomeSummary = _incomeSummaryService.GetIncomeSummaryForYear(year);
-            var (incomeDisplaySalaryAfterTaxes, incomeForAverageSalaryAfterTaxes) = _incomeSummaryService.GetSalaryAfterTaxesSeriesForYear(year);
+            var (salaryAfterTaxesSeries, _) = _incomeSummaryService.GetSalaryAfterTaxesSeriesForYear(year);
 
             var totalDespesasSeries = categoryRows
                 .Where(row => row.Category.IsTopLevel)
                 .Aggregate(MonthlySeries.Zero(), (total, row) => total.Add(row.Total));
-            var totalDespesasForAverageSeries = ForAverage(totalDespesasSeries);
 
             var investimentoCategory = categories.First(category => category.IsTopLevel && category.IsInvestment);
             var investimento = categoryRows.Single(row => row.Category.Id == investimentoCategory.Id).Total;
 
-            var resultadoSeries = AnnualResultCalculator.ComputeResultado(incomeDisplaySalaryAfterTaxes, totalDespesasSeries, investimento);
-            var resultadoForAverageSeries = AnnualResultCalculator.ComputeResultado(incomeForAverageSalaryAfterTaxes, totalDespesasForAverageSeries, ForAverage(investimento));
+            var resultadoSeries = AnnualResultCalculator.ComputeResultado(salaryAfterTaxesSeries, totalDespesasSeries, investimento);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetCategoryTotalsAnnualForYear");
@@ -71,10 +70,10 @@ public sealed class CategorySummaryService : ICategorySummaryService
                 IncomeSummary = incomeSummary,
                 TotalDespesasMonthly = totalDespesasSeries.ToArray(),
                 TotalDespesasAnnualTotal = totalDespesasSeries.Sum(),
-                TotalDespesasAverage = totalDespesasForAverageSeries.Average(monthsElapsed, AverageDecimalPlaces),
+                TotalDespesasAverage = AverageOf(totalDespesasSeries),
                 ResultadoMonthly = resultadoSeries.ToArray(),
                 ResultadoAnnualTotal = resultadoSeries.Sum(),
-                ResultadoAverage = resultadoForAverageSeries.Average(monthsElapsed, AverageDecimalPlaces)
+                ResultadoAverage = AverageOf(resultadoSeries)
             };
         }
         catch (Exception ex)
@@ -109,7 +108,7 @@ public sealed class CategorySummaryService : ICategorySummaryService
     private static MonthlySeries WithoutCurrentAndLaterMonths(MonthlySeries series, int year, DateTimeOffset now) =>
         MonthlySeries.FromMonths(month => (year, month).CompareTo((now.Year, now.Month)) < 0 ? series[month - 1] : 0m);
 
-    private static CategoryAnnualTotalDTO ToDto(CategoryAnnualRow row, int monthsElapsed, Func<MonthlySeries, MonthlySeries> forAverage) => new()
+    private static CategoryAnnualTotalDTO ToDto(CategoryAnnualRow row, Func<MonthlySeries, decimal> averageOf) => new()
     {
         CategoryId = row.Category.Id,
         ParentId = row.Category.Parent?.Id,
@@ -117,12 +116,12 @@ public sealed class CategorySummaryService : ICategorySummaryService
         Path = row.Category.Path,
         MonthlyTotals = row.Total.ToArray(),
         AnnualTotal = row.Total.Sum(),
-        Average = forAverage(row.Total).Average(monthsElapsed, AverageDecimalPlaces),
+        Average = averageOf(row.Total),
         Direct = new AnnualFiguresDTO
         {
             MonthlyTotals = row.Direct.ToArray(),
             AnnualTotal = row.Direct.Sum(),
-            Average = forAverage(row.Direct).Average(monthsElapsed, AverageDecimalPlaces)
+            Average = averageOf(row.Direct)
         }
     };
 
