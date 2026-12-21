@@ -399,18 +399,18 @@ graph TD
 - [x] **P75-F04-category-pickers-with-paths-09** The picker is fully operable by keyboard and each option's accessible name is its full path.
 
 ### F05. Month Category Totals Breakdown
-- [ ] **P75-F05-month-category-totals-breakdown-01** With 40.00 on `Gleison`, 50.00 on `Gleison › Clothes` and 100.00 on `Gleison › Clothes › Sportswear` in a month: Gleison shows direct 40.00 and total 190.00; Clothes direct 50.00 and total 150.00; Sportswear direct 100.00 and total 100.00.
-- [ ] **P75-F05-month-category-totals-breakdown-02** Collapsed, the grid shows one `Gleison` row with 190.00.
-- [ ] **P75-F05-month-category-totals-breakdown-03** Expanded, `Gleison` shows "Gleison (direct)" 40.00 and `Clothes` 150.00; expanding `Clothes` shows "Clothes (direct)" 50.00 and `Sportswear` 100.00.
-- [ ] **P75-F05-month-category-totals-breakdown-04** No "(direct)" line is shown when a category's direct amount is zero.
-- [ ] **P75-F05-month-category-totals-breakdown-05** Two sub-levels named `Clothes` under different parents appear as separate rows under their own parents.
-- [ ] **P75-F05-month-category-totals-breakdown-06** The month's "Category total" and the month result equal their values before any sub-level existed for the same expenses.
-- [ ] **P75-F05-month-category-totals-breakdown-07** A refund on a sub-level reduces that sub-level's total and every total above it.
-- [ ] **P75-F05-month-category-totals-breakdown-08** With -50.00 on `Gleison` and 50.00 on `Gleison › Clothes` in a month, the `Gleison` row is shown with total 0.00 and expands to both lines.
-- [ ] **P75-F05-month-category-totals-breakdown-09** A month with no sub-level amounts renders the same rows and figures as before this PRD, listed A–Z, with no expand arrow.
-- [ ] **P75-F05-month-category-totals-breakdown-10** Sorting by Category or Total reorders the top-level rows only; expanded sub-levels stay under their parent.
-- [ ] **P75-F05-month-category-totals-breakdown-11** The Category filter lists top-level categories only, and leaving `Gleison` out hides it with its sub-levels and its "(direct)" line.
-- [ ] **P75-F05-month-category-totals-breakdown-12** A category expanded in one month is still expanded after changing month, or after switching to another Accounts tab and back.
+- [x] **P75-F05-month-category-totals-breakdown-01** With 40.00 on `Gleison`, 50.00 on `Gleison › Clothes` and 100.00 on `Gleison › Clothes › Sportswear` in a month: Gleison shows direct 40.00 and total 190.00; Clothes direct 50.00 and total 150.00; Sportswear direct 100.00 and total 100.00.
+- [x] **P75-F05-month-category-totals-breakdown-02** Collapsed, the grid shows one `Gleison` row with 190.00.
+- [x] **P75-F05-month-category-totals-breakdown-03** Expanded, `Gleison` shows "Gleison (direct)" 40.00 and `Clothes` 150.00; expanding `Clothes` shows "Clothes (direct)" 50.00 and `Sportswear` 100.00.
+- [x] **P75-F05-month-category-totals-breakdown-04** No "(direct)" line is shown when a category's direct amount is zero.
+- [x] **P75-F05-month-category-totals-breakdown-05** Two sub-levels named `Clothes` under different parents appear as separate rows under their own parents.
+- [x] **P75-F05-month-category-totals-breakdown-06** The month's "Category total" and the month result equal their values before any sub-level existed for the same expenses.
+- [x] **P75-F05-month-category-totals-breakdown-07** A refund on a sub-level reduces that sub-level's total and every total above it.
+- [x] **P75-F05-month-category-totals-breakdown-08** With -50.00 on `Gleison` and 50.00 on `Gleison › Clothes` in a month, the `Gleison` row is shown with total 0.00 and expands to both lines.
+- [x] **P75-F05-month-category-totals-breakdown-09** A month with no sub-level amounts renders the same rows and figures as before this PRD, listed A–Z, with no expand arrow.
+- [x] **P75-F05-month-category-totals-breakdown-10** Sorting by Category or Total reorders the top-level rows only; expanded sub-levels stay under their parent.
+- [x] **P75-F05-month-category-totals-breakdown-11** The Category filter lists top-level categories only, and leaving `Gleison` out hides it with its sub-levels and its "(direct)" line.
+- [x] **P75-F05-month-category-totals-breakdown-12** A category expanded in one month is still expanded after changing month, or after switching to another Accounts tab and back.
 
 ### F06. Annual Category Totals Breakdown
 - [ ] Each top-level row's monthly totals, annual total and average include all its sub-levels.
@@ -430,7 +430,7 @@ graph TD
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
 - [ ] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
 - [x] A sub-level created in the tree (F01) appears in every picker (F04) by its full path, and an expense saved with it is stored with that category.
-- [ ] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
+- [x] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [ ] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [ ] The annual rows (F06) follow the tree's order and paths (F01).
 - [ ] The transaction filter (F07) uses the tree (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.

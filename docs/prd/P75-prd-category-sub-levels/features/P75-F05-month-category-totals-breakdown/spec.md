@@ -65,6 +65,7 @@ graph TD
 | Grid | `TotalsGrid` gains two optional props: `rowsBelow(row)`, drawn right after each sorted row, and `rowLabel(row)`, the row's accessible name. Sorting, the filter count and the empty message keep working on `rows`, the top-level ones | A second grid component | Sorting and filtering stay top level without new code; the other grids that use it are unaffected |
 | Filter | `useColumnFilters` runs on the top-level rows by name, as today | Paths | Review decision 4; top-level names are unique |
 | Name cell | New `components/CategoryNameCell.tsx`, extracted from `CategoriesPage`: indent by depth, arrow or its spacer, parent path on narrow screens, name. Props: `name`, `path`, `depth`, `isExpanded` (undefined when it can't expand), `onToggle`, `reservesArrow`. The parent path comes from `path` and `name`, and the arrow's label is "Show/Hide sub-categories of <path>", both as today | Copy the cell; `ExpandToggleCell` | Review decision 3; `ExpandToggleCell` is a column of its own |
+| Long paths on phones | The name cell stays right-aligned when it wraps below its label, keeps no indent or arrow space on phones, and shortens the parent path before the name. The Categories page gets the same small fix | Leave as extracted | Found in the browser check: a third-level path wrapped and drifted to the left. The UI review found that a deep path could hide the name at 320px |
 | Space for the arrow | The grid reserves it only when some row can expand; the Categories page always does, as today | Always | A month without sub-levels looks as it does today |
 | Direct line | Named "<category> (direct)", one level below its category, no arrow; its path, also its accessible name, is "<path> (direct)" | — | PRD text; two `Clothes (direct)` lines stay distinguishable |
 | Parity report | `Add-ParityCategoryFigures` in `scripts/parity/Parity.psm1` drops the rows that have a parent as soon as it fetches them, so the `categories` figures, `monthly/categoryTotalsSum` and the zero rows of `monthTransactions` all keep using top-level rows. It reads the field as `['parentId']`, so an API from before this PR reads the same | Key the figures by path | Its keys are category names and a repeated key stops the report, so two `Clothes` would break it, and its month sum would count sub-levels more than once |
@@ -86,7 +87,7 @@ request. The arrow is a button with `aria-expanded`, operable by keyboard, and f
 | `Financial.CashFlow.Application/Services/CategoryService.cs` | Modified | Uses `CategoryTreeOrder` |
 | `Financial.Web/src/utils/categoryBreakdown.ts` | New | Top-level rows and the rows below one |
 | `Financial.Web/src/components/CategoryNameCell.tsx` | New | Indented name with its arrow |
-| `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | Uses `CategoryNameCell`; no visible change |
+| `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | Uses `CategoryNameCell`; no visible change on desktop |
 | `Financial.Web/src/components/TotalsGrid.tsx` | Modified | `rowsBelow` and `rowLabel` |
 | `Financial.Web/src/components/CategoryTotalsGrid.tsx` | Modified | Expandable rows |
 | `Financial.Web/src/components/AccountsSummaryTab.tsx` | Modified | Passes the expanded ids and the toggle |
