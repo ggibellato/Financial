@@ -1565,7 +1565,7 @@ describe('financialApiClient', () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse(undefined))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
-    await client.deleteCategory('category-lazer')
+    await client.deleteCategory('category-lazer', false)
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe(`${API_BASE_URL}/categories/category-lazer`)

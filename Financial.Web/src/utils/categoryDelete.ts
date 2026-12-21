@@ -1,8 +1,9 @@
 import type { CategoryDto } from '../api/types'
 import { subcategoryCountLabel } from './categoryTree'
 
-export function movesToParentOnDelete(category: CategoryDto): boolean {
-  return category.parentId !== null && category.expenseCount + category.subcategoryCount > 0
+export function moveDestination(category: CategoryDto, categories: CategoryDto[]): CategoryDto | undefined {
+  if (category.expenseCount + category.subcategoryCount === 0) return undefined
+  return categories.find(({ id }) => id === category.parentId)
 }
 
 export function categoryContentsLabel({ expenseCount, subcategoryCount }: CategoryDto): string {
@@ -12,7 +13,7 @@ export function categoryContentsLabel({ expenseCount, subcategoryCount }: Catego
   return parts.join(' and ')
 }
 
-export function categoryDeletedMessage(category: CategoryDto, parent: CategoryDto | undefined): string {
+export function categoryDeletedMessage(category: CategoryDto, destination: CategoryDto | undefined): string {
   const deleted = `Deleted ${category.name}.`
-  return parent && movesToParentOnDelete(category) ? `${deleted} ${categoryContentsLabel(category)} moved to ${parent.path}.` : deleted
+  return destination ? `${deleted} ${categoryContentsLabel(category)} moved to ${destination.path}.` : deleted
 }

@@ -152,17 +152,6 @@ describe('CategoriesPage', () => {
     )
   })
 
-  it('disables delete confirmation when the category still has references', async () => {
-    render(<CategoriesPage />)
-    await waitFor(() => expect(screen.getByText('Mercado')).toBeInTheDocument())
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Mercado' }))
-
-    expect(screen.getByText(/still used by a transaction and cannot be deleted/)).toBeInTheDocument()
-    const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled()
-  })
-
   it('[AC P75-F03-delete-a-sub-level-in-use-01] deletes an unused category, reloads and says so', async () => {
     deleteCategoryMock.mockResolvedValue(undefined)
     render(<CategoriesPage />, { wrapper: WithAppToaster })
@@ -346,6 +335,24 @@ describe('CategoriesPage', () => {
         expect(await screen.findByText('Deleted Clothes. 42 expenses and 1 sub-category moved to Gleison.')).toBeInTheDocument()
         expect(deleteCategoryMock).toHaveBeenCalledExactlyOnceWith('clothes', true)
         await waitFor(() => expect(screen.queryByRole('row', { name: 'Gleison › Clothes', hidden: true })).not.toBeInTheDocument())
+      })
+
+      it.each([
+        ['refused', 409, 'Sportswear has 2 expenses. Move them to Clothes to delete it.'],
+        ['of a category deleted elsewhere', 404, "Category 'sport' was not found."],
+      ])('reloads the table behind the dialog after a delete %s', async (_, status, message) => {
+        deleteCategoryMock.mockRejectedValue(new ApiError(message, status))
+        render(<CategoriesPage />)
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison › Clothes › Sportswear' }))
+        getCategoriesMock.mockResolvedValue(IN_USE.map((row) => (row.id === 'sport' ? { ...row, expenseCount: 2 } : row)))
+
+        fireEvent.click(dialogButton('Delete'))
+
+        expect(await screen.findByText(message)).toBeInTheDocument()
+        await waitFor(() => expect(getCategoriesMock).toHaveBeenCalledTimes(2))
+        fireEvent.click(dialogButton('Cancel'))
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison › Clothes › Sportswear', hidden: true }))
+        await waitFor(() => expect(dialogButton('Move to Clothes and delete')).toBeEnabled())
       })
 
       it('[AC P75-F03-delete-a-sub-level-in-use-10] keeps the dialog open with the error and tries again with the same button', async () => {

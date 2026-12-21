@@ -1,10 +1,10 @@
 import type { CategoryDto } from '../api/types'
-import { categoryContentsLabel, movesToParentOnDelete } from '../utils/categoryDelete'
+import { categoryContentsLabel } from '../utils/categoryDelete'
 import ConfirmDialog from './ConfirmDialog'
 
 interface DeleteCategoryDialogProps {
   category: CategoryDto
-  parent: CategoryDto | undefined
+  destination: CategoryDto | undefined
   open: boolean
   isDeleting: boolean
   error: string | null
@@ -27,19 +27,19 @@ function moveMessage(category: CategoryDto, parent: CategoryDto): string {
   return `Delete ${category.path}? Its ${categoryContentsLabel(category)} ${verb} to ${parent.path}. ${parent.path}'s totals don't change. This can't be undone.`
 }
 
-export default function DeleteCategoryDialog({ category, parent, open, isDeleting, error, onConfirm, onCancel }: DeleteCategoryDialogProps) {
+export default function DeleteCategoryDialog({ category, destination, open, isDeleting, error, onConfirm, onCancel }: DeleteCategoryDialogProps) {
   const blocked = blockedMessage(category)
-  const destination = blocked === null && movesToParentOnDelete(category) ? parent : undefined
+  const moveTo = blocked === null ? destination : undefined
 
   return (
     <ConfirmDialog
       open={open}
       title="Delete category"
-      message={blocked ?? (destination ? moveMessage(category, destination) : `“${category.name}” will be permanently removed.`)}
-      confirmLabel={destination ? `Move to ${destination.name} and delete` : 'Delete'}
+      message={blocked ?? (moveTo ? moveMessage(category, moveTo) : `“${category.name}” will be permanently removed.`)}
+      confirmLabel={moveTo ? `Move to ${moveTo.name} and delete` : 'Delete'}
       cancelLabel="Cancel"
       confirmDisabled={blocked !== null}
-      focusesCancel={destination !== undefined}
+      focusesCancel={moveTo !== undefined}
       isBusy={isDeleting}
       error={error}
       onConfirm={onConfirm}

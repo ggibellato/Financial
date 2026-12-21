@@ -17,10 +17,10 @@ import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
 import { useCategories } from '../hooks/useCategories'
 import { useConfirmedDelete } from '../hooks/useConfirmedDelete'
 import { useSuccessToast } from '../hooks/useSuccessToast'
-import { isNotFound } from '../api/apiError'
+import { isConflict, isNotFound } from '../api/apiError'
 import type { CategoryDto } from '../api/types'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
-import { categoryDeletedMessage, movesToParentOnDelete } from '../utils/categoryDelete'
+import { categoryDeletedMessage, moveDestination } from '../utils/categoryDelete'
 import { selfAndAncestorIds, visibleCategoryRows } from '../utils/categoryTree'
 import { deleteFailedMessage } from '../utils/formatters'
 
@@ -50,11 +50,19 @@ export default function CategoriesPage() {
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(new Set())
   const [notFoundMessage, setNotFoundMessage] = useState<string | null>(null)
   const { showSuccess } = useSuccessToast()
-  const parentOf = (category: CategoryDto) => categories.find(({ id }) => id === category.parentId)
+  const destinationOf = (category: CategoryDto) => moveDestination(category, categories)
+  const remove = async (category: CategoryDto) => {
+    try {
+      await deleteCategory(category.id, destinationOf(category) !== undefined)
+    } catch (err: unknown) {
+      if (isNotFound(err) || isConflict(err)) retry()
+      throw err
+    }
+  }
   const deletion = useConfirmedDelete(
-    (category: CategoryDto) => deleteCategory(category.id, movesToParentOnDelete(category)),
+    remove,
     () => deleteFailedMessage('category'),
-    (category) => showSuccess(categoryDeletedMessage(category, parentOf(category))),
+    (category) => showSuccess(categoryDeletedMessage(category, destinationOf(category))),
   )
   const [showInactive, setShowInactive] = useState(false)
 
@@ -134,7 +142,7 @@ export default function CategoriesPage() {
           {deletion.target && (
             <DeleteCategoryDialog
               category={deletion.target}
-              parent={parentOf(deletion.target)}
+              destination={destinationOf(deletion.target)}
               open={deletion.isOpen}
               isDeleting={deletion.isDeleting}
               error={deletion.error}
