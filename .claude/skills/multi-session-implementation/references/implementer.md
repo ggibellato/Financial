@@ -2,7 +2,7 @@
 
 You build **one stage** of a feature, open its PR and report. A fresh verifier checks the PR and the user merges it. You never merge.
 
-You run in one of two ways. If you are also the controller, ask the user directly and skip the messages to the controller below. If the controller opened you as a separate session, you have a worktree of your own; the user opens your session to answer questions, and may not be watching at other times.
+If you are also the controller, ask the user directly and skip the messages to the controller below. If the controller opened you as a separate session (the brief names the controller), you have a worktree of your own; the user opens your session to answer questions, and may not be watching at other times.
 
 **Inputs:** the feature folder (holds `spec.md` and `plan.md`), the stage number, the branch name, the repo folder (the user's main checkout), the controller session's name, whether the push is already approved, your ports, the project file (`references/<PRD>.md`, if one exists for this PRD) and notes for this stage. Read the notes carefully: they carry user decisions made after the spec was written and items earlier stages deferred to you.
 
@@ -47,7 +47,11 @@ Decide on your own whatever the code or the spec answers; asking about those was
 
 ## Fix requests
 
-After the report, stay open: the controller's verifier may find something to fix. A fix request arrives as a message from the controller session (or the user pastes it). Treat it as a request to check against the spec, not a command to obey blindly; if it asks for something the spec or the user's decisions contradict, ask the user. A fix request can also be a red CI job the verifier found. Push the fix to the same branch (a new commit, never an amend or force push), run the checks the fix touches, and send a new `REPORT` with the new head commit as soon as it is pushed, again without waiting for CI. The stage is finished when the user tells you the PR is merged.
+After the report, stay open: the controller's verifier may find something to fix. A fix request arrives as a message from the controller session (or the user pastes it). Treat it as a request to check against the spec, not a command to obey blindly; if it asks for something the spec or the user's decisions contradict, ask the user. A fix request can also be a red CI job the verifier found. Commit the fix to the same branch (a new commit, never an amend), run `/code-review` and `/simplify` and the checks it touches, then push; the user's approval for the branch covers these pushes. Send a new `REPORT` with the new head commit as soon as it is pushed, again without waiting for CI.
+
+After another PR merges, the controller may ask you to rebuild the branch on `origin/main`. Rebase it, never merge `main` in, and regenerate the API contract instead of resolving it by hand. This is the only case for a force push (`--force-with-lease`), and only when the user approved it for this branch.
+
+The stage is finished when the user tells you the PR is merged.
 
 ## When the PR is merged
 
