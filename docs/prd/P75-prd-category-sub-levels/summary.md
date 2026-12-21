@@ -19,7 +19,7 @@ Full PRD: [prd-category-sub-levels.md](prd-category-sub-levels.md)
   | 2 | F02 Manage sub-levels | Tree on the Categories page, "Add sub-category", move by changing Parent |
   | 2 | F04 Pickers with paths | Every category picker lists `Gleison › Clothes › Sportswear`, with type-to-filter |
   | 2 | F05 Month totals breakdown | Expandable rows in the month's Category totals, with a "(direct)" line |
-  | 2 | F07 Transaction filters | Category column shows the path; filter includes sub-levels, "Direct only" option |
+  | 2 | F07 Transaction filters | Category column shows the path; the filter checklist ticks a category with its sub-levels, or its "(direct)" line alone |
   | 3 | F03 Delete a sub-level in use | Moves its expenses and sub-categories to the parent |
   | 3 | F06 Annual totals breakdown | Expandable rows in Annual summary › Category totals |
 
@@ -72,6 +72,11 @@ Nothing is open. Review the "By the AI" list below.
   - Expanded rows are kept through month and tab changes on the Accounts page; sorting and filter still reset with the month.
   - F05 is one PR, over the usual size limit, because the table and the API rows change together.
 - **F05 spec decisions** (2026-12-21): still one PR after the spec counted 12 code files, not the 9 estimated in the review (13 with the parity report script, which reads the same endpoint and must keep to the top-level rows). Three of them only share what the Categories page already has: the tree order and the indented name with its arrow, which F06 needs too.
+- **F03, F06 and F07 review decisions** (2026-12-21):
+  - The three features are built in parallel, each in its own session with its own PR, after one shared spec PR.
+  - F07 keeps the filter's checklist, by full path, where ticking a category also ticks its sub-levels. This replaces the "pick one category plus Direct only" filter.
+  - F06 lists every top-level category, zeros included, but only the sub-levels with an expense that year.
+  - The annual "Category totals" and "Historic summary average" tabs both list categories A–Z.
 
 ### By the AI (review these)
 
@@ -102,7 +107,17 @@ Nothing is open. Review the "By the AI" list below.
 - Tithe keeps the per-expense "counts as tithe" switch; a sub-level such as `Dizimo › Offer` is still a tithe category.
 
 **Filters**
-- "Direct only" appears only for a category that has sub-levels and is off by default.
+- A category with both direct expenses and sub-levels has a "(direct)" line in the checklist, as in the totals tables, instead of a "Direct only" checkbox. A partly ticked category shows as partly ticked.
+- The filter works from the full path; transaction rows don't need the category id.
+
+**Annual totals (F06)**
+- The "(direct)" line shows when any month's direct amount is not zero. The PRD said the year's, but then a refund in another month could hide it and the months would not add up.
+- Expanded rows survive a year or tab change, like the month table.
+- The category column is not fixed while scrolling: the PRD said it was, but it never has been.
+
+**Deleting (F03)**
+- The category list itself carries the counts, so a plain delete's refusal gives them in its message and needs no special error format.
+- Every category delete now shows its error in the dialog, which stays open while saving, instead of above the table.
 
 **Out of scope**
 - Budgets, charts, income categories, import by path, bulk re-categorising of old expenses, merging categories, per-sub-level flags, a stored path or closure table.

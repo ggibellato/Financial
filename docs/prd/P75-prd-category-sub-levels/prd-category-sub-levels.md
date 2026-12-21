@@ -102,7 +102,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 ### F07. Transaction Category Filters
 - As a user, I want the Category column in the transaction grids to show the full path so that I know exactly where an expense is.
 - As a user, I want filtering by `Gleison` to include all its sub-levels so that the filtered spend matches the category total.
-- As a user, I want a "Direct only" option on the filter so that I can find the expenses that were not broken down.
+- As a user, I want to tick a category's "(direct)" line on its own in the filter so that I can find the expenses that were not broken down.
 
 ## 6. Functionalities
 
@@ -184,12 +184,13 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - The delete is refused when one of the moved sub-categories has the same name as an existing child of the parent.
 - The delete is refused when the category is a Pots account's category, as today.
 - A **top-level** category that has expenses is refused as today. A top-level category that has sub-categories is refused too.
-- The API answers a plain delete of a sub-level in use with a conflict that carries the counts (expenses, sub-categories) and the parent's path; the move happens only when the request says to move them to the parent.
+- The category tree reports each category's expense count, its count of sub-categories one level down, and the Pots account that uses it, so the dialog shows them before anything is sent.
+- The API answers a plain delete of a sub-level in use with a conflict whose message names the counts and the parent; the move happens only when the request says to move them to the parent.
 
 **Experience:**
 - Delete on an unused category shows today's confirmation. The in-use confirmation below extends the same delete dialog.
 - Delete on a sub-level in use shows: "Delete Gleison › Clothes? Its 42 expenses and 1 sub-category move to Gleison. Gleison's totals don't change. This can't be undone." with "Move to Gleison and delete" and "Cancel". Cancel has the initial focus.
-- After the delete a success message says "Deleted Clothes. 42 expenses moved to Gleison." and the table reloads.
+- After the delete a success message says "Deleted Clothes. 42 expenses and 1 sub-category moved to Gleison." and the table reloads. A delete that moves nothing says "Deleted Clothes."
 - While deleting, the confirm button shows progress and both buttons are disabled.
 
 **Error Handling:**
@@ -197,7 +198,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - Top-level category with sub-categories: "Delete or move the sub-categories of Gleison first."
 - Name clash on the way up: "Gleison already has a sub-category named "Sportswear". Rename one of them first."
 - Category of a Pots account: "Reserva › Emergency is the category of the account Pots. Choose another category for that account first."
-- Save failure: nothing is moved or deleted, and the dialog shows the error with a retry.
+- Save failure: nothing is moved or deleted, and the dialog stays open with the error; the same button tries again. This holds for every category delete.
 
 ### F04. Category Pickers with Paths
 
@@ -253,16 +254,17 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - F05: roll-up rule (direct amount and total per category)
 
 **Capabilities:**
-- The annual category totals return one row per category, at every level, with: category id, name, parent id, full path, 12 monthly totals, annual total and average (all rolled up), plus the category's 12 monthly direct amounts.
+- The annual category totals return every top-level category, as today, and each sub-level with an expense that year on itself or below it, in the tree's order, with: category id, name, parent id, full path, 12 monthly totals, annual total and average (all rolled up), plus the same figures for its direct amounts.
 - Averages follow today's rule (the current month is left out), applied to each row's own series.
 - Total despesas is the sum of the top-level rows, the same figure as today. Resultado uses the rolled-up total of the top-level Investment category.
-- The "Historic summary average" tab keeps one row per top-level category, with rolled-up values, and its synthetic rows (Resultado, Total despesas, Salary and the others) are unchanged.
+- The "Historic summary average" tab keeps one row per top-level category, with rolled-up values, now listed A–Z like the "Category totals" tab, without the gap after Reserva. Its synthetic rows (Resultado, Total despesas, Salary and the others) are unchanged.
 
 **Experience:**
-- The "Category totals" tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct amount for the year is not zero; in every month column the expanded lines add up to the parent's figure.
+- The "Category totals" tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct amount is not zero in at least one month; in every month column the expanded lines add up to the parent's figure.
 - Sorting and the category filter follow the F05 rules: both act on the top-level rows, and everything below a row stays with it.
+- Expanded rows stay expanded when the year or the tab changes, until the page is left.
 - The totals rows at the bottom don't change when rows are expanded.
-- The table keeps its horizontal scroll on narrow screens with the category column fixed.
+- The table keeps today's layout: horizontal scroll when it doesn't fit, and one card per row on phones, where a sub-level shows its path.
 
 ### F07. Transaction Category Filters
 
@@ -270,14 +272,15 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - F01: category tree (id, full path, parent id)
 
 **Capabilities:**
-- Transaction rows carry the category id and full path. The Category column in the All transactions grid and in the account screen's transactions grid shows the full path.
-- Filtering the Category column by a category includes the expenses of all its sub-levels by default.
-- A "Direct only" checkbox in that filter limits the result to expenses assigned to the selected category itself.
-- The All transactions footer "spend" (shown when the category column is filtered) sums the filtered rows, as today: filtering by `Gleison` gives the spend of Gleison and all its sub-levels among the rows the grid lists, and with "Direct only" the spend assigned to Gleison itself.
+- Transaction rows carry the category's full path. The Category column in the All transactions grid and in the account screen's transactions grid shows it.
+- The Category column keeps its checklist, where several categories can be ticked. It lists the categories of the rows in the grid, and every category above them, by full path in tree order.
+- Ticking or unticking a category does the same to all its sub-levels; each sub-level can still be changed on its own. A category whose sub-levels are only partly ticked shows as partly ticked.
+- A category that has both direct expenses and sub-levels among the rows also has a "Gleison (direct)" line, so its direct expenses can be listed or left out on their own.
+- The All transactions footer "spend" (shown when the category column is filtered) sums the filtered rows, as today: with only `Gleison` ticked it gives the spend of Gleison and all its sub-levels among the rows the grid lists, and with only "Gleison (direct)" ticked the spend assigned to Gleison itself.
 
 **Experience:**
-- The filter offers categories by full path, in tree order, with the same type-to-filter matching as the pickers.
-- "Direct only" is off by default and is shown only when the selected category has sub-levels. Its state is cleared when the filter is cleared.
+- The checklist's search box uses the same type-to-filter matching as the pickers.
+- The All transactions filter stays in the page address, as today.
 - Sorting the Category column sorts by full path, so a category's sub-levels sort next to it.
 
 ## 7. Out of Scope
@@ -377,15 +380,16 @@ graph TD
 - [x] **P75-F02-manage-sub-levels-14** Loading, empty, validation, saving, server-error and unsaved-changes states behave as on the other Admin CRUD dialogs.
 
 ### F03. Delete a Sub-Level in Use
-- [ ] An unused sub-level with no sub-categories is deleted with today's confirmation.
-- [ ] Deleting a sub-level with expenses shows the count of expenses and sub-categories and the parent's name before anything changes.
-- [ ] After confirming, every expense of the deleted sub-level has the parent as its category and its sub-categories are children of the parent.
-- [ ] The parent's total for every month is the same before and after the delete.
-- [ ] A recurring bill that remembered the deleted category now remembers the parent.
-- [ ] The delete is refused when a moved sub-category's name clashes with a child of the parent, and nothing changes.
-- [ ] The delete is refused when the sub-level is a Pots account's category.
-- [ ] A top-level category with expenses or with sub-categories is refused, each with its own message.
-- [ ] A plain delete request for a sub-level in use, without the move instruction, changes nothing and returns the counts.
+- [ ] **P75-F03-delete-a-sub-level-in-use-01** An unused sub-level with no sub-categories is deleted with today's confirmation.
+- [ ] **P75-F03-delete-a-sub-level-in-use-02** Deleting a sub-level with expenses shows the count of expenses and sub-categories and the parent's name before anything changes, with the focus on Cancel.
+- [ ] **P75-F03-delete-a-sub-level-in-use-03** After confirming, every expense of the deleted sub-level has the parent as its category and its sub-categories are children of the parent.
+- [ ] **P75-F03-delete-a-sub-level-in-use-04** The parent's total for every month is the same before and after the delete.
+- [ ] **P75-F03-delete-a-sub-level-in-use-05** A recurring bill that remembered the deleted category now remembers the parent.
+- [ ] **P75-F03-delete-a-sub-level-in-use-06** The delete is refused when a moved sub-category's name clashes with a child of the parent, and nothing changes.
+- [ ] **P75-F03-delete-a-sub-level-in-use-07** The delete is refused when the sub-level is a Pots account's category, naming the account.
+- [ ] **P75-F03-delete-a-sub-level-in-use-08** A top-level category with expenses or with sub-categories is refused, each with its own message.
+- [ ] **P75-F03-delete-a-sub-level-in-use-09** A plain delete request for a sub-level in use, without the move instruction, changes nothing and its message gives the counts.
+- [ ] **P75-F03-delete-a-sub-level-in-use-10** When the save fails, nothing is moved or deleted, and the dialog stays open with the error and can be tried again.
 
 ### F04. Category Pickers with Paths
 - [x] **P75-F04-category-pickers-with-paths-01** The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
@@ -413,18 +417,24 @@ graph TD
 - [x] **P75-F05-month-category-totals-breakdown-12** A category expanded in one month is still expanded after changing month, or after switching to another Accounts tab and back.
 
 ### F06. Annual Category Totals Breakdown
-- [ ] Each top-level row's monthly totals, annual total and average include all its sub-levels.
-- [ ] Expanding a category shows its sub-levels and, when not zero, its "(direct)" line; in each month column the expanded lines add up to the parent's figure.
-- [ ] Total despesas and Resultado for a year equal their values before any sub-level existed for the same expenses.
-- [ ] Sorting reorders top-level rows only; sub-levels stay under their parent.
-- [ ] The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows.
+- [ ] **P75-F06-annual-category-totals-breakdown-01** Each top-level row's monthly totals, annual total and average include all its sub-levels.
+- [ ] **P75-F06-annual-category-totals-breakdown-02** Expanding a category shows its sub-levels and its "(direct)" line; in each month column the expanded lines add up to the parent's figure.
+- [ ] **P75-F06-annual-category-totals-breakdown-03** The "(direct)" line is shown when a month's direct amount is not zero, even if the year adds up to zero, and hidden when every month is zero.
+- [ ] **P75-F06-annual-category-totals-breakdown-04** Total despesas and Resultado for a year equal their values before any sub-level existed for the same expenses.
+- [ ] **P75-F06-annual-category-totals-breakdown-05** Sorting and the Category filter act on top-level rows only; everything below a row stays with it.
+- [ ] **P75-F06-annual-category-totals-breakdown-06** A sub-level with no expense that year, on itself or below it, is not listed; every top-level category still is.
+- [ ] **P75-F06-annual-category-totals-breakdown-07** Category rows run A–Z in both the "Category totals" and the "Historic summary average" tab.
+- [ ] **P75-F06-annual-category-totals-breakdown-08** The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows.
+- [ ] **P75-F06-annual-category-totals-breakdown-09** A category expanded in one year is still expanded after changing the year or the tab.
 
 ### F07. Transaction Category Filters
-- [ ] The Category column shows the full path in the All transactions grid and the account screen grid.
-- [ ] Filtering by `Gleison` lists the expenses of `Gleison`, `Gleison › Clothes` and `Gleison › Clothes › Sportswear`.
-- [ ] With "Direct only" ticked, only the expenses assigned to `Gleison` itself are listed.
-- [ ] "Direct only" is shown only for a category that has sub-levels.
-- [ ] With the F05 example's three expenses listed in the grid, the footer spend with the `Gleison` filter is 190.00, and 40.00 with "Direct only".
+- [ ] **P75-F07-transaction-category-filters-01** The Category column shows the full path in the All transactions grid and the account screen grid.
+- [ ] **P75-F07-transaction-category-filters-02** With only `Gleison` ticked, the grid lists the expenses of `Gleison`, `Gleison › Clothes` and `Gleison › Clothes › Sportswear`.
+- [ ] **P75-F07-transaction-category-filters-03** With only "Gleison (direct)" ticked, only the expenses assigned to `Gleison` itself are listed.
+- [ ] **P75-F07-transaction-category-filters-04** "(direct)" is listed only for a category with both direct expenses and sub-levels among the rows.
+- [ ] **P75-F07-transaction-category-filters-05** With the F05 example's three expenses listed in the grid, the footer spend is 190.00 with only `Gleison` ticked, and 40.00 with only "Gleison (direct)" ticked.
+- [ ] **P75-F07-transaction-category-filters-06** Unticking `Gleison › Clothes` also unticks `Gleison › Clothes › Sportswear` and shows `Gleison` as partly ticked.
+- [ ] **P75-F07-transaction-category-filters-07** Sorting by Category puts a category's sub-levels next to it.
 
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
