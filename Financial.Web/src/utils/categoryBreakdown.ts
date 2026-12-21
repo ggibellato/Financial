@@ -1,6 +1,6 @@
 import type { CategoryTotalDto } from '../api/types'
 
-const DIRECT_SUFFIX = ' (direct)'
+export const DIRECT_SUFFIX = ' (direct)'
 
 interface CategorySource {
   categoryId: string

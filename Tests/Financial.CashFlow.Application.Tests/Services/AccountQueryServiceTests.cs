@@ -299,6 +299,7 @@ public class AccountQueryServiceTests
             Row(rows, "Income", 14).Counterpart.Should().Be("Salary");
             Row(rows, "Income", 14).Description.Should().Be("October pay");
             Row(rows, "Income", 14).CategoryName.Should().BeNull();
+            Row(rows, "Income", 14).CategoryPath.Should().BeNull();
             Row(rows, "TransferOut", 8).Counterpart.Should().Be("chase");
             Row(rows, "TransferOut", 8).Description.Should().Be("Savings");
             Row(rows, "TransferIn", 14).Counterpart.Should().Be("chase");

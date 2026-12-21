@@ -7,6 +7,7 @@ public sealed class AccountTransactionDTO
     public required DateOnly Date { get; init; }
     public string? Description { get; init; }
     public string? CategoryName { get; init; }
+    public string? CategoryPath { get; init; }
     public string? Counterpart { get; init; }
     public required decimal Amount { get; init; }
     public required string? Currency { get; init; }

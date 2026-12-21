@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { useColumnFilters } from '../useColumnFilters'
+import { describe, expect, it, vi } from 'vitest'
+import { useColumnFilters, type ColumnSelectionsState } from '../useColumnFilters'
 
 interface Row {
   id: string
@@ -51,6 +51,29 @@ describe('useColumnFilters', () => {
 
     expect(result.current.filteredRows.map((r) => r.id)).toEqual(['e1', 'e3'])
     expect(result.current.isColumnFiltered('category')).toBe(true)
+  })
+
+  it('setValues clears a group of values from an unfiltered column, and selects it again', () => {
+    const rows: Row[] = [...ROWS, { id: 'e4', category: 'Dizimo', card: null }]
+    const { result } = renderHook(() => useColumnFilters(rows, ACCESSORS))
+
+    act(() => result.current.setValues('category', ['Casa', 'Dizimo'], false))
+
+    expect(result.current.filteredRows.map((r) => r.id)).toEqual(['e1', 'e3'])
+
+    act(() => result.current.setValues('category', ['Casa', 'Dizimo'], true))
+
+    expect(result.current.filteredRows).toEqual(rows)
+    expect(result.current.isColumnFiltered('category')).toBe(false)
+  })
+
+  it('setValues sets every value in one change to the selections', () => {
+    const changeSelections = vi.fn<ColumnSelectionsState[1]>()
+    const { result } = renderHook(() => useColumnFilters(ROWS, ACCESSORS, [{}, changeSelections]))
+
+    act(() => result.current.setValues('category', ['Casa', 'Mercado'], false))
+
+    expect(changeSelections).toHaveBeenCalledOnce()
   })
 
   it('unchecking every value results in an empty filteredRows, not an automatic reset', () => {

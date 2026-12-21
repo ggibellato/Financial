@@ -148,9 +148,9 @@ const ACCOUNT_COLUMNS: TransactionColumn[] = [
   {
     key: 'category',
     header: 'Category',
-    accessor: (row) => row.categoryName,
-    render: (row) => <TruncatedText text={row.categoryName} />,
-    filter: 'values',
+    accessor: (row) => row.categoryPath,
+    render: (row) => <TruncatedText text={row.categoryPath} />,
+    filter: 'categories',
   },
   COUNTERPART_COLUMN,
   AMOUNT_COLUMN,
@@ -283,9 +283,9 @@ export default function AccountTransactionsGrid({
   const columns = columnsOf(columnSelection)
   const columnCount = columns.length + 1
   const accessors = Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
-  const accessorsOf = (kind: ColumnFilterKind) =>
-    Object.fromEntries(columns.filter((column) => column.filter === kind).map((column) => [column.key, filterTextOf(column.accessor)]))
-  const filters = useColumnFilters(transactions, accessorsOf('values'), undefined, accessorsOf('text'))
+  const accessorsOf = (...kinds: ColumnFilterKind[]) =>
+    Object.fromEntries(columns.filter(({ filter }) => filter && kinds.includes(filter)).map((column) => [column.key, filterTextOf(column.accessor)]))
+  const filters = useColumnFilters(transactions, accessorsOf('values', 'categories'), undefined, accessorsOf('text'))
   const { filteredRows, isFiltered, clearFilters, filterSummary } = filters
   const { sortedRows, sortState, requestSort } = useSortableRows(filteredRows, accessors, DATE_DESC_SORT)
   const tableRef = useRef<HTMLTableElement>(null)

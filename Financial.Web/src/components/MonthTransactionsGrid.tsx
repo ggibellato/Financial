@@ -72,7 +72,7 @@ const NO_BANK = 'No bank'
 
 const accountName = (row: MonthTransactionDto) => row.accountName ?? NO_BANK
 const typeLabel = (row: MonthTransactionDto) => rowKindLabel(row.transaction)
-const categoryName = (row: MonthTransactionDto) => row.transaction.categoryName
+const categoryPath = (row: MonthTransactionDto) => row.transaction.categoryPath
 
 const CATEGORY_HEADER = 'Category'
 
@@ -81,19 +81,20 @@ const COLUMNS: Column[] = [
   { key: 'account', header: 'Account', accessor: accountName },
   { key: 'kind', header: 'Type', accessor: typeLabel },
   { key: 'description', header: 'Description', accessor: (row) => row.transaction.description },
-  { key: 'category', header: CATEGORY_HEADER, accessor: categoryName },
+  { key: 'category', header: CATEGORY_HEADER, accessor: categoryPath },
   { key: 'amount', header: 'Amount', numeric: true, accessor: (row) => row.transaction.amount },
 ]
 
 const SORT_ACCESSORS = Object.fromEntries(COLUMNS.map((column) => [column.key, column.accessor]))
 
-const FILTER_ACCESSORS = { account: accountName, kind: typeLabel, category: categoryName }
+const FILTER_ACCESSORS = { account: accountName, kind: typeLabel, category: categoryPath }
 
 const TEXT_FILTER_ACCESSORS = { description: (row: MonthTransactionDto) => shownDescription(row.transaction) }
 
 const FILTER_KINDS: Record<string, ColumnFilterKind> = {
   ...Object.fromEntries(Object.keys(FILTER_ACCESSORS).map((key) => [key, 'values'])),
   ...Object.fromEntries(Object.keys(TEXT_FILTER_ACCESSORS).map((key) => [key, 'text'])),
+  category: 'categories',
 }
 
 const FILTER_KEYS = Object.keys(FILTER_KINDS)
@@ -107,7 +108,7 @@ function rowKey(row: MonthTransactionDto): string {
 }
 
 const rowName = (row: MonthTransactionDto) =>
-  [transactionRowName(row.transaction), accountName(row), categoryName(row)].filter(Boolean).join(', ')
+  [transactionRowName(row.transaction), accountName(row), categoryPath(row)].filter(Boolean).join(', ')
 
 interface OperationDeleteTarget {
   operationId: string
@@ -182,7 +183,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
           ? <SettlementEntryDescription text={shownDescription(transaction)} date={transaction.date} />
           : <ChargeDescription text={shownDescription(transaction)} expense={transaction.expense} />
       case 'category':
-        return <TruncatedText text={transaction.categoryName} />
+        return <TruncatedText text={transaction.categoryPath} />
       default:
         return `${formatSignedN2(transaction.amount)} ${transaction.currency ?? ''}`.trimEnd()
     }

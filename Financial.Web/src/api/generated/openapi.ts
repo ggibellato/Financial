@@ -8138,6 +8138,7 @@ export interface components {
             /** Format: double */
             cashback?: null | number;
             categoryName?: null | string;
+            categoryPath?: null | string;
             counterpart?: null | string;
             currency: null | string;
             /** Format: date */

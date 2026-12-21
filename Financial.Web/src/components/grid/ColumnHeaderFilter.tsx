@@ -1,8 +1,11 @@
 import type { UseColumnFiltersResult } from '../../hooks/useColumnFilters'
+import { categoryFilterOptions } from '../../utils/categoryFilterOptions'
+import { matchesCategoryQuery } from '../../utils/categoryTree'
+import ColumnFilterChecklist from './ColumnFilterChecklist'
 import ColumnFilterMenu from './ColumnFilterMenu'
 import TextFilterMenu from './TextFilterMenu'
 
-export type ColumnFilterKind = 'values' | 'text'
+export type ColumnFilterKind = 'values' | 'categories' | 'text'
 
 interface ColumnHeaderFilterProps<T> {
   columnKey: string
@@ -32,6 +35,19 @@ export default function ColumnHeaderFilter<T>({ columnKey, label, kind, filters 
         selectedValues={filters.selectedValues[columnKey]}
         onToggleValue={filters.toggleValue}
         onToggleAll={filters.toggleAll}
+        isFiltered={filters.isColumnFiltered(columnKey)}
+      />
+    )
+  }
+  if (kind === 'categories') {
+    return (
+      <ColumnFilterChecklist
+        label={label}
+        options={categoryFilterOptions(filters.availableValues[columnKey])}
+        selectedValues={filters.selectedValues[columnKey]}
+        matchesSearch={matchesCategoryQuery}
+        onSetValues={(values, isSelected) => filters.setValues(columnKey, values, isSelected)}
+        onToggleAll={() => filters.toggleAll(columnKey)}
         isFiltered={filters.isColumnFiltered(columnKey)}
       />
     )

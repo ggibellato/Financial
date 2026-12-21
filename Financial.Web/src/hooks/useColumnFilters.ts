@@ -22,6 +22,7 @@ export interface UseColumnFiltersResult<T> {
   availableValues: Record<string, string[]>
   selectedValues: Record<string, Set<string> | undefined>
   toggleValue: (columnKey: string, value: string) => void
+  setValues: (columnKey: string, values: string[], isSelected: boolean) => void
   toggleAll: (columnKey: string) => void
   isColumnFiltered: (columnKey: string) => boolean
   searchText: (columnKey: string) => string
@@ -100,18 +101,22 @@ export function useColumnFilters<T>(
     })
   }
 
-  const toggleValue = (columnKey: string, value: string) => {
+  const selectedIn = (current: ColumnSelections, columnKey: string): Set<string> =>
+    current[columnKey] ?? new Set(availableValues[columnKey] ?? [])
+
+  const setValues = (columnKey: string, values: string[], isSelected: boolean) => {
     setSelections((current) => {
-      const existing = current[columnKey] ?? new Set(availableValues[columnKey] ?? [])
-      const next = new Set(existing)
-      if (next.has(value)) {
-        next.delete(value)
-      } else {
-        next.add(value)
+      const next = new Set(selectedIn(current, columnKey))
+      for (const value of values) {
+        if (isSelected) next.add(value)
+        else next.delete(value)
       }
       return { ...current, [columnKey]: next }
     })
   }
+
+  const toggleValue = (columnKey: string, value: string) =>
+    setValues(columnKey, [value], !selectedIn(selections, columnKey).has(value))
 
   const toggleAll = (columnKey: string) => {
     setSelections((current) => {
@@ -157,6 +162,7 @@ export function useColumnFilters<T>(
     availableValues,
     selectedValues: selections,
     toggleValue,
+    setValues,
     toggleAll,
     isColumnFiltered,
     searchText,

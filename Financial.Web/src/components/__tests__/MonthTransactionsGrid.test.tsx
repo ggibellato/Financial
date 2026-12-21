@@ -306,6 +306,71 @@ describe('MonthTransactionsGrid', () => {
     expect(footer()).toHaveTextContent('1 of 7 rows · Total -45.20 GBP · Spend 45.20 GBP')
   })
 
+  describe('category sub-levels', () => {
+    const expense = (id: string, date: string, description: string, categoryPath: string, amount: number) =>
+      monthRow(BARCLAYS, accountTransactionRow({ id, kind: 'Expense', date, description, categoryName: categoryPath.split(' › ').at(-1), categoryPath, amount }))
+    const SUB_LEVEL_ROWS = [
+      expense('s1', '2026-10-12', 'Haircut', 'Gleison', -40),
+      expense('s2', '2026-10-11', 'Jeans', 'Gleison › Clothes', -50),
+      expense('s3', '2026-10-10', 'Trainers', 'Gleison › Clothes › Sportswear', -100),
+      expense('s4', '2026-10-09', 'Tesco', 'Groceries', -20),
+      expense('s5', '2026-10-08', 'Dress', 'Ariana › Clothes', -60),
+    ]
+    const categories = () => bodyRows().map((row) => within(row).getAllByRole('cell')[4].textContent)
+
+    it('[AC P75-F07-transaction-category-filters-01] shows the full path, also in the row name', () => {
+      renderGrid({ rows: SUB_LEVEL_ROWS })
+
+      expect(categories()).toContain('Category:Gleison › Clothes › Sportswear')
+      expect(screen.getByRole('button', { name: 'Edit expense Jeans, 11/10/2026, Barclays, Gleison › Clothes' })).toBeInTheDocument()
+    })
+
+    it('[AC P75-F07-transaction-category-filters-02] [AC P75-F07-transaction-category-filters-05] [AC P75-CF-cross-feature-07] lists a ticked category with its sub-levels, their spend and their paths in the address', () => {
+      renderGrid({ rows: SUB_LEVEL_ROWS })
+
+      filterTo('Category', 'Gleison')
+
+      expect(descriptions()).toEqual(['Description:Haircut', 'Description:Jeans', 'Description:Trainers'])
+      expect(footer()).toHaveTextContent('3 of 5 rows · Total -190.00 GBP · Spend 190.00 GBP')
+      const address = new URLSearchParams(screen.getByText(/^at:/).textContent!.split('?')[1])
+      expect(address.getAll('category')).toEqual(['Gleison', 'Gleison › Clothes', 'Gleison › Clothes › Sportswear'])
+    })
+
+    it('[AC P75-F07-transaction-category-filters-03] [AC P75-F07-transaction-category-filters-05] lists only the expenses of the category itself with "(direct)" ticked', () => {
+      renderGrid({ rows: SUB_LEVEL_ROWS })
+
+      filterTo('Category', 'Gleison (direct)')
+
+      expect(descriptions()).toEqual(['Description:Haircut'])
+      expect(footer()).toHaveTextContent('1 of 5 rows · Total -40.00 GBP · Spend 40.00 GBP')
+    })
+
+    it('[AC P75-F07-transaction-category-filters-06] unticks a category with its sub-levels and shows its parent as partly ticked', () => {
+      renderGrid({ rows: SUB_LEVEL_ROWS })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filter by Category' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Gleison › Clothes' }))
+
+      expect(screen.getByRole('checkbox', { name: 'Gleison › Clothes › Sportswear' })).not.toBeChecked()
+      expect(screen.getByRole('checkbox', { name: 'Gleison' })).toBePartiallyChecked()
+      expect(descriptions()).toEqual(['Description:Haircut', 'Description:Tesco', 'Description:Dress'])
+    })
+
+    it('[AC P75-F07-transaction-category-filters-07] sorts a category next to its sub-levels', () => {
+      renderGrid({ rows: SUB_LEVEL_ROWS })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Category' }))
+
+      expect(categories()).toEqual([
+        'Category:Ariana › Clothes',
+        'Category:Gleison',
+        'Category:Gleison › Clothes',
+        'Category:Gleison › Clothes › Sportswear',
+        'Category:Groceries',
+      ])
+    })
+  })
+
   it('narrows by type without showing Spend', () => {
     renderGrid()
 

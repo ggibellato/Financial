@@ -1,8 +1,4 @@
-import { useState } from 'react'
-import { Checkbox, SearchBox } from '@fluentui/react-components'
-import ColumnFilterPopover from './ColumnFilterPopover'
-
-const SEARCH_BOX_THRESHOLD = 10
+import ColumnFilterChecklist from './ColumnFilterChecklist'
 
 interface ColumnFilterMenuProps {
   columnKey: string
@@ -14,6 +10,10 @@ interface ColumnFilterMenuProps {
   isFiltered: boolean
 }
 
+function containsSearch(value: string, searchText: string): boolean {
+  return value.toLowerCase().includes(searchText.toLowerCase())
+}
+
 export default function ColumnFilterMenu({
   columnKey,
   label,
@@ -23,28 +23,15 @@ export default function ColumnFilterMenu({
   onToggleAll,
   isFiltered,
 }: ColumnFilterMenuProps) {
-  const [searchText, setSearchText] = useState('')
-
-  const isChecked = (value: string) => selectedValues === undefined || selectedValues.has(value)
-  const allChecked = availableValues.every((value) => isChecked(value))
-  const visibleValues = availableValues.filter((value) => value.toLowerCase().includes(searchText.toLowerCase()))
-
   return (
-    <ColumnFilterPopover label={label} isFiltered={isFiltered}>
-      {availableValues.length > SEARCH_BOX_THRESHOLD && (
-        <SearchBox
-          className="column-filter-menu__search"
-          placeholder={`Search ${label}`}
-          value={searchText}
-          onChange={(_, data) => setSearchText(data.value)}
-        />
-      )}
-      <div className="column-filter-menu__list">
-        <Checkbox label="(All)" checked={allChecked} onChange={() => onToggleAll(columnKey)} />
-        {visibleValues.map((value) => (
-          <Checkbox key={value} label={value} checked={isChecked(value)} onChange={() => onToggleValue(columnKey, value)} />
-        ))}
-      </div>
-    </ColumnFilterPopover>
+    <ColumnFilterChecklist
+      label={label}
+      options={availableValues.map((value) => ({ label: value, values: [value] }))}
+      selectedValues={selectedValues}
+      matchesSearch={containsSearch}
+      onSetValues={([value]) => onToggleValue(columnKey, value)}
+      onToggleAll={() => onToggleAll(columnKey)}
+      isFiltered={isFiltered}
+    />
   )
 }

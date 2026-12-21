@@ -158,6 +158,24 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P75-F07-transaction-category-filters-01")]
+    [Trait("AC", "P75-CF-cross-feature-07")]
+    public async Task Transactions_ExpenseOnACreatedSubLevel_CarryItsFullPath()
+    {
+        var sportswearId = (await CreateAsync("Sportswear", Guid.Parse(ClothesId))).Id;
+        await PostAsync(BankExpense(sportswearId.ToString(), 100m));
+
+        var month = await Client.GetFromJsonAsync<List<MonthTransactionDTO>>($"{Api}/accounts/transactions/2026/10");
+        var account = await Client.GetFromJsonAsync<List<AccountTransactionDTO>>($"{Api}/accounts/{BarclaysId}/transactions/2026/10");
+
+        using (new AssertionScope())
+        {
+            month!.Select(row => row.Transaction.CategoryPath).Should().Equal("Gleison › Clothes › Sportswear");
+            account!.Select(row => row.CategoryPath).Should().Equal("Gleison › Clothes › Sportswear");
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P75-F01-category-tree-15")]
     public async Task Resultado_ExpenseOnAnInvestimentoSubLevel_CountsAsInvestment()
     {
