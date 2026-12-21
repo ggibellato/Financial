@@ -29,6 +29,12 @@
   }
 }
 
+@media (min-width: 1025px) and (min-height: 600px) {
+  .upcoming-income__table-wrapper {
+    max-height: 40vh;
+  }
+}
+
 .upcoming-income__empty {
   margin: 0;
   font-size: 13px;

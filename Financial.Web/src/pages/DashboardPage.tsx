@@ -101,6 +101,19 @@ export default function DashboardPage() {
           </section>
 
           <section
+            className="dashboard-page__panel dashboard-page__panel--upcoming-income"
+            aria-labelledby="dashboard-upcoming-income-heading"
+          >
+            <h3 id="dashboard-upcoming-income-heading">Upcoming income</h3>
+            <UpcomingIncomePanel
+              entries={upcomingIncome.entries}
+              isLoading={upcomingIncome.isLoading}
+              error={upcomingIncome.error}
+              retry={upcomingIncome.retry}
+            />
+          </section>
+
+          <section
             className="dashboard-page__panel dashboard-page__panel--warnings"
             aria-labelledby="dashboard-warnings-heading"
           >
@@ -111,19 +124,6 @@ export default function DashboardPage() {
               isLoading={dataQuality.isLoading}
               error={dataQuality.error}
               retry={dataQuality.retry}
-            />
-          </section>
-
-          <section
-            className="dashboard-page__panel dashboard-page__panel--upcoming-income"
-            aria-labelledby="dashboard-upcoming-income-heading"
-          >
-            <h3 id="dashboard-upcoming-income-heading">Upcoming income</h3>
-            <UpcomingIncomePanel
-              entries={upcomingIncome.entries}
-              isLoading={upcomingIncome.isLoading}
-              error={upcomingIncome.error}
-              retry={upcomingIncome.retry}
             />
           </section>
         </div>

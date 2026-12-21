@@ -229,7 +229,7 @@ describe('DashboardPage', () => {
     expect(getAllocationBreakdownMock).toHaveBeenCalledTimes(1)
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
-    expect(headings).toEqual(['Portfolio summary', 'Allocation breakdown', 'Data quality warnings', 'Upcoming income'])
+    expect(headings).toEqual(['Portfolio summary', 'Allocation breakdown', 'Upcoming income', 'Data quality warnings'])
   })
 
   it('keeps_the_kpi_panel_intact_when_only_the_allocation_request_fails', async () => {

@@ -28,7 +28,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto minmax(min-content, 1fr);
+  grid-template-rows: auto auto 1fr;
   gap: 24px;
 }
 
@@ -41,9 +41,12 @@
   grid-row: 2 / span 2;
 }
 
+.dashboard-page__panel--allocation,
 .dashboard-page__panel--upcoming-income {
-  contain: size;
-  contain-intrinsic-block-size: 240px;
+  padding: 12px;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: 8px;
+  background: var(--colorNeutralBackground2);
 }
 
 .dashboard-page__error {
@@ -87,9 +90,5 @@
 @media (max-width: 1024px), (max-height: 599px) {
   .dashboard-page__panels {
     flex: none;
-  }
-
-  .dashboard-page__panel--upcoming-income {
-    contain: none;
   }
 }
