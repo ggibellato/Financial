@@ -170,7 +170,6 @@ public class DeleteSubLevelAcceptanceTests : ApiEndpointTests
 
     private async Task ShouldBeRefusedAsync(string categoryId, bool moveToParent, string message)
     {
-        await Client.GetAsync($"{Api}/categories");
         var savedBefore = SavedCashFlowData();
 
         var response = await DeleteAsync(categoryId, moveToParent);

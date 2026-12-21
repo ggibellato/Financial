@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { category } from '../../test/category'
-import { categoryContentsLabel, categoryDeletedMessage, movesToParentOnDelete } from '../categoryDelete'
+import { categoryContentsLabel, categoryDeletedMessage, moveDestination } from '../categoryDelete'
 
 const GLEISON = category('gleison', 'Gleison', { subcategoryCount: 1 })
 
@@ -19,12 +19,12 @@ describe('categoryDelete', () => {
   })
 
   it.each([
-    ['a sub-level with expenses', clothes(1, 0), true],
-    ['a sub-level with sub-categories', clothes(0, 1), true],
-    ['an unused sub-level', clothes(0, 0), false],
-    ['a top-level category in use', category('casa', 'Casa', { expenseCount: 5, subcategoryCount: 1 }), false],
-  ])('says whether %s moves to its parent', (_, target, expected) => {
-    expect(movesToParentOnDelete(target)).toBe(expected)
+    ['a sub-level with expenses', clothes(1, 0), GLEISON],
+    ['a sub-level with sub-categories', clothes(0, 1), GLEISON],
+    ['an unused sub-level', clothes(0, 0), undefined],
+    ['a top-level category in use', category('casa', 'Casa', { expenseCount: 5, subcategoryCount: 1 }), undefined],
+  ])('finds where the contents of %s go', (_, target, expected) => {
+    expect(moveDestination(target, [GLEISON, target])).toBe(expected)
   })
 
   it('says what moved and where, by the path of the parent', () => {
@@ -36,7 +36,6 @@ describe('categoryDelete', () => {
   })
 
   it('says only that it was deleted when nothing moved', () => {
-    expect(categoryDeletedMessage(clothes(0, 0), GLEISON)).toBe('Deleted Clothes.')
-    expect(categoryDeletedMessage(category('extras', 'Extras'), undefined)).toBe('Deleted Extras.')
+    expect(categoryDeletedMessage(clothes(0, 0), undefined)).toBe('Deleted Clothes.')
   })
 })

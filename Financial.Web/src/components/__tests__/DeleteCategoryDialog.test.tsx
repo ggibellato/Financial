@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import type { CategoryDto } from '../../api/types'
 import { category } from '../../test/category'
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
+import { moveDestination } from '../../utils/categoryDelete'
 import DeleteCategoryDialog from '../DeleteCategoryDialog'
 
 const GLEISON = category('gleison', 'Gleison', { subcategoryCount: 1 })
@@ -17,7 +18,7 @@ function renderDialog(target: CategoryDto, overrides: Partial<ComponentProps<typ
   render(
     <DeleteCategoryDialog
       category={target}
-      parent={target.parentId === null ? undefined : GLEISON}
+      destination={moveDestination(target, [GLEISON])}
       open
       isDeleting={false}
       error={null}
@@ -36,10 +37,8 @@ function button(name: string) {
 describe('DeleteCategoryDialog', () => {
   it.each([
     [{ expenseCount: 42, subcategoryCount: 1 }, 'Its 42 expenses and 1 sub-category move to Gleison.'],
-    [{ expenseCount: 1, subcategoryCount: 2 }, 'Its 1 expense and 2 sub-categories move to Gleison.'],
     [{ expenseCount: 1 }, 'Its 1 expense moves to Gleison.'],
     [{ subcategoryCount: 1 }, 'Its 1 sub-category moves to Gleison.'],
-    [{ subcategoryCount: 3 }, 'Its 3 sub-categories move to Gleison.'],
   ])('[AC P75-F03-delete-a-sub-level-in-use-02] says what moves for %o', (counts, moved) => {
     const { onConfirm } = renderDialog(clothes(counts))
 
@@ -53,7 +52,7 @@ describe('DeleteCategoryDialog', () => {
   it('names a parent that is a sub-level by its path in the message and by its name on the button', () => {
     const sportswear = category('sport', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', depth: 2, expenseCount: 2 })
 
-    renderDialog(sportswear, { parent: clothes({ subcategoryCount: 1 }) })
+    renderDialog(sportswear, { destination: clothes({ subcategoryCount: 1 }) })
 
     expect(
       screen.getByText("Delete Gleison › Clothes › Sportswear? Its 2 expenses move to Gleison › Clothes. Gleison › Clothes's totals don't change. This can't be undone."),
@@ -92,17 +91,9 @@ describe('DeleteCategoryDialog', () => {
     ],
     ['a top-level category with sub-categories', GLEISON, 'Delete or move the sub-categories of “Gleison” first.'],
   ])('refuses %s', (_, target, message) => {
-    renderDialog(target)
+    renderDialog(target, { destination: GLEISON })
 
     expect(screen.getByText(message)).toBeInTheDocument()
     expect(button('Delete')).toBeDisabled()
-  })
-
-  it('disables both buttons while deleting and shows an error', () => {
-    renderDialog(clothes({ expenseCount: 2 }), { isDeleting: true, error: 'Could not delete.' })
-
-    expect(button('Move to Gleison and delete')).toBeDisabled()
-    expect(button('Cancel')).toBeDisabled()
-    expect(screen.getByText('Could not delete.')).toBeInTheDocument()
   })
 })

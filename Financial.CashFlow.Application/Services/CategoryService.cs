@@ -156,9 +156,7 @@ public sealed class CategoryService : ICategoryService
                 ?? throw new ArgumentException("The parent category was not found.");
 
     private void EnsureNameIsUniqueAmongSiblings(string name, Guid? excludingId, Category? parent) =>
-        _repository.GetCategories()
-            .Where(c => c.Parent?.Id == parent?.Id)
-            .EnsureNameIsUnique(name, excludingId, c => c.Name, c => c.Id, "A category", parent?.Name);
+        SubcategoriesOf(parent?.Id).EnsureNameIsUnique(name, excludingId, c => c.Name, c => c.Id, "A category", parent?.Name);
 
     private void EnsureCanBeDeleted(Category category, bool moveToParent)
     {
@@ -175,12 +173,7 @@ public sealed class CategoryService : ICategoryService
             return;
         }
 
-        if (!usage.HasContents)
-        {
-            return;
-        }
-
-        if (!moveToParent)
+        if (usage.HasContents && !moveToParent)
         {
             throw new EntityInUseException(
                 $"{category.Name} has {DescribeContents(usage)}. Move them to {category.Parent.Name} to delete it.");
@@ -250,7 +243,7 @@ public sealed class CategoryService : ICategoryService
         return string.Join(" and ", parts);
     }
 
-    private IEnumerable<Category> SubcategoriesOf(Guid categoryId) => _repository.GetCategories().Where(c => c.Parent?.Id == categoryId);
+    private IEnumerable<Category> SubcategoriesOf(Guid? parentId) => _repository.GetCategories().Where(c => c.Parent?.Id == parentId);
 
     private string? PotsAccountNameOf(Guid categoryId) =>
         _repository.GetAccounts().FirstOrDefault(account => account.Category?.Id == categoryId)?.Name;

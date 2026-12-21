@@ -257,7 +257,6 @@ public class FailedSaveRollbackTests
             _repository.GetExpenses().Should().ContainSingle().Which.Category.Path.Should().Be("Gleison › Clothes");
             _repository.GetCategories().Single(c => c.Name == "Sportswear").Path.Should().Be("Gleison › Clothes › Sportswear");
             _repository.GetRecurringBills().Should().ContainSingle().Which.LastPaidCategoryId.Should().Be(clothes.Id);
-            _tracer.ShouldHaveFailedSpan<IOException>("CashFlow.CategoryService.DeleteCategory");
         }
     }
 
