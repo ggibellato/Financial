@@ -46,6 +46,10 @@ export function parentOptions(categories: CategoryDto[], editingId: string | nul
   return categories.filter((category) => !excluded.has(category.id))
 }
 
+export function subcategoryCountLabel(count: number): string {
+  return count === 1 ? '1 sub-category' : `${count} sub-categories`
+}
+
 export function topLevelName(category: CategoryDto): string {
   return category.path.split(PATH_SEPARATOR)[0]
 }

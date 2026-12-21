@@ -1572,6 +1572,17 @@ describe('financialApiClient', () => {
     expect(init?.method).toBe('DELETE')
   })
 
+  it('deletes a category moving what it holds to its parent', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(undefined))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.deleteCategory('category-lazer', true)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/categories/category-lazer?moveToParent=true`)
+    expect(init?.method).toBe('DELETE')
+  })
+
   it('gets the investment account list', async () => {
     const responseBody: InvestmentAccountDto[] = [
       { id: 'ia1', name: 'ChaseSave', isActive: true, isLiability: false, hasNonZeroInvestmentSnapshot: false, creditCardId: null, potsAccountId: null, savingsAccountId: null, source: 'None' },

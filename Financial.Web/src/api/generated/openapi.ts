@@ -3587,10 +3587,16 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes a category, when it has no sub-categories and no transaction still references it. */
+        /** Deletes a category. A sub-category in use is deleted by moving what it holds to its parent. */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /**
+                     * @description True to move the sub-category's expenses and its own sub-categories to its parent
+                     *     in the same save; false or missing deletes it only when it has neither. Ignored for a top-level category.
+                     */
+                    moveToParent?: boolean;
+                };
                 header?: never;
                 path: {
                     /** @description The category's identifier. */
@@ -8778,6 +8784,8 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             depth: number;
+            /** Format: int32 */
+            expenseCount: number;
             hasReferences: boolean;
             hasSubcategories: boolean;
             /** Format: uuid */
@@ -8789,6 +8797,9 @@ export interface components {
             /** Format: uuid */
             parentId: null | string;
             path: string;
+            potsAccountName: null | string;
+            /** Format: int32 */
+            subcategoryCount: number;
         };
         CategoryTotalDTO: {
             category: string;

@@ -2,7 +2,6 @@ import { useCallback } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { CategoryCreateDto, CategoryDto, CategoryUpdateDto } from '../api/types'
 import { useCrudResource } from './useCrudResource'
-import { deleteFailedMessage } from '../utils/formatters'
 
 export interface CategoriesData {
   categories: CategoryDto[]
@@ -11,9 +10,7 @@ export interface CategoriesData {
   retry: () => void
   createCategory: (request: CategoryCreateDto) => Promise<CategoryDto>
   updateCategory: (id: string, request: CategoryUpdateDto) => Promise<CategoryDto>
-  deletingId: string | null
-  deleteError: string | null
-  deleteCategory: (id: string) => void
+  deleteCategory: (id: string, moveToParent: boolean) => Promise<void>
 }
 
 const NO_CATEGORIES: CategoryDto[] = []
@@ -24,7 +21,7 @@ export function useCategories(): CategoriesData {
     initialData: NO_CATEGORIES,
     loadErrorMessage: 'Unable to load categories.',
   })
-  const { mutateAndRefresh, runPendingMutation } = resource
+  const { mutateAndRefresh } = resource
 
   const createCategory = useCallback(
     (request: CategoryCreateDto) => mutateAndRefresh(() => apiClient.createCategory(request)),
@@ -37,8 +34,8 @@ export function useCategories(): CategoriesData {
   )
 
   const deleteCategory = useCallback(
-    (id: string) => runPendingMutation(id, () => apiClient.deleteCategory(id), deleteFailedMessage('category')),
-    [runPendingMutation],
+    (id: string, moveToParent: boolean) => mutateAndRefresh(() => apiClient.deleteCategory(id, moveToParent)),
+    [mutateAndRefresh],
   )
 
   return {
@@ -48,8 +45,6 @@ export function useCategories(): CategoriesData {
     retry: resource.retry,
     createCategory,
     updateCategory,
-    deletingId: resource.pendingId,
-    deleteError: resource.pendingError,
     deleteCategory,
   }
 }

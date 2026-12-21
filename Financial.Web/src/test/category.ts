@@ -11,8 +11,11 @@ export function category(id: string, name: string, overrides: Partial<CategoryDt
     isEffectivelyActive: overrides.active ?? true,
     isInvestment: false,
     isTithe: false,
-    hasSubcategories: false,
-    hasReferences: false,
+    hasSubcategories: (overrides.subcategoryCount ?? 0) > 0,
+    hasReferences: (overrides.expenseCount ?? 0) > 0 || (overrides.potsAccountName ?? null) !== null,
+    expenseCount: 0,
+    subcategoryCount: 0,
+    potsAccountName: null,
     ...overrides,
   }
 }

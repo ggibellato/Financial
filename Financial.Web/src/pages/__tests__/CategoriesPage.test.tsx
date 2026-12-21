@@ -6,6 +6,7 @@ import type { CategoryDto } from '../../api/types'
 import { never } from '../../test-utils/deferred'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
 import { category } from '../../test/category'
+import { WithAppToaster } from '../../test/withAppToaster'
 import { ApiError } from '../../api/apiError'
 
 const { getCategoriesMock, createCategoryMock, updateCategoryMock, deleteCategoryMock } = vi.hoisted(() => ({
@@ -25,10 +26,14 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const CATEGORIES: CategoryDto[] = [
-  category('c1', 'Mercado', { hasReferences: true }),
+  category('c1', 'Mercado', { expenseCount: 1 }),
   category('c2', 'Extras'),
   category('c3', 'Reserva', { active: false }),
 ]
+
+function dialogButton(name: string) {
+  return within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name, hidden: true })
+}
 
 describe('CategoriesPage', () => {
   beforeEach(() => {
@@ -106,7 +111,7 @@ describe('CategoriesPage', () => {
   })
 
   it('edits a category through its row action', async () => {
-    updateCategoryMock.mockResolvedValue(category('c1', 'Mercado Renamed', { hasReferences: true }))
+    updateCategoryMock.mockResolvedValue(category('c1', 'Mercado Renamed', { expenseCount: 1 }))
     render(<CategoriesPage />)
     await waitFor(() => expect(screen.getByText('Mercado')).toBeInTheDocument())
 
@@ -158,56 +163,36 @@ describe('CategoriesPage', () => {
     expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled()
   })
 
-  it('deletes a category with no references', async () => {
+  it('[AC P75-F03-delete-a-sub-level-in-use-01] deletes an unused category, reloads and says so', async () => {
     deleteCategoryMock.mockResolvedValue(undefined)
-    render(<CategoriesPage />)
-    await waitFor(() => expect(screen.getByText('Extras')).toBeInTheDocument())
+    render(<CategoriesPage />, { wrapper: WithAppToaster })
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Extras' }))
+    expect(screen.getByText('“Extras” will be permanently removed.')).toBeInTheDocument()
+    getCategoriesMock.mockResolvedValue([CATEGORIES[0]])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Extras' }))
+    fireEvent.click(dialogButton('Delete'))
 
-    expect(screen.getByText(/will be permanently removed/)).toBeInTheDocument()
-    const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    fireEvent.click(confirmButtons[confirmButtons.length - 1])
-
-    await waitFor(() => expect(deleteCategoryMock).toHaveBeenCalledWith('c2'))
+    expect(await screen.findByText('Deleted Extras.')).toBeInTheDocument()
+    expect(deleteCategoryMock).toHaveBeenCalledExactlyOnceWith('c2', false)
+    await waitFor(() => expect(screen.queryByText('Extras')).not.toBeInTheDocument())
   })
 
-  it('says the row is being deleted and keeps its Delete focusable but inert', async () => {
-    deleteCategoryMock.mockReturnValue(new Promise(() => undefined))
+  it('keeps the dialog open with both buttons disabled while the delete runs', async () => {
+    deleteCategoryMock.mockReturnValue(never())
     render(<CategoriesPage />)
-    await waitFor(() => expect(screen.getByText('Extras')).toBeInTheDocument())
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Extras' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Extras' }))
-    const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    fireEvent.click(confirmButtons[confirmButtons.length - 1])
+    fireEvent.click(dialogButton('Delete'))
 
-    const deleting = await screen.findByRole('button', { name: 'Deleting Extras' })
-    expect(deleting).toHaveAttribute('aria-disabled', 'true')
-    expect(deleting).toBeEnabled()
-    fireEvent.click(deleting)
-    await waitFor(() => expect(screen.queryByText(/will be permanently removed/)).not.toBeInTheDocument())
-    expect(deleteCategoryMock).toHaveBeenCalledOnce()
-  })
-
-  it('blocks the other rows\' Delete while one delete runs, and says why', async () => {
-    deleteCategoryMock.mockReturnValue(new Promise(() => undefined))
-    render(<CategoriesPage />)
-    await waitFor(() => expect(screen.getByText('Extras')).toBeInTheDocument())
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Extras' }))
-    const confirmButtons = screen.getAllByRole('button', { name: 'Delete' })
-    fireEvent.click(confirmButtons[confirmButtons.length - 1])
-
-    await screen.findByRole('button', { name: 'Deleting Extras' })
-    const other = screen.getByRole('button', { name: 'Delete Mercado' })
-    expect(other).toHaveAttribute('aria-disabled', 'true')
-    expect(other).toHaveAccessibleDescription('Another delete is in progress.')
+    expect(dialogButton('Delete')).toBeDisabled()
+    expect(dialogButton('Cancel')).toBeDisabled()
+    expect(screen.getByText('“Extras” will be permanently removed.')).toBeInTheDocument()
   })
 
   describe('sub-levels', () => {
     const TREE: CategoryDto[] = [
-      category('gleison', 'Gleison', { hasSubcategories: true }),
-      category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, hasSubcategories: true }),
+      category('gleison', 'Gleison', { subcategoryCount: 1 }),
+      category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, subcategoryCount: 1 }),
       category('sport', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', depth: 2 }),
       category('mercado', 'Mercado'),
     ]
@@ -266,7 +251,7 @@ describe('CategoriesPage', () => {
 
     it('[AC P75-F02-manage-sub-levels-08] hides an inactive parent and its sub-levels until Show inactive is on', async () => {
       getCategoriesMock.mockResolvedValue([
-        category('gleison', 'Gleison', { active: false, hasSubcategories: true }),
+        category('gleison', 'Gleison', { active: false, subcategoryCount: 1 }),
         category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, isEffectivelyActive: false }),
         category('mercado', 'Mercado'),
       ])
@@ -282,7 +267,7 @@ describe('CategoriesPage', () => {
 
     it('[AC P75-F02-manage-sub-levels-09] marks a category that is active itself below an inactive one', async () => {
       getCategoriesMock.mockResolvedValue([
-        category('gleison', 'Gleison', { active: false, hasSubcategories: true }),
+        category('gleison', 'Gleison', { active: false, subcategoryCount: 1 }),
         category('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', depth: 1, isEffectivelyActive: false }),
         category('books', 'Books', { parentId: 'gleison', path: 'Gleison › Books', depth: 1, active: false }),
       ])
@@ -317,17 +302,66 @@ describe('CategoriesPage', () => {
     })
 
     it('[AC P75-F02-manage-sub-levels-13] shows the new path of every sub-level after a parent is renamed', async () => {
-      updateCategoryMock.mockResolvedValue(category('gleison', 'G. Gibellato', { hasSubcategories: true }))
+      updateCategoryMock.mockResolvedValue(category('gleison', 'G. Gibellato', { subcategoryCount: 1 }))
       render(<CategoriesPage />)
       fireEvent.click(await screen.findByRole('button', { name: 'Edit Gleison' }))
       fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'G. Gibellato' } })
       getCategoriesMock.mockResolvedValue([
-        category('gleison', 'G. Gibellato', { hasSubcategories: true }),
+        category('gleison', 'G. Gibellato', { subcategoryCount: 1 }),
         category('clothes', 'Clothes', { parentId: 'gleison', path: 'G. Gibellato › Clothes', depth: 1 }),
       ])
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
       expect(await screen.findByRole('row', { name: 'G. Gibellato › Clothes' })).toBeInTheDocument()
+    })
+
+    describe('deleting a sub-level in use', () => {
+      const IN_USE = TREE.map((row) => (row.id === 'clothes' ? { ...row, expenseCount: 42 } : row))
+      const MOVE = 'Move to Gleison and delete'
+
+      beforeEach(() => getCategoriesMock.mockResolvedValue(IN_USE))
+
+      it('[AC P75-F03-delete-a-sub-level-in-use-02] sends nothing before the move is confirmed', async () => {
+        render(<CategoriesPage />)
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison › Clothes' }))
+
+        expect(
+          screen.getByText("Delete Gleison › Clothes? Its 42 expenses and 1 sub-category move to Gleison. Gleison's totals don't change. This can't be undone."),
+        ).toBeInTheDocument()
+        await waitFor(() => expect(dialogButton('Cancel')).toHaveFocus())
+        fireEvent.click(dialogButton('Cancel'))
+
+        await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
+        expect(deleteCategoryMock).not.toHaveBeenCalled()
+      })
+
+      it('moves to the parent, reloads and says what moved', async () => {
+        deleteCategoryMock.mockResolvedValue(undefined)
+        render(<CategoriesPage />, { wrapper: WithAppToaster })
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison › Clothes' }))
+        getCategoriesMock.mockResolvedValue([category('gleison', 'Gleison', { expenseCount: 42 })])
+
+        fireEvent.click(dialogButton(MOVE))
+
+        expect(await screen.findByText('Deleted Clothes. 42 expenses and 1 sub-category moved to Gleison.')).toBeInTheDocument()
+        expect(deleteCategoryMock).toHaveBeenCalledExactlyOnceWith('clothes', true)
+        await waitFor(() => expect(screen.queryByRole('row', { name: 'Gleison › Clothes', hidden: true })).not.toBeInTheDocument())
+      })
+
+      it('[AC P75-F03-delete-a-sub-level-in-use-10] keeps the dialog open with the error and tries again with the same button', async () => {
+        deleteCategoryMock.mockRejectedValueOnce(new ApiError('The data could not be saved.', 500)).mockResolvedValueOnce(undefined)
+        render(<CategoriesPage />, { wrapper: WithAppToaster })
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete Gleison › Clothes' }))
+        fireEvent.click(dialogButton(MOVE))
+
+        expect(await within(screen.getByRole('dialog', { hidden: true })).findByText('The data could not be saved.')).toBeInTheDocument()
+        expect(getCategoriesMock).toHaveBeenCalledOnce()
+        fireEvent.click(dialogButton(MOVE))
+
+        expect(await screen.findByText(/^Deleted Clothes/)).toBeInTheDocument()
+        expect(deleteCategoryMock).toHaveBeenCalledTimes(2)
+        await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
+      })
     })
   })
 })

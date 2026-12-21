@@ -22,7 +22,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const CATEGORIES: CategoryDto[] = [
-  category('c1', 'Mercado', { hasReferences: true }),
+  category('c1', 'Mercado', { expenseCount: 1 }),
   category('c2', 'Extras'),
 ]
 
@@ -91,23 +91,18 @@ describe('useCategories', () => {
     const { result } = renderHook(() => useCategories())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
-    act(() => result.current.deleteCategory('c2'))
+    await act(() => result.current.deleteCategory('c2', true))
 
-    await waitFor(() => expect(result.current.deletingId).toBeNull())
-    expect(deleteCategoryMock).toHaveBeenCalledWith('c2')
+    expect(deleteCategoryMock).toHaveBeenCalledWith('c2', true)
     await waitFor(() => expect(getCategoriesMock).toHaveBeenCalledTimes(2))
   })
 
-  it('surfaces a delete error without re-fetching', async () => {
+  it('rejects with the delete error without re-fetching', async () => {
     deleteCategoryMock.mockRejectedValue(new Error('Cannot delete a category that is still used by a transaction.'))
     const { result } = renderHook(() => useCategories())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
-    act(() => result.current.deleteCategory('c1'))
-
-    await waitFor(() =>
-      expect(result.current.deleteError).toBe('Cannot delete a category that is still used by a transaction.'),
-    )
+    await expect(result.current.deleteCategory('c1', false)).rejects.toThrow('Cannot delete a category that is still used by a transaction.')
     expect(getCategoriesMock).toHaveBeenCalledTimes(1)
   })
 })

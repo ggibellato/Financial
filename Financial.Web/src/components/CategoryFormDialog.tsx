@@ -5,7 +5,7 @@ import EntityFormDialog from './EntityFormDialog'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useEntityForm } from '../hooks/useEntityForm'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
-import { descendantIds, parentOptions, topLevelName } from '../utils/categoryTree'
+import { descendantIds, parentOptions, subcategoryCountLabel, topLevelName } from '../utils/categoryTree'
 
 const TOP_LEVEL = ''
 
@@ -17,10 +17,6 @@ interface CategoryFormDialogProps {
   initialParentId: string | null
   onCancel: () => void
   onSubmit: (name: string, active: boolean, isInvestment: boolean, isTithe: boolean, parentId: string | null) => Promise<unknown>
-}
-
-function subcategoryCountLabel(count: number): string {
-  return count === 1 ? '1 sub-category' : `${count} sub-categories`
 }
 
 function moveNote(category: CategoryDto, categories: CategoryDto[], parent: CategoryDto | undefined): string {
