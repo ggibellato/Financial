@@ -465,6 +465,18 @@ describe('AccountTransactionsGrid', () => {
     expect(screen.getByText(EMPTY_MESSAGE)).toHaveAttribute('colspan', '5')
   })
 
+  it.each([
+    ['Description', 'data-table__col--text'],
+    ['Category', 'data-table__col--text'],
+    ['Counterpart', 'data-table__col--text-short'],
+  ])('gives the %s header and cells the same share of the free width', (header, className) => {
+    render(<AccountTransactionsGrid accountId="bank-1" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
+
+    const columnHeader = screen.getByRole<HTMLTableCellElement>('columnheader', { name: new RegExp(`^${header}`) })
+    expect(columnHeader).toHaveClass(className)
+    bodyRows().forEach((row) => expect(within(row).getAllByRole('cell')[columnHeader.cellIndex]).toHaveClass(className))
+  })
+
   it('[AC P60-F05-bank-account-screen-04] shows signed, right-aligned amounts and a separate round-up column', () => {
     render(<AccountTransactionsGrid accountId="bank-1" showsRoundUp transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
 

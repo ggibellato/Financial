@@ -254,6 +254,18 @@ describe('MonthTransactionsGrid', () => {
     })
   })
 
+  it.each([
+    ['Account', 'data-table__col--text-short'],
+    ['Description', 'data-table__col--text'],
+    ['Category', 'data-table__col--text'],
+  ])('gives the %s header and cells the same share of the free width', (header, className) => {
+    renderGrid()
+
+    const columnHeader = screen.getByRole<HTMLTableCellElement>('columnheader', { name: new RegExp(`^${header}`) })
+    expect(columnHeader).toHaveClass(className)
+    bodyRows().forEach((row) => expect(within(row).getAllByRole('cell')[columnHeader.cellIndex]).toHaveClass(className))
+  })
+
   it('orders newest first and sorts by any column', () => {
     renderGrid()
 

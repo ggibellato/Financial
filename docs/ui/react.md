@@ -96,6 +96,22 @@ pattern for a status badge whose meaning would otherwise be hover-only: the
 ring, its meaning is visually hidden text for screen readers, and the Fluent
 `Tooltip` shows it on keyboard focus or tap.
 
+## Column widths in grids
+
+Fluent's `Table` gives every column the same width. A grid whose columns need
+very different room picks one of two classes from `data-table.css`, both for
+600px and up only:
+
+- `.data-table--shared-text` when long text may be cut: put
+  `.data-table__col--text` (main text such as Description or Category) or
+  `.data-table__col--text-short` (a name such as Account or Counterpart) on the
+  text columns' headers and cells, and use `TruncatedText` in them. They share
+  the free width; every other column takes its content's width. Below the text
+  columns' minimum widths the grid's own container scrolls. The two transaction
+  grids (`MonthTransactionsGrid`, `AccountTransactionsGrid`) are the reference.
+- `.data-table--fit-content` when no value may be cut: every column takes its
+  content's width and a wide grid scrolls sideways.
+
 ## Layout
 
 - Use CSS Grid for page and form structure.
