@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from '../../test/renderWithFluent'
 import PayRecurringBillForm from '../PayRecurringBillForm'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { category } from '../../test/category'
+import { categoryCombobox } from '../../test-utils/categoryCombobox'
 
 const COUNCIL_TAX = recurringBill({ id: 'council', dueDay: 5, description: 'Council Tax', value: 120 })
 
@@ -70,7 +71,7 @@ describe('PayRecurringBillForm', () => {
     rerender(<PayRecurringBillForm {...baseProps} {...SELECTED} fieldErrors={{ categoryId: 'Choose a category.' }} />)
 
     expect(screen.getByText('Choose a category.')).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toHaveAttribute('aria-invalid', 'true')
+    expect(categoryCombobox()).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('warns when the bank is not in the bills\' currency', () => {
@@ -97,7 +98,7 @@ describe('PayRecurringBillForm', () => {
     await user.keyboard('{Enter}')
 
     expect(screen.getByText('Choose a category.')).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toHaveFocus()
+    expect(categoryCombobox()).toHaveFocus()
   })
 
   it('moves focus to a field the server rejects after the save returns', () => {

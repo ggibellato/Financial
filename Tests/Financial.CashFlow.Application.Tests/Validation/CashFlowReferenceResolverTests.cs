@@ -63,4 +63,35 @@ public class CashFlowReferenceResolverTests
 
         result.Should().BeSameAs(clothes);
     }
+
+    [Fact]
+    public void ResolveActiveCategory_InactiveCategoryTheRecordAlreadyHolds_ReturnsIt()
+    {
+        var retired = Category.Create("Retired", isActive: false);
+
+        var result = CashFlowReferenceResolver.ResolveActiveCategory([retired], retired.Id, currentCategoryId: retired.Id);
+
+        result.Should().BeSameAs(retired);
+    }
+
+    [Fact]
+    public void ResolveActiveCategory_DifferentInactiveCategoryThanTheRecordHolds_Throws()
+    {
+        var retired = Category.Create("Retired", isActive: false);
+        var current = Category.Create("Current", isActive: false);
+
+        var act = () => CashFlowReferenceResolver.ResolveActiveCategory([retired, current], retired.Id, currentCategoryId: current.Id);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Category 'Retired' is inactive and cannot be used for new entries.");
+    }
+
+    [Fact]
+    public void ResolveActiveCategory_UnknownIdEqualToTheCurrentOne_Throws()
+    {
+        var unknownId = Guid.NewGuid();
+
+        var act = () => CashFlowReferenceResolver.ResolveActiveCategory([Category.Create("Mercado")], unknownId, currentCategoryId: unknownId);
+
+        act.Should().Throw<ArgumentException>().WithMessage($"Category '{unknownId}' is not recognized.");
+    }
 }

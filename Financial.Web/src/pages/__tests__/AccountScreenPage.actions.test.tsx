@@ -36,6 +36,7 @@ import type { ExpenseDto, IncomeDto } from '../../api/types'
 import { potsAccount } from '../../test/account'
 import { deferred, never } from '../../test-utils/deferred'
 import { category } from '../../test/category'
+import { categoryCombobox, chooseCategory } from '../../test-utils/categoryCombobox'
 
 beforeEach(resetAccountScreenMocks)
 
@@ -95,7 +96,8 @@ describe('AccountScreenPage actions', () => {
     getCategoriesMock.mockResolvedValue([...CATEGORIES, category('category-church', 'Church', { isTithe: true, hasReferences: true })])
     await openScreen()
     await user.click(screen.getByRole('button', { name: 'New expense' }))
-    await user.selectOptions(await screen.findByLabelText(/^Category/), 'category-church')
+    await screen.findByLabelText(/^Category/)
+    chooseCategory('Church')
 
     const tithe = screen.getByRole('checkbox', { name: 'Counts toward tithe' })
     expect(tithe).toBeChecked()
@@ -180,7 +182,7 @@ describe('AccountScreenPage actions', () => {
     await user.selectOptions(picker, 'council')
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Council Tax')
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-10-15')
-    await user.selectOptions(screen.getByLabelText(/^Category/), 'category-home')
+    chooseCategory('Home')
     const form = screen.getByRole('heading', { name: 'Pay recurring bill' }).closest('form') as HTMLElement
     await user.click(within(form).getByRole('button', { name: 'Pay recurring bill' }))
 
@@ -210,7 +212,7 @@ describe('AccountScreenPage actions', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pay recurring bill' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: /^Bill/ }), 'council')
-    await user.selectOptions(screen.getByLabelText(/^Category/), 'category-home')
+    chooseCategory('Home')
     getMensaisBillsMock.mockResolvedValue(BILLS.map((bill) => (bill.id === 'council' ? { ...bill, status: 'Paid' } : bill)))
     const form = screen.getByRole('heading', { name: 'Pay recurring bill' }).closest('form') as HTMLElement
     await user.click(within(form).getByRole('button', { name: 'Pay recurring bill' }))
@@ -323,7 +325,7 @@ describe('AccountScreenPage actions', () => {
     expect(screen.getByText('Barclays', { selector: 'span' })).toBeInTheDocument()
     await user.type(screen.getByLabelText(/^Description/), 'Lidl')
     await user.type(screen.getByLabelText(/^Value/), '12.40')
-    await user.selectOptions(screen.getByLabelText(/^Category/), 'category-home')
+    chooseCategory('Home')
     await user.click(within(await operationForm('New expense')).getByRole('button', { name: 'Add expense' }))
 
     await waitFor(() =>
@@ -344,7 +346,7 @@ describe('AccountScreenPage actions', () => {
     expect(getAccountTransactionsMock).toHaveBeenCalledWith(BARCLAYS_ID, 2026, 10)
     expect(screen.getByRole('heading', { name: 'New expense' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-10-15')
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('category-home')
+    expect(categoryCombobox()).toHaveValue('Home')
     expect(screen.getByLabelText(/^Description/)).toHaveValue('')
     expect(screen.getByLabelText(/^Value/)).toHaveValue('')
   })

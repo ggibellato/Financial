@@ -54,16 +54,17 @@ describe('useAccountFormOptions', () => {
     expect(getTransferDestinationsMock).not.toHaveBeenCalled()
     expect(result.current.isReady).toBe(false)
     expect(result.current.areCounterpartsReady).toBe(false)
-    expect(result.current.options).toEqual({ banks: [], categories: [], incomeSources: [], destinations: [], sources: [] })
+    expect(result.current.options).toEqual({ banks: [], categories: [], allCategories: [], incomeSources: [], destinations: [], sources: [] })
   })
 
-  it('loads the shared options, with every account that can pay bills (inactive included) and only the categories active once their parents count', async () => {
+  it('[AC P75-F04-category-pickers-with-paths-03] loads the shared options, with every account that can pay bills (inactive included) and only the categories active once their parents count', async () => {
     const { result } = renderHook(() => useAccountFormOptions(true, null))
 
     await waitFor(() => expect(result.current.isReady).toBe(true))
 
     expect(result.current.options.banks).toEqual([BARCLAYS, CLOSED])
     expect(result.current.options.categories).toEqual([GROCERIES])
+    expect(result.current.options.allCategories).toEqual([GROCERIES, RETIRED, UNDER_RETIRED])
     expect(result.current.options.incomeSources).toEqual(SALARY)
     expect(result.current.areCounterpartsReady).toBe(false)
     expect(getTransferDestinationsMock).not.toHaveBeenCalled()

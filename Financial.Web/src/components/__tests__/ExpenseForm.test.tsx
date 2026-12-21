@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
+import { fireEvent, render, screen } from '../../test/renderWithFluent'
 import { describe, expect, it, vi } from 'vitest'
 import ExpenseForm from '../ExpenseForm'
 import type { BankOption, CategoryDto } from '../../api/types'
@@ -6,6 +6,7 @@ import { optionNames } from '../../test-utils/optionNames'
 import { pinDate } from '../../test-utils/pinDate'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { category } from '../../test/category'
+import { categoryCombobox, chooseCategory, comboboxOptionNames } from '../../test-utils/categoryCombobox'
 
 const BANKS: BankOption[] = [
   { id: 'bank-barclays', name: 'Barclays', roundUpEnabled: false, isActive: true },
@@ -16,6 +17,7 @@ const CATEGORIES: CategoryDto[] = [
   category('category-mercado', 'Mercado'),
   category('category-casa', 'Casa'),
   category('category-dizimo', 'Dizimo', { isTithe: true }),
+  category('category-offer', 'Offer', { parentId: 'category-dizimo', path: 'Dizimo › Offer', depth: 1, isTithe: true }),
 ]
 
 const INACTIVE_BANK: BankOption = { ...BANKS[0], id: 'bank-chase', name: 'Chase', isActive: false }
@@ -124,22 +126,33 @@ describe('ExpenseForm', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
-  it('lists exactly the categories passed in via the categories prop, by name', () => {
+  it('[AC P75-F04-category-pickers-with-paths-01] lists exactly the categories passed in via the categories prop, by path', () => {
     render(<ExpenseForm {...baseProps} />)
 
-    const categorySelect = screen.getByLabelText(/^Category/)
-    expect(within(categorySelect).getByRole('option', { name: 'Mercado' })).toBeInTheDocument()
-    expect(within(categorySelect).getByRole('option', { name: 'Casa' })).toBeInTheDocument()
-    expect(within(categorySelect).getAllByRole('option')).toHaveLength(CATEGORIES.length)
+    expect(comboboxOptionNames()).toEqual(['Mercado', 'Casa', 'Dizimo', 'Dizimo › Offer'])
   })
 
   it('submits the selected category id, not its name', () => {
     const onFieldChange = vi.fn()
     render(<ExpenseForm {...baseProps} onFieldChange={onFieldChange} />)
 
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'category-casa' } })
+    chooseCategory('Dizimo › Offer')
 
-    expect(onFieldChange).toHaveBeenCalledWith('categoryId', 'category-casa')
+    expect(onFieldChange).toHaveBeenCalledWith('categoryId', 'category-offer')
+  })
+
+  it('[AC P75-F04-category-pickers-with-paths-07] shows the tithe field for a sub-level of Dizimo', () => {
+    render(<ExpenseForm {...baseProps} categoryId="category-offer" />)
+
+    expect(screen.getByRole('checkbox', { name: /tithe/i })).toBeInTheDocument()
+  })
+
+  it('[AC P75-F04-category-pickers-with-paths-08] keeps a saved category it no longer offers, with its tithe field', () => {
+    const retired = category('category-old', 'Old offer', { path: 'Dizimo › Old offer', depth: 1, isTithe: true, active: false })
+    render(<ExpenseForm {...baseProps} isEditing categoryId={retired.id} savedCategory={retired} />)
+
+    expect(categoryCombobox()).toHaveValue('Dizimo › Old offer (no longer available)')
+    expect(screen.getByRole('checkbox', { name: /tithe/i })).toBeInTheDocument()
   })
 
   it('shows an editable invoice month field pre-filled from the date when card mode is selected', () => {
@@ -195,7 +208,7 @@ describe('ExpenseForm', () => {
     expect(screen.getByLabelText(/^Value/)).toHaveAttribute('readonly')
     expect(screen.getAllByText('Locked: its card statement is paid')).toHaveLength(2)
     expect(screen.getByLabelText(/^Description/)).toBeEnabled()
-    expect(screen.getByLabelText(/^Category/)).toBeEnabled()
+    expect(categoryCombobox()).toBeEnabled()
   })
 
   it('keeps date and value editable on an unsettled charge', () => {

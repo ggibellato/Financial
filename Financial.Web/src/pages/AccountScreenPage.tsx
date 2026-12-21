@@ -317,6 +317,7 @@ export default function AccountScreenPage() {
             paymentMode={expenseForm.paymentMode}
             banks={formOptions.options.banks}
             categories={formOptions.options.categories}
+            savedCategory={expenseForm.savedCategory}
             isRefund={expenseForm.isRefund}
             isSettled={expenseForm.isSettled}
             isSaving={expenseForm.isSaving}

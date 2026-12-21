@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '../../test/renderWit
 import AdminAccountsPage from '../AdminAccountsPage'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { category } from '../../test/category'
+import { chooseCategory } from '../../test-utils/categoryCombobox'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
   () => ({
@@ -198,7 +199,7 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New account' }))
     fireEvent.change(screen.getByLabelText(/Template/), { target: { value: 'Pots' } })
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Travel' } })
-    fireEvent.change(screen.getByRole('combobox', { name: /^Bank expense category/ }), { target: { value: 'c1' } })
+    chooseCategory('Holidays', /^Bank expense category/)
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
     expect(await screen.findByText('Account created')).toBeInTheDocument()

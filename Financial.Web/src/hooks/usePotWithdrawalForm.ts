@@ -12,6 +12,7 @@ import { usePots } from './usePots'
 import { useStatementMonthOptions } from './useStatementMonthOptions'
 import { parseRoundUpAmount, ROUND_UP_RANGE_MESSAGE, roundsUp, suggestRoundUpAmount } from '../utils/roundUp'
 import { futureDateError } from '../utils/validators'
+import { unofferedSavedCategory } from '../utils/categoryTree'
 
 const MINUS_SIGN = '−'
 const INVESTMENT_WITHDRAWAL_DONE = 'Done'
@@ -147,6 +148,7 @@ export function usePotWithdrawalForm(
   categories: CategoryDto[],
   viewedMonth: YearMonth,
   onSaved: () => void,
+  allCategories: CategoryDto[] = categories,
 ) {
   const [form, setForm] = useState<WithdrawalFormState | null>(null)
   const potsRead = usePots(form?.values.potsAccountId || null, viewedMonth.year, viewedMonth.month)
@@ -313,6 +315,7 @@ export function usePotWithdrawalForm(
     potsAccounts: accountsWith(accounts, 'HasPots'),
     cards: accountsWith(accounts, 'HasStatements', form?.opened.creditCardId),
     categories: eligibleCategories,
+    savedCategory: values ? unofferedSavedCategory(eligibleCategories, allCategories, values.categoryId) : undefined,
     statementMonths,
     currency: potsRead.data?.currency ?? '',
     pots,

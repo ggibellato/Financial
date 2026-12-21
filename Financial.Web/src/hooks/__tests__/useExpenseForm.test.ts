@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { BankOption, CategoryDto, ExpenseDto } from '../../api/types'
@@ -857,7 +857,37 @@ describe('useExpenseForm', () => {
     expect(result.current).toMatchObject({ isOpen: false, isEditing: false })
   })
 
-  it('defaults to the first active category when the remembered one no longer exists', () => {
+  it('[AC P75-F04-category-pickers-with-paths-06] preselects the remembered sub-level', () => {
+    const clothes = category('category-clothes', 'Clothes', { parentId: 'category-extras', path: 'Extras › Clothes', depth: 1 })
+    setStoredDefault('expense.categoryId', clothes.id)
+    const { result } = renderHook(() => useExpenseForm(BANKS, [...CATEGORIES, clothes], onSaved))
+
+    act(() => result.current.showCreateForm('bank'))
+
+    expect(result.current.categoryId).toBe(clothes.id)
+  })
+
+  it('[AC P75-F04-category-pickers-with-paths-08] names a saved category it no longer offers and sends it back on save', async () => {
+    updateExpenseMock.mockResolvedValue(EXPENSE)
+    const offered = CATEGORIES.filter((candidate) => candidate.active)
+    const { result } = renderHook(() => useExpenseForm(BANKS, offered, onSaved, {}, CATEGORIES))
+
+    act(() => result.current.showEditForm({ ...EXPENSE, categoryId: 'category-reserva' }))
+    expect(result.current.savedCategory?.name).toBe('Reserva')
+    act(() => result.current.submit())
+
+    await waitFor(() => expect(updateExpenseMock).toHaveBeenCalledWith('e1', expect.objectContaining({ categoryId: 'category-reserva' })))
+  })
+
+  it('names no saved category while the chosen one is offered', () => {
+    const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved))
+
+    act(() => result.current.showEditForm(EXPENSE))
+
+    expect(result.current.savedCategory).toBeUndefined()
+  })
+
+  it('defaults to the first offered category when the remembered one no longer exists', () => {
     setStoredDefault('expense.categoryId', 'category-gone')
     const { result } = renderHook(() => useExpenseForm(BANKS, CATEGORIES, onSaved))
 
@@ -880,7 +910,7 @@ describe('useExpenseForm', () => {
     const { result } = renderHook(() =>
       useExpenseForm(
         BANKS.map((bank) => ({ ...bank, isActive: false })),
-        CATEGORIES.map((category) => ({ ...category, active: false, isEffectivelyActive: false })),
+        [],
         onSaved,
       ),
     )

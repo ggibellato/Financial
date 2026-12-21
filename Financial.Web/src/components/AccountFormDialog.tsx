@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, makeStyles, Select, Switch, Text, tokens } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { AccountDto, AccountTemplateDto, AccountUpdateDto, CategoryDto } from '../api/types'
+import CategoryCombobox from './CategoryCombobox'
 import EntityFormDialog from './EntityFormDialog'
 import ReadOnlyInput from './ReadOnlyInput'
 import SavingsTermsFields from './SavingsTermsFields'
@@ -17,6 +18,7 @@ import { hasChangedFields } from '../hooks/inlineFormSlice'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
 import { accountTemplateLabel } from '../utils/accountTemplateLabel'
+import { unofferedSavedCategory } from '../utils/categoryTree'
 import { inactiveMarked } from '../utils/selectableBanks'
 import {
   cashbackDestinationAccounts,
@@ -305,10 +307,8 @@ function cashbackRateMessage(ratePercent: string): string | undefined {
   return undefined
 }
 
-function categoryOptions(categories: CategoryDto[], keptId: string): CategoryDto[] {
-  return categories
-    .filter((category) => (category.isEffectivelyActive && !category.isInvestment) || category.id === keptId)
-    .sort((a, b) => a.name.localeCompare(b.name))
+function offeredCategories(categories: CategoryDto[]): CategoryDto[] {
+  return categories.filter((category) => category.isEffectivelyActive && !category.isInvestment)
 }
 
 export default function AccountFormDialog({ account, templates, categories, accounts, onCancel, onSubmit }: AccountFormDialogProps) {
@@ -352,7 +352,8 @@ export default function AccountFormDialog({ account, templates, categories, acco
     values.currencies.join() !== initial.currencies.join() ||
     (earnsInterest && !sameSavings(values.savings, initial.savings)) ||
     (tracksZeroPercentOffers && hasChangedFields(values, initial, OFFER_RULE_FIELDS))
-  const selectableCategories = categoryOptions(categories, initial.categoryId)
+  const selectableCategories = offeredCategories(categories)
+  const keptCategory = unofferedSavedCategory(selectableCategories, categories, initial.categoryId)
   const currencies = template?.currencies ?? [values.currency]
   const isCurrencyFixed = isLocked || currencies.length <= 1
   const keepsUnsetStartDate = isEditing && account.balanceStartDate === UNSET_START_DATE
@@ -451,7 +452,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
     void submit(() => onSubmit(toRequest()))
   }
 
-  const hasCategoryChoices = selectableCategories.length > 0
+  const hasCategoryChoices = selectableCategories.length > 0 || keptCategory !== undefined
   const categoryHint = !hasCategoryChoices
     ? 'Add a category in Admin → CashFlow → Categories first.'
     : isEditing
@@ -564,7 +565,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
       )}
 
       {hasPots && (
-        <Field
+        <CategoryCombobox
           label={{
             children: (_: unknown, props: LabelProps) => (
               <InfoLabel {...props} info={CATEGORY_INFO}>
@@ -572,24 +573,15 @@ export default function AccountFormDialog({ account, templates, categories, acco
               </InfoLabel>
             ),
           }}
-          required
           hint={categoryHint}
-          validationState={fieldState('category')}
-          validationMessage={fieldMessage('category')}
-        >
-          <Select
-            value={values.categoryId}
-            disabled={!hasCategoryChoices}
-            onChange={(_, data) => setField('categoryId', data.value)}
-          >
-            <option value="">{hasCategoryChoices ? 'Select a category' : 'No active categories'}</option>
-            {selectableCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.isEffectivelyActive ? category.name : `${category.name} (inactive)`}
-              </option>
-            ))}
-          </Select>
-        </Field>
+          validation={{ validationState: fieldState('category'), validationMessage: fieldMessage('category') }}
+          categories={selectableCategories}
+          savedCategory={keptCategory}
+          value={values.categoryId}
+          placeholder={hasCategoryChoices ? 'Select a category' : 'No active categories'}
+          disabled={!hasCategoryChoices}
+          onChange={(id) => setField('categoryId', id)}
+        />
       )}
 
       {hasOpeningBalance && (

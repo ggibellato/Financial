@@ -88,7 +88,7 @@ public sealed class ExpenseService : IExpenseService
             LinkedOperationConflictException.ThrowIfLinked(expense.OperationId, "expense");
 
             var (category, paymentSource, creditCard) = ValidateFields(
-                request.Description, request.CategoryId, request.PaymentSourceBankId, request.CreditCardId);
+                request.Description, request.CategoryId, request.PaymentSourceBankId, request.CreditCardId, expense.Category.Id);
             EnsurePaidStatementLocksHold(expense, request, paymentSource, creditCard);
             EnsureRefundIsNotFutureDated(request.Value, creditCard, request.Date);
             EnsureRefundedOfferStays(expense, request, creditCard);
@@ -399,11 +399,11 @@ public sealed class ExpenseService : IExpenseService
             ?.LockOn(statements) == PotOperationLock.CardPayment;
 
     private (Category Category, Account? PaymentSourceAccount, Account? CreditCard) ValidateFields(
-        string description, Guid categoryId, Guid? paymentSourceBankId, Guid? creditCardId)
+        string description, Guid categoryId, Guid? paymentSourceBankId, Guid? creditCardId, Guid? currentCategoryId = null)
     {
         DescriptionValidator.EnsureWithinLimit(description);
 
-        var category = CashFlowReferenceResolver.ResolveActiveCategory(_repository.GetCategories(), categoryId);
+        var category = CashFlowReferenceResolver.ResolveActiveCategory(_repository.GetCategories(), categoryId, currentCategoryId);
 
         var parsedPaymentSourceBank = paymentSourceBankId is { } bankId
             ? CashFlowReferenceResolver.ResolvePaymentSource(_repository.GetAccounts(), bankId)

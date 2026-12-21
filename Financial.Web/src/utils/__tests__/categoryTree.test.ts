@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { descendantIds, selfAndAncestorIds, parentOptions, topLevelName, visibleCategoryRows } from '../categoryTree'
+import { descendantIds, matchesCategoryQuery, selfAndAncestorIds, parentOptions, topLevelName, visibleCategoryRows } from '../categoryTree'
 import { category } from '../../test/category'
 
 const TREE = [
@@ -48,5 +48,17 @@ describe('categoryTree', () => {
   it('names the top-level category from the path', () => {
     expect(topLevelName(TREE[3])).toBe('Gleison')
     expect(topLevelName(TREE[0])).toBe('Ariana')
+  })
+
+  it('[AC P75-F04-category-pickers-with-paths-02] matches a path when every typed word appears in it, in any case', () => {
+    expect(matchesCategoryQuery('Gleison › Clothes › Sportswear', 'sport')).toBe(true)
+    expect(matchesCategoryQuery('Gleison › Clothes › Sportswear', 'gle  CLO')).toBe(true)
+    expect(matchesCategoryQuery('Gleison › Clothes', 'gle sport')).toBe(false)
+    expect(matchesCategoryQuery('Mercado', 'food')).toBe(false)
+  })
+
+  it('matches every path when nothing is typed', () => {
+    expect(matchesCategoryQuery('Mercado', '')).toBe(true)
+    expect(matchesCategoryQuery('Mercado', '   ')).toBe(true)
   })
 })

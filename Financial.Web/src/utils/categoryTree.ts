@@ -49,3 +49,17 @@ export function parentOptions(categories: CategoryDto[], editingId: string | nul
 export function topLevelName(category: CategoryDto): string {
   return category.path.split(PATH_SEPARATOR)[0]
 }
+
+export function unofferedSavedCategory(
+  offered: CategoryDto[],
+  allCategories: CategoryDto[],
+  savedId: string,
+): CategoryDto | undefined {
+  if (savedId === '' || offered.some((category) => category.id === savedId)) return undefined
+  return allCategories.find((category) => category.id === savedId)
+}
+
+export function matchesCategoryQuery(path: string, query: string): boolean {
+  const lowerPath = path.toLowerCase()
+  return query.trim().toLowerCase().split(/\s+/).every((word) => lowerPath.includes(word))
+}

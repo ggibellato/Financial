@@ -4,14 +4,14 @@ namespace Financial.CashFlow.Application.Validation;
 
 public static class CashFlowReferenceResolver
 {
-    public static Category ResolveActiveCategory(IEnumerable<Category> categories, Guid categoryId)
+    public static Category ResolveActiveCategory(IEnumerable<Category> categories, Guid categoryId, Guid? currentCategoryId = null)
     {
         if (!EntityIdResolver.TryResolve(categoryId, categories, c => c.Id, out var category))
         {
             throw new ArgumentException($"Category '{categoryId}' is not recognized.");
         }
 
-        if (!category.IsEffectivelyActive)
+        if (!category.IsEffectivelyActive && category.Id != currentCategoryId)
         {
             throw new ArgumentException($"Category '{category.Name}' is inactive and cannot be used for new entries.");
         }

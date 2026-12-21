@@ -17,6 +17,7 @@
     "src/components/CardBreakdownPanel.tsx",
     "src/components/CardStatementsTab.tsx",
     "src/components/CardWarningBars.tsx",
+    "src/components/CategoryCombobox.tsx",
     "src/components/CategoryFormDialog.tsx",
     "src/components/ChargeDescription.tsx",
     "src/components/CreditsTab.tsx",

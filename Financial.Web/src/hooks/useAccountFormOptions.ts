@@ -12,13 +12,14 @@ export interface TransferCounterparts {
 export interface AccountFormOptions extends TransferCounterparts {
   banks: BankOption[]
   categories: CategoryDto[]
+  allCategories: CategoryDto[]
   incomeSources: IncomeSourceDto[]
 }
 
 type SharedFormOptions = Omit<AccountFormOptions, keyof TransferCounterparts>
 
 const NO_COUNTERPARTS: TransferCounterparts = { destinations: [], sources: [] }
-const NO_SHARED_OPTIONS: SharedFormOptions = { banks: [], categories: [], incomeSources: [] }
+const NO_SHARED_OPTIONS: SharedFormOptions = { banks: [], categories: [], allCategories: [], incomeSources: [] }
 
 export function billPayingAccounts(accounts: AccountDto[]): AccountDto[] {
   return accounts.filter((account) => account.capabilities.includes('CanPayBills'))
@@ -33,6 +34,7 @@ function loadSharedFormOptions(): Promise<SharedFormOptions> {
     ([accounts, categories, incomeSources]) => ({
       banks: billPayingAccounts(accounts),
       categories: activeCategories(categories),
+      allCategories: categories,
       incomeSources,
     }),
   )

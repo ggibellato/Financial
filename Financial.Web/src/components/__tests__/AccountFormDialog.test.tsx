@@ -8,6 +8,7 @@ import AccountFormDialog from '../AccountFormDialog'
 import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { pinDate } from '../../test-utils/pinDate'
 import { category } from '../../test/category'
+import { categoryCombobox, chooseCategory, comboboxOptionNames } from '../../test-utils/categoryCombobox'
 
 const BANK: AccountTemplateDto = {
   name: 'Bank',
@@ -32,6 +33,8 @@ const CATEGORIES = [
   category('c3', 'Investimento', { isInvestment: true }),
   category('c4', 'Old', { active: false }),
 ]
+
+const BANK_EXPENSE_CATEGORY = /^Bank expense category/
 
 function renderDialog(props: Partial<Parameters<typeof AccountFormDialog>[0]> = {}) {
   const onSubmit = vi.fn<(values: unknown) => Promise<unknown>>().mockResolvedValue(undefined)
@@ -143,31 +146,26 @@ describe('AccountFormDialog', () => {
     expect(screen.queryByRole('combobox', { name: /^Bank expense category/ })).not.toBeInTheDocument()
   })
 
-  it('lists the active non-investment categories by name for a Pots account, and sends the chosen one', async () => {
-    const { onSubmit } = renderDialog({ templates: [POTS] })
+  it('[AC P75-F04-category-pickers-with-paths-01] lists the active non-investment categories by path in tree order for a Pots account, and sends the chosen one', async () => {
+    const trips = category('c6', 'Trips', { parentId: 'c2', path: 'Holidays › Trips', depth: 1 })
+    const { onSubmit } = renderDialog({ templates: [POTS], categories: [...CATEGORIES, trips] })
 
-    const select = screen.getByRole('combobox', { name: /^Bank expense category/ })
-    expect(select).toBeRequired()
-    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Select a category',
-      'Holidays',
-      'Reserva',
-    ])
+    expect(categoryCombobox(BANK_EXPENSE_CATEGORY)).toBeRequired()
+    expect(comboboxOptionNames(BANK_EXPENSE_CATEGORY)).toEqual(['Reserva', 'Holidays', 'Holidays › Trips'])
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Travel' } })
-    fireEvent.change(select, { target: { value: 'c2' } })
+    chooseCategory('Holidays › Trips', BANK_EXPENSE_CATEGORY)
     save()
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ templateName: 'Pots', name: 'Travel', categoryId: 'c2' })),
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ templateName: 'Pots', name: 'Travel', categoryId: 'c6' })),
     )
   })
 
   it('says when there is no category to choose for a Pots account', () => {
     renderDialog({ templates: [POTS], categories: [category('c3', 'Investimento', { isInvestment: true })] })
 
-    const select = screen.getByRole('combobox', { name: /^Bank expense category/ })
-    expect(select).toBeDisabled()
-    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['No active categories'])
+    expect(categoryCombobox(BANK_EXPENSE_CATEGORY)).toBeDisabled()
+    expect(categoryCombobox(BANK_EXPENSE_CATEGORY)).toHaveAttribute('placeholder', 'No active categories')
     expect(screen.getByText('Add a category in Admin → CashFlow → Categories first.')).toBeInTheDocument()
   })
 
@@ -182,22 +180,20 @@ describe('AccountFormDialog', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it("keeps a Pots account's inactive category, marked inactive, and sends it on Save", async () => {
+  it("keeps a Pots account's inactive category, marked no longer available, and sends it on Save", async () => {
     const { onSubmit } = renderDialog({
       account: potsAccount({ id: 'p1', name: 'Reserva', categoryId: 'c4', hasRecords: true }),
       templates: [POTS],
     })
 
-    const select = screen.getByRole('combobox', { name: /^Bank expense category/ })
-    expect(select).toHaveValue('c4')
-    expect(within(select).getByRole('option', { name: 'Old (inactive)' })).toBeInTheDocument()
+    expect(categoryCombobox(BANK_EXPENSE_CATEGORY)).toHaveValue('Old (no longer available)')
     expect(screen.getByText('Changing it applies to later deposits and withdrawals; past ones keep their category.')).toBeInTheDocument()
     save('Save')
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'c4' })))
   })
 
-  it("offers no category below an inactive one for a Pots account, and marks a saved one inactive", () => {
+  it("offers no category below an inactive one for a Pots account, and marks a saved one no longer available", () => {
     const underOld = category('c5', 'Old shop', { parentId: 'c4', path: 'Old › Old shop', depth: 1, isEffectivelyActive: false })
     renderDialog({
       account: potsAccount({ id: 'p1', name: 'Reserva', categoryId: 'c5', hasRecords: true }),
@@ -205,9 +201,7 @@ describe('AccountFormDialog', () => {
       categories: [...CATEGORIES, underOld],
     })
 
-    const select = screen.getByRole('combobox', { name: /^Bank expense category/ })
-    expect(within(select).getByRole('option', { name: 'Old shop (inactive)' })).toBeInTheDocument()
-    expect(within(select).queryByRole('option', { name: 'Old (inactive)' })).not.toBeInTheDocument()
+    expect(comboboxOptionNames(BANK_EXPENSE_CATEGORY)).toEqual(['Old › Old shop (no longer available)', 'Reserva', 'Holidays'])
   })
 
   it('[AC P60-F06-admin-accounts-page-07] shows each problem under its field on submit and focuses the error summary listing them', async () => {

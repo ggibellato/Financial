@@ -72,6 +72,7 @@ const INCOME_SOURCES: IncomeSourceDto[] = [
 const OPTIONS: AccountFormOptions = {
   banks: BANKS,
   categories: CATEGORIES,
+  allCategories: CATEGORIES,
   incomeSources: INCOME_SOURCES,
   destinations: [{ id: 'bank-chase', name: 'Chase', currency: 'GBP' }],
   sources: [],

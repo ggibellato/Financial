@@ -121,6 +121,7 @@ export function useAccountActionForms(
       else saved(message)
     },
     { ...settings, lockedCard },
+    options.allCategories,
   )
   const incomeForm = useIncomeForm(
     options.incomeSources,
@@ -154,7 +155,7 @@ export function useAccountActionForms(
   const moveForm = useMoveChargeForm(onSaved)
   const potTransactionForm = usePotTransactionEditForm(() => saved('Pot transaction updated'))
   const depositForm = usePotDepositForm(hasPots ? currentAccountOption : undefined, viewedMonth, () => saved('Deposit saved'))
-  const withdrawalForm = usePotWithdrawalForm(accounts, options.categories, viewedMonth, () => saved('Withdrawal saved'))
+  const withdrawalForm = usePotWithdrawalForm(accounts, options.categories, viewedMonth, () => saved('Withdrawal saved'), options.allCategories)
   const settlementEntryForm = useSettlementEntryForm(currentAccount, viewedMonth, saved)
   const paymentForm = useExternalPaymentForm(currentAccountOption, viewedMonth, saved)
   const refundApplication = useRefundApplication(onSaved)

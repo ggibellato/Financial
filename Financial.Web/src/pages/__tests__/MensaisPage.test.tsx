@@ -9,6 +9,7 @@ import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
 import { getStoredDefault } from '../../utils/createFormDefaults'
 import { category } from '../../test/category'
+import { chooseCategory } from '../../test-utils/categoryCombobox'
 
 const {
   getMensaisBillsMock,
@@ -226,7 +227,7 @@ describe('MensaisPage', () => {
     await screen.findByRole('heading', { name: 'Generate expense for this payment?', hidden: true })
 
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
+    chooseCategory('Bills')
     fireEvent.click(await screen.findByRole('button', { name: 'Generate expense', hidden: true }))
 
     await waitFor(() => expect(markMensaisBillPaidMock).toHaveBeenCalledTimes(1))
@@ -252,7 +253,7 @@ describe('MensaisPage', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Paid' }))
     await screen.findByRole('heading', { name: 'Generate expense for this payment?', hidden: true })
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
+    chooseCategory('Bills')
     fireEvent.click(screen.getByRole('button', { name: 'Generate expense', hidden: true }))
 
     expect(await screen.findByRole('button', { name: 'Saving…', hidden: true })).toHaveAttribute('aria-disabled', 'true')

@@ -40,6 +40,7 @@ import type { AccountTransactionDto, CategoryDto, ExpenseDto, ExternalPaymentDto
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { accountDetail, savingsAccount } from '../../test/account'
 import { category } from '../../test/category'
+import { chooseCategory } from '../../test-utils/categoryCombobox'
 
 beforeEach(resetAccountScreenMocks)
 
@@ -482,7 +483,7 @@ describe('AccountScreenPage expenses on a Savings account', () => {
     expect(within(form).queryByLabelText(/^Cashback/)).not.toBeInTheDocument()
     await user.type(within(form).getByLabelText(/^Description/), 'Trading 212')
     await user.type(within(form).getByLabelText(/^Value/), '15.45')
-    await user.selectOptions(within(form).getByLabelText(/^Category/), INVESTIMENTO.id)
+    chooseCategory('Investimento')
     await user.click(within(form).getByRole('button', { name: 'Add expense' }))
 
     await waitFor(() =>
