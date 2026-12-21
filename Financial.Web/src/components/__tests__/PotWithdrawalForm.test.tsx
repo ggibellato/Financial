@@ -558,6 +558,8 @@ describe('PotWithdrawalForm editing an operation', () => {
     expect(throughBank()).toHaveValue('b9')
     expect(within(throughBank()).getByText('Old bank (inactive)')).toBeInTheDocument()
     expect(categoryCombobox()).toHaveValue('Off (no longer available)')
+    chooseCategory('Casa')
+    chooseCategory('Off (no longer available)')
     save('Save')
 
     await waitFor(() =>
