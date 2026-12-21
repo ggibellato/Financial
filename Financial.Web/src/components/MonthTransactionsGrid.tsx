@@ -57,6 +57,7 @@ const useStyles = makeStyles({
     display: 'inline-flex',
     alignItems: 'center',
     flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: tokens.spacingHorizontalS,
   },
 })
@@ -82,7 +83,7 @@ const COLUMNS: Column[] = [
   { key: 'account', header: 'Account', className: 'data-table__col--text-short', accessor: accountName },
   { key: 'kind', header: 'Type', accessor: typeLabel },
   { key: 'description', header: 'Description', className: 'data-table__col--text', accessor: (row) => row.transaction.description },
-  { key: 'category', header: CATEGORY_HEADER, className: 'data-table__col--text', accessor: categoryPath },
+  { key: 'category', header: CATEGORY_HEADER, className: 'data-table__col--text-long', accessor: categoryPath },
   { key: 'amount', header: 'Amount', numeric: true, accessor: (row) => row.transaction.amount },
 ]
 

@@ -467,7 +467,7 @@ describe('AccountTransactionsGrid', () => {
 
   it.each([
     ['Description', 'data-table__col--text'],
-    ['Category', 'data-table__col--text'],
+    ['Category', 'data-table__col--text-long'],
     ['Counterpart', 'data-table__col--text-short'],
   ])('gives the %s header and cells the same share of the free width', (header, className) => {
     render(<AccountTransactionsGrid accountId="bank-1" transactions={ROWS} emptyMessage={EMPTY_MESSAGE} {...NO_ROW_ACTIONS} />)
