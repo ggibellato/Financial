@@ -202,6 +202,7 @@ export default function ExpenseForm({
             categories={categories}
             savedCategory={savedCategory}
             value={categoryId}
+            disabled={isSaving}
             onChange={(id) => onFieldChange('categoryId', id)}
           />
 

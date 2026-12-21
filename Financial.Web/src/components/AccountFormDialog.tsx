@@ -15,6 +15,7 @@ import {
   type SavingsFormValues,
 } from './savingsTermsForm'
 import { hasChangedFields } from '../hooks/inlineFormSlice'
+import { activeCategories } from '../hooks/useAccountFormOptions'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
 import { accountTemplateLabel } from '../utils/accountTemplateLabel'
@@ -308,7 +309,7 @@ function cashbackRateMessage(ratePercent: string): string | undefined {
 }
 
 function offeredCategories(categories: CategoryDto[]): CategoryDto[] {
-  return categories.filter((category) => category.isEffectivelyActive && !category.isInvestment)
+  return activeCategories(categories).filter((category) => !category.isInvestment)
 }
 
 export default function AccountFormDialog({ account, templates, categories, accounts, onCancel, onSubmit }: AccountFormDialogProps) {
@@ -579,7 +580,7 @@ export default function AccountFormDialog({ account, templates, categories, acco
           savedCategory={keptCategory}
           value={values.categoryId}
           placeholder={hasCategoryChoices ? 'Select a category' : 'No active categories'}
-          disabled={!hasCategoryChoices}
+          disabled={!hasCategoryChoices || isSaving}
           onChange={(id) => setField('categoryId', id)}
         />
       )}

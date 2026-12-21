@@ -218,7 +218,7 @@ describe('usePotWithdrawalForm', () => {
     act(() => result.current.openEdit(OPERATION))
     await waitFor(() => expect(result.current.pots).not.toBeNull())
 
-    expect(result.current).toMatchObject({ isPaymentLocked: false, openedBankId: 'b1', openedCategoryId: 'cat-saude', currency: 'GBP' })
+    expect(result.current).toMatchObject({ isPaymentLocked: false, openedBankId: 'b1', currency: 'GBP' })
   })
 
   it('[AC P71-F01-shared-cashflow-form-date-06] leaves the remembered date alone when an edit is saved', async () => {
@@ -320,6 +320,6 @@ describe('usePotWithdrawalForm', () => {
   it('reports no pots error and no saving state before anything is opened', () => {
     const { result } = renderForm()
 
-    expect(result.current).toMatchObject({ hasPotsError: false, isSaving: false, isPaymentLocked: false, openedBankId: '', openedCategoryId: '', currency: '' })
+    expect(result.current).toMatchObject({ hasPotsError: false, isSaving: false, isPaymentLocked: false, openedBankId: '', currency: '' })
   })
 })

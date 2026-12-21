@@ -109,6 +109,7 @@ export default function PayRecurringBillForm({
               values={values}
               categories={categories}
               errors={fieldErrors}
+              disabled={isSaving}
               lockedBank={lockedBank}
               onFieldChange={onFieldChange}
             />

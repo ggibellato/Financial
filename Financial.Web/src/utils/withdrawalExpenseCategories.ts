@@ -13,7 +13,6 @@ export function eligibleWithdrawalCategories(categories: CategoryDto[], excluded
 }
 
 export function defaultExpenseCategoryId(eligibleCategories: CategoryDto[], bucketName: string): string {
-  const matches = eligibleCategories.filter((c) => sameName(c.name, bucketName))
-  const nearestTop = matches.reduce<CategoryDto | undefined>((best, c) => (best === undefined || c.depth < best.depth ? c : best), undefined)
+  const [nearestTop] = eligibleCategories.filter((c) => sameName(c.name, bucketName)).sort((a, b) => a.depth - b.depth)
   return nearestTop?.id ?? ''
 }

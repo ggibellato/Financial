@@ -351,6 +351,15 @@ describe('ExpenseForm', () => {
     expect(screen.queryByText('Could not save.')).not.toBeInTheDocument()
   })
 
+  it('keeps the category list closed while saving, from its chevron too', () => {
+    render(<ExpenseForm {...baseProps} isSaving />)
+
+    fireEvent.mouseDown(screen.getByRole('button', { name: /^Open/ }))
+
+    expect(categoryCombobox()).toBeDisabled()
+    expect(categoryCombobox()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('labels the primary button by state: add, save when editing, saving while in flight', () => {
     const { rerender } = render(<ExpenseForm {...baseProps} />)
     expect(screen.getByRole('button', { name: 'Add expense' })).toBeEnabled()

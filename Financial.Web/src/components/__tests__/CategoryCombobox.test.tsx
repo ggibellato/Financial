@@ -22,7 +22,7 @@ function renderCombobox(value = '', savedCategory?: typeof RETIRED) {
 }
 
 describe('CategoryCombobox', () => {
-  it('[AC P75-F04-category-pickers-with-paths-01] lists every category by its full path in tree order', async () => {
+  it('[AC P75-F04-category-pickers-with-paths-01] lists every category by its full path in tree order', () => {
     renderCombobox()
 
     expect(comboboxOptionNames()).toEqual(['Gleison', 'Gleison › Clothes', 'Gleison › Clothes › Sportswear', 'Mercado'])
@@ -35,7 +35,7 @@ describe('CategoryCombobox', () => {
     expect(categoryCombobox()).toHaveAttribute('title', 'Gleison › Clothes › Sportswear')
   })
 
-  it('reports the category picked from the list', async () => {
+  it('reports the category picked from the list', () => {
     const { onChange } = renderCombobox('mercado')
 
     chooseCategory('Gleison › Clothes')
@@ -76,6 +76,21 @@ describe('CategoryCombobox', () => {
     expect(shownOptions()).toEqual(['Gleison › Clothes › Sportswear'])
   })
 
+  it('replaces the chosen path when typing starts again from the keyboard', async () => {
+    renderCombobox('mercado')
+
+    await userEvent.click(categoryCombobox())
+    await userEvent.keyboard('{Escape}sport')
+
+    expect(categoryCombobox()).toHaveValue('sport')
+  })
+
+  it('says there are no active categories when none is offered', () => {
+    render(<CategoryCombobox categories={[]} value="" onChange={vi.fn()} />)
+
+    expect(comboboxOptionNames()).toEqual(['No active categories'])
+  })
+
   it('puts the chosen path back when the field is left after typing', async () => {
     renderCombobox('mercado')
 
@@ -86,11 +101,11 @@ describe('CategoryCombobox', () => {
     expect(categoryCombobox()).toHaveValue('Mercado')
   })
 
-  it('[AC P75-F04-category-pickers-with-paths-08] keeps a saved category it no longer offers, marked as no longer available', async () => {
+  it('[AC P75-F04-category-pickers-with-paths-08] keeps a saved category it no longer offers, marked as no longer available', () => {
     renderCombobox(RETIRED.id, RETIRED)
 
     expect(categoryCombobox()).toHaveValue('Ariana › Clothes (no longer available)')
-    expect((comboboxOptionNames())[0]).toBe('Ariana › Clothes (no longer available)')
+    expect(comboboxOptionNames()[0]).toBe('Ariana › Clothes (no longer available)')
   })
 
   it('[AC P75-F04-category-pickers-with-paths-09] moves through the options with the arrow keys and picks one with Enter', async () => {
