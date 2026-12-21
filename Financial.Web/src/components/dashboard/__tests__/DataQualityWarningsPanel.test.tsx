@@ -19,7 +19,7 @@ const EMPTY_REPORT: DataQualityReportDto = {
   unpricedOpenHoldings: [],
   openHoldingsMissingCostBasis: [],
   unresolvedTaxClassifications: [],
-  staleValuationCount: 0,
+  staleValuations: [],
   historicHoldingsStillOpen: [],
   unclassifiedHoldings: [],
   unclassifiedAndUnpricedOpenHoldings: [],
@@ -42,7 +42,10 @@ const FULL_REPORT: DataQualityReportDto = {
   unresolvedTaxClassifications: [
     { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'PETR4', taxYear: '2024/25' },
   ],
-  staleValuationCount: 3,
+  staleValuations: [
+    { brokerName: 'Coinbase', portfolioName: 'Default', assetName: 'Bitcoin', priceAsOfDate: '2026-12-01', isTrackedByBalance: false },
+    { brokerName: 'XPI', portfolioName: 'Previdencia', assetName: 'ARCA', priceAsOfDate: '2026-11-01', isTrackedByBalance: true },
+  ],
 }
 
 const noop = () => {}
@@ -68,23 +71,37 @@ describe('DataQualityWarningsPanel', () => {
       'Impossible cash-flow sequence (1)',
       'Missing price (1)',
       'Missing cost basis (1)',
+      'Stale valuation (2)',
       'Unresolved tax classification (1)',
     ])
   })
 
-  it('places_the_stale_valuation_count_between_missing_cost_basis_and_tax_classification', () => {
-    const { container } = renderPanel(FULL_REPORT)
+  it('lists_each_stale_holding_with_the_date_of_its_last_price_or_balance', () => {
+    renderPanel({ ...EMPTY_REPORT, staleValuations: FULL_REPORT.staleValuations })
 
-    const text = container.textContent ?? ''
-    expect(text.indexOf('Missing cost basis')).toBeLessThan(text.indexOf('Stale valuation (3)'))
-    expect(text.indexOf('Stale valuation (3)')).toBeLessThan(text.indexOf('Unresolved tax classification'))
+    fireEvent.click(screen.getByRole('button', { name: 'Stale valuation (2)' }))
+
+    expect(screen.getByRole('button', { name: /Bitcoin/ })).toHaveTextContent('Default · Coinbase — price as of 01/12/2026')
+    expect(screen.getByRole('button', { name: /ARCA/ })).toHaveTextContent('Previdencia · XPI — balance as of 01/11/2026')
   })
 
-  it('renders_the_stale_valuation_count_without_an_expand_affordance', () => {
-    renderPanel({ ...EMPTY_REPORT, staleValuationCount: 5 })
+  it('clicking_a_stale_holding_navigates_to_it', async () => {
+    renderPanel(FULL_REPORT)
 
-    expect(screen.getByText('Stale valuation (5)')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stale valuation (2)' }))
+    fireEvent.click(screen.getByRole('button', { name: /Bitcoin/ }))
+
+    await waitFor(() => expect(navigateToHoldingMock).toHaveBeenCalledWith('Coinbase', 'Default', 'Bitcoin'))
+  })
+
+  it('keeps_an_open_category_open_when_another_one_is_opened', () => {
+    renderPanel(FULL_REPORT)
+
+    fireEvent.click(screen.getByRole('button', { name: /Missing price/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Unresolved tax classification/ }))
+
+    expect(screen.getByRole('button', { name: /Missing price/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: /Unresolved tax classification/ })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('renders_no_item_for_a_zero_count_category', () => {

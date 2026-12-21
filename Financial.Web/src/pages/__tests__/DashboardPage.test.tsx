@@ -96,7 +96,7 @@ const REPORT: DataQualityReportDto = {
   unresolvedTaxClassifications: [
     { brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'KLBN4', taxYear: '2024/25' },
   ],
-  staleValuationCount: 0,
+  staleValuations: [],
   historicHoldingsStillOpen: [],
   unclassifiedHoldings: [],
   unclassifiedAndUnpricedOpenHoldings: [],

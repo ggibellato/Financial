@@ -11,6 +11,9 @@ public sealed record UnpricedOpenHoldingFinding(string BrokerName, string Portfo
 
 public sealed record OpenHoldingMissingCostBasisFinding(string BrokerName, string PortfolioName, string AssetName);
 
+public sealed record StaleValuationFinding(
+    string BrokerName, string PortfolioName, string AssetName, DateOnly PriceAsOfDate, bool IsTrackedByBalance);
+
 public sealed record UnresolvedTaxClassificationFinding(
     string BrokerName, string PortfolioName, string AssetName, string TaxYear);
 
@@ -26,7 +29,7 @@ public sealed class DataQualityReportDTO
     public IReadOnlyList<SalesExceedPurchasesFinding> SalesExceedPurchases { get; init; } = [];
     public IReadOnlyList<UnpricedOpenHoldingFinding> UnpricedOpenHoldings { get; init; } = [];
     public IReadOnlyList<OpenHoldingMissingCostBasisFinding> OpenHoldingsMissingCostBasis { get; init; } = [];
-    public int StaleValuationCount { get; init; }
+    public IReadOnlyList<StaleValuationFinding> StaleValuations { get; init; } = [];
     public IReadOnlyList<UnresolvedTaxClassificationFinding> UnresolvedTaxClassifications { get; init; } = [];
     public IReadOnlyList<UnclassifiedHoldingFinding> UnclassifiedHoldings { get; init; } = [];
     public IReadOnlyList<HistoricHoldingStillOpenFinding> HistoricHoldingsStillOpen { get; init; } = [];

@@ -14,7 +14,7 @@ import { DismissRegular } from '@fluentui/react-icons'
 import ErrorState from '../ErrorState'
 import LoadingState from '../LoadingState'
 import { useHoldingNavigation } from '../../hooks/useHoldingNavigation'
-import { formatN2, formatShortDate } from '../../utils/formatters'
+import { formatN2, formatShortDate, formatShortDateUtc } from '../../utils/formatters'
 import type { DataQualityReportDto } from '../../api/types'
 import './DataQualityWarningsPanel.css'
 
@@ -22,6 +22,7 @@ export type WarningCategoryId =
   | 'salesExceedPurchases'
   | 'missingPrice'
   | 'missingCostBasis'
+  | 'staleValuation'
   | 'unresolvedTaxClassification'
 
 interface WarningRow {
@@ -42,7 +43,7 @@ function holdingLocationText(brokerName: string, portfolioName: string): string 
   return `${portfolioName} · ${brokerName}`
 }
 
-const SEVERE_CATEGORIES: WarningCategory[] = [
+const CATEGORIES: WarningCategory[] = [
   {
     id: 'salesExceedPurchases',
     label: 'Impossible cash-flow sequence',
@@ -81,20 +82,33 @@ const SEVERE_CATEGORIES: WarningCategory[] = [
         secondary: holdingLocationText(finding.brokerName, finding.portfolioName),
       })),
   },
+  {
+    id: 'staleValuation',
+    label: 'Stale valuation',
+    rows: (report) =>
+      report.staleValuations.map((finding, index) => ({
+        key: `stale-${index}-${finding.assetName}`,
+        brokerName: finding.brokerName,
+        portfolioName: finding.portfolioName,
+        assetName: finding.assetName,
+        secondary: `${holdingLocationText(finding.brokerName, finding.portfolioName)} — ${
+          finding.isTrackedByBalance ? 'balance' : 'price'
+        } as of ${formatShortDateUtc(finding.priceAsOfDate)}`,
+      })),
+  },
+  {
+    id: 'unresolvedTaxClassification',
+    label: 'Unresolved tax classification',
+    rows: (report) =>
+      report.unresolvedTaxClassifications.map((finding, index) => ({
+        key: `tax-${index}-${finding.assetName}`,
+        brokerName: finding.brokerName,
+        portfolioName: finding.portfolioName,
+        assetName: finding.assetName,
+        secondary: `${holdingLocationText(finding.brokerName, finding.portfolioName)} — unrecognized category, tax year ${finding.taxYear}`,
+      })),
+  },
 ]
-
-const TAX_CATEGORY: WarningCategory = {
-  id: 'unresolvedTaxClassification',
-  label: 'Unresolved tax classification',
-  rows: (report) =>
-    report.unresolvedTaxClassifications.map((finding, index) => ({
-      key: `tax-${index}-${finding.assetName}`,
-      brokerName: finding.brokerName,
-      portfolioName: finding.portfolioName,
-      assetName: finding.assetName,
-      secondary: `${holdingLocationText(finding.brokerName, finding.portfolioName)} — unrecognized category, tax year ${finding.taxYear}`,
-    })),
-}
 
 export interface DataQualityWarningsPanelHandle {
   expandCategory: (categoryId: WarningCategoryId) => void
@@ -107,30 +121,26 @@ interface DataQualityWarningsPanelProps {
   retry: () => void
 }
 
-interface CategoryGroupProps {
-  categories: WarningCategory[]
-  report: DataQualityReportDto
+interface PopulatedCategory {
+  category: WarningCategory
+  rows: WarningRow[]
+}
+
+interface CategoryListProps {
+  populated: PopulatedCategory[]
   openItems: WarningCategoryId[]
-  onOpenChange: (groupIds: WarningCategoryId[], openIds: WarningCategoryId[]) => void
+  onOpenChange: (openIds: WarningCategoryId[]) => void
   onSelectRow: (row: WarningRow) => void
 }
 
-function CategoryGroup({ categories, report, openItems, onOpenChange, onSelectRow }: CategoryGroupProps) {
-  const populated = categories
-    .map((category) => ({ category, rows: category.rows(report) }))
-    .filter((candidate) => candidate.rows.length > 0)
-
-  if (populated.length === 0) return null
-
-  const groupIds = populated.map(({ category }) => category.id)
-
+function CategoryList({ populated, openItems, onOpenChange, onSelectRow }: CategoryListProps) {
   return (
     <Accordion
       multiple
       collapsible
       openItems={openItems}
       onToggle={(_event: AccordionToggleEvent, data: AccordionToggleData<WarningCategoryId>) =>
-        onOpenChange(groupIds, data.openItems)
+        onOpenChange(data.openItems)
       }
     >
       {populated.map(({ category, rows }) => (
@@ -186,12 +196,6 @@ const DataQualityWarningsPanel = forwardRef<DataQualityWarningsPanelHandle, Data
       containerRef.current?.querySelector<HTMLElement>(`#warning-category-header-${focusCategoryRef.current}`)?.focus()
     }, [focusToken, openItems])
 
-    // Two accordions render either side of the stale-valuation row to keep the PRD's severity
-    // order, so each one's toggle must leave the other one's open items alone.
-    const handleOpenChange = (groupIds: WarningCategoryId[], openIds: WarningCategoryId[]) => {
-      setOpenItems((current) => [...current.filter((id) => !groupIds.includes(id)), ...openIds])
-    }
-
     const handleSelectRow = (row: WarningRow) => {
       void navigateToHolding(row.brokerName, row.portfolioName, row.assetName).then((navigated) => {
         setNavigationError(
@@ -214,12 +218,9 @@ const DataQualityWarningsPanel = forwardRef<DataQualityWarningsPanelHandle, Data
       return null
     }
 
-    const staleValuationCount = report.staleValuationCount
-    const findingCount =
-      report.salesExceedPurchases.length +
-      report.unpricedOpenHoldings.length +
-      report.openHoldingsMissingCostBasis.length +
-      report.unresolvedTaxClassifications.length
+    const populated = CATEGORIES.map((category) => ({ category, rows: category.rows(report) })).filter(
+      ({ rows }) => rows.length > 0,
+    )
 
     return (
       <div className="data-quality-warnings" ref={containerRef}>
@@ -239,30 +240,17 @@ const DataQualityWarningsPanel = forwardRef<DataQualityWarningsPanelHandle, Data
           </MessageBar>
         )}
 
-        {findingCount === 0 && staleValuationCount === 0 ? (
+        {populated.length === 0 ? (
           <MessageBar intent="success">
             <MessageBarBody>No data-quality issues detected</MessageBarBody>
           </MessageBar>
         ) : (
-          <>
-            <CategoryGroup
-              categories={SEVERE_CATEGORIES}
-              report={report}
-              openItems={openItems}
-              onOpenChange={handleOpenChange}
-              onSelectRow={handleSelectRow}
-            />
-            {staleValuationCount > 0 && (
-              <p className="data-quality-warnings__stale">Stale valuation ({staleValuationCount})</p>
-            )}
-            <CategoryGroup
-              categories={[TAX_CATEGORY]}
-              report={report}
-              openItems={openItems}
-              onOpenChange={handleOpenChange}
-              onSelectRow={handleSelectRow}
-            />
-          </>
+          <CategoryList
+            populated={populated}
+            openItems={openItems}
+            onOpenChange={setOpenItems}
+            onSelectRow={handleSelectRow}
+          />
         )}
       </div>
     )

@@ -17,7 +17,7 @@ const ACTIVE_LOCATION: HoldingLocation = { scope: 'active', route: '/investments
 const HISTORIC_LOCATION: HoldingLocation = { scope: 'historic', route: '/investments/historic-investments' }
 
 // Findings carry no scope, so the tree that contains the holding is what decides it. Active is
-// searched first because three of the four finding categories can only ever be active holdings.
+// searched first because most finding categories can only ever be active holdings.
 const SCOPE_LOCATIONS: HoldingLocation[] = [ACTIVE_LOCATION, HISTORIC_LOCATION]
 
 export function holdingRouteForScope(scope: TaxWorkbookAssetDto['scope']): string {

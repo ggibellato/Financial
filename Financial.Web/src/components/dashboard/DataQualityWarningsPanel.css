@@ -5,16 +5,6 @@
   min-width: 0;
 }
 
-.data-quality-warnings__stale {
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--colorNeutralStroke2);
-  border-radius: 6px;
-  background: var(--colorNeutralBackground2);
-  font-size: 13px;
-  color: var(--colorNeutralForeground1);
-}
-
 .data-quality-warnings__rows {
   display: flex;
   flex-direction: column;

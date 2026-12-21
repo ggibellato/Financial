@@ -8980,8 +8980,7 @@ export interface components {
             historicHoldingsStillOpen: components["schemas"]["HistoricHoldingStillOpenFinding"][];
             openHoldingsMissingCostBasis: components["schemas"]["OpenHoldingMissingCostBasisFinding"][];
             salesExceedPurchases: components["schemas"]["SalesExceedPurchasesFinding"][];
-            /** Format: int32 */
-            staleValuationCount: number;
+            staleValuations: components["schemas"]["StaleValuationFinding"][];
             unclassifiedAndUnpricedOpenHoldings: components["schemas"]["UnclassifiedHoldingFinding"][];
             unclassifiedHoldings: components["schemas"]["UnclassifiedHoldingFinding"][];
             unpricedOpenHoldings: components["schemas"]["UnpricedOpenHoldingFinding"][];
@@ -10143,6 +10142,14 @@ export interface components {
             quantity?: number;
             /** Format: uuid */
             sourceTransactionId: string;
+        };
+        StaleValuationFinding: {
+            assetName: string;
+            brokerName: string;
+            isTrackedByBalance: boolean;
+            portfolioName: string;
+            /** Format: date */
+            priceAsOfDate: string;
         };
         StatementDueDateUpdateDTO: {
             /** Format: date */

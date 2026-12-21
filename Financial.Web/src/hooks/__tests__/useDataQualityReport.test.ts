@@ -19,7 +19,7 @@ const REPORT: DataQualityReportDto = {
   unpricedOpenHoldings: [],
   openHoldingsMissingCostBasis: [],
   unresolvedTaxClassifications: [],
-  staleValuationCount: 0,
+  staleValuations: [],
   historicHoldingsStillOpen: [],
   unclassifiedHoldings: [],
   unclassifiedAndUnpricedOpenHoldings: [],

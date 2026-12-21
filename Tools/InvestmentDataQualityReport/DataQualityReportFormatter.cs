@@ -16,7 +16,7 @@ public static class DataQualityReportFormatter
         sb.AppendLine();
         AppendOpenHoldingsMissingCostBasis(sb, report.OpenHoldingsMissingCostBasis);
         sb.AppendLine();
-        sb.AppendLine($"Open holdings with a stale valuation ({report.StaleValuationCount}).");
+        AppendStaleValuations(sb, report.StaleValuations);
         sb.AppendLine();
         AppendUnresolvedTaxClassifications(sb, report.UnresolvedTaxClassifications);
         sb.AppendLine();
@@ -73,6 +73,22 @@ public static class DataQualityReportFormatter
         foreach (var f in findings)
         {
             sb.AppendLine($"  {f.BrokerName} / {f.PortfolioName} / {f.AssetName}");
+        }
+    }
+
+    private static void AppendStaleValuations(StringBuilder sb, IReadOnlyList<StaleValuationFinding> findings)
+    {
+        sb.AppendLine($"Open holdings with a stale valuation ({findings.Count}):");
+        if (findings.Count == 0)
+        {
+            sb.AppendLine("  (none)");
+            return;
+        }
+
+        foreach (var f in findings)
+        {
+            var source = f.IsTrackedByBalance ? "balance" : "price";
+            sb.AppendLine($"  {f.BrokerName} / {f.PortfolioName} / {f.AssetName}: {source} as of {f.PriceAsOfDate:yyyy-MM-dd}");
         }
     }
 
