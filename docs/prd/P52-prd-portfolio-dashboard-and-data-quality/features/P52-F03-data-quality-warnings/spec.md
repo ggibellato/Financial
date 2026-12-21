@@ -102,8 +102,8 @@ Recorded here because the PRD does not spell these out and no user was available
    3 P46-F07 fields no dashboard category maps to).
 9. **"A category with 0 findings is hidden" is a frontend (F05/F06) rendering rule, not a backend
    response-shaping rule.** The endpoint always returns all 5 dashboard-relevant fields
-   unconditionally — empty lists (`[]`) where nothing is found — so F05/F06 can each apply their own hide-if-zero rendering independently and
-   so the endpoint's response shape never depends on the data it happens to contain (consistent
+   unconditionally — empty lists (`[]`) where nothing is found — so F05/F06 can each apply
+   their own hide-if-zero rendering independently and so the endpoint's response shape never depends on the data it happens to contain (consistent
    with every other list-returning endpoint in this codebase, and with `DataQualityReportService`'s
    existing behaviour for its other 5 fields today).
 10. **The console tool's text formatter is extended, not left silently stale.** CLAUDE.md's
