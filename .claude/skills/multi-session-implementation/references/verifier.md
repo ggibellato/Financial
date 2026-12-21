@@ -22,9 +22,13 @@ You run in your own worktree. `git fetch origin`, then check out the PR head det
 7. **Contract.** If the API changed: the OpenAPI snapshot diff contains only the intended change (say whether it is additions only), and the generated web types were regenerated in the same PR.
 8. **Build and tests.** Rely on green CI for the full suites. Rebuild or rerun locally only what CI doesn't cover or what looks suspicious.
 9. **Project checks.** Run or check what the project file asks for (for example parity: 0 differences and an unchanged hash of the data file).
-10. **Reviews.** The PR shows `/simplify` and the architecture-reviewer ran (plus the ui-reviewer for UI changes), with findings applied or skips justified.
+10. **Reviews.** The PR shows `/code-review`, `/simplify` and the architecture-reviewer ran (plus the ui-reviewer for UI changes), with findings applied or skips justified.
 11. **PRD ticks.** Only in the feature's last stage, in their own commit, each naming its test; cross-feature boxes only when every feature they name has shipped. Ticks in an earlier stage are a finding.
 12. **PR body.** Conventional Commits title, review guide, deviations, deferred items, the Section 9 checklist, footer.
+
+## Before you finish
+
+Stop every process you started, and leave no changed or untracked files (`git status --porcelain` prints nothing). Your worktree removes itself only when it is unchanged and nothing is using it.
 
 ## Verdict
 
