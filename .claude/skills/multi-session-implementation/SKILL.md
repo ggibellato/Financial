@@ -33,9 +33,8 @@ When the PRD has a project file in `references/` (for example `references/P60.md
 ## Standing rules
 
 - **Progress record.** Keep one memory file per feature, `project_<prd>_<feature>_progress.md` (for example `project_p60_f10_progress.md`), with a line in `MEMORY.md`. It holds the review decisions, the stage table (branch, PR, merge commit, verdict), items a stage deferred and anything the next session needs. Update it after every decision, verdict and merge. Memory loads in every session, so a new controller can pick up exactly where the last one stopped; read it first.
-- **Git.** Follow CLAUDE.md "GIT Policy": a branch in the repo folder, or a worktree outside it (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`) when another session is using the repo folder. Before switching branches there, check who else is working in it (`ListAgents`, or the app's session list) as well as `git status`: another session that has only read files so far leaves no trace in git, and a switch changes the code under it. "Commit" means a local commit; push only when the user says so, and each branch needs its own go-ahead. No `git stash`. Run `git branch --show-current` before any merge or fast-forward.
-- **Reviews before every push.** Run both `/code-review` and `/simplify` with the Skill tool on the branch diff, code review first, then re-run the checks their fixes touch. This applies to every push, small fixes and docs included, and a hand-made review doesn't replace either: clean-ups found after the push cost another commit and another CI run.
-- **PRs.** Conventional Commits titles; bodies with a summary, a review guide (files in reading order, one line each), deviations, deferred items, the PRD Section 9 checklist with each stage's part noted, and the footer. After every push, run `gh pr checks <n> --watch` and confirm the run is on the head commit just pushed.
+- **Git.** Follow CLAUDE.md "GIT Policy", including both reviews before every push, docs PRs too. To check who else is working in the repo folder before switching branches there, use `ListAgents` or the app's session list: a session that has only read files so far leaves no trace in git, and a switch changes the code under it. Each branch needs its own go-ahead to push.
+- **PRs.** Conventional Commits titles; bodies with a summary, a review guide (files in reading order, one line each), deviations, deferred items, the PRD Section 9 checklist with each stage's part noted, and the footer. After pushing a docs PR, run `gh pr checks <n> --watch` and confirm the run is on the head commit just pushed; for a stage PR, start the verifier straight away, which checks CI.
 - **The PRD is the source of truth.** A decision at any step that contradicts the PRD, spec or plan is written back in the same PR as the change, in its own docs commit. Later features are reviewed against these documents, so drift spreads.
 - **PR size** follows `docs/rules/design.md`: at most 8 non-test code files and about 15 in total, generated files excluded. A planned stage that doesn't fit is split in the spec; an implemented PR that doesn't fit goes back to be split, unless the user approves the overage.
 - **Questions.** One at a time, options first with the recommended one marked, and answer the user's clarifying questions before asking the next. Decide whatever the code can answer by reading it instead of asking.
@@ -81,13 +80,13 @@ Run the stages of a feature one at a time, since each builds on the one before.
 
 **5.1 Open the implementer session.** Ask the user before opening it. In the same question, settle how it ends: a finished session holds its worktree folder until it is closed, so ask whether to archive it once its PR is merged (they can reopen it later) or leave it open and accept that its folder stays. Put the answer in the progress file.
 
-*In the desktop app,* use the app's `start_session` tool (load it with ToolSearch) with `initiation: "user_asked"`, a short `name` such as `<prd>-f<nn>-s<N>`, `use_worktree: true`, and the brief below as the prompt. The user opens it from the sidebar. The app puts its worktree in `.claude/worktrees/` and creates a `claude/...` branch for it. Those sessions copy the `.worktreeinclude` files but don't run `npm ci`.
+*In the desktop app,* use the app's `start_session` tool (load it with ToolSearch) with `initiation: "user_asked"`, a short `name` such as `<prd>-f<nn>-s<N>`, `use_worktree: true`, and the brief below as the prompt. The user opens it from the sidebar. The app puts its worktree in `.claude/worktrees/` and creates a `claude/...` branch for it.
 
 *In a terminal,* use `claude --bg`: find this session's name and permission mode with `ListAgents` (a session in another permission mode holds cross-session messages for approval, so the implementer uses the same mode).
 
 Write the brief to a file first, with the Write tool, in a temporary folder outside the repo (for example `<tmp>/brief-<prd>-f<nn>-s<N>.md`):
 ```
-/multi-session-implementation implement <feature folder> stage <N> (plan steps <a-b>). Branch: <feature/<PRD>-F<NN>-<short-name>>. Repo folder: <absolute path>. Controller: <this session's name>. Push: <"ask the user first", or "approved by the user for this branch">. Ports: <API and web ports no other session uses>. Notes: <items earlier stages deferred to it, user decisions since the spec, which data file to use for the project checks>
+/multi-session-implementation implement <feature folder> stage <N> (plan steps <a-b>). Branch: <feature/<PRD>-F<NN>-<short-name>>. Repo folder: <absolute path>. Controller: <this session's name>. Push: <"ask the user first", or "approved by the user for this branch">. Ports: <API and web ports no other session uses>. Suite lock: <lock folder shared by parallel sessions, or "none">. Notes: <items earlier stages deferred to it, user decisions since the spec, which data file to use for the project checks>
 ```
 Then run from the repo folder, passing the file's text as the prompt:
 ```
@@ -118,8 +117,8 @@ If the implementer goes quiet (no report, no questions), look before waiting lon
 
 **5.6 Parallel features.** Offer this only for features that don't depend on each other and only when the user wants it. At most three at once, because more saturate the machine.
 - *Before starting:* everything they depend on is merged. Review them together with the user and write their specs in one docs PR, which saves the user a merge per feature. List the files more than one of them will change, give each its own data-file version if several need one, and agree a merge order. If two overlap heavily, recommend building those two one after the other.
-- *Each session* gets its own branch, ports and brief. Full test suites take turns: name one lock folder in every brief (for example `%TEMP%/<prd>-full-suite.lock`), created before a full run and removed after it.
-- *Expect overlaps* in the PRD, `summary.md`, `context.md` and the generated API contract. After each merge, rebuild each PR still open on `origin/main` (never merge `main` into it, because the user rebase-merges) and regenerate the contract instead of resolving it by hand. That needs a force push, so ask the user for each branch.
+- *Each session* gets its own branch, ports and brief. Full test suites take turns: give every brief the same suite lock (for example `%TEMP%/<prd>-full-suite.lock`).
+- *Expect overlaps* in the PRD, `summary.md`, `context.md` and the generated API contract. After each merge, the next PR in the merge order has to be rebuilt on `origin/main`; leave the others until their turn, so none is rebuilt twice. Get the user's approval for that branch's force push, then ask its implementer (`references/implementer.md`, "Fix requests").
 - *Follow-up work* a session finds comes back to the controller in its report. If implementers open sessions of their own, those nest under them and complicate the clean-up.
 
 **Other ways to run a stage.**
@@ -127,13 +126,11 @@ If the implementer goes quiet (no report, no questions), look before waiting lon
 - *As a subagent* (only when the user asks for it, to keep this session's context small): Agent tool with `subagent_type: "general-purpose"`, `model: "opus"`, `effort: "medium"`, `isolation: "worktree"`, the stage text as the prompt plus "Role: implementer, running as a subagent". It returns `QUESTIONS` instead of asking; ask the user each one in turn, send the answers to its agent ID with `SendMessage`, and continue at 5.4 when it returns `REPORT`.
 - *A PR already merged before the check* is verified after the merge; any fix becomes a follow-up PR.
 
-When the stage's PR is merged, close the implementer session as agreed in 5.1, following `references/cleanup.md`.
-
 ## Step 6 — After the merge
 
 1. Check what was merged: `gh pr list --state all --limit 10` against the PRs in the progress file. With several PRs or sessions open, "merged" often covers only some of them; if one is still open, or was never pushed, say so first.
 2. Fast-forward `main` only where it is safe (check the current branch; never switch a checkout someone is working in).
-3. Clean up with `references/cleanup.md`: **close the sessions first, then delete their worktrees.** Do it before telling the user the stage is finished, and say plainly what is left and why.
+3. Clean up with `references/cleanup.md`: **close the sessions first (as agreed in 5.1), then delete their worktrees.** Do it before telling the user the stage is finished, and say plainly what is left and why.
 4. Update the progress file: merge commit, verdict, deferred items with the stage that takes them.
 5. Save non-obvious follow-ups in memory, one fact per file.
 6. On the feature's last stage: confirm the PRD boxes were ticked in their own commit (cross-feature boxes only when every feature they name has shipped). On the PRD's last feature, tell the user in one short list whether anything is unfinished, what is optional, and that the deploy is theirs to ask for. When they do, check that the `main` build is green first, then follow the project file's deploy steps, if any.
