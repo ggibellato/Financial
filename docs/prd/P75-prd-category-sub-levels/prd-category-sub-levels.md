@@ -231,18 +231,20 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - Roll-up rule: for a set of expenses, each category's direct amount and its total (direct plus the totals of all categories below it) (used by F06)
 
 **Capabilities:**
-- The month category totals return one row per category that has an expense in the month or has a category below it that does (so a parent whose amounts cancel out to 0.00 still has its row), with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name. This replaces F01's grouping by top-level category.
+- The month category totals return one row per category that has an expense in the month or has a category below it that does (so a parent whose amounts cancel out to 0.00 still has its row), with: category id, name, parent id, full path, direct amount and total. Rows are keyed by id, no longer by name, and come in tree order: parents first, siblings A–Z, as in the category list. This replaces F01's grouping by top-level category.
 - Direct = the sum of the month's expenses assigned to that exact category. Total = direct + the totals of its children. Expenses are placed in a month by the same reporting date as today.
 - The month's "Category total" (used by the month result) is the sum of the top-level totals and is the same figure as today.
 - Amounts keep their sign rules: a negative expense (refund, pot withdrawal counter-entry) reduces its category's direct amount and every total above it.
 
 **Experience:**
-- The Category totals grid on Accounts › Summary shows the top-level categories, collapsed, with their rolled-up totals: the same rows and figures as today when no sub-level is in use.
-- A category with sub-levels that have amounts in the month has an expand control (the expand toggle the Tax page and Realised gains rows already use). Expanded, it shows its sub-levels indented below it, each with its total, and, when the parent's direct amount is not zero, a first line "Gleison (direct)" with the direct amount. The expanded lines of a category always add up to its total.
+- The Category totals grid on Accounts › Summary shows the top-level categories, collapsed, with their rolled-up totals: the same rows and figures as today when no sub-level is in use, now listed A–Z instead of in the order their first expense was recorded.
+- A category with sub-levels that have amounts in the month has an expand arrow inside its name cell, as on the Categories page (F02), so no empty column appears when no sub-level is in use. Expanded, it shows its sub-levels indented below it, each with its total, and, when the parent's direct amount is not zero, a first line "Gleison (direct)" with the direct amount. The expanded lines of a category always add up to its total.
 - Sub-levels expand the same way, to any depth.
-- The Category column filter matches on the full path and shows the matching rows with their ancestors.
+- Sorting applies to the top-level rows; sub-levels stay under their parent in tree order, and the "(direct)" line stays first.
+- The Category column filter lists the top-level categories, as today; leaving one out hides it with everything below it.
+- On a narrow screen, where rows stack and the indent is lost, a sub-level shows its parent's path before its name, as on the Categories page.
 - Amounts stay right-aligned; the footer total is the sum of the top-level totals and does not change when rows are expanded.
-- Expand state is kept while the user stays on the page and changes month.
+- Expand state is kept while the user stays on the Accounts page, through month and tab changes. Sorting and filter reset with the month, as today.
 
 ### F06. Annual Category Totals Breakdown
 
@@ -258,7 +260,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Experience:**
 - The "Category totals" tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct amount for the year is not zero; in every month column the expanded lines add up to the parent's figure.
-- Sorting applies to the top-level rows; sub-levels stay under their parent in tree order. The category filter matches on the full path and keeps the ancestors of matching rows.
+- Sorting applies to the top-level rows; sub-levels stay under their parent in tree order. The category filter lists the top-level categories, as in F05; leaving one out hides it with everything below it.
 - The totals rows at the bottom don't change when rows are expanded.
 - The table keeps its horizontal scroll on narrow screens with the category column fixed.
 
@@ -405,7 +407,10 @@ graph TD
 - [ ] The month's "Category total" and the month result equal their values before any sub-level existed for the same expenses.
 - [ ] A refund on a sub-level reduces that sub-level's total and every total above it.
 - [ ] With -50.00 on `Gleison` and 50.00 on `Gleison › Clothes` in a month, the `Gleison` row is shown with total 0.00 and expands to both lines.
-- [ ] A month with no sub-level amounts renders the same rows and figures as before this PRD.
+- [ ] A month with no sub-level amounts renders the same rows and figures as before this PRD, listed A–Z, with no expand arrow.
+- [ ] Sorting by Category or Total reorders the top-level rows only; expanded sub-levels stay under their parent.
+- [ ] The Category filter lists top-level categories only, and leaving `Gleison` out hides it with its sub-levels and its "(direct)" line.
+- [ ] A category expanded in one month is still expanded after changing month, or after switching to another Accounts tab and back.
 
 ### F06. Annual Category Totals Breakdown
 - [ ] Each top-level row's monthly totals, annual total and average include all its sub-levels.
