@@ -63,6 +63,19 @@ describe('CategoryCombobox', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['the field', () => categoryCombobox()],
+    ['its chevron', () => screen.getByRole('button', { name: /Open/ })],
+  ])('replaces the chosen path with what is typed after a click on %s', async (_, target) => {
+    renderCombobox('mercado')
+
+    await userEvent.click(target())
+    await userEvent.keyboard('sport')
+
+    expect(categoryCombobox()).toHaveValue('sport')
+    expect(shownOptions()).toEqual(['Gleison › Clothes › Sportswear'])
+  })
+
   it('puts the chosen path back when the field is left after typing', async () => {
     renderCombobox('mercado')
 
