@@ -15,7 +15,7 @@ runs:
   - name: Install web dependencies
     shell: bash
     working-directory: Financial.Web
-    run: npm install
+    run: npm ci
 
   - name: Install Playwright browser
     shell: bash
