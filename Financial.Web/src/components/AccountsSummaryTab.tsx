@@ -6,7 +6,14 @@ import LoadingState from './LoadingState'
 import MonthResultPanel from './MonthResultPanel'
 import SummarySection from './SummarySection'
 
-export default function AccountsSummaryTab({ year, month }: { year: number; month: number }) {
+interface AccountsSummaryTabProps {
+  year: number
+  month: number
+  expandedCategoryIds: ReadonlySet<string>
+  onToggleCategory: (categoryId: string) => void
+}
+
+export default function AccountsSummaryTab({ year, month, expandedCategoryIds, onToggleCategory }: AccountsSummaryTabProps) {
   const summary = useAccountsSummary(year, month)
 
   if (summary.isLoading) return <LoadingState />
@@ -16,7 +23,12 @@ export default function AccountsSummaryTab({ year, month }: { year: number; mont
     <div className="monthly-page__summary-groups">
       <div className="monthly-page__grids-row">
         <SummarySection heading="Category totals">
-          <CategoryTotalsGrid categoryTotals={summary.categoryTotals} categoryTotalsSum={summary.categoryTotalsSum} />
+          <CategoryTotalsGrid
+            categoryTotals={summary.categoryTotals}
+            categoryTotalsSum={summary.categoryTotalsSum}
+            expandedIds={expandedCategoryIds}
+            onToggleExpanded={onToggleCategory}
+          />
         </SummarySection>
         <SummarySection heading="Income by source">
           <IncomingGrid incomeTotals={summary.incomeTotals} totalIncoming={summary.totalIncoming} />

@@ -19,6 +19,8 @@
     "src/components/CardWarningBars.tsx",
     "src/components/CategoryCombobox.tsx",
     "src/components/CategoryFormDialog.tsx",
+    "src/components/CategoryNameCell.tsx",
+    "src/components/CategoryTotalsGrid.tsx",
     "src/components/ChargeDescription.tsx",
     "src/components/CreditsTab.tsx",
     "src/components/RealisedGainsTab.tsx",

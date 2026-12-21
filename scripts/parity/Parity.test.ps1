@@ -123,6 +123,13 @@ try {
     $message = Get-Error { Get-ParityReport -Fetch $duplicateFetch -First '2026-08' -Last '2026-08' -CurrentMonth '2026-08' -Side 'after' }
     Check 'duplicate figure key fails' ($message -eq 'Duplicate figure key 2026-08/categories/Mercado/total on the after side') $message
 
+    $subLevels = $responses.Clone()
+    $subLevels['expenses/month/2026/8/category-totals'] = '[{"parentId":null,"category":"Ariana","totalValue":60},{"parentId":"a","category":"Clothes","totalValue":60},{"parentId":null,"category":"Gleison","totalValue":190},{"parentId":"g","category":"Clothes","totalValue":150}]'
+    $subLevelsFetch = { param($path) ConvertFrom-ParityJson $subLevels[$path] }
+    $subLevelsReport = Get-ParityReport -Fetch $subLevelsFetch -First '2026-08' -Last '2026-08' -CurrentMonth '2026-08' -Side 'after'
+    $subLevelsKeys = @($subLevelsReport.Keys | Where-Object { $_ -like '2026-08/categories/*' -or $_ -like '2026-08/monthTransactions/categories/Clothes/*' })
+    Check 'month category figures come from the top-level categories only' ($subLevelsReport['2026-08/monthly/categoryTotalsSum'] -eq 250 -and ($subLevelsKeys -join ', ') -eq '2026-08/categories/Ariana/total, 2026-08/categories/Gleison/total') ($subLevelsKeys -join ', ')
+
     $reportPath = Join-Path $work 'roundtrip.json'
     Set-Content -LiteralPath $reportPath -Value (ConvertTo-ParityReportJson $report) -NoNewline
     $roundTrip = Read-ParityReport $reportPath

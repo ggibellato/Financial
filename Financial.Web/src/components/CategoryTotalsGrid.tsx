@@ -1,5 +1,16 @@
+import { useMemo } from 'react'
 import type { CategoryTotalDto } from '../api/types'
+import {
+  breakdownAmount,
+  breakdownKey,
+  breakdownName,
+  breakdownPath,
+  rowsBelow,
+  topLevelRows,
+  type CategoryBreakdownRow,
+} from '../utils/categoryBreakdown'
 import { formatN2 } from '../utils/formatters'
+import CategoryNameCell from './CategoryNameCell'
 import TotalsGrid from './TotalsGrid'
 import ColumnFilterMenu from './grid/ColumnFilterMenu'
 import { useColumnFilters } from '../hooks/useColumnFilters'
@@ -7,15 +18,17 @@ import { useColumnFilters } from '../hooks/useColumnFilters'
 interface CategoryTotalsGridProps {
   categoryTotals: CategoryTotalDto[]
   categoryTotalsSum: number
+  expandedIds: ReadonlySet<string>
+  onToggleExpanded: (categoryId: string) => void
 }
 
-const FILTER_ACCESSORS = {
-  category: (c: CategoryTotalDto) => c.category,
-}
+const FILTER_ACCESSORS = { category: breakdownName }
 
-export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum }: CategoryTotalsGridProps) {
+export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum, expandedIds, onToggleExpanded }: CategoryTotalsGridProps) {
+  const rows = useMemo(() => topLevelRows(categoryTotals), [categoryTotals])
   const { filteredRows, availableValues, selectedValues, toggleValue, toggleAll, isColumnFiltered, filterSummary } =
-    useColumnFilters(categoryTotals, FILTER_ACCESSORS)
+    useColumnFilters(rows, FILTER_ACCESSORS)
+  const reservesArrow = rows.some((row) => row.canExpand)
 
   return (
     <TotalsGrid
@@ -25,8 +38,17 @@ export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum }
         {
           key: 'category',
           header: 'Category',
-          render: (c: CategoryTotalDto) => c.category,
-          sortAccessor: (c: CategoryTotalDto) => c.category,
+          render: (row: CategoryBreakdownRow) => (
+            <CategoryNameCell
+              name={breakdownName(row)}
+              path={breakdownPath(row)}
+              depth={row.depth}
+              isExpanded={row.canExpand ? expandedIds.has(row.source.categoryId) : undefined}
+              onToggle={() => onToggleExpanded(row.source.categoryId)}
+              reservesArrow={reservesArrow}
+            />
+          ),
+          sortAccessor: breakdownName,
           filterSlot: (
             <ColumnFilterMenu
               columnKey="category"
@@ -43,13 +65,15 @@ export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum }
           key: 'total',
           header: 'Total',
           numeric: true,
-          render: (c: CategoryTotalDto) => formatN2(c.totalValue),
-          sortAccessor: (c: CategoryTotalDto) => c.totalValue,
+          render: (row: CategoryBreakdownRow) => formatN2(breakdownAmount(row)),
+          sortAccessor: breakdownAmount,
         },
       ]}
       rows={filteredRows}
+      rowsBelow={(row) => rowsBelow(categoryTotals, row, expandedIds)}
       filter={{ ...filterSummary, itemsNoun: 'categories' }}
-      rowKey={(c) => c.category}
+      rowKey={breakdownKey}
+      rowLabel={breakdownPath}
       emptyMessage="No expenses recorded for this month."
       footerItems={[{ label: 'Total', value: formatN2(categoryTotalsSum) }]}
     />

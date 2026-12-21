@@ -87,7 +87,7 @@ import { account, accountDetail, accountGroupMember } from '../../test/account'
 import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
-import { category } from '../../test/category'
+import { category, categoryTotal } from '../../test/category'
 
 const okResponse = <T,>(payload: T) =>
   ({
@@ -1475,7 +1475,7 @@ describe('financialApiClient', () => {
   })
 
   it('gets category totals by month', async () => {
-    const responseBody: CategoryTotalDto[] = [{ category: 'Mercado', totalValue: 250 }]
+    const responseBody: CategoryTotalDto[] = [categoryTotal('mercado', 'Mercado', { totalValue: 250 })]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

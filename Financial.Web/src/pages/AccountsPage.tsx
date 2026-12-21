@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Badge, Field, Input, MessageBar, MessageBarBody, Tab, Text } from '@fluentui/react-components'
 import { useLocation } from 'react-router-dom'
 import type { AccountGroupMemberDto, AccountNextStatementDto, AccountTemplateGroupDto, MonthTransactionDto } from '../api/types'
@@ -245,6 +245,14 @@ export default function AccountsPage() {
   const { state } = useLocation()
   const showMovedNotice = (state as { movedNotice?: boolean } | null)?.movedNotice === true
   const monthKey = `${year}-${month}`
+  const [expandedCategoryIds, setExpandedCategoryIds] = useState<ReadonlySet<string>>(new Set())
+
+  const toggleCategory = (categoryId: string) =>
+    setExpandedCategoryIds((current) => {
+      const next = new Set(current)
+      if (!next.delete(categoryId)) next.add(categoryId)
+      return next
+    })
 
   return (
     <div className="accounts-page">
@@ -273,7 +281,15 @@ export default function AccountsPage() {
 
       <div className={tab === 'accounts' ? 'accounts-page__groups' : 'monthly-page__panel'} {...tabPanel.panelProps}>
         {tab === 'accounts' && <AccountsTab key={monthKey} year={year} month={month} />}
-        {tab === 'summary' && <AccountsSummaryTab key={monthKey} year={year} month={month} />}
+        {tab === 'summary' && (
+          <AccountsSummaryTab
+            key={monthKey}
+            year={year}
+            month={month}
+            expandedCategoryIds={expandedCategoryIds}
+            onToggleCategory={toggleCategory}
+          />
+        )}
         {tab === 'income' && (
           <div className="monthly-page__content">
             <IncomeTab key={monthKey} year={year} month={month} />

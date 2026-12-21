@@ -3,6 +3,7 @@ using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Validation;
 using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Rules;
 using Financial.Shared.Abstractions.Observability;
 using Microsoft.Extensions.Logging;
 
@@ -31,9 +32,10 @@ public sealed class CategoryService : ICategoryService
             var referencedCategoryIds = _repository.GetExpenses().Select(e => e.Category.Id)
                 .Concat(_repository.GetAccounts().Select(account => account.Category?.Id).OfType<Guid>())
                 .ToHashSet();
-            var childrenByParentId = _repository.GetCategories().ToLookup(category => category.Parent?.Id);
-            var result = InTreeOrder(childrenByParentId)
-                .Select(category => ToDto(category, referencedCategoryIds.Contains(category.Id), childrenByParentId.Contains(category.Id)))
+            var categories = _repository.GetCategories();
+            var parentIds = categories.Select(category => category.Parent?.Id).OfType<Guid>().ToHashSet();
+            var result = CategoryTreeOrder.Of(categories)
+                .Select(category => ToDto(category, referencedCategoryIds.Contains(category.Id), parentIds.Contains(category.Id)))
                 .ToList();
 
             span.MarkSuccess();
@@ -162,11 +164,6 @@ public sealed class CategoryService : ICategoryService
     }
 
     private bool HasSubcategories(Guid categoryId) => _repository.GetCategories().Any(c => c.Parent?.Id == categoryId);
-
-    private static IEnumerable<Category> InTreeOrder(ILookup<Guid?, Category> childrenByParentId, Guid? parentId = null) =>
-        childrenByParentId[parentId]
-            .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase)
-            .SelectMany(category => InTreeOrder(childrenByParentId, category.Id).Prepend(category));
 
     private void EnsureNotReferenced(Guid categoryId)
     {

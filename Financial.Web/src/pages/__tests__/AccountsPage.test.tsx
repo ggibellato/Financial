@@ -4,6 +4,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountGroupMemberDto, AccountGroupSummaryDto, AccountTemplateGroupDto, ExpenseDto, MonthTransactionDto } from '../../api/types'
 import { accountGroupMember } from '../../test/account'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
+import { categoryTotal, GLEISON_TOTALS } from '../../test/category'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { requestDelete } from '../../test-utils/confirmDelete'
 import { pinDate } from '../../test-utils/pinDate'
@@ -180,7 +181,7 @@ describe('AccountsPage', () => {
   beforeEach(() => {
     pinDate('2026-10-15T12:00:00+01:00')
     getAccountTemplateGroupsMock.mockReset().mockResolvedValue([BANKS, CARDS, POTS])
-    getCategoryTotalsByMonthMock.mockReset().mockResolvedValue([{ category: 'Mercado', totalValue: 42.5 }])
+    getCategoryTotalsByMonthMock.mockReset().mockResolvedValue([categoryTotal('mercado', 'Mercado', { totalValue: 42.5 })])
     getDefaultGroupSummaryMock.mockReset().mockResolvedValue(SUMMARY)
     getTitheSummaryByMonthMock.mockReset().mockResolvedValue(TITHE_SUMMARY)
     getTitheYearMock.mockReset().mockResolvedValue(TITHE_YEAR)
@@ -573,6 +574,24 @@ describe('AccountsPage', () => {
 
     renderPage('/cashflow/accounts?tab=unknown')
     expect(screen.getByRole('tab', { name: 'Accounts' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('[AC P75-F05-month-category-totals-breakdown-12] keeps a category expanded through a month change and a tab change', async () => {
+    getCategoryTotalsByMonthMock.mockResolvedValue(GLEISON_TOTALS)
+    renderPage('/cashflow/accounts?tab=summary&month=2026-10')
+    fireEvent.click(await screen.findByRole('button', { name: 'Show sub-categories of Gleison' }))
+
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-09' } })
+    await waitFor(() => expect(getCategoryTotalsByMonthMock).toHaveBeenLastCalledWith(2026, 9))
+    expect(await screen.findByRole('row', { name: 'Gleison › Clothes' })).toBeInTheDocument()
+
+    selectTab('Tithe')
+    expect(screen.queryByRole('row', { name: 'Gleison › Clothes' })).not.toBeInTheDocument()
+    selectTab('Summary')
+    expect(await screen.findByRole('row', { name: 'Gleison › Clothes' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide sub-categories of Gleison' }))
+    expect(screen.queryByRole('row', { name: 'Gleison › Clothes' })).not.toBeInTheDocument()
   })
 
   it('[AC P61-F02-income-tab-and-bankless-income-01] shows the Income tab third and loads its incomes only while it is open', async () => {

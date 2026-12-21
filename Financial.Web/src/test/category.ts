@@ -1,4 +1,4 @@
-import type { CategoryDto } from '../api/types'
+import type { CategoryDto, CategoryTotalDto } from '../api/types'
 
 export function category(id: string, name: string, overrides: Partial<CategoryDto> = {}): CategoryDto {
   return {
@@ -16,3 +16,14 @@ export function category(id: string, name: string, overrides: Partial<CategoryDt
     ...overrides,
   }
 }
+
+export function categoryTotal(categoryId: string, name: string, overrides: Partial<CategoryTotalDto> = {}): CategoryTotalDto {
+  const totalValue = overrides.totalValue ?? 0
+  return { categoryId, parentId: null, category: name, path: name, directValue: totalValue, totalValue, ...overrides }
+}
+
+export const GLEISON_TOTALS: CategoryTotalDto[] = [
+  categoryTotal('gleison', 'Gleison', { directValue: 40, totalValue: 190 }),
+  categoryTotal('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', directValue: 50, totalValue: 150 }),
+  categoryTotal('sportswear', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', totalValue: 100 }),
+]

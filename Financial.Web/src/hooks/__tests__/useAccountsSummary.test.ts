@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountGroupSummaryDto, CategoryTotalDto } from '../../api/types'
+import { categoryTotal } from '../../test/category'
 import { useAccountsSummary } from '../useAccountsSummary'
 import { never } from '../../test-utils/deferred'
 
@@ -23,7 +24,7 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-const CATEGORY_TOTALS: CategoryTotalDto[] = [{ category: 'Mercado', totalValue: 42.5 }]
+const CATEGORY_TOTALS: CategoryTotalDto[] = [categoryTotal('mercado', 'Mercado', { totalValue: 42.5 })]
 
 const SUMMARY: AccountGroupSummaryDto = {
   year: 2026,

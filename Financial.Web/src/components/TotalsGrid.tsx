@@ -29,13 +29,15 @@ interface TotalsGridProps<T> {
   columns: TotalsGridColumn<T>[]
   rows: T[]
   rowKey: (row: T) => string
+  rowLabel?: (row: T) => string
+  rowsBelow?: (row: T) => T[]
   footerItems?: SectionTotalItem[]
   columnTotals?: ColumnTotalsRow[]
   filter?: FilterSummary & { itemsNoun: string }
   emptyMessage: string
 }
 
-export default function TotalsGrid<T>({ label, totalsLabel = `Totals for ${label}`, columns, rows, rowKey, footerItems = [], columnTotals = [], filter, emptyMessage }: TotalsGridProps<T>) {
+export default function TotalsGrid<T>({ label, totalsLabel = `Totals for ${label}`, columns, rows, rowKey, rowLabel, rowsBelow, footerItems = [], columnTotals = [], filter, emptyMessage }: TotalsGridProps<T>) {
   const accessors = Object.fromEntries(columns.map((col) => [col.key, col.sortAccessor]))
   const { sortedRows, sortState, requestSort } = useSortableRows(rows, accessors)
   const tableRef = useRef<HTMLTableElement>(null)
@@ -69,8 +71,8 @@ export default function TotalsGrid<T>({ label, totalsLabel = `Totals for ${label
                 </TableCell>
               </TableRow>
             ) : (
-              sortedRows.map((row) => (
-                <TableRow key={rowKey(row)}>
+              sortedRows.flatMap((row) => [row, ...(rowsBelow?.(row) ?? [])]).map((row) => (
+                <TableRow key={rowKey(row)} aria-label={rowLabel?.(row)}>
                   {columns.map((col) => (
                     <DataTableCell
                       key={col.key}

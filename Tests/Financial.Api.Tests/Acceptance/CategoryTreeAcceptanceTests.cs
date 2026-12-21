@@ -82,7 +82,7 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P75-F01-category-tree-14")]
-    public async Task Totals_ExpenseOnASubLevel_ShowUnderItsTopLevelCategoryOnly()
+    public async Task Totals_ExpenseOnASubLevel_CountInItsTopLevelCategory()
     {
         await PostAsync(BankExpense(GleisonId, 40m, new DateOnly(2026, 9, 10)));
         await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2026, 9, 11)));
@@ -95,13 +95,66 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
 
         using (new AssertionScope())
         {
-            month.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Category = "Gleison", TotalValue = 190m });
+            month!.Select(t => (t.Path, t.TotalValue)).Should().Equal(("Gleison", 190m), ("Gleison › Clothes", 150m));
             annual!.CategoryTotals.Single(c => c.Category == "Gleison").MonthlyTotals[8].Should().Be(190m);
             annual.CategoryTotals.Should().NotContain(c => c.Category == "Clothes");
             var averages2025 = historic!.Single(y => y.Year == 2025).AnnualAverages;
             averages2025.Single(a => a.Category == "Gleison").Value.Should().Be(15.83m);
             averages2025.Should().NotContain(a => a.Category == "Clothes");
         }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F05-month-category-totals-breakdown-01")]
+    public async Task MonthTotals_ThreeLevels_ReturnDirectAndTotalPerCategory()
+    {
+        var sportswearId = (await CreateAsync("Sportswear", Guid.Parse(ClothesId))).Id;
+        await PostAsync(BankExpense(GleisonId, 40m));
+        await PostAsync(BankExpense(ClothesId, 50m));
+        await PostAsync(BankExpense(sportswearId.ToString(), 100m));
+
+        var totals = await MonthTotalsAsync();
+
+        totals.Should().BeEquivalentTo(
+            new CategoryTotalDTO[]
+            {
+                new() { CategoryId = Guid.Parse(GleisonId), ParentId = null, Category = "Gleison", Path = "Gleison", DirectValue = 40m, TotalValue = 190m },
+                new() { CategoryId = Guid.Parse(ClothesId), ParentId = Guid.Parse(GleisonId), Category = "Clothes", Path = "Gleison › Clothes", DirectValue = 50m, TotalValue = 150m },
+                new() { CategoryId = sportswearId, ParentId = Guid.Parse(ClothesId), Category = "Sportswear", Path = "Gleison › Clothes › Sportswear", DirectValue = 100m, TotalValue = 100m }
+            },
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F05-month-category-totals-breakdown-06")]
+    public async Task MonthTotals_WithSubLevels_KeepTheCategoryTotalSum()
+    {
+        await PostAsync(BankExpense(GleisonId, 40m));
+        await PostAsync(BankExpense(ClothesId, 150m));
+        await PostAsync(BankExpense(OfferId, 25m));
+
+        var totals = await MonthTotalsAsync();
+        var summary = await Client.GetFromJsonAsync<AccountGroupSummaryDTO>($"{Api}/accounts/groups/default/summary/2026/10");
+
+        using (new AssertionScope())
+        {
+            summary!.CategoryTotalsSum.Should().Be(215m);
+            totals.Where(t => t.ParentId is null).Sum(t => t.TotalValue).Should().Be(215m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-CF-cross-feature-04")]
+    public async Task MonthTotals_AfterMovingASubLevel_CountUnderTheNewParent()
+    {
+        var arianaId = (await CreateAsync("Ariana", null)).Id;
+        await PostAsync(BankExpense(GleisonId, 40m));
+        await PostAsync(BankExpense(ClothesId, 150m));
+
+        (await Client.PutAsJsonAsync($"{Api}/categories/{ClothesId}", Update("Clothes", arianaId))).EnsureSuccessStatusCode();
+
+        (await MonthTotalsAsync()).Select(t => (t.Path, t.TotalValue)).Should()
+            .Equal(("Ariana", 150m), ("Ariana › Clothes", 150m), ("Gleison", 40m));
     }
 
     [Fact]
@@ -225,14 +278,17 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
         SavedCashFlowData().Should().Be(savedBefore);
     }
 
-    private async Task<CategoryDTO> CreateAsync(string name, Guid parentId)
+    private async Task<List<CategoryTotalDTO>> MonthTotalsAsync() =>
+        (await Client.GetFromJsonAsync<List<CategoryTotalDTO>>($"{Api}/expenses/month/2026/10/category-totals"))!;
+
+    private async Task<CategoryDTO> CreateAsync(string name, Guid? parentId)
     {
         var response = await Client.PostAsJsonAsync($"{Api}/categories", NewCategory(name, parentId));
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<CategoryDTO>())!;
     }
 
-    private static CategoryCreateDTO NewCategory(string name, Guid parentId) =>
+    private static CategoryCreateDTO NewCategory(string name, Guid? parentId) =>
         new() { Name = name, Active = true, IsInvestment = false, IsTithe = false, ParentId = parentId };
 
     private static CategoryUpdateDTO Update(string name, Guid? parentId, bool isInvestment = false, bool isTithe = false) =>

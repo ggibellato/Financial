@@ -297,19 +297,6 @@ public class CategoryServiceTests
     }
 
     [Fact]
-    public void GetCategories_ReturnsParentsBeforeChildrenAndSiblingsByName()
-    {
-        var repository = new StubCashFlowRepository();
-        var zeta = Category.Create("Zeta");
-        var clothes = Category.Create("Clothes", parent: zeta);
-        repository.Categories.AddRange([zeta, clothes, Category.Create("Shoes", parent: clothes), Category.Create("Bags", parent: zeta), Category.Create("alpha")]);
-
-        var result = CreateService(repository).GetCategories();
-
-        result.Select(c => c.Path).Should().Equal("alpha", "Zeta", "Zeta › Bags", "Zeta › Clothes", "Zeta › Clothes › Shoes");
-    }
-
-    [Fact]
     public void GetCategories_SubLevelOfAnInactiveCategory_ReportsTreeFieldsAndItsOwnActive()
     {
         var repository = new StubCashFlowRepository();
