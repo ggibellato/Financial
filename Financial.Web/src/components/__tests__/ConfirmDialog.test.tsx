@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import ConfirmDialog, { type ConfirmDialogProps } from '../ConfirmDialog'
 
@@ -69,13 +71,65 @@ describe('ConfirmDialog', () => {
     await waitFor(() => expect(screen.getByRole('group', { name: 'Could not delete. Check the connection and try again.', hidden: true })).toHaveFocus())
   })
 
-  it('disables both buttons while busy and ignores Escape', () => {
+  it('marks both buttons unavailable while busy and ignores Escape', () => {
     const { onCancel } = renderDialog({ isBusy: true })
 
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    const confirm = screen.getByRole('button', { name: 'Delete' })
+    expect(confirm).not.toBeDisabled()
+    expect(confirm).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('keeps focus on the confirm button from the click through a busy confirm', async () => {
+    const user = userEvent.setup()
+    render(<BusyOnConfirm onConfirm={vi.fn()} />)
+
+    await user.click(confirmButton())
+
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true')
+    expect(confirmButton()).toHaveFocus()
+  })
+
+  it('takes focus on confirm when the click itself does not move it from Cancel', async () => {
+    render(<BusyOnConfirm onConfirm={vi.fn()} focusesCancel />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel', hidden: true })).toHaveFocus())
+
+    fireEvent.click(confirmButton())
+
+    expect(confirmButton()).toHaveFocus()
+  })
+
+  it('confirms once when the busy confirm button is pressed again by click or keyboard', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<BusyOnConfirm onConfirm={onConfirm} />)
+
+    await user.click(confirmButton())
+    await user.click(confirmButton())
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+
+    expect(onConfirm).toHaveBeenCalledOnce()
+  })
+
+  it('announces its progress only while busy', () => {
+    const dialog = (isBusy: boolean, busyAnnouncement?: string) => (
+      <ConfirmDialog open title="Deactivate account" message="Deactivate Chase?" confirmLabel="Deactivate" cancelLabel="Cancel" isBusy={isBusy} busyAnnouncement={busyAnnouncement} onConfirm={vi.fn()} onCancel={vi.fn()} />
+    )
+    const { rerender } = render(dialog(false))
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    rerender(dialog(true))
+    expect(status).toHaveTextContent('Saving…')
+
+    rerender(dialog(true, 'Deactivating…'))
+    expect(status).toHaveTextContent('Deactivating…')
+
+    rerender(dialog(false))
+    expect(status).toBeEmptyDOMElement()
   })
 
   it('keeps its message and error while it closes after the caller clears them', () => {
@@ -122,6 +176,30 @@ describe('ConfirmDialog', () => {
     expect(document.body).toHaveFocus()
   })
 })
+
+function confirmButton() {
+  return screen.getByRole('button', { name: 'Delete', hidden: true })
+}
+
+function BusyOnConfirm({ onConfirm, focusesCancel }: { onConfirm: () => void; focusesCancel?: boolean }) {
+  const [isBusy, setIsBusy] = useState(false)
+  return (
+    <ConfirmDialog
+      open
+      title="Delete Expense"
+      message="Delete this expense?"
+      confirmLabel="Delete"
+      cancelLabel="Cancel"
+      focusesCancel={focusesCancel}
+      isBusy={isBusy}
+      onConfirm={() => {
+        setIsBusy(true)
+        onConfirm()
+      }}
+      onCancel={vi.fn()}
+    />
+  )
+}
 
 function Opener({ showOpener, showDialog }: { showOpener: boolean; showDialog: boolean }) {
   return (

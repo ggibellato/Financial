@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogSurface,
   DialogTitle,
+  mergeClasses,
 } from '@fluentui/react-components'
 import { apiClient } from '../api/financialApiClient'
 import type { AssetDetailsDto, InvestmentScope, TreeNodeDto } from '../api/types'
@@ -308,7 +309,7 @@ export default function MoveAssetDialog({
               </>
             )}
           </DialogContent>
-          <div className={styles.actions}>
+          <div className={mergeClasses(styles.actions, styles.spanAll)}>
             {emptiedSource ? (
               <>
                 <Button appearance="primary" onClick={handleDeleteEmptiedSource} disabled={isSaving}>

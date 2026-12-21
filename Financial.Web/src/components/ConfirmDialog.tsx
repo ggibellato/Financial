@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   Button,
   Dialog,
@@ -11,7 +11,9 @@ import {
 } from '@fluentui/react-components'
 import ActionErrorAlert from './ActionErrorAlert'
 import { useFormPanelStyles } from './formPanelStyles'
+import StatusAnnouncement from './StatusAnnouncement'
 import { focusOrigin } from '../utils/focusOrigin'
+import { SAVING_LABEL } from '../utils/formatters'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -22,6 +24,7 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean
   focusesCancel?: boolean
   isBusy?: boolean
+  busyAnnouncement?: string
   error?: string | null
   onConfirm: () => void
   onCancel: () => void
@@ -36,6 +39,7 @@ export default function ConfirmDialog({
   confirmDisabled,
   focusesCancel = false,
   isBusy = false,
+  busyAnnouncement = SAVING_LABEL,
   error,
   onConfirm,
   onCancel,
@@ -63,6 +67,11 @@ export default function ConfirmDialog({
     if (open && focusesCancel) cancelRef.current?.focus()
   }, [open, focusesCancel])
 
+  const confirm = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus()
+    onConfirm()
+  }
+
   return (
     <Dialog
       open={open}
@@ -81,8 +90,9 @@ export default function ConfirmDialog({
             {confirmLabel && (
               <Button
                 appearance="primary"
-                onClick={onConfirm}
-                disabled={confirmDisabled || isBusy}
+                onClick={isBusy ? undefined : confirm}
+                disabled={!isBusy && confirmDisabled}
+                disabledFocusable={isBusy}
                 icon={isBusy ? <Spinner size="tiny" /> : undefined}
               >
                 {confirmLabel}
@@ -91,6 +101,7 @@ export default function ConfirmDialog({
             <Button ref={cancelRef} appearance="secondary" onClick={onCancel} disabled={isBusy}>
               {cancelLabel}
             </Button>
+            <StatusAnnouncement message={isBusy ? busyAnnouncement : ''} />
           </div>
         </DialogBody>
       </DialogSurface>

@@ -13,6 +13,7 @@ import {
   Text,
   Textarea,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components'
 import type { BensEDireitosRequest } from '../api/financialApiClient'
@@ -92,7 +93,7 @@ export default function BensEDireitosDialog({ request, rowLabel, onClose }: Bens
             <StatusAnnouncement message={isLoading ? LOADING_LABEL : data ? LOADED_ANNOUNCEMENT : ''} />
             <DialogBodyContent isLoading={isLoading} data={data} error={error} retry={retry} taxYear={request.taxYear} />
           </DialogContent>
-          <div className={formStyles.actions}>
+          <div className={mergeClasses(formStyles.actions, formStyles.spanAll)}>
             <Button appearance="secondary" onClick={onClose}>
               Close
             </Button>

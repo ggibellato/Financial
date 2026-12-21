@@ -57,4 +57,10 @@ describe('ConfirmDeleteDialog', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
   })
+
+  it('announces the delete while it runs', () => {
+    renderDialog({ isBusy: true })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Deleting…')
+  })
 })

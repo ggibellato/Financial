@@ -617,7 +617,7 @@ describe('CardStatementsTab', () => {
     renderTab({ unmark: { statement: SEPTEMBER, isBusy: true, error: null } })
 
     const dialog = (await screen.findByText('Unmark September 2026 as paid? The payment will be deleted.')).closest('[role="dialog"]') as HTMLElement
-    expect(within(dialog).getByText('Unmark', { selector: 'button' })).toBeDisabled()
+    expect(within(dialog).getByText('Unmark', { selector: 'button' })).toHaveAttribute('aria-disabled', 'true')
     expect(within(dialog).getByText('Cancel', { selector: 'button' })).toBeDisabled()
   })
 
