@@ -66,7 +66,7 @@ Nothing is open. Review the "By the AI" list below.
 - **F04 spec decisions** (2026-12-21): the Pots account dialog's kept category uses the same "(no longer available)" label as every other picker, replacing "(inactive)".
 - **F05 review decisions** (2026-12-21):
   - The month's Category totals are listed A–Z, with sub-levels A–Z under their parent, instead of in the order of the first recorded expense.
-  - Sorting reorders the top-level rows only, the rule F06 already had.
+  - Sorting reorders the top-level rows only, with sub-levels staying under their parent, the rule F06 already had.
   - The expand arrow sits inside the name cell, as on the Categories page, not in a column of its own as on the Tax page.
   - The Category filter lists top-level categories only and hides a category with everything below it. F06 follows the same rule.
   - Expanded rows are kept through month and tab changes on the Accounts page; sorting and filter still reset with the month.
@@ -97,8 +97,7 @@ Nothing is open. Review the "By the AI" list below.
 - The pot withdrawal default (category named like the pot) prefers the match nearest the top level.
 
 **Totals**
-- Rows are collapsed by default, so the grids look the same as today until you expand.
-- The annual tab sorts top-level rows only; sub-levels stay under their parent.
+- Rows are collapsed by default, so the grids show the same rows and figures as today until you expand.
 - Tithe keeps the per-expense "counts as tithe" switch; a sub-level such as `Dizimo › Offer` is still a tithe category.
 
 **Filters**
