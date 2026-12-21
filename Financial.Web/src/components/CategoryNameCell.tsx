@@ -10,10 +10,16 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
     minWidth: 0,
+    [`@media ${MOBILE_MEDIA_QUERY}`]: {
+      marginInlineStart: 'auto',
+    },
   },
   toggleSpacer: {
     flexShrink: 0,
     width: '24px',
+    [`@media ${MOBILE_MEDIA_QUERY}`]: {
+      display: 'none',
+    },
   },
   parentPath: {
     display: 'none',
