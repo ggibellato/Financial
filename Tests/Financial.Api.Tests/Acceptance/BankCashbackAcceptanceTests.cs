@@ -137,7 +137,7 @@ public class BankCashbackAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             expense.CashbackAmount.Should().Be(0.20m);
-            expense.SuggestedCashbackAmount.Should().Be(0.25m);
+            expense.SuggestedCashbackAmount.Should().Be(0.26m);
         }
     }
 

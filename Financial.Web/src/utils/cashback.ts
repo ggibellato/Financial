@@ -15,7 +15,7 @@ export function suggestCashbackAmount(banks: readonly BankOption[], bankId: stri
   const rate = cashbackRateOf(banks, bankId)
   const parsedValue = positiveAmount(value)
   if (rate === null || parsedValue === null) return null
-  const pennies = Math.floor(Number((parsedValue * rate).toFixed(FLOATING_POINT_DIGITS)))
+  const pennies = Math.round(Number((parsedValue * rate).toFixed(FLOATING_POINT_DIGITS)))
   return (pennies / PENNIES_IN_A_POUND).toFixed(2)
 }
 

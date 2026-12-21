@@ -206,7 +206,7 @@ describe('useExpenseForm', () => {
       createExpenseMock.mockResolvedValue({ ...EXPENSE, id: 'e3' })
       const { result } = startCashbackExpense()
 
-      expect(result.current.cashbackAmount).toBe('0.25')
+      expect(result.current.cashbackAmount).toBe('0.26')
       act(() => result.current.setField('cashbackAmount', '0.10'))
       act(() => result.current.setField('value', '50'))
       expect(result.current.cashbackAmount).toBe('0.10')
@@ -231,7 +231,7 @@ describe('useExpenseForm', () => {
       act(() => result.current.setField('cashbackAmount', '0.10'))
       act(() => result.current.setField('paymentSource', 'bank-monzo'))
 
-      expect(result.current.cashbackAmount).toBe('0.25')
+      expect(result.current.cashbackAmount).toBe('0.26')
     })
 
     it('leaves a cleared cashback empty when an edit changes the value', () => {
