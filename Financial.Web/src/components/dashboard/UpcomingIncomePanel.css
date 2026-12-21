@@ -3,15 +3,10 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  flex: 1;
-  min-height: 0;
 }
 
 .upcoming-income__table-wrapper {
-  flex: 1;
-  min-height: 0;
   overflow: auto;
-  margin-bottom: var(--spacingVerticalXS);
 }
 
 @media (min-width: 600px) {
