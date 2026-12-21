@@ -41,11 +41,11 @@ graph TD
 | Move instruction | `DELETE /categories/{id}?moveToParent=true`; false or missing is a plain delete | A second route | One operation; a single boolean fits the query string |
 | Order of checks | Not found; category of a Pots account; top-level with expenses; top-level with sub-categories; in use without the flag; name clash | — | Each refusal names the first thing the user has to fix |
 | Moving expenses | `Relabel(expense.Description, parent)` on each expense whose category is the deleted one, including charges on paid statements and pot withdrawal expenses | A new entity method | `Relabel` is the edit already allowed on paid statements; it touches only the category |
-| Moving sub-categories | `MoveTo(category.Parent)`; flags can't change because the top-level category stays the same | — | Existing rule |
-| Remembered category | `RecurringBill.ReplaceRememberedCategory(from, to)` changes it only when it equals `from` | A public setter | The entity owns its field |
+| Moving sub-categories | `MoveTo(category.Parent)`; flags can't change because the top-level category stays the same. Each keeps its own Active value, so an active child of an inactive sub-level shows again after the delete (user decision, 2026-12-21) | — | Existing rule, the same as a move in the edit dialog |
+| Remembered category | `RecurringBill.ReplaceRememberedCategory(from, to)` changes it only when it equals `from` | A public setter | The entity owns its field. It also runs when an unused sub-level is deleted, so no bill of a deleted sub-level keeps a missing id |
 | Atomic save | All of it inside one `ApplyAndSaveAsync` | — | A failed write already restores the document from the last saved JSON |
 | Dialog | New `DeleteCategoryDialog` over the shared `ConfirmDialog`, choosing title, message, labels and whether it can be confirmed from the category | More props on `ConfirmDeleteDialog` | The wording has five cases, testable on their own |
-| Initial focus | `ConfirmDialog` gains optional `focusesCancel`; only the in-use dialog sets it | Reorder the buttons | The order is shared by every dialog |
+| Initial focus | `ConfirmDialog` gains optional `focusesCancel`; only the in-use dialog sets it. Its button row now spans the whole dialog, because the longer confirm label wrapped Cancel onto a second line | Reorder the buttons | The order is shared by every dialog |
 | Delete flow | `CategoriesPage` moves from `usePendingDelete` to `useConfirmedDelete`: the dialog stays open while saving, shows a failure inside, and the same button retries | Keep the page alert | The PRD asks for it, and the transaction grids already work this way. The row's own "Deleting" state goes, since the dialog is modal |
 | Success message | `useSuccessToast`, for every category delete | Only when something moved | Same feedback for the same action |
 
@@ -59,8 +59,8 @@ graph TD
 | Top-level with sub-categories | Today's text | Disabled |
 | Top-level with expenses | Today's text | Disabled |
 
-The dialog and the success message share the plural wording of `subcategoryCountLabel`, moved from `CategoryFormDialog` to
-`utils/categoryTree.ts`.
+The dialog and the success message share their wording in `utils/categoryDelete.ts`, over `subcategoryCountLabel`, moved from
+`CategoryFormDialog` to `utils/categoryTree.ts`. When only one thing moves the verb is singular: "Its 1 expense moves to Gleison."
 
 When the parent is itself a sub-level, the message uses its full path and the button its name.
 
@@ -69,7 +69,8 @@ delete it." Name clash: `Gleison already has a sub-category named "Sportswear". 
 the PRD's. All are 409.
 
 **States:** saving disables both buttons and shows progress on confirm; a category already deleted elsewhere shows the
-server's message in the dialog; loading, load error and empty are unchanged.
+server's message in the dialog, and after that or any refusal the table reloads behind it, so opening Delete again shows the
+current case; loading, load error and empty are unchanged.
 
 ## 4. Component Overview
 
@@ -85,11 +86,12 @@ server's message in the dialog; loading, load error and empty are unchanged.
 | `Financial.Web/src/api/financialApiClient.ts` | Modified | `deleteCategory(id, moveToParent)` |
 | `Financial.Web/src/hooks/useCategories.ts` | Modified | `deleteCategory` returns its promise and refreshes |
 | `Financial.Web/src/components/DeleteCategoryDialog.tsx` | New | The five cases |
-| `Financial.Web/src/components/ConfirmDialog.tsx` | Modified | `focusesCancel` |
+| `Financial.Web/src/utils/categoryDelete.ts` | New | What moves, and the success message |
+| `Financial.Web/src/components/ConfirmDialog.tsx` | Modified | `focusesCancel`; button row across the dialog |
 | `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | New flow and success message |
 | `Financial.Web/src/utils/categoryTree.ts`, `Financial.Web/src/components/CategoryFormDialog.tsx` | Modified | Share `subcategoryCountLabel` |
 
-12 code files, over the usual 8; two of them only share a label. Also: OpenAPI snapshot and `openapi.ts`; `DeleteCategoryDialog` in
+13 code files, over the usual 8; two of them only share a label. Also: OpenAPI snapshot and `openapi.ts`; `DeleteCategoryDialog` in
 `stryker.components.config.json`; the `category` test builder; `context.md`.
 
 ## 5. API Contracts
@@ -112,12 +114,12 @@ Server ACs carry `[Trait("AC", "P75-F03-delete-a-sub-level-in-use-NN")]`; web on
 
 | AC | Test |
 |---|---|
-| -01 | `CategoriesPage.test` |
+| -01 | `CategoryServiceTests`; `DeleteCategoryDialog.test`; `CategoriesPage.test` |
 | -02 | `DeleteCategoryDialog.test` (texts, plural and singular, focus on Cancel); `CategoriesPage.test` sends nothing before confirming |
 | -03, -04 | Acceptance: delete with expenses in two months, one on a paid card statement, and a sub-category; month totals of the parent before and after; the saved file has no reference to the deleted id |
-| -05 | `RecurringBillTests`; acceptance |
+| -05 | `RecurringBillTests`; `CategoryServiceTests`; acceptance |
 | -06, -07, -08, -09 | Acceptance: message, and the saved file unchanged |
-| -10 | `CategoryServiceTests` with a rejected write; `CategoriesPage.test` keeps the dialog open and retries |
+| -10 | `CategoryServiceTests` (failed span) and `FailedSaveRollbackTests` (nothing moved after a rejected write); `CategoriesPage.test` keeps the dialog open and retries |
 
 Cross-feature: acceptance reads the tree's counts, deletes, and reads the tree again.
 
