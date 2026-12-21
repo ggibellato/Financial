@@ -318,9 +318,9 @@ field), and both `Financial.Web` and `Financial.App` ship at parity in the same 
   lazy-loaded page component.
 
 **Experience:**
-- The Dashboard page renders F01's KPI tiles at the top, then F02's allocation view beside F03's
-  warnings panel and F04's upcoming-income table, or all three stacked on narrow viewports, all on
-  one scrollable page — no tree-node selection required to see it.
+- The Dashboard page renders F01's KPI tiles at the top, then F02's allocation view beside F04's
+  upcoming-income table and, below it, F03's warnings panel, or all three stacked on narrow
+  viewports, all on one scrollable page — no tree-node selection required to see it.
 - Loading, empty and partial-data states for each panel follow the per-feature Experience sections
   above; a page-level error state (all 4 requests failed) shows a single retry action rather than 4
   separate error tiles.

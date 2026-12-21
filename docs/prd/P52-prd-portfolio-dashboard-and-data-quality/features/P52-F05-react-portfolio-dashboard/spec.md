@@ -329,7 +329,7 @@ available to ask (Auto Mode). Ordered by where they surface in the rest of this 
 | File | Change |
 |---|---|
 | `Financial.Web/src/pages/DashboardPage.tsx` | **New.** Composes the four panel hooks/components; owns the page-level all-4-failed error state (§1 Decision 4) and the `expandCategory`/scroll wiring between the KPI panel's partial notice and the warnings panel (§1 Decision 8). |
-| `Financial.Web/src/pages/DashboardPage.css` | **New.** Page grid: KPI tiles full-width at top; allocation on the left, warnings above upcoming income on the right, >1024px; stacked at 1024px and below (§6 UX Flows). |
+| `Financial.Web/src/pages/DashboardPage.css` | **New.** Page grid: KPI tiles full-width at top; allocation on the left, upcoming income above warnings on the right, >1024px, allocation and upcoming income framed like the KPI tiles; stacked at 1024px and below (§6 UX Flows). |
 
 ### Components (`Financial.Web/src/components/dashboard/`)
 
@@ -469,10 +469,11 @@ text and every relevant §9 acceptance criterion.
    new "Dashboard" sidebar entry, first under Investments (F05 PRD Capabilities;
    `P52-F05-react-portfolio-dashboard-01`).
 2. Layout, top to bottom: KPI tiles (full width) → two columns above 1024px viewport width,
-   with the allocation breakdown on the left and the warnings panel above the upcoming-income table
-   on the right. At 1024px and below the three stack in document order: allocation, warnings,
-   upcoming income (per §1 Decision 16). The whole page scrolls as one document, and on wide
-   screens an upcoming-income table longer than its column scrolls inside its panel; no panel
+   with the allocation breakdown on the left and the upcoming-income table above the warnings panel
+   on the right. At 1024px and below the three stack in document order: allocation, upcoming
+   income, warnings (per §1 Decision 16). Allocation and upcoming income sit in the same frame as
+   the KPI tiles. The whole page scrolls as one document, and on wide screens an upcoming-income
+   table taller than 40% of the window scrolls inside its panel; no panel
    requires a tree-node selection to render (F05 PRD Experience).
 3. Each panel fetches and renders independently (§1 Decision 3); one panel's loading/error/empty
    state never blocks or hides another panel's content.
