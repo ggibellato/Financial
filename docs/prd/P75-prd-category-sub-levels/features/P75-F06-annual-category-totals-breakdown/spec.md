@@ -39,7 +39,7 @@ graph TD
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Monthly figures | Run `CategoryRollUp.For` once per month and read each category's direct amount and total from the twelve results. The averages use the same series with the current and later months set to zero, which is today's rule | A yearly roll-up rule | One rule for month and year, so the two always agree |
+| Monthly figures | Run `CategoryRollUp.For` once per month and read each category's direct amount and total from the twelve results. Every average, Total despesas and Resultado included, takes its own series with the current and later months set to zero, which is today's rule | A yearly roll-up rule | One rule for month and year, so the two always agree |
 | Rows | Every top-level category, plus each sub-level present in any month's roll-up, in `CategoryTreeOrder` | Every sub-level | Review decision. The roll-up already includes the ancestors of a used category |
 | Total despesas and Resultado | Summed from the top-level rows. In both annual services, Resultado takes the first top-level Investment category in saved order, chosen before sorting | Sum all rows; choose after sorting | Sub-levels would count twice, and with two Investment categories the A–Z order could change which one is used |
 | Direct figures | `direct`, with the same three figures as the row (`monthlyTotals`, `annualTotal`, `average`), from the server | Three separate fields; work them out in the web app | The page picks the row or its `direct` once. Averages leave out the current month, a rule the server owns. Rounded averages of the lines may differ from the parent's by a cent |
@@ -61,16 +61,18 @@ graph TD
 | File | New/Modified | Purpose |
 |---|---|---|
 | `Financial.CashFlow.Application/DTOs/CategoryAnnualTotalDTO.cs` | Modified | Ids, path and direct figures |
+| `Financial.CashFlow.Application/DTOs/AnnualFiguresDTO.cs` | New | The three figures of `direct` |
 | `Financial.CashFlow.Application/Services/CategorySummaryService.cs` | Modified | Roll-up per month, rows in tree order |
 | `Financial.CashFlow.Application/Services/HistoricAverageService.cs` | Modified | A–Z order |
 | `Financial.Web/src/utils/categoryBreakdown.ts` | Modified | Generic source |
 | `Financial.Web/src/utils/toggled.ts` | New | Set toggle |
 | `Financial.Web/src/components/CategoryTotalsGrid.tsx` | Modified | Passes `hasDirect` |
+| `Financial.Web/src/components/CategoryNameCell.tsx` | Modified | The arrow no longer makes its row taller than the income and total rows |
 | `Financial.Web/src/pages/AccountsPage.tsx` | Modified | Uses `toggled` |
 | `Financial.Web/src/pages/AnnualSummaryPage.tsx` | Modified | Expandable rows; no gap after Reserva |
 | `scripts/parity/Parity.psm1` | Modified | Annual figures from top-level rows |
 
-9 code files, one over the usual 8. Also: OpenAPI snapshot and `openapi.ts`;
+11 code files, three over the usual 8. Also: OpenAPI snapshot and `openapi.ts`;
 `scripts/parity/README.md`; a `categoryAnnualTotal` test builder; `context.md`.
 
 ## 5. API Contracts

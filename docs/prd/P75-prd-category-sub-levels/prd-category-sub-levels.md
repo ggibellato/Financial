@@ -420,15 +420,15 @@ graph TD
 - [x] **P75-F05-month-category-totals-breakdown-12** A category expanded in one month is still expanded after changing month, or after switching to another Accounts tab and back.
 
 ### F06. Annual Category Totals Breakdown
-- [ ] **P75-F06-annual-category-totals-breakdown-01** Each top-level row's monthly totals, annual total and average include all its sub-levels.
-- [ ] **P75-F06-annual-category-totals-breakdown-02** Expanding a category shows its sub-levels and its "(direct)" line; in each month column the expanded lines add up to the parent's figure.
-- [ ] **P75-F06-annual-category-totals-breakdown-03** The "(direct)" line is shown when a month's direct amount is not zero, even if the year adds up to zero, and hidden when every month is zero.
-- [ ] **P75-F06-annual-category-totals-breakdown-04** Total despesas and Resultado for a year equal their values before any sub-level existed for the same expenses.
-- [ ] **P75-F06-annual-category-totals-breakdown-05** Sorting and the Category filter act on top-level rows only; everything below a row stays with it.
-- [ ] **P75-F06-annual-category-totals-breakdown-06** A sub-level with no expense that year, on itself or below it, is not listed; every top-level category still is.
-- [ ] **P75-F06-annual-category-totals-breakdown-07** Category rows run A–Z in both the "Category totals" and the "Historic summary average" tab.
-- [ ] **P75-F06-annual-category-totals-breakdown-08** The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows.
-- [ ] **P75-F06-annual-category-totals-breakdown-09** A category expanded in one year is still expanded after changing the year or the tab.
+- [x] **P75-F06-annual-category-totals-breakdown-01** Each top-level row's monthly totals, annual total and average include all its sub-levels.
+- [x] **P75-F06-annual-category-totals-breakdown-02** Expanding a category shows its sub-levels and its "(direct)" line; in each month column the expanded lines add up to the parent's figure.
+- [x] **P75-F06-annual-category-totals-breakdown-03** The "(direct)" line is shown when a month's direct amount is not zero, even if the year adds up to zero, and hidden when every month is zero.
+- [x] **P75-F06-annual-category-totals-breakdown-04** Total despesas and Resultado for a year equal their values before any sub-level existed for the same expenses.
+- [x] **P75-F06-annual-category-totals-breakdown-05** Sorting and the Category filter act on top-level rows only; everything below a row stays with it.
+- [x] **P75-F06-annual-category-totals-breakdown-06** A sub-level with no expense that year, on itself or below it, is not listed; every top-level category still is.
+- [x] **P75-F06-annual-category-totals-breakdown-07** Category rows run A–Z in both the "Category totals" and the "Historic summary average" tab.
+- [x] **P75-F06-annual-category-totals-breakdown-08** The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows.
+- [x] **P75-F06-annual-category-totals-breakdown-09** A category expanded in one year is still expanded after changing the year or the tab.
 
 ### F07. Transaction Category Filters
 - [ ] **P75-F07-transaction-category-filters-01** The Category column shows the full path in the All transactions grid and the account screen grid.
@@ -444,6 +444,6 @@ graph TD
 - [ ] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
 - [x] A sub-level created in the tree (F01) appears in every picker (F04) by its full path, and an expense saved with it is stored with that category.
 - [x] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
-- [ ] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
-- [ ] The annual rows (F06) follow the tree's order and paths (F01).
+- [x] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
+- [x] The annual rows (F06) follow the tree's order and paths (F01).
 - [ ] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
