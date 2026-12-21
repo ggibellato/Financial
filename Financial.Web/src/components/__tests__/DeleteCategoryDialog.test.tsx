@@ -96,4 +96,10 @@ describe('DeleteCategoryDialog', () => {
     expect(screen.getByText(message)).toBeInTheDocument()
     expect(button('Delete')).toBeDisabled()
   })
+
+  it('announces the delete while it runs', () => {
+    renderDialog(clothes({ expenseCount: 1 }), { isDeleting: true })
+
+    expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Deleting…')
+  })
 })

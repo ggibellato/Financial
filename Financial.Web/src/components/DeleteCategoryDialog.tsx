@@ -1,5 +1,6 @@
 import type { CategoryDto } from '../api/types'
 import { categoryContentsLabel } from '../utils/categoryDelete'
+import { DELETING_LABEL } from '../utils/formatters'
 import ConfirmDialog from './ConfirmDialog'
 
 interface DeleteCategoryDialogProps {
@@ -41,6 +42,7 @@ export default function DeleteCategoryDialog({ category, destination, open, isDe
       confirmDisabled={blocked !== null}
       focusesCancel={moveTo !== undefined}
       isBusy={isDeleting}
+      busyAnnouncement={DELETING_LABEL}
       error={error}
       onConfirm={onConfirm}
       onCancel={onCancel}

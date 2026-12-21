@@ -166,14 +166,14 @@ describe('CategoriesPage', () => {
     await waitFor(() => expect(screen.queryByText('Extras')).not.toBeInTheDocument())
   })
 
-  it('keeps the dialog open with both buttons disabled while the delete runs', async () => {
+  it('keeps the dialog open with both buttons unavailable while the delete runs', async () => {
     deleteCategoryMock.mockReturnValue(never())
     render(<CategoriesPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Extras' }))
 
     fireEvent.click(dialogButton('Delete'))
 
-    expect(dialogButton('Delete')).toBeDisabled()
+    expect(dialogButton('Delete')).toHaveAttribute('aria-disabled', 'true')
     expect(dialogButton('Cancel')).toBeDisabled()
     expect(screen.getByText('“Extras” will be permanently removed.')).toBeInTheDocument()
   })
