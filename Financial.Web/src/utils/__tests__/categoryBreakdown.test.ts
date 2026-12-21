@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryTotal, GLEISON_TOTALS } from '../../test/category'
+import { ARIANA_TOTALS, categoryTotal, GLEISON_TOTALS } from '../../test/category'
 import type { CategoryTotalDto } from '../../api/types'
 import { breakdownAmount, breakdownKey, breakdownPath, rowsBelow, topLevelRows } from '../categoryBreakdown'
 
@@ -37,12 +37,7 @@ describe('categoryBreakdown', () => {
   })
 
   it(`${AC}-04] gives no direct line to a category without direct expenses`, () => {
-    const totals = [
-      categoryTotal('ariana', 'Ariana', { directValue: 0, totalValue: 60 }),
-      categoryTotal('clothes', 'Clothes', { parentId: 'ariana', path: 'Ariana › Clothes', totalValue: 60 }),
-    ]
-
-    expect(linesBelow(totals, 'ariana')).toEqual([['Ariana › Clothes', 60, 1, false]])
+    expect(linesBelow(ARIANA_TOTALS, 'ariana')).toEqual([['Ariana › Clothes', 60, 1, false]])
   })
 
   it(`${AC}-08] shows both lines of a category whose amounts cancel out`, () => {

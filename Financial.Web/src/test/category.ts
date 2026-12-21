@@ -27,3 +27,8 @@ export const GLEISON_TOTALS: CategoryTotalDto[] = [
   categoryTotal('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', directValue: 50, totalValue: 150 }),
   categoryTotal('sportswear', 'Sportswear', { parentId: 'clothes', path: 'Gleison › Clothes › Sportswear', totalValue: 100 }),
 ]
+
+export const ARIANA_TOTALS: CategoryTotalDto[] = [
+  categoryTotal('ariana', 'Ariana', { directValue: 0, totalValue: 60 }),
+  categoryTotal('ariana-clothes', 'Clothes', { parentId: 'ariana', path: 'Ariana › Clothes', totalValue: 60 }),
+]
