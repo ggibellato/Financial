@@ -386,15 +386,15 @@ graph TD
 - [ ] A plain delete request for a sub-level in use, without the move instruction, changes nothing and returns the counts.
 
 ### F04. Category Pickers with Paths
-- [ ] **P75-F04-category-pickers-with-paths-01** The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
-- [ ] **P75-F04-category-pickers-with-paths-02** Typing "sport" shows `Gleison › Clothes › Sportswear`; typing text that matches nothing shows "No categories match".
-- [ ] **P75-F04-category-pickers-with-paths-03** A category whose ancestor is inactive is not offered.
-- [ ] **P75-F04-category-pickers-with-paths-04** The pot withdrawal picker doesn't offer Investment categories, a Pots account's category, or any sub-level of either.
-- [ ] **P75-F04-category-pickers-with-paths-05** When several categories are named like the pot, the pot withdrawal default is the one nearest the top level.
-- [ ] **P75-F04-category-pickers-with-paths-06** The last used expense category is preselected when it is a sub-level.
-- [ ] **P75-F04-category-pickers-with-paths-07** Selecting a sub-level of `Dizimo` shows the "counts as tithe" field.
-- [ ] **P75-F04-category-pickers-with-paths-08** A saved category that is no longer offered is still shown as "<path> (no longer available)" when editing, in the expense form and the pot withdrawal form, and stays selected on save.
-- [ ] **P75-F04-category-pickers-with-paths-09** The picker is fully operable by keyboard and each option's accessible name is its full path.
+- [x] **P75-F04-category-pickers-with-paths-01** The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
+- [x] **P75-F04-category-pickers-with-paths-02** Typing "sport" shows `Gleison › Clothes › Sportswear`; typing text that matches nothing shows "No categories match".
+- [x] **P75-F04-category-pickers-with-paths-03** A category whose ancestor is inactive is not offered.
+- [x] **P75-F04-category-pickers-with-paths-04** The pot withdrawal picker doesn't offer Investment categories, a Pots account's category, or any sub-level of either.
+- [x] **P75-F04-category-pickers-with-paths-05** When several categories are named like the pot, the pot withdrawal default is the one nearest the top level.
+- [x] **P75-F04-category-pickers-with-paths-06** The last used expense category is preselected when it is a sub-level.
+- [x] **P75-F04-category-pickers-with-paths-07** Selecting a sub-level of `Dizimo` shows the "counts as tithe" field.
+- [x] **P75-F04-category-pickers-with-paths-08** A saved category that is no longer offered is still shown as "<path> (no longer available)" when editing, in the expense form and the pot withdrawal form, and stays selected on save.
+- [x] **P75-F04-category-pickers-with-paths-09** The picker is fully operable by keyboard and each option's accessible name is its full path.
 
 ### F05. Month Category Totals Breakdown
 - [ ] With 40.00 on `Gleison`, 50.00 on `Gleison › Clothes` and 100.00 on `Gleison › Clothes › Sportswear` in a month: Gleison shows direct 40.00 and total 190.00; Clothes direct 50.00 and total 150.00; Sportswear direct 100.00 and total 100.00.
@@ -424,7 +424,7 @@ graph TD
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
 - [ ] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
-- [ ] A sub-level created in the tree (F01) appears in every picker (F04) by its full path, and an expense saved with it is stored with that category.
+- [x] A sub-level created in the tree (F01) appears in every picker (F04) by its full path, and an expense saved with it is stored with that category.
 - [ ] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [ ] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [ ] The annual rows (F06) follow the tree's order and paths (F01).
