@@ -13,8 +13,8 @@ went while every top-level figure stays what it is today.
 
 **Scope:**
 - Included: everything in §4, in one PR (the user accepted the size overage).
-- Excluded: the annual table (F06), which reuses the roll-up rule, the tree order and the name cell; the historic averages
-  and Resultado; transaction filters (F07).
+- Excluded: the annual table (F06), which reuses the roll-up rule, the tree order, the name cell and the breakdown rows; the
+  historic averages and Resultado; transaction filters (F07).
 
 **PRD traceability:** Consumes (category tree) and Provides (roll-up rule) → §3; Capabilities → §3 and §5; Experience → §3;
 Section 9 `P75-F05-month-category-totals-breakdown-01` to `-12` → §7; the cross-feature criterion "moving a sub-level to
@@ -61,13 +61,13 @@ graph TD
 | Roll-up rule | `CategoryRollUp.For(expenses)` in Domain `Rules/` returns `CategoryTotal(Category, Direct, Total)` in tree order, for every category that has an expense in the set and every ancestor of one. Each expense adds its value to its category's direct amount and to the total of the category and all its ancestors | A recursive sum in the service | F06 uses the same rule; one pass; a category whose amounts cancel out keeps its row, because presence follows the expenses and not the sum |
 | Month selection | `GetCategoryTotalsByMonth` keeps its reporting-date filter and passes the expenses to the rule | — | "Expenses are placed in a month by the same reporting date as today" |
 | Category total and month result | Unchanged: `AccountGroupSummaryService` already sums the month's expenses directly | Sum the top-level rows in the web app | Same figure, already tested |
-| Rows in the web app | `utils/categoryBreakdown.ts`: `topLevelRows(totals)` and `rowsBelow(totals, row, expandedIds)`. A row has a key, name, path, parent path, depth, amount, its category id and whether it can expand. A category can expand when another row has it as parent. Expanded, it gives its "(direct)" line first, when the direct amount is not zero, then each sub-level followed by its own rows when expanded | Nested tables, or one flat list filtered by ancestors | Pure and testable; the grid only draws rows |
-| Grid | `TotalsGrid` gains two optional props: `rowsBelow(row)`, drawn right after each sorted row, and `rowLabel(row)`, the row's accessible name. Sorting, the filter count and the empty message keep working on `rows`, the top-level ones | A second grid component | Sorting and filtering stay top level without new code; `IncomingGrid` and `PotsTab` are unaffected |
+| Rows in the web app | `utils/categoryBreakdown.ts`: `topLevelRows(totals)` and `rowsBelow(totals, row, expandedIds)`. A row holds its source total, its depth, whether it is the "(direct)" line and whether it can expand; its key, name, path and amount (`directValue` on a direct line, `totalValue` otherwise) are read from the source. A category can expand when another row has it as parent. Expanded, it gives its "(direct)" line first, when the direct amount is not zero, then each sub-level followed by its own rows when expanded | Nested tables, or one flat list filtered by ancestors | Pure and testable; the grid only draws rows; F06 can walk the same rows with its own figures |
+| Grid | `TotalsGrid` gains two optional props: `rowsBelow(row)`, drawn right after each sorted row, and `rowLabel(row)`, the row's accessible name. Sorting, the filter count and the empty message keep working on `rows`, the top-level ones | A second grid component | Sorting and filtering stay top level without new code; the other grids that use it are unaffected |
 | Filter | `useColumnFilters` runs on the top-level rows by name, as today | Paths | Review decision 4; top-level names are unique |
-| Name cell | New `components/CategoryNameCell.tsx`, extracted from `CategoriesPage`: indent by depth, arrow or its spacer, parent path on narrow screens, name. Props: `name`, `parentPath`, `depth`, `isExpanded` (undefined when it can't expand), `onToggle`, `reservesArrow`. The arrow's label is "Show/Hide sub-categories of <path>" | Copy the cell; `ExpandToggleCell` | Review decision 3; `ExpandToggleCell` is a column of its own |
+| Name cell | New `components/CategoryNameCell.tsx`, extracted from `CategoriesPage`: indent by depth, arrow or its spacer, parent path on narrow screens, name. Props: `name`, `path`, `depth`, `isExpanded` (undefined when it can't expand), `onToggle`, `reservesArrow`. The parent path comes from `path` and `name`, and the arrow's label is "Show/Hide sub-categories of <path>", both as today | Copy the cell; `ExpandToggleCell` | Review decision 3; `ExpandToggleCell` is a column of its own |
 | Space for the arrow | The grid reserves it only when some row can expand; the Categories page always does, as today | Always | A month without sub-levels looks as it does today |
-| Direct line | Named "<category> (direct)", one level below its category, no arrow, accessible name "<path> (direct)" | — | PRD text; two `Clothes (direct)` lines stay distinguishable |
-| Parity report | `scripts/parity/Parity.psm1` reads only the rows without a parent for its `categories` figures, so they stay the top-level totals it compares today; an API from before this PR has no parent field and reads the same | Key the figures by path | Its keys are category names and a repeated key stops the report, so two `Clothes` would break it |
+| Direct line | Named "<category> (direct)", one level below its category, no arrow; its path, also its accessible name, is "<path> (direct)" | — | PRD text; two `Clothes (direct)` lines stay distinguishable |
+| Parity report | `Add-ParityCategoryFigures` in `scripts/parity/Parity.psm1` drops the rows that have a parent as soon as it fetches them, so the `categories` figures, `monthly/categoryTotalsSum` and the zero rows of `monthTransactions` all keep using top-level rows. It reads the field as `['parentId']`, so an API from before this PR reads the same | Key the figures by path | Its keys are category names and a repeated key stops the report, so two `Clothes` would break it, and its month sum would count sub-levels more than once |
 | Expand state | `AccountsPage` holds the expanded category ids and passes them with the toggle through `AccountsSummaryTab`. Nothing is written to the address or storage | Keep it in the tab | The tab is rebuilt on every month change (`key={monthKey}`) and on tab changes; an id absent from a month has no row and does nothing |
 
 **States:** loading, load error with retry, and "No expenses recorded for this month." are unchanged. Expanding needs no
@@ -94,13 +94,16 @@ request. The arrow is a button with `aria-expanded`, operable by keyboard, and f
 | `scripts/parity/Parity.psm1` | Modified | Month category figures from top-level rows only |
 
 Also: `scripts/parity/README.md` (the `categories` row); the OpenAPI snapshot and `src/api/generated/openapi.ts` (regenerated); `stryker.components.config.json` gains
-`CategoryNameCell` and `CategoryTotalsGrid`; a `categoryTotal` builder in `src/test/`.
+`CategoryNameCell` and `CategoryTotalsGrid`; a `categoryTotal(id, name, overrides)` builder in
+`src/test/category.ts`.
 
-Tests: new `CategoryTreeOrderTests`, `CategoryRollUpTests`, `MonthCategoryTotalsAcceptanceTests`, `categoryBreakdown.test.ts`,
-`CategoryNameCell.test.tsx`; changed `ExpenseServiceTests`, `CategoryTreeAcceptanceTests` (its month assertion now has the
-sub-level's row), `TotalsGrid.test`, `CategoryTotalsGrid.test`, `AccountsPage.test`; `AccountsSummaryTab.test`,
-`useAccountsSummary.test` and `financialApiClient.test` switch to the builder; `scripts/parity/Parity.test.ps1` gains a month
-with two same-named sub-levels.
+Tests: new `CategoryRollUpTests`, `CategoryTreeOrderTests` (the `CategoryServiceTests` order test, moved),
+`categoryBreakdown.test.ts`, `CategoryNameCell.test.tsx`; changed `CategoryTreeAcceptanceTests` (its month assertion now has
+the sub-level's row, plus the three `MonthTotals_…` tests, which reuse its data and helpers), `ExpenseServiceTests` (the
+sub-level and negative-value month tests go, covered by `CategoryRollUpTests`), `CategoryTotalsGrid.test`,
+`AccountsPage.test`; `AccountsSummaryTab.test`, `useAccountsSummary.test` and `financialApiClient.test` switch to the
+builder; `scripts/parity/Parity.test.ps1` gains a month with two same-named sub-levels and checks that
+`monthly/categoryTotalsSum` equals the top-level total.
 
 ## 5. API Contracts
 
@@ -131,20 +134,20 @@ Tests follow the `testing-guide-Financial` skill; web acceptance tests are named
 |---|---|
 | -01 direct and total at three levels | `CategoryRollUpTests` (40, 50 and 100 example); acceptance `MonthTotals_ThreeLevels_ReturnDirectAndTotalPerCategory` |
 | -02 collapsed: one `Gleison` row, 190.00 | `CategoryTotalsGrid.test` |
-| -03 expanded lines at both levels | `categoryBreakdown.test`; `CategoryTotalsGrid.test` expanding `Gleison`, then `Clothes` |
+| -03 expanded lines at both levels | `CategoryTotalsGrid.test` expanding `Gleison`, then `Clothes` |
 | -04 no "(direct)" line at zero | `categoryBreakdown.test` |
 | -05 two `Clothes` under different parents | `CategoryRollUpTests`; `CategoryTotalsGrid.test` with both parents expanded |
 | -06 Category total and month result unchanged | Acceptance `MonthTotals_WithSubLevels_KeepTheCategoryTotalSum` (group summary equals the sum of the top-level rows) |
 | -07 refund on a sub-level | `CategoryRollUpTests` |
 | -08 -50.00 and 50.00 keep a 0.00 row | `CategoryRollUpTests`; `categoryBreakdown.test` gives both lines |
-| -09 no sub-levels: same rows, A–Z, no arrow | `ExpenseServiceTests` order; `CategoryTotalsGrid.test` no arrow and no reserved space |
-| -10 sorting top level only | `TotalsGrid.test` rows below follow their row; `CategoryTotalsGrid.test` by Total |
+| -09 no sub-levels: same rows, A–Z, no arrow | `CategoryRollUpTests` returns rows in tree order; `CategoryTotalsGrid.test` no arrow and no reserved space |
+| -10 sorting top level only | `CategoryTotalsGrid.test` by Total and by Category with `Gleison` expanded |
 | -11 filter top level only | `CategoryTotalsGrid.test` checklist values and leaving `Gleison` out while expanded |
 | -12 expanded after month and tab changes | `AccountsPage.test` |
 
-Also: `CategoryTreeOrderTests` (nesting, case-insensitive siblings); `CategoryNameCell.test` (arrow label and
-`aria-expanded`, no arrow, parent path hidden from assistive technology); the existing `CategoriesPage.test` passes
-unchanged, which proves the extraction.
+Also: `CategoryNameCell.test` (no arrow, with and without the reserved space; parent path hidden from assistive technology).
+The existing `CategoriesPage.test` passes unchanged, which proves the extraction and covers the arrow's label and
+`aria-expanded`.
 
 Cross-feature: acceptance `MonthTotals_AfterMovingASubLevel_CountUnderTheNewParent` moves a category through
 `PUT /categories/{id}` and reads the month again.
