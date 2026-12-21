@@ -120,7 +120,7 @@ export default function UkExpensePromptDialog({
     >
       <Text className={dialogStyles.billSummary}>{billLabel(bill)}</Text>
       <div className={dialogStyles.grid}>
-        <BillExpenseFields values={values} banks={banks} categories={categories} errors={fieldErrors} onFieldChange={setField} />
+        <BillExpenseFields values={values} banks={banks} categories={categories} errors={fieldErrors} disabled={isSaving} onFieldChange={setField} />
       </div>
     </EntityFormDialog>
   )

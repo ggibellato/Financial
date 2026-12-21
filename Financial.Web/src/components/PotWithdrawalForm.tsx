@@ -296,6 +296,7 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
                 savedCategory={form.savedCategory}
                 value={values.categoryId}
                 placeholder="Select a category"
+                disabled={form.isSaving}
                 onChange={(id) => form.setField('categoryId', id)}
               />
             )}

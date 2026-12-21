@@ -503,7 +503,7 @@ export function useExpenseForm(
     description: state.description,
     value: state.value,
     categoryId: state.categoryId,
-    savedCategory: unofferedSavedCategory(categories, allCategories, state.openedValues?.categoryId ?? ''),
+    savedCategory: unofferedSavedCategory(categories, allCategories, state.openedValues?.categoryId),
     paymentSource: state.paymentSource,
     creditCardId: state.creditCardId,
     creditCardName: state.creditCardName,

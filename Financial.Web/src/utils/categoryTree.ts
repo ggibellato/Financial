@@ -53,9 +53,9 @@ export function topLevelName(category: CategoryDto): string {
 export function unofferedSavedCategory(
   offered: CategoryDto[],
   allCategories: CategoryDto[],
-  savedId: string,
+  savedId: string | undefined,
 ): CategoryDto | undefined {
-  if (savedId === '' || offered.some((category) => category.id === savedId)) return undefined
+  if (offered.some((category) => category.id === savedId)) return undefined
   return allCategories.find((category) => category.id === savedId)
 }
 
