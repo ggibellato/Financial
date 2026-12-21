@@ -114,6 +114,7 @@ Nothing is open. Review the "By the AI" list below.
 - The "(direct)" line shows when any month's direct amount is not zero. The PRD said the year's, but then a refund in another month could hide it and the months would not add up.
 - Expanded rows survive a year or tab change, like the month table.
 - The category column is not fixed while scrolling: the PRD said it was, but it never has been.
+- Rows with an expand arrow are now the same height as the others, in this table and in the month's Category totals.
 
 **Deleting (F03)**
 - The category list itself carries the counts, so a plain delete's refusal gives them in its message and needs no special error format.
