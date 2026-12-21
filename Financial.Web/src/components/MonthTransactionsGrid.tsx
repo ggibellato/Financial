@@ -65,6 +65,7 @@ interface Column {
   key: string
   header: string
   numeric?: boolean
+  className?: string
   accessor: SortAccessor<MonthTransactionDto>
 }
 
@@ -78,10 +79,10 @@ const CATEGORY_HEADER = 'Category'
 
 const COLUMNS: Column[] = [
   { key: 'date', header: 'Date', accessor: (row) => row.transaction.date },
-  { key: 'account', header: 'Account', accessor: accountName },
+  { key: 'account', header: 'Account', className: 'data-table__col--text-short', accessor: accountName },
   { key: 'kind', header: 'Type', accessor: typeLabel },
-  { key: 'description', header: 'Description', accessor: (row) => row.transaction.description },
-  { key: 'category', header: CATEGORY_HEADER, accessor: categoryPath },
+  { key: 'description', header: 'Description', className: 'data-table__col--text', accessor: (row) => row.transaction.description },
+  { key: 'category', header: CATEGORY_HEADER, className: 'data-table__col--text', accessor: categoryPath },
   { key: 'amount', header: 'Amount', numeric: true, accessor: (row) => row.transaction.amount },
 ]
 
@@ -239,7 +240,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
     return sortedRows.map((row) => (
       <TableRow key={rowKey(row)}>
         {COLUMNS.map((column) => (
-          <DataTableCell key={column.key} label={column.header} className={column.numeric ? 'data-table__col--numeric' : undefined}>
+          <DataTableCell key={column.key} label={column.header} className={column.numeric ? 'data-table__col--numeric' : column.className}>
             {renderCell(column, row)}
           </DataTableCell>
         ))}
@@ -253,7 +254,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
       <FilteredRowsNotice {...filterSummary} tableRef={tableRef} />
       <ClearFiltersToolbar isFiltered={isFiltered} onClearFilters={clearAllFilters} />
       <div className="monthly-page__table-scroll">
-        <Table ref={tableRef} tabIndex={-1} className="data-table" aria-label={GRID_LABEL}>
+        <Table ref={tableRef} tabIndex={-1} className="data-table data-table--shared-text" aria-label={GRID_LABEL}>
           <TableHeader>
             <TableRow>
               {COLUMNS.map((column) => (
@@ -262,6 +263,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
                   label={column.header}
                   columnKey={column.key}
                   numeric={column.numeric}
+                  className={column.className}
                   sortDirection={sortState?.columnKey === column.key ? sortState.direction : undefined}
                   onSort={requestSort}
                 >

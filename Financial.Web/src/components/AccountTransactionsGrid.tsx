@@ -105,6 +105,7 @@ interface TransactionColumn {
   key: string
   header: string
   numeric?: boolean
+  className?: string
   accessor: SortAccessor<AccountTransactionDto>
   render: (row: AccountTransactionDto) => ReactNode
   filter?: ColumnFilterKind
@@ -115,6 +116,7 @@ const DATE_COLUMN: TransactionColumn = { key: 'date', header: 'Date', accessor: 
 const DESCRIPTION_COLUMN: TransactionColumn = {
   key: 'description',
   header: 'Description',
+  className: 'data-table__col--text',
   accessor: shownDescription,
   render: (row) => <DescriptionCell row={row} />,
   filter: 'text',
@@ -123,6 +125,7 @@ const DESCRIPTION_COLUMN: TransactionColumn = {
 const COUNTERPART_COLUMN: TransactionColumn = {
   key: 'counterpart',
   header: 'Counterpart',
+  className: 'data-table__col--text-short',
   accessor: (row) => row.counterpart,
   render: (row) => <TruncatedText text={row.counterpart} />,
 }
@@ -148,6 +151,7 @@ const ACCOUNT_COLUMNS: TransactionColumn[] = [
   {
     key: 'category',
     header: 'Category',
+    className: 'data-table__col--text',
     accessor: (row) => row.categoryPath,
     render: (row) => <TruncatedText text={row.categoryPath} />,
     filter: 'categories',
@@ -195,14 +199,14 @@ function settlementColumns(otherParticipant: string, showsConverted: boolean): T
   return [
     DATE_COLUMN,
     SETTLEMENT_DESCRIPTION_COLUMN,
-    { key: 'paidBy', header: 'Paid by', accessor: paidByOf, render: (row) => <TruncatedText text={paidByOf(row)} /> },
+    { key: 'paidBy', header: 'Paid by', className: 'data-table__col--text-short', accessor: paidByOf, render: (row) => <TruncatedText text={paidByOf(row)} /> },
     {
       ...AMOUNT_COLUMN,
       accessor: (row) => Math.abs(row.amount),
       render: (row) => formatAmount(Math.abs(row.amount), row.currency),
     },
     ...(showsConverted ? [CONVERTED_COLUMN] : []),
-    { key: 'note', header: 'Note', accessor: (row) => row.settlement?.note || null, render: (row) => <TruncatedText text={row.settlement?.note} /> },
+    { key: 'note', header: 'Note', className: 'data-table__col--text', accessor: (row) => row.settlement?.note || null, render: (row) => <TruncatedText text={row.settlement?.note} /> },
   ]
 }
 
@@ -384,7 +388,7 @@ export default function AccountTransactionsGrid({
       <FilteredRowsNotice {...filterSummary} tableRef={tableRef} />
       <ClearFiltersToolbar isFiltered={isFiltered} onClearFilters={clearAllFilters} rowCount={filterSummary} />
       <div className="account-screen__grid-scroll">
-        <Table ref={tableRef} tabIndex={-1} className="data-table" aria-label="Transactions">
+        <Table ref={tableRef} tabIndex={-1} className="data-table data-table--shared-text" aria-label="Transactions">
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
@@ -393,6 +397,7 @@ export default function AccountTransactionsGrid({
                   label={headerOf(column)}
                   columnKey={column.key}
                   numeric={column.numeric}
+                  className={column.className}
                   sortDirection={sortState?.columnKey === column.key ? sortState.direction : undefined}
                   onSort={requestSort}
                 >
@@ -433,7 +438,7 @@ export default function AccountTransactionsGrid({
                       <DataTableCell
                         key={column.key}
                         label={headerOf(column)}
-                        className={column.numeric ? 'data-table__col--numeric' : undefined}
+                        className={column.numeric ? 'data-table__col--numeric' : column.className}
                       >
                         {column.render(row)}
                       </DataTableCell>

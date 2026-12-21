@@ -141,6 +141,24 @@
     width: max-content;
   }
 
+  /* The other columns size to their content; the text columns share what is left, and max-width: 0
+     keeps a long value from widening its column. Below their minimums the grid's container scrolls. */
+  .data-table.data-table--shared-text {
+    table-layout: auto;
+  }
+
+  .data-table--shared-text .data-table__col--text {
+    width: 40%;
+    min-width: 180px;
+    max-width: 0;
+  }
+
+  .data-table--shared-text .data-table__col--text-short {
+    width: 20%;
+    min-width: 110px;
+    max-width: 0;
+  }
+
   .data-table__col--action-quadruple .data-table__actions-cell {
     justify-content: flex-end;
   }
