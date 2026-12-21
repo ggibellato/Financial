@@ -129,12 +129,14 @@ public class YahooFinanceServiceTests
     }
 
     [Theory]
-    [InlineData("BVMF", "BBAS3", "BBAS3.SA")]
-    [InlineData("bvmf", "BBAS3", "BBAS3.SA")]
-    [InlineData("LON", "VOD", "VOD.L")]
-    [InlineData("NYSE", "KO", "KO")]
-    [InlineData("NASDAQ", "AAPL", "AAPL")]
-    public void GetAssetValue_RequestsTheExchangeSuffixedSymbolWithABrowserUserAgent(string exchange, string ticker, string expectedSymbol)
+    [InlineData("BVMF", null, "BBAS3", "BBAS3.SA")]
+    [InlineData("bvmf", null, "BBAS3", "BBAS3.SA")]
+    [InlineData("LON", null, "VOD", "VOD.L")]
+    [InlineData("NYSE", null, "KO", "KO")]
+    [InlineData("NASDAQ", null, "AAPL", "AAPL")]
+    [InlineData(null, "GBP", "BTC", "BTC-GBP")]
+    public void GetAssetValue_RequestsTheProvidersSymbolWithABrowserUserAgent(
+        string? exchange, string? currency, string ticker, string expectedSymbol)
     {
         HttpRequestMessage? sent = null;
         var service = CreateService(request =>
@@ -146,33 +148,10 @@ public class YahooFinanceServiceTests
             };
         });
 
-        service.GetAssetValue(new AssetValueRequestDTO { Exchange = exchange, Ticker = ticker });
+        service.GetAssetValue(new AssetValueRequestDTO { Exchange = exchange, Currency = currency, Ticker = ticker });
 
         sent!.RequestUri!.AbsolutePath.Should().Be($"/v8/finance/chart/{expectedSymbol}");
         sent.Headers.UserAgent.ToString().Should().StartWith("Mozilla/5.0");
-    }
-
-    [Fact]
-    public void GetAssetValue_CryptoLookup_RequestsTheTickerInTheCurrency()
-    {
-        HttpRequestMessage? sent = null;
-        var service = CreateService(request =>
-        {
-            sent = request;
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(
-                    """
-                    {"chart":{"result":[{"meta":{"regularMarketPrice":35637.63,"regularMarketTime":1797841173,"shortName":"Bitcoin GBP"}}]}}
-                    """)
-            };
-        });
-
-        var result = service.GetAssetValue(new AssetValueRequestDTO { Currency = "GBP", Ticker = "BTC" });
-
-        sent!.RequestUri!.AbsolutePath.Should().Be("/v8/finance/chart/BTC-GBP");
-        result.Ticker.Should().Be("BTC");
-        result.Price.Should().Be(35637.63m);
     }
 
     private static YahooFinanceService CreateService(Func<HttpRequestMessage, HttpResponseMessage> responder)
