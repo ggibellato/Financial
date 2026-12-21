@@ -873,7 +873,9 @@ describe('useExpenseForm', () => {
     const { result } = renderHook(() => useExpenseForm(BANKS, offered, onSaved, {}, CATEGORIES))
 
     act(() => result.current.showEditForm({ ...EXPENSE, categoryId: 'category-reserva' }))
+    act(() => result.current.setField('categoryId', 'category-mercado'))
     expect(result.current.savedCategory?.name).toBe('Reserva')
+    act(() => result.current.setField('categoryId', 'category-reserva'))
     act(() => result.current.submit())
 
     await waitFor(() => expect(updateExpenseMock).toHaveBeenCalledWith('e1', expect.objectContaining({ categoryId: 'category-reserva' })))

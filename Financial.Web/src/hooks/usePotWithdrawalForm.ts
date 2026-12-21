@@ -315,7 +315,7 @@ export function usePotWithdrawalForm(
     potsAccounts: accountsWith(accounts, 'HasPots'),
     cards: accountsWith(accounts, 'HasStatements', form?.opened.creditCardId),
     categories: eligibleCategories,
-    savedCategory: values ? unofferedSavedCategory(eligibleCategories, allCategories, values.categoryId) : undefined,
+    savedCategory: unofferedSavedCategory(eligibleCategories, allCategories, form?.opened.categoryId ?? ''),
     statementMonths,
     currency: potsRead.data?.currency ?? '',
     pots,
