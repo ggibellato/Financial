@@ -1,0 +1,150 @@
+# Spec: Month Category Totals Breakdown
+
+**Complexity:** medium
+
+## 1. Technical Overview
+
+**What:** The month category totals return one row per category at every level, with its direct amount and its rolled-up
+total, in tree order. The Category totals grid on Accounts › Summary shows the top-level rows collapsed, and each category
+expands to its "(direct)" line and its sub-levels.
+
+**Why:** Since F01 a sub-level's amounts are only visible inside its top-level total. The breakdown shows where the money
+went while every top-level figure stays what it is today.
+
+**Scope:**
+- Included: everything in §4, in one PR (the user accepted the size overage).
+- Excluded: the annual table (F06), which reuses the roll-up rule, the tree order and the name cell; the historic averages
+  and Resultado; transaction filters (F07).
+
+**PRD traceability:** Consumes (category tree) and Provides (roll-up rule) → §3; Capabilities → §3 and §5; Experience → §3;
+Section 9 `P75-F05-month-category-totals-breakdown-01` to `-12` → §7; the cross-feature criterion "moving a sub-level to
+another parent moves its amounts to the new parent's total" → §7.
+
+**Decisions taken with the user (2026-12-21, F05 review, PR #1746):**
+1. Rows are listed A–Z in tree order.
+2. Sorting reorders the top-level rows only.
+3. The expand arrow sits inside the name cell, as on the Categories page.
+4. The Category filter lists top-level categories only.
+5. Expanded rows are kept through month and tab changes; sorting and filter reset with the month.
+
+**Decisions taken with the user (2026-12-21, spec interview):**
+1. One PR, although it needs 12 code files, not the 9 estimated in the review. Three of them (`CategoryTreeOrder`,
+   `CategoryService`, `CategoriesPage`) only move or reuse code the Categories page already has.
+
+## 2. Architecture Impact
+
+Domain gains two stateless rules: the tree order, moved from `CategoryService`, and the roll-up. `ExpenseService` maps the
+roll-up to the existing endpoint's DTO, which gains fields and loses none. Web keeps the shared `TotalsGrid` and gives it
+rows to show below a row; the breakdown itself is built in a pure helper. No data change.
+
+```mermaid
+graph TD
+    Expenses["Month's expenses"] --> RollUp["CategoryRollUp.For"]
+    Order["CategoryTreeOrder.Of"] --> RollUp
+    Order --> CategoryService
+    RollUp --> ES["ExpenseService.GetCategoryTotalsByMonth"]
+    ES -->|GET category-totals| Tab[AccountsSummaryTab]
+    Page["AccountsPage (expanded ids)"] --> Tab
+    Tab --> Grid[CategoryTotalsGrid]
+    Breakdown["utils/categoryBreakdown"] --> Grid
+    Grid --> TotalsGrid
+    Cell[CategoryNameCell] --> Grid
+    Cell --> CategoriesPage
+```
+
+## 3. Technical Decisions
+
+| Decision | Choice | Alternative | Why |
+|---|---|---|---|
+| Tree order | `CategoryTreeOrder.Of(categories)` in Domain `Rules/`: `CategoryService`'s private `InTreeOrder`, moved unchanged (parents first, siblings by name, case-insensitive). `CategoryService` and the roll-up call it | A second copy in `ExpenseService` | Two call sites now, a third in F06 |
+| Roll-up rule | `CategoryRollUp.For(expenses)` in Domain `Rules/` returns `CategoryTotal(Category, Direct, Total)` in tree order, for every category that has an expense in the set and every ancestor of one. Each expense adds its value to its category's direct amount and to the total of the category and all its ancestors | A recursive sum in the service | F06 uses the same rule; one pass; a category whose amounts cancel out keeps its row, because presence follows the expenses and not the sum |
+| Month selection | `GetCategoryTotalsByMonth` keeps its reporting-date filter and passes the expenses to the rule | — | "Expenses are placed in a month by the same reporting date as today" |
+| Category total and month result | Unchanged: `AccountGroupSummaryService` already sums the month's expenses directly | Sum the top-level rows in the web app | Same figure, already tested |
+| Rows in the web app | `utils/categoryBreakdown.ts`: `topLevelRows(totals)` and `rowsBelow(totals, row, expandedIds)`. A row has a key, name, path, parent path, depth, amount, its category id and whether it can expand. A category can expand when another row has it as parent. Expanded, it gives its "(direct)" line first, when the direct amount is not zero, then each sub-level followed by its own rows when expanded | Nested tables, or one flat list filtered by ancestors | Pure and testable; the grid only draws rows |
+| Grid | `TotalsGrid` gains two optional props: `rowsBelow(row)`, drawn right after each sorted row, and `rowLabel(row)`, the row's accessible name. Sorting, the filter count and the empty message keep working on `rows`, the top-level ones | A second grid component | Sorting and filtering stay top level without new code; `IncomingGrid` and `PotsTab` are unaffected |
+| Filter | `useColumnFilters` runs on the top-level rows by name, as today | Paths | Review decision 4; top-level names are unique |
+| Name cell | New `components/CategoryNameCell.tsx`, extracted from `CategoriesPage`: indent by depth, arrow or its spacer, parent path on narrow screens, name. Props: `name`, `parentPath`, `depth`, `isExpanded` (undefined when it can't expand), `onToggle`, `reservesArrow`. The arrow's label is "Show/Hide sub-categories of <path>" | Copy the cell; `ExpandToggleCell` | Review decision 3; `ExpandToggleCell` is a column of its own |
+| Space for the arrow | The grid reserves it only when some row can expand; the Categories page always does, as today | Always | A month without sub-levels looks as it does today |
+| Direct line | Named "<category> (direct)", one level below its category, no arrow, accessible name "<path> (direct)" | — | PRD text; two `Clothes (direct)` lines stay distinguishable |
+| Expand state | `AccountsPage` holds the expanded category ids and passes them with the toggle through `AccountsSummaryTab`. Nothing is written to the address or storage | Keep it in the tab | The tab is rebuilt on every month change (`key={monthKey}`) and on tab changes; an id absent from a month has no row and does nothing |
+
+**States:** loading, load error with retry, and "No expenses recorded for this month." are unchanged. Expanding needs no
+request. The arrow is a button with `aria-expanded`, operable by keyboard, and focus stays on it.
+
+## 4. Component Overview
+
+### Stage 1: Month totals breakdown (one PR)
+
+| File | New/Modified | Purpose |
+|---|---|---|
+| `Financial.CashFlow.Domain/Rules/CategoryTreeOrder.cs` | New | Tree order, moved from `CategoryService` |
+| `Financial.CashFlow.Domain/Rules/CategoryRollUp.cs` | New | Direct amount and total per category |
+| `Financial.CashFlow.Application/DTOs/CategoryTotalDTO.cs` | Modified | Adds category id, parent id, path and direct amount |
+| `Financial.CashFlow.Application/Services/ExpenseService.cs` | Modified | Month totals through the roll-up |
+| `Financial.CashFlow.Application/Services/CategoryService.cs` | Modified | Uses `CategoryTreeOrder` |
+| `Financial.Web/src/utils/categoryBreakdown.ts` | New | Top-level rows and the rows below one |
+| `Financial.Web/src/components/CategoryNameCell.tsx` | New | Indented name with its arrow |
+| `Financial.Web/src/pages/CategoriesPage.tsx` | Modified | Uses `CategoryNameCell`; no visible change |
+| `Financial.Web/src/components/TotalsGrid.tsx` | Modified | `rowsBelow` and `rowLabel` |
+| `Financial.Web/src/components/CategoryTotalsGrid.tsx` | Modified | Expandable rows |
+| `Financial.Web/src/components/AccountsSummaryTab.tsx` | Modified | Passes the expanded ids and the toggle |
+| `Financial.Web/src/pages/AccountsPage.tsx` | Modified | Holds the expanded ids |
+
+Also: the OpenAPI snapshot and `src/api/generated/openapi.ts` (regenerated); `stryker.components.config.json` gains
+`CategoryNameCell` and `CategoryTotalsGrid`; a `categoryTotal` builder in `src/test/`.
+
+Tests: new `CategoryTreeOrderTests`, `CategoryRollUpTests`, `MonthCategoryTotalsAcceptanceTests`, `categoryBreakdown.test.ts`,
+`CategoryNameCell.test.tsx`; changed `ExpenseServiceTests`, `CategoryTreeAcceptanceTests` (its month assertion now has the
+sub-level's row), `TotalsGrid.test`, `CategoryTotalsGrid.test`, `AccountsPage.test`; `AccountsSummaryTab.test`,
+`useAccountsSummary.test` and `financialApiClient.test` switch to the builder.
+
+## 5. API Contracts
+
+`GET /api/v1/financial/expenses/month/{year}/{month}/category-totals` keeps its route. `category` and `totalValue` keep
+their names; the other fields are new.
+
+```json
+[
+  { "categoryId": "…11", "parentId": null, "category": "Gleison", "path": "Gleison", "directValue": 40.00, "totalValue": 190.00 },
+  { "categoryId": "…12", "parentId": "…11", "category": "Clothes", "path": "Gleison › Clothes", "directValue": 50.00, "totalValue": 150.00 },
+  { "categoryId": "…13", "parentId": "…12", "category": "Sportswear", "path": "Gleison › Clothes › Sportswear", "directValue": 100.00, "totalValue": 100.00 }
+]
+```
+
+A client that sums every `totalValue` would now count sub-levels twice; the web app is the only client and sums none.
+
+## 6. Data Model
+
+No change.
+
+## 7. Testing Strategy
+
+Tests follow the `testing-guide-Financial` skill; web acceptance tests are named
+`[AC P75-F05-month-category-totals-breakdown-NN] …`, server ones carry the matching `[Trait("AC", …)]`.
+
+| AC | Test |
+|---|---|
+| -01 direct and total at three levels | `CategoryRollUpTests` (40, 50 and 100 example); acceptance `MonthTotals_ThreeLevels_ReturnDirectAndTotalPerCategory` |
+| -02 collapsed: one `Gleison` row, 190.00 | `CategoryTotalsGrid.test` |
+| -03 expanded lines at both levels | `categoryBreakdown.test`; `CategoryTotalsGrid.test` expanding `Gleison`, then `Clothes` |
+| -04 no "(direct)" line at zero | `categoryBreakdown.test` |
+| -05 two `Clothes` under different parents | `CategoryRollUpTests`; `CategoryTotalsGrid.test` with both parents expanded |
+| -06 Category total and month result unchanged | Acceptance `MonthTotals_WithSubLevels_KeepTheCategoryTotalSum` (group summary equals the sum of the top-level rows) |
+| -07 refund on a sub-level | `CategoryRollUpTests` |
+| -08 -50.00 and 50.00 keep a 0.00 row | `CategoryRollUpTests`; `categoryBreakdown.test` gives both lines |
+| -09 no sub-levels: same rows, A–Z, no arrow | `ExpenseServiceTests` order; `CategoryTotalsGrid.test` no arrow and no reserved space |
+| -10 sorting top level only | `TotalsGrid.test` rows below follow their row; `CategoryTotalsGrid.test` by Total |
+| -11 filter top level only | `CategoryTotalsGrid.test` checklist values and leaving `Gleison` out while expanded |
+| -12 expanded after month and tab changes | `AccountsPage.test` |
+
+Also: `CategoryTreeOrderTests` (nesting, case-insensitive siblings); `CategoryNameCell.test` (arrow label and
+`aria-expanded`, no arrow, parent path hidden from assistive technology); the existing `CategoriesPage.test` passes
+unchanged, which proves the extraction.
+
+Cross-feature: acceptance `MonthTotals_AfterMovingASubLevel_CountUnderTheNewParent` moves a category through
+`PUT /categories/{id}` and reads the month again.
+
+Definition of Done also covers: the web gate (`npm run lint`, `npm run build`, full Vitest), the backend gate
+(`dotnet build`, `dotnet test --filter "Category!=E2E&Category!=Live"`), the regenerated API contract, a browser check on the
+dev data at desktop and phone width, the UI review checklist for the Summary tab and the Categories page, and ticking the F05
+PRD boxes plus the cross-feature box in their own commit.
