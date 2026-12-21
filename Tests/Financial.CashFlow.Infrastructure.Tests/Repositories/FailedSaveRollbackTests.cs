@@ -231,6 +231,37 @@ public class FailedSaveRollbackTests
     }
 
     [Fact]
+    [Trait("AC", "P75-F03-delete-a-sub-level-in-use-10")]
+    public async Task DeleteCategoryAsync_MovingToTheParent_WhenTheWriteFails_MovesAndDeletesNothing()
+    {
+        var gleison = _repository.GetCategories().Single(c => c.Name == "Gleison");
+        var clothes = Category.Create("Clothes", parent: gleison);
+        var bill = RecurringBill.Create(5, "Laundry", 20m, Area.UK, string.Empty, null, null);
+        bill.MarkPaid(clothes.Id);
+        await _repository.ApplyAndSaveAsync(() =>
+        {
+            _repository.AddCategory(clothes);
+            _repository.AddCategory(Category.Create("Sportswear", parent: clothes));
+            _repository.AddExpense(Expense.Create(July1, "Shirt", 30m, clothes, _repository.GetAccounts().Single(a => a.Name == "Chase"), null));
+            _repository.AddRecurringBill(bill);
+            return true;
+        });
+        var service = new CategoryService(_repository, _tracer, NullLogger<CategoryService>.Instance);
+        _storage.FailWrites = true;
+
+        var act = async () => await service.DeleteCategoryAsync(clothes.Id, moveToParent: true);
+
+        await act.Should().ThrowAsync<IOException>();
+        using (new AssertionScope())
+        {
+            _repository.GetExpenses().Should().ContainSingle().Which.Category.Path.Should().Be("Gleison › Clothes");
+            _repository.GetCategories().Single(c => c.Name == "Sportswear").Path.Should().Be("Gleison › Clothes › Sportswear");
+            _repository.GetRecurringBills().Should().ContainSingle().Which.LastPaidCategoryId.Should().Be(clothes.Id);
+            _tracer.ShouldHaveFailedSpan<IOException>("CashFlow.CategoryService.DeleteCategory");
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P74-F05-refund-applications-12")]
     public async Task UpdateExpenseAsync_RefusedAfterTheDetailsChanged_KeepsTheRefundAndItsChoice()
     {

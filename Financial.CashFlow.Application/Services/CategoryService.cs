@@ -29,13 +29,14 @@ public sealed class CategoryService : ICategoryService
         using var span = StartSpan("GetCategories");
         try
         {
-            var referencedCategoryIds = _repository.GetExpenses().Select(e => e.Category.Id)
-                .Concat(_repository.GetAccounts().Select(account => account.Category?.Id).OfType<Guid>())
-                .ToHashSet();
             var categories = _repository.GetCategories();
-            var parentIds = categories.Select(category => category.Parent?.Id).OfType<Guid>().ToHashSet();
+            var expenseCounts = _repository.GetExpenses().CountBy(expense => expense.Category.Id).ToDictionary();
+            var subcategoryCounts = categories.Select(category => category.Parent?.Id).OfType<Guid>().CountBy(id => id).ToDictionary();
             var result = CategoryTreeOrder.Of(categories)
-                .Select(category => ToDto(category, referencedCategoryIds.Contains(category.Id), parentIds.Contains(category.Id)))
+                .Select(category => ToDto(category, new CategoryUsage(
+                    expenseCounts.GetValueOrDefault(category.Id),
+                    subcategoryCounts.GetValueOrDefault(category.Id),
+                    PotsAccountNameOf(category.Id))))
                 .ToList();
 
             span.MarkSuccess();
@@ -119,7 +120,7 @@ public sealed class CategoryService : ICategoryService
         }
     }
 
-    public async Task DeleteCategoryAsync(Guid id)
+    public async Task DeleteCategoryAsync(Guid id, bool moveToParent = false)
     {
         using var span = StartSpan("DeleteCategory");
         span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
@@ -128,8 +129,12 @@ public sealed class CategoryService : ICategoryService
             await _repository.ApplyAndSaveAsync(() =>
             {
                 var category = _repository.GetCategories().FirstOrThrow(c => c.Id == id, "Category", id);
-                EnsureHasNoSubcategories(category);
-                EnsureNotReferenced(id);
+                EnsureCanBeDeleted(category, moveToParent);
+                if (category.Parent is { } parent)
+                {
+                    MoveContents(category, parent);
+                }
+
                 _repository.DeleteCategory(id);
                 return true;
             }).ConfigureAwait(false);
@@ -155,27 +160,105 @@ public sealed class CategoryService : ICategoryService
             .Where(c => c.Parent?.Id == parent?.Id)
             .EnsureNameIsUnique(name, excludingId, c => c.Name, c => c.Id, "A category", parent?.Name);
 
-    private void EnsureHasNoSubcategories(Category category)
+    private void EnsureCanBeDeleted(Category category, bool moveToParent)
     {
-        if (HasSubcategories(category.Id))
+        var usage = UsageOf(category.Id);
+        if (usage.PotsAccountName is not null)
+        {
+            throw new EntityInUseException(
+                $"{category.Path} is the category of the account {usage.PotsAccountName}. Choose another category for that account first.");
+        }
+
+        if (category.Parent is null)
+        {
+            EnsureTopLevelIsUnused(category, usage);
+            return;
+        }
+
+        if (!usage.HasContents)
+        {
+            return;
+        }
+
+        if (!moveToParent)
+        {
+            throw new EntityInUseException(
+                $"{category.Name} has {DescribeContents(usage)}. Move them to {category.Parent.Name} to delete it.");
+        }
+
+        EnsureSubcategoryNamesAreFreeUnder(category.Parent, category);
+    }
+
+    private static void EnsureTopLevelIsUnused(Category category, CategoryUsage usage)
+    {
+        if (usage.ExpenseCount > 0)
+        {
+            throw new EntityInUseException("Cannot delete a category that is still used by a transaction.");
+        }
+
+        if (usage.SubcategoryCount > 0)
         {
             throw new EntityInUseException($"Delete or move the sub-categories of {category.Name} first.");
         }
     }
 
-    private bool HasSubcategories(Guid categoryId) => _repository.GetCategories().Any(c => c.Parent?.Id == categoryId);
-
-    private void EnsureNotReferenced(Guid categoryId)
+    private void EnsureSubcategoryNamesAreFreeUnder(Category parent, Category deleted)
     {
-        if (IsReferenced(categoryId))
+        var remainingNames = SubcategoriesOf(parent.Id)
+            .Where(sibling => sibling.Id != deleted.Id)
+            .Select(sibling => sibling.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var clash = SubcategoriesOf(deleted.Id).FirstOrDefault(subcategory => remainingNames.Contains(subcategory.Name));
+        if (clash is not null)
         {
-            throw new EntityInUseException("Cannot delete a category that is still used by a transaction.");
+            throw new DuplicateNameException(
+                $"{parent.Name} already has a sub-category named \"{clash.Name}\". Rename one of them first.");
         }
     }
 
-    private bool IsReferenced(Guid categoryId) =>
-        _repository.GetExpenses().Any(e => e.Category.Id == categoryId)
-        || _repository.GetAccounts().Any(account => account.Category?.Id == categoryId);
+    private void MoveContents(Category category, Category parent)
+    {
+        foreach (var expense in _repository.GetExpenses().Where(expense => expense.Category.Id == category.Id))
+        {
+            expense.Relabel(expense.Description, parent);
+        }
+
+        foreach (var subcategory in SubcategoriesOf(category.Id))
+        {
+            subcategory.MoveTo(parent);
+        }
+
+        foreach (var bill in _repository.GetRecurringBills())
+        {
+            bill.ReplaceRememberedCategory(category.Id, parent.Id);
+        }
+    }
+
+    private static string DescribeContents(CategoryUsage usage)
+    {
+        var parts = new List<string>();
+        if (usage.ExpenseCount > 0)
+        {
+            parts.Add(usage.ExpenseCount == 1 ? "1 expense" : $"{usage.ExpenseCount} expenses");
+        }
+
+        if (usage.SubcategoryCount > 0)
+        {
+            parts.Add(usage.SubcategoryCount == 1 ? "1 sub-category" : $"{usage.SubcategoryCount} sub-categories");
+        }
+
+        return string.Join(" and ", parts);
+    }
+
+    private IEnumerable<Category> SubcategoriesOf(Guid categoryId) => _repository.GetCategories().Where(c => c.Parent?.Id == categoryId);
+
+    private string? PotsAccountNameOf(Guid categoryId) =>
+        _repository.GetAccounts().FirstOrDefault(account => account.Category?.Id == categoryId)?.Name;
+
+    private CategoryUsage UsageOf(Guid categoryId) => new(
+        _repository.GetExpenses().Count(expense => expense.Category.Id == categoryId),
+        SubcategoriesOf(categoryId).Count(),
+        PotsAccountNameOf(categoryId));
 
     private ITelemetrySpan StartSpan(string operationName)
     {
@@ -183,9 +266,9 @@ public sealed class CategoryService : ICategoryService
         return _tracer.StartServiceSpan("CashFlow", nameof(CategoryService), operationName, EntityType);
     }
 
-    private CategoryDTO ToDto(Category category) => ToDto(category, IsReferenced(category.Id), HasSubcategories(category.Id));
+    private CategoryDTO ToDto(Category category) => ToDto(category, UsageOf(category.Id));
 
-    private static CategoryDTO ToDto(Category category, bool hasReferences, bool hasSubcategories) => new()
+    private static CategoryDTO ToDto(Category category, CategoryUsage usage) => new()
     {
         Id = category.Id,
         Name = category.Name,
@@ -196,7 +279,15 @@ public sealed class CategoryService : ICategoryService
         IsEffectivelyActive = category.IsEffectivelyActive,
         IsInvestment = category.IsInvestment,
         IsTithe = category.IsTithe,
-        HasSubcategories = hasSubcategories,
-        HasReferences = hasReferences
+        HasSubcategories = usage.SubcategoryCount > 0,
+        HasReferences = usage.ExpenseCount > 0 || usage.PotsAccountName is not null,
+        ExpenseCount = usage.ExpenseCount,
+        SubcategoryCount = usage.SubcategoryCount,
+        PotsAccountName = usage.PotsAccountName
     };
+
+    private sealed record CategoryUsage(int ExpenseCount, int SubcategoryCount, string? PotsAccountName)
+    {
+        public bool HasContents => ExpenseCount > 0 || SubcategoryCount > 0;
+    }
 }
