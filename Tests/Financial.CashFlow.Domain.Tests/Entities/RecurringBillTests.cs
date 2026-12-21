@@ -63,6 +63,34 @@ public class RecurringBillTests
     }
 
     [Fact]
+    [Trait("AC", "P75-F03-delete-a-sub-level-in-use-05")]
+    public void ReplaceRememberedCategory_WhenItIsTheRememberedOne_RemembersTheReplacement()
+    {
+        var remembered = Guid.Parse("9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b");
+        var replacement = Guid.Parse("0b7d4f3e-2c1a-4e9b-8f6d-5a3c2b1e0d9f");
+        var bill = RecurringBill.Create(15, "Council Tax", 120m, Area.UK, string.Empty, null, null);
+        bill.MarkPaid(remembered);
+
+        bill.ReplaceRememberedCategory(remembered, replacement);
+
+        bill.LastPaidCategoryId.Should().Be(replacement);
+    }
+
+    [Theory]
+    [InlineData("9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b")]
+    [InlineData(null)]
+    public void ReplaceRememberedCategory_WhenItIsNotTheRememberedOne_KeepsWhatItRemembers(string? remembered)
+    {
+        Guid? rememberedId = remembered is null ? null : Guid.Parse(remembered);
+        var bill = RecurringBill.Create(15, "Council Tax", 120m, Area.UK, string.Empty, null, null);
+        bill.MarkPaid(rememberedId);
+
+        bill.ReplaceRememberedCategory(Guid.Parse("1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f"), Guid.Parse("0b7d4f3e-2c1a-4e9b-8f6d-5a3c2b1e0d9f"));
+
+        bill.LastPaidCategoryId.Should().Be(rememberedId);
+    }
+
+    [Fact]
     public void Create_WithoutNitNumberOrMinimumWageValue_AllowsBothNull()
     {
         var bill = RecurringBill.Create(15, "Council Tax", 120m, Area.UK, string.Empty, null, null);

@@ -78,6 +78,14 @@ public class RecurringBill
         LastPaidCategoryId = paymentCategoryId ?? LastPaidCategoryId;
     }
 
+    public void ReplaceRememberedCategory(Guid from, Guid to)
+    {
+        if (LastPaidCategoryId == from)
+        {
+            LastPaidCategoryId = to;
+        }
+    }
+
     private static void Validate(int dueDay, string description)
     {
         if (dueDay < MinDueDay || dueDay > MaxDueDay)

@@ -75,17 +75,20 @@ public sealed class CategoriesController : ControllerBase
         return Ok(category);
     }
 
-    /// <summary>Deletes a category, when it has no sub-categories and no transaction still references it.</summary>
+    /// <summary>Deletes a category. A sub-category in use is deleted by moving what it holds to its parent.</summary>
     /// <param name="id">The category's identifier.</param>
-    /// <returns>200 OK if deleted, 404 Not Found if no such category exists, or 409 Conflict if it has
-    /// sub-categories or is still referenced.</returns>
+    /// <param name="moveToParent">True to move the sub-category's expenses and its own sub-categories to its parent
+    /// in the same save; false or missing deletes it only when it has neither. Ignored for a top-level category.</param>
+    /// <returns>200 OK if deleted; 404 Not Found if no such category exists; or 409 Conflict if it is a Pots account's
+    /// category, a top-level category with expenses or sub-categories, a sub-category in use without moveToParent, or
+    /// one whose sub-categories share a name with a sub-category of its parent.</returns>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> DeleteCategory(Guid id)
+    public async Task<IActionResult> DeleteCategory(Guid id, [FromQuery] bool moveToParent = false)
     {
-        await _categoryService.DeleteCategoryAsync(id);
+        await _categoryService.DeleteCategoryAsync(id, moveToParent);
         return Ok();
     }
 }

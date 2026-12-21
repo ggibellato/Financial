@@ -3,6 +3,7 @@ using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Enums;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -247,7 +248,7 @@ public class CategoryServiceTests
 
         using (new AssertionScope())
         {
-            await act.Should().ThrowAsync<EntityInUseException>().WithMessage("Cannot delete a category that is still used by a transaction.");
+            await act.Should().ThrowAsync<EntityInUseException>().WithMessage("Reserva is the category of the account Reserva. Choose another category for that account first.");
             repository.Categories.Should().ContainSingle();
             repository.SaveChangesCallCount.Should().Be(0);
         }
@@ -504,6 +505,158 @@ public class CategoryServiceTests
             repository.SaveChangesCallCount.Should().Be(0);
             _tracer.ShouldHaveFailedSpan<EntityInUseException>("CashFlow.CategoryService.DeleteCategory");
         }
+    }
+
+    [Fact]
+    public void GetCategories_ReportsTheExpensesSubCategoriesAndPotsAccountOfEachCategoryItself()
+    {
+        var (repository, gleison, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 2, "Sportswear", "Shoes");
+        repository.Accounts.Add(TestAccounts.Pots("Pots", category: gleison));
+
+        var result = CreateService(repository).GetCategories();
+
+        using (new AssertionScope())
+        {
+            result.Single(c => c.Id == gleison.Id).Should().BeEquivalentTo(
+                new { ExpenseCount = 0, SubcategoryCount = 1, PotsAccountName = "Pots", HasReferences = true, HasSubcategories = true });
+            result.Single(c => c.Id == clothes.Id).Should().BeEquivalentTo(
+                new { ExpenseCount = 2, SubcategoryCount = 2, PotsAccountName = (string?)null, HasReferences = true, HasSubcategories = true });
+            result.Single(c => c.Name == "Shoes").Should().BeEquivalentTo(
+                new { ExpenseCount = 0, SubcategoryCount = 0, PotsAccountName = (string?)null, HasReferences = false, HasSubcategories = false });
+        }
+    }
+
+    [Fact]
+    public async Task UpdateCategoryAsync_ReturnsTheCountsOfTheCategory()
+    {
+        var (repository, gleison, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 1, "Sportswear");
+
+        var result = await CreateService(repository).UpdateCategoryAsync(clothes.Id, Update("Clothing", gleison.Id));
+
+        result.Should().BeEquivalentTo(new { ExpenseCount = 1, SubcategoryCount = 1, PotsAccountName = (string?)null });
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_MovingToTheParent_MovesEverythingInOneSave()
+    {
+        var (repository, gleison, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 2, "Sportswear");
+        var bill = RecurringBill.Create(5, "Laundry", 20m, Area.UK, string.Empty, null, null);
+        bill.MarkPaid(clothes.Id);
+        repository.RecurringBills.Add(bill);
+
+        await CreateService(repository).DeleteCategoryAsync(clothes.Id, moveToParent: true);
+
+        using (new AssertionScope())
+        {
+            repository.Categories.Select(c => c.Path).Should().BeEquivalentTo("Gleison", "Gleison › Sportswear");
+            repository.Expenses.Should().HaveCount(2).And.OnlyContain(e => e.Category == gleison && e.Description == "Shirt");
+            bill.LastPaidCategoryId.Should().Be(gleison.Id);
+            repository.SaveChangesCallCount.Should().Be(1);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.CategoryService.DeleteCategory");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F03-delete-a-sub-level-in-use-01")]
+    public async Task DeleteCategoryAsync_UnusedSubLevel_IsDeletedWithoutTheMoveInstructionAndItsBillRemembersTheParent()
+    {
+        var (repository, gleison, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 0);
+        var bill = RecurringBill.Create(5, "Laundry", 20m, Area.UK, string.Empty, null, null);
+        bill.MarkPaid(clothes.Id);
+        repository.RecurringBills.Add(bill);
+
+        await CreateService(repository).DeleteCategoryAsync(clothes.Id);
+
+        using (new AssertionScope())
+        {
+            repository.Categories.Should().Equal(gleison);
+            bill.LastPaidCategoryId.Should().Be(gleison.Id);
+        }
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_SubCategoryNamedLikeTheDeletedOne_IsNotAClash()
+    {
+        var (repository, _, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 0, "Clothes");
+
+        await CreateService(repository).DeleteCategoryAsync(clothes.Id, moveToParent: true);
+
+        repository.Categories.Select(c => c.Path).Should().BeEquivalentTo("Gleison", "Gleison › Clothes");
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_NameClashUnderTheParent_ThrowsAndMovesNothing()
+    {
+        var (repository, gleison, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 1, "Shoes", "Sportswear");
+        repository.Categories.Add(Category.Create("SPORTSWEAR", parent: gleison));
+
+        var act = async () => await CreateService(repository).DeleteCategoryAsync(clothes.Id, moveToParent: true);
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<DuplicateNameException>()).WithMessage(
+                "Gleison already has a sub-category named \"Sportswear\". Rename one of them first.");
+            repository.Categories.Single(c => c.Name == "Shoes").Parent.Should().BeSameAs(clothes);
+            repository.Expenses.Single().Category.Should().BeSameAs(clothes);
+            repository.SaveChangesCallCount.Should().Be(0);
+            _tracer.ShouldHaveFailedSpan<DuplicateNameException>("CashFlow.CategoryService.DeleteCategory");
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 0, "Clothes has 1 expense. Move them to Gleison to delete it.")]
+    [InlineData(2, 0, "Clothes has 2 expenses. Move them to Gleison to delete it.")]
+    [InlineData(0, 1, "Clothes has 1 sub-category. Move them to Gleison to delete it.")]
+    [InlineData(1, 2, "Clothes has 1 expense and 2 sub-categories. Move them to Gleison to delete it.")]
+    public async Task DeleteCategoryAsync_SubLevelInUseWithoutTheMoveInstruction_ThrowsWithTheCounts(int expenses, int subcategories, string message)
+    {
+        var (repository, _, clothes) = RepositoryWithClothesUnderGleison(expenses, [.. Enumerable.Range(1, subcategories).Select(n => $"Kind {n}")]);
+
+        var act = async () => await CreateService(repository).DeleteCategoryAsync(clothes.Id);
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<EntityInUseException>()).WithMessage(message);
+            repository.Categories.Should().Contain(clothes);
+            repository.SaveChangesCallCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_TopLevelWithExpensesAndSubCategories_NamesTheExpensesFirst()
+    {
+        var (repository, gleison, _) = RepositoryWithClothesUnderGleison(clothesExpenses: 0);
+        repository.Expenses.Add(Expense.Create(new DateOnly(2026, 7, 5), "Haircut", 20m, gleison, TestAccounts.Bank("Barclays", roundUpEnabled: false), null));
+
+        var act = async () => await CreateService(repository).DeleteCategoryAsync(gleison.Id, moveToParent: true);
+
+        await act.Should().ThrowAsync<EntityInUseException>().WithMessage("Cannot delete a category that is still used by a transaction.");
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F03-delete-a-sub-level-in-use-10")]
+    public async Task DeleteCategoryAsync_WhenTheSaveFails_RecordsFailedSpanAndRethrows()
+    {
+        var (repository, _, clothes) = RepositoryWithClothesUnderGleison(clothesExpenses: 1);
+        repository.ThrowOnNextSave = true;
+
+        var act = async () => await CreateService(repository).DeleteCategoryAsync(clothes.Id, moveToParent: true);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.CategoryService.DeleteCategory");
+    }
+
+    private static (StubCashFlowRepository Repository, Category Gleison, Category Clothes) RepositoryWithClothesUnderGleison(
+        int clothesExpenses, params string[] subcategories)
+    {
+        var repository = new StubCashFlowRepository();
+        var gleison = Category.Create("Gleison");
+        var clothes = Category.Create("Clothes", parent: gleison);
+        repository.Categories.AddRange([gleison, clothes, .. subcategories.Select(name => Category.Create(name, parent: clothes))]);
+        var bank = TestAccounts.Bank("Barclays", roundUpEnabled: false);
+        repository.Expenses.AddRange(Enumerable.Range(1, clothesExpenses)
+            .Select(day => Expense.Create(new DateOnly(2026, 7, day), "Shirt", 50m, clothes, bank, null)));
+        return (repository, gleison, clothes);
     }
 
     private static CategoryCreateDTO NewCategory(string name, Guid? parentId, bool isInvestment = false, bool isTithe = false) =>

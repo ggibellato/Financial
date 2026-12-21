@@ -3500,6 +3500,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "expenseCount": {
+            "format": "int32",
+            "type": "integer"
+          },
           "hasReferences": {
             "type": "boolean"
           },
@@ -3531,6 +3535,16 @@
           },
           "path": {
             "type": "string"
+          },
+          "potsAccountName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subcategoryCount": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
@@ -3544,7 +3558,10 @@
           "isInvestment",
           "isTithe",
           "hasSubcategories",
-          "hasReferences"
+          "hasReferences",
+          "expenseCount",
+          "subcategoryCount",
+          "potsAccountName"
         ],
         "type": "object"
       },
@@ -13511,6 +13528,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "True to move the sub-category\u0027s expenses and its own sub-categories to its parent\nin the same save; false or missing deletes it only when it has neither. Ignored for a top-level category.",
+            "in": "query",
+            "name": "moveToParent",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -13538,7 +13564,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Deletes a category, when it has no sub-categories and no transaction still references it.",
+        "summary": "Deletes a category. A sub-category in use is deleted by moving what it holds to its parent.",
         "tags": [
           "Categories"
         ]

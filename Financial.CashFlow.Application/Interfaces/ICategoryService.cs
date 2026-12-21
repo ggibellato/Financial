@@ -10,5 +10,5 @@ public interface ICategoryService
 
     Task<CategoryDTO> UpdateCategoryAsync(Guid id, CategoryUpdateDTO request);
 
-    Task DeleteCategoryAsync(Guid id);
+    Task DeleteCategoryAsync(Guid id, bool moveToParent = false);
 }
