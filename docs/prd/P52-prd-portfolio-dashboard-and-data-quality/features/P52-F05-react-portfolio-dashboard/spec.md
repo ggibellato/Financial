@@ -329,7 +329,7 @@ available to ask (Auto Mode). Ordered by where they surface in the rest of this 
 | File | Change |
 |---|---|
 | `Financial.Web/src/pages/DashboardPage.tsx` | **New.** Composes the four panel hooks/components; owns the page-level all-4-failed error state (§1 Decision 4) and the `expandCategory`/scroll wiring between the KPI panel's partial notice and the warnings panel (§1 Decision 8). |
-| `Financial.Web/src/pages/DashboardPage.css` | **New.** Page grid: KPI tiles full-width at top; allocation + warnings side by side ≥1024px, stacked below; upcoming income full-width at the bottom (§6 UX Flows). |
+| `Financial.Web/src/pages/DashboardPage.css` | **New.** Page grid: KPI tiles full-width at top; allocation on the left, warnings above upcoming income on the right, >1024px; stacked at 1024px and below (§6 UX Flows). |
 
 ### Components (`Financial.Web/src/components/dashboard/`)
 
@@ -468,10 +468,12 @@ text and every relevant §9 acceptance criterion.
 1. The Dashboard route (`/investments/dashboard`) renders `DashboardPage`, reachable only from the
    new "Dashboard" sidebar entry, first under Investments (F05 PRD Capabilities;
    `P52-F05-react-portfolio-dashboard-01`).
-2. Layout, top to bottom: KPI tiles (full width) → allocation breakdown + warnings panel (side by
-   side ≥1024px viewport width, stacked in document order — allocation first, warnings second —
-   below 1024px, per §1 Decision 16) → upcoming-income table (full width). The whole page scrolls
-   as one document; no panel requires a tree-node selection to render (F05 PRD Experience).
+2. Layout, top to bottom: KPI tiles (full width) → two columns above 1024px viewport width,
+   with the allocation breakdown on the left and the warnings panel above the upcoming-income table
+   on the right. At 1024px and below the three stack in document order: allocation, warnings,
+   upcoming income (per §1 Decision 16). The whole page scrolls as one document, and on wide
+   screens an upcoming-income table longer than its column scrolls inside its panel; no panel
+   requires a tree-node selection to render (F05 PRD Experience).
 3. Each panel fetches and renders independently (§1 Decision 3); one panel's loading/error/empty
    state never blocks or hides another panel's content.
 4. **Page-level error state** (§1 Decision 4): when all four hooks report a non-null `error`
