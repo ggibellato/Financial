@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Combobox, Field, Option, type FieldProps } from '@fluentui/react-components'
 import type { CategoryDto } from '../api/types'
 import { matchesCategoryQuery } from '../utils/categoryTree'
 
 const NO_MATCH = 'No categories match'
 const NO_MATCH_VALUE = '__no-category-match__'
+const POINTER_OPEN_EVENTS = ['click', 'mousedown']
 
 interface CategoryOption {
   id: string
@@ -45,6 +46,7 @@ export default function CategoryCombobox({
   disabled,
   onChange,
 }: CategoryComboboxProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState<string | null>(null)
   const options = categoryOptions(categories, savedCategory)
   const selectedText = options.find((option) => option.id === value)?.text ?? ''
@@ -53,14 +55,16 @@ export default function CategoryCombobox({
   return (
     <Field label={label} hint={hint} required={required} {...validation}>
       <Combobox
+        ref={inputRef}
         value={query ?? selectedText}
         title={selectedText || undefined}
         selectedOptions={value ? [value] : []}
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => setQuery(event.target.value)}
-        onOpenChange={(_event, data) => {
+        onOpenChange={(event, data) => {
           if (!data.open) setQuery(null)
+          else if (POINTER_OPEN_EVENTS.includes(event.type)) inputRef.current?.select()
         }}
         onBlur={() => setQuery(null)}
         onOptionSelect={(_event, data) => {
