@@ -98,7 +98,7 @@ public sealed class FallbackFinanceService : IFinanceService
         var snapshot = Attempt(_fallback, request);
         _logger.LogInformation(
             "Fallback finance provider {Provider} succeeded for ticker {Ticker}",
-            NameOf(_fallback),
+            snapshot.Source,
             LogValue.SingleLine(request.Ticker));
         return snapshot;
     }

@@ -1,3 +1,4 @@
+using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.ValueObjects;
 using Financial.Investment.Infrastructure.DTOs;
 using Financial.Investment.Infrastructure.Interfaces;
@@ -101,7 +102,7 @@ public class FallbackFinanceServiceTests
     [Fact]
     public void GetAssetValue_FallbackEngages_LogsWarningWithTickerAndErrorType_NotTheMessage()
     {
-        var snapshot = new AssetValueSnapshot("BBAS3F", "Banco do Brasil", 21.18m, TestClock.Default);
+        var snapshot = new AssetValueSnapshot("BBAS3F", "Banco do Brasil", 21.18m, TestClock.Default, PriceSource.Yahoo);
         var primary = new FakeFinanceService(_ => throw new InvalidOperationException("Google Finance main data node not found."));
         var fallback = new FakeFinanceService(_ => snapshot);
         var service = CreateService(primary, fallback);
@@ -113,7 +114,8 @@ public class FallbackFinanceServiceTests
         warning.Message.Should().Contain(nameof(FakeFinanceService));
         warning.Message.Should().Contain(nameof(InvalidOperationException));
         warning.Message.Should().NotContain("main data node", "provider exception messages are not logged");
-        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Information, "fallback success is logged");
+        _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Information, "fallback success is logged")
+            .Which.Message.Should().Contain(nameof(PriceSource.Yahoo));
     }
 
     [Fact]
