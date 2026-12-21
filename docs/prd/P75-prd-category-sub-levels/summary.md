@@ -64,6 +64,13 @@ Nothing is open. Review the "By the AI" list below.
   - Editing an expense or a pot withdrawal may keep its current category even if it is now inactive; a different inactive category, or a bill payment on one, is still refused. So F04 also changes the server's shared active-category check.
   - F04 is one PR, even though it goes over the usual size limit (about 17 test files change with the picker).
 - **F04 spec decisions** (2026-12-21): the Pots account dialog's kept category uses the same "(no longer available)" label as every other picker, replacing "(inactive)".
+- **F05 review decisions** (2026-12-21):
+  - The month's Category totals are listed A–Z, with sub-levels A–Z under their parent, instead of in the order of the first recorded expense.
+  - Sorting reorders the top-level rows only, the rule F06 already had.
+  - The expand arrow sits inside the name cell, as on the Categories page, not in a column of its own as on the Tax page.
+  - The Category filter lists top-level categories only and hides a category with everything below it. F06 follows the same rule.
+  - Expanded rows are kept through month and tab changes on the Accounts page; sorting and filter still reset with the month.
+  - F05 is one PR, slightly over the usual size limit, because the table and the API rows change together.
 
 ### By the AI (review these)
 
