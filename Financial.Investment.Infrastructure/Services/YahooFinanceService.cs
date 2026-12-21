@@ -46,20 +46,27 @@ public sealed class YahooFinanceService : IFinanceService
             throw new ArgumentException("Ticker is required.", nameof(request));
         }
 
-        if (string.IsNullOrWhiteSpace(request.Exchange))
+        if (!string.IsNullOrWhiteSpace(request.Exchange))
         {
-            throw new ArgumentException("Yahoo Finance fallback requires an Exchange.", nameof(request));
+            return FetchSnapshot(StockSymbol(request.Exchange, request.Ticker), request.Ticker);
         }
 
-        if (!ExchangeSuffixes.TryGetValue(request.Exchange, out var suffix))
+        if (!string.IsNullOrWhiteSpace(request.Currency))
         {
-            throw new InvalidOperationException(
-                $"Exchange '{request.Exchange}' is not supported by the Yahoo Finance fallback.");
+            return FetchSnapshot($"{request.Ticker}-{request.Currency}", request.Ticker);
         }
 
-        var symbol = suffix.Length == 0 ? request.Ticker : $"{request.Ticker}.{suffix}";
+        throw new ArgumentException("Either Exchange or Currency must be provided.", nameof(request));
+    }
 
-        return FetchSnapshot(symbol, request.Ticker);
+    private static string StockSymbol(string exchange, string ticker)
+    {
+        if (!ExchangeSuffixes.TryGetValue(exchange, out var suffix))
+        {
+            throw new InvalidOperationException($"Exchange '{exchange}' is not supported by the Yahoo Finance fallback.");
+        }
+
+        return suffix.Length == 0 ? ticker : $"{ticker}.{suffix}";
     }
 
     private AssetValueSnapshot FetchSnapshot(string symbol, string ticker)

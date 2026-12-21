@@ -21,6 +21,7 @@ public partial class LogRedactionTests
         "Date",
         "Query",
         "Ticker",
+        "Provider",
         "RequestMethod",
         "RequestRoute",
         "StatusCode",

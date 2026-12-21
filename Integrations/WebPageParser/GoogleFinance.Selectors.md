@@ -171,6 +171,7 @@ This approach maximizes stability while making updates straightforward.
 
 | Issue | Likely Cause | Solution |
 |-------|--------------|----------|
+| "answered with its verification page" (`GoogleVerificationRequiredException`) | Google redirected the request to `/sgsync` | Not a selector problem; prices come from the fallback provider |
 | "main data node not found" | Main container class changed | Update `MainContainer.PrimaryClass` |
 | "Asset name not found" | Asset name element class changed | Update `AssetName.PrimaryClass` |
 | "Price not found" | Price element changed | Check jsname first, update `Price.PrimaryJsName` |

@@ -86,7 +86,7 @@ See legend in [README.md](README.md). Covers business capabilities implemented i
 
 **Dispatch — CONFIRMED** (matches P08/P09): Bond → `BondAssetPriceFetcher` → Status Invest by Name. Cryptocurrency → `CryptocurrencyAssetPriceFetcher` → `IFinanceService.GetAssetValue(brokerCurrency, Ticker)`. Everything else → `StandardAssetPriceFetcher` → `IFinanceService.GetAssetValue(Exchange, Ticker)`.
 
-**Fallback — CONFIRMED:** Google Finance primary, Yahoo Finance fallback, exchange-based requests only. **Reason confirmed: Google has no cryptocurrency price data**, hence crypto is excluded from this chain entirely.
+**Fallback — CONFIRMED:** Google Finance primary, Yahoo Finance fallback, for exchange-based requests and crypto.
 
 Preconditions (Name for Bond, BrokerName for Crypto, Exchange for Standard) are hard-thrown `ArgumentException`s — **OBSERVED**.
 
@@ -165,7 +165,7 @@ Preconditions (Name for Bond, BrokerName for Crypto, Exchange for Standard) are 
 
 **Purpose:** First-class `GlobalAssetClass` for crypto, priced by broker-currency rather than exchange/ticker.
 
-**Rule — CONFIRMED** (`context.md`): crypto is held in a dedicated broker (Coinbase); no `LocalTypeCode` mapping row exists for it — the class is set directly on the asset rather than derived from the mapping table. See "Asset Price Fetching" above for why Google/Yahoo fallback doesn't apply to crypto.
+**Rule — CONFIRMED** (`context.md`): crypto is held in a dedicated broker (Coinbase); no `LocalTypeCode` mapping row exists for it — the class is set directly on the asset rather than derived from the mapping table. It uses the same Google/Yahoo fallback as "Asset Price Fetching" above.
 
 **Tests:** `CryptocurrencyAssetPriceFetcherTests`, `GoogleFinanceCryptocurrencyUrlTests`.
 

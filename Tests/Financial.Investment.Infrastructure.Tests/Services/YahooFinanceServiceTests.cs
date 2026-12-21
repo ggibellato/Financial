@@ -22,14 +22,14 @@ public class YahooFinanceServiceTests
     }
 
     [Fact]
-    public void GetAssetValue_MissingExchange_ThrowsArgumentException()
+    public void GetAssetValue_MissingExchangeAndCurrency_ThrowsArgumentException()
     {
         var service = CreateService(_ => throw new InvalidOperationException("should not be called"));
         var request = new AssetValueRequestDTO { Ticker = "BBAS3F" };
 
         Action act = () => service.GetAssetValue(request);
 
-        act.Should().Throw<ArgumentException>().WithMessage("*requires an Exchange*");
+        act.Should().Throw<ArgumentException>().WithMessage("Either Exchange or Currency must be provided.*");
     }
 
     [Fact]
@@ -150,6 +150,29 @@ public class YahooFinanceServiceTests
 
         sent!.RequestUri!.AbsolutePath.Should().Be($"/v8/finance/chart/{expectedSymbol}");
         sent.Headers.UserAgent.ToString().Should().StartWith("Mozilla/5.0");
+    }
+
+    [Fact]
+    public void GetAssetValue_CryptoLookup_RequestsTheTickerInTheCurrency()
+    {
+        HttpRequestMessage? sent = null;
+        var service = CreateService(request =>
+        {
+            sent = request;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """
+                    {"chart":{"result":[{"meta":{"regularMarketPrice":35637.63,"regularMarketTime":1797841173,"shortName":"Bitcoin GBP"}}]}}
+                    """)
+            };
+        });
+
+        var result = service.GetAssetValue(new AssetValueRequestDTO { Currency = "GBP", Ticker = "BTC" });
+
+        sent!.RequestUri!.AbsolutePath.Should().Be("/v8/finance/chart/BTC-GBP");
+        result.Ticker.Should().Be("BTC");
+        result.Price.Should().Be(35637.63m);
     }
 
     private static YahooFinanceService CreateService(Func<HttpRequestMessage, HttpResponseMessage> responder)

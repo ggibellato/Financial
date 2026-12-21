@@ -8,9 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Financial.Investment.Infrastructure.Services;
 
 /// <summary>
-/// Tries <paramref name="primary"/> first; on failure for an exchange-based (stock) lookup,
-/// retries with <paramref name="fallback"/>. Crypto lookups (identified by a missing Exchange)
-/// are not retried, since the fallback provider doesn't support the Currency-based lookup shape.
+/// Tries <paramref name="primary"/> first and retries with <paramref name="fallback"/> when it fails.
 /// </summary>
 public sealed class FallbackFinanceService : IFinanceService
 {
@@ -37,11 +35,6 @@ public sealed class FallbackFinanceService : IFinanceService
 
     public AssetValueSnapshot GetAssetValue(AssetValueRequestDTO request)
     {
-        if (string.IsNullOrWhiteSpace(request.Exchange))
-        {
-            return _primary.GetAssetValue(request);
-        }
-
         return IsCoolingDown(request, _primary) && !IsCoolingDown(request, _fallback)
             ? FallbackFirst(request)
             : PrimaryFirst(request);
@@ -59,7 +52,8 @@ public sealed class FallbackFinanceService : IFinanceService
             // (logging-audit.md priority 3). Tickers are public market symbols, not
             // personal financial data, so naming one here is within FR-014.
             _logger.LogWarning(
-                "Primary finance provider failed for ticker {Ticker} with {ErrorType}; trying fallback provider",
+                "Primary finance provider {Provider} failed for ticker {Ticker} with {ErrorType}; trying fallback provider",
+                NameOf(_primary),
                 LogValue.SingleLine(request.Ticker),
                 primaryException.GetType().Name);
 
@@ -83,7 +77,8 @@ public sealed class FallbackFinanceService : IFinanceService
         catch (Exception fallbackException)
         {
             _logger.LogWarning(
-                "Fallback finance provider failed for ticker {Ticker} with {ErrorType}; retrying primary provider",
+                "Fallback finance provider {Provider} failed for ticker {Ticker} with {ErrorType}; retrying primary provider",
+                NameOf(_fallback),
                 LogValue.SingleLine(request.Ticker),
                 fallbackException.GetType().Name);
 
@@ -101,7 +96,10 @@ public sealed class FallbackFinanceService : IFinanceService
     private AssetValueSnapshot AttemptFallback(AssetValueRequestDTO request)
     {
         var snapshot = Attempt(_fallback, request);
-        _logger.LogInformation("Fallback finance provider succeeded for ticker {Ticker}", LogValue.SingleLine(request.Ticker));
+        _logger.LogInformation(
+            "Fallback finance provider {Provider} succeeded for ticker {Ticker}",
+            NameOf(_fallback),
+            LogValue.SingleLine(request.Ticker));
         return snapshot;
     }
 
@@ -120,6 +118,8 @@ public sealed class FallbackFinanceService : IFinanceService
             throw;
         }
     }
+
+    private static string NameOf(IFinanceService provider) => provider.GetType().Name;
 
     private bool IsProviderFailure(IFinanceService provider, Exception ex) =>
         provider != _primary || ex is InvalidOperationException;
@@ -144,9 +144,10 @@ public sealed class FallbackFinanceService : IFinanceService
             new AggregateException(primaryException, fallbackException));
     }
 
-    private readonly record struct ProviderAttempt(string? Exchange, string? Ticker, string? Name, IFinanceService Provider)
+    private readonly record struct ProviderAttempt(
+        string? Exchange, string? Currency, string? Ticker, string? Name, IFinanceService Provider)
     {
         public static ProviderAttempt For(AssetValueRequestDTO request, IFinanceService provider) =>
-            new(request.Exchange, request.Ticker, request.Name, provider);
+            new(request.Exchange, request.Currency, request.Ticker, request.Name, provider);
     }
 }

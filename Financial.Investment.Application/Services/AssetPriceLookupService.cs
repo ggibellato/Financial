@@ -198,8 +198,9 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
                 // status, not an error, since the caller asked a perfectly valid question and this
                 // is a perfectly valid (if unhelpful) answer.
                 _logger.LogWarning(
-                    "{Operation} found no price to report after {ErrorType}",
+                    "{Operation} found no price to report for ticker {Ticker} after {ErrorType}",
                     "GetCurrentPrice",
+                    LogValue.SingleLine(request.Ticker),
                     ex.GetType().Name);
                 return (WithFetchIssue(UnavailablePriceFor(request), ex), false);
             }
@@ -207,10 +208,11 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             // Only this branch swallows the failure, so only this branch logs. Without it a
             // failed scrape leaves no trace at all, and the portfolio grid fetches a whole
             // page of prices at once. The exception type only: a provider's message can carry
-            // the ticker and the price it was quoting.
+            // the price it was quoting.
             _logger.LogWarning(
-                "{Operation} fell back to a stored price after {ErrorType}",
+                "{Operation} fell back to a stored price for ticker {Ticker} after {ErrorType}",
                 "GetCurrentPrice",
+                LogValue.SingleLine(request.Ticker),
                 ex.GetType().Name);
 
             return (WithFetchIssue(BuildPriceFrom(asset, fallback, request), ex), false);
