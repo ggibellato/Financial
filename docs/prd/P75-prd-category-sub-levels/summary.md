@@ -71,7 +71,7 @@ Nothing is open. Review the "By the AI" list below.
   - The Category filter lists top-level categories only and hides a category with everything below it. F06 follows the same rule.
   - Expanded rows are kept through month and tab changes on the Accounts page; sorting and filter still reset with the month.
   - F05 is one PR, over the usual size limit, because the table and the API rows change together.
-- **F05 spec decisions** (2026-12-21): still one PR after the spec counted 12 code files, not the 9 estimated in the review. Three of them only share what the Categories page already has: the tree order and the indented name with its arrow, which F06 needs too.
+- **F05 spec decisions** (2026-12-21): still one PR after the spec counted 12 code files, not the 9 estimated in the review (13 with the parity report script, which reads the same endpoint and must keep to the top-level rows). Three of them only share what the Categories page already has: the tree order and the indented name with its arrow, which F06 needs too.
 
 ### By the AI (review these)
 
