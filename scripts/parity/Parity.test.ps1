@@ -125,10 +125,14 @@ try {
 
     $subLevels = $responses.Clone()
     $subLevels['expenses/month/2026/8/category-totals'] = '[{"parentId":null,"category":"Ariana","totalValue":60},{"parentId":"a","category":"Clothes","totalValue":60},{"parentId":null,"category":"Gleison","totalValue":190},{"parentId":"g","category":"Clothes","totalValue":150}]'
+    $subLevels['annual-summary/2026/category-totals'] = '{"categoryTotals":[{"parentId":null,"category":"Ariana","annualTotal":60,"average":5,"monthlyTotals":[60]},{"parentId":"a","category":"Clothes","annualTotal":60,"average":5,"monthlyTotals":[60]},{"parentId":null,"category":"Gleison","annualTotal":190,"average":15.83,"monthlyTotals":[190]},{"parentId":"g","category":"Clothes","annualTotal":150,"average":12.5,"monthlyTotals":[150]}],"incomeSummary":{}}'
     $subLevelsFetch = { param($path) ConvertFrom-ParityJson $subLevels[$path] }
     $subLevelsReport = Get-ParityReport -Fetch $subLevelsFetch -First '2026-08' -Last '2026-08' -CurrentMonth '2026-08' -Side 'after'
     $subLevelsKeys = @($subLevelsReport.Keys | Where-Object { $_ -like '2026-08/categories/*' -or $_ -like '2026-08/monthTransactions/categories/Clothes/*' })
     Check 'month category figures come from the top-level categories only' ($subLevelsReport['2026-08/monthly/categoryTotalsSum'] -eq 250 -and ($subLevelsKeys -join ', ') -eq '2026-08/categories/Ariana/total, 2026-08/categories/Gleison/total') ($subLevelsKeys -join ', ')
+
+    $annualKeys = @($subLevelsReport.Keys | Where-Object { $_ -like '2026/annual/categories/*/annualTotal' })
+    Check 'annual category figures come from the top-level categories only' (($annualKeys -join ', ') -eq '2026/annual/categories/Ariana/annualTotal, 2026/annual/categories/Gleison/annualTotal') ($annualKeys -join ', ')
 
     $reportPath = Join-Path $work 'roundtrip.json'
     Set-Content -LiteralPath $reportPath -Value (ConvertTo-ParityReportJson $report) -NoNewline

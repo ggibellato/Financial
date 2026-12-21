@@ -1,4 +1,4 @@
-import type { CategoryDto, CategoryTotalDto } from '../api/types'
+import type { CategoryAnnualTotalDto, CategoryDto, CategoryTotalDto } from '../api/types'
 
 export function category(id: string, name: string, overrides: Partial<CategoryDto> = {}): CategoryDto {
   return {
@@ -32,3 +32,25 @@ export const ARIANA_TOTALS: CategoryTotalDto[] = [
   categoryTotal('ariana', 'Ariana', { directValue: 0, totalValue: 60 }),
   categoryTotal('ariana-clothes', 'Clothes', { parentId: 'ariana', path: 'Ariana › Clothes', totalValue: 60 }),
 ]
+
+function annualFigures(monthlyTotals: number[]) {
+  const annualTotal = monthlyTotals.reduce((sum, value) => sum + value, 0)
+  return { monthlyTotals, annualTotal, average: Math.round((annualTotal / 12) * 100) / 100 }
+}
+
+export function categoryAnnualTotal(
+  categoryId: string,
+  name: string,
+  { direct, ...overrides }: Partial<Omit<CategoryAnnualTotalDto, 'direct'>> & { direct?: number[] } = {},
+): CategoryAnnualTotalDto {
+  const figures = annualFigures(overrides.monthlyTotals ?? new Array(12).fill(0))
+  return {
+    categoryId,
+    parentId: null,
+    category: name,
+    path: name,
+    ...figures,
+    direct: direct ? annualFigures(direct) : figures,
+    ...overrides,
+  }
+}

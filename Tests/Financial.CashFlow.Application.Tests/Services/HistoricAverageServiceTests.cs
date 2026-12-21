@@ -90,6 +90,7 @@ public class HistoricAverageServiceTests
     }
 
     [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-08")]
     public void GetHistoricSummaryAverageFromYear_SubLevels_AverageUnderTheirTopLevelCategory()
     {
         var mercado = CategoryByName(_repository, "Mercado");
@@ -286,19 +287,33 @@ public class HistoricAverageServiceTests
     }
 
     [Fact]
-    public void GetHistoricSummaryAverageFromYear_RowOrderMatchesCategoryTotalsFixedOrder()
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-07")]
+    public void GetHistoricSummaryAverageFromYear_ListsCategoriesByNameBetweenTheIncomeRowsAndTheTotals()
     {
-        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Groceries", 100m, CategoryByName(_repository, "Mercado"), Barclays, null));
-        _repository.Incomes.Add(Income.Create(new DateOnly(2026, 1, 5), Source("Gleison"), 1000m, 800m, Barclays));
-        _repository.Incomes.Add(Income.Create(new DateOnly(2026, 1, 5), Source("DividendoJuros"), null, 20m, Barclays));
+        var repository = new StubCashFlowRepository();
+        var zeta = Category.Create("Zeta");
+        repository.Categories.AddRange([zeta, Category.Create("alpha"), Category.Create("Mercado")]);
+        repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Groceries", 100m, zeta, Barclays, null));
 
-        var result = _sut.GetHistoricSummaryAverageFromYear(2026);
+        var result = CreateService(repository).GetHistoricSummaryAverageFromYear(2025);
 
-        var expectedOrder = new List<string> { "Salary", "Salary after taxes", "Tax difference", "Dividendo/Juros" }
-            .Concat(_repository.Categories.Select(c => c.Name))
-            .Concat(["Resultado (R-D-Inv)", "Total despesas"]);
+        result[0].AnnualAverages.Select(a => a.Category).Should().Equal(
+            "Salary", "Salary after taxes", "Tax difference", "Dividendo/Juros",
+            "alpha", "Mercado", "Zeta",
+            "Resultado (R-D-Inv)", "Total despesas");
+    }
 
-        result[0].AnnualAverages.Select(a => a.Category).Should().Equal(expectedOrder);
+    [Fact]
+    public void GetHistoricSummaryAverageFromYear_TwoInvestmentCategories_ResultadoUsesTheOneSavedFirst()
+    {
+        var acoes = Category.Create("Acoes", isInvestment: true);
+        _repository.Categories.Add(acoes);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Investing", 120m, CategoryByName(_repository, "Investimento"), Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Shares", 24m, acoes, Barclays, null));
+
+        var result = _sut.GetHistoricSummaryAverageFromYear(2025);
+
+        result[0].AnnualAverages.Single(a => a.Category == "Resultado (R-D-Inv)").Value.Should().Be(-2m);
     }
 
     [Fact]

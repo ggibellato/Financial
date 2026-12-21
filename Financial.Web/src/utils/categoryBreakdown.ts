@@ -2,30 +2,37 @@ import type { CategoryTotalDto } from '../api/types'
 
 const DIRECT_SUFFIX = ' (direct)'
 
-export interface CategoryBreakdownRow {
-  source: CategoryTotalDto
+interface CategorySource {
+  categoryId: string
+  parentId: string | null
+  category: string
+  path: string
+}
+
+export interface CategoryBreakdownRow<T extends CategorySource> {
+  source: T
   depth: number
   isDirectLine: boolean
   canExpand: boolean
 }
 
-export function breakdownKey({ source, isDirectLine }: CategoryBreakdownRow): string {
+export function breakdownKey({ source, isDirectLine }: CategoryBreakdownRow<CategorySource>): string {
   return isDirectLine ? source.categoryId + DIRECT_SUFFIX : source.categoryId
 }
 
-export function breakdownName({ source, isDirectLine }: CategoryBreakdownRow): string {
+export function breakdownName({ source, isDirectLine }: CategoryBreakdownRow<CategorySource>): string {
   return isDirectLine ? source.category + DIRECT_SUFFIX : source.category
 }
 
-export function breakdownPath({ source, isDirectLine }: CategoryBreakdownRow): string {
+export function breakdownPath({ source, isDirectLine }: CategoryBreakdownRow<CategorySource>): string {
   return isDirectLine ? source.path + DIRECT_SUFFIX : source.path
 }
 
-export function breakdownAmount({ source, isDirectLine }: CategoryBreakdownRow): number {
+export function breakdownAmount({ source, isDirectLine }: CategoryBreakdownRow<CategoryTotalDto>): number {
   return isDirectLine ? source.directValue : source.totalValue
 }
 
-function categoryRows(totals: CategoryTotalDto[], parentId: string | null, depth: number): CategoryBreakdownRow[] {
+function categoryRows<T extends CategorySource>(totals: T[], parentId: string | null, depth: number): CategoryBreakdownRow<T>[] {
   return totals
     .filter((total) => total.parentId === parentId)
     .map((source) => ({
@@ -36,17 +43,21 @@ function categoryRows(totals: CategoryTotalDto[], parentId: string | null, depth
     }))
 }
 
-export function topLevelRows(totals: CategoryTotalDto[]): CategoryBreakdownRow[] {
+export function topLevelRows<T extends CategorySource>(totals: T[]): CategoryBreakdownRow<T>[] {
   return categoryRows(totals, null, 0)
 }
 
-export function rowsBelow(
-  totals: CategoryTotalDto[],
-  { source, depth, canExpand }: CategoryBreakdownRow,
+export function rowsBelow<T extends CategorySource>(
+  totals: T[],
+  { source, depth, canExpand }: CategoryBreakdownRow<T>,
   expandedIds: ReadonlySet<string>,
-): CategoryBreakdownRow[] {
+  hasDirect: (source: T) => boolean,
+): CategoryBreakdownRow<T>[] {
   if (!canExpand || !expandedIds.has(source.categoryId)) return []
   const directLine = { source, depth: depth + 1, isDirectLine: true, canExpand: false }
-  const subLevels = categoryRows(totals, source.categoryId, depth + 1).flatMap((row) => [row, ...rowsBelow(totals, row, expandedIds)])
-  return source.directValue === 0 ? subLevels : [directLine, ...subLevels]
+  const subLevels = categoryRows(totals, source.categoryId, depth + 1).flatMap((row) => [
+    row,
+    ...rowsBelow(totals, row, expandedIds, hasDirect),
+  ])
+  return hasDirect(source) ? [directLine, ...subLevels] : subLevels
 }

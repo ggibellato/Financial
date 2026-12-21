@@ -1,8 +1,9 @@
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Tab, Table, TableBody, TableCell, TableHeader, TableRow } from '@fluentui/react-components'
 import type { SelectTabData, SelectTabEvent } from '@fluentui/react-components'
 import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
+import CategoryNameCell from '../components/CategoryNameCell'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import DataTableCell from '../components/grid/DataTableCell'
@@ -15,16 +16,27 @@ import { useAnnualSummary } from '../hooks/useAnnualSummary'
 import type { CategoryAnnualAverageDto, CategoryAnnualTotalDto, InvestmentAnnualResultDto } from '../api/types'
 import { formatN2 } from '../utils/formatters'
 import { allItemsTotalLabel } from '../utils/allItemsTotalLabel'
+import {
+  breakdownKey,
+  breakdownName,
+  breakdownPath,
+  rowsBelow,
+  topLevelRows,
+  type CategoryBreakdownRow,
+} from '../utils/categoryBreakdown'
+import { toggled } from '../utils/toggled'
 import { RESULTADO_LABEL, splitHistoricRows, TOTAL_DESPESAS_LABEL, type HistoricAverageOf, type HistoricYear } from '../utils/annualSummaryTotals'
 import './AnnualSummaryPage.css'
 
 type InvestmentAccount = InvestmentAnnualResultDto['accounts'][number]
+type CategoryRow = CategoryBreakdownRow<CategoryAnnualTotalDto>
 type HistoricCategoryRow = CategoryAnnualAverageDto['annualAverages'][number]
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const SPACER_COL_SPAN = MONTH_LABELS.length + 3
-const HISTORIC_SUMMARY_AVERAGE_SPACER_AFTER = new Set(['Tax difference', 'Dividendo/Juros', 'Reserva'])
+const HISTORIC_SUMMARY_AVERAGE_SPACER_AFTER = new Set(['Tax difference', 'Dividendo/Juros'])
 const TOTAL_ROW_LABEL = 'Total'
+const hasDirect = (total: CategoryAnnualTotalDto) => total.direct.monthlyTotals.some((value) => value !== 0)
 
 function monthAccessors<T>(monthlyValuesOf: (row: T) => (number | null)[]): Record<string, SortAccessor<T>> {
   return Object.fromEntries(MONTH_LABELS.map((_, i) => [`month-${i}`, (row: T) => monthlyValuesOf(row)[i]]))
@@ -40,19 +52,21 @@ const TABS: { id: AnnualSummaryTabId; label: string }[] = [
 
 function AnnualSummaryRow({
   label,
+  rowName,
   monthlyValues,
   average,
   annualTotal,
   isTotal = false,
 }: {
-  label: string
+  label: ReactNode
+  rowName?: string
   monthlyValues: number[]
   average: number
   annualTotal: number
   isTotal?: boolean
 }) {
   return (
-    <TableRow>
+    <TableRow aria-label={rowName}>
       <DataTableCell label={isTotal ? TOTAL_ROW_LABEL : 'Category'}>{label}</DataTableCell>
       {monthlyValues.map((v, i) => (
         <DataTableCell key={i} label={MONTH_LABELS[i]} className="data-table__col--numeric">
@@ -130,24 +144,28 @@ export default function AnnualSummaryPage() {
   const tabPanel = useTabPanel(activeTab)
   const filterableTableRef = useRef<HTMLTableElement>(null)
 
+  const [expandedCategoryIds, setExpandedCategoryIds] = useState<ReadonlySet<string>>(new Set())
+  const categoryRows = useMemo(() => topLevelRows(categoryTotals), [categoryTotals])
+  const reservesArrow = categoryRows.some((row) => row.canExpand)
+
   const {
-    filteredRows: filteredCategoryTotals,
+    filteredRows: filteredCategoryRows,
     availableValues: categoryTotalsAvailableValues,
     selectedValues: categoryTotalsSelectedValues,
     toggleValue: toggleCategoryTotalsValue,
     toggleAll: toggleCategoryTotalsAll,
     isColumnFiltered: isCategoryTotalsColumnFiltered,
     filterSummary: categoryTotalsFilterSummary,
-  } = useColumnFilters(categoryTotals, { category: (c: CategoryAnnualTotalDto) => c.category })
+  } = useColumnFilters(categoryRows, { category: breakdownName })
   const {
-    sortedRows: sortedCategoryTotals,
+    sortedRows: sortedCategoryRows,
     sortState: categoryTotalsSortState,
     requestSort: requestCategoryTotalsSort,
-  } = useSortableRows<CategoryAnnualTotalDto>(filteredCategoryTotals, {
-    category: (c) => c.category,
-    average: (c) => c.average,
-    annualTotal: (c) => c.annualTotal,
-    ...monthAccessors<CategoryAnnualTotalDto>((c) => c.monthlyTotals),
+  } = useSortableRows<CategoryRow>(filteredCategoryRows, {
+    category: breakdownName,
+    average: (row) => row.source.average,
+    annualTotal: (row) => row.source.annualTotal,
+    ...monthAccessors<CategoryRow>((row) => row.source.monthlyTotals),
   })
 
   const investmentAccounts = investmentAnnualResult?.accounts ?? []
@@ -304,22 +322,37 @@ export default function AnnualSummaryPage() {
                       <TableCell colSpan={SPACER_COL_SPAN} />
                     </TableRow>
 
-                    {sortedCategoryTotals.length === 0 && isCategoryTotalsColumnFiltered('category') ? (
+                    {sortedCategoryRows.length === 0 && isCategoryTotalsColumnFiltered('category') ? (
                       <TableRow>
                         <TableCell className="data-table__cell--message" colSpan={SPACER_COL_SPAN}>
                           {NO_FILTER_MATCH_MESSAGE}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      sortedCategoryTotals.map((c) => (
-                        <AnnualSummaryRow
-                          key={c.category}
-                          label={c.category}
-                          monthlyValues={c.monthlyTotals}
-                          average={c.average}
-                          annualTotal={c.annualTotal}
-                        />
-                      ))
+                      sortedCategoryRows
+                        .flatMap((row) => [row, ...rowsBelow(categoryTotals, row, expandedCategoryIds, hasDirect)])
+                        .map((row) => {
+                          const figures = row.isDirectLine ? row.source.direct : row.source
+                          return (
+                            <AnnualSummaryRow
+                              key={breakdownKey(row)}
+                              rowName={breakdownPath(row)}
+                              label={
+                                <CategoryNameCell
+                                  name={breakdownName(row)}
+                                  path={breakdownPath(row)}
+                                  depth={row.depth}
+                                  isExpanded={row.canExpand ? expandedCategoryIds.has(row.source.categoryId) : undefined}
+                                  onToggle={() => setExpandedCategoryIds((current) => toggled(current, row.source.categoryId))}
+                                  reservesArrow={reservesArrow}
+                                />
+                              }
+                              monthlyValues={figures.monthlyTotals}
+                              average={figures.average}
+                              annualTotal={figures.annualTotal}
+                            />
+                          )
+                        })
                     )}
                   </TableBody>
                   <tfoot>

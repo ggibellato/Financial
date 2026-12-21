@@ -20,6 +20,7 @@ import { formatLongMonthYear, formatMonthInputValue, formatMonthYear, formatN2, 
 import { orMissing } from '../utils/orMissing'
 import { formatLabelledBalance, formatOwedOrCredit } from '../utils/owedBalance'
 import { settlementBalanceText, settlementCounterparty } from '../utils/settlementBalance'
+import { toggled } from '../utils/toggled'
 import MissingValue from '../components/MissingValue'
 import './AccountsOverview.css'
 import './AccountsPage.css'
@@ -247,12 +248,7 @@ export default function AccountsPage() {
   const monthKey = `${year}-${month}`
   const [expandedCategoryIds, setExpandedCategoryIds] = useState<ReadonlySet<string>>(new Set())
 
-  const toggleCategory = (categoryId: string) =>
-    setExpandedCategoryIds((current) => {
-      const next = new Set(current)
-      if (!next.delete(categoryId)) next.add(categoryId)
-      return next
-    })
+  const toggleCategory = (categoryId: string) => setExpandedCategoryIds((current) => toggled(current, categoryId))
 
   return (
     <div className="accounts-page">

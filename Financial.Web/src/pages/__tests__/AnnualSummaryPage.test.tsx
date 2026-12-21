@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { categoryAnnualTotal } from '../../test/category'
 import { mockMatchMedia } from '../../test/mockMatchMedia'
 import { pinDate } from '../../test-utils/pinDate'
 import AnnualSummaryPage from '../AnnualSummaryPage'
@@ -26,12 +27,7 @@ vi.mock('../../api/financialApiClient', () => ({
 
 const CATEGORY_TOTALS_ANNUAL: CategoryTotalsAnnualDto = {
   categoryTotals: [
-    {
-      category: 'Mercado',
-      monthlyTotals: [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210],
-      annualTotal: 1860,
-      average: 155,
-    },
+    categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210] }),
   ],
   incomeSummary: {
     salaryMonthly: [3200, 3200, 3200, 3200, 3200, 3200, 3200, 3200, 3200, 3200, 3200, 3600],
@@ -415,7 +411,7 @@ describe('AnnualSummaryPage', () => {
 
     const nextYearCategoryTotalsAnnual: CategoryTotalsAnnualDto = {
       ...CATEGORY_TOTALS_ANNUAL,
-      categoryTotals: [{ category: 'Carro', monthlyTotals: new Array(12).fill(50), annualTotal: 600, average: 50 }],
+      categoryTotals: [categoryAnnualTotal('carro', 'Carro', { monthlyTotals: new Array(12).fill(50) })],
       totalDespesasMonthly: new Array(12).fill(50),
       totalDespesasAnnualTotal: 600,
     }
@@ -484,7 +480,7 @@ describe('AnnualSummaryPage', () => {
     expect(within(mercadoRow).getByText('140.00')).toBeInTheDocument()
   })
 
-  it('renders a spacer row after Tax difference, Dividendo/Juros, and Reserva in the Historic summary average table', async () => {
+  it('[AC P75-F06-annual-category-totals-breakdown-07] renders a spacer row after Tax difference and Dividendo/Juros, and none between categories, in the Historic summary average table', async () => {
     render(<AnnualSummaryPage />)
 
     await waitFor(() => expect(screen.getByText('Category totals')).toBeInTheDocument())
@@ -505,7 +501,6 @@ describe('AnnualSummaryPage', () => {
       '',
       'Mercado',
       'Reserva',
-      '',
       'Resultado (R-D-Inv)',
       'Total despesas',
     ])
@@ -544,8 +539,8 @@ describe('AnnualSummaryPage', () => {
     getCategoryTotalsAnnualForYearMock.mockResolvedValue({
       ...CATEGORY_TOTALS_ANNUAL,
       categoryTotals: [
-        { category: 'Mercado', monthlyTotals: new Array(12).fill(155), annualTotal: 1860, average: 155 },
-        { category: 'Casa', monthlyTotals: new Array(12).fill(500), annualTotal: 6000, average: 500 },
+        categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: new Array(12).fill(155) }),
+        categoryAnnualTotal('casa', 'Casa', { monthlyTotals: new Array(12).fill(500) }),
       ],
     })
     render(<AnnualSummaryPage />)
@@ -614,8 +609,8 @@ describe('AnnualSummaryPage', () => {
     getCategoryTotalsAnnualForYearMock.mockResolvedValue({
       ...CATEGORY_TOTALS_ANNUAL,
       categoryTotals: [
-        { category: 'Mercado', monthlyTotals: new Array(12).fill(155), annualTotal: 1860, average: 155 },
-        { category: 'Casa', monthlyTotals: new Array(12).fill(500), annualTotal: 6000, average: 500 },
+        categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: new Array(12).fill(155) }),
+        categoryAnnualTotal('casa', 'Casa', { monthlyTotals: new Array(12).fill(500) }),
       ],
     })
     render(<AnnualSummaryPage />)
@@ -639,8 +634,8 @@ describe('AnnualSummaryPage', () => {
     getCategoryTotalsAnnualForYearMock.mockResolvedValue({
       ...CATEGORY_TOTALS_ANNUAL,
       categoryTotals: [
-        { category: 'Mercado', monthlyTotals: new Array(12).fill(155), annualTotal: 1860, average: 155 },
-        { category: 'Casa', monthlyTotals: new Array(12).fill(500), annualTotal: 6000, average: 500 },
+        categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: new Array(12).fill(155) }),
+        categoryAnnualTotal('casa', 'Casa', { monthlyTotals: new Array(12).fill(500) }),
       ],
     })
     render(<AnnualSummaryPage />)
@@ -678,12 +673,8 @@ describe('AnnualSummaryPage', () => {
   })
 
   describe('sorting every column', () => {
-    const category = (name: string, january: number, average: number, annualTotal: number) => ({
-      category: name,
-      monthlyTotals: new Array(12).fill(january),
-      average,
-      annualTotal,
-    })
+    const category = (name: string, january: number, average: number, annualTotal: number) =>
+      categoryAnnualTotal(name.toLowerCase(), name, { monthlyTotals: new Array(12).fill(january), average, annualTotal })
 
     const bodyLabels = (tableName: string) =>
       within(screen.getByRole('table', { name: tableName }).querySelector('tbody')!)
@@ -740,6 +731,129 @@ describe('AnnualSummaryPage', () => {
         'Salary',
       ])
       expect(sortBy('Category')).toHaveAttribute('aria-sort', 'ascending')
+    })
+  })
+
+  describe('sub-levels in Category totals', () => {
+    const AC = '[AC P75-F06-annual-category-totals-breakdown'
+    const inJanuaryAndMarch = (january: number, march: number) => [january, 0, march, ...new Array(9).fill(0)]
+
+    const ARIANA = categoryAnnualTotal('ariana', 'Ariana', { monthlyTotals: inJanuaryAndMarch(500, 0) })
+    const MERCADO = categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: inJanuaryAndMarch(10, 0) })
+    const GLEISON = [
+      categoryAnnualTotal('gleison', 'Gleison', { monthlyTotals: inJanuaryAndMarch(190, 20), direct: inJanuaryAndMarch(40, 5) }),
+      categoryAnnualTotal('clothes', 'Clothes', {
+        parentId: 'gleison',
+        path: 'Gleison › Clothes',
+        monthlyTotals: inJanuaryAndMarch(150, 15),
+        direct: inJanuaryAndMarch(50, 15),
+      }),
+      categoryAnnualTotal('sportswear', 'Sportswear', {
+        parentId: 'clothes',
+        path: 'Gleison › Clothes › Sportswear',
+        monthlyTotals: inJanuaryAndMarch(100, 0),
+      }),
+    ]
+
+    const renderWith = async (...categoryTotals: CategoryTotalsAnnualDto['categoryTotals']) => {
+      getCategoryTotalsAnnualForYearMock.mockResolvedValue({ ...CATEGORY_TOTALS_ANNUAL, categoryTotals })
+      render(<AnnualSummaryPage />)
+      await screen.findByRole('row', { name: categoryTotals[0].path })
+    }
+
+    const toggle = (action: 'Show' | 'Hide', path: string) =>
+      fireEvent.click(screen.getByRole('button', { name: `${action} sub-categories of ${path}` }))
+
+    const categoryRows = () =>
+      [...screen.getByRole('table', { name: 'Category totals' }).querySelectorAll('tbody tr[aria-label]')].map((row) => {
+        const values = [...row.querySelectorAll('td')].map((cell) => cell.textContent?.replace(/^[\w ]+:/, ''))
+        return [row.getAttribute('aria-label'), values[1], values[3], values[13], values[14]].join(' | ')
+      })
+
+    const GLEISON_ROW = 'Gleison | 190.00 | 20.00 | 17.50 | 210.00'
+    const DIRECT_ROW = 'Gleison (direct) | 40.00 | 5.00 | 3.75 | 45.00'
+    const CLOTHES_ROW = 'Gleison › Clothes | 150.00 | 15.00 | 13.75 | 165.00'
+
+    it(`${AC}-02] expands a category level by level to its direct line and sub-levels, and collapses it again`, async () => {
+      await renderWith(...GLEISON)
+      expect(categoryRows()).toEqual([GLEISON_ROW])
+
+      toggle('Show', 'Gleison')
+      expect(categoryRows()).toEqual([GLEISON_ROW, DIRECT_ROW, CLOTHES_ROW])
+
+      toggle('Show', 'Gleison › Clothes')
+      expect(categoryRows()).toEqual([
+        GLEISON_ROW,
+        DIRECT_ROW,
+        CLOTHES_ROW,
+        'Gleison › Clothes (direct) | 50.00 | 15.00 | 5.42 | 65.00',
+        'Gleison › Clothes › Sportswear | 100.00 | 0.00 | 8.33 | 100.00',
+      ])
+
+      toggle('Hide', 'Gleison')
+      expect(categoryRows()).toEqual([GLEISON_ROW])
+    })
+
+    it(`${AC}-03] shows the direct line when the year's direct amounts cancel out, and hides it when every month is zero`, async () => {
+      const subLevel = (parentId: string, path: string) =>
+        categoryAnnualTotal(`${parentId}-sub`, 'Sub', { parentId, path, monthlyTotals: inJanuaryAndMarch(80, 0) })
+      await renderWith(
+        categoryAnnualTotal('casa', 'Casa', { monthlyTotals: inJanuaryAndMarch(30, 50), direct: inJanuaryAndMarch(-50, 50) }),
+        subLevel('casa', 'Casa › Sub'),
+        categoryAnnualTotal('lazer', 'Lazer', { monthlyTotals: inJanuaryAndMarch(80, 0), direct: inJanuaryAndMarch(0, 0) }),
+        subLevel('lazer', 'Lazer › Sub'),
+      )
+
+      toggle('Show', 'Casa')
+      toggle('Show', 'Lazer')
+
+      expect(categoryRows().map((row) => row.split(' | ').slice(0, 3))).toEqual([
+        ['Casa', '30.00', '50.00'],
+        ['Casa (direct)', '-50.00', '50.00'],
+        ['Casa › Sub', '80.00', '0.00'],
+        ['Lazer', '80.00', '0.00'],
+        ['Lazer › Sub', '80.00', '0.00'],
+      ])
+    })
+
+    it(`${AC}-05] sorts and filters the top-level rows only, keeping the expanded rows with their category`, async () => {
+      await renderWith(ARIANA, ...GLEISON, MERCADO)
+      toggle('Show', 'Gleison')
+      const names = () => categoryRows().map((row) => row.split(' | ')[0])
+      const gleison = ['Gleison', 'Gleison (direct)', 'Gleison › Clothes']
+
+      fireEvent.click(screen.getByRole('button', { name: 'Annual total' }))
+      expect(names()).toEqual(['Mercado', ...gleison, 'Ariana'])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filter by Category' }))
+      expect(screen.queryByRole('checkbox', { name: 'Clothes' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Gleison' }))
+      expect(names()).toEqual(['Mercado', 'Ariana'])
+    })
+
+    it(`${AC}-09] keeps a category expanded after changing the tab and the year`, async () => {
+      await renderWith(...GLEISON)
+      toggle('Show', 'Gleison')
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Investments' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Category totals' }))
+      expect(categoryRows()).toEqual([GLEISON_ROW, DIRECT_ROW, CLOTHES_ROW])
+
+      getCategoryTotalsAnnualForYearMock.mockResolvedValue({ ...CATEGORY_TOTALS_ANNUAL, categoryTotals: [MERCADO, ...GLEISON] })
+      fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2025' } })
+      await screen.findByRole('row', { name: 'Mercado' })
+      expect(categoryRows().slice(1)).toEqual([GLEISON_ROW, DIRECT_ROW, CLOTHES_ROW])
+    })
+
+    it('keeps names in line with the arrows only when a category can expand', async () => {
+      await renderWith(...GLEISON, MERCADO)
+      expect(within(screen.getByRole('row', { name: 'Mercado' })).getByText('Mercado').previousElementSibling).not.toBeNull()
+
+      getCategoryTotalsAnnualForYearMock.mockResolvedValue({ ...CATEGORY_TOTALS_ANNUAL, categoryTotals: [ARIANA] })
+      fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2025' } })
+
+      const ariana = await screen.findByRole('row', { name: 'Ariana' })
+      expect(within(ariana).getByText('Ariana').previousElementSibling).toBeNull()
     })
   })
 

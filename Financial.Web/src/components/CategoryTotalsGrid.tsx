@@ -23,6 +23,7 @@ interface CategoryTotalsGridProps {
 }
 
 const FILTER_ACCESSORS = { category: breakdownName }
+const hasDirect = (total: CategoryTotalDto) => total.directValue !== 0
 
 export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum, expandedIds, onToggleExpanded }: CategoryTotalsGridProps) {
   const rows = useMemo(() => topLevelRows(categoryTotals), [categoryTotals])
@@ -38,7 +39,7 @@ export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum, 
         {
           key: 'category',
           header: 'Category',
-          render: (row: CategoryBreakdownRow) => (
+          render: (row: CategoryBreakdownRow<CategoryTotalDto>) => (
             <CategoryNameCell
               name={breakdownName(row)}
               path={breakdownPath(row)}
@@ -65,12 +66,12 @@ export default function CategoryTotalsGrid({ categoryTotals, categoryTotalsSum, 
           key: 'total',
           header: 'Total',
           numeric: true,
-          render: (row: CategoryBreakdownRow) => formatN2(breakdownAmount(row)),
+          render: (row: CategoryBreakdownRow<CategoryTotalDto>) => formatN2(breakdownAmount(row)),
           sortAccessor: breakdownAmount,
         },
       ]}
       rows={filteredRows}
-      rowsBelow={(row) => rowsBelow(categoryTotals, row, expandedIds)}
+      rowsBelow={(row) => rowsBelow(categoryTotals, row, expandedIds, hasDirect)}
       filter={{ ...filterSummary, itemsNoun: 'categories' }}
       rowKey={breakdownKey}
       rowLabel={breakdownPath}
