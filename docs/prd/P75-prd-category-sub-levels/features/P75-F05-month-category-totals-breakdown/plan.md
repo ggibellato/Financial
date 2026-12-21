@@ -12,8 +12,8 @@
 
 **2. Roll-up rule** - Add the domain rule that gives each category its direct amount and its total for a set of expenses.
 
-**3. Month totals** - Return every level from the month category totals endpoint through the roll-up, and regenerate the API
-contract and the web types.
+**3. Month totals** - Return every level from the month category totals endpoint through the roll-up, regenerate the API
+contract and the web types, and keep the parity report on the top-level rows.
 
 **4. Name cell** - Extract the indented name with its expand arrow from the Categories page into a shared component, with no
 visible change there.

@@ -28,7 +28,8 @@ another parent moves its amounts to the new parent's total" → §7.
 5. Expanded rows are kept through month and tab changes; sorting and filter reset with the month.
 
 **Decisions taken with the user (2026-12-21, spec interview):**
-1. One PR, although it needs 12 code files, not the 9 estimated in the review. Three of them (`CategoryTreeOrder`,
+1. One PR, although it needs 12 code files, not the 9 estimated in the review (13 with the parity script, found while
+   reviewing this spec). Three of them (`CategoryTreeOrder`,
    `CategoryService`, `CategoriesPage`) only move or reuse code the Categories page already has.
 
 ## 2. Architecture Impact
@@ -66,6 +67,7 @@ graph TD
 | Name cell | New `components/CategoryNameCell.tsx`, extracted from `CategoriesPage`: indent by depth, arrow or its spacer, parent path on narrow screens, name. Props: `name`, `parentPath`, `depth`, `isExpanded` (undefined when it can't expand), `onToggle`, `reservesArrow`. The arrow's label is "Show/Hide sub-categories of <path>" | Copy the cell; `ExpandToggleCell` | Review decision 3; `ExpandToggleCell` is a column of its own |
 | Space for the arrow | The grid reserves it only when some row can expand; the Categories page always does, as today | Always | A month without sub-levels looks as it does today |
 | Direct line | Named "<category> (direct)", one level below its category, no arrow, accessible name "<path> (direct)" | — | PRD text; two `Clothes (direct)` lines stay distinguishable |
+| Parity report | `scripts/parity/Parity.psm1` reads only the rows without a parent for its `categories` figures, so they stay the top-level totals it compares today; an API from before this PR has no parent field and reads the same | Key the figures by path | Its keys are category names and a repeated key stops the report, so two `Clothes` would break it |
 | Expand state | `AccountsPage` holds the expanded category ids and passes them with the toggle through `AccountsSummaryTab`. Nothing is written to the address or storage | Keep it in the tab | The tab is rebuilt on every month change (`key={monthKey}`) and on tab changes; an id absent from a month has no row and does nothing |
 
 **States:** loading, load error with retry, and "No expenses recorded for this month." are unchanged. Expanding needs no
@@ -89,14 +91,16 @@ request. The arrow is a button with `aria-expanded`, operable by keyboard, and f
 | `Financial.Web/src/components/CategoryTotalsGrid.tsx` | Modified | Expandable rows |
 | `Financial.Web/src/components/AccountsSummaryTab.tsx` | Modified | Passes the expanded ids and the toggle |
 | `Financial.Web/src/pages/AccountsPage.tsx` | Modified | Holds the expanded ids |
+| `scripts/parity/Parity.psm1` | Modified | Month category figures from top-level rows only |
 
-Also: the OpenAPI snapshot and `src/api/generated/openapi.ts` (regenerated); `stryker.components.config.json` gains
+Also: `scripts/parity/README.md` (the `categories` row); the OpenAPI snapshot and `src/api/generated/openapi.ts` (regenerated); `stryker.components.config.json` gains
 `CategoryNameCell` and `CategoryTotalsGrid`; a `categoryTotal` builder in `src/test/`.
 
 Tests: new `CategoryTreeOrderTests`, `CategoryRollUpTests`, `MonthCategoryTotalsAcceptanceTests`, `categoryBreakdown.test.ts`,
 `CategoryNameCell.test.tsx`; changed `ExpenseServiceTests`, `CategoryTreeAcceptanceTests` (its month assertion now has the
 sub-level's row), `TotalsGrid.test`, `CategoryTotalsGrid.test`, `AccountsPage.test`; `AccountsSummaryTab.test`,
-`useAccountsSummary.test` and `financialApiClient.test` switch to the builder.
+`useAccountsSummary.test` and `financialApiClient.test` switch to the builder; `scripts/parity/Parity.test.ps1` gains a month
+with two same-named sub-levels.
 
 ## 5. API Contracts
 
@@ -111,7 +115,8 @@ their names; the other fields are new.
 ]
 ```
 
-A client that sums every `totalValue` would now count sub-levels twice; the web app is the only client and sums none.
+A client that sums every `totalValue` would now count sub-levels twice. Two clients read the endpoint: the web app, which sums
+none, and the parity report, which changes with this PR (§3).
 
 ## 6. Data Model
 
