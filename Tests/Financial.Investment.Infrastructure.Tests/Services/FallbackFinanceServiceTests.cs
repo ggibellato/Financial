@@ -72,16 +72,17 @@ public class FallbackFinanceServiceTests
     }
 
     [Fact]
-    public void GetAssetValue_PrimaryFailsForCryptoLookup_PropagatesWithoutCallingFallback()
+    public void GetAssetValue_PrimaryFailsForCryptoLookup_FallsBackAndReturnsFallbackSnapshot()
     {
+        var snapshot = new AssetValueSnapshot("BTC", "Bitcoin GBP", 35637.63m, TestClock.Default);
         var primary = new FakeFinanceService(_ => throw new InvalidOperationException("crypto lookup failed"));
-        var fallback = UnreachableFallback();
+        var fallback = new FakeFinanceService(_ => snapshot);
         var service = CreateService(primary, fallback);
         var request = new AssetValueRequestDTO { Currency = "GBP", Ticker = "BTC" };
 
-        Action act = () => service.GetAssetValue(request);
+        var result = service.GetAssetValue(request);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("crypto lookup failed");
+        result.Should().Be(snapshot);
     }
 
     [Fact]
@@ -109,6 +110,7 @@ public class FallbackFinanceServiceTests
 
         var warning = _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning).Which;
         warning.Message.Should().Contain("BBAS3F");
+        warning.Message.Should().Contain(nameof(FakeFinanceService));
         warning.Message.Should().Contain(nameof(InvalidOperationException));
         warning.Message.Should().NotContain("main data node", "provider exception messages are not logged");
         _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Information, "fallback success is logged");

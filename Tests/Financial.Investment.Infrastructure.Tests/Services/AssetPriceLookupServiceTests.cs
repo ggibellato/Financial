@@ -382,7 +382,7 @@ public class AssetPriceLookupServiceTests
             await service.GetCurrentPriceAsync(BuildRequest());
 
             var entry = logger.Entries.Should().ContainSingle(recorded => recorded.Level == LogLevel.Warning).Subject;
-            entry.Message.Should().Contain(nameof(InvalidOperationException));
+            entry.Message.Should().Contain(nameof(InvalidOperationException)).And.Contain(BuildRequest().Ticker);
         }
         finally
         {
@@ -391,8 +391,8 @@ public class AssetPriceLookupServiceTests
     }
 
     /// <summary>
-    /// A provider's message can quote the ticker and the price it was fetching, and neither may
-    /// reach the log stream. Only the exception type does.
+    /// A provider's message can quote the price it was fetching, which may not reach the log
+    /// stream. Only the exception type and the ticker, a public market symbol, do.
     /// </summary>
     [Fact]
     public async Task GetCurrentPriceAsync_LiveFetchFallsBack_LogsNeitherTheExceptionMessageNorThePrice()

@@ -57,6 +57,19 @@ public class FallbackFinanceServiceProviderMemoryTests
     }
 
     [Fact]
+    public void GetAssetValue_PrimaryFailedForTheSameCryptoInAnotherCurrency_StillTriesPrimaryFirst()
+    {
+        _primary.FailWith(new InvalidOperationException("not tracked"));
+        _sut.GetAssetValue(new AssetValueRequestDTO { Currency = "GBP", Ticker = "BTC" });
+        _primary.Succeed();
+
+        var result = _sut.GetAssetValue(new AssetValueRequestDTO { Currency = "BRL", Ticker = "BTC" });
+
+        result.Price.Should().Be(1m);
+        _fallback.Calls.Should().Be(1);
+    }
+
+    [Fact]
     public void GetAssetValue_CooldownStillRunning_SkipsPrimaryJustBeforeExpiry()
     {
         _primary.FailWith(new InvalidOperationException("not tracked"));

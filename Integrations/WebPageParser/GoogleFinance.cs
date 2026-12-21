@@ -9,6 +9,8 @@ namespace Financial.Integrations.WebPageParser;
 /// </summary>
 public static class GoogleFinance
 {
+    private const string VerificationPagePath = "/sgsync";
+
     public static WebAssetQuote GetFinancialInfoSnapshot(string exchange, string ticker) =>
         FetchSnapshot(BuildStockQuoteUrl(exchange, ticker), ticker);
 
@@ -25,6 +27,7 @@ public static class GoogleFinance
     {
         HtmlWeb htmlWeb = new HtmlWeb();
         HtmlDocument htmlDoc = htmlWeb.Load(url);
+        ThrowIfVerificationPage(htmlWeb.ResponseUri);
 
         var mainData = GetMainData(htmlDoc);
         var name = ReadAssetName(mainData);
@@ -34,6 +37,14 @@ public static class GoogleFinance
         var asOfText = ReadAsOfText(mainData);
         var asOf = GoogleFinanceParsing.TryParseAsOf(asOfText) ?? DateTimeOffset.Now;
         return new WebAssetQuote(ticker, name, value, asOf);
+    }
+
+    internal static void ThrowIfVerificationPage(Uri? responseUri)
+    {
+        if (responseUri?.AbsolutePath == VerificationPagePath)
+        {
+            throw new GoogleVerificationRequiredException();
+        }
     }
 
     private static HtmlNode GetMainData(HtmlDocument document) =>
