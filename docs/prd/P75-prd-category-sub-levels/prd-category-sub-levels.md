@@ -174,6 +174,9 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 **Consumes:**
 - F01: category tree (parent id, full path, has sub-categories, has references)
 
+**Provides:**
+- Category tree: each category's expense count, count of sub-categories one level down, and the Pots account that uses it
+
 **Capabilities:**
 - A category with no expenses, no sub-categories and no account using it is deleted as today, at any level.
 - A **sub-level** that has expenses or sub-categories can be deleted by moving what it holds to its parent, in one save:
@@ -269,7 +272,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 ### F07. Transaction Category Filters
 
 **Consumes:**
-- F01: category tree (id, full path, parent id)
+- F01: each category's full path, which also names the categories above it
 
 **Capabilities:**
 - Transaction rows carry the category's full path. The Category column in the All transactions grid and in the account screen's transactions grid shows it.
@@ -443,4 +446,4 @@ graph TD
 - [x] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [ ] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [ ] The annual rows (F06) follow the tree's order and paths (F01).
-- [ ] The transaction filter (F07) uses the tree (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
+- [ ] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.

@@ -14,7 +14,8 @@
 
 **3. Setting several values** - Let the column filters select or clear a group of values in one change.
 
-**4. Filter menu** - Add the category checklist with partly ticked categories and the pickers' search.
+**4. Filter checklist** - Share one checklist between the flat columns and the category tree, with partly ticked categories and
+the pickers' search.
 
 **5. Grids** - Show the path and use the new filter in both transaction grids.
 

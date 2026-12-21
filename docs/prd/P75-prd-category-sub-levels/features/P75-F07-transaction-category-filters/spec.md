@@ -29,7 +29,8 @@ graph TD
     Query -->|categoryPath| Account[AccountTransactionsGrid]
     Month --> Header["ColumnHeaderFilter (kind: categories)"]
     Account --> Header
-    Header --> Menu[CategoryFilterMenu]
+    Header --> Menu[ColumnFilterChecklist]
+    Flat[ColumnFilterMenu] --> Menu
     Options["utils/categoryFilterOptions"] --> Menu
     Menu -->|"setValues(key, paths, ticked)"| Filters[useColumnFilters]
 ```
@@ -43,9 +44,10 @@ graph TD
 | Options | `categoryFilterOptions(paths)`: every path plus its ancestors, in tree order (compared level by level, case-insensitive). Each option has its label and the paths it covers. A path that is held by rows and also has something below it gives two options: the category, covering itself and everything below, then "<path> (direct)", covering only itself | Indented names | Pure and testable; full paths match the pickers |
 | Tick state | Ticked when all covered paths are selected, partly ticked (Fluent's `mixed`) when some are, unticked when none are. Clicking a partly ticked option ticks everything it covers | — | Standard tree checklist; reaches every combination |
 | Setting several values | `useColumnFilters` gains `setValues(columnKey, values, isSelected)`; `toggleValue` uses it | Repeated `toggleValue` calls | One update, so one address change |
-| Menu | New `components/grid/CategoryFilterMenu.tsx` over the shared `ColumnFilterPopover`, with "(All)" and the same search threshold | Tree logic inside `ColumnFilterMenu` | The other columns stay flat lists |
+| Menu | New `components/grid/ColumnFilterChecklist.tsx`: search, threshold, "(All)" and the list, over options of a label and the values each covers, with its tick state worked out from those values. `ColumnFilterMenu` keeps its props and passes one value per option; the category kind passes `categoryFilterOptions` and the pickers' matcher | A second menu beside `ColumnFilterMenu` | One checklist to maintain; the other users of `ColumnFilterMenu` don't change |
 | Search | `matchesCategoryQuery` from `utils/categoryTree`. It hides options only: ticking a shown category still covers all its sub-levels | Contains | Same matching as the pickers |
 | Wiring | `ColumnFilterKind` gains `'categories'`; both grids give it to their Category column and filter it like `'values'` | A prop on `'values'` | The kind already chooses the menu |
+| Shared text | The path separator and the " (direct)" suffix are exported from `utils/categoryTree.ts` and `utils/categoryBreakdown.ts`; in the second, F07 only adds the export, because F06 is changing that file | New constants | The filter must read like the pickers and the totals tables |
 | Long paths | One line, cut at the end, with the full path in the tooltip | Cut the start | As F04 decided for pickers |
 
 **States:** unchanged. Options are native checkboxes in the existing popover: keyboard operable, named by path, and a partly
@@ -61,12 +63,13 @@ ticked one is announced as mixed.
 | `Financial.CashFlow.Application/Services/AccountQueryService.cs` | Modified | Fills it |
 | `Financial.Web/src/utils/categoryFilterOptions.ts` | New | Options, coverage and order |
 | `Financial.Web/src/hooks/useColumnFilters.ts` | Modified | `setValues` |
-| `Financial.Web/src/components/grid/CategoryFilterMenu.tsx` | New | Tree checklist |
+| `Financial.Web/src/components/grid/ColumnFilterChecklist.tsx` | New | Shared checklist with partly ticked options |
+| `Financial.Web/src/components/grid/ColumnFilterMenu.tsx` | Modified | Uses it |
 | `Financial.Web/src/components/grid/ColumnHeaderFilter.tsx` | Modified | The new kind |
 | `Financial.Web/src/components/MonthTransactionsGrid.tsx` | Modified | Path, filter kind, row name |
 | `Financial.Web/src/components/AccountTransactionsGrid.tsx` | Modified | Path and filter kind |
 
-8 code files. Also: OpenAPI snapshot and `openapi.ts`; `CategoryFilterMenu` in `stryker.components.config.json`; the
+9 code files, one over the usual 8, plus the `export` keyword on the two shared constants. Also: OpenAPI snapshot and `openapi.ts`; `ColumnFilterChecklist` in `stryker.components.config.json`; the
 `accountTransactionRow` test builder; `context.md`.
 
 ## 5. API Contracts
@@ -86,7 +89,7 @@ Server ACs carry `[Trait("AC", "P75-F07-transaction-category-filters-NN")]`; web
 |---|---|
 | -01 | Acceptance for both endpoints; `MonthTransactionsGrid.test` and `AccountTransactionsGrid.test` |
 | -02, -03, -05 | `MonthTransactionsGrid.test` with the F05 example's three expenses, including the address |
-| -04, -06 | `categoryFilterOptions.test`; `CategoryFilterMenu.test` (mixed state, "(All)", search) |
+| -04, -06 | `categoryFilterOptions.test`; `ColumnFilterChecklist.test` (mixed state, "(All)", search). `ColumnFilterMenu.test` passes unchanged |
 | -07 | `MonthTransactionsGrid.test` |
 
 `useColumnFilters.test` covers `setValues` from an unfiltered column. `AccountTransactionsGrid.test` proves the wiring with one
