@@ -6,12 +6,11 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
-  makeStyles,
-  tokens,
 } from '@fluentui/react-components'
-import { AddRegular, ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
+import { AddRegular } from '@fluentui/react-icons'
 import AdminEntityPage from '../components/AdminEntityPage'
 import CategoryFormDialog from '../components/CategoryFormDialog'
+import CategoryNameCell from '../components/CategoryNameCell'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
@@ -20,33 +19,10 @@ import { useCategories } from '../hooks/useCategories'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { isNotFound } from '../api/apiError'
 import type { CategoryDto } from '../api/types'
-import TruncatedText from '../components/TruncatedText'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import { selfAndAncestorIds, visibleCategoryRows } from '../utils/categoryTree'
-import { MOBILE_MEDIA_QUERY } from '../styles/breakpoints'
 
 const CATEGORY_GONE = 'This category no longer exists.'
-
-const useStyles = makeStyles({
-  name: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalXS,
-    minWidth: 0,
-  },
-  toggleSpacer: {
-    flexShrink: 0,
-    width: '24px',
-  },
-  parentPath: {
-    display: 'none',
-    [`@media ${MOBILE_MEDIA_QUERY}`]: {
-      display: 'inline',
-      color: tokens.colorNeutralForeground3,
-      whiteSpace: 'nowrap',
-    },
-  },
-})
 
 interface CategoryDialog {
   category: CategoryDto | null
@@ -69,7 +45,6 @@ function deleteMessage(category: CategoryDto) {
 }
 
 export default function CategoriesPage() {
-  const styles = useStyles()
   const {
     categories,
     isLoading,
@@ -184,51 +159,35 @@ export default function CategoriesPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((category) => {
-            const isCollapsed = collapsedIds.has(category.id)
-            return (
-              <TableRow key={category.id} aria-label={category.path}>
-                <DataTableCell label="Name">
-                  <div
-                    className={styles.name}
-                    style={{ paddingInlineStart: `calc(${category.depth} * ${tokens.spacingHorizontalM})` }}
-                  >
-                    {category.hasSubcategories ? (
-                      <IconAction
-                        label={`${isCollapsed ? 'Show' : 'Hide'} sub-categories of ${category.path}`}
-                        icon={isCollapsed ? <ChevronRightRegular /> : <ChevronDownRegular />}
-                        aria-expanded={!isCollapsed}
-                        onClick={() => toggleCollapsed(category.id)}
-                      />
-                    ) : (
-                      <span className={styles.toggleSpacer} />
-                    )}
-                    {category.depth > 0 && (
-                      <span className={styles.parentPath} aria-hidden="true">
-                        {category.path.slice(0, -category.name.length)}
-                      </span>
-                    )}
-                    <TruncatedText text={category.name} />
-                  </div>
-                </DataTableCell>
-                <DataTableCell label="Active">{activeLabel(category)}</DataTableCell>
-                <DataTableCell label="Investment">{category.isInvestment ? 'Yes' : 'No'}</DataTableCell>
-                <DataTableCell label="Tithe">{category.isTithe ? 'Yes' : 'No'}</DataTableCell>
-                <RowActionsCell
-                  itemName={category.path}
-                  {...rowDeleteState(deletingId, category.id)}
-                  onEdit={() => openDialog({ category, parentId: category.parentId })}
-                  onDelete={() => requestDelete(category)}
-                >
-                  <IconAction
-                    label={`Add sub-category under ${category.path}`}
-                    icon={<AddRegular />}
-                    onClick={() => openDialog({ category: null, parentId: category.id })}
-                  />
-                </RowActionsCell>
-              </TableRow>
-            )
-          })}
+          {rows.map((category) => (
+            <TableRow key={category.id} aria-label={category.path}>
+              <DataTableCell label="Name">
+                <CategoryNameCell
+                  name={category.name}
+                  path={category.path}
+                  depth={category.depth}
+                  isExpanded={category.hasSubcategories ? !collapsedIds.has(category.id) : undefined}
+                  onToggle={() => toggleCollapsed(category.id)}
+                  reservesArrow
+                />
+              </DataTableCell>
+              <DataTableCell label="Active">{activeLabel(category)}</DataTableCell>
+              <DataTableCell label="Investment">{category.isInvestment ? 'Yes' : 'No'}</DataTableCell>
+              <DataTableCell label="Tithe">{category.isTithe ? 'Yes' : 'No'}</DataTableCell>
+              <RowActionsCell
+                itemName={category.path}
+                {...rowDeleteState(deletingId, category.id)}
+                onEdit={() => openDialog({ category, parentId: category.parentId })}
+                onDelete={() => requestDelete(category)}
+              >
+                <IconAction
+                  label={`Add sub-category under ${category.path}`}
+                  icon={<AddRegular />}
+                  onClick={() => openDialog({ category: null, parentId: category.id })}
+                />
+              </RowActionsCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
     </AdminEntityPage>

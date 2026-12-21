@@ -103,9 +103,10 @@ function Add-ParityMissingCardStatementFigures($Report, [string[]]$Months, $Acco
 }
 
 function Add-ParityCategoryFigures($Report, [string]$Month, [string]$Route, [scriptblock]$Fetch) {
-    $categoryTotals = & $Fetch "expenses/month/$Route/category-totals"
+    $rows = & $Fetch "expenses/month/$Route/category-totals"
+    $categoryTotals = @($rows | Where-Object { $null -eq $_['parentId'] })
     foreach ($category in $categoryTotals) { Add-ParityFigure $Report "$Month/categories/$($category.category)/total" $category.totalValue }
-    , @($categoryTotals)
+    , $categoryTotals
 }
 
 function Add-ParityIncomeFigures($Report, [string]$Month, [string]$Route, [scriptblock]$Fetch) {

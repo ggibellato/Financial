@@ -76,7 +76,7 @@ key segments; none do in the live data.
 
 | Family | Endpoint (under `/api/v1/financial/`) | Keys |
 |--------|----------------------------------------|------|
-| `categories` | `expenses/month/{y}/{m}/category-totals` | `<yyyy-MM>/categories/<category>/total` |
+| `categories` | `expenses/month/{y}/{m}/category-totals`, top-level categories only (rows without a `parentId`) | `<yyyy-MM>/categories/<category>/total` |
 | `incomes` | `incomes/month/{y}/{m}` | `<yyyy-MM>/incomes/<source>/net`, `/gross` (null when no income of the source has a gross value); `<yyyy-MM>/incomes/totalIncoming` |
 | `tithe` | `tithe/month/{y}/{m}` | `<yyyy-MM>/tithe/calculatedTithe`, `/titheBalance`, `/carryForward` (null) or `/carryForward/<field>` |
 | `snapshots` | `investment-snapshots/{y}/{m}/suggestions` | `<yyyy-MM>/snapshots/<account>/suggestedValue`, `/currentValue`, `/source`, `/skippedReason` |

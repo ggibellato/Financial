@@ -3507,13 +3507,35 @@
           "category": {
             "type": "string"
           },
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "directValue": {
+            "format": "double",
+            "type": "number"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
           "totalValue": {
             "format": "double",
             "type": "number"
           }
         },
         "required": [
+          "categoryId",
+          "parentId",
           "category",
+          "path",
+          "directValue",
           "totalValue"
         ],
         "type": "object"

@@ -8792,6 +8792,13 @@ export interface components {
         };
         CategoryTotalDTO: {
             category: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: double */
+            directValue: number;
+            /** Format: uuid */
+            parentId: null | string;
+            path: string;
             /** Format: double */
             totalValue: number;
         };

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AccountGroupSummaryDto, CategoryTotalDto } from '../../api/types'
+import { categoryTotal } from '../../test/category'
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import AccountsSummaryTab from '../AccountsSummaryTab'
 import { never } from '../../test-utils/deferred'
@@ -28,8 +29,8 @@ const AC_07 = '[AC P61-F01-accounts-overview-tabs-and-monthly-fold-07]'
 const F03_AC_05 = '[AC P61-F03-tithe-tab-and-history-05]'
 
 const CATEGORY_TOTALS: CategoryTotalDto[] = [
-  { category: 'Groceries', totalValue: 412.37 },
-  { category: 'Rent', totalValue: 2427.73 },
+  categoryTotal('groceries', 'Groceries', { totalValue: 412.37 }),
+  categoryTotal('rent', 'Rent', { totalValue: 2427.73 }),
 ]
 
 const SUMMARY: AccountGroupSummaryDto = {
@@ -43,6 +44,10 @@ const SUMMARY: AccountGroupSummaryDto = {
     { incomeSourceId: '2', name: 'Dividendo/Juros', netValue: 85.2, grossValue: null },
   ],
   totalIncoming: 4185.2,
+}
+
+function renderTab() {
+  return render(<AccountsSummaryTab year={2026} month={10} expandedCategoryIds={new Set()} onToggleCategory={vi.fn()} />)
 }
 
 function result() {
@@ -61,7 +66,7 @@ describe('AccountsSummaryTab', () => {
   })
 
   it(`${AC_03} shows Category totals, Income by source with Total incoming, then the Month result as a Surplus`, async () => {
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     const categories = await screen.findByRole('table', { name: 'Category totals' })
     expect(within(categories).getByText('Groceries')).toBeInTheDocument()
@@ -78,14 +83,14 @@ describe('AccountsSummaryTab', () => {
   it(`${AC_03} shows a Deficit when expenses exceed income`, async () => {
     getDefaultGroupSummaryMock.mockResolvedValue({ ...SUMMARY, totalIncoming: 2000 })
 
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     await screen.findByRole('table', { name: 'Category totals' })
     expect(resultRows()).toEqual(['Total incoming2,000.00', 'Category total-2,840.10', 'Deficit-840.10'])
   })
 
   it(`${AC_03} shows no bank or card grid`, async () => {
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     await screen.findByRole('table', { name: 'Category totals' })
     expect(screen.getAllByRole('table')).toEqual([
@@ -98,7 +103,7 @@ describe('AccountsSummaryTab', () => {
   })
 
   it(`${F03_AC_05} shows no tithe lines or carry-forward checkbox and makes no tithe request`, async () => {
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     const totals = await screen.findByRole('group', { name: 'Totals for income' })
     expect(totals).toHaveTextContent('Total incoming: 4,185.20')
@@ -110,7 +115,7 @@ describe('AccountsSummaryTab', () => {
   it(`${AC_07} shows one loading state and no grid while the summary is pending`, () => {
     getDefaultGroupSummaryMock.mockReturnValue(never())
 
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     expect(screen.getAllByText('Loading…')).toHaveLength(1)
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -120,7 +125,7 @@ describe('AccountsSummaryTab', () => {
     getCategoryTotalsByMonthMock.mockResolvedValue([])
     getDefaultGroupSummaryMock.mockResolvedValue({ ...SUMMARY, categoryTotalsSum: 0, incomeTotals: [], totalIncoming: 0 })
 
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     expect(await screen.findByText('No expenses recorded for this month.')).toBeInTheDocument()
     expect(screen.getByText('No income recorded for this month.')).toBeInTheDocument()
@@ -130,7 +135,7 @@ describe('AccountsSummaryTab', () => {
   it(`${AC_07} shows an error with Try again and no partial grid, and Try again reloads`, async () => {
     getCategoryTotalsByMonthMock.mockRejectedValueOnce(new Error('boom'))
 
-    render(<AccountsSummaryTab year={2026} month={10} />)
+    renderTab()
 
     expect(await screen.findByText('Unable to load the summary.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

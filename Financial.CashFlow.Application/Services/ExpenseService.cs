@@ -239,13 +239,17 @@ public sealed class ExpenseService : IExpenseService
         using var span = StartSpan("GetCategoryTotalsByMonth");
         try
         {
-            var result = _repository.GetExpenses()
-                .Where(e => e.ReportingDate.Year == year && e.ReportingDate.Month == month)
-                .GroupBy(e => e.Category.TopLevel)
-                .Select(g => new CategoryTotalDTO
+            var monthExpenses = _repository.GetExpenses()
+                .Where(e => e.ReportingDate.Year == year && e.ReportingDate.Month == month);
+            var result = CategoryRollUp.For(monthExpenses)
+                .Select(total => new CategoryTotalDTO
                 {
-                    Category = g.Key.Name,
-                    TotalValue = g.Sum(e => e.Value)
+                    CategoryId = total.Category.Id,
+                    ParentId = total.Category.Parent?.Id,
+                    Category = total.Category.Name,
+                    Path = total.Category.Path,
+                    DirectValue = total.Direct,
+                    TotalValue = total.Total
                 })
                 .ToList();
 
