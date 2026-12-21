@@ -431,13 +431,13 @@ graph TD
 - [x] **P75-F06-annual-category-totals-breakdown-09** A category expanded in one year is still expanded after changing the year or the tab.
 
 ### F07. Transaction Category Filters
-- [ ] **P75-F07-transaction-category-filters-01** The Category column shows the full path in the All transactions grid and the account screen grid.
-- [ ] **P75-F07-transaction-category-filters-02** With only `Gleison` ticked, the grid lists the expenses of `Gleison`, `Gleison › Clothes` and `Gleison › Clothes › Sportswear`.
-- [ ] **P75-F07-transaction-category-filters-03** With only "Gleison (direct)" ticked, only the expenses assigned to `Gleison` itself are listed.
-- [ ] **P75-F07-transaction-category-filters-04** "(direct)" is listed only for a category with both direct expenses and sub-levels among the rows.
-- [ ] **P75-F07-transaction-category-filters-05** With the F05 example's three expenses listed in the grid, the footer spend is 190.00 with only `Gleison` ticked, and 40.00 with only "Gleison (direct)" ticked.
-- [ ] **P75-F07-transaction-category-filters-06** Unticking `Gleison › Clothes` also unticks `Gleison › Clothes › Sportswear` and shows `Gleison` as partly ticked.
-- [ ] **P75-F07-transaction-category-filters-07** Sorting by Category puts a category's sub-levels next to it.
+- [x] **P75-F07-transaction-category-filters-01** The Category column shows the full path in the All transactions grid and the account screen grid.
+- [x] **P75-F07-transaction-category-filters-02** With only `Gleison` ticked, the grid lists the expenses of `Gleison`, `Gleison › Clothes` and `Gleison › Clothes › Sportswear`.
+- [x] **P75-F07-transaction-category-filters-03** With only "Gleison (direct)" ticked, only the expenses assigned to `Gleison` itself are listed.
+- [x] **P75-F07-transaction-category-filters-04** "(direct)" is listed only for a category with both direct expenses and sub-levels among the rows.
+- [x] **P75-F07-transaction-category-filters-05** With the F05 example's three expenses listed in the grid, the footer spend is 190.00 with only `Gleison` ticked, and 40.00 with only "Gleison (direct)" ticked.
+- [x] **P75-F07-transaction-category-filters-06** Unticking `Gleison › Clothes` also unticks `Gleison › Clothes › Sportswear` and shows `Gleison` as partly ticked.
+- [x] **P75-F07-transaction-category-filters-07** Sorting by Category puts a category's sub-levels next to it.
 
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
@@ -446,4 +446,4 @@ graph TD
 - [x] The month totals (F05) use the tree's parent links (F01): moving a sub-level to another parent moves its amounts to the new parent's total.
 - [x] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [x] The annual rows (F06) follow the tree's order and paths (F01).
-- [ ] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
+- [x] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
