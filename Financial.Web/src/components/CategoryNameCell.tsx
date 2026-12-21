@@ -10,10 +10,12 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
+    height: tokens.lineHeightBase300,
     minWidth: 0,
     paddingInlineStart: `calc(var(--category-depth) * ${tokens.spacingHorizontalM})`,
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
       marginInlineStart: 'auto',
+      height: 'auto',
       paddingInlineStart: 0,
     },
   },
