@@ -795,7 +795,7 @@ describe('AccountTransactionsGrid', () => {
     it('[AC P75-F07-transaction-category-filters-01] shows the category path, and narrows to a category with its sub-levels', () => {
       renderAccountGrid([
         accountTransactionRow({ id: 's1', kind: 'Expense', date: '2026-10-12', description: 'Haircut', categoryName: 'Gleison', amount: -40 }),
-        accountTransactionRow({ id: 's2', kind: 'Expense', date: '2026-10-11', description: 'Jeans', categoryName: 'Clothes', categoryPath: 'Gleison › Clothes', amount: -50 }),
+        accountTransactionRow({ id: 's2', kind: 'Expense', date: '2026-10-11', description: 'Jeans', categoryPath: 'Gleison › Clothes', amount: -50 }),
         accountTransactionRow({ id: 's3', kind: 'Expense', date: '2026-10-10', description: 'Tesco', categoryName: 'Groceries', amount: -20 }),
       ])
 

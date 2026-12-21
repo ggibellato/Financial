@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { Checkbox, SearchBox, Tooltip } from '@fluentui/react-components'
-import type { ColumnFilterOption } from '../../utils/categoryFilterOptions'
 import ColumnFilterPopover from './ColumnFilterPopover'
 
 const SEARCH_BOX_THRESHOLD = 10
+const NO_MATCH = 'No matches'
+
+export interface ColumnFilterOption {
+  label: string
+  values: string[]
+}
 
 interface ColumnFilterChecklistProps {
   label: string
@@ -28,7 +33,7 @@ export default function ColumnFilterChecklist({
 
   const isSelected = (value: string) => selectedValues === undefined || selectedValues.has(value)
   const checkedState = ({ values }: ColumnFilterOption) => values.every(isSelected) || (values.some(isSelected) && 'mixed')
-  const allChecked = options.every((option) => checkedState(option) === true)
+  const allCheckedState = !isFiltered || (options.some((option) => checkedState(option) !== false) && 'mixed')
   const visibleOptions = options.filter((option) => matchesSearch(option.label, searchText))
 
   return (
@@ -42,7 +47,7 @@ export default function ColumnFilterChecklist({
         />
       )}
       <div className="column-filter-menu__list">
-        <Checkbox label="(All)" checked={allChecked} onChange={onToggleAll} />
+        <Checkbox label="(All)" checked={allCheckedState} onChange={onToggleAll} />
         {visibleOptions.map((option) => {
           const checked = checkedState(option)
           return (
@@ -57,6 +62,7 @@ export default function ColumnFilterChecklist({
             </Tooltip>
           )
         })}
+        {searchText && visibleOptions.length === 0 && <span role="status">{NO_MATCH}</span>}
       </div>
     </ColumnFilterPopover>
   )

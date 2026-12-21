@@ -1,10 +1,6 @@
+import type { ColumnFilterOption } from '../components/grid/ColumnFilterChecklist'
 import { DIRECT_SUFFIX } from './categoryBreakdown'
 import { PATH_SEPARATOR } from './categoryTree'
-
-export interface ColumnFilterOption {
-  label: string
-  values: string[]
-}
 
 function selfAndAncestorPaths(path: string): string[] {
   const names = path.split(PATH_SEPARATOR)
@@ -22,9 +18,9 @@ function compareInTreeOrder(a: string, b: string): number {
 export function categoryFilterOptions(rowPaths: string[]): ColumnFilterOption[] {
   const paths = [...new Set(rowPaths.flatMap(selfAndAncestorPaths))].sort(compareInTreeOrder)
   return paths.flatMap((path) => {
-    const pathsBelow = rowPaths.filter((rowPath) => rowPath.startsWith(path + PATH_SEPARATOR))
-    if (!rowPaths.includes(path)) return [{ label: path, values: pathsBelow }]
-    const category = { label: path, values: [path, ...pathsBelow] }
-    return pathsBelow.length === 0 ? [category] : [category, { label: path + DIRECT_SUFFIX, values: [path] }]
+    const values = rowPaths.filter((rowPath) => rowPath === path || rowPath.startsWith(path + PATH_SEPARATOR))
+    const category = { label: path, values }
+    const hasDirectLine = values.length > 1 && values.includes(path)
+    return hasDirectLine ? [category, { label: path + DIRECT_SUFFIX, values: [path] }] : [category]
   })
 }

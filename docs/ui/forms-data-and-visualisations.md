@@ -371,7 +371,9 @@ Grids must provide applicable:
   other grids keep filters in component state for now). The Category column of
   the transaction grids filters through a checklist of full paths (kind
   `categories` of `ColumnHeaderFilter`), where a category ticks its sub-levels
-  with it and reads as partly ticked when only some are. A free-text column
+  with it and reads as partly ticked when only some are, and a "(direct)" line
+  stands for the category's own rows. A checklist option stays on one line, with
+  its full text in a tooltip on hover and focus. A free-text column
   such as Description filters through `TextFilterMenu`: a case-insensitive
   "contains" search in the same header popover as the checklist filters,
   combined with them and cleared by the same Clear filters. A grid with no

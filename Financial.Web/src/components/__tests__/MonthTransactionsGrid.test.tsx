@@ -308,7 +308,7 @@ describe('MonthTransactionsGrid', () => {
 
   describe('category sub-levels', () => {
     const expense = (id: string, date: string, description: string, categoryPath: string, amount: number) =>
-      monthRow(BARCLAYS, accountTransactionRow({ id, kind: 'Expense', date, description, categoryName: categoryPath.split(' › ').at(-1), categoryPath, amount }))
+      monthRow(BARCLAYS, accountTransactionRow({ id, kind: 'Expense', date, description, categoryPath, amount }))
     const SUB_LEVEL_ROWS = [
       expense('s1', '2026-10-12', 'Haircut', 'Gleison', -40),
       expense('s2', '2026-10-11', 'Jeans', 'Gleison › Clothes', -50),
