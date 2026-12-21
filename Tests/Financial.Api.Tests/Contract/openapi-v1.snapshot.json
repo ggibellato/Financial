@@ -4108,9 +4108,11 @@
             },
             "type": "array"
           },
-          "staleValuationCount": {
-            "format": "int32",
-            "type": "integer"
+          "staleValuations": {
+            "items": {
+              "$ref": "#/components/schemas/StaleValuationFinding"
+            },
+            "type": "array"
           },
           "unclassifiedAndUnpricedOpenHoldings": {
             "items": {
@@ -7965,6 +7967,34 @@
         },
         "required": [
           "sourceTransactionId"
+        ],
+        "type": "object"
+      },
+      "StaleValuationFinding": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "isTrackedByBalance": {
+            "type": "boolean"
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "priceAsOfDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName",
+          "priceAsOfDate",
+          "isTrackedByBalance"
         ],
         "type": "object"
       },

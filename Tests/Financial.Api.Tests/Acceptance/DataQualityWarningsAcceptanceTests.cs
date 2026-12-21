@@ -85,7 +85,7 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P52-F03-data-quality-warnings-04")]
-    public async Task StaleValuationCount_MatchesTheActiveHoldingsWhoseMarketStatusIsStale()
+    public async Task StaleValuations_NameTheActiveHoldingsWhoseMarketStatusIsStale()
     {
         await SetPriceAsync(SeededAsset, TodayDate.AddDays(-10), 130m);
         var stalePrice = await GetReportAsync();
@@ -94,8 +94,10 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
         var currentPrice = await GetReportAsync();
 
         using var _ = new AssertionScope();
-        stalePrice.StaleValuationCount.Should().Be(1);
-        currentPrice.StaleValuationCount.Should().Be(0);
+        stalePrice.StaleValuations.Should().ContainSingle()
+            .Which.Should().Be(new StaleValuationFinding(
+                SeededBroker, SeededPortfolio, SeededAsset, TodayDate.AddDays(-10), IsTrackedByBalance: false));
+        currentPrice.StaleValuations.Should().BeEmpty();
     }
 
     [Fact]
@@ -110,11 +112,11 @@ public class DataQualityWarningsAcceptanceTests : ApiEndpointTests
         report.SalesExceedPurchases.Should().BeEmpty();
         report.UnpricedOpenHoldings.Should().BeEmpty();
         report.OpenHoldingsMissingCostBasis.Should().BeEmpty();
-        report.StaleValuationCount.Should().Be(0);
+        report.StaleValuations.Should().BeEmpty();
         payload.Should().Contain("\"salesExceedPurchases\":[]");
         payload.Should().Contain("\"unpricedOpenHoldings\":[]");
         payload.Should().Contain("\"openHoldingsMissingCostBasis\":[]");
-        payload.Should().Contain("\"staleValuationCount\":0");
+        payload.Should().Contain("\"staleValuations\":[]");
         payload.Should().Contain("\"unresolvedTaxClassifications\":");
     }
 

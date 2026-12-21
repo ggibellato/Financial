@@ -71,13 +71,22 @@ public class DataQualityReportFormatterTests
     }
 
     [Fact]
-    public void Format_StaleValuationCount_IsPrinted()
+    public void Format_StaleValuations_NamesEachHoldingAndItsLastPriceOrBalanceDate()
     {
-        var report = new DataQualityReportDTO { StaleValuationCount = 4 };
+        var report = new DataQualityReportDTO
+        {
+            StaleValuations =
+            [
+                new StaleValuationFinding("Coinbase", "Default", "BITCOIN", new DateOnly(2026, 12, 1), IsTrackedByBalance: false),
+                new StaleValuationFinding("XPI", "Default", "PENSION", new DateOnly(2026, 11, 1), IsTrackedByBalance: true),
+            ],
+        };
 
         var output = DataQualityReportFormatter.Format(report);
 
-        output.Should().Contain("Open holdings with a stale valuation (4)");
+        output.Should().Contain("Open holdings with a stale valuation (2)");
+        output.Should().Contain("Coinbase / Default / BITCOIN: price as of 2026-12-01");
+        output.Should().Contain("XPI / Default / PENSION: balance as of 2026-11-01");
     }
 
     [Fact]

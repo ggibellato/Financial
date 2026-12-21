@@ -65,7 +65,13 @@ public sealed class DataQualityReportService : IDataQualityReportService
                 .OrderBy(f => f.BrokerName).ThenBy(f => f.PortfolioName).ThenBy(f => f.AssetName)
                 .ToList();
 
-            var staleValuationCount = activeValuations.Count(x => x.Valuation.MarketStatus == MarketStatus.Stale);
+            var staleValuations = activeValuations
+                .Where(x => x.Valuation is { MarketStatus: MarketStatus.Stale, PriceAsOfDate: not null })
+                .Select(x => new StaleValuationFinding(
+                    x.BrokerName, x.PortfolioName, x.Asset.Name,
+                    x.Valuation.PriceAsOfDate!.Value, x.Asset.IsTrackedByBalance))
+                .OrderBy(f => f.BrokerName).ThenBy(f => f.PortfolioName).ThenBy(f => f.AssetName)
+                .ToList();
 
             var unresolvedTaxClassifications = allHoldings
                 .SelectMany(h => h.Asset.TaxClassifications
@@ -100,7 +106,7 @@ public sealed class DataQualityReportService : IDataQualityReportService
                 SalesExceedPurchases = salesExceedPurchases,
                 UnpricedOpenHoldings = unpricedOpenHoldings,
                 OpenHoldingsMissingCostBasis = openHoldingsMissingCostBasis,
-                StaleValuationCount = staleValuationCount,
+                StaleValuations = staleValuations,
                 UnresolvedTaxClassifications = unresolvedTaxClassifications,
                 UnclassifiedHoldings = unclassifiedHoldings,
                 HistoricHoldingsStillOpen = historicHoldingsStillOpen,

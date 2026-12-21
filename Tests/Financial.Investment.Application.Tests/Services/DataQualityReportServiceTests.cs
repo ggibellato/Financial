@@ -266,7 +266,7 @@ public class DataQualityReportServiceTests
     }
 
     [Fact]
-    public void GenerateReport_StaleValuationCount_CountsOnlyActiveHoldingsWithStaleMarketStatus()
+    public void GenerateReport_StaleValuations_NamesOnlyActiveHoldingsWithStaleMarketStatusAndTheirPriceDate()
     {
         var stale = Asset.Create("STALE", "ISIN1", "BVMF", "STL");
         stale.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 2m, 20m, 0m));
@@ -280,11 +280,27 @@ public class DataQualityReportServiceTests
 
         var report = CreateService(new FakeTimeProvider(Today)).GenerateReport();
 
-        report.StaleValuationCount.Should().Be(1);
+        report.StaleValuations.Should().ContainSingle()
+            .Which.Should().Be(new StaleValuationFinding("XPI", "Default", "STALE", TodayDate.AddDays(-10), IsTrackedByBalance: false));
     }
 
     [Fact]
-    public void GenerateReport_StaleValuationCount_ExcludesHistoricHoldings()
+    public void GenerateReport_StaleValuations_MarksAHoldingTrackedByBalance()
+    {
+        var balance = Asset.Create("PENSION", "ISIN1", "BVMF", "PEN");
+        balance.SetValuationMethod(ValuationMethod.ProviderValue);
+        balance.SetPrice(TodayDate.AddDays(-36), 1200m, isManual: true);
+
+        SeedActive(balance);
+
+        var report = CreateService(new FakeTimeProvider(Today)).GenerateReport();
+
+        report.StaleValuations.Should().ContainSingle()
+            .Which.Should().Be(new StaleValuationFinding("XPI", "Default", "PENSION", TodayDate.AddDays(-36), IsTrackedByBalance: true));
+    }
+
+    [Fact]
+    public void GenerateReport_StaleValuations_ExcludesHistoricHoldings()
     {
         var historic = Asset.Create("STALEHISTORIC", "ISIN1", "BVMF", "STH");
         historic.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 2m, 20m, 0m));
@@ -294,11 +310,11 @@ public class DataQualityReportServiceTests
 
         var report = CreateService(new FakeTimeProvider(Today)).GenerateReport();
 
-        report.StaleValuationCount.Should().Be(0);
+        report.StaleValuations.Should().BeEmpty();
     }
 
     [Fact]
-    public void GenerateReport_StaleValuationCount_ZeroWhenNoHoldingIsStale()
+    public void GenerateReport_StaleValuations_EmptyWhenNoHoldingIsStale()
     {
         var asset = Asset.Create("CURRENT", "ISIN1", "BVMF", "CUR");
         asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 2m, 20m, 0m));
@@ -308,7 +324,7 @@ public class DataQualityReportServiceTests
 
         var report = CreateService(new FakeTimeProvider(Today)).GenerateReport();
 
-        report.StaleValuationCount.Should().Be(0);
+        report.StaleValuations.Should().BeEmpty();
     }
 
     [Fact]
@@ -410,7 +426,7 @@ public class DataQualityReportServiceTests
 
         using var _ = new AssertionScope();
         report.OpenHoldingsMissingCostBasis.Should().BeEmpty();
-        report.StaleValuationCount.Should().Be(0);
+        report.StaleValuations.Should().BeEmpty();
         report.UnresolvedTaxClassifications.Should().BeEmpty();
         _tracer.ShouldHaveSucceededSpan("Investment.DataQualityReportService.GenerateReport");
     }
