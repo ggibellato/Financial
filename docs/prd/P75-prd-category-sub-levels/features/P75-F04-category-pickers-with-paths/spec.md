@@ -68,20 +68,18 @@ graph TD
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Shared picker | New `components/CategoryCombobox.tsx`: Fluent `Field` + `Combobox` (not freeform), props `label`, `required`, `validation` (state and message, as the forms pass today), `categories` (the offered list, tree order), `allCategories` (optional, to name a saved value not offered), `value` (id or `''`), `placeholder`, `disabled`, `onChange(id)`. Text typed is local state; `selectedOptions` is `[value]`; on select it calls `onChange` and shows the option's path; on blur with no selection the text returns to the selected path | Extend `TickerCombobox` | The ticker picker is freeform text; categories must resolve to an id. Same Fluent component and layout, so it looks like the asset dialog's picker (PRD) |
+| Shared picker | New `components/CategoryCombobox.tsx`: Fluent `Field` + `Combobox` (not freeform) with props `label`, `required`, `validation`, `categories` (offered, tree order), `savedCategory` (optional), `value` (id or `''`), `placeholder`, `disabled`, `onChange(id)`. The only local state is the typed query, used for filtering; `selectedOptions` is `[value]` and `onOptionSelect` calls `onChange`, so Fluent shows the selected option's text and restores it on blur | Extend `TickerCombobox` or reuse `useFreeformCombobox` | Both are built for freeform text, and `useFreeformCombobox` closes the popup when nothing matches (`open: isOpen && hasOptions`), which would hide "No categories match" |
 | Options | One `Option` per category, `value` id, text = `path`; no indentation, no groups. Empty filter: a disabled-looking `Option` "No categories match" (Fluent's no-options pattern, `aria-disabled`). With no text typed all options show, so a top-level pick takes the same actions as today | Indent by depth | Review decision 3 |
-| Saved value not offered | When `value` is not among `categories` but is in `allCategories`, the picker adds that one option first, text "<path> (no longer available)", and keeps it selected; it isn't filtered out by typing until another option is chosen | A separate read-only label | Review decision 1; stays selected so the save sends it back (decision 2) |
+| Saved value not offered | The form resolves `savedCategory` from the unfiltered list when the saved id isn't offered; the picker adds it first as an ordinary option with text "<path> (no longer available)", filtered like the others, and keeps it selected | A separate read-only label; `allCategories` on the picker | Review decision 1; stays selected so the save sends it back (decision 2); one optional prop instead of a second list |
 | Matcher | `matchesCategoryQuery(path, query)` in `utils/categoryTree.ts`: split the trimmed query on whitespace; true when every word is a case-insensitive substring of the path; an empty query matches everything | Fluent `useComboboxFilter` | Review decision 4; the Fluent filter matches one substring |
 | Truncation | The input keeps Fluent's default overflow (cut at the end); `title` on the input is the selected path | Cut at the start | Review decision 3 |
-| Shared options | `useAccountFormOptions` keeps `categories` (filtered by `activeCategories`) and adds `allCategories` (unfiltered) to the shared options; `useAccountActionForms` passes `allCategories` to the expense and pot withdrawal hooks, which hand it to their forms | A saved-category lookup per form | One list already loaded; each picker resolves its own saved value |
+| Shared options | `useAccountFormOptions` keeps `categories` (filtered by `activeCategories`) and adds `allCategories` (unfiltered) to the shared options; `useAccountActionForms` passes it to the expense and pot withdrawal hooks, which resolve `savedCategory` for their forms. The Pots account dialog already receives the raw list and resolves its own | A lookup per form from a new API call | One list already loaded |
 | Repeated filters | `useExpenseForm`'s default category becomes `categories[0]?.id ?? ''` and `eligibleWithdrawalCategories` drops its `isEffectivelyActive` check, since both receive the filtered list | Keep them | Review decision 7 |
 | Pot withdrawal list | `eligibleWithdrawalCategories(categories, excludedIds)` also leaves out every `descendantIds` of an excluded (Pots account) category | — | Review decision 6; the server refuses them since F01 |
 | Pot withdrawal default | `defaultExpenseCategoryId` takes, among same-named eligible categories, the one with the lowest `depth` (first in tree order on a tie) | First match | Review decision 5 |
 | Pots account dialog | `categoryOptions` keeps its rule (effectively active and not Investment, or the kept id) and returns tree order (the API order) instead of sorting by name; the kept category shows through the picker's "(no longer available)" option | Keep "(inactive)" | Spec decision 1 |
 | Server check | `ResolveActiveCategory(categories, categoryId, Guid? currentCategoryId = null)`: an unknown id is refused as today; the inherited-active check is skipped when `categoryId == currentCategoryId`. `ExpenseService.UpdateExpense` passes the expense's current category id (through `ValidateFields`); `AddExpense` passes none. `PotWithdrawalValidator.ResolveCategory` and `ResolvePayment` take the current category id; `PotsService` passes `existing.Category?.Id` on update (both the rebuild and the relabel path) and none on create. `PotWithdrawal.EnsureUsableCategory` still runs on a kept category. `MensaisService` is unchanged | Per-service checks | Review decision 2; one check, like `AccountAdminService.ResolveCategory`'s kept Pots category |
-| Tithe field | Unchanged: `ExpenseForm` reads the selected category's `isTithe`, which is the inherited flag since F01 | — | PRD: already true; covered by a test |
-| Remembered category | Unchanged: stored by id; a sub-level works | — | PRD: already true; covered by a test |
-| Test helper | New `test-utils/categoryCombobox.ts` with `chooseCategory(label, path)` (opens the combobox by its label and clicks the option by path) and `typeCategory(label, text)`; the existing tests swap their `selectOption`/`fireEvent.change` calls for it. Playwright specs click the combobox and the option by role and name | Edit each test by hand | One place to change if the picker's interaction changes |
+| Test helper | New `test-utils/categoryCombobox.ts` with `chooseCategory(label, path)` (opens the combobox by its label and clicks the option by path) and `comboboxOptionNames(label)` (the combobox counterpart of `optionNames`, which only reads a native select); the existing tests swap their `selectOption`/`fireEvent.change`/`optionNames` calls for them. Typing tests stay local to `CategoryCombobox.test`. Playwright specs click the combobox and the option by role and name | Edit each test by hand | One place to change if the picker's interaction changes |
 
 ## 4. Component Overview
 
@@ -91,14 +89,14 @@ graph TD
 |---|---|---|
 | `Financial.Web/src/components/CategoryCombobox.tsx` | New | Shared picker: filtered options by path, saved-value option, empty message, title |
 | `Financial.Web/src/utils/categoryTree.ts` | Modified | `matchesCategoryQuery` |
-| `Financial.Web/src/components/ExpenseForm.tsx` | Modified | Uses the picker with `allCategories` |
+| `Financial.Web/src/components/ExpenseForm.tsx` | Modified | Uses the picker with `savedCategory` |
 | `Financial.Web/src/components/BillExpenseFields.tsx` | Modified | Uses the picker (pay recurring bill, UK expense prompt) |
-| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Uses the picker with `allCategories`; drops the generic "Saved category" option |
-| `Financial.Web/src/components/AccountFormDialog.tsx` | Modified | Pots category through the picker, tree order |
+| `Financial.Web/src/components/PotWithdrawalForm.tsx` | Modified | Uses the picker with `savedCategory`; drops the generic "Saved category" option |
+| `Financial.Web/src/components/AccountFormDialog.tsx` | Modified | Pots category through the picker with its own `savedCategory`, tree order |
 | `Financial.Web/src/hooks/useAccountFormOptions.ts` | Modified | `allCategories` in the shared options |
-| `Financial.Web/src/hooks/useAccountActionForms.ts` | Modified | Passes `allCategories` to the expense and withdrawal hooks |
-| `Financial.Web/src/hooks/useExpenseForm.ts` | Modified | Default category without the repeated filter; exposes `allCategories` |
-| `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Exposes `allCategories` |
+| `Financial.Web/src/hooks/useAccountActionForms.ts` | Modified | Passes the unfiltered list to the expense and withdrawal hooks |
+| `Financial.Web/src/hooks/useExpenseForm.ts` | Modified | Default category without the repeated filter; resolves `savedCategory` |
+| `Financial.Web/src/hooks/usePotWithdrawalForm.ts` | Modified | Resolves `savedCategory` |
 | `Financial.Web/src/utils/withdrawalExpenseCategories.ts` | Modified | Descendants of Pots categories out, nearest-top default, no repeated filter |
 | `Financial.CashFlow.Application/Validation/CashFlowReferenceResolver.cs` | Modified | Optional current category id |
 | `Financial.CashFlow.Application/Services/ExpenseService.cs` | Modified | Update passes the expense's category id |
@@ -115,7 +113,7 @@ Tests: new `components/__tests__/CategoryCombobox.test.tsx`; `utils/__tests__/ca
 `useAccountFormOptions`, `useExpenseForm`, `usePotWithdrawalForm`; Playwright `tests/e2e/add-expense.spec.ts` and
 `remembered-month.spec.ts`. Server: `CashFlowReferenceResolverTests`, `ExpenseServiceTests`, `PotsServiceTests` (or the
 withdrawal validator tests), and acceptance tests in `Tests/Financial.Api.Tests/Acceptance/CategoryPickerAcceptanceTests.cs`.
-15 code files, about 20 test files: over the usual limit, accepted by the user.
+15 code files and about 20 test files (see §1 Scope).
 
 ## 5. API Contracts
 
@@ -125,8 +123,7 @@ No route or DTO change. Behaviour change on two endpoints:
 |---|---|---|
 | `PUT /api/v1/financial/expenses/{id}` with the expense's own category, now inactive | 400 "Category 'X' is inactive and cannot be used for new entries." | 200, category kept |
 | `PUT /api/v1/financial/accounts/{potsId}/withdrawals/{operationId}` with the withdrawal's own category, now inactive | 400 (same message) | 200, category kept |
-| Either, with a different inactive category | 400 | 400 (unchanged) |
-| `POST` expense, pot withdrawal, bill payment with an inactive category | 400 | 400 (unchanged) |
+| Either update with a different inactive category, or any `POST` (expense, pot withdrawal, bill payment) with an inactive category | 400 | 400 (unchanged) |
 
 ## 6. Data Model
 
@@ -150,7 +147,7 @@ server ones carry `[Trait("AC", "P75-F04-category-pickers-with-paths-NN")]`.
 | -09 keyboard and accessible names | `CategoryCombobox.test`: arrow keys move through options, Enter selects, each option's name is its path |
 
 Server unit tests: `CashFlowReferenceResolverTests` (current id skips the active check; another inactive id throws; an
-unknown id throws even when it equals the current id); `ExpenseServiceTests.UpdateExpense_KeepsInactiveCategory`;
+and an unknown id is refused); `ExpenseServiceTests.UpdateExpense_KeepsInactiveCategory`;
 withdrawal update keeps its inactive category; `MensaisService` bill payment still refuses (existing test).
 
 Cross-feature: "a sub-level created in the tree appears in every picker by its full path, and an expense saved with it is
