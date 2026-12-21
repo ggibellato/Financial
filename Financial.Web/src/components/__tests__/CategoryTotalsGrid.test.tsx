@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { act, fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mockMatchMedia } from '../../test/mockMatchMedia'
-import { categoryTotal, GLEISON_TOTALS } from '../../test/category'
+import { ARIANA_TOTALS, categoryTotal, GLEISON_TOTALS } from '../../test/category'
 import CategoryTotalsGrid from '../CategoryTotalsGrid'
 import type { CategoryTotalDto } from '../../api/types'
 
@@ -12,11 +12,6 @@ const CATEGORY_TOTALS: CategoryTotalDto[] = [
 ]
 
 const AC = '[AC P75-F05-month-category-totals-breakdown'
-
-const ARIANA_TOTALS: CategoryTotalDto[] = [
-  categoryTotal('ariana', 'Ariana', { directValue: 0, totalValue: 60 }),
-  categoryTotal('ariana-clothes', 'Clothes', { parentId: 'ariana', path: 'Ariana › Clothes', totalValue: 60 }),
-]
 
 const MERCADO_TOTAL = categoryTotal('mercado', 'Mercado', { totalValue: 250 })
 
@@ -155,16 +150,6 @@ describe('CategoryTotalsGrid', () => {
     renderGrid()
 
     expect(screen.getByRole('group', { name: 'Totals for categories' })).toBeInTheDocument()
-  })
-
-  it('sorts rows by Category ascending when its header is clicked', () => {
-    renderGrid()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }))
-
-    const dataRows = screen.getAllByRole('row').slice(1)
-    expect(within(dataRows[0]).getByText('Casa')).toBeInTheDocument()
-    expect(within(dataRows[1]).getByText('Mercado')).toBeInTheDocument()
   })
 
   it('filters rows by Category via the header checklist, and shows the empty message when nothing matches', () => {

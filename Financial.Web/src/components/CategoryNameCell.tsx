@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { makeStyles, tokens } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import { MOBILE_MEDIA_QUERY } from '../styles/breakpoints'
@@ -10,13 +11,16 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
     minWidth: 0,
+    paddingInlineStart: `calc(var(--category-depth) * ${tokens.spacingHorizontalM})`,
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
       marginInlineStart: 'auto',
+      paddingInlineStart: 0,
     },
   },
   toggleSpacer: {
     flexShrink: 0,
     width: '24px',
+    height: '24px',
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
       display: 'none',
     },
@@ -24,7 +28,11 @@ const useStyles = makeStyles({
   parentPath: {
     display: 'none',
     [`@media ${MOBILE_MEDIA_QUERY}`]: {
-      display: 'inline',
+      display: 'block',
+      flexShrink: 9999,
+      minWidth: 0,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
       color: tokens.colorNeutralForeground3,
       whiteSpace: 'nowrap',
     },
@@ -45,8 +53,10 @@ export default function CategoryNameCell({ name, path, depth, isExpanded, onTogg
   const parentPath = path.slice(0, -name.length)
 
   return (
-    <div className={styles.name} style={{ paddingInlineStart: `calc(${depth} * ${tokens.spacingHorizontalM})` }}>
-      {isExpanded !== undefined && (
+    <div className={styles.name} style={{ '--category-depth': depth } as CSSProperties}>
+      {isExpanded === undefined ? (
+        reservesArrow && <span className={styles.toggleSpacer} />
+      ) : (
         <IconAction
           label={`${isExpanded ? 'Hide' : 'Show'} sub-categories of ${path}`}
           icon={isExpanded ? <ChevronDownRegular /> : <ChevronRightRegular />}
@@ -54,7 +64,6 @@ export default function CategoryNameCell({ name, path, depth, isExpanded, onTogg
           onClick={onToggle}
         />
       )}
-      {isExpanded === undefined && reservesArrow && <span className={styles.toggleSpacer} />}
       {parentPath && (
         <span className={styles.parentPath} aria-hidden="true">
           {parentPath}
