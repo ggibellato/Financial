@@ -65,9 +65,7 @@ public sealed class HistoricAverageService : IHistoricAverageService
     {
         var result = new List<CategoryAnnualAverageDTO>();
 
-        // Preserves the enum's old declaration order, since CategoryMigrator seeds the 14
-        // categories in that exact same order and this list reflects the seeded order as-is.
-        var orderedCategoryNames = categories.Select(c => c.Name).ToList();
+        var orderedCategoryNames = CategoryTreeOrder.Of(categories).Select(c => c.Name).ToList();
         var orderIndex = orderedCategoryNames
             .Select((name, index) => (name, index))
             .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);

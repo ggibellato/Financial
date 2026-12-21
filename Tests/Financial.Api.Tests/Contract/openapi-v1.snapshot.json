@@ -1700,6 +1700,31 @@
         },
         "type": "object"
       },
+      "AnnualFiguresDTO": {
+        "properties": {
+          "annualTotal": {
+            "format": "double",
+            "type": "number"
+          },
+          "average": {
+            "format": "double",
+            "type": "number"
+          },
+          "monthlyTotals": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "monthlyTotals",
+          "annualTotal",
+          "average"
+        ],
+        "type": "object"
+      },
       "ArcaAllocationDTO": {
         "properties": {
           "arcaAndReserveFundTotal": {
@@ -3383,19 +3408,40 @@
           "category": {
             "type": "string"
           },
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "direct": {
+            "$ref": "#/components/schemas/AnnualFiguresDTO"
+          },
           "monthlyTotals": {
             "items": {
               "format": "double",
               "type": "number"
             },
             "type": "array"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": "string"
           }
         },
         "required": [
+          "categoryId",
+          "parentId",
           "category",
+          "path",
           "monthlyTotals",
           "annualTotal",
-          "average"
+          "average",
+          "direct"
         ],
         "type": "object"
       },

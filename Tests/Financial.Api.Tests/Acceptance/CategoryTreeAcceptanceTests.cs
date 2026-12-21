@@ -90,14 +90,14 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
         await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2025, 9, 11)));
 
         var month = await Client.GetFromJsonAsync<List<CategoryTotalDTO>>($"{Api}/expenses/month/2026/9/category-totals");
-        var annual = await Client.GetFromJsonAsync<CategoryTotalsAnnualDTO>($"{Api}/annual-summary/2026/category-totals");
+        var annual = await AnnualTotalsAsync();
         var historic = await Client.GetFromJsonAsync<List<CategoryAnnualAverageDTO>>($"{Api}/annual-summary/2026/historic-summary-averages");
 
         using (new AssertionScope())
         {
             month!.Select(t => (t.Path, t.TotalValue)).Should().Equal(("Gleison", 190m), ("Gleison › Clothes", 150m));
-            annual!.CategoryTotals.Single(c => c.Category == "Gleison").MonthlyTotals[8].Should().Be(190m);
-            annual.CategoryTotals.Should().NotContain(c => c.Category == "Clothes");
+            annual.CategoryTotals.Single(c => c.Category == "Gleison").MonthlyTotals[8].Should().Be(190m);
+            annual.CategoryTotals.Single(c => c.Path == "Gleison › Clothes").MonthlyTotals[8].Should().Be(150m);
             var averages2025 = historic!.Single(y => y.Year == 2025).AnnualAverages;
             averages2025.Single(a => a.Category == "Gleison").Value.Should().Be(15.83m);
             averages2025.Should().NotContain(a => a.Category == "Clothes");
@@ -163,13 +163,79 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
     {
         await PostAsync(BankExpense(FundsId, 30m, new DateOnly(2026, 9, 10)));
 
-        var annual = await Client.GetFromJsonAsync<CategoryTotalsAnnualDTO>($"{Api}/annual-summary/2026/category-totals");
+        var annual = await AnnualTotalsAsync();
 
         using (new AssertionScope())
         {
-            annual!.TotalDespesasMonthly[8].Should().Be(30m);
+            annual.TotalDespesasMonthly[8].Should().Be(30m);
             annual.ResultadoMonthly[8].Should().Be(0m);
         }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-01")]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-04")]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-06")]
+    public async Task AnnualTotals_WithSubLevels_RollUpKeepTheYearsTotalsAndListUsedSubLevelsOnly()
+    {
+        await PostAsync(BankExpense(GleisonId, 40m, new DateOnly(2026, 9, 10)));
+        await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2026, 9, 11)));
+        await PostAsync(BankExpense(FundsId, 30m, new DateOnly(2026, 9, 12)));
+
+        var annual = await AnnualTotalsAsync();
+
+        using (new AssertionScope())
+        {
+            annual.CategoryTotals.Select(c => (c.Path, c.AnnualTotal, Direct: c.Direct.AnnualTotal)).Should().Equal(
+                ("Dizimo", 0m, 0m),
+                ("Gleison", 190m, 40m),
+                ("Gleison › Clothes", 150m, 150m),
+                ("Investimento", 30m, 0m),
+                ("Investimento › Funds", 30m, 30m),
+                ("Retired", 0m, 0m));
+            annual.TotalDespesasMonthly[8].Should().Be(220m);
+            annual.TotalDespesasAnnualTotal.Should().Be(220m);
+            annual.ResultadoAnnualTotal.Should().Be(-190m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-CF-cross-feature-05")]
+    public async Task AnnualTotals_EachMonth_MatchTheMonthTotals()
+    {
+        await PostAsync(BankExpense(GleisonId, 40m, new DateOnly(2026, 9, 10)));
+        await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2026, 9, 11)));
+        await PostAsync(BankExpense(ClothesId, -30m, new DateOnly(2026, 10, 2)));
+        await PostAsync(BankExpense(OfferId, 25m, new DateOnly(2026, 10, 3)));
+
+        var annual = await AnnualTotalsAsync();
+
+        using (new AssertionScope())
+        {
+            for (var month = 1; month <= 12; month++)
+            {
+                var monthTotals = await MonthTotalsAsync(month);
+                annual.CategoryTotals
+                    .Select(c => (c.CategoryId, Direct: c.Direct.MonthlyTotals[month - 1], Total: c.MonthlyTotals[month - 1]))
+                    .Where(row => row.Direct != 0m || row.Total != 0m)
+                    .Should().Equal(monthTotals.Select(t => (t.CategoryId, Direct: t.DirectValue, Total: t.TotalValue)));
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-CF-cross-feature-06")]
+    public async Task AnnualTotals_FollowTheTreesOrderAndPaths()
+    {
+        var sportswearId = (await CreateAsync("Sportswear", Guid.Parse(ClothesId))).Id;
+        await PostAsync(BankExpense(sportswearId.ToString(), 100m));
+        await PostAsync(BankExpense(OfferId, 25m));
+
+        var categories = await Client.GetFromJsonAsync<List<CategoryDTO>>($"{Api}/categories");
+        var annual = await AnnualTotalsAsync();
+
+        annual.CategoryTotals.Select(c => (c.CategoryId, c.ParentId, c.Category, c.Path)).Should().Equal(
+            categories!.Where(c => c.Name is not ("Funds" or "Kids")).Select(c => (c.Id, c.ParentId, c.Name, c.Path)));
     }
 
     [Fact]
@@ -278,8 +344,11 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
         SavedCashFlowData().Should().Be(savedBefore);
     }
 
-    private async Task<List<CategoryTotalDTO>> MonthTotalsAsync() =>
-        (await Client.GetFromJsonAsync<List<CategoryTotalDTO>>($"{Api}/expenses/month/2026/10/category-totals"))!;
+    private async Task<List<CategoryTotalDTO>> MonthTotalsAsync(int month = 10) =>
+        (await Client.GetFromJsonAsync<List<CategoryTotalDTO>>($"{Api}/expenses/month/2026/{month}/category-totals"))!;
+
+    private async Task<CategoryTotalsAnnualDTO> AnnualTotalsAsync() =>
+        (await Client.GetFromJsonAsync<CategoryTotalsAnnualDTO>($"{Api}/annual-summary/2026/category-totals"))!;
 
     private async Task<CategoryDTO> CreateAsync(string name, Guid? parentId)
     {

@@ -8304,6 +8304,13 @@ export interface components {
             isPartial: boolean;
             isUnavailable: boolean;
         };
+        AnnualFiguresDTO: {
+            /** Format: double */
+            annualTotal: number;
+            /** Format: double */
+            average: number;
+            monthlyTotals: number[];
+        };
         ArcaAllocationDTO: {
             arcaAndReserveFundTotal: components["schemas"]["HoldingsTotalsDTO"];
             arcaTotal: components["schemas"]["HoldingsTotalsDTO"];
@@ -8759,7 +8766,13 @@ export interface components {
             /** Format: double */
             average: number;
             category: string;
+            /** Format: uuid */
+            categoryId: string;
+            direct: components["schemas"]["AnnualFiguresDTO"];
             monthlyTotals: number[];
+            /** Format: uuid */
+            parentId: null | string;
+            path: string;
         };
         CategoryAverageDTO: {
             category: string;

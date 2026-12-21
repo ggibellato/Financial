@@ -1,3 +1,4 @@
+using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Application.Tests.TestHelpers;
 using Financial.CashFlow.Domain.Entities;
@@ -247,21 +248,140 @@ public class CategorySummaryServiceTests
     }
 
     [Fact]
-    public void GetCategoryTotalsAnnualForYear_SubLevels_CountUnderTheirTopLevelCategoryWithNoRowOfTheirOwn()
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-01")]
+    public void GetCategoryTotalsAnnualForYear_SubLevels_ReturnDirectAndRolledUpFiguresPerCategory()
     {
         var mercado = CategoryByName(_repository, "Mercado");
         var feira = Category.Create("Feira", parent: mercado);
-        _repository.Categories.Add(feira);
-        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Groceries", 40m, mercado, Barclays, null));
-        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 6), "Market", 150m, feira, Barclays, null));
+        var fruit = Category.Create("Fruit", parent: feira);
+        _repository.Categories.AddRange([fruit, feira]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Groceries", 40m, mercado, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 6), "Market", 50m, feira, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 3, 6), "Apples", 150m, fruit, Barclays, null));
 
-        var result = _sut.GetCategoryTotalsAnnualForYear(2026).CategoryTotals;
+        var result = _sut.GetCategoryTotalsAnnualForYear(2025).CategoryTotals;
+
+        result.Where(c => c.Path.StartsWith("Mercado")).Should().BeEquivalentTo(
+            new CategoryAnnualTotalDTO[]
+            {
+                new()
+                {
+                    CategoryId = mercado.Id, ParentId = null, Category = "Mercado", Path = "Mercado",
+                    MonthlyTotals = [90m, 0m, 150m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 240m, Average = 20m,
+                    Direct = new() { MonthlyTotals = [40m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 40m, Average = 3.33m }
+                },
+                new()
+                {
+                    CategoryId = feira.Id, ParentId = mercado.Id, Category = "Feira", Path = "Mercado › Feira",
+                    MonthlyTotals = [50m, 0m, 150m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 200m, Average = 16.67m,
+                    Direct = new() { MonthlyTotals = [50m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 50m, Average = 4.17m }
+                },
+                new()
+                {
+                    CategoryId = fruit.Id, ParentId = feira.Id, Category = "Fruit", Path = "Mercado › Feira › Fruit",
+                    MonthlyTotals = [0m, 0m, 150m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 150m, Average = 12.5m,
+                    Direct = new() { MonthlyTotals = [0m, 0m, 150m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m], AnnualTotal = 150m, Average = 12.5m }
+                }
+            },
+            options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-01")]
+    public void GetCategoryTotalsAnnualForYear_SubLevelAverages_LeaveOutTheCurrentAndLaterMonths()
+    {
+        var service = CreateService(timeProvider: new FakeTimeProvider(PinnedNow));
+        var mercado = CategoryByName(_repository, "Mercado");
+        var feira = Category.Create("Feira", parent: mercado);
+        _repository.Categories.Add(feira);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(CurrentYear, 1, 5), "Groceries", 100m, mercado, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(PinnedMonthStart.AddDays(-1), "Market", 200m, feira, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(PinnedMonthStart, "Market", 9999m, feira, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(PinnedMonthStart.AddMonths(1), "Groceries", 9999m, mercado, Barclays, null));
+
+        var result = service.GetCategoryTotalsAnnualForYear(CurrentYear).CategoryTotals;
 
         using (new AssertionScope())
         {
-            result.Single(c => c.Category == "Mercado").MonthlyTotals[0].Should().Be(190m);
-            result.Should().NotContain(c => c.Category == "Feira");
+            result.Single(c => c.Path == "Mercado").Average.Should().Be(60m);
+            result.Single(c => c.Path == "Mercado").Direct.Average.Should().Be(20m);
+            result.Single(c => c.Path == "Mercado › Feira").Average.Should().Be(40m);
         }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-04")]
+    public void GetCategoryTotalsAnnualForYear_ExpensesOnSubLevels_KeepTotalDespesasAndResultado()
+    {
+        var mercado = CategoryByName(_repository, "Mercado");
+        var investimento = CategoryByName(_repository, "Investimento");
+        var feira = Category.Create("Feira", parent: mercado);
+        var funds = Category.Create("Funds", parent: investimento);
+        _repository.Categories.AddRange([feira, funds]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Groceries", 40m, mercado, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 6), "Market", 60m, feira, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 7), "Fund", 30m, funds, Barclays, null));
+        _repository.Incomes.Add(Income.Create(new DateOnly(2025, 1, 5), Source("Gleison"), 1000m, 800m, Barclays));
+
+        var result = _sut.GetCategoryTotalsAnnualForYear(2025);
+
+        using (new AssertionScope())
+        {
+            result.TotalDespesasMonthly[0].Should().Be(130m);
+            result.TotalDespesasAnnualTotal.Should().Be(130m);
+            result.TotalDespesasAverage.Should().Be(10.83m);
+            result.ResultadoMonthly[0].Should().Be(700m);
+            result.ResultadoAverage.Should().Be(58.33m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-06")]
+    public void GetCategoryTotalsAnnualForYear_SubLevelWithoutExpensesThatYear_IsNotListed()
+    {
+        var mercado = CategoryByName(_repository, "Mercado");
+        var feira = Category.Create("Feira", parent: mercado);
+        var fruit = Category.Create("Fruit", parent: feira);
+        _repository.Categories.AddRange([feira, fruit, Category.Create("Unused", parent: mercado)]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Apples", 10m, fruit, Barclays, null));
+
+        var used = _sut.GetCategoryTotalsAnnualForYear(2026).CategoryTotals;
+        var unused = _sut.GetCategoryTotalsAnnualForYear(2025).CategoryTotals;
+
+        using (new AssertionScope())
+        {
+            used.Where(c => c.ParentId is not null).Select(c => c.Path).Should().Equal("Mercado › Feira", "Mercado › Feira › Fruit");
+            used.Count(c => c.ParentId is null).Should().Be(14);
+            unused.Should().HaveCount(14).And.OnlyContain(c => c.ParentId == null);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F06-annual-category-totals-breakdown-07")]
+    public void GetCategoryTotalsAnnualForYear_ListsCategoriesByNameWithSubLevelsBelowTheirParent()
+    {
+        var repository = new StubCashFlowRepository();
+        var zeta = Category.Create("Zeta", isInvestment: true);
+        var bags = Category.Create("Bags", parent: zeta);
+        repository.Categories.AddRange([bags, zeta, Category.Create("alpha"), Category.Create("Mercado")]);
+        repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Bag", 10m, bags, Barclays, null));
+
+        var result = CreateService(repository).GetCategoryTotalsAnnualForYear(2026).CategoryTotals;
+
+        result.Select(c => c.Path).Should().Equal("alpha", "Mercado", "Zeta", "Zeta › Bags");
+    }
+
+    [Fact]
+    public void GetCategoryTotalsAnnualForYear_TwoInvestmentCategories_ResultadoUsesTheOneSavedFirst()
+    {
+        var acoes = Category.Create("Acoes", isInvestment: true);
+        _repository.Categories.Add(acoes);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Investing", 30m, CategoryByName(_repository, "Investimento"), Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2026, 1, 5), "Shares", 7m, acoes, Barclays, null));
+
+        var result = _sut.GetCategoryTotalsAnnualForYear(2026);
+
+        result.ResultadoMonthly[0].Should().Be(-7m);
     }
 
     [Fact]

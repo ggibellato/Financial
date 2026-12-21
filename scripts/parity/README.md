@@ -90,7 +90,7 @@ key segments; none do in the live data.
 | `potsTab` | `accounts/{id}/pots/{y}/{m}` for the account with `replacesPage` `reserva`. A pot's balance is emitted only when it is not zero: a pot whose balance differs is non-zero on at least one side, so it still shows as a difference | `<yyyy-MM>/potsTab/<pot>/balance`, `<yyyy-MM>/potsTab/total` |
 | `settlement` | `accounts/groups/by-template/{y}/{m}`: each `Settlement` group member's `currencyBalances` | `<yyyy-MM>/settlement/<account>/<currency>` |
 | `current` | Every pot of `accounts/{id}/pots/{y}/{m}` at the run's last month (the range ends at or after the last record) for the account with `replacesPage` `reserva`, and the `currentBalances` of `accounts/{id}/{y}/{m}`, current month, for the account with `replacesPage` `controle-mae` | `current/potsTab/<pot>/balance`, `current/maeAccount/totalBrl`, `/totalGbp` |
-| `annual` | `annual-summary/{y}/category-totals` | `<yyyy>/annual/categories/<category>/annualTotal`, `/average`, `/monthly/<01-12>`; `<yyyy>/annual/income/<field>[/<01-12>]`; `<yyyy>/annual/totals/<field>[/<01-12>]` |
+| `annual` | `annual-summary/{y}/category-totals`, category figures of the top-level categories only (rows without a `parentId`) | `<yyyy>/annual/categories/<category>/annualTotal`, `/average`, `/monthly/<01-12>`; `<yyyy>/annual/income/<field>[/<01-12>]`; `<yyyy>/annual/totals/<field>[/<01-12>]` |
 | `averages` | `annual-summary/{y}/historic-summary-averages` | `<yyyy>/averages/<year>/<category>` |
 | `investment` | `annual-summary/{y}/investment-annual-result` | `<yyyy>/investment/<account>/isLiability`, `/value/<01-12>`, `/diff/<01-12>`; `<yyyy>/investment/net/...` |
 

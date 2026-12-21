@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { CategoryAnnualAverageDto, CategoryTotalsAnnualDto, InvestmentAnnualResultDto } from '../../api/types'
+import { categoryAnnualTotal } from '../../test/category'
 import { pinDate } from '../../test-utils/pinDate'
 import { useAnnualSummary } from '../useAnnualSummary'
 
@@ -26,7 +27,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const CATEGORY_TOTALS_ANNUAL: CategoryTotalsAnnualDto = {
-  categoryTotals: [{ category: 'Mercado', monthlyTotals: new Array(12).fill(100), annualTotal: 1200, average: 100 }],
+  categoryTotals: [categoryAnnualTotal('mercado', 'Mercado', { monthlyTotals: new Array(12).fill(100) })],
   incomeSummary: {
     salaryMonthly: new Array(12).fill(3200),
     salaryAnnualTotal: 38400,

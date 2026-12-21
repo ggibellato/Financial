@@ -3,11 +3,13 @@ import { ARIANA_TOTALS, categoryTotal, GLEISON_TOTALS } from '../../test/categor
 import type { CategoryTotalDto } from '../../api/types'
 import { breakdownAmount, breakdownKey, breakdownPath, rowsBelow, topLevelRows } from '../categoryBreakdown'
 
+const hasDirect = (total: CategoryTotalDto) => total.directValue !== 0
+
 const AC = '[AC P75-F05-month-category-totals-breakdown'
 
 function linesBelow(totals: CategoryTotalDto[], ...expandedIds: string[]) {
   const [first] = topLevelRows(totals)
-  return rowsBelow(totals, first, new Set(expandedIds)).map((row) => [breakdownPath(row), breakdownAmount(row), row.depth, row.canExpand])
+  return rowsBelow(totals, first, new Set(expandedIds), hasDirect).map((row) => [breakdownPath(row), breakdownAmount(row), row.depth, row.canExpand])
 }
 
 describe('categoryBreakdown', () => {
@@ -32,7 +34,7 @@ describe('categoryBreakdown', () => {
       ['Gleison › Clothes › Sportswear', 100, 2, false],
     ])
     const [gleison] = topLevelRows(GLEISON_TOTALS)
-    const keys = [gleison, ...rowsBelow(GLEISON_TOTALS, gleison, new Set(['gleison', 'clothes']))].map(breakdownKey)
+    const keys = [gleison, ...rowsBelow(GLEISON_TOTALS, gleison, new Set(['gleison', 'clothes']), hasDirect)].map(breakdownKey)
     expect(new Set(keys).size).toBe(5)
   })
 

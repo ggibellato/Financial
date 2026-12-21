@@ -285,7 +285,7 @@ function Add-ParityMonthFigures($Report, [string]$Month, [scriptblock]$Fetch, $A
 
 function Add-ParityYearFigures($Report, [int]$Year, [scriptblock]$Fetch) {
     $annual = & $Fetch "annual-summary/$Year/category-totals"
-    foreach ($category in $annual.categoryTotals) {
+    foreach ($category in @($annual.categoryTotals | Where-Object { $null -eq $_['parentId'] })) {
         $prefix = "$Year/annual/categories/$($category.category)"
         Add-ParityFigure $Report "$prefix/annualTotal" $category.annualTotal
         Add-ParityFigure $Report "$prefix/average" $category.average
