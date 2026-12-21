@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: build
@@ -29,6 +31,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: build
@@ -49,6 +53,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 30
     commit-message:
       prefix: ci
       include: scope
@@ -61,6 +67,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build
       include: scope
