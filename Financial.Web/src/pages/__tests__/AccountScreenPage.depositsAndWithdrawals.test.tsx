@@ -189,7 +189,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
     expect(getPotsMock).toHaveBeenCalledWith(RESERVA_ID, 2026, 10)
     fireEvent.change(within(form).getByLabelText(/^Description/), { target: { value: 'Boots' } })
     fireEvent.change(within(form).getByLabelText(/^Amount/), { target: { value: '20' } })
-    await waitFor(() => expect(within(form).getByLabelText(/^Category/)).toHaveValue('category-home'))
+    await waitFor(() => expect(within(form).getByLabelText(/^Category/)).toHaveValue('Home'))
     await user.click(within(form).getByRole('button', { name: 'Withdraw from pots' }))
 
     await waitFor(() =>

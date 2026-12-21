@@ -10,6 +10,7 @@ import { POTS_LOAD_ERROR } from '../hooks/usePots'
 import { formatCurrency, formatDayMonthYearUtc, formatStatementMonthLabel } from '../utils/formatters'
 import { inactiveMarked, selectableBanks } from '../utils/selectableBanks'
 import ActionErrorAlert from './ActionErrorAlert'
+import CategoryCombobox from './CategoryCombobox'
 import ConfirmDialog from './ConfirmDialog'
 import ErrorState from './ErrorState'
 import { useFormPanelStyles } from './formPanelStyles'
@@ -210,7 +211,6 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
   const [lockReason, deleteLockReason] = form.cardTracksPartPayments
     ? [TRACKED_CARD_LOCK, TRACKED_CARD_LOCK]
     : [PAID_STATEMENT_LOCK, PAID_STATEMENT_DELETE]
-  const isCategoryUnlisted = values.categoryId !== '' && !form.categories.some((category) => category.id === values.categoryId)
   const status = investmentWithdrawalText(form, banks, values.statementMonth)
   const validation: Validation = (field) => ({
     validationState: fieldError(field) ? 'error' : 'none',
@@ -290,17 +290,14 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
             )}
 
             {form.paidWith !== 'none' && (
-              <Field label="Category" required {...validation('categoryId')}>
-                <Select value={values.categoryId} onChange={(event) => form.setField('categoryId', event.target.value)}>
-                  <option value="">Select a category</option>
-                  {isCategoryUnlisted && <option value={values.categoryId}>Saved category (no longer available)</option>}
-                  {form.categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              <CategoryCombobox
+                validation={validation('categoryId')}
+                categories={form.categories}
+                savedCategory={form.savedCategory}
+                value={values.categoryId}
+                placeholder="Select a category"
+                onChange={(id) => form.setField('categoryId', id)}
+              />
             )}
 
             <Field className={styles.spanTwo} label="Description" required {...validation('description')}>

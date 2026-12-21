@@ -13,6 +13,7 @@ import type { AccountFormSettings, ZeroPercentOfferTerms } from './formSettings'
 import { hasChangedFields, snapshotFields } from './inlineFormSlice'
 import { isCardChargeStatus, isLockedByPaidStatement } from '../utils/expensePaymentStatus'
 import { futureDateError } from '../utils/validators'
+import { unofferedSavedCategory } from '../utils/categoryTree'
 
 export type PaymentMode = 'bank' | 'card'
 
@@ -289,6 +290,7 @@ export interface UseExpenseFormResult {
   description: string
   value: string
   categoryId: string
+  savedCategory: CategoryDto | undefined
   paymentSource: string
   creditCardId: string
   creditCardName: string
@@ -322,6 +324,7 @@ export function useExpenseForm(
   categories: CategoryDto[],
   onSaved: (isEdit: boolean, isRefund: boolean, undecidedRefund: ExpenseDto | null) => void,
   { lockedBank, lockedCard, keepOpenAfterSave = false, viewedMonth }: AccountFormSettings = {},
+  allCategories: CategoryDto[] = categories,
 ): UseExpenseFormResult {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const firstOpenStatementMonth = lockedCard?.firstOpenStatementMonth?.slice(0, 7)
@@ -356,7 +359,7 @@ export function useExpenseForm(
     const storedCategoryId = getStoredDefault(CATEGORY_KEY)
     const categoryId =
       state.categoryId ||
-      (storedCategoryId && categories.some((c) => c.id === storedCategoryId) ? storedCategoryId : (categories.find((c) => c.isEffectivelyActive)?.id ?? ''))
+      (storedCategoryId && categories.some((c) => c.id === storedCategoryId) ? storedCategoryId : (categories[0]?.id ?? ''))
     dispatch({
       type: 'SHOW_CREATE_FORM',
       payload: { mode, isRefund, date: isRefund ? notAfterToday(date) : date, paymentSource, creditCardId, categoryId },
@@ -500,6 +503,7 @@ export function useExpenseForm(
     description: state.description,
     value: state.value,
     categoryId: state.categoryId,
+    savedCategory: unofferedSavedCategory(categories, allCategories, state.categoryId),
     paymentSource: state.paymentSource,
     creditCardId: state.creditCardId,
     creditCardName: state.creditCardName,

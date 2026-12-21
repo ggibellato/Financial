@@ -10,7 +10,8 @@ async function openNewExpenseForm(page: Page) {
 async function fillValidExpense(page: Page, description: string) {
   await page.getByLabel(/^Description/).fill(description)
   await page.getByLabel('Value').fill('12.34')
-  await page.getByRole('combobox', { name: /^Category/ }).selectOption({ label: 'Mercado' })
+  await page.getByRole('combobox', { name: /^Category/ }).click()
+  await page.getByRole('option', { name: 'Mercado', exact: true }).click()
 }
 
 test('@smoke an added expense appears on the account screen', async ({ page, runId }) => {

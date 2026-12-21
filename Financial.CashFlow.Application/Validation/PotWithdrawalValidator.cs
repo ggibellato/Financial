@@ -16,7 +16,8 @@ internal static class PotWithdrawalValidator
         IReadOnlyList<Account> accounts,
         IEnumerable<Account> creditCards,
         IEnumerable<Category> categories,
-        IEnumerable<CardStatement> statements)
+        IEnumerable<CardStatement> statements,
+        Guid? currentCategoryId = null)
     {
         var card = request.CreditCardId is { } cardId ? ResolveCard(request, creditCards, cardId, statements) : null;
         if (card is null && (request.StatementYear is not null || request.StatementMonth is not null))
@@ -37,7 +38,7 @@ internal static class PotWithdrawalValidator
         }
 
         var bank = request.BankId is { } bankId ? CashFlowReferenceResolver.ResolvePaymentSource(accounts, bankId) : null;
-        return new(bank, card, ResolveCategory(request.CategoryId, request.Description, accounts, categories));
+        return new(bank, card, ResolveCategory(request.CategoryId, request.Description, accounts, categories, currentCategoryId));
     }
 
     internal static void EnsureWithinBalance(Pot pot, decimal amount, bool confirmed, IEnumerable<PotTransaction> movements)
@@ -65,7 +66,8 @@ internal static class PotWithdrawalValidator
         return new(card, statementMonth, request.IsPending);
     }
 
-    internal static Category? ResolveCategory(Guid? categoryId, string description, IEnumerable<Account> accounts, IEnumerable<Category> categories)
+    internal static Category? ResolveCategory(
+        Guid? categoryId, string description, IEnumerable<Account> accounts, IEnumerable<Category> categories, Guid? currentCategoryId = null)
     {
         if (categoryId is null)
         {
@@ -73,7 +75,7 @@ internal static class PotWithdrawalValidator
         }
 
         DescriptionValidator.EnsureWithinLimit(description);
-        var category = CashFlowReferenceResolver.ResolveActiveCategory(categories, categoryId.Value);
+        var category = CashFlowReferenceResolver.ResolveActiveCategory(categories, categoryId.Value, currentCategoryId);
         PotWithdrawal.EnsureUsableCategory(category, accounts);
         return category;
     }

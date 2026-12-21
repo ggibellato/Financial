@@ -4,6 +4,7 @@ import type { LockedBank } from '../hooks/formSettings'
 import { selectableBanks } from '../utils/selectableBanks'
 import type { BillExpenseErrors, BillExpenseField, BillExpenseValues } from './billExpenseValues'
 import { useFormPanelStyles } from './formPanelStyles'
+import CategoryCombobox from './CategoryCombobox'
 import LockedValue from './LockedValue'
 import NumberField from './NumberField'
 
@@ -51,16 +52,14 @@ export default function BillExpenseFields({
         </Field>
       )}
 
-      <Field label="Category" required {...validation('categoryId')}>
-        <Select value={values.categoryId} onChange={(e) => onFieldChange('categoryId', e.target.value)} disabled={disabled}>
-          <option value="">Select category…</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <CategoryCombobox
+        validation={validation('categoryId')}
+        categories={categories}
+        value={values.categoryId}
+        placeholder="Select category…"
+        disabled={disabled}
+        onChange={(id) => onFieldChange('categoryId', id)}
+      />
 
       <Field label="Description" required className={styles.spanTwo} {...validation('description')}>
         <Input value={values.description} onChange={(e) => onFieldChange('description', e.target.value)} disabled={disabled} />

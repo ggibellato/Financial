@@ -13,6 +13,7 @@ import {
 } from '../billExpenseValues'
 import { INVALID_NUMBER_MESSAGE } from '../../utils/numberInput'
 import { category } from '../../test/category'
+import { chooseCategory } from '../../test-utils/categoryCombobox'
 
 const BILL = recurringBill({ id: 'bill-1', dueDay: 5, description: 'Council Tax', value: 120 })
 
@@ -144,15 +145,16 @@ describe('BillExpenseFields', () => {
     })
   })
 
-  it('reports each field change', () => {
+  it('[AC P75-F04-category-pickers-with-paths-01] reports each field change, with a sub-level chosen by its path', () => {
     const onFieldChange = vi.fn()
-    render(<BillExpenseFields values={VALID} categories={CATEGORIES} onFieldChange={onFieldChange} />)
+    const energy = category('cat-2', 'Energy', { parentId: 'cat-1', path: 'Home › Energy', depth: 1 })
+    render(<BillExpenseFields values={VALID} categories={[...CATEGORIES, energy]} onFieldChange={onFieldChange} />)
 
     fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '95' } })
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: '' } })
+    chooseCategory('Home › Energy')
 
     expect(onFieldChange).toHaveBeenCalledWith('value', '95')
-    expect(onFieldChange).toHaveBeenCalledWith('categoryId', '')
+    expect(onFieldChange).toHaveBeenCalledWith('categoryId', 'cat-2')
   })
 
   it('[AC P60-F06-admin-accounts-page-05] leaves an inactive bank out of Bank', () => {

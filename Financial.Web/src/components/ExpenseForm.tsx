@@ -11,6 +11,7 @@ import { formatPercentN2, formatStatementMonthLabel, todayIsoDate } from '../uti
 import { roundsUp } from '../utils/roundUp'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionErrorAlert from './ActionErrorAlert'
+import CategoryCombobox from './CategoryCombobox'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
 import StatusAnnouncement from './StatusAnnouncement'
@@ -56,6 +57,7 @@ interface ExpenseFormProps {
   paymentMode: PaymentMode
   banks: BankOption[]
   categories: CategoryDto[]
+  savedCategory?: CategoryDto
   isRefund?: boolean
   isSettled: boolean
   isSaving: boolean
@@ -90,6 +92,7 @@ export default function ExpenseForm({
   paymentMode,
   banks,
   categories,
+  savedCategory,
   isRefund = false,
   isSettled,
   isSaving,
@@ -109,7 +112,7 @@ export default function ExpenseForm({
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const selectedBank = banks.find((b) => b.id === paymentSource)
   const showRoundUpField = paymentMode === 'bank' && roundsUp(banks, paymentSource)
-  const selectedCategory = categories.find((c) => c.id === categoryId)
+  const selectedCategory = categories.find((c) => c.id === categoryId) ?? savedCategory
   const showCountsAsTitheField = selectedCategory?.isTithe === true
   const cardName = lockedCard?.name || creditCardName || creditCardId
   const invoiceDateDisplay = invoiceDate || computeDefaultInvoiceMonth(date)
@@ -195,15 +198,12 @@ export default function ExpenseForm({
             </Field>
           )}
 
-          <Field label="Category" required>
-            <Select value={categoryId} onChange={(e) => onFieldChange('categoryId', e.target.value)}>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <CategoryCombobox
+            categories={categories}
+            savedCategory={savedCategory}
+            value={categoryId}
+            onChange={(id) => onFieldChange('categoryId', id)}
+          />
 
           <Field
             label="Description"

@@ -10,9 +10,11 @@ import { fireEvent, render, screen, waitFor, within } from '../../test/renderWit
 import { pinDate } from '../../test-utils/pinDate'
 import PotWithdrawalForm from '../PotWithdrawalForm'
 import { findErrorAlert } from '../../test-utils/errorAlert'
+import { activeCategories } from '../../hooks/useAccountFormOptions'
 import { optionNames } from '../../test-utils/optionNames'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 import { category } from '../../test/category'
+import { categoryCombobox, chooseCategory, comboboxOptionNames } from '../../test-utils/categoryCombobox'
 
 const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock, getAccountStatementsMock } = vi.hoisted(() => ({
   createPotWithdrawalMock: vi.fn<FinancialApiClient['createPotWithdrawal']>(),
@@ -129,7 +131,7 @@ interface HarnessProps {
 }
 
 function Harness({ mode = 'pots', edit, accounts = ACCOUNTS, banks = BANKS, onSaved = vi.fn(), onDelete = vi.fn(), onCancel = vi.fn() }: HarnessProps) {
-  const form = usePotWithdrawalForm(accounts, CATEGORIES, { year: 2026, month: 10 }, onSaved)
+  const form = usePotWithdrawalForm(accounts, activeCategories(CATEGORIES), { year: 2026, month: 10 }, onSaved, CATEGORIES)
   const { openEdit, openFromBank, openFromCard, openFromPotsAccount } = form
 
   useEffect(() => {
@@ -275,15 +277,14 @@ describe('PotWithdrawalForm from the Pots account', () => {
 
     setThroughBank('b1')
 
-    const categorySelect = screen.getByLabelText(/^Category/)
-    expect(categorySelect).toHaveValue('cat-ariana')
-    expect(within(categorySelect).getAllByRole('option').map((option) => option.textContent)).toEqual(['Select a category', 'Ariana', 'Casa', 'Saude'])
+    expect(categoryCombobox()).toHaveValue('Ariana')
+    expect(comboboxOptionNames()).toEqual(['Ariana', 'Casa', 'Saude'])
     fireEvent.change(potSelect(), { target: { value: 'pot-b' } })
-    expect(categorySelect).toHaveValue('cat-casa')
+    expect(categoryCombobox()).toHaveValue('Casa')
 
-    setValue(/^Category/, 'cat-saude')
+    chooseCategory('Saude')
     fireEvent.change(potSelect(), { target: { value: 'pot-a' } })
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-saude')
+    expect(categoryCombobox()).toHaveValue('Saude')
     expect(screen.getByText('dirty')).toBeInTheDocument()
   })
 
@@ -297,8 +298,8 @@ describe('PotWithdrawalForm from the Pots account', () => {
     save()
 
     expect(await screen.findByText('Category is required when a bank is selected.')).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toHaveFocus()
-    expect(optionNames(screen.getByLabelText(/^Category/))).toEqual(['Select a category', 'Ariana', 'Casa', 'Saude'])
+    expect(categoryCombobox()).toHaveFocus()
+    expect(comboboxOptionNames()).toEqual(['Ariana', 'Casa', 'Saude'])
     expect(createPotWithdrawalMock).not.toHaveBeenCalled()
 
     setThroughBank('')
@@ -459,7 +460,7 @@ describe('PotWithdrawalForm from a bank', () => {
 
     fireEvent.change(potsAccountSelect, { target: { value: 'reserva' } })
     await waitFor(() => expect(potSelect()).toHaveValue('pot-a'))
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-ariana')
+    expect(categoryCombobox()).toHaveValue('Ariana')
     fillWithdrawal()
     save('Withdraw from pots')
 
@@ -507,7 +508,7 @@ describe('PotWithdrawalForm editing an operation', () => {
     expect(screen.getByRole('heading', { name: 'Edit withdrawal' })).toBeInTheDocument()
     expect(potSelect()).toHaveValue('pot-b')
     expect(throughBank()).toHaveValue('b1')
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-saude')
+    expect(categoryCombobox()).toHaveValue('Saude')
     expect(screen.getByText('clean')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete withdrawal' }))
@@ -550,14 +551,18 @@ describe('PotWithdrawalForm editing an operation', () => {
     expect(updatePotWithdrawalMock).toHaveBeenCalledOnce()
   })
 
-  it('keeps a saved bank and category that are no longer offered, so the server can say why', async () => {
+  it('[AC P75-F04-category-pickers-with-paths-08] keeps a saved bank and category that are no longer offered, and sends them', async () => {
     render(<Harness edit={{ ...OPERATION, bankId: 'b9', categoryId: 'cat-off' }} />)
     await potsLoaded()
 
     expect(throughBank()).toHaveValue('b9')
     expect(within(throughBank()).getByText('Old bank (inactive)')).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-off')
-    expect(within(screen.getByLabelText(/^Category/)).getByText('Saved category (no longer available)')).toBeInTheDocument()
+    expect(categoryCombobox()).toHaveValue('Off (no longer available)')
+    save('Save')
+
+    await waitFor(() =>
+      expect(updatePotWithdrawalMock).toHaveBeenCalledWith('reserva', OPERATION.operationId, expect.objectContaining({ categoryId: 'cat-off' })),
+    )
   })
 })
 
@@ -580,14 +585,14 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
     choosePaidWith('Bank')
     expect(throughBank()).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toBeInTheDocument()
+    expect(categoryCombobox()).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: /^Card/ })).not.toBeInTheDocument()
 
     choosePaidWith('Credit card')
     expect(screen.queryByRole('combobox', { name: /^Bank/ })).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: /^Card/ })).toBeInTheDocument()
     expect(statementSelect()).toBeInTheDocument()
-    expect(screen.getByLabelText(/^Category/)).toBeInTheDocument()
+    expect(categoryCombobox()).toBeInTheDocument()
     expect(screen.getByLabelText(/^Description/)).toHaveValue('Boots')
     expect(screen.getByLabelText(/^Amount/)).toHaveValue('38.25')
     expect(potSelect()).toHaveValue('pot-a')
@@ -813,7 +818,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
     expect(onDelete).not.toHaveBeenCalled()
 
     setValue(/^Description/, 'Flights to Lisbon')
-    setValue(/^Category/, 'cat-casa')
+    chooseCategory('Casa')
     save('Save')
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())

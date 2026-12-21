@@ -5,6 +5,7 @@ import type { BankOption, CategoryDto, RecurringBillDto } from '../../api/types'
 import { pinDate } from '../../test-utils/pinDate'
 import { setStoredDefault } from '../../utils/createFormDefaults'
 import { category } from '../../test/category'
+import { categoryCombobox, chooseCategory } from '../../test-utils/categoryCombobox'
 
 const BILL: RecurringBillDto = {
   id: 'b1',
@@ -60,7 +61,7 @@ describe('UkExpensePromptDialog', () => {
   it('pre-selects the category the bill was last paid with', () => {
     renderDialog({ bill: { ...BILL, lastPaidCategoryId: 'cat-1' } })
 
-    expect(screen.getByLabelText(/^Category/)).toHaveValue('cat-1')
+    expect(categoryCombobox()).toHaveValue('Bills')
   })
 
   it('defaults the date to the last cash-flow date used, like the account screen', () => {
@@ -88,8 +89,8 @@ describe('UkExpensePromptDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate expense' }))
 
-    expect(screen.getByLabelText(/^Category/)).toHaveFocus()
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
+    expect(categoryCombobox()).toHaveFocus()
+    chooseCategory('Bills')
     expect(screen.queryByText('Choose a category.')).not.toBeInTheDocument()
   })
 
@@ -98,7 +99,7 @@ describe('UkExpensePromptDialog', () => {
     renderDialog({ onConfirm })
 
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
+    chooseCategory('Bills')
     fireEvent.click(screen.getByRole('button', { name: 'Generate expense' }))
 
     expect(onConfirm).toHaveBeenCalledWith({
@@ -197,7 +198,7 @@ describe('UkExpensePromptDialog', () => {
     const onConfirm = vi.fn()
     renderDialog({ onConfirm })
     fireEvent.change(screen.getByLabelText(/^Bank/), { target: { value: 'bank-1' } })
-    fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'cat-1' } })
+    chooseCategory('Bills')
     fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: 'Infinity' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate expense' }))
