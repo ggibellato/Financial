@@ -386,15 +386,15 @@ graph TD
 - [ ] A plain delete request for a sub-level in use, without the move instruction, changes nothing and returns the counts.
 
 ### F04. Category Pickers with Paths
-- [ ] The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
-- [ ] Typing "sport" shows `Gleison › Clothes › Sportswear`; typing text that matches nothing shows "No categories match".
-- [ ] A category whose ancestor is inactive is not offered.
-- [ ] The pot withdrawal picker doesn't offer Investment categories, a Pots account's category, or any sub-level of either.
-- [ ] When several categories are named like the pot, the pot withdrawal default is the one nearest the top level.
-- [ ] The last used expense category is preselected when it is a sub-level.
-- [ ] Selecting a sub-level of `Dizimo` shows the "counts as tithe" field.
-- [ ] A saved category that is no longer offered is still shown as "<path> (no longer available)" when editing, in the expense form and the pot withdrawal form, and stays selected on save.
-- [ ] The picker is fully operable by keyboard and each option's accessible name is its full path.
+- [ ] **P75-F04-category-pickers-with-paths-01** The expense form, bill payment fields, pot withdrawal form and Pots account dialog list categories by full path in tree order.
+- [ ] **P75-F04-category-pickers-with-paths-02** Typing "sport" shows `Gleison › Clothes › Sportswear`; typing text that matches nothing shows "No categories match".
+- [ ] **P75-F04-category-pickers-with-paths-03** A category whose ancestor is inactive is not offered.
+- [ ] **P75-F04-category-pickers-with-paths-04** The pot withdrawal picker doesn't offer Investment categories, a Pots account's category, or any sub-level of either.
+- [ ] **P75-F04-category-pickers-with-paths-05** When several categories are named like the pot, the pot withdrawal default is the one nearest the top level.
+- [ ] **P75-F04-category-pickers-with-paths-06** The last used expense category is preselected when it is a sub-level.
+- [ ] **P75-F04-category-pickers-with-paths-07** Selecting a sub-level of `Dizimo` shows the "counts as tithe" field.
+- [ ] **P75-F04-category-pickers-with-paths-08** A saved category that is no longer offered is still shown as "<path> (no longer available)" when editing, in the expense form and the pot withdrawal form, and stays selected on save.
+- [ ] **P75-F04-category-pickers-with-paths-09** The picker is fully operable by keyboard and each option's accessible name is its full path.
 
 ### F05. Month Category Totals Breakdown
 - [ ] With 40.00 on `Gleison`, 50.00 on `Gleison › Clothes` and 100.00 on `Gleison › Clothes › Sportswear` in a month: Gleison shows direct 40.00 and total 190.00; Clothes direct 50.00 and total 150.00; Sportswear direct 100.00 and total 100.00.
