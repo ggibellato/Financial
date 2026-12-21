@@ -121,55 +121,6 @@ interface DataQualityWarningsPanelProps {
   retry: () => void
 }
 
-interface PopulatedCategory {
-  category: WarningCategory
-  rows: WarningRow[]
-}
-
-interface CategoryListProps {
-  populated: PopulatedCategory[]
-  openItems: WarningCategoryId[]
-  onOpenChange: (openIds: WarningCategoryId[]) => void
-  onSelectRow: (row: WarningRow) => void
-}
-
-function CategoryList({ populated, openItems, onOpenChange, onSelectRow }: CategoryListProps) {
-  return (
-    <Accordion
-      multiple
-      collapsible
-      openItems={openItems}
-      onToggle={(_event: AccordionToggleEvent, data: AccordionToggleData<WarningCategoryId>) =>
-        onOpenChange(data.openItems)
-      }
-    >
-      {populated.map(({ category, rows }) => (
-        <AccordionItem key={category.id} value={category.id}>
-          <AccordionHeader as="h4" button={{ id: `warning-category-header-${category.id}` }}>
-            {category.label} ({rows.length})
-          </AccordionHeader>
-          <AccordionPanel>
-            <ul className="data-quality-warnings__rows">
-              {rows.map((row) => (
-                <li key={row.key}>
-                  <button
-                    type="button"
-                    className="data-quality-warnings__row"
-                    onClick={() => onSelectRow(row)}
-                  >
-                    <span className="data-quality-warnings__row-asset">{row.assetName}</span>
-                    <span className="data-quality-warnings__row-secondary">{row.secondary}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </AccordionPanel>
-        </AccordionItem>
-      ))}
-    </Accordion>
-  )
-}
-
 const DataQualityWarningsPanel = forwardRef<DataQualityWarningsPanelHandle, DataQualityWarningsPanelProps>(
   function DataQualityWarningsPanel({ report, isLoading, error, retry }, ref) {
     const containerRef = useRef<HTMLDivElement>(null)
@@ -245,12 +196,38 @@ const DataQualityWarningsPanel = forwardRef<DataQualityWarningsPanelHandle, Data
             <MessageBarBody>No data-quality issues detected</MessageBarBody>
           </MessageBar>
         ) : (
-          <CategoryList
-            populated={populated}
+          <Accordion
+            multiple
+            collapsible
             openItems={openItems}
-            onOpenChange={setOpenItems}
-            onSelectRow={handleSelectRow}
-          />
+            onToggle={(_event: AccordionToggleEvent, data: AccordionToggleData<WarningCategoryId>) =>
+              setOpenItems(data.openItems)
+            }
+          >
+            {populated.map(({ category, rows }) => (
+              <AccordionItem key={category.id} value={category.id}>
+                <AccordionHeader as="h4" button={{ id: `warning-category-header-${category.id}` }}>
+                  {category.label} ({rows.length})
+                </AccordionHeader>
+                <AccordionPanel>
+                  <ul className="data-quality-warnings__rows">
+                    {rows.map((row) => (
+                      <li key={row.key}>
+                        <button
+                          type="button"
+                          className="data-quality-warnings__row"
+                          onClick={() => handleSelectRow(row)}
+                        >
+                          <span className="data-quality-warnings__row-asset">{row.assetName}</span>
+                          <span className="data-quality-warnings__row-secondary">{row.secondary}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionPanel>
+              </AccordionItem>
+            ))}
+          </Accordion>
         )}
       </div>
     )
