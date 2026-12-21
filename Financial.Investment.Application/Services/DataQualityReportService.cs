@@ -66,7 +66,7 @@ public sealed class DataQualityReportService : IDataQualityReportService
                 .ToList();
 
             var staleValuations = activeValuations
-                .Where(x => x.Valuation is { MarketStatus: MarketStatus.Stale, PriceAsOfDate: not null })
+                .Where(x => x.Valuation.MarketStatus == MarketStatus.Stale)
                 .Select(x => new StaleValuationFinding(
                     x.BrokerName, x.PortfolioName, x.Asset.Name,
                     x.Valuation.PriceAsOfDate!.Value, x.Asset.IsTrackedByBalance))
