@@ -43,10 +43,9 @@
 
 .dashboard-page__panel--allocation,
 .dashboard-page__panel--upcoming-income {
-  padding: 12px;
-  border: 1px solid var(--colorNeutralStroke2);
-  border-radius: 8px;
-  background: var(--colorNeutralBackground2);
+  padding: var(--spacingVerticalM);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusXLarge);
 }
 
 .dashboard-page__error {
