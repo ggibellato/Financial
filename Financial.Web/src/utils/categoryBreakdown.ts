@@ -16,8 +16,12 @@ export interface CategoryBreakdownRow<T extends CategorySource> {
   canExpand: boolean
 }
 
+export function directKey(categoryId: string): string {
+  return categoryId + DIRECT_SUFFIX
+}
+
 export function breakdownKey({ source, isDirectLine }: CategoryBreakdownRow<CategorySource>): string {
-  return isDirectLine ? source.categoryId + DIRECT_SUFFIX : source.categoryId
+  return isDirectLine ? directKey(source.categoryId) : source.categoryId
 }
 
 export function breakdownName({ source, isDirectLine }: CategoryBreakdownRow<CategorySource>): string {

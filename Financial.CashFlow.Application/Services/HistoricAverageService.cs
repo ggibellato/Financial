@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
-using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
@@ -15,7 +14,7 @@ namespace Financial.CashFlow.Application.Services;
 
 public sealed class HistoricAverageService : IHistoricAverageService
 {
-    public const int AverageDecimalPlaces = 2;
+    public const int AverageDecimalPlaces = AnnualCategoryRows.AverageDecimalPlaces;
     private const string EntityType = "AnnualSummary";
 
     private readonly ICashFlowRepository _repository;

@@ -1040,12 +1040,13 @@ describe('AnnualSummaryPage', () => {
     expect(spacer).toHaveAttribute('colspan', '3')
   })
 
-  it('has no Historic totals footer while there is no history', async () => {
+  it('says there are no averages, with no totals footer, while there is no history', async () => {
     getHistoricSummaryAverageFromYearMock.mockResolvedValue([])
     render(<AnnualSummaryPage />)
     fireEvent.click(await screen.findByRole('tab', { name: 'Historic summary average' }))
 
     const table = await screen.findByRole('table', { name: 'Historic summary average' })
+    expect(within(table).getByText('There are no averages up to this year.')).toBeInTheDocument()
     expect(table.querySelector('tfoot')).toBeNull()
   })
 
