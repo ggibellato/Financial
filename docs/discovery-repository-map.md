@@ -54,7 +54,7 @@ The four orphaned test folders corresponding to the removed migration tools (`Fi
 
 **CONFIRMED**:
 
-- `Dockerfile` + `docker-compose.yml` — single-image build serving API + SPA on port 8080.
+- `Dockerfile` + `docker-compose.yml` — single-image build serving API + SPA on container port 8080; compose publishes it on `127.0.0.1:8081`.
 - `.github/workflows/build.yml` — three CI jobs: .NET build+test (Windows), web lint+test+build (Ubuntu/Node 24), Playwright browser smoke test.
 - `.github/workflows/semantic-pr.yml` — enforces Conventional Commit PR titles.
 - `scripts/deploy.ps1` + `deploy/` — manual, local-only, non-CI publish tooling to a git-ignored `deploy/` folder, targeting `GoogleDrive` storage.

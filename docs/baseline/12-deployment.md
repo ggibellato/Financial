@@ -26,7 +26,7 @@ docker run -p 8080:8080 -v ./data:/app/data \
   financial
 ```
 
-Recommended path: `docker compose up --build` (wires the above automatically).
+Recommended path: `docker compose up --build` (wires the above automatically). It publishes the app on `http://localhost:8081`, this machine only, so it can run beside the deployed install on 8080.
 
 ## Local (non-Docker) run
 
@@ -36,7 +36,7 @@ cd Financial.Web && npm run dev            # http://localhost:5173, proxies /api
 dotnet run --project Financial.App         # WPF, in-process, own composition root
 ```
 
-Dev config points `Investment:DataJsonFile`/`CashFlow:DataJsonFile` at `../../../../data/*.json` (repo-root `data/`) and CORS allows the Vite dev server ports. Do not run against ports that overlap a live Docker deployment (default 8080) — check `netstat` before smoke-testing locally.
+Dev config points `Investment:DataJsonFile`/`CashFlow:DataJsonFile` at `../../../../data/*.json` (repo-root `data/`) and CORS allows the Vite dev server ports. Do not run against ports that overlap the live install (8080) or the compose test container (8081) — check `netstat` before smoke-testing locally.
 
 ## Local deploy tooling (`scripts/deploy.ps1`) — manual, not part of CI/CD
 

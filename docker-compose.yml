@@ -2,11 +2,14 @@ services:
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8081:8080"
     env_file:
       - .env
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Observability__Enabled: "true"
+      Observability__Endpoint: http://host.docker.internal:4317
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development
       Investment__DataJsonFile: /app/data/data-investment.json
       Investment__Repository__Provider: LocalJson
       CashFlow__DataJsonFile: /app/data/data-cashflow.json
