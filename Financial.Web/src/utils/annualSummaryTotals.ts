@@ -1,5 +1,5 @@
 import type { CategoryAnnualAverageDto } from '../api/types'
-import { breakdownKey, DIRECT_SUFFIX, topLevelRows, type CategoryBreakdownRow } from './categoryBreakdown'
+import { breakdownKey, directKey, topLevelRows, type CategoryBreakdownRow } from './categoryBreakdown'
 
 export const RESULTADO_LABEL = 'Resultado (R-D-Inv)'
 export const TOTAL_DESPESAS_LABEL = 'Total despesas'
@@ -34,7 +34,7 @@ function averagesByKey(averages: HistoricAverage[]): Map<string, number> {
       const key = toSource(average).categoryId
       return [
         [key, average.value],
-        [key + DIRECT_SUFFIX, average.directValue ?? 0],
+        [directKey(key), average.directValue ?? 0],
       ]
     }),
   )
@@ -45,7 +45,7 @@ export function splitHistoricRows(years: HistoricYear[]) {
   const rows = years[0]?.annualAverages ?? []
   const averageOf: HistoricAverageOf = (row, year) => averages.get(year)?.get(breakdownKey(row)) ?? 0
   const hasDirect = (source: HistoricSource) =>
-    years.some((y) => averages.get(y.year)?.get(source.categoryId + DIRECT_SUFFIX))
+    years.some((y) => averages.get(y.year)?.get(directKey(source.categoryId)))
   return {
     sources: rows.filter((row) => !TOTAL_CATEGORIES.includes(row.category)).map(toSource),
     totalRows: topLevelRows(TOTAL_CATEGORIES.flatMap((category) => rows.filter((row) => row.category === category)).map(toSource)),

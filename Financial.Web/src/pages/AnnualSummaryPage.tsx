@@ -42,6 +42,7 @@ const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 const SPACER_COL_SPAN = MONTH_LABELS.length + 3
 const HISTORIC_SUMMARY_AVERAGE_SPACER_AFTER = new Set(['Tax difference', 'Dividendo/Juros'])
 const TOTAL_ROW_LABEL = 'Total'
+const NO_HISTORIC_AVERAGES_MESSAGE = 'There are no averages up to this year.'
 const hasDirect = (total: CategoryAnnualTotalDto) => total.direct.monthlyTotals.some((value) => value !== 0)
 
 function monthAccessors<T>(monthlyValuesOf: (row: T) => (number | null)[]): Record<string, SortAccessor<T>> {
@@ -154,6 +155,16 @@ export default function AnnualSummaryPage() {
 
   const [expandedCategoryIds, setExpandedCategoryIds] = useState<ReadonlySet<string>>(new Set())
   const categoryRows = useMemo(() => topLevelRows(categoryTotals), [categoryTotals])
+  const categoryNameCell = (row: CategoryRow | HistoricBreakdownRow, reservesArrow: boolean) => (
+    <CategoryNameCell
+      name={breakdownName(row)}
+      path={breakdownPath(row)}
+      depth={row.depth}
+      isExpanded={row.canExpand ? expandedCategoryIds.has(row.source.categoryId) : undefined}
+      onToggle={() => setExpandedCategoryIds((current) => toggled(current, row.source.categoryId))}
+      reservesArrow={reservesArrow}
+    />
+  )
   const reservesArrow = categoryRows.some((row) => row.canExpand)
 
   const {
@@ -347,16 +358,7 @@ export default function AnnualSummaryPage() {
                             <AnnualSummaryRow
                               key={breakdownKey(row)}
                               rowName={breakdownPath(row)}
-                              label={
-                                <CategoryNameCell
-                                  name={breakdownName(row)}
-                                  path={breakdownPath(row)}
-                                  depth={row.depth}
-                                  isExpanded={row.canExpand ? expandedCategoryIds.has(row.source.categoryId) : undefined}
-                                  onToggle={() => setExpandedCategoryIds((current) => toggled(current, row.source.categoryId))}
-                                  reservesArrow={reservesArrow}
-                                />
-                              }
+                              label={categoryNameCell(row, reservesArrow)}
                               monthlyValues={figures.monthlyTotals}
                               average={figures.average}
                               annualTotal={figures.annualTotal}
@@ -485,10 +487,10 @@ export default function AnnualSummaryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedHistoricCategoryRows.length === 0 && isHistoricColumnFiltered('category') ? (
+                    {sortedHistoricCategoryRows.length === 0 ? (
                       <TableRow>
                         <TableCell className="data-table__cell--message" colSpan={historicSummaryAverage.length + 1}>
-                          {NO_FILTER_MATCH_MESSAGE}
+                          {isHistoricColumnFiltered('category') ? NO_FILTER_MATCH_MESSAGE : NO_HISTORIC_AVERAGES_MESSAGE}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -499,16 +501,7 @@ export default function AnnualSummaryPage() {
                           <HistoricRow
                             row={row}
                             rowName={breakdownPath(row)}
-                            label={
-                              <CategoryNameCell
-                                name={breakdownName(row)}
-                                path={breakdownPath(row)}
-                                depth={row.depth}
-                                isExpanded={row.canExpand ? expandedCategoryIds.has(row.source.categoryId) : undefined}
-                                onToggle={() => setExpandedCategoryIds((current) => toggled(current, row.source.categoryId))}
-                                reservesArrow={historicReservesArrow}
-                              />
-                            }
+                            label={categoryNameCell(row, historicReservesArrow)}
                             years={historicSummaryAverage}
                             averageOf={historic.averageOf}
                           />
