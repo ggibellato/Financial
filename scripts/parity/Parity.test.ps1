@@ -134,6 +134,11 @@ try {
     $annualKeys = @($subLevelsReport.Keys | Where-Object { $_ -like '2026/annual/categories/*/annualTotal' })
     Check 'annual category figures come from the top-level categories only' (($annualKeys -join ', ') -eq '2026/annual/categories/Ariana/annualTotal, 2026/annual/categories/Gleison/annualTotal') ($annualKeys -join ', ')
 
+    $subLevels['annual-summary/2026/historic-summary-averages'] = '[{"year":2025,"annualAverages":[{"category":"Salary","value":10},{"parentId":null,"category":"Ariana","value":5},{"parentId":"a","category":"Clothes","value":5},{"parentId":null,"category":"Gleison","value":15.83},{"parentId":"g","category":"Clothes","value":12.5}]}]'
+    $historicReport = Get-ParityReport -Fetch $subLevelsFetch -First '2026-08' -Last '2026-08' -CurrentMonth '2026-08' -Side 'after'
+    $historicKeys = @($historicReport.Keys | Where-Object { $_ -like '2026/averages/*' } | Sort-Object)
+    Check 'historic averages come from the top-level rows only' (($historicKeys -join ', ') -eq '2026/averages/2025/Ariana, 2026/averages/2025/Gleison, 2026/averages/2025/Salary') ($historicKeys -join ', ')
+
     $reportPath = Join-Path $work 'roundtrip.json'
     Set-Content -LiteralPath $reportPath -Value (ConvertTo-ParityReportJson $report) -NoNewline
     $roundTrip = Read-ParityReport $reportPath

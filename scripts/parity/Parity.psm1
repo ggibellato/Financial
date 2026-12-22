@@ -295,7 +295,7 @@ function Add-ParityYearFigures($Report, [int]$Year, [scriptblock]$Fetch) {
     Add-ParityScalarsAndSeries $Report "$Year/annual/totals" $annual @('categoryTotals', 'incomeSummary')
 
     foreach ($row in (& $Fetch "annual-summary/$Year/historic-summary-averages")) {
-        foreach ($average in $row.annualAverages) {
+        foreach ($average in @($row.annualAverages | Where-Object { $null -eq $_['parentId'] })) {
             Add-ParityFigure $Report "$Year/averages/$($row.year)/$($average.category)" $average.value
         }
     }

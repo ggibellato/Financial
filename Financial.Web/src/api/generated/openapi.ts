@@ -8783,6 +8783,13 @@ export interface components {
         };
         CategoryAverageDTO: {
             category: string;
+            /** Format: uuid */
+            categoryId?: null | string;
+            /** Format: double */
+            directValue?: null | number;
+            /** Format: uuid */
+            parentId?: null | string;
+            path?: null | string;
             /** Format: double */
             value: number;
         };
