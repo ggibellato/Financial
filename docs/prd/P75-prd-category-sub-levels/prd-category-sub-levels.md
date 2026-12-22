@@ -469,14 +469,14 @@ graph TD
 - [x] **P75-F07-transaction-category-filters-07** Sorting by Category puts a category's sub-levels next to it.
 
 ### F08. Historic Average Breakdown
-- [ ] **P75-F08-historic-average-breakdown-01** Each top-level row's average for every year includes all its sub-levels and equals its value before F08.
-- [ ] **P75-F08-historic-average-breakdown-02** Expanding a category shows its sub-levels, in tree order, and its "(direct)" line, each with an average for every year.
-- [ ] **P75-F08-historic-average-breakdown-03** A sub-level is listed when it or a category below it has an expense in any year shown, with 0.00 in the years where it has none; a sub-level with no expense in any year is not listed.
-- [ ] **P75-F08-historic-average-breakdown-04** The "(direct)" line is shown when the direct average is not zero in at least one year, and hidden when it is zero in every year.
-- [ ] **P75-F08-historic-average-breakdown-05** Two sub-levels with the same name under different parents are separate rows, each with its own averages.
-- [ ] **P75-F08-historic-average-breakdown-06** Sorting by a year column and the Category filter act on top-level rows only; everything below a row stays with it.
-- [ ] **P75-F08-historic-average-breakdown-07** A category expanded in either annual tab is expanded in the other, and still expanded after changing the year or the tab.
-- [ ] **P75-F08-historic-average-breakdown-08** Total despesas, Resultado, Salary, Tax difference and Dividendo/Juros show the same values as before F08 and don't move when rows are expanded.
+- [x] **P75-F08-historic-average-breakdown-01** Each top-level row's average for every year includes all its sub-levels and equals its value before F08.
+- [x] **P75-F08-historic-average-breakdown-02** Expanding a category shows its sub-levels, in tree order, and its "(direct)" line, each with an average for every year.
+- [x] **P75-F08-historic-average-breakdown-03** A sub-level is listed when it or a category below it has an expense in any year shown, with 0.00 in the years where it has none; a sub-level with no expense in any year is not listed.
+- [x] **P75-F08-historic-average-breakdown-04** The "(direct)" line is shown when the direct average is not zero in at least one year, and hidden when it is zero in every year.
+- [x] **P75-F08-historic-average-breakdown-05** Two sub-levels with the same name under different parents are separate rows, each with its own averages.
+- [x] **P75-F08-historic-average-breakdown-06** Sorting by a year column and the Category filter act on top-level rows only; everything below a row stays with it.
+- [x] **P75-F08-historic-average-breakdown-07** A category expanded in either annual tab is expanded in the other, and still expanded after changing the year or the tab.
+- [x] **P75-F08-historic-average-breakdown-08** Total despesas, Resultado, Salary, Tax difference and Dividendo/Juros show the same values as before F08 and don't move when rows are expanded.
 
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
@@ -486,4 +486,4 @@ graph TD
 - [x] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [x] The annual rows (F06) follow the tree's order and paths (F01).
 - [x] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
-- [ ] For the current year, the historic averages (F08) give each category and its direct line the same average as the annual totals (F06).
+- [x] For the current year, the historic averages (F08) give each category and its direct line the same average as the annual totals (F06).
