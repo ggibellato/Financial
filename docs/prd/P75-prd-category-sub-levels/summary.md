@@ -84,6 +84,12 @@ Nothing is open. Review the "By the AI" list below.
   - A sub-level is listed when it has an expense, on itself or below it, in any year shown, with 0.00 in the other years.
   - The "(direct)" line, rounding, sorting and filter follow the F05 and F06 rules, with years in place of months; both annual tabs share one set of expanded rows.
   - F08 is one PR, server and page together.
+- **F08 spec decisions** (2026-12-22):
+  - The historic list keeps its shape; each item gains category id, parent id, path and direct average, left empty on the income and totals rows.
+  - Total despesas adds the top-level rows only, and Resultado finds the Investment category by id, the first top-level one in saved order.
+  - Each year's averages come from the same month roll-up as the annual totals, so the current year matches the Category totals tab.
+  - The income rows stay top-level rows that can't expand, sorting and filtering with the categories as today.
+  - The parity report reads the top-level historic rows only.
 
 ### By the AI (review these)
 
