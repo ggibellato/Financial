@@ -49,7 +49,7 @@ graph TD
 | Sort, filter and expand state | Sort and filter on the top-level rows, before expanding, with the filter listing names; expanded rows in the page's existing `expandedCategoryIds`, shared by both tabs | One set per tab | As F05 and F06; sharing is a review decision |
 | Parity report | `Add-ParityYearFigures` keeps only historic rows with no `parentId`, read as `['parentId']` | Key by path | Its keys are names: two `Clothes` would clash |
 
-**States:** loading, error with retry, the empty table and the filtered-to-nothing message are unchanged. Expanding needs no
+**States:** loading, error with retry and the filtered-to-nothing message are unchanged. With no averages, the table body now says "There are no averages up to this year." instead of staying empty (UI review, empty state rule). Expanding needs no
 request. Collapsed, the tab looks as before.
 
 ## 4. Component Overview
