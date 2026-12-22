@@ -17,15 +17,17 @@ a category to its "(direct)" line and sub-levels, as the "Category totals" tab d
 
 ## 2. Architecture Impact
 
-`HistoricAverageService` applies F05's `CategoryRollUp` to each month of each year, as `CategorySummaryService` does for one
-year, and lists the categories in `CategoryTreeOrder`. The page feeds the historic rows to the shared breakdown helper and
+The year rows `CategorySummaryService` builds (F05's `CategoryRollUp` per month, rows in `CategoryTreeOrder`) and its average
+rule move to a shared `AnnualCategoryRows`, which `HistoricAverageService` calls once per year. The page feeds the historic rows to the shared breakdown helper and
 the shared name cell. No data change.
 
 ```mermaid
 graph TD
-    Expenses["Expenses by year and month"] --> RollUp["CategoryRollUp.For"]
-    RollUp --> Historic[HistoricAverageService]
-    Order["CategoryTreeOrder.Of"] --> Historic
+    Expenses["Expenses by year and month"] --> Rows[AnnualCategoryRows]
+    RollUp["CategoryRollUp.For"] --> Rows
+    Order["CategoryTreeOrder.Of"] --> Rows
+    Rows --> Annual[CategorySummaryService]
+    Rows --> Historic[HistoricAverageService]
     Historic -->|GET historic-summary-averages| Split["utils/annualSummaryTotals"]
     Split --> Page[AnnualSummaryPage]
     Breakdown["utils/categoryBreakdown"] --> Page
@@ -36,16 +38,15 @@ graph TD
 
 | Decision | Choice | Alternative | Why |
 |---|---|---|---|
-| Figures | Group the expenses (reporting date before the current month, as today) by year and month, run `CategoryRollUp.For` on each group, and build each category's direct and total series per year. Each average uses today's months rule on its own series | Group by top-level name, as today | One rule with F05 and F06, so the current year agrees with the annual totals |
+| Figures | Move `BuildCategoryRowsForYear`, `WithoutCurrentAndLaterMonths` and the average rule out of `CategorySummaryService` into `AnnualCategoryRows`, which builds one year's rows (direct and total series per category) and averages a series. Both services call it; the historic one once per year, on the expenses it reads today | Copy the roll-up into `HistoricAverageService` | One implementation, so the current year can't drift from the annual totals |
 | Rows | Every top-level category, plus each sub-level present in any year's roll-up, in `CategoryTreeOrder`, added to every year with 0.00 where that year has none | Rows per year, as F06 | Review decision: the years are columns, so a row must exist in every column |
 | Wire shape | `CategoryAverageDTO` gains `categoryId`, `parentId`, `path` (all nullable) and `directValue` (nullable). Category rows fill all four; the income and totals rows leave them null | A pivoted endpoint; F06's `CategoryAnnualTotalDTO` | Additive, keeps the year-per-column shape the page and the parity report read. F06's DTO carries months, not years |
 | Total despesas | Sum of the top-level rows | Sum of every row, as today | Sub-levels would count twice |
-| Resultado | Takes the first top-level Investment category in saved order, matched by id, chosen before sorting | Match by name, as today | Same rule as both annual services after F06; a sub-level could share a top-level name |
-| Direct line shown | When `directValue` is not zero in at least one year | — | Review decision |
-| Web rows | `splitHistoricRows` turns each year's list into breakdown sources. A category row is keyed by `categoryId`; an income row by its name, with no parent, so it stays a top-level row that can't expand. `averageOf(key, year)` and `directAverageOf(key, year)` read the figures | Separate lists for income and category rows | The income rows already sort and filter with the categories today, and the spacer rows after Tax difference and Dividendo/Juros keep working by name |
+| Resultado | Takes the first top-level Investment category in saved order, matched by id, chosen before sorting; `AnnualCategoryRows` owns this pick for both services | Match by name, as today | Same rule as the annual totals; a sub-level could share a top-level name |
+| Direct line shown | The `hasDirect` predicate `rowsBelow` already takes: `directValue` not zero in at least one year | A separate visibility step | Review decision, in the place the other tab decides it |
+| Web rows | `splitHistoricRows` turns each year's list into breakdown sources. A category row is keyed by `categoryId`; an income row by its name, with no parent, so it stays a top-level row that can't expand. One map per year keyed by `breakdownKey` holds both the row's average and its direct line's, so one lookup serves every cell; `breakdownAmount` stays the month table's | Separate lists for income and category rows; a second lookup for direct averages | The income rows already sort and filter with the categories today, and the spacer rows after Tax difference and Dividendo/Juros keep working by name |
 | Table | `HistoricRow` takes a node as label and an accessible row name, like `AnnualSummaryRow`; the name uses `CategoryNameCell`, reserving the arrow space only when some row can expand | A second row component | The same cell as the other tab |
-| Sort and filter | On the top-level rows, before expanding; the filter keeps listing names | — | As F05 and F06 |
-| Expand state | The page's existing `expandedCategoryIds`, shared by both tabs; each tab shows only ids it has | One set per tab | Review decision |
+| Sort, filter and expand state | Sort and filter on the top-level rows, before expanding, with the filter listing names; expanded rows in the page's existing `expandedCategoryIds`, shared by both tabs | One set per tab | As F05 and F06; sharing is a review decision |
 | Parity report | `Add-ParityYearFigures` keeps only historic rows with no `parentId`, read as `['parentId']` | Key by path | Its keys are names: two `Clothes` would clash |
 
 **States:** loading, error with retry, the empty table and the filtered-to-nothing message are unchanged. Expanding needs no
@@ -58,12 +59,14 @@ request. Collapsed, the tab looks as before.
 | File | New/Modified | Purpose |
 |---|---|---|
 | `Financial.CashFlow.Application/DTOs/CategoryAverageDTO.cs` | Modified | Ids, path and direct average |
-| `Financial.CashFlow.Application/Services/HistoricAverageService.cs` | Modified | Roll-up per month, sub-level rows, top-level totals, Resultado by id |
+| `Financial.CashFlow.Application/Services/AnnualCategoryRows.cs` | New | One year's rows, the average rule and the Investment pick, from `CategorySummaryService` |
+| `Financial.CashFlow.Application/Services/CategorySummaryService.cs` | Modified | Calls `AnnualCategoryRows` |
+| `Financial.CashFlow.Application/Services/HistoricAverageService.cs` | Modified | Rows per year from `AnnualCategoryRows`, sub-level rows in every year, top-level totals, Resultado by id |
 | `Financial.Web/src/utils/annualSummaryTotals.ts` | Modified | Breakdown sources and the two average lookups |
 | `Financial.Web/src/pages/AnnualSummaryPage.tsx` | Modified | Expandable historic rows sharing the expanded set |
 | `scripts/parity/Parity.psm1` | Modified | Historic figures from top-level rows |
 
-5 code files. Also: OpenAPI snapshot and `openapi.ts`; `scripts/parity/README.md` (the `averages` row: top-level rows only);
+7 code files. Also: OpenAPI snapshot and `openapi.ts`; `scripts/parity/README.md` (the `averages` row: top-level rows only);
 `context.md`.
 
 ## 5. API Contracts
