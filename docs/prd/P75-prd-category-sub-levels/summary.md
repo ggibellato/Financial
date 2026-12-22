@@ -11,7 +11,7 @@ Full PRD: [prd-category-sub-levels.md](prd-category-sub-levels.md)
   - There is no category "type". There are two flags, Investment and Tithe; sub-levels inherit them from their top-level category.
   - Budgets, charts and import rules by category don't exist, so those points are out of scope.
   - Month totals are grouped by category **name** today and the totals rows carry only a name. They move to category id plus full path, otherwise two `Clothes` would merge.
-- **Seven features:**
+- **Eight features:**
 
   | Wave | Feature | What it adds |
   |---|---|---|
@@ -22,6 +22,7 @@ Full PRD: [prd-category-sub-levels.md](prd-category-sub-levels.md)
   | 2 | F07 Transaction filters | Category column shows the path; the filter checklist ticks a category with its sub-levels, or its "(direct)" line alone |
   | 3 | F03 Delete a sub-level in use | Moves its expenses and sub-categories to the parent |
   | 3 | F06 Annual totals breakdown | Expandable rows in Annual summary › Category totals |
+  | 4 | F08 Historic average breakdown | Expandable rows in Annual summary › Historic summary average, sharing the expanded rows with Category totals |
 
 ## What you need to decide
 
@@ -32,7 +33,7 @@ Nothing is open. Review the "By the AI" list below.
 ### By you
 
 - A transaction can be assigned to any node, including a parent that has sub-levels; it counts as direct for that parent.
-- The breakdown shows in the **month Category totals grid and the Annual "Category totals" tab**. The Historic summary average stays top-level, rolled up. Category filters on transaction grids include sub-levels.
+- The breakdown shows in the **month Category totals grid and the Annual "Category totals" tab**. The Historic summary average stays top-level, rolled up (changed on 2026-12-22: F08 adds the breakdown there too). Category filters on transaction grids include sub-levels.
 - **Investment and Tithe flags are set on the top level only** and inherited by every sub-level.
 - **Deleting a sub-level in use offers to move its expenses to the parent.** A top-level category in use stays refused, as today.
 - **No depth limit.**
@@ -77,6 +78,15 @@ Nothing is open. Review the "By the AI" list below.
   - F07 keeps the filter's checklist, by full path, where ticking a category also ticks its sub-levels. This replaces the "pick one category plus Direct only" filter.
   - F06 lists every top-level category, zeros included, but only the sub-levels with an expense that year.
   - The annual "Category totals" and "Historic summary average" tabs both list categories A–Z.
+- **F08 review decisions** (2026-12-22):
+  - The "Historic summary average" tab gets the sub-level breakdown after all, as a new feature F08. This replaces the earlier choice to keep it top-level only; collapsed, it looks as before.
+  - Each category row in the historic averages carries its id, parent id, path and direct average, because sub-level names repeat under different parents. The income and totals rows stay as they are.
+  - A sub-level is listed when it has an expense, on itself or below it, in any year shown, with 0.00 in the other years.
+  - The "(direct)" line shows when its average is not zero in at least one year.
+  - Each average is rounded on its own, so the lines may differ from the parent by a cent, as in F06.
+  - Sorting by a year and the Category filter act on top-level rows, as in F05 and F06.
+  - Both annual tabs share one set of expanded rows.
+  - F08 is one PR, server and page together.
 
 ### By the AI (review these)
 
@@ -124,4 +134,4 @@ Nothing is open. Review the "By the AI" list below.
 - Budgets, charts, income categories, import by path, bulk re-categorising of old expenses, merging categories, per-sub-level flags, a stored path or closure table.
 
 **Priorities**
-- F01, F02, F04 and F05 are essential (priority 1). F03, F06 and F07 are priority 2.
+- F01, F02, F04 and F05 are essential (priority 1). F03, F06 and F07 are priority 2; F08 is priority 3.

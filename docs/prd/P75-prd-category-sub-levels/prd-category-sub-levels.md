@@ -104,6 +104,11 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - As a user, I want filtering by `Gleison` to include all its sub-levels so that the filtered spend matches the category total.
 - As a user, I want to tick a category's "(direct)" line on its own in the filter so that I can find the expenses that were not broken down.
 
+### F08. Historic Average Breakdown
+- As a user, I want to expand a category in the Annual summary "Historic summary average" tab so that I see each sub-level's average for every year.
+- As a user, I want the top-level rows to keep their rolled-up averages, collapsed by default, so that past years stay comparable.
+- As a user, I want a category I expand to stay expanded in both annual tabs so that I can switch between totals and averages without opening it again.
+
 ## 6. Functionalities
 
 ### F01. Category Tree
@@ -260,7 +265,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - The annual category totals return every top-level category, as today, and each sub-level with an expense that year on itself or below it, in the tree's order, with: category id, name, parent id, full path, 12 monthly totals, annual total and average (all rolled up), plus the same figures for its direct amounts.
 - Averages follow today's rule (the current month is left out), applied to each row's own series.
 - Total despesas is the sum of the top-level rows, the same figure as today. Resultado uses the rolled-up total of the top-level Investment category.
-- The "Historic summary average" tab keeps one row per top-level category, with rolled-up values, now listed A–Z like the "Category totals" tab, without the gap after Reserva. Its synthetic rows (Resultado, Total despesas, Salary and the others) are unchanged.
+- The "Historic summary average" tab keeps one row per top-level category (F08 lets these rows expand), with rolled-up values, now listed A–Z like the "Category totals" tab, without the gap after Reserva. Its synthetic rows (Resultado, Total despesas, Salary and the others) are unchanged.
 
 **Experience:**
 - The "Category totals" tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct amount is not zero in at least one month; in every month column the expanded lines add up to the parent's figure.
@@ -286,6 +291,26 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 - The All transactions filter stays in the page address, as today.
 - Sorting the Category column sorts by full path, so a category's sub-levels sort next to it.
 
+### F08. Historic Average Breakdown
+
+**Consumes:**
+- F01: category tree (id, name, parent id, full path, depth)
+- F05: roll-up rule (direct amount and total per category)
+- F06: the annual tabs' expanded rows, sorting and filter rules
+
+**Capabilities:**
+- The historic summary averages return, for each year, every top-level category, as today, and each sub-level with an expense on itself or below it in any of the years returned, in the tree's order. Each category row carries its category id, parent id, full path, its rolled-up average and the average of its direct amounts.
+- A sub-level is returned in every year, with 0.00 in the years where it has no expense.
+- Averages follow today's rule (the current month and later months are left out), applied to each row's own series. Each is rounded on its own, so the lines below a category may differ from its average by a cent.
+- Total despesas is the sum of the top-level rows, and Resultado, Salary, Tax difference and Dividendo/Juros are unchanged. These rows carry no category id.
+
+**Experience:**
+- The tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct average is not zero in at least one year.
+- Sorting by a year column and the Category filter act on the top-level rows, and everything below a row stays with it, as in F05 and F06.
+- The "Category totals" and "Historic summary average" tabs share one set of expanded rows: a category expanded in one is expanded in the other, and stays expanded when the year or the tab changes, until the page is left.
+- The income and totals rows don't change or move when rows are expanded.
+- The table keeps today's layout: horizontal scroll when it doesn't fit, and one card per row on phones, where a sub-level shows its path.
+
 ## 7. Out of Scope
 
 **Budgets and planning**
@@ -305,7 +330,6 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 
 **Reports**
 - Charts by category. The app has none.
-- Sub-level rows in the "Historic summary average" tab.
 - Income categories. Income is grouped by income source, not by category.
 
 ## 8. Dependency Graph
@@ -319,6 +343,7 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 | F05 | Month Category Totals Breakdown | 1 | F01 |
 | F06 | Annual Category Totals Breakdown | 2 | F01, F05 |
 | F07 | Transaction Category Filters | 2 | F01 |
+| F08 | Historic Average Breakdown | 3 | F01, F05, F06 |
 
 ### Execution Waves
 Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
@@ -326,6 +351,7 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 1**: F01
 - **Wave 2**: F02, F04, F05, F07
 - **Wave 3**: F03, F06
+- **Wave 4**: F08
 
 ### Priority levels
 - **1** = Essential — product does not work without it
@@ -342,6 +368,9 @@ graph TD
   F01 --> F06[F06 Annual totals]
   F05 --> F06
   F01 --> F07[F07 Filters]
+  F01 --> F08[F08 Historic averages]
+  F05 --> F08
+  F06 --> F08
 ```
 
 ## 9. Acceptance Criteria
@@ -427,7 +456,7 @@ graph TD
 - [x] **P75-F06-annual-category-totals-breakdown-05** Sorting and the Category filter act on top-level rows only; everything below a row stays with it.
 - [x] **P75-F06-annual-category-totals-breakdown-06** A sub-level with no expense that year, on itself or below it, is not listed; every top-level category still is.
 - [x] **P75-F06-annual-category-totals-breakdown-07** Category rows run A–Z in both the "Category totals" and the "Historic summary average" tab.
-- [x] **P75-F06-annual-category-totals-breakdown-08** The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows.
+- [x] **P75-F06-annual-category-totals-breakdown-08** The "Historic summary average" tab shows one row per top-level category with rolled-up values and no sub-level rows. F08 makes these rows expandable; collapsed, the tab still shows exactly this.
 - [x] **P75-F06-annual-category-totals-breakdown-09** A category expanded in one year is still expanded after changing the year or the tab.
 
 ### F07. Transaction Category Filters
@@ -439,6 +468,16 @@ graph TD
 - [x] **P75-F07-transaction-category-filters-06** Unticking `Gleison › Clothes` also unticks `Gleison › Clothes › Sportswear` and shows `Gleison` as partly ticked.
 - [x] **P75-F07-transaction-category-filters-07** Sorting by Category puts a category's sub-levels next to it.
 
+### F08. Historic Average Breakdown
+- [ ] **P75-F08-historic-average-breakdown-01** Each top-level row's average for every year includes all its sub-levels and equals its value before F08.
+- [ ] **P75-F08-historic-average-breakdown-02** Expanding a category shows its sub-levels, in tree order, and its "(direct)" line, each with an average for every year.
+- [ ] **P75-F08-historic-average-breakdown-03** A sub-level is listed when it or a category below it has an expense in any year shown, with 0.00 in the years where it has none; a sub-level with no expense in any year is not listed.
+- [ ] **P75-F08-historic-average-breakdown-04** The "(direct)" line is shown when the direct average is not zero in at least one year, and hidden when it is zero in every year.
+- [ ] **P75-F08-historic-average-breakdown-05** Two sub-levels with the same name under different parents are separate rows, each with its own averages.
+- [ ] **P75-F08-historic-average-breakdown-06** Sorting by a year column and the Category filter act on top-level rows only; everything below a row stays with it.
+- [ ] **P75-F08-historic-average-breakdown-07** A category expanded in either annual tab is expanded in the other, and still expanded after changing the year or the tab.
+- [ ] **P75-F08-historic-average-breakdown-08** Total despesas, Resultado, Salary, Tax difference and Dividendo/Juros show the same values as before F08 and don't move when rows are expanded.
+
 ### Cross-Feature Integration
 - [x] A sub-level created on the Categories page (F02) is returned by the category tree (F01) with the right parent, path and inherited flags.
 - [x] The delete confirmation (F03) shows the counts and parent path that the category tree (F01) reports, and after the delete the tree no longer has the category.
@@ -447,3 +486,4 @@ graph TD
 - [x] The annual totals (F06) give, for each month, the same direct amount and total per category as the month totals (F05) for that month.
 - [x] The annual rows (F06) follow the tree's order and paths (F01).
 - [x] The transaction filter (F07) uses the full path (F01) to include descendants: an expense on a sub-level created in the tree is listed when filtering by its top-level category.
+- [ ] For the current year, the historic averages (F08) give each category and its direct line the same average as the annual totals (F06).
