@@ -13,7 +13,7 @@ import FilteredRowsNotice from '../components/grid/FilteredRowsNotice'
 import { useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
 import { useAnnualSummary } from '../hooks/useAnnualSummary'
-import type { CategoryAnnualAverageDto, CategoryAnnualTotalDto, InvestmentAnnualResultDto } from '../api/types'
+import type { CategoryAnnualTotalDto, InvestmentAnnualResultDto } from '../api/types'
 import { formatN2 } from '../utils/formatters'
 import { allItemsTotalLabel } from '../utils/allItemsTotalLabel'
 import {
@@ -25,12 +25,18 @@ import {
   type CategoryBreakdownRow,
 } from '../utils/categoryBreakdown'
 import { toggled } from '../utils/toggled'
-import { RESULTADO_LABEL, splitHistoricRows, TOTAL_DESPESAS_LABEL, type HistoricAverageOf, type HistoricYear } from '../utils/annualSummaryTotals'
+import {
+  RESULTADO_LABEL,
+  splitHistoricRows,
+  TOTAL_DESPESAS_LABEL,
+  type HistoricAverageOf,
+  type HistoricBreakdownRow,
+  type HistoricYear,
+} from '../utils/annualSummaryTotals'
 import './AnnualSummaryPage.css'
 
 type InvestmentAccount = InvestmentAnnualResultDto['accounts'][number]
 type CategoryRow = CategoryBreakdownRow<CategoryAnnualTotalDto>
-type HistoricCategoryRow = CategoryAnnualAverageDto['annualAverages'][number]
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const SPACER_COL_SPAN = MONTH_LABELS.length + 3
@@ -97,24 +103,26 @@ function InvestmentRow({ label, monthlyValues, isTotal = false }: { label: strin
 }
 
 function HistoricRow({
-  category,
-  label = category,
+  row,
+  label,
+  rowName,
   isTotal = false,
   years,
   averageOf,
 }: {
-  category: string
-  label?: string
+  row: HistoricBreakdownRow
+  label: ReactNode
+  rowName?: string
   isTotal?: boolean
   years: HistoricYear[]
   averageOf: HistoricAverageOf
 }) {
   return (
-    <TableRow>
+    <TableRow aria-label={rowName}>
       <DataTableCell label={isTotal ? TOTAL_ROW_LABEL : 'Category'}>{label}</DataTableCell>
       {years.map((y) => (
         <DataTableCell key={y.year} label={String(y.year)} className="data-table__col--numeric">
-          {formatN2(averageOf(category, y.year))}
+          {formatN2(averageOf(row, y.year))}
         </DataTableCell>
       ))}
     </TableRow>
@@ -179,6 +187,8 @@ export default function AnnualSummaryPage() {
   })
 
   const historic = useMemo(() => splitHistoricRows(historicSummaryAverage), [historicSummaryAverage])
+  const historicRows = useMemo(() => topLevelRows(historic.sources), [historic.sources])
+  const historicReservesArrow = historicRows.some((row) => row.canExpand)
   const {
     filteredRows: filteredHistoricCategoryRows,
     availableValues: historicAvailableValues,
@@ -187,17 +197,17 @@ export default function AnnualSummaryPage() {
     toggleAll: toggleHistoricAll,
     isColumnFiltered: isHistoricColumnFiltered,
     filterSummary: historicFilterSummary,
-  } = useColumnFilters(historic.categoryRows, { category: (row: HistoricCategoryRow) => row.category })
+  } = useColumnFilters(historicRows, { category: breakdownName })
   const {
     sortedRows: sortedHistoricCategoryRows,
     sortState: historicSortState,
     requestSort: requestHistoricSort,
-  } = useSortableRows<HistoricCategoryRow>(filteredHistoricCategoryRows, {
-    category: (row) => row.category,
+  } = useSortableRows<HistoricBreakdownRow>(filteredHistoricCategoryRows, {
+    category: breakdownName,
     ...Object.fromEntries(
       historicSummaryAverage.map((y) => [
         `year-${y.year}`,
-        (row: HistoricCategoryRow) => historic.averageOf(row.category, y.year),
+        (row: HistoricBreakdownRow) => historic.averageOf(row, y.year),
       ]),
     ),
   })
@@ -482,10 +492,27 @@ export default function AnnualSummaryPage() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      sortedHistoricCategoryRows.map((a) => (
-                        <Fragment key={a.category}>
-                          <HistoricRow category={a.category} years={historicSummaryAverage} averageOf={historic.averageOf} />
-                          {HISTORIC_SUMMARY_AVERAGE_SPACER_AFTER.has(a.category) && (
+                      sortedHistoricCategoryRows
+                        .flatMap((row) => [row, ...rowsBelow(historic.sources, row, expandedCategoryIds, historic.hasDirect)])
+                        .map((row) => (
+                        <Fragment key={breakdownKey(row)}>
+                          <HistoricRow
+                            row={row}
+                            rowName={breakdownPath(row)}
+                            label={
+                              <CategoryNameCell
+                                name={breakdownName(row)}
+                                path={breakdownPath(row)}
+                                depth={row.depth}
+                                isExpanded={row.canExpand ? expandedCategoryIds.has(row.source.categoryId) : undefined}
+                                onToggle={() => setExpandedCategoryIds((current) => toggled(current, row.source.categoryId))}
+                                reservesArrow={historicReservesArrow}
+                              />
+                            }
+                            years={historicSummaryAverage}
+                            averageOf={historic.averageOf}
+                          />
+                          {HISTORIC_SUMMARY_AVERAGE_SPACER_AFTER.has(breakdownKey(row)) && (
                             <TableRow>
                               <TableCell colSpan={historicSummaryAverage.length + 1} />
                             </TableRow>
@@ -498,9 +525,9 @@ export default function AnnualSummaryPage() {
                     <tfoot>
                       {historic.totalRows.map((total) => (
                         <HistoricRow
-                          key={total.category}
-                          category={total.category}
-                          label={allItemsTotalLabel(total.category, 'categories', historicFilterSummary.isFiltered)}
+                          key={total.source.category}
+                          row={total}
+                          label={allItemsTotalLabel(total.source.category, 'categories', historicFilterSummary.isFiltered)}
                           isTotal
                           years={historicSummaryAverage}
                           averageOf={historic.averageOf}

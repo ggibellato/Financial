@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { categoryAnnualTotal } from '../../test/category'
+import { categoryAnnualTotal, historicAverage } from '../../test/category'
 import { mockMatchMedia } from '../../test/mockMatchMedia'
 import { pinDate } from '../../test-utils/pinDate'
 import AnnualSummaryPage from '../AnnualSummaryPage'
@@ -79,27 +79,27 @@ const HISTORIC_SUMMARY_AVERAGE: CategoryAnnualAverageDto[] = [
   {
     year: 2026,
     annualAverages: [
-      { category: 'Salary', value: 3200 },
-      { category: 'Salary after taxes', value: 2450 },
-      { category: 'Tax difference', value: 750 },
-      { category: 'Dividendo/Juros', value: 15.5 },
-      { category: 'Mercado', value: 155 },
-      { category: 'Reserva', value: 0 },
-      { category: 'Resultado (R-D-Inv)', value: 720 },
-      { category: 'Total despesas', value: 155 },
+      historicAverage('Salary', 3200),
+      historicAverage('Salary after taxes', 2450),
+      historicAverage('Tax difference', 750),
+      historicAverage('Dividendo/Juros', 15.5),
+      historicAverage('Mercado', 155),
+      historicAverage('Reserva', 0),
+      historicAverage('Resultado (R-D-Inv)', 720),
+      historicAverage('Total despesas', 155),
     ],
   },
   {
     year: 2025,
     annualAverages: [
-      { category: 'Salary', value: 3000 },
-      { category: 'Salary after taxes', value: 2300 },
-      { category: 'Tax difference', value: 700 },
-      { category: 'Dividendo/Juros', value: 10 },
-      { category: 'Mercado', value: 140 },
-      { category: 'Reserva', value: 0 },
-      { category: 'Resultado (R-D-Inv)', value: 650 },
-      { category: 'Total despesas', value: 140 },
+      historicAverage('Salary', 3000),
+      historicAverage('Salary after taxes', 2300),
+      historicAverage('Tax difference', 700),
+      historicAverage('Dividendo/Juros', 10),
+      historicAverage('Mercado', 140),
+      historicAverage('Reserva', 0),
+      historicAverage('Resultado (R-D-Inv)', 650),
+      historicAverage('Total despesas', 140),
     ],
   },
 ]
@@ -854,6 +854,129 @@ describe('AnnualSummaryPage', () => {
 
       const ariana = await screen.findByRole('row', { name: 'Ariana' })
       expect(within(ariana).getByText('Ariana').previousElementSibling).toBeNull()
+    })
+  })
+
+  describe('sub-levels in Historic summary average', () => {
+    const AC = '[AC P75-F08-historic-average-breakdown'
+    const category = (categoryId: string, path: string, value: number, directValue: number, parentId: string | null = null) =>
+      historicAverage(path.split(' › ').at(-1)!, value, { categoryId, parentId, path, directValue })
+    const yearOf = (year: number, values: [number, number, number, number, number, number, number]) => {
+      const [ariana, gleison, gleisonDirect, clothes, casa, resultado, totalDespesas] = values
+      return {
+        year,
+        annualAverages: [
+          historicAverage('Salary', 3000),
+          historicAverage('Tax difference', 700),
+          historicAverage('Dividendo/Juros', 10),
+          category('ariana', 'Ariana', ariana, ariana),
+          category('casa', 'Casa', casa, 0),
+          category('casa-sub', 'Casa › Sub', casa, casa, 'casa'),
+          category('gleison', 'Gleison', gleison, gleisonDirect),
+          category('clothes', 'Gleison › Clothes', clothes, clothes, 'gleison'),
+          historicAverage('Resultado (R-D-Inv)', resultado),
+          historicAverage('Total despesas', totalDespesas),
+        ],
+      }
+    }
+    const HISTORIC = [yearOf(2026, [50, 30, 10, 20, 5, 100, 85]), yearOf(2025, [40, 20, 0, 20, 5, 90, 65])]
+
+    const openHistoric = async () => {
+      getHistoricSummaryAverageFromYearMock.mockResolvedValue(HISTORIC)
+      render(<AnnualSummaryPage />)
+      fireEvent.click(await screen.findByRole('tab', { name: 'Historic summary average' }))
+      await screen.findByRole('row', { name: 'Gleison' })
+    }
+
+    const toggle = (action: 'Show' | 'Hide', path: string) =>
+      fireEvent.click(screen.getByRole('button', { name: `${action} sub-categories of ${path}` }))
+
+    const historicRows = () =>
+      [...screen.getByRole('table', { name: 'Historic summary average' }).querySelectorAll('tbody tr[aria-label]')].map((row) =>
+        [row.getAttribute('aria-label'), ...[...row.querySelectorAll('td')].slice(1).map((cell) => cell.textContent?.replace(/^\d+:/, ''))].join(
+          ' | ',
+        ),
+      )
+    const names = () => historicRows().map((row) => row.split(' | ')[0])
+    const INCOME = ['Salary', 'Tax difference', 'Dividendo/Juros']
+
+    it(`${AC}-02] expands a category to its direct line and sub-levels with an average for every year, and collapses it`, async () => {
+      await openHistoric()
+      expect(historicRows()).toContain('Gleison | 30.00 | 20.00')
+
+      toggle('Show', 'Gleison')
+      const gleisonAt = names().indexOf('Gleison')
+      expect(historicRows().slice(gleisonAt, gleisonAt + 3)).toEqual([
+        'Gleison | 30.00 | 20.00',
+        'Gleison (direct) | 10.00 | 0.00',
+        'Gleison › Clothes | 20.00 | 20.00',
+      ])
+
+      toggle('Hide', 'Gleison')
+      expect(names()).toEqual([...INCOME, 'Ariana', 'Casa', 'Gleison'])
+    })
+
+    it(`${AC}-04] shows the direct line when its average is not zero in one year, and hides it when it is zero in every year`, async () => {
+      await openHistoric()
+
+      toggle('Show', 'Gleison')
+      toggle('Show', 'Casa')
+
+      expect(names()).toEqual([...INCOME, 'Ariana', 'Casa', 'Casa › Sub', 'Gleison', 'Gleison (direct)', 'Gleison › Clothes'])
+    })
+
+    it(`${AC}-06] sorts and filters the top-level rows only, keeping the expanded rows with their category`, async () => {
+      await openHistoric()
+      toggle('Show', 'Gleison')
+      const gleison = ['Gleison', 'Gleison (direct)', 'Gleison › Clothes']
+
+      fireEvent.click(screen.getByRole('button', { name: '2026' }))
+      expect(names()).toEqual(['Casa', 'Dividendo/Juros', ...gleison, 'Ariana', 'Tax difference', 'Salary'])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filter by Category' }))
+      expect(screen.queryByRole('checkbox', { name: 'Clothes' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Gleison' }))
+      expect(names()).toEqual(['Casa', 'Dividendo/Juros', 'Ariana', 'Tax difference', 'Salary'])
+    })
+
+    it(`${AC}-07] shares the expanded categories with Category totals, after changing the tab and the year`, async () => {
+      getCategoryTotalsAnnualForYearMock.mockResolvedValue({
+        ...CATEGORY_TOTALS_ANNUAL,
+        categoryTotals: [
+          categoryAnnualTotal('gleison', 'Gleison', { monthlyTotals: new Array(12).fill(30) }),
+          categoryAnnualTotal('clothes', 'Clothes', { parentId: 'gleison', path: 'Gleison › Clothes', monthlyTotals: new Array(12).fill(30) }),
+        ],
+      })
+      await openHistoric()
+      toggle('Show', 'Gleison')
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Category totals' }))
+      expect(await screen.findByRole('row', { name: 'Gleison › Clothes' })).toBeInTheDocument()
+      toggle('Hide', 'Gleison')
+      fireEvent.click(screen.getByRole('tab', { name: 'Historic summary average' }))
+      expect(screen.queryByRole('row', { name: 'Gleison › Clothes' })).not.toBeInTheDocument()
+
+      toggle('Show', 'Gleison')
+      fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2025' } })
+      expect(await screen.findByRole('row', { name: 'Gleison › Clothes' })).toBeInTheDocument()
+    })
+
+    it(`${AC}-08] keeps the income rows, their spacers and the totals unchanged when a category expands`, async () => {
+      await openHistoric()
+      const table = () => screen.getByRole('table', { name: 'Historic summary average' })
+      const footer = () => table().querySelector('tfoot')!.textContent
+      const spacersAfter = () =>
+        [...table().querySelectorAll('tbody tr')]
+          .filter((row) => !row.hasAttribute('aria-label'))
+          .map((row) => row.previousElementSibling?.getAttribute('aria-label'))
+      const footerBefore = footer()
+
+      toggle('Show', 'Gleison')
+
+      expect(footer()).toBe(footerBefore)
+      expect(footerBefore).toContain('85.00')
+      expect(spacersAfter()).toEqual(['Tax difference', 'Dividendo/Juros'])
+      expect(historicRows().slice(0, 3)).toEqual(['Salary | 3,000.00 | 3,000.00', 'Tax difference | 700.00 | 700.00', 'Dividendo/Juros | 10.00 | 10.00'])
     })
   })
 
