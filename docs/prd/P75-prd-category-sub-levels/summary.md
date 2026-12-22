@@ -82,10 +82,7 @@ Nothing is open. Review the "By the AI" list below.
   - The "Historic summary average" tab gets the sub-level breakdown after all, as a new feature F08. This replaces the earlier choice to keep it top-level only; collapsed, it looks as before.
   - Each category row in the historic averages carries its id, parent id, path and direct average, because sub-level names repeat under different parents. The income and totals rows stay as they are.
   - A sub-level is listed when it has an expense, on itself or below it, in any year shown, with 0.00 in the other years.
-  - The "(direct)" line shows when its average is not zero in at least one year.
-  - Each average is rounded on its own, so the lines may differ from the parent by a cent, as in F06.
-  - Sorting by a year and the Category filter act on top-level rows, as in F05 and F06.
-  - Both annual tabs share one set of expanded rows.
+  - The "(direct)" line, rounding, sorting and filter follow the F05 and F06 rules, with years in place of months; both annual tabs share one set of expanded rows.
   - F08 is one PR, server and page together.
 
 ### By the AI (review these)

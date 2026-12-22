@@ -301,15 +301,15 @@ Every category shows two figures: its **direct** amount (expenses assigned to th
 **Capabilities:**
 - The historic summary averages return, for each year, every top-level category, as today, and each sub-level with an expense on itself or below it in any of the years returned, in the tree's order. Each category row carries its category id, parent id, full path, its rolled-up average and the average of its direct amounts.
 - A sub-level is returned in every year, with 0.00 in the years where it has no expense.
-- Averages follow today's rule (the current month and later months are left out), applied to each row's own series. Each is rounded on its own, so the lines below a category may differ from its average by a cent.
-- Total despesas is the sum of the top-level rows, and Resultado, Salary, Tax difference and Dividendo/Juros are unchanged. These rows carry no category id.
+- Averages follow today's rule, applied to each row's own series. Each is rounded on its own, so the lines below a category may differ from its average by a cent.
+- Total despesas is the sum of the top-level rows; the income and totals rows are unchanged and carry no category id.
 
 **Experience:**
 - The tab shows top-level rows collapsed, as today. Expanding a category shows its sub-levels indented, and a "Gleison (direct)" line when its direct average is not zero in at least one year.
-- Sorting by a year column and the Category filter act on the top-level rows, and everything below a row stays with it, as in F05 and F06.
-- The "Category totals" and "Historic summary average" tabs share one set of expanded rows: a category expanded in one is expanded in the other, and stays expanded when the year or the tab changes, until the page is left.
+- Sorting by a year column and the Category filter follow the F05 and F06 rules.
+- The two annual tabs share one set of expanded rows, kept as in F06: a category expanded in one is expanded in the other.
 - The income and totals rows don't change or move when rows are expanded.
-- The table keeps today's layout: horizontal scroll when it doesn't fit, and one card per row on phones, where a sub-level shows its path.
+- The table keeps the F06 layout, phones included.
 
 ## 7. Out of Scope
 
