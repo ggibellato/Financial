@@ -8,7 +8,8 @@
 
 ### Stage 1: Historic average breakdown (PR 1)
 
-**1. Historic figures** - Build the historic averages from the month roll-up, with sub-level rows in every year, direct
+**1. Historic figures** - Move the annual totals' year rows and average rule into a shared helper, then build the historic
+averages from it, with sub-level rows in every year, direct
 averages and tree order, and keep Total despesas and Resultado on the top-level rows.
 
 **2. Contract and parity** - Regenerate the contract and web types, and keep the parity report on top-level historic rows.
