@@ -1,4 +1,4 @@
-import type { CategoryAnnualTotalDto, CategoryDto, CategoryTotalDto } from '../api/types'
+import type { CategoryAnnualAverageDto, CategoryAnnualTotalDto, CategoryDto, CategoryTotalDto } from '../api/types'
 
 export function category(id: string, name: string, overrides: Partial<CategoryDto> = {}): CategoryDto {
   return {
@@ -56,4 +56,10 @@ export function categoryAnnualTotal(
     direct: direct ? annualFigures(direct) : figures,
     ...overrides,
   }
+}
+
+type HistoricAverage = CategoryAnnualAverageDto['annualAverages'][number]
+
+export function historicAverage(category: string, value: number, overrides: Partial<HistoricAverage> = {}): HistoricAverage {
+  return { category, value, categoryId: null, parentId: null, path: null, directValue: null, ...overrides }
 }

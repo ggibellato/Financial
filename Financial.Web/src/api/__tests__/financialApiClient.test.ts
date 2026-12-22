@@ -88,6 +88,7 @@ import { cardBreakdown } from '../../test/cardBreakdown'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
 import { category, categoryTotal } from '../../test/category'
+import { historicAverage } from '../../test/category'
 
 const okResponse = <T,>(payload: T) =>
   ({
@@ -2437,7 +2438,7 @@ describe('financialApiClient', () => {
   })
 
   it('gets the historic summary average from a year', async () => {
-    const responseBody: CategoryAnnualAverageDto[] = [{ year: 2026, annualAverages: [{ category: 'Mercado', value: 250 }] }]
+    const responseBody: CategoryAnnualAverageDto[] = [{ year: 2026, annualAverages: [historicAverage('Mercado', 250)] }]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 

@@ -5,6 +5,7 @@ import type { CategoryAnnualAverageDto, CategoryTotalsAnnualDto, InvestmentAnnua
 import { categoryAnnualTotal } from '../../test/category'
 import { pinDate } from '../../test-utils/pinDate'
 import { useAnnualSummary } from '../useAnnualSummary'
+import { historicAverage } from '../../test/category'
 
 const CURRENT_YEAR = 2026
 
@@ -72,8 +73,8 @@ const HISTORIC_SUMMARY_AVERAGE: CategoryAnnualAverageDto[] = [
   {
     year: CURRENT_YEAR,
     annualAverages: [
-      { category: 'Mercado', value: 100 },
-      { category: 'Investimento', value: 500 },
+      historicAverage('Mercado', 100),
+      historicAverage('Investimento', 500),
     ],
   },
 ]
