@@ -189,6 +189,35 @@ Dependencies should always point inward toward the domain. The Investment and Ca
 
 ---
 
+## Observability
+
+The running app is measured by the four golden signals (latency, traffic, errors, saturation). This section describes what exists today; commands and settings are in `README.md` §Observability.
+
+The app exports only OpenTelemetry traces. The stack in `observability/` turns them into metrics:
+
+| Part | What it does | Configuration |
+| --- | --- | --- |
+| App (`Integrations/Observability`) | Sends a trace per API request; writes logs to `logs/app-*.log` | `Observability:*` settings |
+| OpenTelemetry Collector | Passes traces to Jaeger, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
+| Prometheus | Stores the metrics for 90 days | `observability/prometheus.yml` |
+| Jaeger | Shows single traces; in memory, lost on restart | `observability/docker-compose.yml` |
+
+| Signal | Measured today |
+| --- | --- |
+| Latency | Yes, per route |
+| Traffic | Yes, per route |
+| Errors | Yes, by status code |
+| Saturation | Not yet |
+
+* One stack serves every environment. The label `deployment.environment.name` separates `production` (the deployed install) from `development` (the compose test container).
+* The starting service level objectives, over 28 days and for `production` only:
+  * Availability: 99.9% of health checks succeed while the machine is awake.
+  * Errors: 99.5% of API requests are not 5xx. A 4xx does not count against it.
+  * Latency: 95% of reads under 300 ms and 99% under 1 s; 95% of saves under 3 s.
+* The app never depends on the stack: with the stack down it starts and works normally.
+
+---
+
 ## Code Quality
 
 The project must adhere to the following principles:

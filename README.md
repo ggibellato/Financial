@@ -169,6 +169,8 @@ Docker evicts build cache above its `builder.gc.defaultKeepStorage` limit (20 GB
 docker compose up --build
 ```
 
+Open `http://localhost:8081`. The container is for testing the current branch beside the deployed install, which keeps port 8080. It can only be opened from this machine. Always pass `--build` after a code change or a branch switch, otherwise it runs the previous image. The browser keeps the colour mode per port, so setting one app to light and the other to dark tells them apart.
+
 This mounts `./data` into the container and wires the environment variables (including the CashFlow ones above) automatically. The calendar integration is switched off here: the compose file blanks the Google Calendar client id, secret and redirect URI (overriding any in `.env`), so a container running on local test data can never connect and write test values into your real calendar. Use `scripts/deploy.ps1` for a calendar-connected install. Subsequent starts without code changes:
 
 ```bash
@@ -183,7 +185,7 @@ docker compose down
 
 ## Observability
 
-Distributed tracing (OpenTelemetry) is built in and **off by default** — a normal `docker compose up` or `dotnet run` needs no observability backend and exports nothing. The deployed install turns it on: `deploy/start-web.ps1` starts a local Jaeger and launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317` (see [Local deploy tooling](#local-deploy-tooling)). When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. Only traces are exported; neither supported backend ingests OTLP metrics or logs, so the app sends none (logs stay in `logs/app-*.log`). Service and storage span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages. The HTTP request span also records the JSON request body (amounts and descriptions included) with credentials masked: credential and account/card-number fields by name, and JWTs, `Bearer`/`Basic` values, long opaque tokens and card numbers by shape. Bodies larger than the limit and invalid JSON are left out entirely. Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, never `Authorization` or cookies.
+Distributed tracing (OpenTelemetry) is built in and **off by default** — a plain `dotnet run` needs no observability backend and exports nothing. `docker-compose.yml` turns it on for the test container, which sends its traces to `http://host.docker.internal:4317` and works normally when nothing listens there. The deployed install turns it on too: `deploy/start-web.ps1` launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317`, where the [observability stack](#observability-stack-of-the-deployed-install) listens. When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. The app exports only traces; request metrics are derived from them by the OpenTelemetry Collector, and logs stay in `logs/app-*.log`. Service and storage span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages. The HTTP request span also records the JSON request body (amounts and descriptions included) with credentials masked: credential and account/card-number fields by name, and JWTs, `Bearer`/`Basic` values, long opaque tokens and card numbers by shape. Bodies larger than the limit and invalid JSON are left out entirely. Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, never `Authorization` or cookies.
 
 Configuration (`appsettings.json` or `Observability__*` environment variables):
 
@@ -197,9 +199,40 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 | `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; bodies larger than this are recorded as omitted, not truncated. Out of range fails startup |
 | `Observability:RequestCapture:AdditionalRedactedFields` | empty | Extra JSON field names to mask; matched ignoring case, `_` and `-` |
 
+### Observability stack of the deployed install
+
+`observability/docker-compose.yml` runs three containers, reachable from this machine only. Start it once, from the repo folder; it then starts with Docker:
+
+```bash
+docker compose -f observability/docker-compose.yml up -d
+```
+
+| Service | Address | Role |
+|---|---|---|
+| OpenTelemetry Collector | `127.0.0.1:4317` | Receives the app's traces, passes them to Jaeger and derives request counts and durations from them. Also checks the health of the deployed install every 15 seconds (`observability/otel-collector.yaml`) |
+| Prometheus | `http://localhost:9090` | Reads the Collector's metrics every 15 seconds and keeps them for 90 days (`observability/prometheus.yml`) |
+| Jaeger | `http://localhost:16686` | Shows the traces; they live in memory and are lost when the container restarts |
+
+The metrics are in the Docker volume `observability_prometheus-data`. They survive `docker compose down`, but `docker compose down -v` deletes them. The main metrics are `traces_span_metrics_calls_total`, `traces_span_metrics_duration_seconds_bucket` and `httpcheck_status`.
+
+The deployed install and the test container share this stack. The standard attribute `deployment.environment.name`, set through `OTEL_RESOURCE_ATTRIBUTES`, tells them apart; in Prometheus it is the label `deployment_environment_name`:
+
+| App | Port | Label | Health check |
+|---|---|---|---|
+| Deployed install (`deploy/start-web.ps1`) | 8080 | `production` | Yes |
+| Test container (`docker compose up --build`) | 8081 | `development` | No |
+
+Filter on `production` when reading how the real app behaves. For example, the share of successful health checks over 28 days:
+
+```promql
+avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_name="production"}[28d]) * 100
+```
+
+The health check calls `/api/v1/financial/health`. Plain `/health` answers `200` with the web page even though it never reaches the API. After changing a file in `observability/`, restart its container (for example `docker compose -f observability/docker-compose.yml restart otel-collector`).
+
 ### Local backends (optional overlay)
 
-`docker-compose.observability.yml` is never referenced by the base compose file; it only does anything when a profile is explicitly requested.
+`docker-compose.observability.yml` is never referenced by the base compose file; it only does anything when a profile is explicitly requested. Its Jaeger uses the same ports as the observability stack above, so stop that stack before using the `jaeger` profile.
 
 Jaeger (UI at `http://localhost:16686`):
 
@@ -261,7 +294,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, Gi
 **Suppressing a finding.** Every suppression carries its written reason:
 
 - CodeQL: dismiss the alert in the Security tab (`False positive`, `Used in tests` or `Won't fix`) with a comment; `codeql-gate` only counts open alerts.
-- CodeQL rules that would flag every endpoint go in `.github/codeql/codeql-config.yml` instead: so far the two access-control rules, an accepted risk because the API has no sign-in by design. Anyone who can reach the port can read and change all data, and `docker-compose.yml` publishes 8080 on every network interface: use `127.0.0.1:8080:8080` there unless you open the app from other devices.
+- CodeQL rules that would flag every endpoint go in `.github/codeql/codeql-config.yml` instead: so far the two access-control rules, an accepted risk because the API has no sign-in by design. Anyone who can reach the port can read and change all data, and the deployed install listens on port 8080 on every network interface. `docker-compose.yml` publishes its test container on `127.0.0.1` only.
 - Trivy: add the ID to `.trivyignore` with a comment above it, and an `exp:` date when the fix is expected upstream.
 - Gitleaks: a real secret is never suppressed: revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none needed so far).
 - npm/NuGet: update the package (an npm `overrides` entry for a transitive one).
@@ -352,7 +385,7 @@ Re-run any time to refresh the deployed copies with whatever is currently on dis
 
 First run creates `scripts/deploy.local.json` from `scripts/deploy.local.example.json` (both git-ignored except the example) — edit it to set `GoogleDriveCredentialsPath` to your service-account credentials file before starting the deployed app. It runs against `GoogleDriveJson` storage, fixed via the checked-in `appsettings.Production.json`.
 
-After deploying, start it with `deploy/start-web.ps1`. It also starts (or creates) a `financial-jaeger` Docker container and enables tracing for the app — trace UI at `http://localhost:16686`, OTLP ingest bound to `127.0.0.1:4317` only — and keeps it across reboots (`--restart unless-stopped`). Traces live in memory, so they are lost when the container restarts. If Docker isn't running it warns and starts the app anyway; the app keeps working with tracing unreachable. The Swagger UI is served in every environment at `http://localhost:8080/swagger` (document at `/openapi/v1.json`).
+After deploying, start it with `deploy/start-web.ps1`. It turns tracing on and checks whether the [observability stack](#observability-stack-of-the-deployed-install) is listening on `127.0.0.1:4317`. It doesn't start the stack: if the stack is down, it warns, shows the command to start it, and starts the app anyway. The Swagger UI is served in every environment at `http://localhost:8080/swagger` (document at `/openapi/v1.json`).
 
 The API serves the SPA itself, with no proxy in front. Content-hashed files under `/assets/` are cached by the browser for a year, `index.html` is revalidated on every load so a deploy shows up at once, and JS and CSS are compressed. API responses are neither cached nor compressed.
 

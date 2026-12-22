@@ -64,7 +64,7 @@ Run the API locally (serves API only, expects the SPA dev server separately):
 ```
 dotnet run --project Financial.Api
 ```
-Dev config points `Investment:DataJsonFile` at `../../../../data/data-investment.json` and `CashFlow:DataJsonFile` at `../../../../data/dev/data-cashflow.json` (repo-root `data/`; never at `data/data-cashflow.json`, the live copy parity reads) and CORS allows `localhost:5173`/`5174`. Do not run against `.env` values or ports that overlap a live Docker deployment (default Docker port is 8080) — check `netstat` before smoke-testing locally.
+Dev config points `Investment:DataJsonFile` at `../../../../data/data-investment.json` and `CashFlow:DataJsonFile` at `../../../../data/dev/data-cashflow.json` (repo-root `data/`; never at `data/data-cashflow.json`, the live copy parity reads) and CORS allows `localhost:5173`/`5174`. Do not run against `.env` values or ports that overlap the live install (8080) or the compose test container (8081) — check `netstat` before smoke-testing locally.
 
 ### Financial.Web (React + TypeScript + Vite)
 
@@ -117,7 +117,7 @@ idle or the folder is empty. Close those first, then run `delete-branches.ps1`, 
 ```
 docker-compose up
 ```
-Builds the React SPA and the API into a single image (`Dockerfile`), API serves both from port 8080. Volumes mount `./data` for the JSON files, so it serves the live `data/data-cashflow.json`: it is the user's local install, not a test environment. For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
+Builds the React SPA and the API into a single image (`Dockerfile`), published on `http://localhost:8081` (this machine only) so the user can test a branch beside the deployed install on 8080; pass `--build` to run the current code. Volumes mount `./data` for the JSON files, so it saves to the user's `data/data-cashflow.json` and `data/data-investment.json`: it is the user's own test container, not one for automated checks. It sends traces labelled `development` to the shared observability stack (README §Observability). For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
 
 The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `dotnet/aspnet`, `node`) so rebuilds reuse them; see README §Build caching. CI builds with a floating `10.0.x` SDK and builds the image only for the Trivy scan, so bump those tags in the same change that needs a newer .NET or Node version.
 

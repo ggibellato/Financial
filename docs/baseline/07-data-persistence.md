@@ -39,4 +39,4 @@ Only `*.example.json` templates are tracked in git; the real data files are giti
 
 - **Never run import/migration tools against the live data file** — always verify against a temp copy first.
 - Restarting a container/process never substitutes for running a migration tool.
-- When smoke-testing locally, check `netstat` first — the live Docker deployment binds port 8080 by default, and a local smoke test can collide with it.
+- When smoke-testing locally, check `netstat` first — the live install uses port 8080 and the compose test container 8081, and a local smoke test can collide with them.

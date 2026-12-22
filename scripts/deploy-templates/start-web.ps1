@@ -3,34 +3,35 @@ $ErrorActionPreference = 'Stop'
 
 $webDir = Join-Path $PSScriptRoot 'Financial.Web'
 $exePath = Join-Path $webDir 'Financial.Api.exe'
-$jaegerContainer = 'financial-jaeger'
-$jaegerImage = 'jaegertracing/jaeger:latest'
+$collectorPort = 4317
 
 if (-not (Test-Path $exePath)) {
     Write-Error "Financial.Api.exe not found at '$exePath'. Run scripts/deploy.ps1 first."
     exit 1
 }
 
-function Start-Jaeger {
-    $ErrorActionPreference = 'Continue'
+function Test-CollectorListening {
+    $client = [System.Net.Sockets.TcpClient]::new()
     try {
-        docker start $jaegerContainer 2>$null | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            docker run -d --name $jaegerContainer --restart unless-stopped `
-                -p 16686:16686 -p 127.0.0.1:4317:4317 $jaegerImage 2>$null | Out-Null
-        }
-        if ($LASTEXITCODE -ne 0) { throw "Could not start the '$jaegerContainer' container; is Docker running?" }
-
-        Write-Host "Jaeger tracing UI at http://localhost:16686"
+        return $client.ConnectAsync('127.0.0.1', $collectorPort).Wait(1000)
     }
     catch {
-        Write-Warning "Tracing unavailable ($($_.Exception.Message)); the app runs normally without it."
+        return $false
+    }
+    finally {
+        $client.Dispose()
     }
 }
 
-Start-Jaeger
+if (Test-CollectorListening) {
+    Write-Host "Collecting metrics (http://localhost:9090) and traces (http://localhost:16686)"
+}
+else {
+    Write-Warning "Metrics and traces are not being collected; the app runs normally without them. To collect them, run from the repo folder: docker compose -f observability\docker-compose.yml up -d"
+}
 
 $env:Observability__Enabled = 'true'
+$env:OTEL_RESOURCE_ATTRIBUTES = 'deployment.environment.name=production'
 $env:ASPNETCORE_URLS = 'http://0.0.0.0:8080'
 Start-Process -FilePath $exePath -WorkingDirectory $webDir
 Write-Host "Financial web app starting at http://localhost:8080 (also reachable on your LAN IP)"
