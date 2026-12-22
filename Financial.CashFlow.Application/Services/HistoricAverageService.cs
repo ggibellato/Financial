@@ -37,10 +37,7 @@ public sealed class HistoricAverageService : IHistoricAverageService
         try
         {
             var incomeAverages = GetHistoricIncomeAverageFromYear(year);
-            var categoryAverages = GetHistoricCategoriesAverageFromYear(year);
-            var categories = _repository.GetCategories().Where(category => category.IsTopLevel).ToList();
-            categoryAverages = AddMissingCategories(categoryAverages, categories);
-            AddCategoryTotal(incomeAverages, categoryAverages, categories);
+            var categoryAverages = GetHistoricCategoriesAverageFromYear(year, incomeAverages);
             AddIncomeToFinalResult(incomeAverages, categoryAverages);
 
             span.MarkSuccess();
@@ -60,68 +57,11 @@ public sealed class HistoricAverageService : IHistoricAverageService
         return _tracer.StartServiceSpan("CashFlow", nameof(HistoricAverageService), operationName, EntityType);
     }
 
-    private static IList<CategoryAnnualAverageDTO> AddMissingCategories(
-        IList<CategoryAnnualAverageDTO> categoryAverages, IReadOnlyList<Category> categories)
-    {
-        var result = new List<CategoryAnnualAverageDTO>();
-
-        var orderedCategoryNames = CategoryTreeOrder.Of(categories).Select(c => c.Name).ToList();
-        var orderIndex = orderedCategoryNames
-            .Select((name, index) => (name, index))
-            .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var yearAverage in categoryAverages)
-        {
-            foreach (var category in orderedCategoryNames)
-            {
-                if (!yearAverage.AnnualAverages.Any(c => c.Category == category))
-                {
-                    yearAverage.AnnualAverages.Add(new CategoryAverageDTO
-                    {
-                        Category = category,
-                        Value = 0m
-                    });
-                }
-            }
-            result.Add(new CategoryAnnualAverageDTO{
-                Year = yearAverage.Year,
-                AnnualAverages = yearAverage.AnnualAverages.OrderBy(c => orderIndex.GetValueOrDefault(c.Category, int.MaxValue)).ToList()
-            });
-        }
-        return result;
-    }
-
-    private static void AddCategoryTotal(
-        IList<IncomeAnnualAverageDTO> incomeAverages, IList<CategoryAnnualAverageDTO> categoryAverages, IReadOnlyList<Category> categories)
-    {
-        var investmentCategoryName = categories.FirstOrDefault(c => c.IsInvestment)?.Name;
-
-        foreach (var yearAverage in categoryAverages)
-        {
-            var totalCategory = yearAverage.AnnualAverages.Sum(c => c.Value);
-            var investmentCategory = yearAverage.AnnualAverages.FirstOrDefault(c => c.Category == investmentCategoryName)?.Value ?? 0m;
-
-            var salaryAfterTaxes = incomeAverages.FirstOrDefault(i => i.Year == yearAverage.Year)?.SalaryAfterTaxesAverage ?? 0m;
-
-            yearAverage.AnnualAverages.Add(new CategoryAverageDTO
-            {
-                Category = "Resultado (R-D-Inv)",
-                Value = AnnualResultCalculator.ComputeResultado(salaryAfterTaxes, totalCategory, investmentCategory)
-            });
-
-            yearAverage.AnnualAverages.Add(new CategoryAverageDTO
-            {
-                Category = "Total despesas",
-                Value = totalCategory
-            });
-        }
-    }
-
     /// <summary>
     /// Inserts the 4 income-derived rows (Salary, Salary after taxes, Tax difference,
     /// Dividendo/Juros) into every year already present from expense data, defaulting to 0 when
-    /// that year has no matching income average - mirroring how <see cref="AddMissingCategories"/>
-    /// zero-fills a category with no expenses that year, rather than omitting the row entirely.
+    /// that year has no matching income average - mirroring how every listed category row is
+    /// zero-filled in a year with no expenses for it, rather than omitting the row entirely.
     /// A year with income but no expense/category data at all (so it isn't in
     /// <paramref name="categoryAverages"/> yet) still gets its own row, added separately below.
     /// </summary>
@@ -251,39 +191,48 @@ public sealed class HistoricAverageService : IHistoricAverageService
             });
     }
 
-    private IList<CategoryAnnualAverageDTO> GetHistoricCategoriesAverageFromYear(int year)
+    private IList<CategoryAnnualAverageDTO> GetHistoricCategoriesAverageFromYear(int year, IList<IncomeAnnualAverageDTO> incomeAverages)
     {
         var now = _timeProvider.GetUtcNow();
-        var expenses = _repository.GetExpenses()
+        var rowsByYear = _repository.GetExpenses()
             .Where(e => e.ReportingDate.Year <= year && e.ReportingDate < new DateOnly(now.Year, now.Month, 1))
-            .ToList();
-
-        var sumByYearMonthCategory = expenses
-            .GroupBy(e => (e.ReportingDate.Year, e.ReportingDate.Month, e.Category.TopLevel))
-            .ToDictionary(g => g.Key, g => g.Sum(e => e.Value));
-
-        var categoriesByYear = expenses
             .GroupBy(e => e.ReportingDate.Year)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Category.TopLevel).Distinct().ToList());
+            .OrderByDescending(yearExpenses => yearExpenses.Key)
+            .ToDictionary(yearExpenses => yearExpenses.Key, AnnualCategoryRows.Of);
 
-        var result = categoriesByYear.Select(yearGroup =>
+        var categories = _repository.GetCategories();
+        var listed = AnnualCategoryRows.Listed(categories, rowsByYear.Values);
+        var investmentCategoryId = AnnualCategoryRows.InvestmentCategory(categories)?.Id;
+
+        return [.. rowsByYear.Select(yearRows =>
         {
-            var monthsElapsed = AnnualAverageMonthsCalculator.NumberOfMonthsForAverage(now, yearGroup.Key);
+            var averages = listed.Select(category => ToAverage(yearRows.Value.RowOf(category), yearRows.Key, now)).ToList();
+            var salaryAfterTaxes = incomeAverages.FirstOrDefault(i => i.Year == yearRows.Key)?.SalaryAfterTaxesAverage ?? 0m;
+            AddCategoryTotals(averages, salaryAfterTaxes, investmentCategoryId);
+            return new CategoryAnnualAverageDTO { Year = yearRows.Key, AnnualAverages = averages };
+        })];
+    }
 
-            var annualAverages = yearGroup.Value.Select(category =>
-            {
-                var series = MonthlySeries.FromMonths(month => sumByYearMonthCategory.GetValueOrDefault((yearGroup.Key, month, category)));
+    private static CategoryAverageDTO ToAverage(CategoryAnnualRow row, int year, DateTimeOffset now) => new()
+    {
+        Category = row.Category.Name,
+        Value = AnnualCategoryRows.Average(row.Total, year, now),
+        CategoryId = row.Category.Id,
+        ParentId = row.Category.Parent?.Id,
+        Path = row.Category.Path,
+        DirectValue = AnnualCategoryRows.Average(row.Direct, year, now)
+    };
 
-                return new CategoryAverageDTO
-                {
-                    Category = category.Name,
-                    Value = series.Average(monthsElapsed, AverageDecimalPlaces)
-                };
-            }).ToList();
+    private static void AddCategoryTotals(List<CategoryAverageDTO> averages, decimal salaryAfterTaxes, Guid? investmentCategoryId)
+    {
+        var totalCategory = averages.Where(c => c.ParentId is null).Sum(c => c.Value);
+        var investmentCategory = averages.FirstOrDefault(c => c.CategoryId == investmentCategoryId)?.Value ?? 0m;
 
-            return new CategoryAnnualAverageDTO { Year = yearGroup.Key, AnnualAverages = annualAverages };
+        averages.Add(new CategoryAverageDTO
+        {
+            Category = "Resultado (R-D-Inv)",
+            Value = AnnualResultCalculator.ComputeResultado(salaryAfterTaxes, totalCategory, investmentCategory)
         });
-
-        return [.. result.OrderByDescending(a => a.Year)];
+        averages.Add(new CategoryAverageDTO { Category = "Total despesas", Value = totalCategory });
     }
 }

@@ -104,7 +104,81 @@ public class HistoricAverageServiceTests
         using (new AssertionScope())
         {
             averages.Single(a => a.Category == "Mercado").Value.Should().Be(50m);
-            averages.Should().NotContain(a => a.Category == "Feira");
+            averages.Single(a => a.Category == "Mercado").DirectValue.Should().Be(20m);
+            averages.Single(a => a.Category == "Feira").Value.Should().Be(30m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F08-historic-average-breakdown-01")]
+    [Trait("AC", "P75-F08-historic-average-breakdown-03")]
+    public void GetHistoricSummaryAverageFromYear_SubLevelUsedInOneYear_ListedUnderItsParentInEveryYear()
+    {
+        var mercado = CategoryByName(_repository, "Mercado");
+        var feira = Category.Create("Feira", parent: mercado);
+        var padaria = Category.Create("Padaria", parent: mercado);
+        _repository.Categories.AddRange([feira, padaria]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2024, 3, 5), "Market", 120m, feira, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 3, 5), "Groceries", 240m, mercado, Barclays, null));
+
+        var result = _sut.GetHistoricSummaryAverageFromYear(2025);
+
+        using (new AssertionScope())
+        {
+            foreach (var year in result)
+            {
+                var names = year.AnnualAverages.Select(a => a.Category).ToList();
+                names.IndexOf("Feira").Should().Be(names.IndexOf("Mercado") + 1);
+                year.AnnualAverages.Should().NotContain(a => a.Category == "Padaria");
+                var row = year.AnnualAverages.Single(a => a.Category == "Feira");
+                row.CategoryId.Should().Be(feira.Id);
+                row.ParentId.Should().Be(mercado.Id);
+                row.Path.Should().Be("Mercado › Feira");
+            }
+            result.Single(y => y.Year == 2025).AnnualAverages.Single(a => a.Category == "Feira").Value.Should().Be(0m);
+            result.Single(y => y.Year == 2024).AnnualAverages.Single(a => a.Category == "Feira").Value.Should().Be(10m);
+            result.Single(y => y.Year == 2024).AnnualAverages.Single(a => a.Category == "Mercado").Value.Should().Be(10m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F08-historic-average-breakdown-05")]
+    public void GetHistoricSummaryAverageFromYear_SameNamedSubLevels_AreSeparateRows()
+    {
+        var mercado = CategoryByName(_repository, "Mercado");
+        var gleison = CategoryByName(_repository, "Gleison");
+        var mercadoExtra = Category.Create("Extra", parent: mercado);
+        var gleisonExtra = Category.Create("Extra", parent: gleison);
+        _repository.Categories.AddRange([mercadoExtra, gleisonExtra]);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Market", 120m, mercadoExtra, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Clothes", 240m, gleisonExtra, Barclays, null));
+
+        var averages = _sut.GetHistoricSummaryAverageFromYear(2025)[0].AnnualAverages;
+
+        using (new AssertionScope())
+        {
+            averages.Single(a => a.CategoryId == mercadoExtra.Id).Value.Should().Be(10m);
+            averages.Single(a => a.CategoryId == gleisonExtra.Id).Value.Should().Be(20m);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F08-historic-average-breakdown-08")]
+    public void GetHistoricSummaryAverageFromYear_SubLevels_TotalsCountOnlyTheTopLevelRows()
+    {
+        var gleison = CategoryByName(_repository, "Gleison");
+        var namedLikeInvestment = Category.Create("Investimento", parent: gleison);
+        _repository.Categories.Add(namedLikeInvestment);
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Shoes", 120m, namedLikeInvestment, Barclays, null));
+        _repository.Expenses.Add(Expense.Create(new DateOnly(2025, 1, 5), "Investing", 24m, CategoryByName(_repository, "Investimento"), Barclays, null));
+
+        var averages = _sut.GetHistoricSummaryAverageFromYear(2025)[0].AnnualAverages;
+
+        using (new AssertionScope())
+        {
+            averages.Single(a => a.Category == "Total despesas").Value.Should().Be(12m);
+            averages.Single(a => a.Category == "Resultado (R-D-Inv)").Value.Should().Be(-10m);
+            averages.Single(a => a.Category == "Total despesas").CategoryId.Should().BeNull();
         }
     }
 
