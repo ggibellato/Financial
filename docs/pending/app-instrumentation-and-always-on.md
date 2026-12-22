@@ -141,7 +141,7 @@ The deploy note already chose a shape: "The app runs as a Windows Service under 
 | **A. Start-use-stop (today)** | No change; every start loads fresh data from Drive; nothing runs idle | No availability to measure; thin metrics history; no phone access when stopped |
 | **B. Windows Service (the deploy note)** | Starts at boot without login; least-privilege account; `sc.exe failure` can restart it on a crash | Needs `AddWindowsService()`; `deploy.ps1` must switch from `Stop-Process` to `Stop-Service`; the service account needs read access to the Google credentials path |
 | **C. Task Scheduler running `start-web.ps1` at logon** | No code change; runs as the user, so credentials work as today | Needs a login; no crash restart by default; not least privilege |
-| **D. `docker-compose` with a restart policy** | Restart is built in | Compose serves the local `data/` copy on 8080, not Drive; Docker Desktop needs a login |
+| **D. `docker-compose` with a restart policy** | Restart is built in | Compose serves the local `data/` copy on 8081, not Drive; Docker Desktop needs a login |
 | **E. A separate small machine** | True 24x7; the desktop can sleep | Hardware cost; the deploy note lists it as "(not chosen)" |
 
 **Sleep.** The process is frozen and resumes; it does not restart.

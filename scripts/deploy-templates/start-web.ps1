@@ -10,20 +10,7 @@ if (-not (Test-Path $exePath)) {
     exit 1
 }
 
-function Test-CollectorListening {
-    $client = [System.Net.Sockets.TcpClient]::new()
-    try {
-        return $client.ConnectAsync('127.0.0.1', $collectorPort).Wait(1000)
-    }
-    catch {
-        return $false
-    }
-    finally {
-        $client.Dispose()
-    }
-}
-
-if (Test-CollectorListening) {
+if (Get-NetTCPConnection -LocalPort $collectorPort -State Listen -ErrorAction SilentlyContinue) {
     Write-Host "Collecting metrics (http://localhost:9090) and traces (http://localhost:16686)"
 }
 else {
@@ -34,5 +21,6 @@ $env:Observability__Enabled = 'true'
 $env:OTEL_RESOURCE_ATTRIBUTES = 'deployment.environment.name=production'
 $env:ASPNETCORE_URLS = 'http://0.0.0.0:8080'
 Start-Process -FilePath $exePath -WorkingDirectory $webDir
+Remove-Item Env:\Observability__Enabled, Env:\OTEL_RESOURCE_ATTRIBUTES, Env:\ASPNETCORE_URLS
 Write-Host "Financial web app starting at http://localhost:8080 (also reachable on your LAN IP)"
 Write-Host "API docs (Swagger) at http://localhost:8080/swagger"
