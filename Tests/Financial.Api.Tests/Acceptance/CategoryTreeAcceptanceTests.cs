@@ -100,7 +100,7 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
             annual.CategoryTotals.Single(c => c.Path == "Gleison › Clothes").MonthlyTotals[8].Should().Be(150m);
             var averages2025 = historic!.Single(y => y.Year == 2025).AnnualAverages;
             averages2025.Single(a => a.Category == "Gleison").Value.Should().Be(15.83m);
-            averages2025.Should().NotContain(a => a.Category == "Clothes");
+            averages2025.Single(a => a.Path == "Gleison › Clothes").Value.Should().Be(12.50m);
         }
     }
 
@@ -215,6 +215,60 @@ public class CategoryTreeAcceptanceTests : ApiEndpointTests
             annual.TotalDespesasAnnualTotal.Should().Be(220m);
             annual.ResultadoAnnualTotal.Should().Be(-190m);
         }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-F08-historic-average-breakdown-01")]
+    [Trait("AC", "P75-F08-historic-average-breakdown-03")]
+    [Trait("AC", "P75-F08-historic-average-breakdown-05")]
+    public async Task HistoricAverages_WithSubLevels_ListUsedSubLevelsInEveryYearKeptApartByParent()
+    {
+        var casa = await CreateAsync("Casa", null);
+        var casaClothes = await CreateAsync("Clothes", casa.Id);
+        await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2025, 9, 11)));
+        await PostAsync(BankExpense(casaClothes.Id.ToString(), 60m, new DateOnly(2026, 3, 5)));
+        await PostAsync(BankExpense(GleisonId, 40m, new DateOnly(2026, 9, 10)));
+
+        var historic = await Client.GetFromJsonAsync<List<CategoryAnnualAverageDTO>>($"{Api}/annual-summary/2026/historic-summary-averages");
+
+        using (new AssertionScope())
+        {
+            historic!.Single(y => y.Year == 2025).AnnualAverages.Where(a => a.CategoryId is not null)
+                .Select(a => (a.Path, a.Value, a.DirectValue)).Should().Equal(
+                    ("Casa", 0m, 0m),
+                    ("Casa › Clothes", 0m, 0m),
+                    ("Dizimo", 0m, 0m),
+                    ("Gleison", 12.50m, 0m),
+                    ("Gleison › Clothes", 12.50m, 12.50m),
+                    ("Investimento", 0m, 0m),
+                    ("Retired", 0m, 0m));
+            historic!.Single(y => y.Year == 2026).AnnualAverages.Where(a => a.CategoryId is not null)
+                .Select(a => (a.Path, a.Value, a.DirectValue)).Should().Equal(
+                    ("Casa", 6.67m, 0m),
+                    ("Casa › Clothes", 6.67m, 6.67m),
+                    ("Dizimo", 0m, 0m),
+                    ("Gleison", 4.44m, 4.44m),
+                    ("Gleison › Clothes", 0m, 0m),
+                    ("Investimento", 0m, 0m),
+                    ("Retired", 0m, 0m));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P75-CF-cross-feature-08")]
+    public async Task HistoricAverages_CurrentYear_MatchTheAnnualTotalsAverages()
+    {
+        await PostAsync(BankExpense(GleisonId, 40m, new DateOnly(2026, 9, 10)));
+        await PostAsync(BankExpense(ClothesId, 150m, new DateOnly(2026, 9, 11)));
+        await PostAsync(BankExpense(FundsId, 30m, new DateOnly(2026, 3, 12)));
+        await PostAsync(BankExpense(ClothesId, 99m, new DateOnly(2026, 10, 2)));
+
+        var annual = await AnnualTotalsAsync();
+        var historic = await Client.GetFromJsonAsync<List<CategoryAnnualAverageDTO>>($"{Api}/annual-summary/2026/historic-summary-averages");
+
+        historic!.Single(y => y.Year == 2026).AnnualAverages.Where(a => a.CategoryId is not null)
+            .Select(a => (a.CategoryId, a.Value, a.DirectValue))
+            .Should().Equal(annual.CategoryTotals.Select(c => ((Guid?)c.CategoryId, c.Average, (decimal?)c.Direct.Average)));
     }
 
     [Fact]

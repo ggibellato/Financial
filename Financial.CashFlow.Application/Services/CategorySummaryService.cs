@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
-using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Rules;
 using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Observability;
@@ -13,7 +11,6 @@ namespace Financial.CashFlow.Application.Services;
 
 public sealed class CategorySummaryService : ICategorySummaryService
 {
-    public const int AverageDecimalPlaces = 2;
     private const string EntityType = "AnnualSummary";
 
     private readonly ICashFlowRepository _repository;
@@ -42,12 +39,11 @@ public sealed class CategorySummaryService : ICategorySummaryService
         try
         {
             var now = _timeProvider.GetUtcNow();
-            var monthsElapsed = AnnualAverageMonthsCalculator.NumberOfMonthsForAverage(now, year);
-            decimal AverageOf(MonthlySeries series) =>
-                WithoutCurrentAndLaterMonths(series, year, now).Average(monthsElapsed, AverageDecimalPlaces);
+            decimal AverageOf(MonthlySeries series) => AnnualCategoryRows.Average(series, year, now);
 
             var categories = _repository.GetCategories();
-            var categoryRows = BuildCategoryRowsForYear(year, categories);
+            var yearRows = AnnualCategoryRows.Of(_repository.GetExpenses().Where(e => e.ReportingDate.Year == year));
+            var categoryRows = AnnualCategoryRows.Listed(categories, [yearRows]).Select(yearRows.RowOf).ToList();
             var categoryTotals = categoryRows.Select(row => ToDto(row, AverageOf)).ToList();
 
             var incomeSummary = _incomeSummaryService.GetIncomeSummaryForYear(year);
@@ -57,8 +53,8 @@ public sealed class CategorySummaryService : ICategorySummaryService
                 .Where(row => row.Category.IsTopLevel)
                 .Aggregate(MonthlySeries.Zero(), (total, row) => total.Add(row.Total));
 
-            var investimentoCategory = categories.First(category => category.IsTopLevel && category.IsInvestment);
-            var investimento = categoryRows.Single(row => row.Category.Id == investimentoCategory.Id).Total;
+            var investimentoCategory = AnnualCategoryRows.InvestmentCategory(categories);
+            var investimento = categoryRows.SingleOrDefault(row => row.Category.Id == investimentoCategory?.Id)?.Total ?? MonthlySeries.Zero();
 
             var resultadoSeries = AnnualResultCalculator.ComputeResultado(salaryAfterTaxesSeries, totalDespesasSeries, investimento);
 
@@ -89,25 +85,6 @@ public sealed class CategorySummaryService : ICategorySummaryService
         return _tracer.StartServiceSpan("CashFlow", nameof(CategorySummaryService), operationName, EntityType);
     }
 
-    private List<CategoryAnnualRow> BuildCategoryRowsForYear(int year, IEnumerable<Category> categories)
-    {
-        var expensesByMonth = _repository.GetExpenses().Where(e => e.ReportingDate.Year == year).ToLookup(e => e.ReportingDate.Month);
-        var totalsByMonth = Enumerable.Range(1, MonthlySeries.MonthsInYear)
-            .Select(month => CategoryRollUp.For(expensesByMonth[month]).ToDictionary(total => total.Category.Id))
-            .ToList();
-
-        MonthlySeries SeriesOf(Category category, Func<CategoryTotal, decimal> amount) =>
-            MonthlySeries.FromMonths(month => totalsByMonth[month - 1].TryGetValue(category.Id, out var total) ? amount(total) : 0m);
-
-        return CategoryTreeOrder.Of(categories.Where(c => c.IsTopLevel || totalsByMonth.Any(totals => totals.ContainsKey(c.Id))))
-            .Select(category => new CategoryAnnualRow(
-                category, SeriesOf(category, total => total.Total), SeriesOf(category, total => total.Direct)))
-            .ToList();
-    }
-
-    private static MonthlySeries WithoutCurrentAndLaterMonths(MonthlySeries series, int year, DateTimeOffset now) =>
-        MonthlySeries.FromMonths(month => (year, month).CompareTo((now.Year, now.Month)) < 0 ? series[month - 1] : 0m);
-
     private static CategoryAnnualTotalDTO ToDto(CategoryAnnualRow row, Func<MonthlySeries, decimal> averageOf) => new()
     {
         CategoryId = row.Category.Id,
@@ -124,6 +101,4 @@ public sealed class CategorySummaryService : ICategorySummaryService
             Average = averageOf(row.Direct)
         }
     };
-
-    private sealed record CategoryAnnualRow(Category Category, MonthlySeries Total, MonthlySeries Direct);
 }
