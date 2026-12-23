@@ -46,7 +46,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 ## 1. Where the app stands today
 
 - **Traces only, no metrics.** `Integrations/Observability/ObservabilityServiceCollectionExtensions.cs` registers `.WithTracing(...)` and nothing else. A test pins this: `AddObservability_WhenEnabled_ExportsTracesButNoMetrics`.
-- **Traces are lost on restart.** Jaeger keeps them in memory.
+- **Traces are lost on restart.** Jaeger keeps them in memory. (Fixed in step 2.)
 - **The golden signals need metrics.** Jaeger shows one request's latency. It cannot give a percentile, a rate or an error ratio over a month.
 - **The health endpoint is a ready-made "implicit error".** `Financial.Api/DTOs/HealthStatusDTO.cs` says: "The endpoint answers 200 whenever the process is serving, including when a context's storage is failing - the body says so instead."
 - **The course writes by hand what .NET gives built in.** `app-api/app/telemetry.py` creates the `http.server.request.duration` histogram in a middleware. ASP.NET Core emits a metric with that name itself, tagged with route and status code. **(unverified)** Check the exact package set for .NET 10 before building.
@@ -346,8 +346,8 @@ Data survives when it lives outside the container, in a folder or a Docker volum
 
 - While a tool restarts it collects nothing, so the graphs show a gap of some seconds.
 - A large version jump of a tool can change its data format. Going back to the old version then needs a copy of the folder taken before the update.
-- `docker compose down -v` deletes Docker volumes, so it deletes the metrics. It does not delete folders on `E:`.
-- Prometheus uses a Docker volume because it does not support a data folder on a Windows drive. The volume is inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
+- `docker compose down -v` deletes Docker volumes, so it deletes the metrics and the traces. It does not delete folders on `E:`.
+- Prometheus and Jaeger use Docker volumes; the decisions table at the top gives the reasons. The volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
 
 ## 13. A migration without downtime (read-only handoff)
 
@@ -453,7 +453,7 @@ flowchart TD
 
 ## 17. Open questions
 
-None blocks what is left of step 1.
+None blocks what is left of step 2.
 
 **Read from Jaeger and the log files on 2026-12-22** (the update of 2026-12-21, and about 22 hours of traces)
 
