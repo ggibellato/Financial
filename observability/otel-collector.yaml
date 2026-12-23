@@ -22,6 +22,7 @@ processors:
 connectors:
   span_metrics:
     metrics_flush_interval: 15s
+    resource_metrics_key_attributes: [service.name, deployment.environment.name]
     histogram:
       unit: s
       explicit:
