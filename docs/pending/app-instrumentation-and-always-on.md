@@ -498,7 +498,7 @@ None blocks step 3.
 - Confirmed on the real stack on 2026-12-23: Jaeger kept 55 app traces across a restart, and an app restart added no new series.
 - The volume is mounted on `/tmp` because Jaeger does not run as root and cannot write to a new volume anywhere else ("permission denied").
 
-**After step 2, on the branch `feat/observability-hide-polling-traces`**
+**After step 2, on 2026-12-23**
 
 | Piece | Where |
 |---|---|
@@ -510,7 +510,7 @@ None blocks step 3.
 
 **Left**
 
-- Commit, review and pull request of the piece above, then step 3 (Grafana).
+- Step 3 (Grafana).
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)
