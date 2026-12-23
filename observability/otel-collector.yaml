@@ -18,6 +18,11 @@ processors:
       - key: deployment.environment.name
         value: production
         action: insert
+  filter/polling:
+    error_mode: ignore
+    traces:
+      span:
+        - IsMatch(attributes["http.route"], "/financial/(health|sync-status)$")
 
 connectors:
   span_metrics:
@@ -45,7 +50,11 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      exporters: [otlp/jaeger, span_metrics]
+      exporters: [span_metrics]
+    traces/jaeger:
+      receivers: [otlp]
+      processors: [filter/polling]
+      exporters: [otlp/jaeger]
     metrics:
       receivers: [span_metrics]
       exporters: [prometheus]

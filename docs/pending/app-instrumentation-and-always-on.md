@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-22).** Step 1 of the order of growth (section 11) is merged (pull request 1765). Step 2 is being built on the branch `feat/observability-jaeger-disk`; section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-23).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766). Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -453,7 +453,7 @@ flowchart TD
 
 ## 17. Open questions
 
-None blocks what is left of step 2.
+None blocks step 3.
 
 **Read from Jaeger and the log files on 2026-12-22** (the update of 2026-12-21, and about 22 hours of traces)
 
@@ -486,7 +486,7 @@ None blocks what is left of step 2.
 | The test container runs beside production on port 8081, labelled `development`, with no health probe. Both labels seen in Prometheus | `docker-compose.yml` |
 | `context.md` has an "Observability" section | `context.md` |
 
-**Step 2, on the branch `feat/observability-jaeger-disk`**
+**Step 2, merged on 2026-12-23**
 
 | Piece | Where |
 |---|---|
@@ -498,9 +498,19 @@ None blocks what is left of step 2.
 - Confirmed on the real stack on 2026-12-23: Jaeger kept 55 app traces across a restart, and an app restart added no new series.
 - The volume is mounted on `/tmp` because Jaeger does not run as root and cannot write to a new volume anywhere else ("permission denied").
 
+**After step 2, on the branch `feat/observability-hide-polling-traces`**
+
+| Piece | Where |
+|---|---|
+| The automatic `health` and `sync-status` calls no longer reach Jaeger; Prometheus still counts them | `observability/otel-collector.yaml` (`filter/polling`, `traces/jaeger`) |
+
+- Why: on 2026-12-23 they were 547 of 553 server requests, so real use was hard to find in Jaeger.
+- The cost: a slow or failed call of these two has no trace, only its count and duration in Prometheus.
+- Confirmed on the real stack on 2026-12-23: before the change Jaeger got 48 automatic traces in 10 minutes, after it none, while Prometheus kept counting them.
+
 **Left**
 
-- Commit, review and pull request.
+- Commit, review and pull request of the piece above, then step 3 (Grafana).
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)
