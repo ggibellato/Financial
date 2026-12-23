@@ -198,7 +198,7 @@ The app exports only OpenTelemetry traces. The stack in `observability/` turns t
 | Part | What it does | Configuration |
 | --- | --- | --- |
 | App (`Integrations/Observability`) | Sends a trace per API request; writes logs to `logs/app-*.log` | `Observability:*` settings |
-| OpenTelemetry Collector | Passes traces to Jaeger, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
+| OpenTelemetry Collector | Passes traces to Jaeger except the automatic `health` and `sync-status` calls, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
 | Prometheus | Stores the metrics for 90 days | `observability/prometheus.yml` |
 | Jaeger | Shows single traces; keeps them on disk for 7 days | `observability/jaeger.yaml` |
 

@@ -211,7 +211,7 @@ docker compose -f observability/docker-compose.yml up -d
 |---|---|---|
 | OpenTelemetry Collector | `127.0.0.1:4317` | Receives the app's traces, passes them to Jaeger and derives request counts and durations from them. Also checks the health of the deployed install every 15 seconds (`observability/otel-collector.yaml`) |
 | Prometheus | `http://localhost:9090` | Reads the Collector's metrics every 15 seconds and keeps them for 90 days (`observability/prometheus.yml`) |
-| Jaeger | `http://localhost:16686` | Shows the traces and keeps them on disk for 7 days (`observability/jaeger.yaml`) |
+| Jaeger | `http://localhost:16686` | Shows the traces and keeps them on disk for 7 days (`observability/jaeger.yaml`). The automatic `health` and `sync-status` calls are left out (`filter/polling` in `observability/otel-collector.yaml`); Prometheus still counts them |
 
 The metrics are in the Docker volume `observability_prometheus-data` and the traces in `observability_jaeger-data`. Both survive `docker compose down`, but `docker compose down -v` deletes them. The main metrics are `traces_span_metrics_calls_total`, `traces_span_metrics_duration_seconds_bucket` and `httpcheck_status`.
 
