@@ -11,8 +11,9 @@
   enabled; spans never throw either way (`ObservabilityDisabledTests.TelemetryTracer_ResolvesToUsableNoOp_WithObservabilityDisabled`).
 - `ConfigureOtlpExporter`: endpoint/protocol/headers per backend; invalid backend name rejected
   (`BackendConfigurationTests`).
-- Only traces are exported: when enabled a `TracerProvider` is registered and no `MeterProvider`
-  (neither backend ingests OTLP metrics or logs).
+- Metrics are exported only with `Observability:ExportMetrics=true` (off by default: Jaeger and
+  Langfuse accept only traces, the Collector accepts both). Read the collected metric names through
+  a local `BaseExportingMetricReader`; Langfuse with metrics on must fail fast.
 - **Unreachable collector** (negative path, Integration through the host): with
   `Observability:Enabled=true` and an endpoint nobody listens on (`http://localhost:4319`),
   every endpoint still returns 200 and span creation never throws

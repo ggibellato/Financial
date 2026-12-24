@@ -283,6 +283,63 @@ public class DebouncedJsonStorageTests
     }
 
     [Fact]
+    public async Task OldestUnsavedChange_KeepsTheFirstChangeTime_UntilTheSaveSucceeds()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        var storage = new DebouncedJsonStorage(_inner, TimeSpan.FromSeconds(10), clock);
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().BeNull();
+
+        await storage.WriteAsync("{\"a\":1}");
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(4));
+        await storage.WriteAsync("{\"a\":2}");
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().Be(TestClock.Default.UtcDateTime);
+
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(10));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Idle);
+
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task OldestUnsavedChange_SurvivesAFailedSave_AndClearsWhenALaterSaveSucceeds()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        _inner.FailNextWrites(1);
+        var storage = new DebouncedJsonStorage(
+            _inner, TimeSpan.FromSeconds(10), clock, maxRetries: 0, flushTimeout: TimeSpan.FromSeconds(8));
+
+        await storage.WriteAsync("{\"a\":1}");
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(10));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Failed);
+        await storage.WriteAsync("{\"a\":2}");
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().Be(TestClock.Default.UtcDateTime);
+
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(10));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Idle);
+
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task OldestUnsavedChange_MovesToTheNewerChange_WhenTheSaveInFlightSucceeds()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        _inner.HoldWritesUntilReleased();
+        var storage = new DebouncedJsonStorage(_inner, TimeSpan.FromSeconds(10), clock);
+
+        await storage.WriteAsync("{\"a\":1}");
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(10));
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Saving);
+        await storage.WriteAsync("{\"a\":2}");
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().Be(TestClock.Default.UtcDateTime);
+
+        _inner.Release();
+        await WaitForAsync(() => storage.GetStatus().State == SyncState.Pending);
+
+        storage.GetStatus().OldestUnsavedChangeUtc.Should().Be(TestClock.Default.UtcDateTime.AddSeconds(10));
+    }
+
+    [Fact]
     public async Task WriteAfterAFailedSave_StartsANewSave()
     {
         var clock = new ObservableFakeClock(TestClock.Default);

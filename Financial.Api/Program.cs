@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Financial.Api.Adapters;
 using Financial.Api.Middleware;
+using Financial.Api.Observability;
 using Financial.CashFlow.Application.DependencyInjection;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Infrastructure.DependencyInjection;
@@ -115,6 +116,7 @@ builder.Services.AddFinancialFxRateInfrastructure(configuration);
 builder.Services.AddHostedService<ShutdownFlushHostedService<ICashFlowRepository>>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<IInvestmentRepository>>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<IFxRateStore>>();
+builder.Services.AddHostedService<UnsavedChangesMetricHostedService>();
 
 const string HashedAssetsPath = "/assets";
 const string HashedAssetCacheControl = "public, max-age=31536000, immutable";
