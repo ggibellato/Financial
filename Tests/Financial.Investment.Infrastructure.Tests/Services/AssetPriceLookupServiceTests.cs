@@ -1005,6 +1005,8 @@ public class AssetPriceLookupServiceTests
 
     private sealed class StubAssetPriceService : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         private readonly Func<AssetPriceRequestDTO, AssetPriceDTO> _handler;
         private Func<AssetPriceRequestDTO, DateOnly, AssetQuoteOnDate> _onDate = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
         private Func<AssetPriceRequestDTO, IReadOnlyCollection<DateOnly>, AssetPriceSeriesDTO> _series = (_, _) => throw new NotImplementedException("Not expected to be called in this test.");
@@ -1062,6 +1064,8 @@ public class AssetPriceLookupServiceTests
 
     private sealed class CapturingAssetPriceService : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         private readonly decimal _price;
 
         public CapturingAssetPriceService(decimal price)

@@ -109,11 +109,13 @@ public sealed class YahooFinanceService : IFinanceService
             }
 
             var name = string.IsNullOrWhiteSpace(meta.ShortName) ? ticker : meta.ShortName.Trim();
-            var asOf = meta.RegularMarketTime is long unixSeconds
+            var quotedAt = meta.RegularMarketTime is long unixSeconds
                 ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds)
-                : _timeProvider.GetUtcNow();
+                : (DateTimeOffset?)null;
+            var publishedOn = quotedAt is { } published ? DateOnly.FromDateTime(published.UtcDateTime) : (DateOnly?)null;
 
-            return new AssetValueSnapshot(ticker, name, price, asOf, PriceSource.Yahoo);
+            return new AssetValueSnapshot(
+                ticker, name, price, quotedAt ?? _timeProvider.GetUtcNow(), PriceSource.Yahoo, PublishedOn: publishedOn);
         }
     }
 

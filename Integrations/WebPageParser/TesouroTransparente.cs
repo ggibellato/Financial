@@ -28,8 +28,8 @@ public static class TesouroTransparente
 
     public static WebAssetQuote GetSellValue(string bondTitle)
     {
-        var price = FindSellValue(LoadRows(), bondTitle);
-        return new WebAssetQuote(bondTitle, bondTitle, price, DateTimeOffset.Now);
+        var row = FindRow(LoadRows(), bondTitle);
+        return new WebAssetQuote(bondTitle, bondTitle, row.SellPrice, DateTimeOffset.Now, row.BaseDate);
     }
 
     internal static IReadOnlyList<PriceRow> ParseLatestPrices(TextReader csv)
@@ -62,7 +62,7 @@ public static class TesouroTransparente
         return latest.Values.ToList();
     }
 
-    internal static decimal FindSellValue(IReadOnlyList<PriceRow> rows, string bondTitle)
+    internal static PriceRow FindRow(IReadOnlyList<PriceRow> rows, string bondTitle)
     {
         var (type, year) = SplitTitle(bondTitle);
 
@@ -74,7 +74,7 @@ public static class TesouroTransparente
         {
             0 => throw new InvalidOperationException(
                 $"'{bondTitle}' is not in the Tesouro Transparente price list."),
-            1 => matches[0].SellPrice,
+            1 => matches[0],
             _ => throw new InvalidOperationException(
                 $"'{bondTitle}' matches more than one maturity in the Tesouro Transparente price list."),
         };

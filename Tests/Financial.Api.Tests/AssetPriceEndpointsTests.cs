@@ -366,6 +366,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class UnsupportedClassAssetPriceServiceStub : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();
@@ -381,6 +383,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class AssetPriceServiceStub : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         public AssetPriceRequestDTO? LastRequest { get; private set; }
 
         public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
@@ -403,6 +407,8 @@ public class AssetPriceEndpointsTests : ApiEndpointTests
 
     private sealed class FailingAssetPriceServiceStub : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         public AssetQuoteOnDate GetPriceOnDate(AssetPriceRequestDTO request, DateOnly date) => throw new NotImplementedException();
 
         public AssetPriceSeriesDTO GetPriceSeries(AssetPriceRequestDTO request, IReadOnlyCollection<DateOnly> monthStarts) => throw new NotImplementedException();

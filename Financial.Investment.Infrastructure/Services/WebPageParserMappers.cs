@@ -7,7 +7,7 @@ namespace Financial.Investment.Infrastructure.Services;
 internal static class WebPageParserMappers
 {
     internal static AssetValueSnapshot ToAssetValueSnapshot(WebAssetQuote quote, PriceSource source) =>
-        new(quote.Ticker, quote.Name, quote.Price, quote.AsOf, source);
+        new(quote.Ticker, quote.Name, quote.Price, quote.AsOf, source, PublishedOn: quote.PublishedOn);
 
     internal static List<DividendValue> ToDividendValues(IEnumerable<WebDividendRecord> records) =>
         records.Select(ToDividendValue).ToList();
