@@ -32,6 +32,19 @@ services:
       - ./jaeger.yaml:/etc/jaeger.yaml:ro
       - jaeger-data:/tmp
 
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./grafana/alerts.yaml:/etc/grafana/provisioning/alerting/alerts.yaml:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
 volumes:
   prometheus-data:
   jaeger-data:
+  grafana-data:

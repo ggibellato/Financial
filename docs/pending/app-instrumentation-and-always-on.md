@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-23).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766). Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-24).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -13,7 +13,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | The desktop keeps sleeping. "Turn off sleep on the desktop" in the deploy note is a possibility, not a plan. | The user's choice. |
 | The idle-unload idea is judged by measurement. | Measured on 2026-12-22, see section 5. |
 | Start with the Middle stack and add one tool at a time until the Full stack is running. | To learn each tool on its own. |
-| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus and Jaeger, which use Docker volumes (changed on 2026-12-22). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
+| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus, Jaeger and Grafana, which use Docker volumes (changed on 2026-12-22; Grafana on 2026-12-23). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
 | Prometheus keeps 90 days of metrics. | About three 28-day SLO windows, so one can be compared with the one before. The default of 15 days does not cover one window. |
 | The Collector publishes and Prometheus reads every 15 seconds. | A request shows in the graphs within about half a minute. |
 | One stack serves production and dev, told apart by the standard label `deployment.environment.name` (`production`, `development`). Every SLO query filters on `production`. | Dev testing must not spend the production error budget. The standard name was preferred to the shorter `env`. The dev side is the compose test container on port 8081; `dotnet run` sends nothing. |
@@ -33,6 +33,9 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | Kubernetes: a k3d lab on test data, later, as the place for update ladder step 3. The real install stays on Windows. | Learn rolling updates and the read-only handoff with no risk to live data; moving the real install is a later decision. |
 | A reverse proxy, Traefik, sits in front of the app as a native Windows program started with the app. It is added after Grafana and before update ladder step 3. | It switches between two versions, routes by host name (`financial.localhost`), measures from outside the app, and is the ingress that comes with k3s, so the lab reuses it. |
 | The user takes part in every step. Each step starts with a short summary, and every question comes with options. | The goal is to learn, not only to have it built. |
+| Grafana asks for a login. | The user's choice. |
+| Dashboards and alerts are files in the repo, and the files are in charge: the screen cannot save over them. | One source of truth; a new Grafana starts complete. |
+| Alerts stay inside Grafana. ntfy, Telegram and email were looked at and rejected. | No extra app on the phone and no password to store. |
 | All of this is for learning. | The app has one user on one machine and does not need it. |
 
 **Sources read**
@@ -310,13 +313,13 @@ The deploy note already says to move "everything the app writes (database, logs,
 
 ## 11. Order of growth (one tool at a time)
 
-Each tool stores its data in its own folder under `E:\apps\observability`, except Prometheus and Jaeger, which use Docker volumes. Whether the other tools can use a folder on a Windows drive is checked when each one is added.
+Each tool stores its data in its own folder under `E:\apps\observability`, except Prometheus, Jaeger and Grafana, which use Docker volumes. Whether the other tools can use a folder on a Windows drive is checked when each one is added.
 
 | Step | Tool added | Folder | What works after it | Change to the app |
 |---|---|---|---|---|
 | 1 | OTel Collector with spanmetrics, and Prometheus | Docker volume `observability_prometheus-data` | Latency, traffic and errors with history; traces still reach Jaeger through the Collector | None: the Collector listens on the address Jaeger had |
 | 2 | Jaeger storage on disk, 7-day expiry | Docker volume `observability_jaeger-data` | Traces survive restarts | None |
-| 3 | Grafana | `grafana` | Dashboards, SLOs, error budget, alerts | None |
+| 3 | Grafana | Docker volume `observability_grafana-data` | Dashboards, SLOs, error budget, alerts | None |
 | 4 | App metrics | n/a | Saturation and the implicit errors | Metrics in `AddObservability` |
 | 5 | Loki | `loki` | Logs searchable beside metrics, 7 days | Log export |
 | 6 | Tempo in place of Jaeger | `tempo` | Full course stack | Trace address only |
@@ -339,15 +342,15 @@ Data survives when it lives outside the container, in a folder or a Docker volum
 | Metrics (Prometheus) | Yes | Yes | 90 days | In a Docker volume (done in step 1) |
 | Traces (Jaeger) | Yes | Yes | 7 days | In a Docker volume (done in step 2) |
 | App logs | n/a | Yes, after the log move | 14 daily files | Today every update deletes them |
-| Dashboards (Grafana) | Yes | Yes | Until deleted | Dashboards also kept as files in the repo |
+| Dashboards and alerts (Grafana) | Yes | Yes | Until deleted | Files in the repo; the login and alert history are in a Docker volume (done in step 3) |
 | Logs in Loki (step 5) | Yes | Yes | 7 days | Retention set in Loki |
 
 **Limits**
 
 - While a tool restarts it collects nothing, so the graphs show a gap of some seconds.
 - A large version jump of a tool can change its data format. Going back to the old version then needs a copy of the folder taken before the update.
-- `docker compose down -v` deletes Docker volumes, so it deletes the metrics and the traces. It does not delete folders on `E:`.
-- Prometheus and Jaeger use Docker volumes; the decisions table at the top gives the reasons. The volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
+- `docker compose down -v` deletes Docker volumes, so it deletes the metrics, the traces and Grafana's login. It does not delete folders on `E:`.
+- Prometheus, Jaeger and Grafana use Docker volumes; the decisions table at the top gives the reasons. The volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
 
 ## 13. A migration without downtime (read-only handoff)
 
@@ -398,7 +401,7 @@ E:\apps\
     state\          calendar connection file, CVM file cache service account: read and write
     data\           the app's own data, when stored locally  service account: read and write
   observability\    shared by all apps
-    grafana\ loki\ ...  (Prometheus, Jaeger: volumes)       app service accounts: no access
+    loki\ tempo\ ...  (the other tools: volumes)            app service accounts: no access
   proxy\            Traefik, shared by all apps              its own limited account
 ```
 
@@ -447,13 +450,13 @@ flowchart TD
 - **Left chain:** a request goes from the browser or phone to Traefik, then to the app. Traefik and the app are Windows programs that start at boot.
 - **One door for telemetry:** the app and Traefik both send to the Collector. Traefik's share is how a failed request is still counted when the app is down.
 - **The probe goes the other way:** the Collector calls the app's health address every 15 seconds; that feeds the 99.9% availability target.
-- **Storage:** each tool keeps its data in its own folder under `E:\apps\observability`, except Prometheus and Jaeger, which use Docker volumes.
+- **Storage:** each tool keeps its data in its own folder under `E:\apps\observability`, except Prometheus, Jaeger and Grafana, which use Docker volumes.
 - **During an update** two copies of the app exist for a moment, and Traefik moves the traffic from the old one to the new one.
 - **Traces:** the course stores traces in Tempo ("os traces vao ficar no Tempo", lesson 03/01). The app uses Jaeger today. Tempo has no screen of its own; traces in Tempo are read in Grafana.
 
 ## 17. Open questions
 
-None blocks step 3.
+None blocks step 4.
 
 **Read from Jaeger and the log files on 2026-12-22** (the update of 2026-12-21, and about 22 hours of traces)
 
@@ -471,7 +474,7 @@ None blocks step 3.
 
 **Still not measured:** the load from Google Drive alone. It can be read at the next start by comparing the process start time with the "Now listening" log line.
 
-## 18. Progress of steps 1 and 2
+## 18. Progress of steps 1 to 3
 
 **Step 1, merged on 2026-12-22**
 
@@ -508,9 +511,35 @@ None blocks step 3.
 - The cost: a slow or failed call of these two has no trace, only its count and duration in Prometheus.
 - Confirmed on the real stack on 2026-12-23: before the change Jaeger got 48 automatic traces in 10 minutes, after it none, while Prometheus kept counting them.
 
+**Step 3, built on 2026-12-23 and 2026-12-24**
+
+| Piece | Where |
+|---|---|
+| Grafana 13.4.1 on `127.0.0.1:3000`, with Prometheus and Jaeger as data sources | `observability/docker-compose.yml`, `observability/grafana/datasources.yaml` |
+| "Golden signals" dashboard: requests, most used and slowest routes, success rate, failed requests, response times | `observability/grafana/dashboards/golden-signals.json` |
+| "SLOs" dashboard: app status, availability, downtime used, error budget left, and each objective against its target | `observability/grafana/dashboards/slos.json` |
+| Alerts: "App is down", "App is failing", "Half the error budget is spent" | `observability/grafana/alerts.yaml` |
+
+- Tested on the real app on 2026-12-23: it was stopped for 4 minutes, and "App is down" went from Pending to Firing and back to Normal.
+- "App is failing" has never fired, because there has been no 5xx. The same query with 4xx caught the burst of 23 December within a minute.
+- "App is down" also fires when its data is missing. The other two stay Normal then, so a stopped Collector gives one alert and not three.
+- The alert pages do not refresh by themselves. The "App status" panel on the SLOs dashboard does, every 30 seconds.
+- `alerts.yaml` was exported from rules made on the screen. Grafana took the existing rules over by their id, without duplicates.
+
+**What the data showed on 2026-12-24**
+
+| What | Value |
+|---|---|
+| Downtime used | 9.25 of about 27 minutes, 4 of them from the alert test |
+| Reads under 300 ms (2026-12-23) | 93.9%, against a target of 95% |
+| Slowest routes | `dashboard`, `allocation-breakdown` and `prices/current`, mostly 0.5 to 1 second |
+
+- **To watch: the start of the day.** On 2026-12-24 five checks in a row (1.25 minutes) failed just after the stack came back, probably because the app was not ready yet. Every day, that would use 35 minutes in 28 days, more than the whole budget. The Windows Service step is the place to fix it.
+
 **Left**
 
-- Step 3 (Grafana).
+- Step 4 (app metrics).
+- Review the SLO targets after two weeks of data.
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)

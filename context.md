@@ -193,7 +193,7 @@ Dependencies should always point inward toward the domain. The Investment and Ca
 
 The running app is measured by the four golden signals (latency, traffic, errors, saturation). This section describes what exists today; commands and settings are in `README.md` §Observability.
 
-The app exports only OpenTelemetry traces. The stack in `observability/` turns them into metrics:
+The app exports only OpenTelemetry traces. The stack in `observability/` turns them into metrics, dashboards and alerts:
 
 | Part | What it does | Configuration |
 | --- | --- | --- |
@@ -201,6 +201,7 @@ The app exports only OpenTelemetry traces. The stack in `observability/` turns t
 | OpenTelemetry Collector | Passes traces to Jaeger except the automatic `health` and `sync-status` calls, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
 | Prometheus | Stores the metrics for 90 days | `observability/prometheus.yml` |
 | Jaeger | Shows single traces; keeps them on disk for 7 days | `observability/jaeger.yaml` |
+| Grafana | Shows the "Golden signals" and "SLOs" dashboards and runs the alerts | `observability/grafana/` |
 
 | Signal | Measured today |
 | --- | --- |
@@ -214,6 +215,8 @@ The app exports only OpenTelemetry traces. The stack in `observability/` turns t
   * Availability: 99.9% of health checks succeed while the machine is awake.
   * Errors: 99.5% of API requests are not 5xx. A 4xx does not count against it.
   * Latency: 95% of reads under 300 ms and 99% under 1 s; 95% of saves under 3 s.
+* Three alerts watch `production`: the app is down (health check failing for 2 minutes), the app is failing (a 5xx in the last 5 minutes), and half of the 28-day downtime budget is spent. They are shown only inside Grafana; nothing is sent.
+* The dashboards and alerts are files in the repo and the files are in charge; Grafana's screen cannot save changes to them.
 * The app never depends on the stack: with the stack down it starts and works normally.
 
 ---
