@@ -1,6 +1,120 @@
 apiVersion: 1
 groups:
     - orgId: 1
+      name: resources
+      folder: Financial
+      interval: 1m
+      rules:
+        - uid: dg88uwiqfmyo0a
+          title: Changes are not being saved
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: max(financial_storage_unsaved_changes_age_seconds{deployment_environment_name="production"}) / 60
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: Check the internet connection and Google Drive. Then make any small change in the app, which starts a new save. Do not turn off the computer until Oldest change not saved yet, on Golden signals, is back to 0.
+            summary: A change has been waiting {{ printf "%.0f" $values.A.Value }} minutes to be saved to Google Drive
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: empty
+        - uid: cg88w4za5xgqoa
+          title: Memory is too high
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: max(dotnet_process_memory_working_set_bytes{deployment_environment_name="production"}) / 1024 / 1024
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1024
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          for: 15m
+          annotations:
+            description: 'Open Golden signals and look at Memory in use. If the line has been climbing for days, it is probably a memory leak: restart the app to free the memory, then look for what changed in the last deploy.'
+            summary: The app is using {{ printf "%.0f" $values.A.Value }} MiB of memory (normal is about 200 to 300)
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: empty
+    - orgId: 1
       name: slo
       folder: Financial
       interval: 1m
@@ -49,6 +163,8 @@ groups:
                 maxDataPoints: 43200
                 refId: C
                 type: threshold
+          dashboardUid: ""
+          panelId: 0
           noDataState: Alerting
           execErrState: Alerting
           for: 2m
@@ -104,6 +220,8 @@ groups:
                 maxDataPoints: 43200
                 refId: C
                 type: threshold
+          dashboardUid: ""
+          panelId: 0
           noDataState: OK
           execErrState: OK
           annotations:
@@ -158,6 +276,8 @@ groups:
                 maxDataPoints: 43200
                 refId: C
                 type: threshold
+          dashboardUid: ""
+          panelId: 0
           noDataState: OK
           execErrState: OK
           annotations:
