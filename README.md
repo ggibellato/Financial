@@ -229,7 +229,7 @@ Filter on `production` when reading how the real app behaves. For example, the s
 avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_name="production"}[28d]) * 100
 ```
 
-The health check calls `/api/v1/financial/health`. Plain `/health` answers `200` with the web page even though it never reaches the API. After changing a file in `observability/`, restart its container (for example `docker compose -f observability/docker-compose.yml restart otel-collector`).
+The health check calls `/api/v1/financial/health`. Plain `/health` answers `200` with the web page even though it never reaches the API. After changing a file in `observability/`, except a dashboard, restart its container (for example `docker compose -f observability/docker-compose.yml restart otel-collector`).
 
 **Grafana**
 
@@ -242,11 +242,7 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards/slos.json` | App status, downtime and error budget, and each objective against its target | Within 30 seconds |
 | `alerts.yaml` | The three alert rules below | After a restart of Grafana |
 
-The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts. To change a dashboard, edit it on the screen, export it as JSON with "share with another instance" off, and replace the file. To change an alert, edit `alerts.yaml`, then:
-
-```bash
-docker compose -f observability/docker-compose.yml restart grafana
-```
+The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts. To change a dashboard, edit it on the screen, export it as JSON with "share with another instance" off, and replace the file. To change an alert, edit `alerts.yaml` and restart `grafana` as above.
 
 | Alert | Fires when | Severity |
 |---|---|---|
@@ -258,7 +254,7 @@ Alerts are shown only inside Grafana (Alerting > Alert rules); their contact poi
 
 ### Local backends (optional overlay)
 
-`docker-compose.observability.yml` is never referenced by the base compose file; it only does anything when a profile is explicitly requested. Its Jaeger uses the same ports as the observability stack above, so stop that stack before using the `jaeger` profile. Langfuse uses the same port as Grafana, so stop Grafana before using the `langfuse` profile (`docker compose -f observability/docker-compose.yml stop grafana`).
+`docker-compose.observability.yml` is never referenced by the base compose file; it only does anything when a profile is explicitly requested. Its Jaeger uses the same ports as the observability stack above, so stop that stack before using the `jaeger` profile.
 
 Jaeger (UI at `http://localhost:16686`):
 
@@ -266,7 +262,7 @@ Jaeger (UI at `http://localhost:16686`):
 docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile jaeger up
 ```
 
-Langfuse (UI at `http://localhost:3000`, login `local@financial.dev` / `financial-local`):
+Langfuse (UI at `http://localhost:3001`, login `local@financial.dev` / `financial-local`):
 
 ```bash
 OBSERVABILITY_BACKEND=Langfuse \

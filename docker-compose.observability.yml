@@ -19,7 +19,7 @@
 # batch export, cloud object stores) removed, no named volumes (data lives and dies with the
 # containers), no host ports except the Langfuse UI, and all credentials are throwaway
 # local-only defaults. LANGFUSE_INIT_* seeds an org/project/user headlessly so the committed
-# pk-lf-local/sk-lf-local keys work immediately — log into http://localhost:3000 with
+# pk-lf-local/sk-lf-local keys work immediately — log into http://localhost:3001 with
 # local@financial.dev / financial-local. Langfuse ingests OTLP traces over HTTP at
 # /api/public/otel/v1/traces; like Jaeger it takes traces only, which is all the app exports.
 services:
@@ -52,7 +52,7 @@ services:
       clickhouse:
         condition: service_healthy
     environment: &langfuse-worker-env
-      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_URL: http://localhost:3001
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
       SALT: financial-local-salt
       ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
@@ -85,7 +85,7 @@ services:
     profiles: ["langfuse"]
     depends_on: *langfuse-depends-on
     ports:
-      - "3000:3000" # Langfuse UI + OTLP HTTP ingestion (/api/public/otel)
+      - "3001:3000" # Langfuse UI + OTLP HTTP ingestion (/api/public/otel)
     environment:
       <<: *langfuse-worker-env
       NEXTAUTH_SECRET: financial-local-nextauth-secret
