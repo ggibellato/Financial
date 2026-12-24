@@ -71,7 +71,8 @@ describe('usePriceCheck', () => {
 
     expect(getQuoteMock).toHaveBeenCalledTimes(5)
     expect(result.current.rows.map((row) => row.isChecking)).toEqual([true, true, false, true, true, true])
-    expect(result.current.progress).toEqual({ isRunning: true, completed: 1, loaded: 1, total: 6, lastAssetName: 'C' })
+    expect(result.current.isRunning).toBe(true)
+    expect(result.current.progress).toEqual({ completed: 1, loaded: 1, total: 6, lastAssetName: 'C' })
   })
 
   it('turns a request that fails into a failed row and finishes the rest', async () => {
@@ -81,7 +82,8 @@ describe('usePriceCheck', () => {
     await act(async () => result.current.checkPrices())
 
     expect(result.current.rows.map((row) => row.quote?.failureReason)).toEqual(['Server is down.', null])
-    expect(result.current.progress).toMatchObject({ isRunning: false, completed: 2, loaded: 1 })
+    expect(result.current.isRunning).toBe(false)
+    expect(result.current.progress).toMatchObject({ completed: 2, loaded: 1 })
   })
 
   it('stops asking for prices once the screen is left', async () => {
@@ -143,6 +145,19 @@ describe('usePriceCheck', () => {
 
     expect(result.current.rows.map((row) => row.manualPrice)).toEqual(['', '2'])
     expect(result.current.selection.prices.map((price) => price.assetName)).toEqual(['B'])
+  })
+
+  it('forgets a typed price once a later check reads one', async () => {
+    const failed = { ...QUOTE, price: null, failureReason: 'Blocked.' }
+    getQuoteMock.mockResolvedValueOnce(failed).mockResolvedValueOnce(QUOTE).mockResolvedValueOnce(failed)
+    const { result } = await renderLoaded([asset('A')])
+    await act(async () => result.current.checkPrices())
+    act(() => result.current.setManualPrice(result.current.rows[0].key, '1'))
+    await act(async () => result.current.checkPrices())
+    await act(async () => result.current.checkPrices())
+
+    expect(result.current.rows[0].manualPrice).toBe('')
+    expect(result.current.selection.prices).toEqual([])
   })
 
   it('makes a saved price saveable again when it is changed or read again', async () => {

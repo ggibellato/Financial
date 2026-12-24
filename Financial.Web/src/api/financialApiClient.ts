@@ -32,7 +32,6 @@ import type {
   FundQuotaRecalculationDto,
   BrokerCreateDto,
   BrokerDto,
-  BrokerNodeDto,
   BrokerUpdateDto,
   CalendarConnectionStatusDto,
   Currency,
@@ -145,7 +144,6 @@ const refundApplicationPath = (expenseId: string) => `/expenses/${encodeURICompo
 
 export interface FinancialApiClient {
   getNavigationTree: (scope?: InvestmentScope) => Promise<TreeNodeDto>
-  getBrokers: () => Promise<BrokerNodeDto[]>
   getAdminBrokers: () => Promise<BrokerDto[]>
   createBroker: (request: BrokerCreateDto) => Promise<BrokerDto>
   updateBroker: (currentName: string, request: BrokerUpdateDto, scope?: InvestmentScope) => Promise<BrokerDto>
@@ -433,7 +431,6 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
 
   return {
     getNavigationTree: (scope = 'active') => request<TreeNodeDto>(`/navigation/tree${buildScopeQuery(scope)}`),
-    getBrokers: () => request<BrokerNodeDto[]>('/navigation/brokers'),
     getAdminBrokers: () => request<BrokerDto[]>('/brokers'),
     createBroker: (requestBody) =>
       request<BrokerDto>('/brokers', { method: 'POST', body: JSON.stringify(requestBody) }),

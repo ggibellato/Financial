@@ -44,8 +44,7 @@ public sealed class PriceCheckService : IPriceCheckService
             var assets = _repository.GetBrokerList()
                 .SelectMany(broker => broker.Portfolios
                     .SelectMany(portfolio => portfolio.Assets.Select(asset => Describe(broker, portfolio, asset))))
-                .OrderByDescending(asset => asset.CanReadAutomatically)
-                .ThenBy(asset => asset.AssetName, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(asset => asset.AssetName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
             return CompleteSuccessfully(span, "GetAssets", assets);
@@ -155,7 +154,7 @@ public sealed class PriceCheckService : IPriceCheckService
         }
     }
 
-    private PriceCheckQuoteDTO Failed(string reason) => new() { ReadAt = _timeProvider.GetUtcNow(), FailureReason = reason };
+    private static PriceCheckQuoteDTO Failed(string reason) => new() { FailureReason = reason };
 
     private void Record(CheckedPriceDTO price, SaveCheckedPricesResultDTO result)
     {
@@ -189,8 +188,9 @@ public sealed class PriceCheckService : IPriceCheckService
             return;
         }
 
-        asset.ValuationRules.ValidateManualEntry(price.Price, note: null);
-        asset.SetPrice(today, price.Price, asset.ValuationRules.ManualEntrySource, currency: string.Empty, sourceReference: null, now, today);
+        var note = asset.GetPriceForDate(today) is { IsManual: true } replaced ? replaced.SourceReference : null;
+        asset.ValuationRules.ValidateManualEntry(price.Price, note);
+        asset.SetPrice(today, price.Price, asset.ValuationRules.ManualEntrySource, currency: string.Empty, note, now, today);
     }
 
     private static void EnsureCanBeReadFrom(PriceSource source, Asset asset)

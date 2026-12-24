@@ -37,7 +37,7 @@ const quote = (overrides: Partial<PriceCheckQuoteDto> = {}): PriceCheckQuoteDto 
   failureReason: null,
   ...overrides,
 })
-const FAILED = quote({ price: null, source: null, publishedOn: null, historyDate: null, failureReason: 'Google is blocked.' })
+const FAILED = quote({ price: null, source: null, readAt: null, publishedOn: null, historyDate: null, failureReason: 'Google is blocked.' })
 const MANUAL_BALANCE = asset('Grao', { ticker: '', canReadAutomatically: false, isTrackedByBalance: true })
 
 const checkButton = () => screen.findByRole('button', { name: 'Check prices' })

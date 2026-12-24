@@ -33,15 +33,15 @@ public class GoogleFinanceParsingTests
     }
 
     [Theory]
-    [InlineData("2027-12-31T17:00:00Z", "2026-12-31")]
-    [InlineData("2027-01-01T09:00:00Z", "2027-01-01")]
-    [InlineData("2027-01-02T08:00:00Z", "2027-01-02")]
-    public void PublishedOn_StampInTheFuture_IsLastYears(string stamp, string expected)
+    [InlineData("2027-12-31T17:00:00Z", "2026-12-31T17:00:00Z")]
+    [InlineData("2027-01-01T09:00:00Z", "2027-01-01T09:00:00Z")]
+    [InlineData("2027-01-02T08:00:00Z", "2027-01-02T08:00:00Z")]
+    public void QuotedAt_StampInTheFuture_IsLastYears(string stamp, string expected)
     {
         var now = new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero);
 
-        GoogleFinanceParsing.PublishedOn(DateTimeOffset.Parse(stamp, CultureInfo.InvariantCulture), now)
-            .Should().Be(DateOnly.Parse(expected, CultureInfo.InvariantCulture));
+        GoogleFinanceParsing.QuotedAt(stamp, now)
+            .Should().Be(DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture));
     }
 
     [Fact]

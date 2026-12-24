@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Badge, mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow, type BadgeProps } from '@fluentui/react-components'
+import { useMemo, useState } from 'react'
+import { Badge, Table, TableBody, TableHeader, TableHeaderCell, TableRow, type BadgeProps } from '@fluentui/react-components'
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import NumberField from './NumberField'
 import DataTableCell from './grid/DataTableCell'
@@ -21,6 +21,7 @@ import {
   type PriceCheckStatus,
 } from '../utils/priceCheck'
 import { SOURCE_LABELS } from '../utils/priceSource'
+import { toggled } from '../utils/toggled'
 import './PriceCheckGrid.css'
 
 const STATUS_COLORS: Record<PriceCheckStatus, BadgeProps['color']> = {
@@ -48,7 +49,7 @@ const SORT_ACCESSORS: Record<string, SortAccessor<PriceCheckRow>> = {
   source: (row) => (row.quote?.source ? SOURCE_LABELS[row.quote.source] : null),
   status: (row) => STATUS_LABELS[statusOf({ ...row, isSaved: false, manualPrice: '' })],
   price: (row) => row.quote?.price,
-  readAt: (row) => (row.quote?.price != null ? row.quote.readAt : null),
+  readAt: (row) => row.quote?.readAt,
   publishedOn: (row) => row.quote?.publishedOn,
   reason: (row) => row.quote?.failureReason,
 }
@@ -67,7 +68,7 @@ function PriceCheckTableRow({ row, isSaving, onManualPriceChange }: PriceCheckTa
   return (
     <TableRow>
       <DataTableCell label="Asset">
-        <span className="price-check-grid__asset">
+        <span>
           {asset.assetName}
           {asset.ticker && asset.ticker !== asset.assetName && <span className="price-check-grid__ticker"> {asset.ticker}</span>}
         </span>
@@ -92,7 +93,7 @@ function PriceCheckTableRow({ row, isSaving, onManualPriceChange }: PriceCheckTa
           orMissing(quote?.price, (price) => formatAmount(price, asset.currency))
         )}
       </DataTableCell>
-      <DataTableCell label="Read at">{orMissing(quote?.price != null ? quote.readAt : null, formatDateTime)}</DataTableCell>
+      <DataTableCell label="Read at">{orMissing(quote?.readAt, formatDateTime)}</DataTableCell>
       <DataTableCell label="Published at">{orMissing(quote?.publishedOn, formatShortDateUtc)}</DataTableCell>
       <DataTableCell label="Reason" className="price-check-grid__col--reason">{orMissing(quote?.failureReason, (reason) => <TruncatedText text={reason} />)}</DataTableCell>
     </TableRow>
@@ -100,8 +101,8 @@ function PriceCheckTableRow({ row, isSaving, onManualPriceChange }: PriceCheckTa
 }
 
 interface GroupHeadingRowProps {
-  className?: string
-  label: ReactNode
+  className: string
+  label: string
   contentLabel: string
   summary: string
   isExpanded: boolean
@@ -110,7 +111,7 @@ interface GroupHeadingRowProps {
 
 function GroupHeadingRow({ className, label, contentLabel, summary, isExpanded, onToggle }: GroupHeadingRowProps) {
   return (
-    <TableRow className={mergeClasses('price-check-grid__group-row', className)}>
+    <TableRow className={className}>
       <TableHeaderCell scope="rowgroup" colSpan={COLUMNS.length} className="price-check-grid__group-cell">
         <span className="price-check-grid__group-heading">
           <IconAction
@@ -138,12 +139,7 @@ export default function PriceCheckGrid({ rows, isSaving, onManualPriceChange }: 
   const brokers = useMemo(() => groupByBroker(sortedRows), [sortedRows])
   const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(new Set())
 
-  const toggle = (key: string) =>
-    setCollapsedKeys((current) => {
-      const next = new Set(current)
-      if (!next.delete(key)) next.add(key)
-      return next
-    })
+  const toggle = (key: string) => setCollapsedKeys((current) => toggled(current, key))
 
   return (
     <div className="price-check-grid">

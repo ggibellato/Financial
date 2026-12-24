@@ -91,7 +91,7 @@ export function selectPrices(rows: PriceCheckRow[]): PriceCheckSelection {
     manualCount: prices.filter((price) => price.source === null).length,
     skippedCount: unsaved.length - prices.length,
     invalidCount: unsaved.filter((row) => acceptsManualPrice(row) && manualPriceError(row) !== undefined).length,
-    replacedManualCount: unsaved.filter((row) => row.quote?.price != null && row.quote.replacesManualPrice).length,
+    replacedManualCount: unsaved.filter((row) => row.quote?.replacesManualPrice).length,
   }
 }
 

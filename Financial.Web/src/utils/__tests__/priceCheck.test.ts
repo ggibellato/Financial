@@ -12,7 +12,7 @@ const READY: PriceCheckQuoteDto = {
   replacesManualPrice: false,
   failureReason: null,
 }
-const FAILED: PriceCheckQuoteDto = { ...READY, price: null, source: null, historyDate: null, failureReason: 'Blocked.' }
+const FAILED: PriceCheckQuoteDto = { ...READY, price: null, source: null, readAt: null, historyDate: null, failureReason: 'Blocked.' }
 
 const row = (entry: Partial<PriceCheckRow> = {}, asset: Partial<PriceCheckAssetDto> = {}): PriceCheckRow => ({
   ...EMPTY_ENTRY,
