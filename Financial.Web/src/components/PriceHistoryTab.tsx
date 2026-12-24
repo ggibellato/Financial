@@ -44,6 +44,7 @@ import {
   SAVING_LABEL,
 } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
+import { SOURCE_LABELS } from '../utils/priceSource'
 import { isFocusLost } from '../utils/focus'
 import { useFormErrorFocus } from '../hooks/useFormErrorFocus'
 import { changesSincePrevious, HISTORY_COPY, MAX_NOTE_LENGTH, type BalanceChange, type HistoryCopy, type HistoryMode } from '../utils/balanceHistory'
@@ -65,19 +66,6 @@ const AUTOMATIC_DOT_COLOR = 'var(--colorBrandForeground1)'
 const BUY_COLOR = 'var(--colorStatusSuccessForeground1)'
 const SELL_COLOR = 'var(--colorStatusDangerForeground3)'
 const MARKER_RADIUS = 4
-
-const SOURCE_LABELS: Record<AssetPriceSnapshotDto['source'], string> = {
-  Unknown: 'Unknown',
-  Manual: 'Manual',
-  ProviderValuation: 'Provider valuation',
-  Google: 'Google',
-  Yahoo: 'Yahoo',
-  StatusInvest: 'StatusInvest',
-  DicionarioDoInvestidor: 'Dicionario do Investidor',
-  Redentia: 'Redentia',
-  TesouroTransparente: 'Tesouro Transparente',
-  Cvm: 'CVM',
-}
 
 function sortAccessors(changes: Map<string, BalanceChange>): Record<string, SortAccessor<AssetPriceSnapshotDto>> {
   return {

@@ -1,5 +1,7 @@
 ## Technical Overview
 
+> **Superseded (2026-12-24):** the page no longer uses a configured portfolio list. It covers every active asset through `/price-check`, and saves only after a confirmation.
+
 **What:** Add the Coinbase "Cryptocurrency" portfolio to the Web Current Values page's fixed portfolio scope, and wire the page's price-fetch call to pass the `assetClass`/`brokerName` parameters F03 added to `/prices/current`, so Bitcoin's price actually fetches successfully instead of failing.
 
 **Why:** Two gaps were found during research that go beyond the PRD's literal wording:

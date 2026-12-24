@@ -87,7 +87,10 @@ import type {
   PortfolioCreateDto,
   PortfolioDashboardDto,
   PortfolioDto,
-  PortfolioReferenceDto,
+  PriceCheckAssetDto,
+  PriceCheckQuoteDto,
+  SaveCheckedPricesDto,
+  SaveCheckedPricesResultDto,
   PortfolioUpdateDto,
   RecurringBillDto,
   SettlementEntryCreateDto,
@@ -202,7 +205,9 @@ export interface FinancialApiClient {
   getPriceSeries: (brokerName: string, portfolioName: string, assetName: string, months: string[]) => Promise<AssetPriceSeriesDto>
   recalculateQuotas: (request: FundQuotaRecalculationDto) => Promise<AssetDetailsDto>
   getWatchlist: () => Promise<WatchlistItemDto[]>
-  getAssetPriceFetchScope: () => Promise<PortfolioReferenceDto[]>
+  getPriceCheckAssets: () => Promise<PriceCheckAssetDto[]>
+  getPriceCheckQuote: (brokerName: string, portfolioName: string, assetName: string) => Promise<PriceCheckQuoteDto>
+  saveCheckedPrices: (request: SaveCheckedPricesDto) => Promise<SaveCheckedPricesResultDto>
   getPortfolioAssetsSummary: (brokerName: string, portfolioName: string, scope?: InvestmentScope) => Promise<PortfolioAssetSummaryItemDto[]>
   getDashboard: (displayCurrency?: Currency, brokerCurrency?: Currency) => Promise<PortfolioDashboardDto>
   getAllocationBreakdown: (displayCurrency?: Currency, brokerCurrency?: Currency) => Promise<AllocationBreakdownDto>
@@ -586,7 +591,16 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         body: JSON.stringify(requestBody),
       }),
     getWatchlist: () => request<WatchlistItemDto[]>('/watchlist'),
-    getAssetPriceFetchScope: () => request<PortfolioReferenceDto[]>('/asset-price-fetch'),
+    getPriceCheckAssets: () => request<PriceCheckAssetDto[]>('/price-check/assets'),
+    getPriceCheckQuote: (brokerName, portfolioName, assetName) =>
+      request<PriceCheckQuoteDto>(
+        `/price-check/quote?brokerName=${encodeURIComponent(brokerName)}&portfolioName=${encodeURIComponent(portfolioName)}&assetName=${encodeURIComponent(assetName)}`,
+      ),
+    saveCheckedPrices: (requestBody) =>
+      request<SaveCheckedPricesResultDto>('/price-check/prices', {
+        method: 'PUT',
+        body: JSON.stringify(requestBody),
+      }),
     getPortfolioAssetsSummary: (brokerName, portfolioName, scope = 'active') =>
       request<PortfolioAssetSummaryItemDto[]>(
         `/summary/portfolio/${encodeURIComponent(brokerName)}/${encodeURIComponent(portfolioName)}/assets${buildScopeQuery(scope)}`,

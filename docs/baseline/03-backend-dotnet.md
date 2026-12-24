@@ -25,7 +25,7 @@ AddFinancialCashFlowApplication()  // CashFlow.Application
 AddFinancialCashFlowInfrastructure() // CashFlow.Infrastructure
 ```
 
-Options bound via `Configure<T>()`: `WatchlistOptions`, `AssetPriceFetchOptions`, `DividendOptions` (Investment-side; documented in `README.md`).
+Options bound via `Configure<T>()`: `WatchlistOptions`, `DividendOptions` (Investment-side; documented in `README.md`).
 
 ## Logging
 
@@ -59,4 +59,4 @@ Key settings (per `README.md`):
 - `Investment:Repository:Provider` / `CashFlow:Repository:Provider` — `LocalJson` (default) or `GoogleDrive`, selected independently per context.
 - `Investment:GoogleDrive:*` / `CashFlow:GoogleDrive:*` — credentials path + file ID/path, only relevant when provider is `GoogleDrive`.
 - `Cors:AllowedOrigins` — only present in `appsettings.Development.json` (Vite dev server origins). Absent elsewhere → all cross-origin requests blocked (relevant only when running Api/Web dev servers separately instead of via Docker).
-- `Watchlist:Items`, `AssetPriceFetch:Portfolios`, `Dividends:DefaultExchange` — Investment-side feature configuration, user-personalized.
+- `Watchlist:Items`, `Dividends:DefaultExchange` — Investment-side feature configuration, user-personalized.

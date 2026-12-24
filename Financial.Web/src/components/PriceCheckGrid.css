@@ -1,0 +1,115 @@
+.price-check-grid {
+  flex: 1 0 280px;
+  height: 0;
+  overflow: auto;
+}
+
+.price-check-grid table {
+  border: 1px solid var(--colorNeutralStroke2);
+}
+
+.price-check-grid__ticker {
+  color: var(--colorNeutralForeground3);
+}
+
+td.price-check-grid__col--price {
+  font-weight: bold;
+}
+
+.price-check-grid__price-field {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 140px;
+  text-align: left;
+  white-space: normal;
+}
+
+.price-check-grid__price-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.price-check-grid .data-table th.price-check-grid__group-cell {
+  position: static;
+  padding-block: 4px;
+  text-align: left;
+  font-weight: var(--fontWeightSemibold);
+}
+
+.price-check-grid .data-table .price-check-grid__broker-row th {
+  background: var(--colorNeutralBackground3);
+}
+
+.price-check-grid__group-heading {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.price-check-grid__group-summary {
+  font-weight: var(--fontWeightRegular);
+  color: var(--colorNeutralForeground2);
+}
+
+@media (min-width: 600px) {
+  td.price-check-grid__col--reason {
+    min-width: 180px;
+    max-width: 220px;
+  }
+
+  .price-check-grid__group-heading {
+    position: sticky;
+    left: 10px;
+  }
+
+  .price-check-grid__portfolio-row .price-check-grid__group-heading {
+    left: 26px;
+    margin-left: 16px;
+  }
+
+  .price-check-grid td:first-child {
+    padding-left: 58px;
+  }
+}
+
+@media (min-width: 900px) {
+  .price-check-grid thead th {
+    z-index: 2;
+  }
+
+  .price-check-grid thead th:first-child {
+    left: 0;
+    z-index: 3;
+  }
+
+  .price-check-grid td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: inherit;
+  }
+
+  .price-check-grid tbody tr:nth-child(odd):not(:hover) {
+    background: var(--colorNeutralBackground1);
+  }
+}
+
+@media (max-width: 599px), (max-height: 599px) {
+  .price-check-grid {
+    flex: none;
+    height: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .price-check-grid {
+    overflow: visible;
+  }
+
+  .price-check-grid .data-table th.price-check-grid__group-cell {
+    display: block;
+    height: auto;
+    white-space: normal;
+  }
+}

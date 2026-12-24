@@ -18,7 +18,7 @@ Base path `/api/v1/financial` is applied via `app.MapGroup(ApiRoutePrefix).MapCo
 
 **CONFIRMED**, by `using` statement inspection (each imports exclusively one context's Application namespace):
 
-**Investment:** `AssetsController`, `AssetPricesController`, `AssetPriceFetchController`, `DividendsController`, `NavigationController`, `SummaryController`, `WatchlistController`, `XirrController`, `TransactionsController`, `AnnualSummaryController` *(NB: despite the name, this one is CashFlow — see below)*, `CreditsController`.
+**Investment:** `AssetsController`, `AssetPricesController`, `PriceCheckController`, `DividendsController`, `NavigationController`, `SummaryController`, `WatchlistController`, `XirrController`, `TransactionsController`, `AnnualSummaryController` *(NB: despite the name, this one is CashFlow — see below)*, `CreditsController`.
 
 **CashFlow:** `ExpensesController`, `IncomesController`, `IncomeSourcesController`, `BanksController`, `TransfersController`, `ReserveController`, `ReserveBucketsController`, `MensaisController`, `InvestmentSnapshotsController`, `InvestmentAccountsController`, `CreditCardsController`, `CardStatementsController`, `ControleMaeController`, `CategoriesController`, `TitheController`.
 

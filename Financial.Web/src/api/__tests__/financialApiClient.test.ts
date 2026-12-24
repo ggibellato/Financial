@@ -527,21 +527,21 @@ describe('financialApiClient', () => {
     expect(url).toBe(`${API_BASE_URL}/watchlist`)
   })
 
-  it('calls asset-price-fetch endpoint', async () => {
-    const responseBody = [
-      { brokerName: 'XPI', portfolioName: 'FII' },
-      { brokerName: 'XPI', portfolioName: 'Acoes' },
-    ]
-    const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
-    const client = createFinancialApiClient({
-      baseUrl: API_BASE_URL,
-      fetch: fetchMock,
-    })
+  it('lists the assets to check, reads one quote and saves the reviewed prices', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => okResponse([]))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+    const request = { prices: [{ brokerName: 'XPI', portfolioName: 'FII', assetName: 'BCIA11', price: 10.5, source: null, sourceReference: null, historyDate: null, readAt: null }] }
 
-    await client.getAssetPriceFetchScope()
+    await client.getPriceCheckAssets()
+    await client.getPriceCheckQuote('Trading 212', 'S&P', 'BCIA11')
+    await client.saveCheckedPrices(request)
 
-    const [url] = fetchMock.mock.calls[0]
-    expect(url).toBe(`${API_BASE_URL}/asset-price-fetch`)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${API_BASE_URL}/price-check/assets`,
+      `${API_BASE_URL}/price-check/quote?brokerName=Trading%20212&portfolioName=S%26P&assetName=BCIA11`,
+      `${API_BASE_URL}/price-check/prices`,
+    ])
+    expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'PUT', body: JSON.stringify(request) })
   })
 
   it('throws the problem-details "detail" message when the API returns one', async () => {

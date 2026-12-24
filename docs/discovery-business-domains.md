@@ -106,7 +106,7 @@ No files were modified as part of the analysis itself.
 
 Preconditions (Name for Bond, BrokerName for Crypto, Exchange for Standard) are hard-thrown `ArgumentException`s — **OBSERVED BEHAVIOR**.
 
-**APIs:** `AssetPricesController` (`/prices`), `AssetPriceFetchController` (`/asset-price-fetch`).
+**APIs:** `AssetPricesController` (`/prices`), `PriceCheckController` (`/price-check`).
 
 **Web:** `PriceHistoryTab.tsx`, `usePriceHistory.ts`.
 
