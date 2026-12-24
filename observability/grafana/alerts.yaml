@@ -1,0 +1,170 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: slo
+      folder: Financial
+      interval: 1m
+      rules:
+        - uid: ag85nx4nekhkwe
+          title: App is down
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: max(httpcheck_status{deployment_environment_name="production", http_status_class="2xx"})
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: Alerting
+          execErrState: Alerting
+          for: 2m
+          annotations:
+            description: Check that the app is running on port 8080. If the app is fine, check the Collector and Docker, because missing data also fires this alert.
+            summary: The app has not answered the health check for 2 minutes.
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: empty
+        - uid: bg87y0ygda41sc
+          title: App is failing
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: sum(increase(traces_span_metrics_calls_total{deployment_environment_name="production", span_kind="SPAN_KIND_SERVER", http_response_status_code=~"5.."}[5m])) or vector(0)
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: Open the Golden signals dashboard and look at Failed requests to find the route. Then open Jaeger, search the financial app for error=true, and open the trace to see what failed.
+            summary: The app returned {{ printf "%.0f" $values.A.Value }} server error(s) in the last 5 minutes
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: empty
+        - uid: ag87yhzs3943kd
+          title: Half the error budget is spent
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: (sum(count_over_time(httpcheck_status{deployment_environment_name="production", http_status_class="2xx"}[28d])) - sum(sum_over_time(httpcheck_status{deployment_environment_name="production", http_status_class="2xx"}[28d]))) * 15 / 60
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 13
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: Open the SLOs dashboard and look at Error budget left to see when the downtime happened. Until it recovers, avoid risky changes and restarts, and fix the cause of the outages first.
+            summary: '{{ printf "%.1f" $values.A.Value }} of the 27 minutes of downtime allowed in 28 days are used'
+          labels:
+            severity: warning
+          isPaused: false
+          notification_settings:
+            receiver: empty
