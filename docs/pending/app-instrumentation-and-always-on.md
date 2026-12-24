@@ -313,7 +313,7 @@ The deploy note already says to move "everything the app writes (database, logs,
 
 ## 11. Order of growth (one tool at a time)
 
-Each tool stores its data in its own folder under `E:\apps\observability`, except Prometheus, Jaeger and Grafana, which use Docker volumes. Whether the other tools can use a folder on a Windows drive is checked when each one is added.
+Where each tool stores its data is in the table; the reasons are in the decisions table at the top. Whether the tools still to come can use a folder on a Windows drive is checked when each one is added.
 
 | Step | Tool added | Folder | What works after it | Change to the app |
 |---|---|---|---|---|
@@ -350,7 +350,7 @@ Data survives when it lives outside the container, in a folder or a Docker volum
 - While a tool restarts it collects nothing, so the graphs show a gap of some seconds.
 - A large version jump of a tool can change its data format. Going back to the old version then needs a copy of the folder taken before the update.
 - `docker compose down -v` deletes Docker volumes, so it deletes the metrics, the traces and Grafana's login. It does not delete folders on `E:`.
-- Prometheus, Jaeger and Grafana use Docker volumes; the decisions table at the top gives the reasons. The volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
+- The Docker volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
 
 ## 13. A migration without downtime (read-only handoff)
 
@@ -450,7 +450,7 @@ flowchart TD
 - **Left chain:** a request goes from the browser or phone to Traefik, then to the app. Traefik and the app are Windows programs that start at boot.
 - **One door for telemetry:** the app and Traefik both send to the Collector. Traefik's share is how a failed request is still counted when the app is down.
 - **The probe goes the other way:** the Collector calls the app's health address every 15 seconds; that feeds the 99.9% availability target.
-- **Storage:** each tool keeps its data in its own folder under `E:\apps\observability`, except Prometheus, Jaeger and Grafana, which use Docker volumes.
+- **Storage:** each tool keeps its data in a Docker volume or in its own folder; section 11 says which.
 - **During an update** two copies of the app exist for a moment, and Traefik moves the traffic from the old one to the new one.
 - **Traces:** the course stores traces in Tempo ("os traces vao ficar no Tempo", lesson 03/01). The app uses Jaeger today. Tempo has no screen of its own; traces in Tempo are read in Grafana.
 

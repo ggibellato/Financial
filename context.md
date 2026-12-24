@@ -215,8 +215,7 @@ The app exports only OpenTelemetry traces. The stack in `observability/` turns t
   * Availability: 99.9% of health checks succeed while the machine is awake.
   * Errors: 99.5% of API requests are not 5xx. A 4xx does not count against it.
   * Latency: 95% of reads under 300 ms and 99% under 1 s; 95% of saves under 3 s.
-* Three alerts watch `production`: the app is down (health check failing for 2 minutes), the app is failing (a 5xx in the last 5 minutes), and half of the 28-day downtime budget is spent. They are shown only inside Grafana; nothing is sent.
-* The dashboards and alerts are files in the repo and the files are in charge; Grafana's screen cannot save changes to them.
+* Three alerts watch `production`: the app is down, the app is failing, and half of the downtime budget is spent. They are shown only inside Grafana; nothing is sent.
 * The app never depends on the stack: with the stack down it starts and works normally.
 
 ---
