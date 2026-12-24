@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-24).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-24).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -456,7 +456,7 @@ flowchart TD
 
 ## 17. Open questions
 
-None blocks step 4.
+None blocks step 5.
 
 **Read from Jaeger and the log files on 2026-12-22** (the update of 2026-12-21, and about 22 hours of traces)
 
@@ -468,13 +468,13 @@ None blocks step 4.
 | Save of Investment to Google Drive | 1.5 to 1.7 seconds (4 saves) | Upload spans in Jaeger |
 | First save after the machine woke up | 4.4 and 4.7 seconds, then 2.1 | Upload spans at 06:36 on 2026-12-22; the app had been running since the evening before |
 
-- **The load from Google Drive is not in Jaeger.** There is no span before the first request and no download span at all, so the start-up load is not traced. To fix when the app metrics are added (step 4): a span or a metric around the load.
+- **The load from Google Drive was not in Jaeger.** There was no span before the first request and no download span at all. Fixed in step 4, see section 18.
 - The slow first saves after the wake-up confirm the sleep effect described in section 4.
 - At 27 seconds an update, the 99.9% budget of about 27 minutes pays for about 60 updates in 28 days.
 
-**Still not measured:** the load from Google Drive alone. It can be read at the next start by comparing the process start time with the "Now listening" log line.
+**Still not measured:** the load from Google Drive alone. The panel "Load time at start-up" on Golden signals shows it after the deploy of step 4.
 
-## 18. Progress of steps 1 to 3
+## 18. Progress of steps 1 to 4
 
 **Step 1, merged on 2026-12-22**
 
@@ -511,7 +511,7 @@ None blocks step 4.
 - The cost: a slow or failed call of these two has no trace, only its count and duration in Prometheus.
 - Confirmed on the real stack on 2026-12-23: before the change Jaeger got 48 automatic traces in 10 minutes, after it none, while Prometheus kept counting them.
 
-**Step 3, built on 2026-12-23 and 2026-12-24**
+**Step 3, merged on 2026-12-24**
 
 | Piece | Where |
 |---|---|
@@ -536,10 +536,28 @@ None blocks step 4.
 
 - **To watch: the start of the day.** On 2026-12-24 five checks in a row (1.25 minutes) failed just after the stack came back, probably because the app was not ready yet. Every day, that would use 35 minutes in 28 days, more than the whole budget. The Windows Service step is the place to fix it.
 
+**Step 4, built on 2026-12-24**
+
+| Piece | Where |
+|---|---|
+| Google Drive panels, from spans the app already sent: "Saves that reached Drive" and "Upload time to Drive" | `slos.json`, `golden-signals.json` |
+| Memory and CPU: the app sends .NET's built-in metrics when `Observability:ExportMetrics` is on | `Integrations/Observability`, `start-web.ps1`, `docker-compose.yml` |
+| The Collector copies the environment onto each number and drops the ID that changes at every start | `observability/otel-collector.yaml` (`transform/app`, `metrics/app`) |
+| The first metric of our own: the age of the oldest change not saved yet, per data file | `UnsavedChangesMetricHostedService.cs`, `DebouncedJsonStorage.cs` |
+| The start-up load is recorded: the recorder now exists before the files are read | `ObservabilityServiceCollectionExtensions.cs` |
+| Alerts: "Changes are not being saved" and "Memory is too high" | `observability/grafana/alerts.yaml` (group `resources`) |
+
+- "Seconds since last good save", planned at first, was replaced by the age of the oldest unsaved change: with nothing to save, the first grows for days while all is well.
+- After a failed save the app tries again only at the next change or when it closes, so a change could wait for days. That is why this alert is critical.
+- Both alerts were seen firing in a throwaway Grafana with lower limits, on the numbers of the test container. The 1 GiB limit is a first guess: normal is about 200 to 300 MiB.
+- Memory, CPU, unsaved changes and load time show `production` only after the deploy.
+- Not built: a metric for a price that is stale after a fetch.
+
 **Left**
 
-- Step 4 (app metrics).
-- Review the SLO targets after two weeks of data.
+- After the deploy of step 4: check that the production numbers arrive, and read the load time from Google Drive.
+- Review the SLO targets and the memory limit after two weeks of data. Decide then whether the price reads stay in the 300 ms objective: they wait for price websites, so each price check lowers it.
+- Review how alerts reach the user. They are only seen by opening Grafana, whose alert pages do not refresh. A Windows notification or a banner in the app would need no phone app and no password; neither is tested.
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)
