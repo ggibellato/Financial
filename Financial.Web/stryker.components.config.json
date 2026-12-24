@@ -39,6 +39,7 @@
     "src/components/PortfolioHoldingsTab.tsx",
     "src/components/PotDepositForm.tsx",
     "src/components/PotWithdrawalForm.tsx",
+    "src/components/PriceCheckGrid.tsx",
     "src/components/PriceHistoryTab.tsx",
     "src/components/QuotaRecalculationDialog.tsx",
     "src/components/RecordCardPaymentForm.tsx",

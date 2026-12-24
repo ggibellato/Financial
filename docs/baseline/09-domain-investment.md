@@ -90,7 +90,7 @@ See legend in [README.md](README.md). Covers business capabilities implemented i
 
 Preconditions (Name for Bond, BrokerName for Crypto, Exchange for Standard) are hard-thrown `ArgumentException`s — **OBSERVED**.
 
-**API:** `AssetPricesController` (`/prices`), `AssetPriceFetchController` (`/asset-price-fetch`).
+**API:** `AssetPricesController` (`/prices`), `PriceCheckController` (`/price-check`: lists every active asset, reads one price without recording it, and records the reviewed prices in one save).
 
 **WPF:** `AssetPriceView.xaml`, `PriceDialogViewModel`, `AssetPriceFetchViewModel`.
 

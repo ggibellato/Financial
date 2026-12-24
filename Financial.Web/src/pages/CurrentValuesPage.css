@@ -5,13 +5,14 @@
   gap: 20px;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .current-values__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
 }
 
 .current-values__header h2 {
@@ -28,32 +29,14 @@
   height: 8px;
 }
 
-.current-values__results {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.current-values__results table {
-  border: 1px solid var(--colorNeutralStroke2);
-}
-
 .current-values__failures {
   margin: 4px 0 0;
   padding-left: 20px;
 }
 
-td.current-values__col--price {
-  font-weight: bold;
-}
-
-@media (max-width: 599px) {
+@media (max-width: 599px), (max-height: 599px) {
   .current-values {
     height: auto;
     overflow: visible;
-  }
-
-  .current-values__results {
-    overflow-y: visible;
   }
 }

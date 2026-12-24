@@ -206,12 +206,13 @@ An action that fetches or processes a list of items one at a time in the
 background (e.g. checking current prices for every held asset) follows one
 shared shape, not an ad hoc spinner:
 
-- A determinate progress bar (0–100%), driven by completed/total item count —
+- A determinate progress bar, driven by completed/total item count —
   not an indeterminate spinner, since the total is known up front.
-- A text line under the bar naming the current item: `Fetching {n} of
+- A text line under the bar naming the current item (the one that finished
+  last, when several are fetched at the same time): `Fetching {n} of
   {total}: {item}…`.
 - On completion, replace the progress line with a short result summary:
-  `Completed! Loaded {total} {items}.`
+  `Completed! Loaded {loaded} of {total} {items}.`
 - Disable the action that started the batch for its duration, so it can't be
   triggered twice concurrently.
 - Surface a failure the same way an individual item's error would appear
@@ -219,7 +220,7 @@ shared shape, not an ad hoc spinner:
   failed item abandon the rest of the batch without explanation.
 
 This is drawn directly from `Financial.Web`'s `CurrentValuesPage.tsx` (native
-`<progress>` + `progressText`/`progressValue` state); this section names it
+`<progress>` + the `progress` state of `usePriceCheck`); this section names it
 as the standard so any future batch-fetch feature matches it instead of
 inventing a new one.
 

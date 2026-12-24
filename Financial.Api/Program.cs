@@ -102,7 +102,6 @@ builder.Services.AddCors(options =>
 
 builder.Services.Configure<DividendOptions>(configuration.GetSection(DividendOptions.SectionName));
 builder.Services.Configure<WatchlistOptions>(configuration.GetSection(WatchlistOptions.SectionName));
-builder.Services.Configure<AssetPriceFetchOptions>(configuration.GetSection(AssetPriceFetchOptions.SectionName));
 builder.Services.AddObservability(configuration, serviceName: "Financial.Api");
 builder.Services.AddFinancialApplication();
 builder.Services.AddGoogleDriveFileClient();

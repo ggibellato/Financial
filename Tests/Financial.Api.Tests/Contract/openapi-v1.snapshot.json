@@ -6742,21 +6742,6 @@
         ],
         "type": "object"
       },
-      "PortfolioReferenceDTO": {
-        "properties": {
-          "brokerName": {
-            "type": "string"
-          },
-          "portfolioName": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "brokerName",
-          "portfolioName"
-        ],
-        "type": "object"
-      },
       "PortfolioUpdateDTO": {
         "properties": {
           "arcaBucket": {
@@ -12454,29 +12439,6 @@
         "summary": "Returns the investment result (contributions vs. growth) for a given year.",
         "tags": [
           "AnnualSummary"
-        ]
-      }
-    },
-    "/asset-price-fetch": {
-      "get": {
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/PortfolioReferenceDTO"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "200 OK with the configured portfolios."
-          }
-        },
-        "summary": "Lists the portfolios configured for automatic asset price fetching.",
-        "tags": [
-          "AssetPriceFetch"
         ]
       }
     },
@@ -19069,9 +19031,6 @@
     },
     {
       "name": "AnnualSummary"
-    },
-    {
-      "name": "AssetPriceFetch"
     },
     {
       "name": "AssetPrices"

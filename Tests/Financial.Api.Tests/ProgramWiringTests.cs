@@ -61,18 +61,14 @@ public class ProgramWiringTests : ApiEndpointTests
         await using var factory = baseFactory.WithWebHostBuilder(builder => builder
             .UseSetting("Dividends:DefaultExchange", "LSE")
             .UseSetting("Watchlist:Items:0:Group", "Tech")
-            .UseSetting("Watchlist:Items:0:Name", "MSFT")
-            .UseSetting("AssetPriceFetch:Portfolios:0:BrokerName", "XPI")
-            .UseSetting("AssetPriceFetch:Portfolios:0:PortfolioName", "Default"));
+            .UseSetting("Watchlist:Items:0:Name", "MSFT"));
 
         var dividends = factory.Services.GetRequiredService<IOptions<DividendOptions>>().Value;
         var watchlist = factory.Services.GetRequiredService<IOptions<WatchlistOptions>>().Value;
-        var priceFetch = factory.Services.GetRequiredService<IOptions<AssetPriceFetchOptions>>().Value;
 
         using var _ = new AssertionScope();
         dividends.DefaultExchange.Should().Be("LSE");
         watchlist.Items.Should().ContainSingle(item => item.Group == "Tech" && item.Name == "MSFT");
-        priceFetch.Portfolios.Should().ContainSingle(portfolio => portfolio.BrokerName == "XPI" && portfolio.PortfolioName == "Default");
     }
 
     [Fact]
