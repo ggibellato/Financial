@@ -10,4 +10,6 @@ public record AssetValueSnapshot(
     DateTimeOffset AsOf,
     PriceSource Source = PriceSource.Unknown,
     DateOnly? EffectiveDate = null,
-    string? SourceReference = null);
+    string? SourceReference = null,
+    DateOnly? PublishedOn = null,
+    DateTimeOffset? ReadAt = null);

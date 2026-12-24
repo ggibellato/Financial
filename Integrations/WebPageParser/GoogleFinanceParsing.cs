@@ -31,6 +31,18 @@ internal static class GoogleFinanceParsing
         return value;
     }
 
+    // Google's stamp has no year, so in January a December quote parses as one from the coming December.
+    internal static DateOnly? PublishedOn(DateTimeOffset? quotedAt, DateTimeOffset now)
+    {
+        if (quotedAt is not { } stamp)
+        {
+            return null;
+        }
+
+        var date = DateOnly.FromDateTime(stamp.DateTime);
+        return stamp > now.AddDays(1) ? date.AddYears(-1) : date;
+    }
+
     internal static DateTimeOffset? TryParseAsOf(string? rawValue)
     {
         if (string.IsNullOrWhiteSpace(rawValue))

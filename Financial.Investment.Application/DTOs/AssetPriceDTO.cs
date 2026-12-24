@@ -21,6 +21,12 @@ public class AssetPriceDTO
     /// reader's time zone and could show the previous day.</summary>
     public DateOnly? AsOfDate { get; set; }
 
+    [JsonIgnore]
+    public DateOnly? PublishedOn { get; set; }
+
+    [JsonIgnore]
+    public DateTimeOffset? ReadAt { get; set; }
+
     public bool IsManual { get; set; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]

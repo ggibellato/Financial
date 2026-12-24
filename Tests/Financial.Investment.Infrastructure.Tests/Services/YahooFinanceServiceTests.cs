@@ -61,6 +61,7 @@ public class YahooFinanceServiceTests
         result.Name.Should().Be("BRASIL      ON      NM");
         result.Price.Should().Be(21.18m);
         result.AsOf.Should().Be(DateTimeOffset.FromUnixTimeSeconds(1751500000));
+        result.PublishedOn.Should().Be(new DateOnly(2025, 7, 2));
     }
 
     [Fact]
@@ -76,6 +77,7 @@ public class YahooFinanceServiceTests
 
         result.Name.Should().Be("AAPL");
         result.AsOf.Should().BeCloseTo(TestClock.Default, TimeSpan.FromMinutes(1));
+        result.PublishedOn.Should().BeNull();
     }
 
     [Fact]

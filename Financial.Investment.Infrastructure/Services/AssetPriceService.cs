@@ -15,6 +15,13 @@ public sealed class AssetPriceService : IAssetPriceService
         _fetchers = fetchers ?? throw new ArgumentNullException(nameof(fetchers));
     }
 
+    public bool SupportsCurrentPrice(AssetPriceRequestDTO request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return !string.IsNullOrWhiteSpace(request.Ticker) && _fetchers.Any(fetcher => fetcher.Supports(request));
+    }
+
     public AssetPriceDTO GetCurrentPrice(AssetPriceRequestDTO request)
     {
         if (request is null)
@@ -48,6 +55,8 @@ public sealed class AssetPriceService : IAssetPriceService
             Price = snapshot.Price,
             AsOf = snapshot.EffectiveDate is null ? snapshot.AsOf : null,
             AsOfDate = snapshot.EffectiveDate,
+            PublishedOn = snapshot.PublishedOn ?? snapshot.EffectiveDate,
+            ReadAt = snapshot.ReadAt,
             Source = snapshot.Source,
             SourceReference = snapshot.SourceReference,
             MarketStatus = MarketStatus.Current

@@ -35,6 +35,7 @@ public class CachingFinanceServiceTests
         var second = _sut.GetAssetValue(StockRequest());
 
         second.Should().BeSameAs(first);
+        second.ReadAt.Should().Be(TestClock.Default);
         _inner.Calls.Should().Be(1);
     }
 

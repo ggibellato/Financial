@@ -1,3 +1,4 @@
+using System.Globalization;
 using Financial.Tests;
 using Financial.Integrations.WebPageParser;
 using FluentAssertions;
@@ -29,6 +30,18 @@ public class GoogleFinanceParsingTests
         var result = GoogleFinanceParsing.TryParseAsOf(null);
 
         result.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("2027-12-31T17:00:00Z", "2026-12-31")]
+    [InlineData("2027-01-01T09:00:00Z", "2027-01-01")]
+    [InlineData("2027-01-02T08:00:00Z", "2027-01-02")]
+    public void PublishedOn_StampInTheFuture_IsLastYears(string stamp, string expected)
+    {
+        var now = new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero);
+
+        GoogleFinanceParsing.PublishedOn(DateTimeOffset.Parse(stamp, CultureInfo.InvariantCulture), now)
+            .Should().Be(DateOnly.Parse(expected, CultureInfo.InvariantCulture));
     }
 
     [Fact]

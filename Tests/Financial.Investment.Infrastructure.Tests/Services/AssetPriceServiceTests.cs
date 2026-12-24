@@ -172,6 +172,7 @@ public class AssetPriceServiceTests
         {
             result.AsOf.Should().BeNull();
             result.AsOfDate.Should().Be(new DateOnly(2026, 11, 26));
+            result.PublishedOn.Should().Be(new DateOnly(2026, 11, 26));
             result.SourceReference.Should().Be("competence 26/11/2026");
         }
     }
@@ -189,6 +190,29 @@ public class AssetPriceServiceTests
             result.AsOfDate.Should().BeNull();
             result.SourceReference.Should().BeNull();
         }
+    }
+
+    [Fact]
+    public void GetCurrentPrice_SourcePublishesADate_ReportsItWithoutDatingThePrice()
+    {
+        var published = new AssetValueSnapshot("BCIA11", "Fund", 10m, TestClock.Default, PublishedOn: new DateOnly(2026, 11, 20));
+        var service = new AssetPriceService([new StubFetcher(_ => true, published)]);
+
+        var result = service.GetCurrentPrice(new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = "BCIA11" });
+
+        result.PublishedOn.Should().Be(new DateOnly(2026, 11, 20));
+        result.AsOfDate.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("BCIA11", true, true)]
+    [InlineData("BCIA11", false, false)]
+    [InlineData(" ", true, false)]
+    public void SupportsCurrentPrice_NeedsATickerAndAFetcher(string ticker, bool fetcherSupports, bool expected)
+    {
+        var service = new AssetPriceService([new StubFetcher(_ => fetcherSupports, new AssetValueSnapshot("X", "X", 1m, TestClock.Default))]);
+
+        service.SupportsCurrentPrice(new AssetPriceRequestDTO { Exchange = "BVMF", Ticker = ticker }).Should().Be(expected);
     }
 
     [Fact]

@@ -238,6 +238,8 @@ public sealed class FundQuotaRecalculationServiceTests : IDisposable
 
     private sealed class StubQuotes : IAssetPriceService
     {
+        public bool SupportsCurrentPrice(AssetPriceRequestDTO request) => true;
+
         public const string Reference = "CNPJ 11.222.333/0001-81 · competence 30/09/2026";
 
         private readonly Dictionary<DateOnly, AssetQuoteOnDate> _answers = [];

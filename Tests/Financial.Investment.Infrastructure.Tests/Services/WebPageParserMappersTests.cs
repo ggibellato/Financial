@@ -13,11 +13,11 @@ public class WebPageParserMappersTests
     public void ToAssetValueSnapshot_MapsAllFields()
     {
         var asOf = TestClock.Default;
-        var quote = new WebAssetQuote("BCIA11", "Some ETF", 10.5m, asOf);
+        var quote = new WebAssetQuote("BCIA11", "Some ETF", 10.5m, asOf, new DateOnly(2026, 11, 20));
 
         var snapshot = WebPageParserMappers.ToAssetValueSnapshot(quote, PriceSource.Google);
 
-        snapshot.Should().Be(new AssetValueSnapshot("BCIA11", "Some ETF", 10.5m, asOf, PriceSource.Google));
+        snapshot.Should().Be(new AssetValueSnapshot("BCIA11", "Some ETF", 10.5m, asOf, PriceSource.Google, PublishedOn: new DateOnly(2026, 11, 20)));
     }
 
     [Fact]
