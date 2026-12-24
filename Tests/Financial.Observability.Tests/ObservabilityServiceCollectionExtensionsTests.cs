@@ -125,7 +125,7 @@ public class ObservabilityServiceCollectionExtensionsTests
     [Fact]
     public void AddObservability_WhenExportMetricsIsOn_CollectsProcessMemoryCpuAndTheAppsOwnMetrics()
     {
-        var exporter = new MetricNameExporter();
+        var exporter = new NameExporter<Metric>(metric => metric.Name);
         using var reader = new BaseExportingMetricReader(exporter);
         var services = BuildServices(new Dictionary<string, string?>
         {
@@ -200,7 +200,7 @@ public class ObservabilityServiceCollectionExtensionsTests
     [Fact]
     public void AddObservability_WhenEnabled_ExportsASpanStartedBeforeTheHostStarts()
     {
-        var exporter = new SpanNameExporter();
+        var exporter = new NameExporter<Activity>(activity => activity.OperationName);
         var services = BuildServices(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
@@ -288,30 +288,15 @@ public class ObservabilityServiceCollectionExtensionsTests
         return services;
     }
 
-    private sealed class SpanNameExporter : BaseExporter<Activity>
+    private sealed class NameExporter<T>(Func<T, string> nameOf) : BaseExporter<T> where T : class
     {
         public List<string> Names { get; } = [];
 
-        public override ExportResult Export(in Batch<Activity> batch)
+        public override ExportResult Export(in Batch<T> batch)
         {
-            foreach (var activity in batch)
+            foreach (var item in batch)
             {
-                Names.Add(activity.OperationName);
-            }
-
-            return ExportResult.Success;
-        }
-    }
-
-    private sealed class MetricNameExporter : BaseExporter<Metric>
-    {
-        public List<string> Names { get; } = [];
-
-        public override ExportResult Export(in Batch<Metric> batch)
-        {
-            foreach (var metric in batch)
-            {
-                Names.Add(metric.Name);
+                Names.Add(nameOf(item));
             }
 
             return ExportResult.Success;

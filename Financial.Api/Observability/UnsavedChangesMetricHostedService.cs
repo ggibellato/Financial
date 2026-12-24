@@ -9,8 +9,8 @@ namespace Financial.Api.Observability;
 
 public sealed class UnsavedChangesMetricHostedService : IHostedService
 {
-    public const string MetricName = "financial.storage.unsaved_changes.age";
-    public const string DocumentLabel = "document";
+    private const string MetricName = "financial.storage.unsaved_changes.age";
+    private const string DocumentLabel = "document";
 
     private readonly IMeterFactory _meterFactory;
     private readonly TimeProvider _timeProvider;
