@@ -18,7 +18,7 @@ public sealed class PriceCheckController : ApiControllerBase
         _priceCheckService = priceCheckService ?? throw new ArgumentNullException(nameof(priceCheckService));
     }
 
-    /// <summary>Lists every active asset, those whose price can be read automatically first. No price is read.</summary>
+    /// <summary>Lists every active asset by name. No price is read.</summary>
     /// <returns>200 OK with the assets.</returns>
     [HttpGet("assets")]
     [ProducesResponseType(typeof(IReadOnlyList<PriceCheckAssetDTO>), StatusCodes.Status200OK)]

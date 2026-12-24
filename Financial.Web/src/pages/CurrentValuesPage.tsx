@@ -8,7 +8,7 @@ import LoadingState from '../components/LoadingState'
 import PriceCheckGrid from '../components/PriceCheckGrid'
 import StatusAnnouncement from '../components/StatusAnnouncement'
 import { usePriceCheck, type PriceCheckProgress, type PriceSaveResult } from '../hooks/usePriceCheck'
-import { confirmationMessage } from '../utils/priceCheck'
+import { confirmationMessage, priceCheckKey } from '../utils/priceCheck'
 import './CurrentValuesPage.css'
 
 function completionText({ loaded, total }: PriceCheckProgress): string {
@@ -30,9 +30,9 @@ function SaveResultBar({ result }: { result: PriceSaveResult }) {
         <MessageBarTitle>{resultText(result)}</MessageBarTitle>
         {result.failures.length > 0 && (
           <ul className="current-values__failures">
-            {result.failures.map(({ brokerName, portfolioName, assetName, reason }) => (
-              <li key={`${brokerName}/${portfolioName}/${assetName}`}>
-                {assetName} ({brokerName}, {portfolioName}): {reason}
+            {result.failures.map((failure) => (
+              <li key={priceCheckKey(failure)}>
+                {failure.assetName} ({failure.brokerName}, {failure.portfolioName}): {failure.reason}
               </li>
             ))}
           </ul>
@@ -44,9 +44,8 @@ function SaveResultBar({ result }: { result: PriceSaveResult }) {
 
 export default function CurrentValuesPage() {
   const check = usePriceCheck()
-  const { rows, progress, selection, saveResult, isSaving } = check
+  const { rows, progress, isRunning, selection, saveResult, isSaving } = check
   const [confirmation, setConfirmation] = useState<string | null>(null)
-  const isRunning = progress?.isRunning ?? false
 
   if (check.isLoading) return <LoadingState message="Loading assets…" />
   if (check.error) return <ErrorState message={check.error} onRetry={check.retry} />

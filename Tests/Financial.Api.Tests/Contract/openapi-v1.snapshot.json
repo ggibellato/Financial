@@ -7166,7 +7166,10 @@
           },
           "readAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "replacesManualPrice": {
             "type": "boolean"
@@ -16851,7 +16854,7 @@
             "description": "200 OK with the assets."
           }
         },
-        "summary": "Lists every active asset, those whose price can be read automatically first. No price is read.",
+        "summary": "Lists every active asset by name. No price is read.",
         "tags": [
           "PriceCheck"
         ]

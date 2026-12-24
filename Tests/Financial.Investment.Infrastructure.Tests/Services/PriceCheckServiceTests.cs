@@ -40,7 +40,7 @@ public sealed class PriceCheckServiceTests : IDisposable
     public void Dispose() => File.Delete(_tempFile);
 
     [Fact]
-    public void GetAssets_ListsEveryActiveAssetInItsBrokerCurrencyWithManualOnesLast()
+    public void GetAssets_ListsEveryActiveAssetInItsBrokerCurrencyByName()
     {
         var activeCount = _repository.GetBrokerList().SelectMany(broker => broker.Portfolios).Sum(portfolio => portfolio.Assets.Count);
 
@@ -57,9 +57,9 @@ public sealed class PriceCheckServiceTests : IDisposable
                 CanReadAutomatically = true,
                 IsTrackedByBalance = false
             });
-            assets[^1].AssetName.Should().Be(BalanceAssetName);
-            assets[^1].CanReadAutomatically.Should().BeFalse();
-            assets[^1].IsTrackedByBalance.Should().BeTrue();
+            assets.Select(asset => asset.AssetName).Should().BeInAscendingOrder(StringComparer.OrdinalIgnoreCase);
+            assets.Single(asset => asset.AssetName == BalanceAssetName).Should()
+                .BeEquivalentTo(new { CanReadAutomatically = false, IsTrackedByBalance = true });
             _source.ReadCount.Should().Be(0);
         }
     }
@@ -207,6 +207,20 @@ public sealed class PriceCheckServiceTests : IDisposable
         LoadRepository().GetAsset(BrokerName, PortfolioName, AssetName)!.PriceSnapshots
             .Where(entry => entry.Date == TestClock.Today).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(new { Price = 110m, Source = PriceSource.Google });
+    }
+
+    [Theory]
+    [InlineData(PriceSource.ProviderValuation, "Statement of December")]
+    [InlineData(PriceSource.Google, null)]
+    public async Task SavePricesAsync_TypedPriceReplacesTodaysEntry_KeepsOnlyAManualNote(PriceSource existingSource, string? expectedNote)
+    {
+        _repository.GetAsset(BrokerName, PortfolioName, BalanceAssetName)!
+            .SetPrice(TestClock.Today, 500m, existingSource, string.Empty, "Statement of December", TestClock.Default, TestClock.Today);
+
+        await _sut.SavePricesAsync(Request(Checked(BalanceAssetName, 510m)));
+
+        LoadRepository().GetAsset(BrokerName, PortfolioName, BalanceAssetName)!.GetPriceForDate(TestClock.Today).Should()
+            .BeEquivalentTo(new { Price = 510m, SourceReference = expectedNote });
     }
 
     [Fact]

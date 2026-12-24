@@ -20,7 +20,7 @@ public class PriceCheckQuoteDTO
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public PriceSource? Source { get; set; }
     public string? SourceReference { get; set; }
-    public DateTimeOffset ReadAt { get; set; }
+    public DateTimeOffset? ReadAt { get; set; }
     public DateOnly? PublishedOn { get; set; }
     public DateOnly? HistoryDate { get; set; }
     public bool ReplacesManualPrice { get; set; }

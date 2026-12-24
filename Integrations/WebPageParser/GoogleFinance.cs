@@ -35,9 +35,10 @@ public static class GoogleFinance
         var value = GoogleFinanceParsing.ParsePriceValue(priceText);
 
         var asOfText = ReadAsOfText(mainData);
-        var quotedAt = GoogleFinanceParsing.TryParseAsOf(asOfText);
         var now = DateTimeOffset.Now;
-        return new WebAssetQuote(ticker, name, value, quotedAt ?? now, GoogleFinanceParsing.PublishedOn(quotedAt, now));
+        var quotedAt = GoogleFinanceParsing.QuotedAt(asOfText, now);
+        var publishedOn = quotedAt is { } published ? DateOnly.FromDateTime(published.DateTime) : (DateOnly?)null;
+        return new WebAssetQuote(ticker, name, value, quotedAt ?? now, publishedOn);
     }
 
     internal static void ThrowIfVerificationPage(Uri? responseUri)

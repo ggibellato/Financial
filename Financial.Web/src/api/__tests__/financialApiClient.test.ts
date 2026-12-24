@@ -22,7 +22,6 @@ import type {
   BalanceAdjustmentDto,
   BrokerCreateDto,
   BrokerDto,
-  BrokerNodeDto,
   BrokerUpdateDto,
   SetCostBasisMethodRequestDto,
   CalendarConnectionStatusDto,
@@ -1167,16 +1166,6 @@ describe('financialApiClient', () => {
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
     await expect(client.getNavigationTree()).rejects.toThrow('Resource not found')
-  })
-
-  it('gets the broker navigation list', async () => {
-    const responseBody: BrokerNodeDto[] = [{ name: 'XPI', currency: 'BRL', portfolioCount: 1, totalAssets: 3, portfolios: [] }]
-    const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
-    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
-
-    await client.getBrokers()
-
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/navigation/brokers`)
   })
 
   it('gets credits by broker', async () => {

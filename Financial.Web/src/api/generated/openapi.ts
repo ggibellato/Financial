@@ -6130,7 +6130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists every active asset, those whose price can be read automatically first. No price is read. */
+        /** Lists every active asset by name. No price is read. */
         get: {
             parameters: {
                 query?: never;
@@ -10019,7 +10019,7 @@ export interface components {
             /** Format: date */
             publishedOn: null | string;
             /** Format: date-time */
-            readAt: string;
+            readAt: null | string;
             replacesManualPrice: boolean;
             source: null | components["schemas"]["PriceSource"];
             sourceReference: null | string;

@@ -8,7 +8,6 @@ import { useAsyncResource, useLatestRequestGuard } from './useAsyncResource'
 const PARALLEL_READS = 4
 
 export interface PriceCheckProgress {
-  isRunning: boolean
   completed: number
   loaded: number
   total: number
@@ -53,13 +52,11 @@ function startChecking(entries: PriceCheckState['entries'], keys: string[]): Pri
 
 function advance(progress: PriceCheckProgress | null, assetName: string, wasLoaded: boolean): PriceCheckProgress | null {
   if (!progress) return progress
-  const completed = progress.completed + 1
   return {
     ...progress,
-    completed,
+    completed: progress.completed + 1,
     loaded: progress.loaded + (wasLoaded ? 1 : 0),
     lastAssetName: assetName,
-    isRunning: completed < progress.total,
   }
 }
 
@@ -69,15 +66,17 @@ function reducer(state: PriceCheckState, action: PriceCheckAction): PriceCheckSt
       return {
         ...state,
         entries: startChecking(state.entries, action.keys),
-        progress: { isRunning: true, completed: 0, loaded: 0, total: action.keys.length, lastAssetName: '' },
+        progress: { completed: 0, loaded: 0, total: action.keys.length, lastAssetName: '' },
         saveResult: null,
       }
-    case 'QUOTE_READ':
+    case 'QUOTE_READ': {
+      const wasLoaded = action.quote.price !== null
       return {
         ...state,
-        entries: updateEntries(state.entries, [action.key], { isChecking: false, quote: action.quote }),
-        progress: advance(state.progress, action.assetName, action.quote.price !== null),
+        entries: updateEntries(state.entries, [action.key], { isChecking: false, quote: action.quote, ...(wasLoaded && { manualPrice: '' }) }),
+        progress: advance(state.progress, action.assetName, wasLoaded),
       }
+    }
     case 'MANUAL_PRICE':
       return { ...state, entries: updateEntries(state.entries, [action.key], { manualPrice: action.value, isSaved: false }) }
     case 'SAVE_REVIEW':
@@ -101,7 +100,7 @@ function readQuote({ brokerName, portfolioName, assetName }: PriceCheckAssetDto)
     price: null,
     source: null,
     sourceReference: null,
-    readAt: '',
+    readAt: null,
     publishedOn: null,
     historyDate: null,
     replacesManualPrice: false,
@@ -120,6 +119,7 @@ export interface PriceCheckData {
   error: string | null
   retry: () => void
   progress: PriceCheckProgress | null
+  isRunning: boolean
   canCheck: boolean
   checkPrices: () => void
   setManualPrice: (key: string, value: string) => void
@@ -151,7 +151,7 @@ export function usePriceCheck(): PriceCheckData {
     [assets, state.entries],
   )
   const selection = useMemo(() => selectPrices(rows), [rows])
-  const isRunning = state.progress?.isRunning ?? false
+  const isRunning = state.progress !== null && state.progress.completed < state.progress.total
   const canCheck = !isRunning && !state.isSaving && rows.some((row) => row.asset.canReadAutomatically)
 
   const checkPrices = useCallback(() => {
@@ -192,6 +192,7 @@ export function usePriceCheck(): PriceCheckData {
     error,
     retry,
     progress: state.progress,
+    isRunning,
     canCheck,
     checkPrices,
     setManualPrice,
