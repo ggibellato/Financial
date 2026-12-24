@@ -16,7 +16,7 @@ groups:
               datasourceUid: prometheus
               model:
                 editorMode: code
-                expr: max(financial_storage_unsaved_changes_age_seconds{deployment_environment_name="production"}) / 60
+                expr: max by (document) (financial_storage_unsaved_changes_age_seconds{deployment_environment_name="production"}) / 60
                 instant: true
                 intervalMs: 1000
                 legendFormat: __auto
@@ -52,8 +52,8 @@ groups:
           noDataState: OK
           execErrState: OK
           annotations:
-            description: Check the internet connection and Google Drive. Then make any small change in the app, which starts a new save. Do not turn off the computer until Oldest change not saved yet, on Golden signals, is back to 0.
-            summary: A change has been waiting {{ printf "%.0f" $values.A.Value }} minutes to be saved to Google Drive
+            description: Check the internet connection and Google Drive. Then change something in the same area, or close the app and start it again; both save what is waiting. Do not turn off the computer until Oldest change not saved yet, on Golden signals, is back to 0.
+            summary: A change in {{ $labels.document }} has been waiting {{ printf "%.0f" $values.A.Value }} minutes to be saved to Google Drive
           labels:
             severity: critical
           isPaused: false
