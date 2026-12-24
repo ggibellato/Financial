@@ -3720,6 +3720,83 @@
         ],
         "type": "object"
       },
+      "CheckedPriceDTO": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "historyDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "price": {
+            "format": "double",
+            "type": "number"
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceSource"
+              }
+            ]
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName",
+          "price"
+        ],
+        "type": "object"
+      },
+      "CheckedPriceFailureDTO": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName",
+          "reason"
+        ],
+        "type": "object"
+      },
       "CostBasisMethod": {
         "enum": [
           "AverageCost",
@@ -7038,6 +7115,96 @@
         ],
         "type": "object"
       },
+      "PriceCheckAssetDTO": {
+        "properties": {
+          "assetName": {
+            "type": "string"
+          },
+          "brokerName": {
+            "type": "string"
+          },
+          "canReadAutomatically": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "isTrackedByBalance": {
+            "type": "boolean"
+          },
+          "portfolioName": {
+            "type": "string"
+          },
+          "ticker": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "brokerName",
+          "portfolioName",
+          "assetName",
+          "ticker",
+          "currency",
+          "canReadAutomatically",
+          "isTrackedByBalance"
+        ],
+        "type": "object"
+      },
+      "PriceCheckQuoteDTO": {
+        "properties": {
+          "failureReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "historyDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "price": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "publishedOn": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "replacesManualPrice": {
+            "type": "boolean"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceSource"
+              }
+            ]
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "PriceLookupIssue": {
         "enum": [
           "SourceUnreachable",
@@ -7646,6 +7813,35 @@
           "quantityHeld",
           "shortfall"
         ],
+        "type": "object"
+      },
+      "SaveCheckedPricesDTO": {
+        "properties": {
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedPriceDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "prices"
+        ],
+        "type": "object"
+      },
+      "SaveCheckedPricesResultDTO": {
+        "properties": {
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedPriceFailureDTO"
+            },
+            "type": "array"
+          },
+          "savedCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "SavingsSummaryDTO": {
@@ -16676,6 +16872,165 @@
         ]
       }
     },
+    "/price-check/assets": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceCheckAssetDTO"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "200 OK with the assets."
+          }
+        },
+        "summary": "Lists every active asset, those whose price can be read automatically first. No price is read.",
+        "tags": [
+          "PriceCheck"
+        ]
+      }
+    },
+    "/price-check/prices": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SaveCheckedPricesDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SaveCheckedPricesDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SaveCheckedPricesDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveCheckedPricesResultDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Records the reviewed prices in the price history in one save, replacing any entry for the same\nasset and date. A price without a source is a manual one, recorded for today. A price that\ncan\u0027t be recorded is listed in \u0060failures\u0060 and doesn\u0027t stop the others.",
+        "tags": [
+          "PriceCheck"
+        ]
+      }
+    },
+    "/price-check/quote": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The asset\u0027s broker. Required.",
+            "in": "query",
+            "name": "brokerName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The asset\u0027s portfolio. Required.",
+            "in": "query",
+            "name": "portfolioName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The asset\u0027s name. Required.",
+            "in": "query",
+            "name": "assetName",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCheckQuoteDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Reads one asset\u0027s current price from its source, with the usual fallback sources. Nothing is\nrecorded. When no source answers, \u0060failureReason\u0060 says why and the response is still 200.",
+        "tags": [
+          "PriceCheck"
+        ]
+      }
+    },
     "/prices": {
       "delete": {
         "requestBody": {
@@ -18786,6 +19141,9 @@
     },
     {
       "name": "Pots"
+    },
+    {
+      "name": "PriceCheck"
     },
     {
       "name": "ReportingCurrency"

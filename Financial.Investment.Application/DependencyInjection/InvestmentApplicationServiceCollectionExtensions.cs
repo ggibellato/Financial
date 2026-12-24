@@ -27,6 +27,7 @@ public static class InvestmentApplicationServiceCollectionExtensions
         services.AddSingleton<IBrokerService, BrokerService>();
         services.AddSingleton<IAssetPriceHistoryService, AssetPriceHistoryService>();
         services.AddSingleton<IAssetPriceLookupService, AssetPriceLookupService>();
+        services.AddSingleton<IPriceCheckService, PriceCheckService>();
         services.AddSingleton<IFundQuotaRecalculationService, FundQuotaRecalculationService>();
         services.AddSingleton<IDividendService, DividendService>();
         services.AddSingleton<IBrokerBreakdownService, BrokerBreakdownService>();

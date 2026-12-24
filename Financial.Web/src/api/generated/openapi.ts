@@ -6159,6 +6159,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/price-check/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists every active asset, those whose price can be read automatically first. No price is read. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with the assets. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceCheckAssetDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-check/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Records the reviewed prices in the price history in one save, replacing any entry for the same
+         *     asset and date. A price without a source is a manual one, recorded for today. A price that
+         *     can't be recorded is listed in `failures` and doesn't stop the others.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["SaveCheckedPricesDTO"];
+                    "application/json": null | components["schemas"]["SaveCheckedPricesDTO"];
+                    "text/json": null | components["schemas"]["SaveCheckedPricesDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SaveCheckedPricesResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-check/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads one asset's current price from its source, with the usual fallback sources. Nothing is
+         *     recorded. When no source answers, `failureReason` says why and the response is still 200.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The asset's broker. Required. */
+                    brokerName?: string;
+                    /** @description The asset's portfolio. Required. */
+                    portfolioName?: string;
+                    /** @description The asset's name. Required. */
+                    assetName?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceCheckQuoteDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/prices": {
         parameters: {
             query?: never;
@@ -8856,6 +9011,25 @@ export interface components {
             /** Format: uuid */
             parentId?: null | string;
         };
+        CheckedPriceDTO: {
+            assetName: string;
+            brokerName: string;
+            /** Format: date */
+            historyDate?: null | string;
+            portfolioName: string;
+            /** Format: double */
+            price: number;
+            /** Format: date-time */
+            readAt?: null | string;
+            source?: null | components["schemas"]["PriceSource"];
+            sourceReference?: null | string;
+        };
+        CheckedPriceFailureDTO: {
+            assetName: string;
+            brokerName: string;
+            portfolioName: string;
+            reason: string;
+        };
         /** @enum {unknown} */
         CostBasisMethod: "AverageCost" | "FIFO" | "SpecificId" | "ProportionalCost";
         CountryAllocationEntryDTO: {
@@ -9867,6 +10041,29 @@ export interface components {
         PotsUpdateDTO: {
             pots: components["schemas"]["PotUpdateDTO"][];
         };
+        PriceCheckAssetDTO: {
+            assetName: string;
+            brokerName: string;
+            canReadAutomatically: boolean;
+            currency: string;
+            isTrackedByBalance: boolean;
+            portfolioName: string;
+            ticker: string;
+        };
+        PriceCheckQuoteDTO: {
+            failureReason: null | string;
+            /** Format: date */
+            historyDate: null | string;
+            /** Format: double */
+            price: null | number;
+            /** Format: date */
+            publishedOn: null | string;
+            /** Format: date-time */
+            readAt: string;
+            replacesManualPrice: boolean;
+            source: null | components["schemas"]["PriceSource"];
+            sourceReference: null | string;
+        };
         /** @enum {unknown} */
         PriceLookupIssue: "SourceUnreachable" | "NotFound" | "FundHasSubclasses" | "NotSaved" | "BeforeAvailableHistory" | null;
         /** @enum {unknown} */
@@ -10052,6 +10249,14 @@ export interface components {
             quantityHeld: number;
             /** Format: double */
             shortfall: number;
+        };
+        SaveCheckedPricesDTO: {
+            prices: components["schemas"]["CheckedPriceDTO"][];
+        };
+        SaveCheckedPricesResultDTO: {
+            failures: components["schemas"]["CheckedPriceFailureDTO"][];
+            /** Format: int32 */
+            savedCount: number;
         };
         SavingsSummaryDTO: {
             currentRate?: null | components["schemas"]["InterestRateDTO"];
