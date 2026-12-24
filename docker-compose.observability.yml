@@ -21,12 +21,13 @@
 # local-only defaults. LANGFUSE_INIT_* seeds an org/project/user headlessly so the committed
 # pk-lf-local/sk-lf-local keys work immediately — log into http://localhost:3001 with
 # local@financial.dev / financial-local. Langfuse ingests OTLP traces over HTTP at
-# /api/public/otel/v1/traces; like Jaeger it takes traces only, which is all the app exports.
+# /api/public/otel/v1/traces; like Jaeger it takes traces only, so the app's own metrics are off here.
 services:
   app:
     profiles: ["jaeger", "langfuse"]
     environment:
       Observability__Enabled: "true"
+      Observability__ExportMetrics: "false"
       Observability__Backend: ${OBSERVABILITY_BACKEND:-Jaeger}
       Observability__Endpoint: ${OBSERVABILITY_ENDPOINT:-http://jaeger:4317}
       Observability__Langfuse__PublicKey: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-local}

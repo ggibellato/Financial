@@ -11,6 +11,10 @@ receivers:
         timeout: 5s
 
 processors:
+  transform/app:
+    metric_statements:
+      - set(datapoint.attributes["deployment.environment.name"], resource.attributes["deployment.environment.name"])
+      - delete_key(resource.attributes, "service.instance.id")
   attributes/health:
     actions:
       - key: http.status_code
@@ -57,6 +61,10 @@ service:
       exporters: [otlp/jaeger]
     metrics:
       receivers: [span_metrics]
+      exporters: [prometheus]
+    metrics/app:
+      receivers: [otlp]
+      processors: [transform/app]
       exporters: [prometheus]
     metrics/health:
       receivers: [http_check]

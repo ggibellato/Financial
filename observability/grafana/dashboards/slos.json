@@ -5,8 +5,8 @@
     "name": "ad5nvc8",
     "namespace": "default",
     "uid": "d0c0b987-e951-491b-9bc2-d7da542fe2bf",
-    "resourceVersion": "1798040757373014",
-    "generation": 14,
+    "resourceVersion": "1798109893763011",
+    "generation": 18,
     "creationTimestamp": "2026-12-23T15:13:03Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "1049110428491776"
@@ -15,11 +15,11 @@
       "grafana.app/createdBy": "user:bg8529io3fym8e",
       "grafana.app/managedBy": "classic-file-provisioning",
       "grafana.app/managerId": "observability",
-      "grafana.app/sourceChecksum": "2477d29c43b4f95e0e5badc4764861f8",
+      "grafana.app/sourceChecksum": "f37f06e5a43bd3203e77f663ae3833f6",
       "grafana.app/sourcePath": "/etc/grafana/dashboards/slos.json",
-      "grafana.app/sourceTimestamp": "1798040748000",
+      "grafana.app/sourceTimestamp": "1798109863000",
       "grafana.app/updatedBy": "access-policy:service",
-      "grafana.app/updatedTimestamp": "2026-12-23T15:45:57Z",
+      "grafana.app/updatedTimestamp": "2026-12-24T10:58:13Z",
       "grafana.app/folder": ""
     }
   },
@@ -723,8 +723,8 @@
                       "spec": {
                         "editorMode": "code",
                         "expr": "max(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"})",
-                        "legendFormat": "__auto",
                         "instant": true,
+                        "legendFormat": "__auto",
                         "range": false
                       },
                       "version": "v0"
@@ -804,6 +804,94 @@
             "version": "13.4.1"
           }
         }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "exemplar": false,
+                        "expr": "100 * (1 - (sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_name=\"JsonStorage.Save\", status_code=\"STATUS_CODE_ERROR\"}[28d])) or vector(0)) / sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_name=\"JsonStorage.Save\"}[28d])))",
+                        "instant": true,
+                        "legendFormat": "__auto",
+                        "range": false
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 9,
+          "links": [],
+          "title": "Saves that reached Drive (28 days)",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "red",
+                        "value": 0
+                      },
+                      {
+                        "color": "green",
+                        "value": 100
+                      }
+                    ]
+                  },
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              }
+            },
+            "version": "13.4.1"
+          }
+        }
       }
     },
     "layout": {
@@ -817,8 +905,8 @@
                 "kind": "ElementReference",
                 "name": "panel-8"
               },
-              "height": 4,
-              "width": 3,
+              "height": 7,
+              "width": 4,
               "x": 0,
               "y": 0
             }
@@ -830,9 +918,9 @@
                 "kind": "ElementReference",
                 "name": "panel-3"
               },
-              "height": 14,
-              "width": 18,
-              "x": 6,
+              "height": 15,
+              "width": 20,
+              "x": 4,
               "y": 0
             }
           },
@@ -843,10 +931,10 @@
                 "kind": "ElementReference",
                 "name": "panel-1"
               },
-              "height": 7,
-              "width": 6,
+              "height": 4,
+              "width": 4,
               "x": 0,
-              "y": 4
+              "y": 7
             }
           },
           {
@@ -856,8 +944,8 @@
                 "kind": "ElementReference",
                 "name": "panel-2"
               },
-              "height": 7,
-              "width": 6,
+              "height": 4,
+              "width": 4,
               "x": 0,
               "y": 11
             }
@@ -867,12 +955,25 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
+                "name": "panel-4"
+              },
+              "height": 4,
+              "width": 4,
+              "x": 0,
+              "y": 15
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
                 "name": "panel-5"
               },
-              "height": 7,
-              "width": 6,
-              "x": 6,
-              "y": 14
+              "height": 4,
+              "width": 4,
+              "x": 4,
+              "y": 15
             }
           },
           {
@@ -882,10 +983,10 @@
                 "kind": "ElementReference",
                 "name": "panel-6"
               },
-              "height": 7,
-              "width": 6,
-              "x": 12,
-              "y": 14
+              "height": 4,
+              "width": 4,
+              "x": 8,
+              "y": 15
             }
           },
           {
@@ -895,10 +996,10 @@
                 "kind": "ElementReference",
                 "name": "panel-7"
               },
-              "height": 7,
-              "width": 6,
-              "x": 18,
-              "y": 14
+              "height": 4,
+              "width": 4,
+              "x": 12,
+              "y": 15
             }
           },
           {
@@ -906,12 +1007,12 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-4"
+                "name": "panel-9"
               },
-              "height": 7,
-              "width": 6,
-              "x": 0,
-              "y": 18
+              "height": 4,
+              "width": 4,
+              "x": 16,
+              "y": 15
             }
           }
         ]
