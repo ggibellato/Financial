@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Financial.Integrations.Observability;
 using Financial.Shared.Abstractions.Observability;
 using FluentAssertions;
@@ -5,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -106,7 +109,7 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_WhenEnabled_ExportsTracesButNoMetrics()
+    public void AddObservability_WhenEnabled_ExportsTracesButNoMetricsByDefault()
     {
         var provider = BuildServiceProvider(new Dictionary<string, string?>
         {
@@ -117,6 +120,43 @@ public class ObservabilityServiceCollectionExtensionsTests
 
         provider.GetService<TracerProvider>().Should().NotBeNull();
         provider.GetService<MeterProvider>().Should().BeNull();
+    }
+
+    [Fact]
+    public void AddObservability_WhenExportMetricsIsOn_CollectsProcessMemoryCpuAndTheAppsOwnMetrics()
+    {
+        var exporter = new MetricNameExporter();
+        using var reader = new BaseExportingMetricReader(exporter);
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:ExportMetrics"] = "true",
+            ["Observability:Endpoint"] = "http://localhost:4319"
+        });
+        services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddReader(reader));
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<MeterProvider>();
+        using var appMeter = new Meter(TelemetryMeterNames.Financial);
+        appMeter.CreateObservableGauge("app.metric", () => 1);
+
+        reader.Collect();
+
+        exporter.Names.Should().Contain(["dotnet.process.memory.working_set", "dotnet.process.cpu.time", "app.metric"]);
+    }
+
+    [Fact]
+    public void AddObservability_Throws_WhenExportMetricsIsOnWithLangfuse()
+    {
+        var act = () => BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:ExportMetrics"] = "true",
+            ["Observability:Backend"] = "Langfuse",
+            ["Observability:Langfuse:PublicKey"] = "pub-key",
+            ["Observability:Langfuse:SecretKey"] = "secret-key"
+        });
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Observability:ExportMetrics*Langfuse*");
     }
 
     [Fact]
@@ -155,6 +195,24 @@ public class ObservabilityServiceCollectionExtensionsTests
         };
 
         act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void AddObservability_WhenEnabled_ExportsASpanStartedBeforeTheHostStarts()
+    {
+        var exporter = new SpanNameExporter();
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:Endpoint"] = "http://localhost:4319"
+        });
+        services.ConfigureOpenTelemetryTracerProvider(tracing =>
+            tracing.AddProcessor(new SimpleActivityExportProcessor(exporter)));
+        var tracer = services.BuildServiceProvider().GetRequiredService<ITelemetryTracer>();
+
+        tracer.StartSpan("JsonStorage.Load").Dispose();
+
+        exporter.Names.Should().Contain("JsonStorage.Load");
     }
 
     [Fact]
@@ -215,7 +273,10 @@ public class ObservabilityServiceCollectionExtensionsTests
         act.Should().NotThrow();
     }
 
-    private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings)
+    private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings) =>
+        BuildServices(settings).BuildServiceProvider();
+
+    private static ServiceCollection BuildServices(Dictionary<string, string?> settings)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(settings)
@@ -224,6 +285,36 @@ public class ObservabilityServiceCollectionExtensionsTests
         var services = new ServiceCollection();
         services.AddObservability(configuration, serviceName: "Financial.Tests");
 
-        return services.BuildServiceProvider();
+        return services;
+    }
+
+    private sealed class SpanNameExporter : BaseExporter<Activity>
+    {
+        public List<string> Names { get; } = [];
+
+        public override ExportResult Export(in Batch<Activity> batch)
+        {
+            foreach (var activity in batch)
+            {
+                Names.Add(activity.OperationName);
+            }
+
+            return ExportResult.Success;
+        }
+    }
+
+    private sealed class MetricNameExporter : BaseExporter<Metric>
+    {
+        public List<string> Names { get; } = [];
+
+        public override ExportResult Export(in Batch<Metric> batch)
+        {
+            foreach (var metric in batch)
+            {
+                Names.Add(metric.Name);
+            }
+
+            return ExportResult.Success;
+        }
     }
 }

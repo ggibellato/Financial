@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -14,6 +15,8 @@ namespace Financial.Integrations.Observability;
 public static class ObservabilityServiceCollectionExtensions
 {
     private const int MaxCapturedBodyBytes = 1024 * 1024;
+    private const int MetricExportIntervalMilliseconds = 15_000;
+    private const string DotNetRuntimeMeterName = "System.Runtime";
 
     private static readonly (string Header, string Tag)[] SafeRequestHeaderTags =
     [
@@ -39,14 +42,14 @@ public static class ObservabilityServiceCollectionExtensions
         ValidateBackendConfiguration(options);
         ValidateRequestCaptureConfiguration(options.RequestCapture);
 
-        services.AddSingleton<ITelemetryTracer, OpenTelemetryTracer>();
+        services.AddSingleton<ITelemetryTracer>(CreateTracerThatIsAlreadyRecording);
 
         if (options.RequestCapture.Enabled)
         {
             services.AddSingleton<IStartupFilter>(new RequestCaptureStartupFilter(options.RequestCapture));
         }
 
-        services.AddOpenTelemetry()
+        var openTelemetry = services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(serviceName))
             .WithTracing(tracing => tracing
                 .AddSource(OpenTelemetryTracer.ActivitySourceName)
@@ -59,6 +62,17 @@ public static class ObservabilityServiceCollectionExtensions
                 })
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(exporter => ConfigureOtlpExporter(options, exporter)));
+
+        if (options.ExportMetrics)
+        {
+            openTelemetry.WithMetrics(metrics => metrics
+                .AddMeter(DotNetRuntimeMeterName, TelemetryMeterNames.Financial)
+                .AddOtlpExporter((exporter, reader) =>
+                {
+                    ConfigureOtlpExporter(options, exporter);
+                    reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = MetricExportIntervalMilliseconds;
+                }));
+        }
 
         return services;
     }
@@ -82,6 +96,13 @@ public static class ObservabilityServiceCollectionExtensions
                         "switch Observability:Backend to 'Jaeger', or set Observability:Enabled to false.");
                 }
 
+                if (options.ExportMetrics)
+                {
+                    throw new InvalidOperationException(
+                        "Observability:ExportMetrics is true but Observability:Backend is 'Langfuse', which accepts only traces. " +
+                        "Set Observability:ExportMetrics to false, or send to an OpenTelemetry Collector.");
+                }
+
                 break;
             default:
                 throw new InvalidOperationException(
@@ -98,6 +119,14 @@ public static class ObservabilityServiceCollectionExtensions
                 $"Observability:RequestCapture:MaxBodyBytes must be between 1 and {MaxCapturedBodyBytes}; " +
                 $"it is {requestCapture.MaxBodyBytes}. Fix the value or set Observability:RequestCapture:Enabled to false.");
         }
+    }
+
+    // The data files load while the host is still being built, before OpenTelemetry's own hosted
+    // service creates the TracerProvider. A span started without a provider is silently dropped.
+    private static OpenTelemetryTracer CreateTracerThatIsAlreadyRecording(IServiceProvider services)
+    {
+        services.GetRequiredService<TracerProvider>();
+        return new OpenTelemetryTracer();
     }
 
     private static void RecordSafeRequestHeaders(Activity activity, HttpRequest request)

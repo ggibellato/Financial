@@ -30,6 +30,8 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
     private SyncState _state = SyncState.Idle;
     private string? _lastError;
     private DateTime? _lastSuccessfulSaveUtc;
+    private DateTime? _oldestQueuedChangeUtc;
+    private DateTime? _oldestChangeBeingSavedUtc;
 
     public DebouncedJsonStorage(
         IJsonStorage inner,
@@ -82,6 +84,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             _pendingJson = json;
             _pendingWriteContext = ExecutionContext.Capture();
             _isDirty = true;
+            _oldestQueuedChangeUtc ??= _timeProvider.GetUtcNow().UtcDateTime;
             var myGeneration = ++_generation;
 
             if (!_isSaveInFlight)
@@ -98,7 +101,8 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
     {
         lock (_lock)
         {
-            return new SyncStatus(_state, _lastError, _lastSuccessfulSaveUtc);
+            return new SyncStatus(
+                _state, _lastError, _lastSuccessfulSaveUtc, _oldestChangeBeingSavedUtc ?? _oldestQueuedChangeUtc);
         }
     }
 
@@ -171,6 +175,8 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
         {
             _isSaveInFlight = true;
             _isDirty = false;
+            _oldestChangeBeingSavedUtc = _oldestQueuedChangeUtc;
+            _oldestQueuedChangeUtc = null;
             jsonToSave = _pendingJson!;
             _state = SyncState.Saving;
         }
@@ -210,6 +216,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
         {
             _isSaveInFlight = false;
             _lastSuccessfulSaveUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            _oldestChangeBeingSavedUtc = null;
 
             if (_isDirty)
             {
@@ -235,6 +242,8 @@ public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
             _state = SyncState.Failed;
             _lastError = ex.Message;
             _isDirty = true;
+            _oldestQueuedChangeUtc = _oldestChangeBeingSavedUtc;
+            _oldestChangeBeingSavedUtc = null;
 
             // Deliberately does not auto-start a follow-up cycle - only a subsequent WriteAsync or
             // an explicit FlushAsync re-arms it, avoiding a retry storm against a persistently
