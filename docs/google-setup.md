@@ -69,9 +69,9 @@ While these are not set, the integration is off: trying to connect returns an er
 
 **A connection keeps the access it was given.** One made when the app still asked for the whole Google Calendar must be replaced:
 
-1. Disconnect in **Settings → Integrations**. Do not connect over the old connection: that deletes its calendar.
+1. Disconnect in **Settings → Integrations**.
 2. In your [Google Account's third-party connections](https://myaccount.google.com/connections), check that the app is gone, and remove it if not.
-3. Connect again. The app creates a new calendar, "Financial Calendar", because the name changed at the same time. Sync the cards to fill it.
+3. Connect again. The app creates "Financial Calendar" and fills it from your cards.
 4. Delete the old calendar, "Financial - Credit Card Due Dates", in Google Calendar. The app no longer uses it.
 
 What it does once connected:

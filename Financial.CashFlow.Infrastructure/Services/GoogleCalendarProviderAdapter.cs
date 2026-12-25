@@ -11,22 +11,13 @@ namespace Financial.CashFlow.Infrastructure.Services;
 /// The first (and currently only) <see cref="ICalendarProvider"/> implementation - this is the
 /// one place "the calendar provider is Google" becomes concrete. Translates the generic contract
 /// into calls against <c>Integrations/GoogleCalendar</c>'s <see cref="IGoogleCalendarOAuthClient"/>,
-/// injecting the configured client id/secret/redirect URI and the fixed scope, and mapping the
+/// injecting the configured client id/secret/redirect URI, and mapping the
 /// Integrations-level <see cref="GoogleTokenRevokedException"/> into the Application-level
 /// <see cref="CalendarTokenRevokedException"/> so Application never references the vendor SDK's
 /// exception type.
 /// </summary>
 public sealed class GoogleCalendarProviderAdapter : ICalendarProvider
 {
-    /// <summary>The narrowest set Google accepts for the calls this adapter makes:
-    /// calendarlist.readonly is needed only by <see cref="IGoogleCalendarOAuthClient.FindCalendarIdByNameAsync"/>,
-    /// which app.created does not allow, and userinfo.email only by
-    /// <see cref="IGoogleCalendarOAuthClient.GetAccountEmailAsync"/>.</summary>
-    private const string RequestedScopes =
-        "https://www.googleapis.com/auth/calendar.app.created " +
-        "https://www.googleapis.com/auth/calendar.calendarlist.readonly " +
-        "https://www.googleapis.com/auth/userinfo.email";
-
     private readonly IGoogleCalendarOAuthClient _oAuthClient;
     private readonly GoogleCalendarSettingsOptions _settings;
 
@@ -37,7 +28,7 @@ public sealed class GoogleCalendarProviderAdapter : ICalendarProvider
     }
 
     public string BuildAuthorizationUrl(string state) =>
-        _oAuthClient.BuildAuthorizationUrl(RequireClientId(), RequireRedirectUri(), RequestedScopes, state);
+        _oAuthClient.BuildAuthorizationUrl(RequireClientId(), RequireRedirectUri(), state);
 
     public async Task<CalendarTokenResult> ExchangeCodeForTokenAsync(string code, CancellationToken cancellationToken = default)
     {

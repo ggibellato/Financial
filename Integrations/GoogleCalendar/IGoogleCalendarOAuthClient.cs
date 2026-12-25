@@ -2,13 +2,13 @@ namespace Financial.Integrations.GoogleCalendar;
 
 /// <summary>
 /// Generic Google OAuth 2.0 + Calendar API primitives. No CashFlow (or any bounded-context)
-/// type appears here - callers pass client id/secret/redirect/scope/tokens as plain strings,
+/// type appears here - callers pass client id/secret/redirect/tokens as plain strings,
 /// matching the "vendor SDK, no bounded-context types" convention every Integrations/* project follows.
 /// </summary>
 public interface IGoogleCalendarOAuthClient
 {
     /// <summary>Builds the Google consent-screen URL for the authorization-code flow.</summary>
-    string BuildAuthorizationUrl(string clientId, string redirectUri, string scope, string state);
+    string BuildAuthorizationUrl(string clientId, string redirectUri, string state);
 
     /// <summary>Exchanges an authorization code for an access/refresh token pair.</summary>
     Task<GoogleOAuthTokenResult> ExchangeCodeForTokenAsync(
@@ -29,7 +29,8 @@ public interface IGoogleCalendarOAuthClient
 
     /// <summary>Returns the id of an existing calendar in the connected account whose name
     /// exactly matches <paramref name="calendarName"/>, or <see langword="null"/> if none
-    /// exists.</summary>
+    /// exists. The list also names calendars the granted access cannot open, such as one the
+    /// user made by hand; those are skipped.</summary>
     Task<string?> FindCalendarIdByNameAsync(string accessToken, string calendarName, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a calendar (and every event in it) from the connected account.</summary>
