@@ -25,22 +25,22 @@ Each domain has its own distinct default filename, so leaving either one unset n
 
 ### Storage providers
 
-The Investment, CashFlow, and FxRates domains each select their storage backend independently, under their own config element.
+The Investment, CashFlow, and FxRates domains each select their storage backend independently, under their own config element. Only the provider values listed below are accepted; any other stops the app at startup.
 
 **Investment** — via `Investment:Repository:Provider` (env: `Investment__Repository__Provider`):
 
 - **`LocalJson`** (default) — reads/writes the file set by `Investment:DataJsonFile`.
-- **`GoogleDrive`** — reads/writes a JSON file stored in Google Drive. Requires `Investment:GoogleDrive:CredentialsPath` (path to the service-account credentials JSON) and `Investment:GoogleDrive:FilePath` (the Drive file ID or path).
+- **`GoogleDriveJson`** — reads/writes a JSON file stored in Google Drive. Requires `Investment:GoogleDrive:CredentialsPath` (path to the service-account credentials JSON) and `Investment:GoogleDrive:FilePath` (the Drive file ID or path).
 
 **CashFlow** — via `CashFlow:Repository:Provider` (env: `CashFlow__Repository__Provider`):
 
 - **`LocalJson`** (default) — reads/writes the file set by `CashFlow:DataJsonFile`.
-- **`GoogleDrive`** — requires `CashFlow:GoogleDrive:CredentialsPath` and `CashFlow:GoogleDrive:FilePath`.
+- **`GoogleDriveJson`** — requires `CashFlow:GoogleDrive:CredentialsPath` and `CashFlow:GoogleDrive:FilePath`.
 
 **FX rates** — via `FxRates:Repository:Provider` (env: `FxRates__Repository__Provider`):
 
 - **`LocalJson`** (default) — reads/writes the file set by `FxRates:DataJsonFile`.
-- **`GoogleDrive`** — requires `FxRates:GoogleDrive:CredentialsPath` and `FxRates:GoogleDrive:FilePath`.
+- **`GoogleDriveJson`** — requires `FxRates:GoogleDrive:CredentialsPath` and `FxRates:GoogleDrive:FilePath`.
 
 A Drive `FilePath` ending in `.gz` is stored gzipped: the app unzips it on load and uploads it gzipped on every save, about a tenth of the plain JSON's size. Any other name is stored as plain JSON. `appsettings.Production.json` names all three files `.json.gz`. Local files (`LocalJson`) are always plain JSON. Every save to Drive is one simple upload (`uploadType=media`) that replaces the whole file.
 
@@ -340,7 +340,7 @@ A price entered after a later deposit (its retrieved-at date has more units than
 | 1 | A holding not found or refused, flagged entries without `--quantity-at`, a figure that does not match, the live data file, a missing or unreadable file, or a write failure; nothing was written |
 | 2 | Missing or invalid arguments |
 
-Procedure: stop the app; copy `data/data-investment.json` (LocalJson) or download `data-investment.json.gz` from Google Drive (GoogleDrive provider), keep that download as the backup and unzip a copy with `./scripts/gzip-data-file.ps1 -Expand`; dry run on a second copy; fix and rerun until it is clean; run again with `--write`; swap the file in (or gzip it with `./scripts/gzip-data-file.ps1` and upload the `.gz` to Drive in place of `data-investment.json.gz`); restart the app, because the data file is read once at startup and restarting never runs this tool.
+Procedure: stop the app; copy `data/data-investment.json` (LocalJson) or download `data-investment.json.gz` from Google Drive (GoogleDriveJson provider), keep that download as the backup and unzip a copy with `./scripts/gzip-data-file.ps1 -Expand`; dry run on a second copy; fix and rerun until it is clean; run again with `--write`; swap the file in (or gzip it with `./scripts/gzip-data-file.ps1` and upload the `.gz` to Drive in place of `data-investment.json.gz`); restart the app, because the data file is read once at startup and restarting never runs this tool.
 
 ### ImportGoogleSpreadSheets
 

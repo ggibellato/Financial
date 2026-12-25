@@ -14,7 +14,7 @@ The Investment domain must allow users to:
 * Record asset purchase transactions.
 * Record asset sale transactions.
 * Register dividends and other forms of investment income.
-* Manage brokers, portfolios, and assets (currently done by editing `data-investment.json` directly; no API endpoints exist for adding or removing brokers, portfolios, or assets).
+* Manage brokers, portfolios, and assets. Brokers and portfolios can be created, edited and, once empty, deleted; assets can be created, edited, moved to another portfolio of the same broker and, once closed, archived to Historic, but not deleted.
 
 The CashFlow domain must allow users to:
 
@@ -41,9 +41,9 @@ The current portfolio spans two countries:
 
 As a result, the system must support:
 
-* Multiple currencies (each broker has a currency; no cross-currency conversion is currently implemented).
+* Multiple currencies (each broker has a currency; portfolio, broker and dashboard totals can also be shown converted to one reporting currency, which can be switched off).
 * Different tax regulations.
-* Annual tax reporting for both jurisdictions (planned — not yet implemented).
+* Annual tax reporting for both jurisdictions: a tax workbook per jurisdiction and tax year and, for Brazil only, the IRPF "Bens e Direitos" text of each FII.
 * Investment performance tracking.
 * Portfolio analytics.
 
@@ -83,7 +83,7 @@ A second, fully independent domain that tracks household finances — income, ex
 
 Core entities: `Account` (built from a template — `Bank`, `CreditCard`, `Pots`, `Settlement` or `Savings` — whose capabilities decide what it can hold), `Expense`, `Income`, `Transfer`, `BalanceAdjustment`, `ExternalPayment`, `CardStatement`, `PotTransaction`, `SettlementTransaction`, `RecurringBill`, `InvestmentSnapshot`.
 
-Storage mirrors the Investment domain's pattern but is entirely separate: a dedicated `data-cashflow.json` file, with its own independent LocalJson/GoogleDrive repository selection and its own configuration keys.
+Storage mirrors the Investment domain's pattern but is entirely separate: a dedicated `data-cashflow.json` file, with its own independent LocalJson/GoogleDriveJson repository selection and its own configuration keys.
 
 Import tooling: `Tools/CashFlowSpreadsheetImport` (Excel via ClosedXML) reads `Despesas.xlsx` and populates `data-cashflow.json`. It consolidates what were previously five separate migration tools into one command.
 
@@ -98,16 +98,18 @@ This is currently a personal project. A traditional database is not required at 
 Persistence uses JSON files. Two storage backends are implemented and selectable via configuration:
 
 * **LocalJson** — reads/writes a JSON file on the local filesystem (default).
-* **GoogleDrive** — reads/writes a JSON file stored in Google Drive via the Google Drive API.
+* **GoogleDriveJson** — reads/writes a JSON file stored in Google Drive via the Google Drive API.
 
 **The Investment and CashFlow domains each select their storage backend independently**, with their own nested configuration element and their own JSON file — never floating at the config root:
 
 * Investment: `Investment:Repository:Provider` (`InvestmentRepositorySettingsOptions.ConfigurationKeys`, a shared `JsonRepositoryConfigurationKeys` from `Financial.Shared.Abstractions`) → `data-investment.json`.
 * CashFlow: `CashFlow:Repository:Provider` (`CashFlowRepositorySettingsOptions.ConfigurationKeys`) → `data-cashflow.json`.
 
+Exchange rates are kept in a third file, `data-fx-rates.json`, selected the same way with `FxRates:Repository:Provider`.
+
 The persistence layer is abstracted behind a repository interface per domain so that storage implementations can be replaced with minimal impact on the rest of the application.
 
-All data is loaded into memory during application startup. Each write operation persists the full dataset immediately via the repository. There is no manual save step or shutdown hook.
+All data is loaded into memory during application startup. Each write operation saves the full dataset via the repository, with no manual save step. `LocalJson` writes the file at once. `GoogleDriveJson` answers first and uploads in the background, grouping the changes made within 10 seconds (`DebouncedJsonStorage`); changes still waiting when the app stops are uploaded during shutdown (`ShutdownFlushHostedService`).
 
 ---
 
@@ -116,10 +118,10 @@ All data is loaded into memory during application startup. Each write operation 
 The following features are currently built and available in the React web app. (For CashFlow domain features, see [Implemented Features (CashFlow Domain)](#implemented-features-cashflow-domain) below.)
 
 * **Portfolio Navigator** — hierarchical tree (Broker → Portfolio → Asset) with per-asset detail tabs: summary (average price, quantity, current value), transactions (buy/sell CRUD), and credits (dividend/rent CRUD).
-* **Dividend Check** — enter a ticker to fetch 5-year average dividend history from Google Finance, compute the maximum buy price at a 6% required yield target, and display the current discount against the live price. Supports a configured watchlist of tickers as a quick-select combobox.
-* **Bulk Price Fetch** — fetches live prices for all active assets in a configured set of portfolios using the Google Finance web scraper, with a per-asset progress indicator.
+* **Dividend Check** — enter a ticker to fetch 5-year average dividend history from Dados de Mercado, compute the maximum buy price at a 6% required yield target, and display the current discount against the live price. Supports a configured watchlist of tickers as a quick-select combobox.
+* **Bulk Price Fetch** — reads the current price of every active asset that has an automatic source, with a progress indicator; the others take a price typed by hand. Prices are recorded only when the user reviews and saves them.
 * **Watchlist** — static list of tickers defined in `appsettings.json` (`Watchlist:Items`), used by the Dividend Check page.
-* **Google Finance integration** — live asset prices and dividend history are obtained by scraping Google Finance pages (`WebPageParser` project). No API key is required, but the scraper depends on Google Finance's page structure.
+* **Price and dividend sources** — each source is tried in order until one answers. Listed assets and cryptocurrencies: Google Finance, then Yahoo Finance. Bonds: Status Invest, then Tesouro Transparente, then Redentia. Funds with a CVM CNPJ: the quota files published by CVM. Dividend history: Dados de Mercado. No API key is required, but the sources read by scraping (`WebPageParser` project) depend on the structure of their pages.
 * **Google Sheets import tool** — a separate WPF utility (`Tools/ImportGoogleSpreadSheets`) for one-time import of portfolio data from Google Sheets. Not part of the main app runtime.
 
 ---
