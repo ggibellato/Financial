@@ -117,7 +117,7 @@ All consumed, no new backend routes except the one field addition below.
 {
   "connected": true,
   "accountEmail": "user@gmail.com",
-  "calendarName": "Financial - Credit Card Due Dates",
+  "calendarName": "Financial Calendar",
   "calendarId": "abcdef1234567890@group.calendar.google.com",
   "connectedAtUtc": "2026-09-01T10:00:00Z",
   "disconnectReason": null
