@@ -51,6 +51,8 @@ Both doors are on the two networks, for different reasons. `door-out` needs `out
 | Messages of the app at start | `docker compose -f infra/production/docker-compose.yml logs app` |
 | Traffic of the door out | `docker compose -f infra/production/docker-compose.yml logs door-out`; refused sites say `TCP_DENIED` |
 
+**The addresses that open the app** are listed in `routes.yml`: this computer, the home network (`192.168.1.*`) and the Collector's health check. Any other name gets a 404, so a malicious website cannot reach the app through the browser under its own name. After a change of the home network's range, edit the rule and restart `door-in`.
+
 **To allow a new site,** for example for a new price source: add its exact address to `allowed-sites.txt`, then restart `door-out`.
 
 The app's settings are in `E:\apps\financial\config\appsettings.Production.json`. The log level applies without a restart, and so do the [switches for traces, metrics and logs](../../README.md#observability).

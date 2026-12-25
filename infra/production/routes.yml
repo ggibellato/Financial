@@ -1,7 +1,9 @@
 http:
   routers:
     financial:
-      rule: PathPrefix(`/`)
+      rule: >-
+        Host(`localhost`) || Host(`127.0.0.1`) || Host(`host.docker.internal`)
+        || HostRegexp(`^192\.168\.1\.\d+$`)
       entryPoints:
         - web
       service: financial
