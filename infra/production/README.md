@@ -33,7 +33,7 @@ flowchart TB
 3. When the app needs a site, it asks `door-out`, because `HTTPS_PROXY` tells it to.
 4. `door-out` connects only to the sites on the list.
 
-Both doors are on the two networks, so they can reach the app. The app is only on `inside`, so it cannot go around them. Its telemetry uses a separate closed network; see the [observability README](../observability/README.md).
+Both doors are on the two networks, for different reasons. `door-out` needs `outside` to reach the sites. `door-in` needs it only because Docker cannot publish a port from a closed network: it passes requests to the app and nowhere else, so the app cannot use it to get out. The app itself is only on `inside`. Its telemetry uses a separate closed network; see the [observability README](../observability/README.md).
 
 | Container | Program | Does |
 |---|---|---|
