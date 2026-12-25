@@ -14,12 +14,13 @@ Financial.Shared.Infrastructure.Tests            ← LocalJsonStorage, Debounced
 Financial.Api.Tests                              ← host tests, Acceptance/ (AC-tracing), Contract/, ConstructorGuardTests, TestData/
 Financial.Architecture.Tests                     ← fitness functions (references every project)
 Financial.GoogleIntegrations.Tests, Financial.Observability.Tests, Financial.WebPageParser.Tests, Financial.Frankfurter.Tests
-Financial.CashFlowSpreadsheetImport.Tests, Financial.InvestmentSpreadsheetImport.Tests, Financial.InvestmentDataQualityReport.Tests
+Financial.CashFlowSpreadsheetImport.Tests, Financial.InvestmentSpreadsheetImport.Tests, Financial.InvestmentDataQualityReport.Tests,
+Financial.InvestmentBalanceHoldingMigration.Tests
 Financial.TestUtilities                          ← shared doubles + TestData/data.test.json (not a test project)
 ```
 
-Every test csproj declares `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4,
-`Microsoft.NET.Test.Sdk` 17.14.1, `FluentAssertions` 6.12.0, `coverlet.collector` 6.0.4 and
+Every test csproj declares `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2,
+`Microsoft.NET.Test.Sdk` 18.13.0, `FluentAssertions` 6.12.2, `coverlet.collector` 10.1.1 and
 `<Using Include="Xunit" />` (so no `using Xunit;` in files; `FluentAssertions` is imported
 explicitly). No central package management. `Tests/Directory.Build.targets` adds
 `TestCultureInitializer` (honours `TEST_CULTURE`) and `[UseCulture]` to every project. Folders inside a test project mirror the source
@@ -30,11 +31,11 @@ project (`Services/`, `Persistence/`, `Repositories/`, `DependencyInjection/`, `
 | Element | Convention | Example |
 |---|---|---|
 | Test file / class | `{Subject}Tests.cs` / `{Subject}Tests`; split by concern when large | `ExpenseServiceTests`, `TransactionServiceMutationTests` + `TransactionServiceQueryTests` |
-| Test method | `{Method}_{Scenario}_{Outcome}` | `GetHistoricalRateAsync_WhenHttpRequestThrows_ReturnsNull`; architecture tests use `Domain_Should_Not_Reference_Infrastructure` |
+| Test method | `{Method}_{Scenario}_{Outcome}` | `GetHistoricalRateAsync_WhenHttpRequestThrows_ReturnsNull`; architecture tests use `Domain_Should_Not_Reference_Application` |
 | AC-tracing class / file | `{FeatureName}AcceptanceTests` under `Acceptance/` - no `P{NN}F{NN}` prefix, the AC id already carries that in its `[Trait]`/title | `Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs` |
 | AC-tracing method | `[Trait("AC", "<id>")]` + `{Scenario}_{Outcome}` | see `feature-traceability.md` |
 | Shared doubles | `Stub{Interface}`, `Recording{Thing}`, `Fake{Thing}` in `Tests/Financial.TestUtilities` | `StubCashFlowRepository`, `RecordingLogger<T>`, `FakeTimeProvider` |
-| Local doubles (single consumer) | same prefixes, `private sealed class` at the bottom of the test file, or a `TestDoubles/` folder per test project; move it to TestUtilities the moment a second project needs it | `Financial.Investment.Infrastructure.Tests/TestDoubles/StubFinanceService.cs`, `Financial.GoogleIntegrations.Tests/FakeDriveHandler.cs` |
+| Local doubles (single consumer) | same prefixes, `private sealed class` at the bottom of the test file, or a `TestDoubles/` folder per test project; move it to TestUtilities the moment a second project needs it | `Financial.Investment.Infrastructure.Tests/TestDoubles/StubFinanceService.cs`, `Financial.GoogleIntegrations.Tests/FakeGoogleApiHandler.cs` |
 | Host factory | `ApiTestFactory : WebApplicationFactory<Program>`; tests derive from `ApiEndpointTests` | — |
 | Temp data | `Path.Combine(Path.GetTempPath(), $"{area}-{Guid.NewGuid()}.json")`, deleted in `finally` | `cashflow-repo-{guid}.json`, `financial-api-{guid:N}.json` |
 
@@ -63,11 +64,11 @@ real temp file, real host (`ApiEndpointTests` / `ApiTestFactory`), or loading fu
 dotnet test                                                            # everything
 dotnet test Tests/Financial.CashFlow.Domain.Tests                      # one project
 dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
-dotnet test --filter "AC~P42-F01" --list-tests                         # AC audit (see feature-traceability.md)
+dotnet test --filter "AC~P45-F01" --list-tests                         # AC audit (see feature-traceability.md)
 dotnet test --settings coverlet.runsettings --results-directory TestResults   # with coverage, as CI
 ```
 
-## Financial.Web (Vitest 4.1, RTL 16.3, jsdom 29, user-event 14.6)
+## Financial.Web (Vitest 5.1, RTL 16.3, jsdom 29, user-event 14.6)
 
 ### Layout
 
@@ -101,7 +102,7 @@ Playwright: `playwright.config.ts` (`testDir: './tests/e2e'`, `globalSetup`, `ba
 | File | `{Name}.test.tsx` / `.test.ts` | `PaymentDueBanner.test.tsx`, `useCategories.test.ts` |
 | `describe` | subject name | `describe('usePaymentsDue', …)` |
 | `it` | either `snake_case_scenario` or a behaviour sentence — both exist; pick the file's own style | `it('no_banner_when_payments_is_empty_array')`, `it('shows an error state with retry on load failure')` |
-| AC-tracing `it` | `'[AC <id>] <sentence>'` | `it('[AC P42-F02-payment-due-banner-web-03] renders nothing when the list is empty')` |
+| AC-tracing `it` | `'[AC <id>] <sentence>'` | `it('[AC P49-F04-react-reporting-currency-05] …')` |
 | Mocks | `{method}Mock` from `vi.hoisted`, typed `vi.fn<FinancialApiClient['method']>()` | `getCategoriesMock` |
 
 ### Commands
@@ -112,7 +113,7 @@ npm run test:watch
 npm run test:coverage     # what the web CI job runs
 npm run build             # tsc -b && vite build — the type-check gate (when to run: implementation.md §Checks to run)
 npm run lint
-npx vitest list -t "\[AC P42-F02"    # AC audit
+npx vitest list -t "\[AC P49-F04"    # AC audit
 npm run smoke-test        # Playwright @smoke specs, needs the published API on test data (see e2e-environment.md)
 ```
 
@@ -143,6 +144,7 @@ Measured whole-repo per job: `backend` = every .NET assembly (`-assemblyfilters:
 the assemblies `Financial.TestUtilities`,
 `Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport`,
 `Financial.Investment.SpreadsheetImport`, `Financial.Investment.DataQualityReport`,
+`Financial.Investment.BalanceHoldingMigration`,
 `Financial.Integrations.GoogleSheets`, plus `GoogleFinanceVerifier`. Mutation testing (Stryker.NET on
 every reviewed project, StrykerJS on the web) runs nightly and is the better signal of whether the
 assertions would notice a change.

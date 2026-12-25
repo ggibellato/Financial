@@ -5,7 +5,7 @@
 ## .NET / xUnit 2.9.3 / ASP.NET Core 10
 
 - **`--filter` on traits needs both key and value**: `dotnet test --filter "AC=P42-…"` or
-  `"AC~P42-F01"`; a bare `--filter AC` is a `FullyQualifiedName` contains-match, not a trait
+  `"AC~P45-F01"`; a bare `--filter AC` is a `FullyQualifiedName` contains-match, not a trait
   filter. Dry-run with `--list-tests` before wiring a filter into a script.
 - **`UPDATE_OPENAPI_SNAPSHOT` left set rewrites the snapshot on every later run** instead of
   checking it — in PowerShell always `Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT` afterwards
@@ -54,7 +54,7 @@
 - **`rg` is not on PATH on this machine** (the `rtk` hook reports "Binary 'rg' not found") —
   audit commands in this guide use `grep -rnE`.
 
-## Financial.Web / Vitest 4.1 / RTL 16 / Fluent UI v9
+## Financial.Web / Vitest 5.1 / RTL 16 / Fluent UI v9
 
 - **Fluent UI v9 + Vitest**: `@fluentui/react-components` imports `tabster` through a CJS
   export-getter loop Vitest's module runner cannot analyse; `src/setupTests.ts` re-mocks the
@@ -99,8 +99,8 @@
   build. `npm run build` (`tsc -b`) is in the pre-push gate, and a type change runs `npx tsc -b`
   once right away (`docs/rules/implementation.md` §Checks to run).
 - **A total regex like `/30[.,]00/` also matches `-30.00`** — assert the exact `formatN2` text.
-- **Vitest 4.1's `-t` matches the full name** (`describe > it` joined with ` > `) — escape the
-  `[` in `-t "\[AC P42-F02"`.
+- **Vitest 5.1's `-t` matches the full name** (`describe > it` joined with ` > `) — escape the
+  `[` in `-t "\[AC P49-F04"`.
 
 ## E2E / CI
 

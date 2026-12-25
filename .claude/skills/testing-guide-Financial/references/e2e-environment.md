@@ -40,8 +40,7 @@ to `main`. It `needs: changes` only and runs in parallel with `backend` and `web
 
 ## Running it locally
 
-Same steps as CI, on a port that is not the live Docker app's 8080 — check first
-(`feedback_never_smoke_test_against_live_port`):
+Same steps as CI, on a port that is not the live Docker app's 8080 — check first:
 
 ```powershell
 netstat -ano | Select-String ":8080"          # must be empty, or pick another port
@@ -58,8 +57,7 @@ cd Financial.Web; npm run smoke-test
 ```
 
 Do not use `--no-launch-profile` with `dotnet run` for a dev-server variant: it drops
-`ASPNETCORE_ENVIRONMENT=Development` and CORS silently breaks
-(`feedback_local_api_smoke_test_env`). The published build above needs no CORS because the SPA
+`ASPNETCORE_ENVIRONMENT=Development` and CORS silently breaks. The published build above needs no CORS because the SPA
 is same-origin.
 
 Data is seeded by copying the test JSON files and torn down by the OS temp directory / the CI

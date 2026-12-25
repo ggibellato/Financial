@@ -39,7 +39,7 @@ arrives with the right test rather than a new convention.
 ## A second remote storage provider (beyond Google Drive)
 
 - Implement `IRemoteFileClient` / `IRemoteFileClientFactory` in a new
-  `Integrations/<Vendor>` project (`feedback_integration_sdk_isolation`). Tests: Unit for
+  `Integrations/<Vendor>` project. Tests: Unit for
   retry/translation logic, Integration for the DI registration and for `RemoteJsonStorage`
   over a delegate fake, one new `Repository:Provider` value in the DI tests. The vendor API is
   external — never called in tests.
@@ -61,8 +61,7 @@ arrives with the right test rather than a new convention.
 ## Playwright test files beyond the smoke script
 
 - Done: the suite is `@playwright/test` under `Financial.Web/tests/e2e`. It deliberately has
-  no `webServer`: the published API is started separately on a non-8080 port
-  (`feedback_never_smoke_test_against_live_port`). A new journey gets a failure journey only if it
+  no `webServer`: the published API is started separately on a non-8080 port. A new journey gets a failure journey only if it
   passes the four questions (`../references/e2e-environment.md`).
 
 ## Database/EF Core migrations

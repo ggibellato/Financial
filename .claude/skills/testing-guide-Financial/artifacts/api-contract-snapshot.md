@@ -28,7 +28,7 @@ change. Three tests plus one build step keep the two sides honest.
 - **Integration**: the snapshot test boots the real host; the freshness test shells out to the
   real generator over the real committed files. Both are the "contract/generated-type drift" row.
 - The `tsc -b` step is a build gate, not a test — it runs in the `web` CI job and locally via
-  `npm run build` (`feedback_typescript_build_validation` in project memory: vitest alone does
+  `npm run build` (vitest alone does
   not catch type errors).
 - **E2E**: the web-e2e job is the only place runtime drift is caught.
 

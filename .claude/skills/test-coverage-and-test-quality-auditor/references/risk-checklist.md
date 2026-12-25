@@ -4,300 +4,58 @@ Reference for audit steps 5 and 7.
 
 ## 5. Assess coverage using TDD principles
 
-Assess existing tests against Red–Green–Refactor intent.
+**Red: the test states a behaviour that could fail.** It describes a rule, failure mode or user outcome, independent of the implementation, that would have failed before the code or the fix existed.
 
-### Red: behaviour is specified before or independently of implementation
+- Good: "An inactive customer cannot place an order." "A user cannot access another tenant's data." "A malformed webhook is rejected without persisting data." "A retryable failure is retried up to the configured limit."
+- Weak: a private method, repository method or hook was called; a component rendered a static heading; a setter changed a property.
 
-Determine whether the test describes a meaningful behaviour, rule, failure mode, or user outcome that could have failed before implementation or before a defect was fixed.
+**Green: the test proves an observable outcome.** A return value, domain state, persisted data, domain event, authorization result, error contract, HTTP status and body, published message, external request contract, or a result the user sees. Code execution, a mock call, a snapshot or static markup proves nothing, unless it is a deliberate public contract.
 
-A good test should express a requirement such as:
+**Refactor: the test survives safe internal changes.** Flag tests tied to private methods, class structure, call order, exact collaborator calls without meaning, CSS classes, static markup, component tree structure, snapshots without a behavioural assertion, or framework internals.
 
-- An inactive customer cannot place an order.
-- A user cannot access another tenant’s data.
-- A booking cannot transition from cancelled to confirmed.
-- A retryable external-service failure is retried up to the configured limit.
-- A malformed webhook is rejected without persisting data.
-- A user sees a meaningful error when a critical service is unavailable.
+For every meaningful gap, answer:
 
-A weak test often expresses implementation rather than behaviour:
-
-- A private method was called.
-- A repository method was called with these exact arguments.
-- A component rendered a static heading.
-- A hook was called.
-- A setter changes a property.
-
-### Green: observable outcome is proven
-
-Determine whether the test asserts a concrete, externally observable outcome:
-
-- Return value.
-- Domain state transition.
-- Persisted data.
-- Domain event.
-- Authorization result.
-- Error contract.
-- HTTP response status and body where relevant.
-- Message published.
-- External request contract.
-- User-visible workflow outcome.
-
-Do not treat code execution, mock invocation, snapshot generation, or static markup as proof of meaningful behaviour unless they represent a deliberate public contract.
-
-### Refactor: test resilience
-
-Determine whether the test survives safe internal refactoring.
-
-Flag tests tightly coupled to:
-
-- Private methods.
-- Internal class structure.
-- Exact call order.
-- Exact collaborator calls without behavioural significance.
-- CSS classes.
-- Static markup.
-- Incidental component tree structure.
-- Snapshot output with no meaningful behavioural assertion.
-- Framework internals.
-- Exact implementation details rather than outcomes.
-
-For every meaningful test gap, determine:
-
-1. What domain behaviour, risk, or user journey is currently unprotected?
-2. What concrete bug could ship because of this gap?
-3. Which test level is the lowest-cost level that can prove the behaviour?
-4. Is an existing higher- or lower-level test already sufficient?
+1. Which behaviour, risk or user journey is unprotected?
+2. What concrete bug could ship?
+3. Which is the cheapest level that can prove it?
+4. Is an existing test at another level already enough?
 5. What is the smallest valuable scenario to add?
-6. Which branch, failure mode, boundary, or state transition would the test protect?
-7. Why would the proposed test fail if the intended behaviour regressed?
+6. Which branch, failure mode, boundary or transition would it protect?
+7. Why would it fail if the behaviour regressed?
 
-Do not use simplistic rules such as:
-
-- Every source file needs a test.
-- Every method needs a test.
-- Every line needs coverage.
-- All uncovered lines must be tested.
-- Higher coverage percentage automatically means better quality.
+Do not use rules such as "every file, method or line needs a test" or "a higher percentage means better quality".
 
 ## 7. Evaluate coverage by risk
 
-Review production source code and compare it with existing tests. Prioritize gaps by impact and likelihood.
-
-Do not recommend tests merely to improve numerical coverage.
+Compare production code with the existing tests, and rank gaps by impact and likelihood.
 
 ### Worth testing
 
-Prioritize the following areas.
-
-#### Business logic with branching
-
-- Conditionals.
-- Calculations.
-- Pricing.
-- Discounts.
-- Eligibility decisions.
-- Domain invariants.
-- State machines.
-- Workflow transitions.
-- Permission decisions.
-- Feature entitlement.
-- Rule evaluation.
-- Complex mapping or transformation.
-- Time/date rules.
-- Multi-tenant rules.
-- Domain event creation.
-
-#### Security boundaries
-
-- Authentication.
-- Authorization.
-- Role checks.
-- Permission checks.
-- Tenant isolation.
-- Resource ownership checks.
-- Session handling.
-- Password reset.
-- Account recovery.
-- Rate limiting.
-- Input sanitization.
-- XSS prevention.
-- CSRF protections.
-- SQL, command, path, and template injection.
-- File upload validation.
-- Secrets handling.
-- Privilege escalation prevention.
-
-#### Data integrity
-
-- Transformations.
-- Serialization/deserialization.
-- Data imports/exports.
-- Migrations.
-- Calculations.
-- Idempotency.
-- Duplicate handling.
-- Concurrency controls.
-- Optimistic locking.
-- Transaction boundaries.
-- Precision, rounding, and currency rules.
-- Date/time and time-zone handling.
-- Referential integrity.
-- Data-loss prevention.
-
-#### Error handling and resilience
-
-- Database unavailable.
-- Network failure.
-- Timeout.
-- Cancellation.
-- Retry behaviour.
-- Circuit-breaker or fallback behaviour.
-- Malformed external response.
-- Authentication failure.
-- Forbidden access.
-- Validation failure that must map to a public contract.
-- Partial failure.
-- Queue/message processing failure.
-- Poison messages.
-- Logging/auditing of critical failure paths.
-
-#### Critical user and business flows
-
-- Sign-up.
-- Sign-in.
-- Sign-out.
-- Password reset.
-- Payment.
-- Checkout.
-- Upload/download.
-- Core create/read/update/delete workflow.
-- User/tenant administration.
-- Account deletion.
-- Irreversible actions.
-- Approval workflow.
-- Critical search/filter workflow where incorrect output causes meaningful harm.
-- Key desktop or mobile workflow if applicable.
-
-#### Race conditions and asynchronous workflows
-
-- Queues.
-- Event consumers.
-- Scheduled jobs.
-- Concurrent updates.
-- Duplicate delivery.
-- Idempotent processing.
-- Retries.
-- Cancellation.
-- Out-of-order events.
-- Optimistic concurrency conflicts.
-- Long-running workflows.
-- Background processing.
-
-#### Boundary and edge conditions
-
-- Null/undefined.
-- Empty values.
-- Missing optional values.
-- Minimum and maximum values.
-- Off-by-one conditions.
-- Overflow/underflow.
-- Large inputs.
-- Invalid encodings.
-- Pagination boundaries.
-- Date/month/year boundaries.
-- Daylight-saving transitions.
-- Time-zone boundaries.
-- Unicode and locale-sensitive input.
-- Duplicate or replayed requests.
-
-#### External integrations
-
-- Webhooks.
-- API clients.
-- Request and response mappings.
-- Contract mismatches.
-- Unexpected status codes.
-- Malformed payloads.
-- Missing fields.
-- Versioning changes.
-- Timeout/retry handling.
-- Partial success.
-- Authentication/credential errors.
-- Idempotency keys.
-- Signature verification.
-- Callback processing.
+| Area | Look at |
+|---|---|
+| Business logic with branching | Conditionals, calculations, pricing, eligibility, invariants, state machines, workflow transitions, permission and entitlement decisions, rule evaluation, complex mapping, time and date rules, multi-tenant rules, domain events |
+| Security boundaries | Authentication, authorization, roles, tenant isolation, resource ownership, sessions, password reset and recovery, rate limiting, input sanitization, XSS, CSRF, injection (SQL, command, path, template), file upload, secrets, privilege escalation |
+| Data integrity | Transformations, serialization, import/export, migrations, idempotency, duplicates, concurrency control, transactions, precision, rounding and currency, dates and time zones, referential integrity, data loss |
+| Error handling and resilience | Database unavailable, network failure, timeout, cancellation, retry, circuit breaker or fallback, malformed external response, authentication and permission failures, validation mapped to a public contract, partial failure, queue failure and poison messages, logging and auditing of critical failures |
+| Critical flows | Sign-up, sign-in, sign-out, password reset, payment, checkout, upload/download, core create/read/update/delete, administration, account deletion, irreversible actions, approvals, search or filters whose wrong output causes harm, key desktop or mobile workflow |
+| Races and asynchronous work | Queues, event consumers, scheduled jobs, concurrent updates, optimistic concurrency conflicts, duplicate or out-of-order delivery, idempotent processing, retries, cancellation, long-running and background work |
+| Boundaries and edge cases | Null, empty, missing values, minimum and maximum, off-by-one, overflow, large input, invalid encoding, pagination, month and year limits, daylight saving, time zones, Unicode and locale, replayed requests |
+| External integrations | Webhooks, API clients, request and response mapping, contract mismatch, unexpected status, malformed or missing fields, version changes, partial success, credentials, idempotency keys, signatures, callbacks |
 
 ### Usually not worth testing
 
-Do not recommend tests solely for the following.
+- **Framework guarantees:** rendering, routing, request handling, loading states, dependency injection, ORM persistence without custom mapping, transactions or queries, default serialization without a custom contract or converter. The exception is a custom policy, mapping, contract, security boundary or behaviour that the application adds on top.
+- **Validation-library passthrough:** one test that valid input passes and the wiring works may be enough. Test custom policies and business invariants, not every rule of the library.
+- **Mirror tests:** assertions that repeat the production formula, condition or branches.
+- **Duplicates across layers:** keep the same path at several layers only when each catches a different kind of failure. Do not write all three levels for every case by default.
+- **Wiring only:** a call was made or arguments were forwarded, with no transformation, branch, error handling, policy or contract.
+- **Static structure:** field or member existence, column types, initial state, default configuration, type checks, source text.
+- **Static output:** rendered text, field presence, visual properties, snapshots, static pages, unless they are a deliberate public contract or meaningful business or security behaviour.
+- **Variants without branching:** several values on the same path. Use one test, or a parameterized one for distinct boundaries.
+- **Single-path utilities:** getters, setters, one-line delegations and wrappers without conditions, error handling, edge cases or transformation.
 
-#### Framework guarantees
-
-- Rendering machinery.
-- Standard routing mechanics.
-- Standard request handling.
-- ORM persistence mechanics where no custom mapping, transaction, query logic, or policy exists.
-- Framework loading states.
-- Dependency injection mechanics.
-- Default framework serialization behaviour unless application-specific contracts or custom converters exist.
-
-#### Validation-library passthrough
-
-- One test proving valid input passes and application-specific validation wiring works may be sufficient.
-- Do not duplicate every rejection rule already guaranteed by a validation library where no custom domain rule exists.
-- Test custom validation policies and business invariants, not the validation framework itself.
-
-#### Mirror tests
-
-- Assertions that reproduce production formulas, conditions, or implementation branches using the same logic.
-- Tests that merely restate the implementation without independently validating a business outcome.
-
-#### Duplicate coverage across layers
-
-- Do not retain the same path at multiple layers unless each layer catches a distinct class of failure.
-- Do not write unit, integration, and E2E tests for every case by default.
-
-#### Wiring-only tests
-
-- Tests that only verify a side-effect call was made with expected arguments.
-- Tests that only verify argument forwarding.
-- Tests that only verify method invocation without transformation, branching, error handling, policy, or contract behaviour.
-
-#### Static structure assertions
-
-- Field existence.
-- Column type.
-- Initial state.
-- Default configuration.
-- Type checks.
-- Source file content.
-- Class member existence.
-
-#### Static output assertions
-
-- Rendered text.
-- Response field presence.
-- Visual properties.
-- Snapshot output.
-- Static page content.
-
-Do not recommend them unless they validate a deliberate public contract or meaningful business/security behaviour.
-
-#### Variant repetition without branching
-
-- Multiple tests that exercise the same path with different values.
-- Prefer one representative test or a parameterized test when multiple values cover genuinely distinct boundaries or branches.
-
-#### Single-path utilities
-
-- Simple getters.
-- Simple setters.
-- One-line delegations.
-- Trivial wrappers.
-- Functions with no conditionals, error handling, edge cases, or meaningful transformations.
-
-Use this decision question for every potential test:
+Decide with this question:
 
 > If this behaviour regressed, would this test catch a meaningful defect that another retained test would not catch?
 
-If the answer is no, do not recommend a new test. If the test already exists, recommend removing, merging, or parameterizing it.
+If not, do not recommend it. If the test already exists, recommend removing, merging or parameterizing it.

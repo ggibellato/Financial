@@ -93,7 +93,7 @@ public class ExpenseServiceTests
 ```
 
 `ExpenseService(ICashFlowRepository repository, ITelemetryTracer tracer, ILogger<ExpenseService> logger)`
-and `StubCashFlowRepository(bool seedDefaultBanks = false, bool seedDefaultIncomeSources = false, bool seedDefaultReserveBuckets = false, bool seedDefaultCreditCards = false, bool seedDefaultCategories = false)`
+and `StubCashFlowRepository(bool seedDefaultBanks = false, bool seedDefaultIncomeSources = false, bool seedDefaultPots = false, bool seedDefaultCreditCards = false, bool seedDefaultCategories = false)`
 are the real signatures. `ToCreateDto` / `ValidCreateRequest` are that file's private helpers.
 Recorders are instance fields — never `static readonly`, which leaks spans across tests.
 

@@ -93,7 +93,7 @@ sibling, delete the directory in `finally`.
 - `Tests/Financial.CashFlowSpreadsheetImport.Tests/Parsing/CategoryResolverTests.cs` — Unit.
 - `Tests/Financial.CashFlowSpreadsheetImport.Tests/SheetImporters/MonthlyExpenseSheetImporterTests.cs` — in-memory workbook.
 - `Tests/Financial.CashFlowSpreadsheetImport.Tests/DataFileMigration/V3ToV4PotsAccountsTests.cs`, `DataFileMigratorTests.cs` — one step, and step ordering.
-- `Tests/Financial.CashFlowSpreadsheetImport.Tests/CommandLine/LiveDataFileGuardTests.cs`, `MigrateCommandTests.cs` — Integration; refuses live data, backs up first.
-- `Tests/Financial.CashFlowSpreadsheetImport.Tests/Migrations/MigrationBackupTests.cs` — Integration; temp directory.
+- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/LiveDataFileGuardTests.cs`, `MigrateCommandTests.cs` — Integration; refuses live data, backs up first.
+- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/MigrationBackupTests.cs` — Integration; temp directory.
 - `Tests/Financial.InvestmentSpreadsheetImport.Tests/GoogleSheetsAssetReaderTests.cs` — Unit with the Sheets source stubbed.
 - `Tests/Financial.InvestmentDataQualityReport.Tests/DataQualityReportFormatterTests.cs` — Unit; every finding category and the empty report.

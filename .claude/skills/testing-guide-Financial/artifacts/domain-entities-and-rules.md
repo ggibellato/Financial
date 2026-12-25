@@ -26,7 +26,7 @@
 ## Layer assignment
 
 - **Unit only.** Domain has no dependencies (architecture rule
-  `CashFlowDependencyRuleTests.Domain_Should_Not_Reference_Infrastructure`), so every
+  `DomainPurityTests.Domain_Should_Not_Reference_Framework_Or_Infrastructure`), so every
   collaborator is another entity or value object — a sociable Unit test with no doubles.
 - **No Integration, no E2E** of its own. A domain rule's effect at the feature level is proven by
   the feature's AC-tracing Integration test (`../references/feature-traceability.md`), never by
@@ -72,7 +72,7 @@ public class ExpenseTests
 ```
 
 (`SetRoundUpAmount` throws `ArgumentException` for both the negative-expense and the
-out-of-range case — `Financial.CashFlow.Domain/Entities/Expense.cs:190-199`.)
+out-of-range case — `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs`.)
 
 `TestAccounts.Bank(name, roundUpEnabled:)`, `Category.Create(name)` and the six-argument
 `Expense.Create` are the real factory signatures used throughout

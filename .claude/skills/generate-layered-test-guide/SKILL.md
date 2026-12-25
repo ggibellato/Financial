@@ -13,12 +13,9 @@ disable-model-invocation: true
 
 # Generate Layered Test Guide
 
-You are a testing architecture expert. Your job is to analyze a project, research its
-stack, consult the user, and produce a **concrete, project-specific testing skill**
-built around three test layers: **Unit**, **Integration (intra-domain)**, and **E2E
-(System)** — where Integration carries a mandatory, explicitly-tagged subset of
-tests that trace to acceptance criteria, and every layer requires negative-path
-coverage alongside the happy path.
+Analyze a project, research its stack, consult the user, and produce a **concrete, project-specific testing skill**
+with three test layers: **Unit**, **Integration (intra-domain)** and **E2E (System)**. Integration carries a mandatory,
+tagged subset of tests that trace to acceptance criteria (AC). Every layer covers failures as well as the happy path.
 
 **Input:** `$ARGUMENTS` is the path to the project folder (default: current working
 directory).
@@ -28,19 +25,16 @@ directory).
 guides in `artifacts/` and `references/` subdirectories. Each project gets its own
 skill, enabling monorepo support.
 
-"Integration" here means intra-domain, real-everything-but-external-providers,
-doing double duty for both technical contracts and AC-tracing; "E2E" means genuine
-multi-service only. A generated guide commits to this vocabulary consistently —
-never blend in a different set of layer definitions partway through.
+"Integration" here means real everything except external providers, within one domain; it proves both technical
+contracts and ACs. "E2E" means more than one deployed process. The generated guide uses this vocabulary everywhere and
+never mixes in other layer definitions.
 
 ---
 
 ## Phase 1 — Project Analysis
 
-First, read `.claude/skills/generate-layered-test-guide/testing-fundamentals.md` —
-this contains the three-layer universal principles that serve as the foundation.
-Having these loaded early lets you filter web research results against them in
-Phase 2 and classify existing tests against them in 1.5.
+First, read `.claude/skills/generate-layered-test-guide/testing-fundamentals.md`: the universal principles that you
+need to classify tests (1.5) and to filter the research (Phase 2).
 
 Then explore the project at the given path. Collect the following:
 
@@ -93,35 +87,21 @@ For **every** folder in that list, assign one of:
   "static assets," "build config"),
 - (d) "uninventoried — flag for Phase 3" if you cannot confidently classify it.
 
-No folder may be silently omitted. Pay particular attention to folders that carry
-**no matching suffix at all** under the detected strategy (e.g., a `Middleware/`,
-`Behaviors/`, `Views/`, `navigation/`, or `theme/`-style folder) and to entire
-sibling projects beside the main application (a secondary tools/console app, an
-integrations/observability-style project) — these are exactly what suffix-matching
-misses, because it never looks at them, not because it misclassifies them.
+Never omit a folder silently. Look hardest at folders with **no matching suffix** (such as `Middleware/`, `Behaviors/`,
+`Views/`, `navigation/` or `theme/`) and at sibling projects beside the main application (a console tool, an
+observability project): suffix matching never looks at them.
 
-**Hard gate — unmatched folders block generation.** If a folder classified (c)
-out-of-scope or (d) uninventoried contains more than ~3-5 source files, do not let it
-quietly ride into Phase 4 as "flag for Phase 3" filler text. Either resolve its
-classification yourself before Phase 3 (read a couple of its files, determine the
-artifact type), or, if you genuinely cannot, it becomes a **named, specific Phase 3
-question** ("`Middleware/` has 6 files with no obvious artifact-type match — what
-should these be tested as?") that blocks Phase 4 until answered — never a bullet
-buried in the summary that the user could miss. A handful of tiny (1-2 file) folders
-can still go into the summary as FYI.
+**Hard gate: unmatched folders block generation.** When a folder classified (c) or (d) has more than about 3–5 source
+files, read a couple of them and settle its type before Phase 3. If you cannot, ask a **named, specific Phase 3
+question** ("`Middleware/` has 6 files with no obvious artifact type: what should these be tested as?") and wait for
+the answer before Phase 4. Smaller folders can go into the summary as information.
 
-**Also explicitly check for each of these seven recurring categories**, independent
-of the suffix-strategy grouping, since none of them reliably has a matching suffix:
-time/clock-dependent and concurrency/debounce code; a UI state matrix for user-facing
-views (initial/loading/empty/validation/server-error/saving/success/disabled/
-unsaved-changes); accessibility-specific test patterns; contract/generated-type-drift
-workflow (an API contract snapshot plus a generated downstream client/types, or
-equivalent); a same-repo frontend that mocks its own backend in its own Integration
-tests; fitness-function tests (architecture/dependency-direction/naming-convention
-rules); and test-data contract tests (fixture/example/template data files a real
-loader must keep parsing). Record presence/absence of each explicitly — see
-`testing-fundamentals.md`'s "Six Recurring Artifact/Behavior Categories Often
-Missed" section for what each looks like and how to classify it.
+**Also check for each of these recurring categories**, because none of them reliably has a suffix: time/clock-dependent and
+concurrency/debounce code; the UI state matrix of user-facing views; accessibility tests; contract and generated-type
+drift; fitness-function tests (architecture, dependency direction, naming); test-data contract tests (example or fixture
+files a real loader must keep parsing); and a same-repo frontend that fakes its own backend. Record whether each one is
+present. `testing-fundamentals.md` describes them under "Six Recurring Artifact/Behavior Categories Often Missed" and,
+for the frontend, under "Mock Health".
 
 Then perform the artifact inventory:
 
@@ -140,24 +120,16 @@ Then perform the artifact inventory:
 
 ### 1.3b Feature & Acceptance-Criteria Sources
 
-Acceptance-criteria coverage is mandatory under this model (see the fundamentals'
-"AC Traceability Is Mandatory"), delivered as a tagged subset of Integration tests —
-this subsection locates where those criteria live so the generated guide can point
-developers at them and so AC-tracing tests can cite something concrete.
+Find where the criteria live, so that AC-tracing tests can cite something concrete.
 
 - Look for `docs/prd/`, `docs/spec/`, `docs/specs/`, `specs/`, feature-flag
   definitions, or any structured requirements folder. Read a couple of examples to
   see how acceptance criteria are numbered/labeled (e.g., "Section 9 AC checklist",
   Gherkin `Given/When/Then`, plain numbered lists).
-- **Check specifically whether each AC already carries a stable, explicit identifier**
-  (e.g. a literal "AC1"/"AC-03" label) as opposed to being an unlabeled bullet/checkbox
-  whose only "id" would be its position in the list. **Do not silently invent a
-  positional numbering scheme** (e.g. "3rd bullet under heading F01 = id 3") and
-  present it in the generated guide as if it were a stable identifier — a positional
-  id silently renumbers every time a bullet is inserted, removed, or reordered,
-  quietly breaking every existing tag with no error. If no stable id convention
-  exists, this is a genuine gap: record it and raise it explicitly in Phase 3 (see
-  Q4) rather than deciding unilaterally to fabricate one.
+- **Check whether each AC has a stable, explicit identifier** (a literal "AC1" or "AC-03") or is only an unlabeled bullet.
+  **Never invent a positional number** ("3rd bullet under F01 = id 3") and present it as stable: it changes whenever a
+  bullet is added, removed or moved, and breaks every tag with no error. If there is no stable id, raise it in Phase 3
+  (Q4) instead of deciding alone.
 - If no such folder exists, check issue-tracker conventions the team already uses
   (linked tickets, PR templates with an AC checklist) as the fallback source of truth.
 - Note the granularity: is a "feature" one PRD file, one use case, one API endpoint,
@@ -170,10 +142,8 @@ developers at them and so AC-tracing tests can cite something concrete.
 
 ### 1.4 External Providers
 
-Under this model, "external" has a narrower meaning than in a generic three-layer
-guide: it means genuinely outside this codebase's own deployable boundary — not just
-"a database" or "a queue," if the team operates that database or queue as part of its
-own system.
+"External" means outside this codebase's own deployable boundary, not simply "a database" or "a queue" that the team
+runs as part of its system.
 
 - Identify true external providers: third-party HTTP APIs, payment gateways, email/
   SMS providers, cloud object storage APIs, external OAuth providers, SaaS
@@ -209,30 +179,18 @@ own system.
   when, under this model, it is Integration; or a suite that already separates
   "component"/"feature" tests from "integration" tests, which should be merged in the
   generated guide) — these need explicit reclassification, not silent renaming.
-- Count existing tests per layer to understand current coverage level, and note
-  whether any AC-tracing tests already exist and whether they're identifiable as such.
-  These counts feed both the Phase 3 summary **and** the generated guide's §9 Test
-  Baseline (see 4.1a) — do not compute them only for the chat summary and then
-  discard them.
+- Count existing tests per layer, and note whether AC-tracing tests exist and can be identified. These counts go into the
+  Phase 3 summary **and** the guide's §9 Test Baseline.
 
 ### 1.6 Existing Test Skills & Rules
 - Check whether `.claude/skills/testing-guide-<project>/` already exists. If its
   layer vocabulary doesn't match this skill's three-layer model, flag this
   explicitly for the user in Phase 3 rather than silently overwriting.
-- **Locate the project's actual testing-related rules, wherever they live — do not
-  assume a fixed path.** Read the project's root `CLAUDE.md` (or equivalent
-  AGENTS.md/README) first: many projects route to rules via a table (e.g., a "Rule
-  files" section mapping trigger → file, such as "Writing or changing tests →
-  `docs/rules/implementation.md` §Tests"). If such a table exists, follow it to the
-  actual rule file(s) it names — even if that path is `docs/rules/*.md`,
-  `CONTRIBUTING.md`, or anywhere else — and read them in full for any
-  testing-related rule (shared fixture/helper location rules, required base
-  classes, mocking policy, coverage policy). Only if no such routing table exists,
-  check the conventional `.claude/rules/` directory, and only report on it after
-  verifying with Glob/ls that it actually exists — never report "no rules found"
-  after checking a path that isn't even this repo's rule-routing mechanism. Record
-  which rule file(s) you actually read, by exact path, in the internal findings
-  summary.
+- **Find the project's testing rules wherever they live; do not assume a path.** Read the root `CLAUDE.md` (or
+  AGENTS.md/README) first: many projects route to rule files with a table ("Writing or changing tests →
+  `docs/rules/implementation.md` §Tests"). Read every file it names in full, for rules on shared fixtures, base classes,
+  mocking and coverage. Only without such a table, check `.claude/rules/`, after confirming that it exists. Never report
+  "no rules found" from a path this repo does not use. Record the exact path of each rule file you read.
 
 Compile all findings into a structured summary (keep it internal — do not output to
 the user yet).
@@ -262,22 +220,13 @@ For each major technology/framework detected, use **WebSearch** to find:
 5. **Mock vs real strategies** for the true external providers detected in 1.4.
 6. **Common testing pitfalls** for the stack.
 
-**Version-aware curation:** discard advice referencing APIs, decorators,
-configuration options, or patterns newer than the versions detected in Phase 1. If a
-result doesn't specify a version, cross-check its recommendations against the
-project's actual dependency versions before including them.
+**Version-aware curation:** discard advice that needs APIs, options or patterns newer than the versions found in Phase 1.
+When a result names no version, check it against the project's dependencies first. Keep only what is specific to this
+stack and goes beyond the fundamentals: concrete patterns, libraries, configuration tips and pitfalls.
 
-Extract actionable insights — concrete patterns, recommended libraries,
-configuration tips, pitfalls. Discard generic advice that applies regardless of
-technology; keep only what is specific to the detected stack and goes beyond what the
-fundamentals already cover.
-
-**Record a research log as you go (required).** For each search performed, log: the
-query text, the single most load-bearing finding (or "nothing useful found" — a
-documented negative result still counts as evidence the topic was checked), the
-version it's scoped to, and a forward pointer to where in the Phase 4 output it will
-land. This log isn't shown to the user in Phase 3, but it is condensed into
-`references/research-notes.md` in Phase 4 (see 4.1c) — do not discard it.
+**Keep a research log (required).** For each search: the query, the most important finding (or "nothing useful found", which
+is still evidence), its version scope, and where it will land in the guide. It becomes `references/research-notes.md` in
+Phase 4 (4.1c).
 
 ---
 
@@ -366,15 +315,10 @@ Then use **AskUserQuestion** to wait for their response before proceeding to Pha
 
 ## Phase 4 — Generate the Testing Skill
 
-**Source-of-truth rule for every code sample (applies to all of 4.1a–4.1c).** Any
-constructor signature, method signature, property name, or code sample presented as
-real (not clearly labeled "illustrative/pseudocode") must be copied or directly
-transcribed from an actual Read/Grep of the source file it claims to represent,
-performed in this same session — never reconstructed from a similar example
-elsewhere in the guide, from memory, or by pattern-matching another class's shape.
-When the same class/signature is referenced in more than one generated file,
-re-derive it from source each time and cross-check that all occurrences agree with
-each other, not only with your first draft.
+**Source-of-truth rule for every code sample (4.1a–4.1c).** Every signature, property name or sample presented as real is
+copied from a Read or Grep of its source file in this session, never from memory, another example or a similar class.
+Label anything else "illustrative". When the same signature appears in several files, read the source again each time and
+check that all copies agree.
 
 ### 4.1a Compose the main SKILL.md
 
@@ -401,32 +345,20 @@ compact (~230-290 lines) while detailed guides live in sub-files:
     ├── e2e-environment.md
     ├── file-conventions.md
     ├── gotchas.md
-    ├── cross-cutting-concerns.md     (time/concurrency, UI state matrix, accessibility, contract drift)
+    ├── cross-cutting-concerns.md     (the six recurring categories of 4.1c)
     ├── research-notes.md             (Phase 2 web research log/audit trail)
     └── inventory.md                  (Phase 1.3 full folder-by-folder classification)
 ```
 
-The exact set of reference files is whatever §4.1c specifies for this run — treat the
-list above as the baseline, not a fixed count; do not hardcode "seven" (or any other
-number) anywhere when referring to "all reference files."
+§4.1c defines the reference files; never write a fixed count of them. Claude reads sub-files only when `SKILL.md` directs it
+to.
 
-Sub-files are **not loaded automatically** — Claude reads them only when the
-SKILL.md's instructions direct it to, based on the artifact type or layer being
-worked on.
+**Critical: refer to sub-files in backticks** (`` `artifacts/entities.md` ``), **never with markdown links**, which can make the
+agent load every file at once.
 
-**Critical: use code-inline references, NOT markdown links.** All references to
-sub-files must use backtick notation (`` `artifacts/entities.md` ``), never markdown
-links — markdown links risk the agent proactively loading all linked files, defeating
-the lazy-loading design.
-
-**Critical: the generated skill is a reference document only.** No Writing mode,
-Audit mode, or workflow/orchestration sections — the generated skill contains only
-concrete rules and tables for the specific project. (If a separate skill for guided
-test-writing or test-auditing workflows exists in this repo's `.claude/skills/`,
-verify its actual name via a directory listing before naming it anywhere in the
-generated guide — do not assume a name like `test-guide` exists. If no such skill
-exists, simply state that writing/audit workflows are out of scope for this
-generated guide, without inventing a sibling skill name.)
+**Critical: the generated skill is only a reference document:** concrete rules and tables, with no writing mode, audit mode or
+workflow. If you mention another skill for those, first confirm its name with a directory listing. If none exists, say that
+those workflows are out of scope.
 
 Generate the main `SKILL.md` with the following structure:
 
@@ -447,12 +379,8 @@ description: >
 ---
 ```
 
-Replace `<project>` with the actual project folder name. Trigger phrases must be
-**project-scoped** — do NOT duplicate generic triggers already registered by
-another testing/workflow skill actually present in `.claude/skills/` (confirm by
-listing the directory — do not assume a skill named `test-guide` exists) or by
-another testing-guide skill for a different sub-project. Technologies belong in the
-guide body, not the description.
+Replace `<project>` with the project folder name. Trigger phrases are **project-scoped**: list `.claude/skills/` and do not
+repeat a trigger of another skill there. Technologies belong in the body, not the description.
 
 #### Body Sections
 
@@ -631,13 +559,13 @@ narrower meanings here than common usage. Template:
 | Topic | File |
 |---|---|
 | External provider strategies (what's faked, what's owned) | `references/external-providers.md` |
-| Mock/stub health rules & the external-provider-only boundary | `references/mock-health-rules.md` |
+| Mock/stub health rules, the external-provider-only boundary, and the frontend-fakes-its-backend exception | `references/mock-health-rules.md` |
 | Where features/ACs live and how AC-tracing Integration tests cite them | `references/feature-traceability.md` |
 | Negative-path/failure-case patterns per layer | `references/negative-path-testing.md` |
 | The production-like multi-service E2E environment | `references/e2e-environment.md` |
 | File naming, directory structure, coverage philosophy | `references/file-conventions.md` |
 | Stack-specific gotchas & pitfalls | `references/gotchas.md` |
-| Time/concurrency, UI state matrix, accessibility, contract drift, and the frontend-mocks-own-backend exception | `references/cross-cutting-concerns.md` |
+| Time/concurrency, UI state matrix, accessibility, contract drift, fitness-function and test-data contract tests | `references/cross-cutting-concerns.md` |
 | Phase 2 web research log — what was searched, found, and where it landed | `references/research-notes.md` |
 | Full folder-by-folder classification from Phase 1.3 | `references/inventory.md` |
 ```
@@ -770,9 +698,7 @@ stays real at Integration/E2E and is never in the mock column. Base this on the 
 
 **`references/feature-traceability.md`**
 
-This file carries the full recipe for the mandatory AC-tracing subset of Integration
-tests — there is no separate artifact file for it, since these tests are organized by
-feature, not by artifact type. Include:
+The full recipe for AC-tracing tests. They are organized by feature, so there is no artifact file for them. Include:
 
 - Where features/ACs live (from 1.3b), with a concrete example path.
 - **Setup pattern** — identical to any other Integration test: wire the real feature
@@ -783,17 +709,10 @@ feature, not by artifact type. Include:
   cite the AC a test proves (from Phase 3 Q4).
 - Whether AC-tracing tests live in dedicated files per feature or interleaved with
   other Integration tests (from Phase 3 Q4), with an example either way.
-- **The audit command (required, dry-run verified)** — the literal, copy-pasteable
-  grep/ripgrep pattern or test-runner filter/tag expression that lists every
-  AC-tracing test by its cited AC id, using the exact Phase 3 Q4 convention. Before
-  including it, actually run it (or, if it's a test-runner filter and no tagged test
-  exists yet, run it with `--list-tests`/the framework's dry-run equivalent) via the
-  shell tool and confirm it doesn't error — a filter expression assembled by
-  analogy with the framework's docs but never executed is exactly how a syntax error
-  (e.g. an invalid `--filter` expression) reaches the generated guide undetected.
-  Include one worked example showing what it returns for an existing or example
-  AC-tracing test. A convention that doesn't reduce to a single runnable command has
-  failed this requirement.
+- **The audit command (required)**: the literal grep pattern or test-runner filter that lists every AC-tracing test by its
+  AC id, using the convention from Q4, with one worked example of its output (for an existing test, or an example one labelled as such). Run it first (with `--list-tests` or the
+  equivalent dry run when no tagged test exists yet) and confirm that it works: an untested filter is how a syntax error
+  reaches the guide. A convention that needs more than one command has failed.
 - **When a general Integration test is NOT enough** — a technical contract test that
   incidentally exercises an AC's code path does not count as AC coverage; the
   criterion needs its own identifiable, direct assertion.
@@ -879,132 +798,48 @@ the final file — every row must resolve to one of the first three states.
 
 ### 4.2 Quality Checks
 
-**Reference verification (mechanical, not visual, and not self-attested) — required
-before checking any box below.** A prior run of this skill produced a tally of
-"verified" claims that were not actually checked against a tool result — this step
-must be a literal, logged sequence of tool calls, not a mental re-read of the prose.
-Concretely:
-1. Extract every backtick-quoted string from all drafted files that looks like a
-   file path, class name, method name, or directory (e.g. `` `contracts/foo.md` ``,
-   `` `ControleMaeService` ``, `` `../testing-fundamentals.md` ``) into an explicit
-   checklist before verifying any of it.
-2. Go through the checklist one item at a time, each backed by an actual tool call
-   whose result you quote as the evidence — not a claim of having done so:
-   (a) a sub-file this run is generating → confirm it's in the exact 4.3 write list;
-   (b) a path into the **target project's own repo** → an actual Read or Glob call,
-   and quote what it returned;
-   (c) a class/method/constructor cited as fact → an actual Grep call, and quote the
-   matched line verbatim as evidence it matches character-for-character.
-3. Any reference that fails must be corrected or removed before proceeding. The
-   final tally (e.g., "14 cross-references checked, 14 verified, 0 broken") must be
-   arithmetic over the logged per-item results from step 2 — a tally not traceable to
-   an actual tool call per item is not a completed verification pass.
+**Reference verification comes first, as real tool calls.** An earlier run reported references as "verified" that nobody had
+checked.
+
+1. List every backtick-quoted path, class, method or directory in the drafts.
+2. Check them one by one, quoting the result as evidence:
+   - a generated sub-file: it is in the 4.3 write list;
+   - a path in the project: a Read or Glob call;
+   - a class, method or constructor: a Grep call, matching the line character for character.
+3. Correct or remove each one that fails. The final tally ("14 checked, 14 verified, 0 broken") must add up from these results.
 
 Before writing the files, verify:
-- [ ] Frontmatter has a clear `name` and description naming all three layers, not
-      listing technologies
-- [ ] Trigger phrases are project-scoped and don't duplicate another testing/
-      workflow skill's triggers actually present in `.claude/skills/` (confirmed via
-      directory listing, not assumed) or another project's testing-guide skill's
-      triggers
-- [ ] No Writing mode or Audit mode workflow sections
-- [ ] No contradiction with existing skills in `.claude/skills/` or with the
-      project's actual testing-related rules, wherever Phase 1.6 located them (name
-      the specific file(s) checked — do not reference `.claude/rules/` unless that's
-      genuinely where this project's rules live)
-- [ ] Every binding rule found in Phase 1.6 is reflected as a concrete rule/
-      anti-pattern/setup-pattern in the generated guide, not merely acknowledged
-      internally and dropped
-- [ ] **Main SKILL.md is under 290 lines**
-- [ ] Every top-level folder of every project/sub-project was explicitly classified
-      (inventoried / out-of-scope-with-reason / flagged) during the Phase 1.3 full
-      folder enumeration — none silently skipped for lacking a matching suffix
-- [ ] `references/inventory.md` exists and contains that full folder-by-folder
-      classification table verbatim — the enumeration is not left to live only in
-      the ephemeral Phase 3 chat message; any folder marked out-of-scope or
-      uninventoried above the size threshold was actually resolved or turned into a
-      blocking Phase 3 question, not left as filler text in this file
-- [ ] Every artifact type is in its own file in `artifacts/` — no
-      feature-scoped artifact file exists (that guidance lives in
-      `references/feature-traceability.md` instead)
-- [ ] All reference content is in individual files in `references/`, including all
-      reference files listed in §4.1c
-- [ ] §4 Quick Reference includes the "Feature AC coverage" row pointing at
-      `references/feature-traceability.md`
-- [ ] `references/negative-path-testing.md` exists and gives concrete failure-mode
-      patterns per layer for this stack
-- [ ] `references/cross-cutting-concerns.md` exists and explicitly addresses all
-      six recurring categories (time/concurrency, UI state matrix, accessibility,
-      contract/generated-type drift, fitness-function tests, test-data contract
-      tests), each marked covered-for-this-project or explicitly not-applicable
-- [ ] If the project has a same-repo frontend faking its own backend, mock-health-
-      rules.md names this as the sanctioned exception
-- [ ] `references/research-notes.md` exists with one row per Phase 2 topic category
-      (six minimum), each naming the actual query, the finding or explicit "nothing
-      usable found," its version scope, and which part of the generated guide it
-      informed — and each "informed" pointer was actually checked (Read/Grep) to
-      confirm that finding really landed in the named file/section, not just a
-      plausible-sounding pointer written without checking
-- [ ] §9 Test Baseline is present, dated, and its counts match Phase 1.5's findings —
-      no test-count data is computed and then discarded before reaching the
-      generated guide
-- [ ] The AC-tracing convention (Phase 3 Q4) is mechanically queryable (a fixed
-      literal tag/attribute/prefix) — reject and re-ask Q4 if the answer is a
-      free-text comment requiring human judgment
-- [ ] `references/feature-traceability.md` includes the literal audit command and a
-      worked example — and that exact command (or its `--list-tests`/dry-run
-      equivalent, so it doesn't require a tagged test to already exist) was actually
-      executed via the shell tool during this generation to confirm it parses
-      without a syntax error; a command that was only composed by pattern-matching
-      the test framework's docs, never run, does not satisfy this check
-- [ ] All sub-file references use backtick notation, never markdown links
-- [ ] Every generated sub-file path referenced anywhere in SKILL.md or another
-      sub-file corresponds to a file actually generated in this run
-- [ ] Every reference to a path, file, class, or symbol inside the TARGET PROJECT's
-      own repo (not a generated sub-file) was verified to exist via Read/Glob in
-      this session before being cited as evidence — none asserted from memory or
-      inference
-- [ ] Every constructor/method signature or code sample presented as real was
-      copied verbatim from a Read/Grep of its actual source file in this session;
-      where the same signature appears in more than one generated file, all
-      occurrences match each other and the source exactly
-- [ ] Every sub-file includes a back-reference to the main SKILL.md
-- [ ] Sub-files have no YAML frontmatter
-- [ ] Every true external provider has a real/fake strategy in
-      `references/external-providers.md`, and owned infrastructure is explicitly
-      called out as staying real
-- [ ] §1 concretely states what counts as external vs owned for THIS project, with
-      a named example of each, and gives one example each of a contract-proving and
-      an AC-tracing Integration test
-- [ ] §1 names the actual (or aspirational, if absent) E2E environment for this
-      project
-- [ ] Artifact guides cover all types from Phase 1.3 AND common framework types not
-      yet present
-- [ ] Every Testing Criteria bullet references an artifact type, code pattern, or
-      named feature — never an unanchored generic bullet
-- [ ] Each artifact guide includes: what to test (success AND failure/negative
-      cases), layer assignment (three-layer, explicit combinations), setup pattern,
-      when to skip, project examples
-- [ ] `references/feature-traceability.md` states where ACs live, the setup pattern,
-      the one-test-per-AC rule, and the traceability convention from Phase 3 Q4
-- [ ] Testability Foundations bridges the three-layer fundamentals with concrete,
-      project-specific reasoning — not generic platitudes
-- [ ] Gotchas are specific and actionable
-- [ ] Feature Implementation Checklist includes the mandatory AC-tracing row plus a
-      row per artifact type with correct guide paths
-- [ ] Anti-patterns section includes at minimum: no in-process test called "E2E", no
-      mocking anything but a declared external provider above Unit, no skipping an
-      explicit AC-tracing test because a general Integration test exercises the same
-      path, no untagged test standing in for AC coverage, no happy-path-only
-      coverage for a branch/boundary/external call, no controller unit tests, no
-      mocking configured libs, no skipping module/DI resolution tests
-- [ ] §6 Layer Boundary Note is present and explicitly distinguishes all three
-      layers, including that AC-tracing is a tagged subset of Integration, not a
-      separate layer
-- [ ] §8 explains the three-tier navigation (SKILL.md → artifacts/ → references/)
-      and names `references/feature-traceability.md` specifically
-- [ ] Generated advice is compatible with the project's detected framework/library
-      versions
+
+**Main file**
+- [ ] The frontmatter names all three layers, lists no technologies, and its triggers are project-scoped and unique.
+- [ ] It is **under 290 lines** and has §0 to §9 as described in 4.1a.
+- [ ] §1 says what is external and what is owned here, with a named example of each, one contract-proving and one AC-tracing
+      Integration test, and the actual (or planned) E2E environment.
+- [ ] Every Testing Criteria bullet names an artifact type, code pattern or feature. Nothing is a generic platitude.
+- [ ] §3 has the mandatory AC-tracing row and a row per artifact type; §4 has the "Feature AC coverage" row.
+- [ ] §5 has at least every anti-pattern listed in its template.
+- [ ] §9 is dated and its counts match Phase 1.5.
+
+**Artifact files**
+- [ ] One file per type, for every type of Phase 1.3 and the common ones not yet present; none is feature-scoped.
+- [ ] Each has all five template sections, with success **and** failure cases, and explicit layer combinations.
+
+**Reference files**
+- [ ] Gotchas are specific and actionable.
+- [ ] Every file in 4.1c exists and has the content described there.
+- [ ] `inventory.md` classifies every top-level folder of every project; nothing is left "uninventoried".
+- [ ] `cross-cutting-concerns.md` marks all six categories as covered or not applicable.
+- [ ] `mock-health-rules.md` names the frontend-fakes-its-backend exception, if the project has one.
+- [ ] `research-notes.md` has at least one row per Phase 2 topic, and you opened each file it points to and found the finding there.
+- [ ] The AC convention is mechanically queryable: a fixed tag, attribute or prefix. If the answer to Q4 was a free-text comment,
+      ask again. You ran its audit command (or its dry run) in this session.
+- [ ] Every external provider has a real/fake strategy, and owned infrastructure is stated as real.
+
+**Everywhere**
+- [ ] No contradiction with the skills in `.claude/skills/` or the rule files of Phase 1.6 (name the files you checked), and every
+      binding rule found there appears as a concrete rule, anti-pattern or setup pattern.
+- [ ] Sub-files have no YAML frontmatter and refer back to the main `SKILL.md`; references use backticks.
+- [ ] The advice works with the detected versions.
 
 ### 4.3 Write the Files
 
@@ -1012,10 +847,7 @@ Before writing the files, verify:
 2. Create `artifacts/` and `references/` subdirectories.
 3. Write the main `SKILL.md`.
 4. Write each artifact guide file in `artifacts/`.
-5. Write each reference file listed in §4.1c, including
-   `references/feature-traceability.md`, `references/negative-path-testing.md`,
-   `references/cross-cutting-concerns.md`, `references/research-notes.md`, and
-   `references/inventory.md`.
+5. Write each reference file listed in §4.1c.
 
 If a guide already exists in this directory, inform the user explicitly what will
 be replaced and confirm before proceeding (see Phase 1.6/3).
