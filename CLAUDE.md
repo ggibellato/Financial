@@ -15,6 +15,7 @@ Financial.Web                                                React + TypeScript 
 Integrations/       Frankfurter, GoogleCalendar, GoogleCore, GoogleDrive, GoogleFinancialSupport, GoogleSheets, Observability, WebPageParser (vendor SDKs, no bounded-context types)
 Tools/              CashFlowSpreadsheetImport, ImportGoogleSpreadSheets, InvestmentSpreadsheetImport, InvestmentCurrencyBackfill, InvestmentDataQualityReport, InvestmentTransactionIncomeVocabularyMigration
 Tests/              One test project per Domain/Application/Infrastructure/Presentation project
+observability/      Containers that collect and show traces, metrics and logs (configuration only); described in its README.md
 ```
 
 Dependency direction is strict: Domain has no dependencies; Application depends on Domain; Infrastructure depends on Application; Presentation (Api) composes both bounded contexts' Application + Infrastructure. Each layer registers itself into DI via an `Add<Context><Layer>()` extension method (e.g. `AddFinancialCashFlowApplication`, `AddFinancialInfrastructure`) called from `Financial.Api/Program.cs`. The `.claude/agents/architecture-reviewer.md` agent enforces Clean Architecture/DDD/SOLID on every change — expect layer-violation pushback if a Domain or Application project reaches into Infrastructure.
@@ -117,7 +118,7 @@ idle or the folder is empty. Close those first, then run `delete-branches.ps1`, 
 ```
 docker-compose up
 ```
-Builds the React SPA and the API into a single image (`Dockerfile`), published on `http://localhost:8081` (this machine only) so the user can test a branch beside the deployed install on 8080; pass `--build` to run the current code. Volumes mount `./data` for the JSON files, so it saves to the user's `data/data-cashflow.json` and `data/data-investment.json`: it is the user's own test container, not one for automated checks. It sends traces labelled `development` to the shared observability stack (README §Observability). For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
+Builds the React SPA and the API into a single image (`Dockerfile`), published on `http://localhost:8081` (this machine only) so the user can test a branch beside the deployed install on 8080; pass `--build` to run the current code. Volumes mount `./data` for the JSON files, so it saves to the user's `data/data-cashflow.json` and `data/data-investment.json`: it is the user's own test container, not one for automated checks. It sends traces, metrics and logs labelled `development` to the shared observability stack (`observability/README.md`; keep that file in step with any change in `observability/`). For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
 
 The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `dotnet/aspnet`, `node`) so rebuilds reuse them; see README §Build caching. CI builds with a floating `10.0.x` SDK and builds the image only for the Trivy scan, so bump those tags in the same change that needs a newer .NET or Node version.
 

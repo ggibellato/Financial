@@ -12,7 +12,7 @@
 - `ConfigureOtlpExporter`: endpoint/protocol/headers per backend; invalid backend name rejected
   (`BackendConfigurationTests`).
 - Metrics are exported only with `Observability:ExportMetrics=true` (off by default: Jaeger and
-  Langfuse accept only traces, the Collector accepts both). Read the collected metric names through
+  Langfuse accept only traces, the Collector also accepts metrics and logs). Read the collected metric names through
   a local `BaseExportingMetricReader`; Langfuse with metrics on must fail fast.
 - Log lines are exported only with `Observability:ExportLogs=true`, under the same rules. That a line
   written during a request carries its trace id is proven through the host with a `traceparent`
@@ -84,4 +84,5 @@ so a real local Jaeger cannot make the test pass by accident.
 
 - `Tests/Financial.Observability.Tests/ObservabilityServiceCollectionExtensionsTests.cs`, `BackendConfigurationTests.cs` — Integration/Unit.
 - `Tests/Financial.Api.Tests/ObservabilityDisabledTests.cs`, `ObservabilityBackendUnreachableTests.cs` — Integration through the host.
+- `Tests/Financial.Api.Tests/LogExportTests.cs`, `LogFileTests.cs` — Integration through the host; exported lines and the configured log folder.
 - `Tests/Financial.Api.Tests/EndToEndTraceTests.cs` — Integration (single process; the class name predates this vocabulary).
