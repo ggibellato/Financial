@@ -584,7 +584,7 @@ None blocks step 5.
 | Tempo in Grafana, "Related logs" on a trace and "Open in Tempo" on a log line | `observability/grafana/datasources.yaml` |
 
 - Checked on 22 real traces: both tools had exactly the same ones.
-- Tested in throwaway containers: the traces survive a forced stop of Tempo.
+- Tested in throwaway containers: the traces survive a forced stop of Tempo, and disappear when their time is up (tried with a 20-second limit).
 
 | To compare | Jaeger | Tempo |
 |---|---|---|
