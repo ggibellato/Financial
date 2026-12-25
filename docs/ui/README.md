@@ -13,7 +13,10 @@ validation, formatting and calculation changes that the user can see.
 | `react.md` | Components, tables, layout, accessibility, focus, required states |
 | `status-menu-button.md` | A status that is changed from inside a grid row |
 | `review-checklist.md` | The required final review |
-| `decisions/` | Component library (`ADR-004`), brand and status colours (`ADR-005`), admin dialogs (`ADR-006`) |
+| `decisions/` | Why it is so: standards (`ADR-001`), form layout (`ADR-002`), inline or dialog (`ADR-003`), component library (`ADR-004`), colours (`ADR-005`), admin dialogs (`ADR-006`) |
+
+A decision (ADR) is a record of what was decided and why. Do not delete or rewrite it. When a new decision replaces it,
+change only its status and link the new one. The rules to follow today are in the other documents.
 
 ## Product context
 
@@ -34,7 +37,7 @@ When they conflict, the first in this list wins:
 
 1. Security, privacy, safety and accessibility
 2. Confirmed product and financial requirements
-3. Approved decisions in `docs/ui/decisions/`
+3. Approved decisions in `docs/ui/decisions/`, as their status says
 4. Existing architecture and platform conventions
 5. The documents in this folder
 6. Nielsen Norman Group heuristics
