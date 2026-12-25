@@ -267,24 +267,6 @@ public class CashFlowJsonRepositoryTests
     }
 
     [Fact]
-    public void GetStatus_WhenStorageWritesStraightThrough_ReturnsIdleWithNoError()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), new CashFlowSerializerAdapter());
-
-            var status = repository.GetStatus();
-
-            status.Should().Be(new SyncStatus(SyncState.Idle, null, null));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
     public void GetStatus_DelegatesToTheStorage()
     {
         var expectedStatus = new SyncStatus(SyncState.Failed, "Drive unreachable", null);
@@ -294,24 +276,6 @@ public class CashFlowJsonRepositoryTests
         var status = repository.GetStatus();
 
         status.Should().Be(expectedStatus);
-    }
-
-    [Fact]
-    public async Task FlushAsync_WhenStorageWritesStraightThrough_CompletesWithoutError()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), new CashFlowSerializerAdapter());
-
-            var act = async () => await repository.FlushAsync();
-
-            await act.Should().NotThrowAsync();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
     }
 
     [Fact]

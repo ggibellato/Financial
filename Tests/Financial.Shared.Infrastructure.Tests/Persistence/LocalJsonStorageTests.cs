@@ -1,3 +1,4 @@
+using Financial.Shared.Abstractions.Sync;
 using Financial.Shared.Infrastructure.Persistence;
 using FluentAssertions;
 using System.IO;
@@ -192,5 +193,15 @@ public class LocalJsonStorageTests
         var path = Path.Combine(Path.GetTempPath(), $"storage-test-{Guid.NewGuid():N}.json");
         File.WriteAllText(path, content);
         return path;
+    }
+
+    [Fact]
+    public async Task SyncStatusAndFlush_HaveNothingPending_BecauseWritesGoStraightToDisk()
+    {
+        var storage = new LocalJsonStorage(null);
+
+        await storage.FlushAsync();
+
+        storage.GetStatus().Should().Be(new SyncStatus(SyncState.Idle, null, null));
     }
 }
