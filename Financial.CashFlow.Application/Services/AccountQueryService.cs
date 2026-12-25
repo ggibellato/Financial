@@ -201,6 +201,28 @@ public sealed class AccountQueryService : IAccountQueryService
         }
     }
 
+    public AccountTransactionPageDTO SearchTransactions(Guid id, AccountTransactionSearchDTO search)
+    {
+        ArgumentNullException.ThrowIfNull(search);
+
+        using var span = StartSpan("SearchAccountTransactions");
+        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
+        try
+        {
+            var account = FindAccountOrThrow(id);
+            var result = AccountTransactionPager.PageOf(RowsOf(account, AllRecords()).ToList(), search);
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "SearchAccountTransactions");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
     public IReadOnlyList<MonthTransactionDTO> GetMonthTransactions(int year, int month)
     {
         using var span = StartSpan("GetMonthTransactions");
@@ -408,28 +430,43 @@ public sealed class AccountQueryService : IAccountQueryService
             : null;
     }
 
-    private sealed record MonthRecords(
-        int Year, int Month, IReadOnlyList<IAccountTransaction> Records, IEnumerable<Expense> AllExpenses, IReadOnlyList<CardStatement> Statements);
+    private sealed record PeriodRecords(
+        IReadOnlyList<IAccountTransaction> Records,
+        Func<Account, IEnumerable<Expense>> ChargesOn,
+        IEnumerable<Expense> AllExpenses,
+        IReadOnlyList<CardStatement> Statements);
 
-    private MonthRecords MonthRecordsOf(int year, int month)
+    private PeriodRecords AllRecords()
+    {
+        var expenses = _repository.GetExpenses();
+        return new PeriodRecords(
+            AccountTransactionReader.Read(_repository),
+            card => CardChargeFilter.ChargesFor(expenses, card),
+            expenses,
+            _repository.GetCardStatements().ToList());
+    }
+
+    private PeriodRecords MonthRecordsOf(int year, int month)
     {
         var startOfMonth = new DateOnly(year, month, 1);
         var endOfMonth = EndOfMonth(year, month);
         var records = AccountTransactionReader.Read(_repository)
             .Where(record => record.Date >= startOfMonth && record.Date <= endOfMonth)
             .ToList();
-        return new MonthRecords(year, month, records, _repository.GetExpenses(),_repository.GetCardStatements().ToList());
+        var expenses = _repository.GetExpenses();
+        return new PeriodRecords(
+            records, card => CardChargeFilter.ChargesFor(expenses, card, year, month), expenses, _repository.GetCardStatements().ToList());
     }
 
-    private static MonthRecords WithoutBankCopyOfCardCharges(MonthRecords month) =>
-        month with { Records = month.Records.Where(record => record is not Expense { CreditCard: not null }).ToList() };
+    private static PeriodRecords WithoutBankCopyOfCardCharges(PeriodRecords period) =>
+        period with { Records = period.Records.Where(record => record is not Expense { CreditCard: not null }).ToList() };
 
-    private IEnumerable<AccountTransactionDTO> RowsOf(Account account, MonthRecords month) =>
-        month.Records
-            .SelectMany(record => ToRows(record, account, month.Statements))
-            .Concat(account.Has(Capability.HasStatements) ? CardChargeRows(account, month) : []);
+    private IEnumerable<AccountTransactionDTO> RowsOf(Account account, PeriodRecords period) =>
+        period.Records
+            .SelectMany(record => ToRows(record, account, period.Statements))
+            .Concat(account.Has(Capability.HasStatements) ? CardChargeRows(account, period) : []);
 
-    private IEnumerable<MonthTransactionDTO> BanklessRowsOf(MonthRecords records) =>
+    private IEnumerable<MonthTransactionDTO> BanklessRowsOf(PeriodRecords records) =>
         records.Records.OfType<Income>()
             .Where(income => income.Account is null)
             .Select(income => ToMonthRow(account: null, ToRow(income, account: null)));
@@ -443,10 +480,10 @@ public sealed class AccountQueryService : IAccountQueryService
         Transaction = row
     };
 
-    private IEnumerable<AccountTransactionDTO> CardChargeRows(Account card, MonthRecords month)
+    private IEnumerable<AccountTransactionDTO> CardChargeRows(Account card, PeriodRecords period)
     {
-        var charges = CardChargeFilter.ChargesFor(month.AllExpenses, card, month.Year, month.Month).ToList();
-        var refunds = charges.Any(charge => charge.IsRefundOnTrackedCard) ? RefundFiguresOf(card, month) : [];
+        var charges = period.ChargesOn(card).ToList();
+        var refunds = charges.Any(charge => charge.IsRefundOnTrackedCard) ? RefundFiguresOf(card, period) : [];
         return charges.Select(charge => ToRow(
             charge,
             card,
@@ -455,12 +492,12 @@ public sealed class AccountQueryService : IAccountQueryService
             charge.PaymentSourceAccount?.Name,
             roundUp: null,
             canEdit: card.IsActive,
-            month.Statements,
+            period.Statements,
             refunds.GetValueOrDefault(charge.Id)));
     }
 
-    private Dictionary<Guid, CardRefundFigures> RefundFiguresOf(Account card, MonthRecords month) =>
-        CardPaymentOrder.For(card, month.AllExpenses, month.Statements, _repository.GetTransfers(), _timeProvider.GetLocalToday())
+    private Dictionary<Guid, CardRefundFigures> RefundFiguresOf(Account card, PeriodRecords period) =>
+        CardPaymentOrder.For(card, period.AllExpenses, period.Statements, _repository.GetTransfers(), _timeProvider.GetLocalToday())
             .Refunds
             .ToDictionary(figures => figures.Refund.Id);
 

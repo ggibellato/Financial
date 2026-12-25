@@ -113,6 +113,11 @@
   padding-bottom: 24px;
 }
 
+.account-screen__grid-end {
+  position: relative;
+  padding-top: var(--spacingVerticalM);
+}
+
 .data-table tbody tr.account-screen__row--viewed {
   background-color: var(--colorBrandBackground2);
   scroll-margin-top: calc(var(--data-table-header-row-height) + var(--spacingVerticalS));
@@ -160,12 +165,12 @@
     border-left: var(--strokeWidthThicker) solid var(--colorBrandForeground1);
   }
 
-  .account-screen__transactions--below-panel,
-  .account-screen__transactions--below-panel .account-screen__grid {
+  .account-screen__transactions--keeps-height,
+  .account-screen__transactions--keeps-height .account-screen__grid {
     flex: 1 0 auto;
   }
 
-  .account-screen__transactions--below-panel .account-screen__grid-scroll {
+  .account-screen__transactions--keeps-height .account-screen__grid-scroll {
     flex: 1 0 0px;
     min-height: 240px;
   }

@@ -8,6 +8,7 @@ import { BrowserBackButton, LocationText } from './routerProbes'
 import { pinDate } from '../test-utils/pinDate'
 import AccountScreenPage from '../pages/AccountScreenPage'
 import { accountTransactionRow } from './accountTransactionRow'
+import { transactionPage } from './transactionPage'
 import { cardBreakdown } from './cardBreakdown'
 import { recurringBill } from './recurringBill'
 import { account, accountDetail, cardAccount, potsAccount } from './account'
@@ -18,6 +19,7 @@ const {
   getAccountsMock,
   getAccountMock,
   getAccountTransactionsMock,
+  searchAccountTransactionsMock,
   getCategoriesMock,
   getIncomeSourcesMock,
   createExpenseMock,
@@ -74,6 +76,7 @@ const {
   getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
   getAccountMock: vi.fn<FinancialApiClient['getAccount']>(),
   getAccountTransactionsMock: vi.fn<FinancialApiClient['getAccountTransactions']>(),
+  searchAccountTransactionsMock: vi.fn<FinancialApiClient['searchAccountTransactions']>(),
   getCategoriesMock: vi.fn<FinancialApiClient['getCategories']>(),
   getIncomeSourcesMock: vi.fn<FinancialApiClient['getIncomeSources']>(),
   createExpenseMock: vi.fn<FinancialApiClient['createExpense']>(),
@@ -127,6 +130,7 @@ vi.mock('../api/financialApiClient', () => ({
     getAccounts: getAccountsMock,
     getAccount: getAccountMock,
     getAccountTransactions: getAccountTransactionsMock,
+    searchAccountTransactions: searchAccountTransactionsMock,
     getCategories: getCategoriesMock,
     getIncomeSources: getIncomeSourcesMock,
     createExpense: createExpenseMock,
@@ -367,6 +371,7 @@ export function resetAccountScreenMocks() {
   getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
   getAccountMock.mockReset().mockImplementation((id, year, month) => Promise.resolve(detailFor(id, year, month)))
   getAccountTransactionsMock.mockReset().mockResolvedValue(TRANSACTIONS)
+  searchAccountTransactionsMock.mockReset().mockResolvedValue(transactionPage(TRANSACTIONS))
   createCardCreditRefundMock.mockReset()
   getCardsInCreditMock.mockReset().mockResolvedValue([])
   deleteCardCreditRefundMock.mockReset()
@@ -418,6 +423,7 @@ export {
   getAccountsMock,
   getAccountMock,
   getAccountTransactionsMock,
+  searchAccountTransactionsMock,
   getCategoriesMock,
   getIncomeSourcesMock,
   createExpenseMock,

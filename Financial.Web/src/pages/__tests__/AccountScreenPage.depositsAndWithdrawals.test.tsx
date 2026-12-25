@@ -478,7 +478,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
       expect(screen.getByRole('button', { name: BANK_ROW_EDIT })).toHaveFocus()
     })
 
-    it('says the operation is not here when a bank address names one with no income, and Dismiss moves focus to the heading', async () => {
+    it('says the operation is not here when a bank address names one with no income, and Dismiss moves focus to the open tab', async () => {
       const user = userEvent.setup()
       withPotsAccount([])
       getPotOperationMock.mockResolvedValue(DEPOSIT)
@@ -487,7 +487,7 @@ describe('AccountScreenPage deposit and withdrawal forms', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('This deposit or withdrawal no longer exists.')
       await user.click(screen.getByRole('button', { name: 'Dismiss' }))
 
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'Transactions' })).toHaveFocus())
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Transactions' })).toHaveFocus())
     })
   })
 

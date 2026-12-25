@@ -189,6 +189,45 @@ public class AccountEndpointsAcceptanceTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    public async Task SearchTransactions_EmptySearch_ListsEveryMonthNewestFirst()
+    {
+        var page = await SearchAsync(BarclaysId, new AccountTransactionSearchDTO());
+
+        using (new AssertionScope())
+        {
+            page.Transactions.Select(row => row.Description).Should().Equal(
+                "Statement", "Taxi", "Tesco", "Top-up", "Corner shop", "October pay", "Shop");
+            page.NextCursor.Should().BeNull();
+            page.MatchingCount.Should().Be(7);
+            page.TotalCount.Should().Be(7);
+        }
+    }
+
+    [Fact]
+    public async Task SearchTransactions_Filters_AreReadFromTheBody()
+    {
+        var page = await SearchAsync(BarclaysId, new AccountTransactionSearchDTO { Types = ["Expense"], CategoryPaths = ["Mercado"], Description = "sho" });
+
+        page.Transactions.Select(row => row.Description).Should().Equal("Corner shop", "Shop");
+    }
+
+    [Fact]
+    public async Task SearchTransactions_UnknownAccount_Returns404()
+    {
+        var response = await Client.PostAsJsonAsync(SearchRoute(Guid.NewGuid().ToString()), new AccountTransactionSearchDTO());
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task SearchTransactions_MalformedCursor_Returns400()
+    {
+        var response = await Client.PostAsJsonAsync(SearchRoute(BarclaysId), new AccountTransactionSearchDTO { Cursor = "nowhere" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     [Theory]
     [InlineData("/api/v1/financial/accounts/{0}/2026/10")]
     [InlineData("/api/v1/financial/accounts/{0}/transactions/2026/10")]
@@ -207,6 +246,15 @@ public class AccountEndpointsAcceptanceTests : ApiEndpointTests
         var response = await Client.GetAsync(string.Format(route, BarclaysId));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private static string SearchRoute(string id) => $"/api/v1/financial/accounts/{id}/transactions/search";
+
+    private async Task<AccountTransactionPageDTO> SearchAsync(string id, AccountTransactionSearchDTO search)
+    {
+        var response = await Client.PostAsJsonAsync(SearchRoute(id), search);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AccountTransactionPageDTO>())!;
     }
 
     private async Task<AccountDetailDTO> AccountAsync(string id, int month) =>

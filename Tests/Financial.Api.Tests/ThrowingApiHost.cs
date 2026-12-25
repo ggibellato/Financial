@@ -62,6 +62,8 @@ public class ThrowingApiHost : IDisposable
 
         public IReadOnlyList<AccountTransactionDTO> GetTransactions(Guid id, int year, int month) => throw new NotSupportedException();
 
+        public AccountTransactionPageDTO SearchTransactions(Guid id, AccountTransactionSearchDTO search) => throw new NotSupportedException();
+
         public IReadOnlyList<MonthTransactionDTO> GetMonthTransactions(int year, int month) => throw new NotSupportedException();
 
         public IReadOnlyList<AccountStatementDTO> GetStatements(Guid id) => throw new NotSupportedException();

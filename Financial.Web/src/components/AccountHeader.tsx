@@ -22,6 +22,7 @@ interface AccountHeaderProps {
   accounts: AccountDto[]
   selectedAccountId: string
   monthInputValue: string
+  showsMonthPicker?: boolean
   isBusy: boolean
   onMonthChange: (value: string) => void
   onAccountSelect: (accountId: string) => void
@@ -82,6 +83,7 @@ export default function AccountHeader({
   accounts,
   selectedAccountId,
   monthInputValue,
+  showsMonthPicker = true,
   isBusy,
   onMonthChange,
   onAccountSelect,
@@ -172,9 +174,11 @@ export default function AccountHeader({
             ))}
           </Dropdown>
         </Field>
-        <Field label="Month">
-          <Input type="month" value={monthInputValue} onChange={(_event, data) => onMonthChange(data.value)} />
-        </Field>
+        {showsMonthPicker && (
+          <Field label="Month">
+            <Input type="month" value={monthInputValue} onChange={(_event, data) => onMonthChange(data.value)} />
+          </Field>
+        )}
       </div>
     </header>
   )

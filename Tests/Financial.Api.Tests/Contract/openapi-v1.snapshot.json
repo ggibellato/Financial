@@ -1228,6 +1228,51 @@
         ],
         "type": "object"
       },
+      "AccountTransactionPageDTO": {
+        "properties": {
+          "availableCategoryPaths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "availableTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "matchingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/AccountTransactionDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions",
+          "nextCursor",
+          "matchingCount",
+          "totalCount",
+          "availableTypes",
+          "availableCategoryPaths"
+        ],
+        "type": "object"
+      },
       "AccountTransactionRefundDTO": {
         "properties": {
           "notApplied": {
@@ -1242,6 +1287,41 @@
           "status",
           "notApplied"
         ],
+        "type": "object"
+      },
+      "AccountTransactionSearchDTO": {
+        "properties": {
+          "categoryPaths": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
         "type": "object"
       },
       "AccountTransactionStatementDTO": {
@@ -11435,6 +11515,98 @@
                     "$ref": "#/components/schemas/AccountStatementDTO"
                   },
                   "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}/transactions/search": {
+      "post": {
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccountTransactionSearchDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccountTransactionSearchDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccountTransactionSearchDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTransactionPageDTO"
                 }
               }
             },

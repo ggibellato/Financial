@@ -339,11 +339,11 @@ describe('AccountScreenPage', () => {
     expect(screen.getByLabelText('Month')).toHaveValue('2026-08')
   })
 
-  it('names the transactions region by its heading, which takes focus without joining the tab order', async () => {
+  it('names the transactions panel by its tab, with a heading that takes focus without joining the tab order', async () => {
     renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
 
     const heading = await screen.findByRole('heading', { name: 'Transactions' })
-    expect(screen.getByRole('region', { name: 'Transactions' })).toContainElement(heading)
+    expect(screen.getByRole('tabpanel', { name: 'Transactions' })).toContainElement(heading)
     expect(heading).toHaveAttribute('tabindex', '-1')
   })
 

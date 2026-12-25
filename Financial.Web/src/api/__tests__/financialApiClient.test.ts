@@ -1929,6 +1929,17 @@ describe('financialApiClient', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/accounts/a1/transactions/2026/10`)
   })
 
+  it('searches all the transactions of one account with the filters in the body', async () => {
+    const search = { types: ['Expense'], categoryPaths: null, description: 'tesco', cursor: 'next' }
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.searchAccountTransactions('a1', search)
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/accounts/a1/transactions/search`)
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify(search) })
+  })
+
   it.each([
     ['getTransferDestinations', 'transfer-destinations'],
     ['getTransferSources', 'transfer-sources'],

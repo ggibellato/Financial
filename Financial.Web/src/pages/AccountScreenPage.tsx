@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Button, MessageBar, MessageBarActions, MessageBarBody, Skeleton, SkeletonItem, Spinner, Tab, Text } from '@fluentui/react-components'
 import { Link, useNavigate } from 'react-router-dom'
-import type { AccountDetailDto, AccountTransactionDto } from '../api/types'
+import type { AccountDetailDto, AccountTransactionDto, AccountTransactionOperationDto } from '../api/types'
 import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
 import AccountActionBar from '../components/AccountActionBar'
 import ActionErrorAlert from '../components/ActionErrorAlert'
-import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, recordNoun, rowKey } from '../components/accountActions'
+import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, recordNoun, rowKey, type PotOperationNoun } from '../components/accountActions'
 import AccountHeader from '../components/AccountHeader'
 import AccountTransactionsGrid from '../components/AccountTransactionsGrid'
+import AllAccountTransactionsGrid from '../components/AllAccountTransactionsGrid'
 import CardBreakdownPanel from '../components/CardBreakdownPanel'
 import CardCreditRefundForm from '../components/CardCreditRefundForm'
 import ExternalPaymentForm from '../components/ExternalPaymentForm'
@@ -36,6 +37,7 @@ import { useAccountActionForms } from '../hooks/useAccountActionForms'
 import { FORM_OPTIONS_LOAD_ERROR, useAccountFormOptions } from '../hooks/useAccountFormOptions'
 import { useAccountRowDelete } from '../hooks/useAccountRowDelete'
 import { ACCOUNT_LOAD_ERROR, useAccountScreen, type AccountScreenTab } from '../hooks/useAccountScreen'
+import { useAllAccountTransactions } from '../hooks/useAllAccountTransactions'
 import { useCardBreakdown } from '../hooks/useCardBreakdown'
 import { useCardStatements } from '../hooks/useCardStatements'
 import { useConfirmCharge } from '../hooks/useConfirmCharge'
@@ -66,20 +68,25 @@ export default function AccountScreenPage() {
   const { showSuccess } = useSuccessToast()
   const isRefreshAfterSavePending = useRef(false)
   const pots = usePots(hasPots ? screen.accountId : null, screen.year, screen.month)
+  const showsAllTransactions = screen.tab === 'all'
+  const allTransactions = useAllAccountTransactions(showsAllTransactions ? screen.accountId : null)
+  const isShownListLoading = showsAllTransactions ? allTransactions.isLoading : screen.isLoading
+  const shownRows = showsAllTransactions ? allTransactions.rows : screen.transactions
   const isTrackedCard = account?.tracksPartPayments ?? false
   const cardBreakdown = useCardBreakdown(account?.tracksPartPayments ? account.id : null)
   const showLinkedRow = cardBreakdown.isLoading ? null : screen.showLinkedRow
   const notifySaved = (message: string) => {
     isRefreshAfterSavePending.current = true
-    const refreshed = screen.refreshSilently()
+    const refreshed = Promise.all([screen.refreshSilently(), allTransactions.refresh()])
     void pots.refresh()
     void cardBreakdown.refresh()
     showSuccess(message)
-    return refreshed
+    return refreshed.then(() => {})
   }
   const isCard = account?.hasStatements ?? false
   const isAccountActive = account?.isActive ?? false
   const hasTabs = screen.tabs.length > 0
+  const keepsGridHeight = isTrackedCard || showsAllTransactions || (!isCard && !hasPots)
   const activeTab = screen.tab
   const tabPanel = useTabPanel(activeTab)
   const cardStatements = useCardStatements(isCard && activeTab === 'statements' ? screen.accountId : null, notifySaved)
@@ -152,13 +159,13 @@ export default function AccountScreenPage() {
   const focusedLinkRef = useRef<string | null>(null)
   const transactionsRegionRef = useRef<HTMLElement | null>(null)
   // Must run before the post-save effect below, or a deleted row's focus goes to the heading instead of its neighbour.
-  const recordRowFocus = useRowFocusRecovery(transactionsRegionRef, transactionsHeadingRef, screen.isLoading)
+  const recordRowFocus = useRowFocusRecovery(transactionsRegionRef, transactionsHeadingRef, isShownListLoading)
   const rowDelete = useAccountRowDelete((row) => {
     closeFormsOf(row)
     if (isCreditRefund(row)) payStatementForm.retry()
     notifySaved(deletedMessage(row))
   })
-  const chargeConfirm = useConfirmCharge(activeTab === 'transactions' ? screen.transactions : null, () => notifySaved('Charge confirmed'))
+  const chargeConfirm = useConfirmCharge(showsAllTransactions ? allTransactions.firstBatch : activeTab === 'transactions' ? screen.transactions : null, () => notifySaved('Charge confirmed'))
   const deleteKind = rowDelete.row?.kind ?? ''
   const gridColumns =
     hasParticipants && account
@@ -167,15 +174,34 @@ export default function AccountScreenPage() {
         ? ({ columns: 'pots' } as const)
         : ({ columns: 'account', showsRoundUp: supportsRoundUp, showsCashback: supportsCashback } as const)
 
+  const columnsAndActions = {
+    ...gridColumns,
+    accountId: screen.accountId,
+    dateHeader: isCard ? 'Purchased' : 'Date',
+    isEditDisabled: isRowEditDisabled,
+    onEdit: openRowEdit,
+    onDelete: rowDelete.requestDelete,
+    accountIsActive: isAccountActive,
+    onMove: isCard ? openRowMove : undefined,
+    isMoveDisabled: !isAccountCurrent,
+    onApplyRefund: isTrackedCard ? openRowRefund : undefined,
+    onConfirmCharge: lockedCard?.tracksPendingCharges ? (chargeId: string) => guardChange(() => chargeConfirm.confirm(chargeId)) : undefined,
+    confirmingChargeId: chargeConfirm.confirmingId,
+    onOpenStatement: followLink,
+    onOpenOperation: (operation: AccountTransactionOperationDto, button: HTMLButtonElement) =>
+      forms.followOperation(operation.operationId, button, () => navigate(operationPath(operation, screen.accountId, showsAllTransactions ? screen.monthInputValue : null))),
+    onDeleteOperation: ({ operationId }: AccountTransactionOperationDto, noun: PotOperationNoun) => operationDelete.request({ operationId, noun }),
+  }
+
   useEffect(() => {
     if (!isRefreshAfterSavePending.current) return
     isRefreshAfterSavePending.current = false
-    closeFormOfRemovedRow(screen.transactions)
+    if (!showsAllTransactions) closeFormOfRemovedRow(screen.transactions)
     if (document.activeElement !== document.body) return
     if (transactionsHeadingRef.current) transactionsHeadingRef.current.focus()
     else forms.restoreFocus()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only when a refresh brings new rows
-  }, [screen.transactions])
+  }, [shownRows])
 
   // A layout effect, so the heading takes focus before the grid scrolls to the linked charge, not after.
   useLayoutEffect(() => {
@@ -210,6 +236,7 @@ export default function AccountScreenPage() {
           accounts={screen.accounts}
           selectedAccountId={screen.accountId}
           monthInputValue={screen.monthInputValue}
+          showsMonthPicker={!showsAllTransactions}
           isBusy={screen.isLoading}
           onMonthChange={(value) => guardChange(() => screen.setMonthInputValue(value))}
           onAccountSelect={(accountId) => guardChange(() => screen.selectAccount(accountId))}
@@ -450,7 +477,7 @@ export default function AccountScreenPage() {
 
       {hasTabs && (
         <PageTabList
-          aria-label={isCard ? 'Card views' : 'Pots views'}
+          aria-label={isCard ? 'Card views' : hasPots ? 'Pots views' : 'Account views'}
           selectedValue={activeTab}
           onTabSelect={(_, data) => guardChange(() => screen.setTab(data.value as AccountScreenTab))}
         >
@@ -465,7 +492,7 @@ export default function AccountScreenPage() {
       <section
         {...(hasTabs ? tabPanel.panelProps : { 'aria-labelledby': 'account-screen-transactions' })}
         ref={transactionsRegionRef}
-        className={`account-screen__transactions${isTrackedCard ? ' account-screen__transactions--below-panel' : ''}`}
+        className={`account-screen__transactions${keepsGridHeight ? ' account-screen__transactions--keeps-height' : ''}`}
         onFocus={activeTab === 'statements' || activeTab === 'pots' ? undefined : recordRowFocus}
       >
         {!isAccountCurrent && !screen.error ? (
@@ -501,33 +528,28 @@ export default function AccountScreenPage() {
         ) : (
           <>
             <Text as="h2" id="account-screen-transactions" ref={transactionsHeadingRef} tabIndex={-1} size={400} weight="semibold">
-              Transactions
+              {showsAllTransactions ? 'All transactions' : 'Transactions'}
             </Text>
             {pots.error && <ErrorState message={POTS_LOAD_ERROR} onRetry={pots.retry} />}
             <ActionErrorAlert message={chargeConfirm.error} />
-            <AccountTransactionsGrid
-              key={`${screen.accountId}-${screen.lastLinkKey}`}
-              accountId={screen.accountId}
-              transactions={screen.transactions}
-              highlightedChargeId={screen.chargeId}
-              showLinkedRow={showLinkedRow}
-              {...gridColumns}
-              isLoading={screen.isLoading}
-              emptyMessage={`No transactions in ${formatLongMonthYear(screen.year, screen.month)}.`}
-              dateHeader={isCard ? 'Purchased' : 'Date'}
-              isEditDisabled={isRowEditDisabled}
-              onEdit={openRowEdit}
-              onDelete={rowDelete.requestDelete}
-              accountIsActive={isAccountActive}
-              onMove={isCard ? openRowMove : undefined}
-              isMoveDisabled={!isAccountCurrent}
-              onApplyRefund={isTrackedCard ? openRowRefund : undefined}
-              onConfirmCharge={lockedCard?.tracksPendingCharges ? (chargeId) => guardChange(() => chargeConfirm.confirm(chargeId)) : undefined}
-              confirmingChargeId={chargeConfirm.confirmingId}
-              onOpenStatement={followLink}
-              onOpenOperation={(operation, button) => forms.followOperation(operation.operationId, button, () => navigate(operationPath(operation, screen.accountId)))}
-              onDeleteOperation={({ operationId }, noun) => operationDelete.request({ operationId, noun })}
-            />
+            {showsAllTransactions ? (
+              <AllAccountTransactionsGrid
+                key={screen.accountId}
+                {...columnsAndActions}
+                allTransactions={allTransactions}
+                emptyMessage="This account has no transactions."
+              />
+            ) : (
+              <AccountTransactionsGrid
+                key={`${screen.accountId}-${screen.lastLinkKey}`}
+                {...columnsAndActions}
+                transactions={screen.transactions}
+                highlightedChargeId={screen.chargeId}
+                showLinkedRow={showLinkedRow}
+                isLoading={screen.isLoading}
+                emptyMessage={`No transactions in ${formatLongMonthYear(screen.year, screen.month)}.`}
+              />
+            )}
           </>
         )}
       </section>
