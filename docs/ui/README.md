@@ -1,96 +1,93 @@
-# Financial UI and UX Standards
+# UI and UX Standards
 
-## Purpose
+The source of truth for user experience, visual design, accessibility and responsive behaviour of
+`Financial.Web` (React), the only front end (`docs/decisions/ADR-002-remove-wpf-front-end.md`). It also applies to API,
+validation, formatting and calculation changes that the user can see.
 
-This directory is the canonical source for Financial user experience, visual
-design, accessibility, and responsive/adaptive behavior.
-
-It applies to:
-
-- `Financial.Web` — React + TypeScript SPA, the only front end
-- API, validation, error, formatting, and calculation changes that affect the
-  front end
-
-## Product context
-
-Financial is a single-user, self-hosted personal financial-management tool.
-
-The UI supports:
-
-- Investment transactions from Brazilian and UK brokers
-- Income and expenses
-- Bank and card balances
-- Savings reserve
-- Recurring bills
-- Historical transactions
-- Totals, trends, charts, and reports
-
-This product is not multi-tenant SaaS. Do not add enterprise-scale complexity,
-onboarding, roles, collaboration, approvals, or configuration surfaces without
-a confirmed product requirement.
-
-## React front end
-
-`Financial.Web` is the only front end. The WPF desktop client and its parity
-requirement were removed by `docs/decisions/ADR-002-remove-wpf-front-end.md`.
-
-Define, validate, and improve intended user workflows in React. It is
-authoritative for:
-
-- User task sequence
-- Information hierarchy
-- Terminology
-- Form field order and grouping
-- Action labels and priority
-- Validation wording and meaning
-- Loading, empty, saving, success, and error behavior
-- Financial formatting
-- Totals behavior
-- Responsive information prioritization
-
-Existing React UI is not automatically correct merely because it exists.
-Improve it when it conflicts with product requirements,
-accessibility, financial clarity, or the standards in this directory.
-
-## Authority order
-
-When guidance conflicts, use this order:
-
-1. Security, privacy, safety, and accessibility obligations
-2. Confirmed product and financial-domain requirements
-3. Approved decisions in `docs/ui/decisions/`
-4. Existing project architecture and established platform conventions
-5. Documentation in this directory
-6. Nielsen Norman Group usability heuristics
-7. Microsoft Fluent 2 guidance
-8. Current implementation, screenshots, and visual preference
-
-## Documentation map
+`docs/rules/ui.md` says how to work with these documents: what to read, and what to check before finishing.
 
 | Document | Use it for |
 |---|---|
-| `standards-hierarchy.md` | Resolving conflicts between product requirements, WCAG, usability, Fluent, and platforms |
-| `ux-principles.md` | Product workflow and interaction decisions |
-| `design-tokens.md` | Shared visual language and semantic tokens |
-| `forms-data-and-visualisations.md` | Forms, grids, trees, charts, totals, and financial data |
-| `accessibility.md` | WCAG-aligned Web accessibility requirements |
-| `react.md` | React implementation rules |
-| `review-checklist.md` | Required final review |
-| `status-menu-button.md` | The status tag with a menu, for changing a status inside a grid row |
-| `decisions/` | Approved product-specific UX decisions, including the concrete component libraries (`ADR-004`) and brand/status colors (`ADR-005`) |
+| `design-tokens.md` | Spacing, layout, breakpoints, typography, colour |
+| `forms-data-and-visualisations.md` | Forms, action buttons, grids, totals, trees, charts, and where a form opens |
+| `react.md` | Components, tables, layout, accessibility, focus, required states |
+| `status-menu-button.md` | A status that is changed from inside a grid row |
+| `review-checklist.md` | The required final review |
+| `decisions/` | Component library (`ADR-004`), brand and status colours (`ADR-005`), admin dialogs (`ADR-006`) |
 
-## Claude Code
+## Product context
 
-For significant UI work, invoke:
+One person uses the app on their own machine. Do not add onboarding, roles, collaboration, approvals or
+enterprise-scale settings without a confirmed requirement.
 
-```text
-/fluent-ui
-```
+The current screens are not automatically right. Improve one when it conflicts with a product requirement,
+accessibility, financial clarity or these standards. A screenshot shows the current state, not the target.
 
-The implementation workflow is:
+## Standards
 
-```text
-.claude/skills/fluent-ui/SKILL.md
-```
+- **Microsoft Fluent 2** is the visual and component system.
+- **WCAG 2.2 AA** is the accessibility baseline.
+- **Nielsen Norman Group heuristics** are used to review significant workflows.
+- No other design or styling system (Material, Bootstrap, Ant Design, Carbon) without approval and an ADR.
 
-The skill operationalizes these documents. It does not override them.
+When they conflict, the first in this list wins:
+
+1. Security, privacy, safety and accessibility
+2. Confirmed product and financial requirements
+3. Approved decisions in `docs/ui/decisions/`
+4. Existing architecture and platform conventions
+5. The documents in this folder
+6. Nielsen Norman Group heuristics
+7. Fluent 2 guidance
+8. The current implementation, screenshots and preference
+
+## UX principles
+
+### Accuracy before decoration
+
+- Show currency, unit, date, sign and precision correctly.
+- Tell apart planned, pending, confirmed and historical values.
+- Tell apart values, percentages, quantities, prices and rates.
+- Show what a total covers, such as filtered or all-time.
+
+### Task and context are obvious
+
+Every page shows where the user is, which account, investment, period or category applies, what needs attention, which
+action is primary and what it will do.
+
+### Context is preserved
+
+Do not reset filters, sort order, selection, dates, scope, entered values or the open view unexpectedly. Saving keeps
+the context. A failed save keeps the entered data, unless a documented technical reason prevents it.
+
+### Easy to scan
+
+Use predictable headings, stable columns, right-aligned numbers, clear totals, restrained grouping, and visible
+filters and sort state.
+
+### One primary action per form
+
+A form has one primary save action, with Cancel as its only secondary button. Independent actions side by side, such as
+Move and Delete, are all primary: see "Action buttons" in `forms-data-and-visualisations.md`.
+
+Use specific labels: "Add expense", "Delete investment", "Retry". Avoid "OK", "Submit" and "Continue" unless the effect
+is clear.
+
+### Errors are prevented, then recoverable
+
+Prevent invalid actions where practical. An error says what happened and how to correct it, stays near its field or
+region, keeps the entered values and offers a retry where it helps. Never rely only on a message that disappears.
+
+### Recognition over recall
+
+Keep visible: the selected account, portfolio, category and period; active filters and sort; currency and units;
+required fields; chart legends; unsaved changes; and earlier values when a comparison matters.
+
+### Fast repeated use
+
+Use a predictable field order, a good tab order, keyboard operation, sensible defaults and useful density. Avoid
+unnecessary confirmations.
+
+### Progressive disclosure
+
+Show what the current task needs. Put the rest in drawers, expandable sections, overflow menus, detail panes or dialogs.

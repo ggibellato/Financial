@@ -1,119 +1,62 @@
-# Shared Design Token Contract
+# Design Values
 
-## Rule
-
-Actual token values belong in the React theme built on the library adopted in
-`decisions/ADR-004-fluent-component-library-adoption.md`. The brand and status
-color values specifically are decided in
-`decisions/ADR-005-brand-and-status-colors.md`; this file defines the
-semantic token names and spacing/layout scale only, not literal color
-values.
-
-Feature code must not introduce repeated raw colors, spacing values, typography
-definitions, radii, shadows, or z-index values.
+Colours come only from the Fluent theme, as CSS variables such as `var(--colorNeutralForeground1)`. Do not repeat raw
+colours, font sizes, radii, shadows or z-index values in feature code. The brand and status colours are decided in
+`decisions/ADR-005-brand-and-status-colors.md`.
 
 ## Spacing
 
-Use a 4px rhythm.
+Use a 4px rhythm: Fluent's `spacingVertical*` and `spacingHorizontal*` variables, or the same values in pixels.
 
-| Semantic token | Logical value | Intended use |
-|---|---:|---|
-| `space.xs` | 4px | Icon and micro spacing |
-| `space.s` | 8px | Tightly related elements |
-| `space.m` | 12px | Compact groups and label/control relation |
-| `space.l` | 16px | Standard control and field gaps |
-| `space.xl` | 24px | Section separation |
-| `space.xxl` | 32px | Major page separation |
-| `space.xxxl` | 40px+ | Deliberate major separation |
-
-## Layout
-
-| Semantic token | Default |
-|---|---|
-| `layout.pagePadding` | 24px on wide layouts, reduced responsively |
-| `layout.sectionGap` | 24px |
-| `layout.componentGap` | 16px |
-| `layout.fieldGap` | 16px |
-| `layout.labelGap` | 4px–8px |
-| `layout.formColumns.wide` | 4 |
-| `layout.formColumns.medium` | 2 |
-| `layout.formColumns.narrow` | 1 |
+| Value | Use |
+|---:|---|
+| 4px | Icons and very small gaps |
+| 8px | Closely related elements |
+| 12px | Compact groups, label to control |
+| 16px | Standard gap between controls, fields and components |
+| 24px | Between sections; page padding on wide screens |
+| 32px | Major page separation |
+| 40px and more | Rare, deliberate separation |
 
 ## Breakpoints
 
-Three tiers, matching `layout.formColumns` above. `narrow` is the phone tier:
-below it, the React app shell switches primary navigation to an overlay
-drawer and data grids switch from tabular layout to stacked cards (see
-`Financial.Web/src/styles/data-table.css`).
+| Tier | Width | Form columns |
+|---|---:|---:|
+| Wide (desktop) | 1024px and up | 4 |
+| Medium (tablet) | 600 to 1023px | 2 |
+| Narrow (phone) | up to 599px | 1 |
 
-| Semantic token | Value | Notes |
-|---|---:|---|
-| `layout.breakpoints.wide` | ≥1024px | Desktop |
-| `layout.breakpoints.medium` | 600–1023px | Tablet |
-| `layout.breakpoints.narrow` | ≤599px | Phone. Literal value lives in `Financial.Web/src/styles/breakpoints.ts` (`MOBILE_MEDIA_QUERY`) for JS/React use and is duplicated as `@media (max-width: 599px)` in CSS — keep both in sync if this changes. |
+Below 600px the navigation becomes a drawer and grids become stacked cards (`styles/data-table.css`). The value is in
+`styles/breakpoints.ts` for code and repeated as `@media (max-width: 599px)` in CSS: keep both the same.
 
 ## Typography
 
-| Semantic token | Use |
+- Use Fluent's font sizes and weights, with a clear order: page title, section title, group heading, body, caption.
+- Use sentence case.
+- Use figures of equal width for financial values where supported.
+
+## Colours
+
+| Use | Variable |
 |---|---|
-| `text.pageTitle` | Primary page title |
-| `text.sectionTitle` | Major section heading |
-| `text.subsectionTitle` | Group heading |
-| `text.body` | Normal reading content |
-| `text.bodyStrong` | Important supporting information |
-| `text.caption` | Low-priority metadata |
-| `text.fieldLabel` | Input labels |
-| `text.numeric` | Financial/numeric values; tabular figures where supported |
+| Main text | `colorNeutralForeground1` |
+| Supporting text | `colorNeutralForeground2`, `colorNeutralForeground3` |
+| Page and content background | `colorNeutralBackground1` |
+| Secondary background | `colorNeutralBackground2` |
+| Hovered background | `colorNeutralBackground1Hover` |
+| Borders | `colorNeutralStroke2`; stronger: `colorNeutralStroke1` |
+| Brand text and single-series charts | `colorBrandForeground1` |
+| Success, danger, warning text | See ADR-005 |
+| Focus | `colorStrokeFocus2` |
 
-Use sentence case by default. Use actual Fluent typography tokens/resources
-rather than hard-coded styles.
+Pair a status colour with text, an icon or another sign that is not colour.
 
-## Colours and surfaces
+## Surfaces
 
-| Semantic token | Use |
-|---|---|
-| `color.text.primary` | Main text |
-| `color.text.secondary` | Supporting text |
-| `color.background.canvas` | Page background |
-| `color.background.surface` | Main content surface |
-| `color.background.subtle` | Secondary grouping |
-| `color.border.neutral` | Structural separation |
-| `color.action.primary` | Primary action |
-| `color.status.info` | Information |
-| `color.status.success` | Success/completed |
-| `color.status.warning` | Needs attention |
-| `color.status.danger` | Error/destructive/invalid |
-| `color.focus` | Keyboard focus |
-
-Do not rely on colour alone. Pair status colour with text, icon, structure, or
-an accessible state.
-
-## Surfaces and elevation
-
-| Semantic token | Use |
-|---|---|
-| `surface.page` | Page background |
-| `surface.card` | Distinct grouped content only |
-| `surface.overlay` | Dialogs, menus, and drawers |
-| `border.subtle` | Light grouping/separation |
-| `border.strong` | Important separation |
-| `elevation.card` | Restrained card elevation |
-| `elevation.overlay` | Temporary layered surfaces |
-
-Avoid excessive cards, nested containers, shadows, and borders.
+Use cards only for distinct groups, and elevation only for dialogs, menus and drawers. Avoid nested containers and extra
+shadows and borders.
 
 ## Component states
 
-Interactive controls must account for applicable:
-
-- Default
-- Hover
-- Focus-visible
-- Pressed
-- Selected
-- Disabled
-- Read-only
-- Loading
-- Error
-- Warning
-- Success
+Interactive controls define the states that apply: default, hover, focus-visible, pressed, selected, disabled, read-only,
+loading, error, warning, success.

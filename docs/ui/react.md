@@ -1,232 +1,144 @@
-# React UI Rules
+# React and Accessibility Rules
 
-## React UX authority
-
-`Financial.Web` is the only front end and the UX source of truth.
-
-React defines the intended:
-
-- User task sequence
-- Information hierarchy
-- Form field order and grouping
-- Terminology
-- Action labels and priority
-- Validation behavior and wording
-- Loading, empty, saving, success, and error outcomes
-- Financial formatting
-- Totals behavior
-- Responsive prioritization
-
-Before changing a React workflow, verify it against product/domain rules,
-accessibility requirements, Fluent 2 principles, and the UX principles in this
-directory. Current React behavior is not automatically correct merely because it
-exists.
+Component and hook names refer to `Financial.Web/src`.
 
 ## Component system
 
-- Use the Fluent UI React version adopted in `ADR-004`.
-- Reuse project components and wrappers before using raw Fluent components.
-- Do not add a competing component or styling system without approval.
-- Use semantic HTML and native browser semantics where practical.
-- **Tab strips** (page-level content-switching tabs, e.g. an asset's Summary/
-  Transactions/Credits/Price History, or Annual Summary's Category Totals/
-  Investments/Historic Summary Average): use Fluent's `TabList`/`Tab`, not a
-  hand-rolled `<button>` group — it ships the ARIA tablist/keyboard-nav
-  pattern (arrow-key navigation, `role="tablist"/tab"`, `aria-selected`) for
-  free. Render it through `components/PageTabList`, which requires an
-  `aria-label` naming the strip, never shrinks and wraps its tabs onto
-  another row at narrow widths instead of overflowing, so every tab strip
-  looks and reflows the same. `AccountsPage.tsx` is the reference. Wire each
-  tab to the panel it switches with `hooks/useTabPanel(activeTab)`: spread
-  `tabProps(value)` on every `Tab` (its `id` and `aria-controls`) and
-  `panelProps` on the one element that holds every state of the panel
-  (loading, error and loaded), so the panel exists, `role="tabpanel"` and named
-  by the selected tab, whatever is showing. This is distinct from the chart
-  filter/mode "chip" pattern documented in `forms-data-and-visualisations.md`
-  (same underlying component, different content role).
+- Use the Fluent UI React version adopted in `decisions/ADR-004-fluent-component-library-adoption.md`. Reuse project
+  components and wrappers before raw Fluent components.
+- Do not add another component or styling system without approval.
+- When a page moves to a new component or pattern, check every form and grid on it. A sibling can look finished and
+  still use the old one: check what it imports.
+
+### Tab strips
+
+Tabs that switch the content of a page use `components/PageTabList` (Fluent's `TabList`/`Tab`), never a group of
+`<button>`s. It requires an `aria-label` and wraps its tabs at narrow widths.
+
+Wire the tabs with `hooks/useTabPanel(activeTab)`: spread `tabProps(value)` on every `Tab`, and `panelProps` on the one
+element that holds every state of the panel (loading, error, loaded). `AccountsPage.tsx` is the reference.
+
+A chart's period or mode switch is a different pattern: see "Chart filter/mode toggle" in
+`forms-data-and-visualisations.md`.
 
 ## Grid row height
 
-Every table in the app — every sortable/interactive grid, and every static
-table (a post-submit result summary, a chart's accessible-data-table legend)
-alike — uses Fluent's `<Table>`/`<TableHeader>`/`<TableBody>`/`<TableRow>`/
-`<TableCell>` components, consistently across the whole app since 2026-09
-(the handful of grids that still used a plain `<table>` — `TotalsGrid`,
-`CardsGrid`, `MensaisPage`, `CurrentValuesPage`, `DividendCheckPage`,
-`RecurringBillsPage`, `AnnualSummaryPage`, `PortfolioSummaryTab`,
-`UpcomingIncomePanel`, `AllocationPieChart`, and components P60 later
-retired (`IncomeSplitForm` and the F13 pages) — were migrated to Fluent's `Table`
-for consistency). No exceptions: a raw `<table>` is never correct here,
-even for a static, one-time or non-interactive table — always reach for
-Fluent's `Table` components instead. Every `<Table>` carries the shared
-`.data-table` class (`Financial.Web/src/styles/data-table.css`) on its
-root. That class is what gives every table a uniform ~32px row height
-(13px font, 8px/10px cell padding). **Never omit `.data-table`** from a
-`<Table>`, and never pass a `size` prop to override it: Fluent's
-`TableCell` hardcodes `height: 44px` for its default `"medium"` size (34px
-for `"small"`, 24px for `"extra-small"`) — none of which match the app's
-row height — and `.data-table td`'s `height: auto` rule is what
-neutralizes that and restores natural, content-driven sizing (see that
-rule's own comment for why it reliably wins regardless of style-injection
-order).
+- Every table uses Fluent's `Table`, `TableHeader`, `TableBody`, `TableRow` and `TableCell`, static tables included. The
+  only raw `<table>` is the small sum inside `CalculationCard`.
+- Every `Table` carries the `.data-table` class (`styles/data-table.css`), which gives every row a height of about 32px.
+- Never omit `.data-table` and never pass a `size` prop: Fluent's own cell heights (44, 34 or 24px) do not match.
 
 ## Long/variable-length text in grid cells
 
-Never let a table/grid cell wrap (`white-space: normal`, or CSS missing
-`white-space: nowrap` while relying on `text-overflow: ellipsis`, which is a
-no-op without it) — an occasional long value then silently grows just that
-row to double height while every other row stays single-line, an
-inconsistent, jarring result rather than a deliberate design (fixed in
-2026-09 across `MensaisPage`, `TaxRulesPage` and the pages P60 F13 later
-retired). Instead, use `TruncatedText`
-(`Financial.Web/src/components/TruncatedText.tsx`) for any free-text
-description/note/label cell: it truncates to one line with an ellipsis via
-the shared `.truncated-text` class (`Financial.Web/src/styles/data-table.css`)
-and reveals the full value through a Fluent `Tooltip` on hover or keyboard
-focus (`relationship="inaccessible"` — the trigger's own text content already
-carries the full string for screen readers, so no `aria-describedby`
-duplication is needed; Fluent otherwise force-renders that content into the
-DOM permanently for `"label"`/`"description"`, which breaks `getByText` in
-tests). Grid rows must stay a uniform single-line height across the whole
-grid; do not opt one column into wrapping to "fit more."
+Grid rows stay one line high. Never let a cell wrap.
 
-`PriceBadge` (`Financial.Web/src/components/PriceBadge.tsx`) uses the same
-pattern for a status badge whose meaning would otherwise be hover-only: the
-"(S)", "(U)" or "(M)" is a focusable trigger with a visible `:focus-visible`
-ring, its meaning is visually hidden text for screen readers, and the Fluent
-`Tooltip` shows it on keyboard focus or tap.
+Free text (description, note, label) uses `components/TruncatedText`: it cuts the text with an ellipsis and shows all of
+it in a tooltip on hover or keyboard focus. Keep the tooltip's `relationship="inaccessible"`: the cell already holds the
+full text for screen readers.
+
+`components/PriceBadge` does the same for a short status such as "(S)": a focusable trigger with a visible focus ring,
+hidden text for screen readers, and a tooltip.
 
 ## Column widths in grids
 
-Fluent's `Table` gives every column the same width. A grid whose columns need
-very different room picks one of two classes from `data-table.css`, both for
-600px and up only:
+Fluent gives every column the same width. A grid that needs different widths uses one of these classes from
+`data-table.css`, for 600px and up:
 
-- `.data-table--shared-text` when long text may be cut: put
-  `.data-table__col--text-long` (a value whose end tells rows apart, such as a
-  category path), `.data-table__col--text` (Description, Note) or
-  `.data-table__col--text-short` (a name such as Account or Counterpart) on the
-  text columns' headers and cells, and use `TruncatedText` in them. On a narrow
-  screen the grid's own container scrolls. The two transaction grids
-  (`MonthTransactionsGrid`, `AccountTransactionsGrid`) are the reference.
-- `.data-table--fit-content` when no value may be cut: every column takes its
-  content's width and a wide grid scrolls sideways.
+- **`.data-table--shared-text`** when long text may be cut. Mark the text columns' headers and cells and use
+  `TruncatedText` in them:
+  - `.data-table__col--text-long`: the end of the value matters, such as a category path
+  - `.data-table__col--text`: Description, Note
+  - `.data-table__col--text-short`: a name, such as Account
+
+  `MonthTransactionsGrid` and `AccountTransactionsGrid` are the reference.
+- **`.data-table--fit-content`** when no value may be cut. Every column takes its content's width and a wide grid scrolls
+  sideways.
 
 ## Layout
 
-- Use CSS Grid for page and form structure.
-- Use Flexbox for simple linear groups.
-- Use the established project token/styling system.
-- Preserve logical DOM reading order when layouts reflow.
-- Keep responsive behavior near the component or within the established styling
-  layer.
-- The shared form grid (`formPanelStyles` `grid`) picks 4, 2 or 1 columns from
-  the width of its form panel or admin dialog (CSS container queries), not the
-  window, so a form in a narrow dialog or side panel never squeezes its fields
-  into each other. Put a new form grid inside `panel` or `EntityFormDialog`.
-- A component's own hardcoded className must not bake in a sizing assumption
-  (a stretch/`flex`, a `max-height`, an equal-height rule) that only holds for
-  one of its usage contexts. If a component is reused standalone (its natural
-  content height) and inside a side-by-side row (stretched to match
-  siblings), scope the stretching rule to the ancestor selector for that row
-  (e.g. `.grids-row .section--grid { max-height: ... }`), not the component's
-  bare class — otherwise the standalone usage inherits a fixed height meant
-  for the row and shows a large, unintentional gap below its content. This is
-  exactly what happened to `BanksGrid` when reused on the CashFlow Monthly
-  page's Expense tab outside the Summary tab's grids-row (fixed 2026-08-22).
+- CSS Grid for page and form structure, Flexbox for small linear groups.
+- Keep a logical DOM reading order when the layout reflows.
+- Put a new form grid inside `panel` (`formPanelStyles`) or `EntityFormDialog`. Its columns (4, 2 or 1) follow the width of
+  that container, not of the window.
+- A component's own class must not assume where it is used. If it stretches or has a `max-height` only inside a row of
+  grids, put that rule on the row's selector. Otherwise the component shows a large gap when used alone.
 
 ### Mobile scrolling
 
-`Financial.Web` pages are designed for a wide desktop viewport first,
-so on a small screen — including landscape phone widths — not everything
-fits without scrolling. That is expected, not a bug to design away:
+Pages are designed for a wide screen first. On a small one, scrolling is expected:
 
-- Do not constrain page height to the viewport on mobile (no `height: 100vh`
-  / `100%` chain forcing the page itself to fit one screen). Let the page
-  grow to its natural content height and scroll.
-- Do not use `overflow: hidden` on a mobile breakpoint in a way that clips
-  content instead of scrolling it — reserve `overflow: hidden` for cases with
-  no informational loss (e.g. a clipped decorative background).
-- Media queries should reflow/stack content and adjust spacing/type for small
-  screens, not attempt to cram the desktop layout into one unscrolled
-  viewport.
-- Wide tables/grids that can't reasonably reflow may scroll horizontally in
-  their own `overflow-x: auto` container; the page itself still scrolls
-  vertically around them.
-- No content or functionality available on desktop is dropped on mobile —
-  users reach it by scrolling instead.
+- Let the page grow taller than the window and scroll. Do not force `height: 100vh` or `100%` on it.
+- Do not use `overflow: hidden` where it cuts content.
+- Reflow and stack content instead of squeezing the desktop layout.
+- A wide grid scrolls sideways in its own `overflow-x: auto` container.
+- Nothing available on desktop is dropped on mobile.
 
 ## Forms
 
-- Migrating one form to the Fluent `Field`/`Input`/`Select`/`Button`
-  components (per `ADR-004`) does not migrate its sibling forms, even ones
-  that render on the same page and look done at a glance. `ExpenseForm.tsx`
-  moved to Fluent components first; `IncomeForm.tsx`, `TransferForm.tsx`,
-  and `BalanceAdjustmentForm.tsx` kept a legacy hand-rolled
-  `monthly-page__form-*`/`monthly-page__submit-btn` CSS-class button (small
-  font, a different blue, a different border-radius, no Fluent focus/hover
-  treatment) for a full round after the pilot, because they still *looked*
-  like part of a finished page. Grep for the component library actually
-  imported (`@fluentui/react-components`) rather than assuming a page-level
-  pilot covered every form rendered on that page.
-- Use visible labels.
-- Use semantic `form` elements where submission applies.
-- Use suitable HTML input type, input mode, autocomplete, and descriptive
-  semantics.
-- Connect help and validation messages to inputs.
-- Do not use `aria-label` as a replacement for a visible label.
+- Use visible labels; an `aria-label` does not replace one.
+- Use a `form` element where submission applies, with suitable input types, input modes and autocomplete.
+- Connect help and validation messages to their inputs.
+
+The rules for fields, saving and validation are in `forms-data-and-visualisations.md`.
 
 ## Accessibility
 
-- Use headings and landmarks appropriately.
-- **Breadcrumb:** wrap in `<nav aria-label="Breadcrumb">` containing an
-  `<ol>`, one `<li>` per segment, with `aria-current="page"` on the last
-  (current-page) segment. A category segment with no route of its own
-  (this app's nav tree has none — categories only group leaf pages) stays
-  plain text, not a link; do not invent a fake link target just to make a
-  segment "clickable." `Breadcrumb.tsx` is the reference.
-- **Main navigation:** a one-level rail of category buttons (`Sidebar.tsx`),
-  expanded with labels or minimised to icons. A category's pages open in a
-  flyout beside its button on hover, focus or click, with Admin's groups as
-  plain headings that never fold. The flyout is rendered right after its
-  button so Tab reaches its links; Escape closes it and returns focus to the
-  button. The current category is marked with a side bar as well as colour.
-  On a phone the drawer lists every page under its category heading.
-- Prefer native semantics over custom ARIA roles.
-- Manage focus after dialogs, drawers, asynchronous updates, and validation
-  failure.
-- Keep focus outlines or supply an equivalent compliant focus treatment.
-- Use accessible live status behavior where necessary.
+Meet WCAG 2.2 AA. The page must stay usable at 200% text size, at 400% browser zoom and in a 320px wide viewport, without
+cutting labels, values, messages or actions.
+
+### Semantics and names
+
+- Prefer native HTML to ARIA roles. Use landmarks and logical heading levels.
+- Every control has an accessible name, icon-only ones included. A tooltip does not replace it.
+- Never use colour alone for status, error, warning, selection or required fields.
+- Announce relevant changes that happen without a page load.
+- Support light and dark themes, and high contrast where the platform offers it.
+- Charts have an accessible summary or the same data as a table.
+
+### Keyboard and focus
+
+- Everything works with the keyboard, in a logical Tab order, with no trap except inside an open dialog.
+- Focus is always visible. A focusable scroll region (`role="region"`, `tabIndex={0}`) gets its outline from `index.css`;
+  leave 4px around it where a container would cut the outline.
+- Escape closes temporary UI. Closing a dialog, drawer or menu returns focus to the control that opened it.
+- Menus, trees and grids follow the expected keyboard patterns.
+- Never lose focus after an asynchronous update or a failed validation.
+
+### Errors
+
+- An error names the field or region it affects and how to correct it. A server error keeps the entered data where
+  possible.
+- A save or delete error that takes focus (`ActionErrorAlert`) is not also a `role="alert"` region, or it would be read
+  twice.
+- After "Try again" on a load error, focus goes to the first control of the reloaded content, or to the content itself. If
+  the retry fails, it goes back to the error, which is then a group named by its message.
+  - Pages get this from `ErrorState` and `LoadingState`.
+  - A grid that shows a skeleton calls `useFocusReloadedContent(regionRef, isLoading)`.
+  - Put `LoadingState`, the error and the content in one region.
+- A failed delete says how to recover ("The credit could not be deleted. Try again."). The message clears once a later
+  save succeeds.
+
+### Breadcrumb
+
+`<nav aria-label="Breadcrumb">` with an `<ol>`, one `<li>` per segment and `aria-current="page"` on the last. A category
+has no page of its own, so its segment is plain text, not a link. `Breadcrumb.tsx` is the reference.
+
+### Main navigation
+
+`Sidebar.tsx` is one level of category buttons, with labels or reduced to icons.
+
+- A category's pages open in a flyout on hover, focus or click. It is rendered right after its button, so Tab reaches its
+  links. Escape closes it and returns focus to the button.
+- Admin's groups are plain headings that never fold.
+- The current category has a side bar as well as a colour.
+- On a phone, a drawer lists every page under its category heading.
 
 ## Required state model
 
-Async UI must define:
-
-- Initial
-- Loading
-- Loaded
-- Empty
-- Error
-- Retry where appropriate
-
-Editable UI must define:
-
-- Clean
-- Dirty
-- Valid
-- Invalid
-- Saving
-- Save succeeded
-- Save failed
+- **Data that loads:** initial, loading, loaded, empty, error, and retry where it helps.
+- **Data that is edited:** clean, dirty, valid, invalid, saving, saved, save failed.
 
 ## Verification
 
-For meaningful UI changes, update applicable:
-
-- Vitest component or unit tests
-- Contract-related tests where API-visible data changes
-- Playwright smoke coverage where a critical workflow changes
-- Accessibility-oriented assertions where the test stack supports them
-- `npm run lint`
-- `npm test`
-- `npm run build`
+Update the tests that apply: component or hook tests, contract tests when API data changes, Playwright when a critical
+workflow changes, and accessibility checks. The commands to run are in `docs/rules/implementation.md` §Checks to run.
