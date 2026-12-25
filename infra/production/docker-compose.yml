@@ -1,9 +1,16 @@
 name: financial-production
 
+x-logging: &limited-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   app:
     image: financial:${VERSION:-latest}
     restart: unless-stopped
+    logging: *limited-logs
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       TZ: Europe/London
@@ -31,6 +38,7 @@ services:
   door-in:
     image: traefik:v3.8.3
     restart: unless-stopped
+    logging: *limited-logs
     command:
       - --entrypoints.web.address=:8080
       - --providers.file.filename=/etc/traefik/routes.yml
@@ -54,6 +62,7 @@ services:
   door-out:
     image: ubuntu/squid:7.2-26.04
     restart: unless-stopped
+    logging: *limited-logs
     entrypoint:
       - /usr/sbin/squid-gnutls
       - -N

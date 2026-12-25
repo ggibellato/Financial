@@ -16,6 +16,7 @@ $ErrorActionPreference = 'Stop'
 $installDir = 'E:\apps\financial'
 $healthUrl = 'http://localhost:8080/api/v1/financial/health'
 $startTimeoutSeconds = 90
+$crashesBeforeGivingUp = 3
 $versionsToKeep = 3
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -47,23 +48,13 @@ function Write-Settings($LocalSettings) {
     $settings.CashFlow.GoogleCalendar.ClientId = $LocalSettings.GoogleCalendarClientId
     $settings.CashFlow.GoogleCalendar.ClientSecret = $LocalSettings.GoogleCalendarClientSecret
     $settings.CashFlow.GoogleCalendar.RedirectUri = $LocalSettings.GoogleCalendarRedirectUri
-    New-Item -ItemType Directory -Path (Split-Path $settingsPath) -Force | Out-Null
     if (Test-Path $settingsPath) { Copy-Item $settingsPath $previousSettingsPath -Force }
     $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsPath -Encoding utf8
 }
 
-function Get-RunningVersion {
+function Get-AppContainerValue([string]$Format) {
     $container = docker compose -f $composeFile ps --all --quiet app
-    if ($container) { (docker inspect $container --format '{{.Config.Image}}') -replace '^financial:' }
-}
-
-function Test-AppAnswers {
-    try {
-        (Invoke-WebRequest -Uri $healthUrl -TimeoutSec 5 -UseBasicParsing).StatusCode -eq 200
-    }
-    catch {
-        $false
-    }
+    if ($container) { docker inspect $container --format $Format }
 }
 
 function Start-Version([string]$Version) {
@@ -74,8 +65,14 @@ function Start-Version([string]$Version) {
     if (-not $started) { return $false }
     $deadline = (Get-Date).AddSeconds($startTimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        if (Test-AppAnswers) { return $true }
-        Start-Sleep -Seconds 1
+        try {
+            Invoke-WebRequest -Uri $healthUrl -TimeoutSec 5 | Out-Null
+            return $true
+        }
+        catch {
+            if ([int](Get-AppContainerValue '{{.RestartCount}}') -ge $crashesBeforeGivingUp) { return $false }
+            Start-Sleep -Seconds 1
+        }
     }
     $false
 }
@@ -110,7 +107,7 @@ if (-not (docker network ls --quiet --filter 'name=^telemetry$')) {
 
 $commit = git -C $repoRoot rev-parse --short HEAD
 $newVersion = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$commit"
-$previousVersion = Get-RunningVersion
+$previousVersion = (Get-AppContainerValue '{{.Config.Image}}') -replace '^financial:'
 
 Write-Host "== Building financial:$newVersion ==" -ForegroundColor Cyan
 docker build --tag "financial:$newVersion" $repoRoot

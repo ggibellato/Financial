@@ -52,7 +52,7 @@ The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
 3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar values of `scripts/deploy.local.json`.
 4. Replaces the container. The old one gets 30 seconds to save its pending changes.
-5. Waits up to 90 seconds for `/health`. If the app does not answer, it puts the previous image and settings back.
+5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
 6. Prints how long the switch took, and keeps the last three images.
 
 The app then answers at `http://localhost:8080`, also from the local network. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
