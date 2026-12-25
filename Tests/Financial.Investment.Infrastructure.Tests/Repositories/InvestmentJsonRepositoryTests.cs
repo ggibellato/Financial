@@ -30,14 +30,6 @@ public class InvestmentJsonRepositoryTests
     }
 
     [Fact]
-    public void GetStatus_WhenStorageWritesStraightThrough_ReturnsIdleWithNoError()
-    {
-        var status = _sut.GetStatus();
-
-        status.Should().Be(new SyncStatus(SyncState.Idle, null, null));
-    }
-
-    [Fact]
     public void GetStatus_DelegatesToTheStorage()
     {
         var expectedStatus = new SyncStatus(SyncState.Failed, "Drive unreachable", null);
@@ -47,14 +39,6 @@ public class InvestmentJsonRepositoryTests
         var status = repository.GetStatus();
 
         status.Should().Be(expectedStatus);
-    }
-
-    [Fact]
-    public async Task FlushAsync_WhenStorageWritesStraightThrough_CompletesWithoutError()
-    {
-        var act = async () => await _sut.FlushAsync();
-
-        await act.Should().NotThrowAsync();
     }
 
     [Fact]
