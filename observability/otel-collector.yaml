@@ -54,6 +54,10 @@ exporters:
       insecure: true
   otlp_http/loki:
     endpoint: http://loki:3100/otlp
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
   prometheus:
     endpoint: 0.0.0.0:8889
 
@@ -62,10 +66,10 @@ service:
     traces:
       receivers: [otlp]
       exporters: [span_metrics]
-    traces/jaeger:
+    traces/storage:
       receivers: [otlp]
       processors: [filter/polling]
-      exporters: [otlp/jaeger]
+      exporters: [otlp/jaeger, otlp_grpc/tempo]
     metrics:
       receivers: [span_metrics]
       exporters: [prometheus]

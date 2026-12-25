@@ -40,6 +40,14 @@ services:
       - ./loki.yaml:/etc/loki.yaml:ro
       - loki-data:/loki
 
+  tempo:
+    image: grafana/tempo:3.1.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    restart: unless-stopped
+    volumes:
+      - ./tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+
   grafana:
     image: grafana/grafana:13.4.1
     restart: unless-stopped
@@ -56,4 +64,5 @@ volumes:
   prometheus-data:
   jaeger-data:
   loki-data:
+  tempo-data:
   grafana-data:
