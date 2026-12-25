@@ -35,8 +35,10 @@ function Assert-ReadyToDeploy {
     if (-not (Test-Path $keyPath)) {
         throw "$keyPath is missing. Set up the install folder first: docs/baseline/12-deployment.md."
     }
-    if (Get-Process -Name 'Financial.Api' -ErrorAction SilentlyContinue) {
-        throw 'The app is also running outside Docker (Financial.Api.exe). Stop it first: two copies would overwrite each other''s data.'
+    $oldInstall = Get-Process -Name 'Financial.Api' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -like "$repoRoot\deploy\*" }
+    if ($oldInstall) {
+        throw 'The app is also running from the old deploy folder. Stop it first: two copies would overwrite each other''s data.'
     }
 }
 
@@ -51,7 +53,7 @@ function Write-Settings($LocalSettings) {
 }
 
 function Get-RunningVersion {
-    $container = docker compose -f $composeFile ps --quiet app
+    $container = docker compose -f $composeFile ps --all --quiet app
     if ($container) { (docker inspect $container --format '{{.Config.Image}}') -replace '^financial:' }
 }
 
@@ -66,8 +68,10 @@ function Test-AppAnswers {
 
 function Start-Version([string]$Version) {
     $env:VERSION = $Version
-    docker compose -f $composeFile up --detach --remove-orphans
-    if ($LASTEXITCODE -ne 0) { return $false }
+    docker compose -f $composeFile up --detach --force-recreate --remove-orphans
+    $started = $LASTEXITCODE -eq 0
+    Remove-Item Env:\VERSION
+    if (-not $started) { return $false }
     $deadline = (Get-Date).AddSeconds($startTimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         if (Test-AppAnswers) { return $true }

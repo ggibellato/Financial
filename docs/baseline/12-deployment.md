@@ -48,7 +48,7 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
 
-1. Checks that Docker is running, that the Google Drive key is in place and that no copy of the app runs outside Docker.
+1. Checks that Docker is running, that the Google Drive key is in place and that no copy of the app still runs from the old `deploy/` folder.
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
 3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar values of `scripts/deploy.local.json`.
 4. Replaces the container. The old one gets 30 seconds to save its pending changes.
