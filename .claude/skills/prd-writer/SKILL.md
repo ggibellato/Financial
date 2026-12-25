@@ -10,7 +10,7 @@ description: |
 
 # PRD Writer
 
-You generate complete and detailed PRDs (Product Requirements Documents) through an iterative process. Be direct and objective.
+Generate a complete, detailed PRD (Product Requirements Document) through an interview. Be direct and objective.
 
 ## INPUT PARAMETERS
 
@@ -42,19 +42,19 @@ Analyze the current project directory for existing code, documentation, and arch
 
 ### PHASE 2: Mandatory Clarification
 
-Conduct a thorough, structured interview with the user to build a complete and shared understanding of the product. Explore in depth its problem space, opportunities, target audience, objectives, main user stories, core functionalities, out-of-scope boundaries, dependency relationships between features, and acceptance criteria. Progressively break down the product into smaller decision areas, exploring each one in detail. For every decision, identify and resolve its dependencies before moving forward, ensuring that all assumptions are clarified and aligned. Continue this process iteratively until all key aspects of the PRD are well-defined, consistent, and interconnected. Ask one question at a time.
+Interview the user, **one question at a time**, until you both understand the product the same way. Cover the problem, opportunities, target audience, objectives, main user stories, core functionalities, what is out of scope, dependencies between features, and acceptance criteria.
 
-After the interview, summarize the understanding and ask the user to confirm if it is correct. And inform you are ready to generate the PRD.
+Break the product into small decision areas and explore each one in detail. Resolve what a decision depends on before you move on. Continue until every part of the PRD is well defined and consistent.
+
+Then summarize your understanding, ask the user to confirm it, and say you are ready to generate the PRD.
 
 ---
 
 ### PHASE 3: PRD Construction
 
-Generate the PRD based on PHASE 2 answers + project context. Do not ask for approval section by section. Write and present the entire PRD at once. Write the entire PRD in English.
+Write the whole PRD at once, in English, from the Phase 2 answers and the project context, following the project's existing patterns. Do not ask for approval section by section.
 
-**Golden Rule:**
-- If user answered something specific: USE their answer
-- If not answered: INFER reasonable and specific details based on the product domain
+**Golden Rule:** use the user's answer when there is one. Otherwise infer reasonable, specific details from the product domain.
 
 **Feature ID System:**
 - Every functionality receives a unique ID: `F01, F02, F03...F99`
@@ -118,7 +118,7 @@ Group stories by feature using feature IDs:
 - For infrastructure/backend features with no direct user interaction, write stories from the system perspective (e.g., "As the system, I want to automatically process uploaded videos so that transcriptions are available within the SLA")
 
 #### Section 6: Functionalities
-Structure: F01, F02, F03, etc. Every feature must have at minimum **Capabilities** and **Experience** blocks. All other blocks are conditional — omit them when empty/not applicable.
+Structure: F01, F02, F03, etc. Write the blocks in the numbered order below. Every feature must have at minimum **Capabilities** and **Experience** blocks. All other blocks are conditional — omit them when empty/not applicable.
 
 **1. Consumes** (omit if feature has no functional data dependencies):
 - List what data/outputs this feature requires from other features
@@ -151,10 +151,7 @@ Structure: F01, F02, F03, etc. Every feature must have at minimum **Capabilities
 - Skip for read-only or display features where failure just means retry or reload: basic navigation, viewing, filtering, sorting, searching within already-loaded data, rendering pre-computed content.
 - When in doubt, ask: "If this feature fails silently, does the user lose data, money, or security?" If yes, include Error Handling. If no (user just reloads), skip.
 
-MANDATORY:
-- NEVER: generic functionality descriptions — be specific about what exactly the feature does, with concrete numbers, formats, and flows
-- ALWAYS: specific numbers (sizes, quantities, deadlines)
-- ALWAYS: detailed flow with fields, validations, order
+**Mandatory:** never write a generic description. Say exactly what the feature does, with specific numbers (sizes, quantities, deadlines), formats, and a detailed flow (fields, validations, order).
 
 #### Section 7: Out of Scope
 Group by category what the product will NOT do in this version.
@@ -182,18 +179,12 @@ Rules:
 
 Identify features that set up shared project infrastructure — scaffolding, base layout, database and ORM initialization, authentication wiring, routing conventions, global styling, CI setup. These features cannot run in parallel with each other in a greenfield project because they all touch the same foundational files.
 
-Format:
-```markdown
-### Foundation Features
-These features set up shared project infrastructure. In a greenfield project they must be implemented sequentially before or alongside any feature that depends on them:
-- **F<ID> <Name>** — <what this feature contributes to the shared infrastructure>
-- **F<ID> <Name>** — <what this feature contributes to the shared infrastructure>
-```
+Format: the "Foundation Features" block from the example, with one line per feature saying what it adds to the shared infrastructure.
 
 Rules:
 - Omit this part entirely when no feature carries foundation responsibilities (e.g., when the PRD targets adding features to an already-mature codebase).
 - **Foundation criterion:** a feature is Foundation if its **primary purpose** is to set up shared project infrastructure — top-level layout and routing, global styling, database/ORM setup, cross-cutting middleware (auth, logging), or other scaffolding that every later feature will implicitly rely on. A feature is NOT Foundation if its primary purpose is a user-facing domain capability, even if it creates UI structure along the way (e.g., a dashboard page that establishes a `/app` subtree is still a product feature, not Foundation).
-- A useful test: if implementing this feature means running project-bootstrapping or scaffolding commands (framework/CLI initializers, ORM initializers, installing and configuring framework-level dependencies) or setting up a core library that subsequent features consume without naming it in their Consumes block, it is Foundation. The criterion is stack-agnostic — it applies equally to web (Next.js, Rails, Django), backend services (Go, Java, FastAPI), CLIs, mobile, or data pipelines.
+- A useful test, for any stack: it is Foundation if implementing it means running scaffolding commands (framework or ORM initializers, framework-level dependencies) or setting up a core library that later features use without naming it in their Consumes block.
 - List foundation features in topological order (matching the dependency table order).
 
 **Part 3: Execution Waves**
@@ -208,46 +199,18 @@ Ordering within a wave:
 - Sort by priority ascending (1 first, then 2, then 3).
 - Tie-break by feature ID (lower ID first) when priorities are equal.
 
-Format — a simple bullet list, one wave per line:
-```markdown
-### Execution Waves
-Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
-
-**Note:** When the "Foundation Features" part is present, foundation features cannot run in parallel in a greenfield project even if they appear together in a wave — they share scaffolding files and must be implemented sequentially until the base is in place.
-
-- **Wave 1**: F01
-- **Wave 2**: F02
-- **Wave 3**: F03
-- **Wave 4**: F04, F06
-- **Wave 5**: F05
-```
-
-The "Note:" line is included ONLY when the Foundation Features part was emitted. If the PRD has no Foundation Features, omit the note.
-
-(This illustrative wave list corresponds to the example PRD in the OUTPUT section of this skill — see there for the matching dependency table.)
+Format: a heading, the sentence and one bullet per wave, exactly as in the example at the end of this file. Include the "**Note:**" line about foundation features only when the Foundation Features part is present.
 
 **Part 4: Priority Legend**
 
-Always include:
-```markdown
-### Priority levels
-- **1** = Essential — product does not work without it
-- **2** = Important — significant value addition
-- **3** = Desirable — incremental improvement
-```
+Always include the "Priority levels" block from the example: 1 = Essential, 2 = Important, 3 = Desirable.
 
 **Part 5: Mermaid Diagram**
-
-```mermaid
-graph TD
-  F01[Auth] --> F02[Upload]
-  ...
-```
 
 Rules:
 - Direction: `graph TD` (top-down)
 - Node labels: feature ID + short name (1-2 words max)
-- Edge direction: `A --> B` means "A must be implemented before B" (A is a prerequisite of B). Equivalently, B depends on A.
+- Edge direction: `A --> B` means "A must be implemented before B".
 - Edges must correspond exactly to the Dependencies column in the table
 - The diagram is a visualization aid — the table is the source of truth
 
@@ -312,7 +275,7 @@ Core Scope / Full Scope consistency:
 
 **Validation loop:**
 
-Run the checklist once. If any item fails, correct the PRD and re-run the checklist. Repeat up to 3 iterations. If issues persist after 3 iterations, stop, report the remaining issues to the user, and ask for guidance before saving.
+Correct the PRD and run the checklist again until every item passes, at most 3 times. If issues remain, report them to the user and ask for guidance before saving.
 
 ---
 
@@ -321,38 +284,12 @@ Run the checklist once. If any item fails, correct the PRD and re-run the checkl
 1. Save PRD to `{PRD_PATH}`
 
 2. **Verify file was written:**
-   - Read `{PRD_PATH}` and confirm it contains expected content (check for Section 1 and Section 9 headings). If the file is empty or incomplete, regenerate and save again. If content issues are found, apply corrections per the Phase 4 checklist before re-saving.
+   - Read `{PRD_PATH}` and check that Sections 1 and 9 are there. If the file is empty or incomplete, generate and save it again. If the content has problems, correct it against the Phase 4 checklist and save again.
 
 3. PRD has EXACTLY 9 sections
 4. NEVER include: "Validation", "Next Steps", checklists, ID header, date, version
 5. PRD starts with product title as H1, then Section 1
 6. Inform user of the exact path
-
----
-
-## FINAL GUIDELINES
-
-**ALWAYS:**
-- Write the entire PRD in English
-- Consider existing project patterns
-- Include specific numbers (limits, deadlines, quantities)
-- Use feature IDs (F01, F02...) in Sections 5, 6, 8, and 9
-- Structure functionalities in this order (omitting inapplicable blocks): Consumes/Provides > Core Scope/Full Scope > Capabilities > Experience (> Error Handling for critical only)
-- Ensure Dependencies column is a superset of Consumes references (includes both data and infrastructure dependencies)
-- Build the dependency graph with topological ordering
-- Compute Execution Waves mechanically from the dependency table: `wave(feature) = max(wave of each dependency) + 1`, Wave 1 is everything with no dependencies. Within each wave, order by priority ascending then by feature ID.
-- Generate Consumes/Provides for features with functional data dependencies
-- Generate Cross-Feature Integration criteria derived from Consumes blocks
-- Maintain consistency: Problem -> Solution, Feature -> Stories -> Functionalities -> Criteria
-- Validate internally BEFORE saving
-- Start PRD with product title (H1), no ID/date/version header
-
-**NEVER:**
-- Include extra sections
-- Generate generic functionality descriptions
-- Force a fixed number of personas — derive from actual usage diversity
-- Force a fixed number of stories per feature — derive from feature complexity
-- Include forward references in the dependency table (break topological order)
 
 ---
 
@@ -385,18 +322,6 @@ Run the checklist once. If any item fails, correct the PRD and re-run the checkl
 - Keep only dependencies where the feature cannot function without the other's output
 
 ## OUTPUT
-
-**FINAL OUTPUT:**
-- Exactly 9 sections:
-  1. Executive Summary
-  2. Problem and Opportunity
-  3. Target Audience
-  4. Objectives
-  5. User Stories
-  6. Functionalities
-  7. Out of Scope
-  8. Dependency Graph
-  9. Acceptance Criteria
 
 **PRD Structure Example:**
 ````markdown

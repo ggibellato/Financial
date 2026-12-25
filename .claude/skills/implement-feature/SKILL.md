@@ -5,199 +5,109 @@ description: Implements a feature autonomously based on its spec and plan, commi
 
 # Implement Feature
 
-Autonomously implement a feature from its existing `spec.md` + `plan.md`. The skill reads the feature's technical specification and implementation plan, writes the code phase by phase, validates each phase, commits, and reports results against the acceptance criteria declared in the PRD.
+Implement a feature from its `spec.md` and `plan.md` without stopping: write the code phase by phase, validate and commit each phase, then report against the acceptance criteria (AC) in the PRD.
 
-## INPUT
+**Input** is free-form, in any combination: a feature ID (`F09`) or name, a feature folder, a file inside it, a PRD path, and extra instructions (Step 3).
 
-Free-form. The skill figures out what was passed. Any combination works:
+**Output:**
 
-- A feature identifier: `F09`, `Video Upload`, or similar.
-- A feature folder: `docs/F09-in-video-transcription-search/`, `./F09/`, etc.
-- A file inside the feature folder: `docs/F09-in-video-transcription-search/spec.md`.
-- A PRD path: `@docs/PRD.md`, `docs/PRD.md`, `@PRD.md`.
-- Extra natural-language instructions appended anywhere (see **Overrides**).
+- **Commits:** one per phase, on the current branch. Never create or switch branches.
+- **PRD update:** the feature's AC checkboxes, in their own commit, only when the final status is `success` (Step 7).
+- **Chat report** (Step 8). Write no other files.
 
-The skill only needs to locate two files and one reference source:
+## Step 1: Resolve the input
 
-1. **`spec.md` and `plan.md`** for the target feature. If the input points to a folder, look inside. If it points to a file, look in its parent folder. If it points to an ID or name, search under `docs/` for a folder matching `<ID>-*` or whose name kebab-cases to the given name.
-2. **The PRD**. If explicitly passed, use it. Otherwise, auto-discover: `docs/PRD.md` → `PRD.md` → any top-level `*.md` whose content reads like a product spec. If none found, abort. If multiple are plausible, abort and list them.
+- **Feature folder:** the folder that holds `spec.md` and `plan.md`. For a file, use its parent folder. For an ID or name, search `docs/prd/*/features/` for a matching folder (for example `P75-F01-category-tree`), then the rest of `docs/`.
+- **PRD:** an explicit path if given. Otherwise the `prd-*.md` of the PRD folder that holds the feature, then `docs/PRD.md`, `PRD.md`, or any top-level `*.md` that reads like a product spec.
+- **Extra instructions:** any text that is not a path, ID or name.
 
-## OUTPUT
+Abort with a clear message when `spec.md` or `plan.md` is missing, or no PRD is found. When several folders or PRDs match, abort and list them.
 
-- **Commits**: one per phase of `plan.md`, on the current branch (no branch creation, no branch switching).
-- **PRD update** (only when the run's final status is `success`): the PRD's acceptance-criteria checkboxes for this feature are checked off, in their own commit. See Step 7.
-- **Chat report** at the end: the feature's acceptance-criteria checklist marked ✓ / ✗ / — against actual test results, plus sections for Deviations, Soft-fails, Pre-existing failures, Overrides applied, Overrides ignored, and Phase status.
+## Step 2: Load the context
 
-No files are written besides code changes, commit objects, and — on a successful run only — the PRD checkbox update described in Step 7. The chat report itself remains ephemeral; the PRD checkbox update is its durable counterpart.
+Read in full `spec.md`, `plan.md`, and the PRD's acceptance criteria for this feature, including the cross-feature criteria that name it. Find them by content, never by section number: usually a `- [ ]` list under "Acceptance Criteria", "Critérios de Aceitação" or "AC".
 
----
+If the PRD has no AC for this feature, go on with an empty checklist and list that under Soft-fails.
 
-## EXECUTION STEPS
+Do not explore the codebase upfront. Open files as each phase needs them.
 
-### Step 1: Resolve Input
+## Step 3: Apply overrides
 
-Parse the entire input as free-form. Extract:
-
-- **Feature reference**: the first token that resolves to a folder containing `spec.md` + `plan.md`. Matches: ID patterns like `F\d+`, folder paths, file paths (parent folder = target), feature names (kebab-case + fuzzy match to folder names under `docs/`).
-- **PRD reference**: an explicit `*.md` path prefixed with `@` or written literally; if it looks like a PRD (product spec content at the top), accept it. Otherwise auto-discover.
-- **Extra instructions**: any remaining text that isn't a path/ID/name — treat as natural-language overrides (Step 3).
-
-If resolution fails:
-
-- No `spec.md` or `plan.md` in the resolved folder → abort: "spec.md/plan.md missing in `<folder>`."
-- No PRD found → abort: "No PRD found. Pass the path explicitly."
-- Multiple plausible PRDs → abort and list candidates.
-- Ambiguous feature reference (multiple folders match) → abort and list candidates.
-
-### Step 2: Load Context
-
-Read in full:
-
-- `spec.md` of the target feature — Component Overview, Data Model, API Contracts, Business Rules, UX Flows, Error Handling, Testing Strategy, Assumptions/Decisions.
-- `plan.md` — phases and steps in order.
-- **The PRD's acceptance-criteria content for this feature** — locate it semantically, not by section number. Typical headings: "Acceptance Criteria", "Critérios de Aceitação", "AC". Typical shape: a checkbox list `- [ ]` scoped to the feature (by ID or name). Also locate any cross-feature/integration checklist that references this feature. Do NOT assume a fixed section number — find content by its shape.
-
-If the PRD has no acceptance-criteria content for this feature, proceed with an empty AC checklist and note it under soft-fails.
-
-Do NOT explore the codebase eagerly. Open files lazily as each phase requires them.
-
-### Step 3: Apply Overrides
-
-Interpret extra instructions as natural-language overrides on the defaults:
+Extra instructions change these defaults:
 
 | Default | Example overrides |
 |---|---|
-| Hard-fail retry limit = 3 | "no retry limit", "max 5 tries" |
-| Fully autonomous | "pause between phases" — skill waits in chat for a reply containing `ok`, `continue`, `segue`, `yes`, or similar |
-| 1 commit per phase | "single commit at the end", "no commits, just implement" |
-| Run lint + typecheck + tests | "skip tests", "skip lint", "skip typecheck" |
-| Implement all phases | "only phases 1 and 2", "skip phase 3" — phase positions are ordinal; labels like `A/B/C` map to `1/2/3` |
-| Abort tests on external dep missing | "stub missing services", "assume empty response for missing APIs" — substitutes stubs **ONLY in test code**, never in production modules |
+| At most 3 retries on a hard fail | "no retry limit", "max 5 tries" |
+| Fully autonomous | "pause between phases": wait for `ok`, `continue`, `segue`, `yes` or similar |
+| One commit per phase | "single commit at the end", "no commits, just implement" |
+| Run lint, typecheck and tests | "skip tests", "skip lint", "skip typecheck" |
+| Implement all phases | "only phases 1 and 2", "skip phase 3". Positions are ordinal: `A/B/C` means `1/2/3` |
+| Soft-fail a test whose external dependency is missing | "stub missing services", "assume empty response for missing APIs": stubs go **only in test code**, never in production modules |
 
-For each recognized override, record before/after for the final report's "Overrides applied" section.
+List each one, before and after, under "Overrides applied".
 
-**Immutable core (cannot be overridden):** the final AC checklist and its traceability to the PRD. Instructions that would disable the report are logged under "Overrides ignored" with the reason.
+**Never overridden:** the final AC checklist and its link to the PRD. An instruction that would remove it, drop spec requirements, or is unrecognized, ambiguous or contradictory is ignored: keep the default and list it, with the reason, under "Overrides ignored".
 
-Ambiguous or contradictory instructions → default wins; logged under "Overrides ignored" with "ambiguous, kept default".
+## Step 4: Check dependencies
 
-### Step 4: Pre-flight Dependency Check
+Find the PRD's dependency table by content ("Dependency Graph", "Dependencies"). For each dependency of the feature, check that the code has it: the characteristic files in that dependency's own `spec.md`, or obvious signs in the source.
 
-Locate the dependency content in the PRD semantically (typical headings: "Dependency Graph", "Dependencies"; typical shape: a table or list pairing each feature with its prerequisites). For each listed dependency of the target feature, verify it appears implemented in the codebase (look for the characteristic files described in that dependency's own `spec.md` Component Overview, or obvious source-level markers).
+If one is missing, **abort before implementing anything**: "F<target> depends on F<N>, which is not implemented yet." If the PRD has no dependency content, skip this step.
 
-- Any dependency missing → **abort before any implementation**. Report: "F<target> depends on F<N>, which is not implemented yet."
-- All dependencies present → proceed to Step 5.
-
-If the PRD has no dependency content, skip this step.
-
-### Step 5: Execute Phases
+## Step 5: Run the phases
 
 For each phase of `plan.md`, in order:
 
-**5.1 — Skip if already done**
+**5.1 Skip if already done.** Look at the last 20 or so commits on the branch. If one matches this feature ID and this phase's name or number, skip the phase with status `— already committed`. Leave uncommitted changes from an interrupted run as they are.
 
-Inspect the last ~20 commits on the current branch. If any commit message indicates this exact phase already ran (same feature ID + phase name or ordinal), skip the phase with status `— already committed` and move on. Detection is best-effort: match on feature ID plus normalized phase name or phase index.
+**5.2 Implement.** Read the spec sections for the phase and write the code. Writing the code is not "done". A phase is done when:
 
-**5.2 — Implement**
+- every file the spec's Component Overview lists for it exists with the described content;
+- every contract described for it (API, schema, function signature) matches what was written;
+- validation (5.3) passes; and
+- behaviour that unit tests don't cover (UI pages, routes, migrations, CLI commands) was run against a local environment and works. If the environment can't be started, list the skipped check under Soft-fails and go on; never claim it was checked.
 
-Read spec.md sections relevant to the phase. Edit/create files to fulfill the phase's steps.
+Adapt to small differences between the spec and the code (a name, a path, a compatible type) and record each one under Deviations. Never abort for them.
 
-**What counts as "done" for a phase** — all of the following, not just "I wrote the code":
+**Abort the whole run only** when a dependency feature turns out to be missing, or a hard fail passes the retry limit. This also holds for a failure unrelated to any AC. A missing external dependency that only *tests* need (such as an API key) never aborts: soft-fail the test and still write the production code that calls the service.
 
-- Every file listed for this phase in spec.md's Component Overview exists and contains the described content.
-- Every contract (API, schema, function signature) described for this phase matches what was written.
-- Validation in 5.3 passes (hard fails resolved).
-- If the phase produces runtime behavior that isn't covered by unit tests (UI pages, server routes, migrations, CLI commands), actually exercise it before claiming done: run the dev server / build / migration / command against a local environment and confirm it behaves. If the environment can't be brought up in this run, log the runtime-check under `Soft-fails` — do NOT silently claim the phase is done.
+**5.3 Validate.** Find the commands in `package.json` scripts or the stack's equivalent, and run them.
 
-Writing code without running it is not "done". Declaring completion without meeting the checklist above is a violation of the skill's contract.
+| Result | Meaning | Do |
+|---|---|---|
+| **Hard fail** | Lint, typecheck or unit tests exit non-zero because of code this run changed | Read the error, fix, run again, up to the retry limit. Then abort and go to Step 6 |
+| **Soft fail** | It can't run here: no browser or server, a missing credential, a command that isn't found or that the project doesn't define (list each one), a suite marked non-runnable | Skip, list under Soft-fails, go on |
+| **Pre-existing failure** | It fails, but not because of this run | List under Pre-existing failures, don't count it as a retry, go on |
 
-Adapt when reality diverges from the spec (column named `pinned` in DB vs `isPinned` in spec, different component file name, slightly different path, structurally compatible types). Specs are never 100% faithful to reality — adaptation is expected. Record every adaptation in a `Deviations` list for the final report. Do NOT abort on minor divergences.
+Warnings are not failures.
 
-**Abort the entire run only on:**
+**5.4 Commit.** When only soft and pre-existing failures remain, stage only the files this phase touched (never `git add -A` or `git add .`) and commit. Match the style of the last 10 or so commits. If they have no clear style, use `feat(F<ID>): <phase name>`, or `feat(F<ID>): implement phase <N>` when the name has special characters. Never skip hooks. If an override turned commits off, skip this and leave the changes in the working tree. Unrelated changes in the working tree are no reason to stop.
 
-- Dependency feature missing (usually caught in Step 4; if discovered mid-phase, abort here).
-- Hard fail past the retry limit in Step 5.3 below.
+## Step 6: Final verification
 
-Missing external dependencies needed only by *tests* (e.g., `OPENAI_API_KEY` unavailable) do NOT abort the run — they soft-fail the affected test. The implementation code that calls the service is still written.
+Run this in full after the last phase, or when the run aborted. Per-phase checks miss regressions, and "done" is easily claimed too early.
 
-**5.3 — Validate**
+1. **Full suite.** Run lint, typecheck and the complete test suite on the whole repo. A failure not already listed as pre-existing is a **regression**: fix it within the retry limit, or list it under Regressions.
+2. **Component Overview.** For every file listed in the spec, check that it exists, does what is described, and has the contracts the spec gives (within the adaptations of 5.2). List anything missing under "Missing from spec".
+3. **AC re-check.** For each AC, run its tests (from the spec's Testing Strategy) again now. ✓ only if they pass; ✗ and a regression if they don't; `—` when no test covers it.
+4. **Smoke check.** Use each new page, endpoint, migration or command once in a local environment. If it can't be started, list each skipped check under Soft-fails.
+5. **Status:**
+   - `success`: full suite green, nothing missing from the spec, every AC's test passes, every smoke check passed or was soft-failed.
+   - `completed with regressions`: failures in 1 or 3 that could not be fixed.
+   - `incomplete`: something is missing from the spec.
+   - `aborted at phase <N>`: the run stopped in Step 5.
 
-Discover validation commands at runtime: inspect `package.json` `scripts`, or for non-Node stacks inspect the equivalent (`Makefile`, `pyproject.toml`, `Cargo.toml`, `vitest.config.*`, `jest.config.*`). Run the available ones.
+The status comes only from this step, never from phases having committed cleanly.
 
-- **Hard fail** = non-zero exit from lint, typecheck, or unit tests, where the failure is attributable to code this run changed. Retry up to the configured limit (default 3). Each retry reads the error, adjusts the code, re-runs. After the limit, abort the whole run and go to Step 6.
-- **Soft fail** = validation cannot execute in this environment (e2e requiring browser/server not present; integration test requiring an external credential not set; suite explicitly marked non-runnable; command not found). Skip, log under `Soft-fails`, proceed.
-- **Pre-existing failure** = validation fails but the failure is not attributable to code this run changed (touched unrelated files, existed on the branch before this run). Log under `Pre-existing failures`, do NOT count against the retry budget, proceed.
+## Step 7: Tick the PRD
 
-Warnings without non-zero exit are never failures.
+Only on `success`, and only if the PRD has AC checkboxes: change `- [ ]` to `- [x]` for each AC confirmed ✓ in Step 6. Change nothing else in the PRD.
 
-**5.4 — Commit**
+Tick a cross-feature box only when *every* feature it names is implemented (its own boxes ticked, or its spec confirmed shipped). Otherwise leave it, even if this run's half works.
 
-If validation passed (all hard fails resolved; only soft fails and pre-existing failures remain), stage only the files this phase touched and commit with a message summarizing the phase. Match the project's commit style by inspecting the last ~10 commit messages. Fallback: `feat(F<ID>): <phase name>`.
+Commit only the PRD, for example `docs(F<ID>): mark acceptance criteria complete`. On any other status, leave the PRD alone.
 
-Stage specific files only (no `git add -A` / `git add .`). Commit on the current branch. Do not skip hooks.
-
-If an override disabled commits, skip this sub-step and keep working-tree changes.
-
-**5.5 — Proceed**
-
-Move to the next phase. A run-level abort (hard fail past retry limit, dependency missing mid-phase) stops execution and goes to Step 6 with whatever phases already committed.
-
-### Step 6: Final Verification
-
-After the last phase commits (or when the run aborted), run an independent verification pass over the whole feature before writing the report. This step exists because per-phase checks can miss regressions, and because AI commonly claims "done" when it isn't.
-
-Perform all of the following — no step is optional:
-
-**6.1 — Full-suite validation**
-
-Run the full validation suite on the entire repo (not just touched files): lint, typecheck, and the complete test suite as defined by the project. Do NOT filter to files this run changed.
-
-- If failures appear that weren't flagged per-phase → they count as **regressions**. Attempt to fix up to the retry limit (same as hard-fail policy). If still failing, do NOT declare success — status becomes `completed with regressions` and the failures are listed under `Regressions` in the report.
-- Pre-existing failures already logged in Step 5.3 stay categorized as pre-existing; they do not become regressions.
-
-**6.2 — Component Overview walk-through**
-
-Read spec.md's Component Overview (or equivalent file-list section) and, for every file listed, verify: the file exists, its described role is visible in the content, and its contracts (exports, routes, schemas) match the spec within the adaptation rules of Step 5.2.
-
-Any missing file, missing export, or missing contract → add to `Missing from spec` in the report. Do NOT claim success if this list is non-empty.
-
-**6.3 — AC re-check**
-
-For each acceptance criterion loaded in Step 2, locate the test(s) mapped to it via spec.md's Testing Strategy (or equivalent). Run those tests fresh right now (not just trusting that they passed in a prior phase). Mark the AC ✓ only if the test passes in this final re-check. If the test no longer passes → mark ✗, add to `Regressions`, and do not claim success.
-
-ACs without mapped tests remain `—` (no test).
-
-**6.4 — Environment smoke check (when applicable)**
-
-If the feature produces runtime surfaces that per-phase validation couldn't exercise (UI page, HTTP endpoint, migration, CLI command), do one final exercise of each against a local environment (dev server, ephemeral DB, etc.). A quick load-and-interact is enough — the goal is to catch things unit tests don't.
-
-If the environment cannot be brought up in this run, log each skipped smoke check under `Soft-fails` — do NOT upgrade status to `success` unless every smoke check either passed or was honestly soft-failed.
-
-**6.5 — Status decision**
-
-The run's final status is determined by this step, not by whether phases committed:
-
-- `success` — full suite green, every Component Overview item present, every AC's test passes in 6.3, every smoke check passed or soft-failed.
-- `completed with regressions` — phases committed but 6.1 or 6.3 uncovered failures that the skill couldn't resolve.
-- `incomplete` — `Missing from spec` (6.2) is non-empty.
-- `aborted at phase <N>` — run stopped during Step 5 before reaching here.
-
-Never report `success` when any of the checks above has an unresolved failure, even if every phase individually committed clean.
-
-### Step 7: Update PRD Acceptance Criteria
-
-If Step 6.5 determined status `success`: edit the PRD to check off (`- [ ]` → `- [x]`) every acceptance-criterion checkbox for this feature that was confirmed ✓ in Step 6.3. Match the PRD's existing checkbox list format exactly — flip the marker only, do not add new sections, prose, dates, or reformat surrounding content.
-
-A cross-feature integration checkbox often names more than one feature (e.g. "...the API (F07) returns it and the Web (F08) renders it correctly..."). Check it off only when *every* feature it names is already implemented (its own PRD boxes checked or its `docs/<feature>/` spec confirmed shipped) — not just the one this run completed. If other named features aren't done yet, leave that box unchecked even though this run's half is verified true.
-
-Stage only the PRD file and commit it separately from the phase commits, e.g. `docs(F<ID>): mark acceptance criteria complete`. This is the durable counterpart to the chat report's AC checklist — the chat report disappears with the session, but the checked boxes stay in the repo as a versioned record of what has actually shipped.
-
-If status is `completed with regressions`, `incomplete`, or `aborted at phase <N>`: do not touch the PRD. Leave every box as-is so a partial or failed run never claims false progress.
-
-Skip this step entirely if the PRD has no acceptance-criteria checkboxes for this feature (see Edge Case: "PRD has no AC content for this feature").
-
-### Step 8: Final Report
-
-Output the report to chat. Status comes from Step 6.5, never from "I think I finished":
+## Step 8: Report
 
 ```
 Feature F<ID> — <name>
@@ -206,127 +116,36 @@ Status: success | completed with regressions | incomplete | aborted at phase <N>
 Phases: <N> committed / <M> total
 Branch: <current-branch>
 
-Acceptance Criteria (re-checked in Step 6.3):
+Acceptance Criteria (re-checked in Step 6):
 ✓ <AC text> (covered by <test name>)
 ✗ <AC text> (test failed after <K> retries: <error summary>)
 — <AC text> (no test covers this AC)
 
 Cross-feature integration (if any):
 ✓ <criterion> (covered by <test name>)
-...
 
-Missing from spec (from Step 6.2):
-- <file/export/contract that the spec required and is missing>
-...
+Missing from spec:
+- <file, export or contract the spec required>
 
-Regressions (from Step 6.1 or 6.3):
-- <test name> started failing during this run: <error>
-...
+Regressions:
+- <test name>: <error>
 
 Deviations:
 - <what was adapted and why>
-...
 
 Soft-fails:
-- <what was skipped and why, including runtime smoke checks not exercised>
-...
+- <what was skipped and why, smoke checks included>
 
 Pre-existing failures:
-- <test name>: failed on entry to this run; left as-is
-...
+- <test name>: failed before this run; left as it was
 
 Overrides applied:
 - Retry limit: 3 → unlimited
-...
 
 Overrides ignored:
 - "<text>" (reason)
-...
 
-Abort reason (if status is aborted): <error>
+Abort reason (if aborted): <error>
 ```
 
-If aborted, the report still lists whatever committed phases achieved and clearly marks which phase failed and why. If `completed with regressions` or `incomplete`, the report makes clear which checks failed so the user knows what to fix.
-
----
-
-## RULES
-
-**Always:**
-- Require `spec.md` + `plan.md` in the target folder; abort without them.
-- Locate AC and dependency content in the PRD semantically, never by fixed section number.
-- Commit 1 per phase (default), staging only the files that phase touched.
-- Match the project's recent commit-message style.
-- Adapt to minor spec/code divergences; log every adaptation under `Deviations`.
-- Run validation after each phase; differentiate hard-fail (retry ≤ limit) from soft-fail (skip + log) from pre-existing failure (log, don't retry).
-- Before claiming a phase is "done": confirm every file listed for that phase exists with the described content AND validation has passed. Writing code without running it is never "done".
-- For phases that produce runtime surfaces (UI, HTTP route, migration, CLI), actually exercise them against a local environment before claiming done, or soft-fail the runtime check.
-- Execute Step 6 (Final Verification) in full before reporting — full-suite re-run, Component Overview walk-through, AC re-check, environment smoke check.
-- Derive the final status exclusively from Step 6.5. Report `success` only when every Step 6 check is green.
-- On a `success` status, check off this feature's satisfied acceptance-criteria and cross-feature-integration checkboxes in the PRD (Step 7), in their own commit, before the final report.
-
-**Never:**
-- Claim the run is `success` when Step 6 found regressions, missing-from-spec items, or unresolved failures — even if every phase individually committed clean.
-- Skip the AC report or its traceability (immutable core).
-- Skip Step 6 (Final Verification).
-- Check off PRD acceptance-criteria boxes when the run's status is anything other than `success`.
-- Check off a PRD box for an AC that Step 6.3 did not confirm ✓.
-- Create or switch branches.
-- Abort on name/path/type cosmetic divergences.
-- Abort on external dependency missing for a test — soft-fail the test, keep implementing.
-- Use `git add -A` or `git add .`.
-- Skip git hooks.
-- Count pre-existing test failures against the retry budget.
-- Re-run phases already committed on the branch (detected by commit-message match).
-- Insert service stubs in production modules — stubs are allowed only in test files.
-- Explore the codebase upfront with a broad sweep — read files lazily as phases require.
-- Declare a phase complete based only on "I wrote the files". The completion checklist in 5.2 must hold.
-
----
-
-## Overrides
-
-Free-form instructions at the end of the invocation override defaults. Examples:
-
-- **Retry limit**: `no retry limit`, `max 5 tries`.
-- **Autonomy**: `pause between phases` — waits for user reply (`ok`, `continue`, `segue`, `yes`, etc.) after each phase.
-- **Commit strategy**: `no commits, just implement`; `single commit at the end`.
-- **Validation**: `skip tests`, `skip lint`, `skip typecheck`.
-- **Phase selection**: `only phases 1 and 2`, `skip phase 3` — phase positions are ordinal; labels `A/B/C` map to `1/2/3`.
-- **External services**: `stub OpenAI`, `assume empty response for missing APIs` — stubs apply ONLY in test code; production modules keep the real call.
-
-Unrecognized or contradictory overrides: default wins; logged under `Overrides ignored`.
-
-**Immutable core**: the AC checklist and its traceability to the PRD cannot be overridden.
-
----
-
-## Edge Cases
-
-**No PRD found**: abort before starting.
-
-**No spec.md or plan.md**: abort before starting.
-
-**Dependency feature not implemented**: abort at Step 4 with a clear message.
-
-**Ambiguous feature reference**: list candidates, abort asking which.
-
-**Working tree has unrelated changes at start**: proceed anyway — the skill is designed to be invokable anywhere (typically from a worktree). Commits stage only the specific files each phase touched.
-
-**Phase name contains special characters**: fall back to `feat(F<ID>): implement phase <N>`.
-
-**Re-invocation after a partial run**: Step 5.1 detects already-committed phases by commit-message match and skips them. Uncommitted working-tree changes from a prior interrupted run stay as-is; the skill does not clean them up.
-
-**Hard fail past the retry limit on a step that isn't part of any AC**: abort anyway — the skill cannot judge which failures are "acceptable". User can override with `skip tests` or similar.
-
-**External tool emits warnings, not errors**: warnings are not failures. Only non-zero exit codes count.
-
-**Override contradicts the core contract** (e.g., `simplify the spec, drop requirements`): ignore it, log under `Overrides ignored`, proceed with the full spec.
-
-**Validation commands not discoverable**: if `package.json` / config files don't reveal lint/typecheck/test commands, log each missing command under `Soft-fails` and proceed.
-
-**PRD has no AC content for this feature**: proceed with empty AC checklist and note under soft-fails.
-
-**PRD has no dependency content**: skip Step 4 and proceed.
-
-**Commit-message style is inconsistent in recent history**: fall back to `feat(F<ID>): <phase name>`.
+After an abort, still list what the committed phases achieved, and which phase failed and why.

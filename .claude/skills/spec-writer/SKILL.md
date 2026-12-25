@@ -21,7 +21,12 @@ Generate implementation-ready technical specifications based on the project's PR
 
 ## Execution Steps (6 Steps)
 
-Note: These are internal agent execution steps. The OUTPUT plan document will have 1-5 phases based on feature complexity.
+These are your own working steps, not the phases of the plan you write.
+
+**In Batch Mode**, sub-agents never pause to ask. They:
+- skip every "warn the user / Continue anyway?" prompt in Step 1.2, because the orchestrator already checked;
+- skip Steps 1.6 and 2, and apply the Auto-Accept Policy (see Batch Mode) instead;
+- list each default they applied in Step 3 as an assumption, with the policy row it came from, so the user can review it.
 
 ### Step 1: Resolve Input and Pre-Analysis
 
@@ -29,7 +34,7 @@ Note: These are internal agent execution steps. The OUTPUT plan document will ha
 
 Accept free-form input from the user. The user may reference the feature by ID (`F03`), by name (`Video Upload`), by path (`docs/PRD.md F03`), or any combination. Resolve the reference:
 
-- Locate the PRD file from the user's reference or look for `docs/PRD.md`, `PRD.md`, or similar conventional locations. If multiple plausible PRDs exist, ask the user which one.
+- Locate the PRD from the user's reference, or look for `docs/prd/*/prd-*.md`, `docs/PRD.md` or `PRD.md`. If several could fit, ask the user which one.
 - Identify the target feature within the PRD by ID or name.
 - If the input is ambiguous (e.g., "upload" matches multiple features), confirm with the user before proceeding.
 - If the referenced feature does not exist in the PRD, list available features from Section 8 and ask the user to clarify.
@@ -38,43 +43,39 @@ Accept free-form input from the user. The user may reference the feature by ID (
 
 **1.2: Check dependency readiness and Foundation features (greenfield)**
 
-Read the PRD's Section 8 (Dependency Graph). For every feature in the target feature's `Dependencies` column, check whether it appears to be implemented in the codebase (source files exist matching the feature's scope). If any dependency is not yet implemented, warn the user: "F<X> depends on F<Y> (not yet implemented). Continue anyway?" Proceed only if confirmed.
+Read the PRD's Section 8 (Dependency Graph). For every feature in the target feature's `Dependencies` column, check whether it appears to be implemented in the codebase (source files exist matching the feature's scope). If any dependency is not yet implemented, warn the user: "F<X> depends on F<Y> (not yet implemented). Continue anyway?" Proceed only if confirmed (the spec can still be written; the implementation order is the user's decision).
 
 If the PRD contains a **Foundation Features** subsection in Section 8, apply these additional checks based on the implementation state of each Foundation feature:
 
-- **Foundation state detection (the correct greenfield signal):** for each feature listed in Foundation Features, check whether it appears implemented in the codebase by looking for one or more characteristic output files that the feature is supposed to create — for example, an ORM schema or migration file for a database Foundation, a session/middleware module for an auth Foundation, a root layout/template file for a layout Foundation, or any equivalent artifact in the stack being used (web framework, backend service, mobile app, etc.). Do NOT rely on the mere presence of generic project markers such as a source folder or a package/manifest file — any scaffolding tool (`create-next-app`, `rails new`, `django-admin startproject`, etc.) already creates those, yet the PRD's Foundation features may still be unimplemented.
+- **Foundation state detection (the correct greenfield signal):** for each Foundation feature, look for the characteristic files it should create: a schema or migration for a database, a session or middleware module for auth, a root layout for the layout. Do NOT rely on a source folder or a package file: any scaffolding tool creates those.
   - **Greenfield** = zero Foundation features are implemented yet.
   - **Partial Foundation** = some Foundation features are implemented, others are still pending.
   - **Foundation complete** = every Foundation feature is implemented.
-- **Scenario 1 — greenfield + target feature IS a Foundation feature:** proceed without extra warning. This is the expected path for a greenfield project.
+- **Scenario 1 — greenfield + target feature IS a Foundation feature:** proceed without extra warning.
 - **Scenario 2 — greenfield + target feature is NOT in Foundation Features:** warn the user: "This appears to be a greenfield project (no Foundation feature is implemented yet). F<target> is not a Foundation feature. Foundation features (F<ID>, ...) set up the shared infrastructure and should be implemented first. Recommend starting with F<first-foundation>. Continue with F<target> anyway?" Proceed only if confirmed.
 - **Scenario 3 — Partial Foundation (some Foundation features implemented, others pending) and target is not one of the remaining Foundations:** list the pending Foundation features and warn: "Foundation features F<ID1>, F<ID2>... are not yet implemented. Implementing F<target> before these may create file conflicts in the scaffolding. Continue anyway?" Proceed only if confirmed.
-- **Foundation complete (mature codebase for Foundation purposes):** skip all Foundation-specific checks. The normal dependency readiness check above is enough.
-
-**Batch Mode note:** In Batch Mode, the orchestrator performs these dependency and Foundation checks once across the whole batch (B.2 and B.3) and filters features before dispatch. Sub-agents skip every "warn the user / Continue anyway?" prompt in this step — assume the check was already resolved by the orchestrator and proceed.
+- **Foundation complete:** skip the Foundation checks. The dependency check above is enough.
 
 **1.3: Codebase Pattern Discovery (two layers)**
 
-Explore the codebase before writing the spec (before the interview in single-feature mode; before applying the Auto-Accept Policy in Batch Mode) to extract patterns. This is mandatory whenever the codebase is non-empty — do not wait for the user to provide paths.
+Explore the codebase before the interview (or before applying the Auto-Accept Policy). This is mandatory whenever the codebase is non-empty: do not wait for the user to give paths.
 
-**Layer 1 — Baseline (floor, not ceiling):** at minimum, extract observable patterns in these categories. Examples are illustrative across multiple stacks — the categories are the stack-agnostic intent.
-- Runtime and language (any — Node, Python, Ruby, Go, Java, .NET, Rust, PHP, etc.)
-- Framework and project layout (any — Next.js/Remix, Django/Flask/FastAPI, Rails, Spring, Phoenix, etc.)
-- Database and data access (any — Postgres/MySQL/Mongo/SQLite; Prisma/SQLAlchemy/ActiveRecord/GORM/Entity Framework; raw SQL)
+**Layer 1 — Baseline (floor, not ceiling):** at minimum, extract the patterns in these categories.
+- Runtime and language
+- Framework and project layout
+- Database or storage, and data access
 - Authentication strategy and library
-- API or entry-point style (REST, GraphQL, RPC, CLI, job queue, event handler — whatever the project uses) and response/error format
-- Validation approach (typed schemas, runtime validators, manual checks — whatever the codebase prefers)
+- API or entry-point style (REST, GraphQL, RPC, CLI, job queue, event handler) and response/error format
+- Validation approach (typed schemas, runtime validators, manual checks)
 - Testing framework and style (unit and integration)
-- Error handling (exceptions, Result types, error codes, panic/recover, etc.)
+- Error handling (exceptions, Result types, error codes)
 - Folder structure and naming conventions
 
-**Layer 2 — Broad exploration (also mandatory):** beyond the baseline, capture any additional pattern you observe that could inform implementation — architectural decisions, codebase idioms, recurring abstractions, logging/observability, config management, deploy conventions, internationalization, accessibility, anything. Do not restrict yourself to the baseline list. A thorough report in a medium project typically has 8-15 patterns.
+**Layer 2 — Broad exploration (also mandatory):** capture any other pattern that could inform the implementation: architectural decisions, idioms, recurring abstractions, logging and observability, configuration, deployment, internationalization, accessibility. A thorough report on a medium project has 8 to 15 patterns.
 
 **1.4: Empty codebase handling**
 
 If the codebase is empty or only has scaffolding (e.g., only `package.json` with defaults, no `src/` implementation yet), skip Layer 1/Layer 2 discovery and instead plan to ask transversal stack questions inline during Step 2 (these questions will only be asked once — on the first feature. Subsequent features will find the answers in the codebase).
-
-**Batch Mode note:** In Batch Mode there is no Step 2 interview. Apply the "Empty codebase bootstrap" row of the Auto-Accept Policy: fall back to industry best practices for the detected stack (or for the scaffolding that exists, if any), and document every bootstrap choice explicitly under the spec's Assumptions/Decisions section.
 
 **1.5: Read the PRD feature data**
 
@@ -103,21 +104,13 @@ Based on my analysis, I understand you want to implement:
 I need to clarify some technical decisions that the PRD and codebase don't already answer.
 ```
 
-**Batch Mode note:** Sub-agents skip this step — there is no interactive user to present to. The orchestrator's consolidated plan (B.4) covers shared understanding for the batch.
-
 ### Step 2: Interview
 
-**Batch Mode override:** In Batch Mode, this entire step is replaced by the Auto-Accept Policy (see Batch Mode section). Sub-agents skip Step 2 and proceed directly to Step 3 with the Auto-Accept defaults applied. Every "ask the user" instruction below becomes "apply the Auto-Accept default and document the choice in the spec's assumptions".
-
-Interview the user relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.
-
-Ask the questions one at a time.
-
-If a question can be answered by exploring the codebase or reading the PRD, explore or read instead of asking.
+Interview the user about every part of the plan until you both understand it the same way. Follow each branch of the design, and resolve what a decision depends on first. Ask **one question at a time**, each with your recommended answer.
 
 **Scope question (ask first, when applicable):** If the feature has both `Core Scope` and `Full Scope additions` blocks in the PRD, ask: "Should the spec cover Core Scope only, or Core + Full Scope additions?". If only one of the blocks is present, or neither is present, skip this question and assume the full feature scope.
 
-**Anti-redundancy rule:** Do NOT ask about anything already observable in:
+**Anti-redundancy rule:** Do NOT ask what you can find by reading:
 - The PRD's feature definition (Consumes, Provides, Core Scope, Capabilities, Experience, Error Handling)
 - The PRD's acceptance criteria for this feature
 - The codebase patterns discovered in Step 1.3
@@ -125,7 +118,12 @@ If a question can be answered by exploring the codebase or reading the PRD, expl
 
 Focus the interview on decisions the PRD and codebase **do not** already answer: internal architecture, database schema details (columns, indexes, constraints), endpoint signatures, validation rules not specified in Capabilities, naming of new files, choice between libraries when patterns aren't established, edge cases not covered by Error Handling.
 
-**Partial PRD specifications:** When the PRD mentions a capability but omits a specific detail (e.g., "chunked upload" without chunk size), ask for the missing detail rather than assuming a default.
+**Partial PRD specifications:** When the PRD mentions a capability but omits a specific detail (e.g., "chunked upload" without chunk size), ask for the missing detail rather than assuming a default. If the feature's definition is unusually thin, go deeper in the interview.
+
+**Other cases to ask about:**
+- **Conflicting patterns in the codebase:** present them, ask which to follow, and document the choice.
+- **New technology:** list any dependency the codebase doesn't have, ask the user to confirm it, and document it in the decisions.
+- **No patterns found in a non-empty codebase:** ask the user to confirm industry best practices or to give a reference.
 
 **Empty codebase bootstrap:** If Step 1.4 flagged empty codebase, ask transversal stack questions inline during this step (framework, ORM, auth, API style, validation, testing, error handling, folder structure). Once the first feature is implemented, the codebase becomes the reference for subsequent features.
 
@@ -135,8 +133,6 @@ After receiving answers:
 - Summarize technical decisions made
 - List assumptions derived from PRD, codebase patterns, and interview answers
 - Explicitly note which PRD blocks informed which parts of the spec (traceability)
-
-**Batch Mode note:** In Batch Mode there are no interview answers. Treat each Auto-Accept default that was applied as if it were an interview answer — list it under assumptions, name the policy row that produced it, and flag it so the user can review and override later. Traceability to PRD blocks works the same way as in single-feature mode.
 
 ### Step 4: Generate Documents
 
@@ -215,7 +211,7 @@ Inform the path of the spec and plan files, the complexity level of the feature,
 
 ## Batch Mode
 
-Generate specs for multiple features of the same wave in parallel, auto-accepting all interview recommendations. This mode is a thin orchestration wrapper on top of Steps 1–6: sub-agents run the full single-feature flow; the orchestrator only resolves input, validates, dispatches, and reports.
+Generate specs for multiple features of the same wave in parallel, auto-accepting all interview recommendations. Sub-agents run Steps 1–6; the orchestrator only resolves the input, validates, dispatches and reports.
 
 ### Activation
 
@@ -231,21 +227,19 @@ Single-feature input (e.g., `F03`, `Video Upload`) continues to use the interact
 
 All features in a single batch must belong to the same wave (per PRD Section 8).
 
-- Cross-wave input (e.g., `wave 3 wave 4`, or `F04 F05` where F04 is wave 3 and F05 is wave 4) is rejected. Message: "Features from different waves cannot be generated in the same batch. Later-wave specs are richer when generated after earlier waves are implemented, so the codebase has more patterns to observe. Run wave N first."
+- Cross-wave input (e.g., `wave 3 wave 4`, or `F04 F05` where F04 is wave 3 and F05 is wave 4) is rejected. Message: "Features from different waves cannot be generated in the same batch. Later-wave specs are richer when generated after earlier waves are implemented, so the codebase has more patterns to observe. Run wave N first." Don't split the input into two batches yourself: the user generates and implements the earlier wave first.
 - Mixing `wave N` with extra feature names/IDs is allowed only if every listed feature belongs to wave N. Any outlier triggers the same rejection.
 - Unknown wave number → reject, listing available waves from Section 8.
 - Unknown feature ID/name → reject, listing available features.
 
 ### Orchestration flow
 
-Step 1 (Resolve Input and Pre-Analysis) is adapted for the batch context as described below. Steps 2–6 are NOT executed by the orchestrator — they run inside each sub-agent, one per feature, per the Auto-Accept Policy.
-
 **B.1: Resolve the batch**
 
-- **Locate the PRD** using Step 1.1 rules (user-provided path, `docs/PRD.md`, `PRD.md`, or similar). If no PRD is found, stop and direct the user to `prd-writer`. If multiple plausible PRDs exist, ask the user which one BEFORE continuing — this is the first possible interactive pause in the orchestrator.
+- **Locate the PRD** as in Step 1.1. If several could fit, ask the user which one BEFORE continuing.
 - Parse input into a list of target features (expand waves, merge lists, deduplicate).
 - If the PRD has no `Execution Waves` subsection in Section 8 and the input references a wave (e.g., `wave 3`), reject with: "Wave references require a 'Execution Waves' subsection in Section 8 of the PRD, which this PRD does not have. Use feature IDs directly or update the PRD." Do not attempt to synthesize waves.
-- If any feature name in the input is ambiguous (matches multiple features in the PRD, e.g., "upload" matches F03 and F11), list the candidates to the user and ask for disambiguation BEFORE proceeding to the rest of B.1. This is the second possible interactive pause before the consolidated plan.
+- If any feature name in the input is ambiguous (matches multiple features in the PRD, e.g., "upload" matches F03 and F11), list the candidates and ask the user which one BEFORE continuing.
 - If any feature ID or name does not exist in the PRD, reject with the list of available features.
 - Validate the same-wave rule.
 - For each target, check whether `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` already exists. Mark such features as "already has spec".
@@ -258,7 +252,7 @@ Apply the Foundation state detection from Step 1.2 once for the whole batch. Cla
 
 **B.3: Dependency readiness**
 
-For each target feature, check its PRD dependencies (Section 8). If a dependency is not implemented AND is not itself in the current batch, mark the feature as "dependency missing — will abort". Dependencies satisfied by other features in the same batch are acceptable (they'll be spec'd together; implementation order is the user's decision).
+For each target feature, check its PRD dependencies (Section 8). If a dependency is not implemented AND is not itself in the current batch, mark the feature as "dependency missing — will abort". Dependencies satisfied by other features in the same batch are acceptable (they'll be spec'd together; implementation order is the user's decision). Don't dispatch a marked feature: generate the others, and list it as aborted, with the reason, in the final report (B.6).
 
 **B.4: Present consolidated plan and await confirmation**
 
@@ -339,85 +333,8 @@ All other spec-writer rules (PRD-driven content, codebase pattern adherence, SPE
 
 ## Rules
 
-**Precedence:** When a feature is running in Batch Mode, the `(Batch Mode)` rule groups below override any conflicting rule in the general `Always`/`Never` lists — notably, Batch Mode overrides the interview-related rules ("Preserve the iterative interview style", "Skip interview questions...", etc.). All non-conflicting rules still apply.
+**The spec never has:** actual code (describe the structure only).
 
-**Always:**
-- Generate TWO files (spec and plan) in `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/`
-- Validate both documents before saving
-- Run Codebase Pattern Discovery in two layers (baseline + broad) before the interview
-- Read the target feature from the PRD and use Consumes/Provides/Core Scope/Full Scope/Capabilities/Experience/Error Handling/acceptance criteria as primary context
-- Skip interview questions whose answers are already in the PRD, the codebase, or previous specs
-- Apply the PRD → SPEC mapping consistently across all features
-- Preserve the iterative interview style: one question at a time, walk down the decision tree, provide a recommended answer
+**The plan never has:** architecture decisions, testing phases, or implementation details in its steps (data types, columns, methods).
 
-**Never:**
-- Put actual code in spec (describe structure only)
-- Put architecture decisions in plan
-- Include time estimates
-- Create testing phases in plan document
-- Include Feature ID/Date/Version metadata
-- Include implementation details in plan steps (data types, columns, methods)
-- Proceed without a PRD — always require one and direct the user to `prd-writer` if absent
-- Re-ask questions whose answers are observable in the codebase or already stated in the PRD
-- Restrict codebase exploration to the baseline checklist — the baseline is a floor, not a ceiling
-
-**Always (Batch Mode):**
-- Validate the same-wave rule before dispatch; reject cross-wave batches
-- Present a consolidated plan and await explicit confirmation before dispatching sub-agents
-- Skip features whose `spec.md` already exists unless the user explicitly requests regeneration
-- Run Foundation features sequentially when the codebase is greenfield or Partial Foundation
-- Apply the Auto-Accept Policy inside each sub-agent instead of running the interactive interview
-
-**Never (Batch Mode):**
-- Mix features from different waves in the same batch
-- Dispatch Foundation features in parallel when any Foundation is still unimplemented
-- Cancel running sub-agents because another sub-agent failed
-- Share a single Pattern Discovery across sub-agents — each runs its own
-
----
-
-## Edge Cases
-
-**Batch Mode precedence:** In Batch Mode, any edge case below that instructs the sub-agent to "ask the user", "confirm with the user", or "go deeper in the interview" is overridden by the corresponding row of the Auto-Accept Policy (Batch Mode section). Sub-agents never pause to ask; orchestrator-level edge cases ("Multiple PRD files", "Ambiguous feature reference", dependency warnings) are resolved once in B.1–B.3 before dispatch.
-
-**No PRD found:** Stop and instruct the user to generate one first with `prd-writer`. Do not run the skill without a PRD.
-
-**Feature not found in PRD:** List the available features from PRD Section 8 and ask the user which one was intended.
-
-**Ambiguous feature reference:** If the user's input matches multiple features (e.g., "upload" matches F03 and F11), list the candidates and ask the user to disambiguate.
-
-**Multiple PRD files in the project:** Ask the user which PRD to use.
-
-**Dependency not yet implemented:** Warn the user (e.g., "F08 depends on F07, which is not yet implemented. Continue anyway?") and proceed only if confirmed. The spec can still be generated — implementation order is the user's decision.
-
-**Empty/scaffolded-only codebase (first feature):** Skip Pattern Discovery and ask transversal stack questions inline in Step 2. Subsequent features will read the codebase instead.
-
-**PRD has no Core Scope / Full Scope blocks for the feature:** Skip the scope question; assume full feature scope.
-
-**PRD only has Core Scope (no Full Scope additions):** Assume scope = Core; do not ask.
-
-**Description too vague:** If the PRD's feature definition is unusually thin and leaves many decisions open, go deeper in the interview — do not assume defaults silently.
-
-**No codebase patterns found (but codebase non-empty):** Ask the user to confirm using industry best practices or provide a reference.
-
-**Feature requires new technologies not present in the codebase:** List the new dependencies, ask the user to confirm, document in decisions.
-
-**Multiple conflicting patterns in the codebase:** Present both, ask which to follow, document the choice.
-
-**Sanitizing feature name to kebab-case:** lowercase the name, replace spaces with hyphens, strip characters outside `[a-z0-9-]`. Example: `F07. Background Video Processing Pipeline` → `F07-background-video-processing-pipeline`.
-
-**Cross-wave batch input:** Reject with a message pointing to Section 8 of the PRD and explaining that waves run sequentially so the codebase accumulates patterns between waves. Do not auto-split into two batches — the user should run the earlier wave first, implement it, then run the next.
-
-**Unknown wave reference:** List available waves from PRD Section 8 and ask the user to clarify.
-
-**Batch contains a feature already spec'd:** The consolidated plan flags it as "already has spec"; default is skip. User can request regeneration explicitly in the confirmation response.
-
-**Batch contains a feature whose external dependency is not implemented:** Mark the feature as "dependency missing — will abort" in the plan; generate specs for the remaining features and report the aborted one in the final result. Dependencies satisfied by another feature in the same batch do not count as missing.
-
-**Batch with multiple Foundation features in a greenfield project:** Foundations run sequentially in the order they appear in PRD Section 8. The plan states this explicitly ("Mode: sequential (Foundation detected)"). Non-Foundation features in the same batch still run in parallel after the Foundations finish.
-
-**Sub-agent failure in batch:** Other sub-agents continue to completion. Final report lists successes and failures with reasons. Failed features can be re-run individually or as a smaller batch.
-
-**PRD without "Execution Waves" subsection in batch mode:** Wave references (`wave N`) require this subsection to expand into features. Reject with: "Wave references require a 'Execution Waves' subsection in Section 8 of the PRD. This PRD does not have one. Use feature IDs directly or update the PRD." Do not attempt to synthesize waves.
-
-**User declines the consolidated plan (responds "no" at B.4):** Abort cleanly. No sub-agents dispatched, no files created, no partial state left behind. User re-invokes the skill with adjusted input.
+**Neither has:** time estimates, or Feature ID, date or version metadata.
