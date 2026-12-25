@@ -632,6 +632,8 @@ avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_n
 
 ## 19. Where this ends up
 
+The main decisions about the observability stack, with the rejected options, are in `docs/decisions/ADR-003-observability-stack.md`.
+
 `context.md` has an "Observability" section since step 1, so a reader can tell what exists.
 
 - **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `observability/README.md` describes the stack and how to change it, and `README.md` keeps the app's settings.
