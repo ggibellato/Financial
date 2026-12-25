@@ -6,8 +6,10 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -109,7 +111,7 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_WhenEnabled_ExportsTracesButNoMetricsByDefault()
+    public void AddObservability_WhenEnabled_ExportsTracesButNoMetricsOrLogsByDefault()
     {
         var provider = BuildServiceProvider(new Dictionary<string, string?>
         {
@@ -120,6 +122,7 @@ public class ObservabilityServiceCollectionExtensionsTests
 
         provider.GetService<TracerProvider>().Should().NotBeNull();
         provider.GetService<MeterProvider>().Should().BeNull();
+        provider.GetService<LoggerProvider>().Should().BeNull();
     }
 
     [Fact]
@@ -145,18 +148,40 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_Throws_WhenExportMetricsIsOnWithLangfuse()
+    public void AddObservability_WhenExportLogsIsOn_ExportsTheMessageWithItsValuesFilledIn()
+    {
+        var exporter = new NameExporter<LogRecord>(record => record.FormattedMessage ?? "(template only)");
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["Observability:ExportLogs"] = "true",
+            ["Observability:Endpoint"] = "http://localhost:4319"
+        });
+        services.ConfigureOpenTelemetryLoggerProvider(logging =>
+            logging.AddProcessor(new SimpleLogRecordExportProcessor(exporter)));
+        var logger = services.BuildServiceProvider()
+            .GetRequiredService<ILogger<ObservabilityServiceCollectionExtensionsTests>>();
+
+        logger.LogWarning("{Operation} rejected", "AddExpense");
+
+        exporter.Names.Should().Equal("AddExpense rejected");
+    }
+
+    [Theory]
+    [InlineData("Observability:ExportMetrics")]
+    [InlineData("Observability:ExportLogs")]
+    public void AddObservability_Throws_WhenMetricsOrLogsAreOnWithLangfuse(string exportSetting)
     {
         var act = () => BuildServiceProvider(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
-            ["Observability:ExportMetrics"] = "true",
+            [exportSetting] = "true",
             ["Observability:Backend"] = "Langfuse",
             ["Observability:Langfuse:PublicKey"] = "pub-key",
             ["Observability:Langfuse:SecretKey"] = "secret-key"
         });
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*Observability:ExportMetrics*Langfuse*");
+        act.Should().Throw<InvalidOperationException>().WithMessage($"*{exportSetting}*Langfuse*");
     }
 
     [Fact]

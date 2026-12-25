@@ -16,6 +16,8 @@
     the deployed appsettings.Production.json after each publish. Leaving the Google
     Calendar values blank in deploy.local.json keeps that integration disabled, same as an
     unconfigured Docker/dev deployment.
+    LogDirectory is where the app writes its log files. Leave it blank to keep them in the
+    release folder, where every deploy deletes them.
 #>
 [CmdletBinding()]
 param(
@@ -98,6 +100,9 @@ $settings.CashFlow.GoogleCalendar.ClientId = $localSettings.GoogleCalendarClient
 $settings.CashFlow.GoogleCalendar.ClientSecret = $localSettings.GoogleCalendarClientSecret
 $settings.CashFlow.GoogleCalendar.RedirectUri = $localSettings.GoogleCalendarRedirectUri
 $settings.CashFlow.GoogleCalendar.CredentialsPath = $localSettings.GoogleCalendarCredentialsPath
+if (-not [string]::IsNullOrWhiteSpace($localSettings.LogDirectory)) {
+    $settings.LogFiles.Directory = $localSettings.LogDirectory
+}
 $settings | ConvertTo-Json -Depth 10 | Set-Content -Path (Join-Path $stagingDir 'appsettings.Production.json') -Encoding utf8
 
 # 4. Build the React SPA (same API_BASE_URL convention as the Docker image) and drop it into wwwroot.

@@ -26,16 +26,17 @@ using System.IO.Compression;
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 
+builder.Logging.ClearProviders();
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
 {
     loggerConfiguration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
         .WriteTo.File(
-            Path.Combine(AppContext.BaseDirectory, "logs", "app-.log"),
+            Path.Combine(AppContext.BaseDirectory, context.Configuration["LogFiles:Directory"] ?? "logs", "app-.log"),
             rollingInterval: RollingInterval.Day,
             retainedFileCountLimit: 14);
-});
+}, preserveStaticLogger: true, writeToProviders: true);
 
 var defaultApiVersion = new ApiVersion(1, 0);
 const string ApiRouteSegment = "financial";
