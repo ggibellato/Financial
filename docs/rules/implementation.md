@@ -1,21 +1,20 @@
 # Implementation rules
 
-Read this before writing or changing any source file. It assumes the design decisions in `design.md` are already made, and that the architecture invariants in `CLAUDE.md` are already binding.
-
-Mandatory, not advisory.
+Mandatory. Read this before writing or changing any source file. The design decisions (`design.md`) are already made, and
+the architecture invariants in `CLAUDE.md` already apply.
 
 ## Clean Code
 
 - One responsibility per function.
-- Short methods. Keep cyclomatic complexity low — a method you have to scroll is a method that is doing two things.
-- Meaningful names: the name says what the thing *is*, not what type it is or how it is implemented.
-- No magic strings or numbers. Name the constant, and put it where the rule lives (see §Domain rules).
-- No duplication — but read §Domain rules before extracting anything. Premature extraction is its own defect.
+- Short methods with low cyclomatic complexity. A method you have to scroll does two things.
+- A name says what the thing *is*, not its type or how it is implemented.
+- No magic strings or numbers. Name the constant and put it where the rule lives (§Domain rules).
+- No duplication, but read §Domain rules before extracting anything: extracting too early is also a defect.
 
 ## Property formatting
 
 - A simple auto-property stays on one line: `public string Name { get; private set; } = string.Empty;`
-- A property with an expression-bodied getter and/or setter — whatever the body (backing-field access, `EntityGuard`/`AsReadOnly` calls, `SetProperty(ref _field, value)`, guard clauses, etc.) — is broken across lines once the full declaration line exceeds **140 characters**. This applies uniformly, including to the `{ get => _field; private set => SetProperty(ref _field, value); }` shape — length decides, not the property's role. Under 140 characters, keep it on one line even with expression bodies.
+- A property with an expression-bodied getter or setter stays on one line up to **140 characters**. Beyond that, break it across lines. Only the length decides, not what the body does.
 
   ```csharp
   public IReadOnlyCollection<RealisedGain> RealisedGains
@@ -25,36 +24,31 @@ Mandatory, not advisory.
   }
   ```
 
-  not
-
-  ```csharp
-  public IReadOnlyCollection<RealisedGain> RealisedGains { get => _realisedGains.AsReadOnly(); private set => EntityGuard.ReplaceAll(_realisedGains, value); }
-  ```
-
 ## SOLID
 
-- **Single Responsibility** — one reason to change. A service that both computes and persists has two.
-- **Open/Closed** — extend by adding a type, not by adding a branch to an existing `switch`.
-- **Liskov Substitution** — a derived type must be usable everywhere the base is, without the caller checking which it got.
-- **Interface Segregation** — an interface a consumer only half-implements is two interfaces.
-- **Dependency Inversion** — depend on the abstraction the *consuming* layer declares. Application declares the repository interface; Infrastructure implements it. Never the reverse.
+- **Single Responsibility**: one reason to change. A service that both computes and persists has two.
+- **Open/Closed**: extend by adding a type, not a branch in an existing `switch`.
+- **Liskov Substitution**: a derived type works everywhere the base does, without the caller checking which it got.
+- **Interface Segregation**: an interface that a consumer only half-implements is two interfaces.
+- **Dependency Inversion**: depend on the abstraction the *consuming* layer declares. Application declares the repository interface and Infrastructure implements it, never the reverse.
 
 ## Domain rules
 
-A rule belongs on the entity that owns it. Extract it into `Domain/Rules/` only when one of these is true:
+A rule belongs on the entity that owns it: constants as `public const` on the entity, enforced in the setter or factory
+that could break them. Reference: `Expense.MinRoundUpAmount` / `MaxRoundUpAmount`, enforced in `Expense.SetRoundUpAmount`.
 
-- **Two or more call sites need it.** `YearScopedInvestmentAccountResolver` (used by `AnnualSummaryService` and `InvestmentSnapshotService`) qualifies.
-- **It is a stateless algorithm with its own Domain test class.** `XirrCalculator`, `CreditFrequencyAnalyzer`, `AnnualResultCalculator` and `DividendValuationRules` qualify on this ground.
+Extract a rule into `Domain/Rules/` only when one of these is true:
 
-Otherwise keep it on the entity: constants as `public const` on the entity, enforcement in the setter or factory that could violate it. The reference shape is `Expense.MinRoundUpAmount` / `Expense.MaxRoundUpAmount` (`Financial.CashFlow.Domain/Entities/Expense.cs:8-9`), enforced in `SetRoundUpAmount` (`Expense.cs:231-235`).
+- **Two or more call sites need it**, such as `YearScopedInvestmentAccountResolver`.
+- **It is a stateless algorithm with its own Domain test class**, such as `XirrCalculator` or `DividendValuationRules`.
 
-A class that only re-exports another type's constants is indirection, not design. That is why `ExpenseValidationRules` was deleted in #496 — it "carried no rule of its own, so the indirection bought nothing".
+A class that only re-exports another type's constants is indirection. Do not add one.
 
-**Domain contains no `*Service`, `*Policy` or `*Specification` classes.** There has never been one in either bounded context. Do not add the first without raising it explicitly.
+**Domain has no `*Service`, `*Policy` or `*Specification` classes.** Do not add the first without raising it explicitly.
 
 ## Public service methods must make failure observable
 
-Every public method on an Application service follows this shape. All 25 services already do:
+Every public method on an Application service must have this shape:
 
 ```csharp
 using var span = StartSpan("AddExpense");     // also logs "{Operation} started"
@@ -73,31 +67,37 @@ catch (Exception ex)
 }
 ```
 
-- **Failure is signalled by exceptions**, never a `Result`/`Either` type — nothing in this solution uses one. `Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs:27-38` maps them to 409/404/400.
-- **Rethrowing? Do not log.** `span.MarkFailed(ex); throw;` is the whole catch block. The boundary that finally handles the exception writes the log line; logging in both places doubles every failure.
-- **Swallowing? You must log.** Any `catch` that does not rethrow logs the exception **type** before continuing: `_logger.LogWarning("… {ErrorType}", ex.GetType().Name)`. See `Financial.Investment.Infrastructure/Services/FallbackFinanceService.cs:37,50` and `Financial.Shared.Infrastructure/Persistence/DebouncedJsonStorage.cs:180`.
-- **Never log an exception message, and never log a value.** Domain messages embed financial data — for example *"exceeds Ariana's balance of 654.27"*. Log the exception type, the operation name, and identifiers from the allow-list in `Financial.Shared.Abstractions/TelemetryAttributeKeys.cs`. Nothing else. `Tests/Financial.Architecture.Tests/LogRedactionTests.cs` fails on a log call that passes the exception, interpolates, or names a placeholder outside its allow-list.
-- Use `StartServiceSpan` / `MarkSuccess` / `MarkFailed` from `Financial.Shared.Abstractions`. Never re-inline the convention.
-- **Returning null for a request the method refuses** (the controller answers 400): mark the span `MarkRejected`, not `MarkSuccess`, and log `"{Operation} rejected"` at Warning, not `"{Operation} completed"`. The Investment asset mutations do both through `AssetMutationOutcome`.
+The only documented exemption is `XirrCalculationService`: a pure calculation that never throws and runs once per row. Do not
+copy another service that lacks the shape.
 
-Assert the failure path in tests with `RecordingLogger<T>` and `RecordingTelemetryTracer` — they exist to prove what *is not* logged as much as what is.
+- **Signal failure with exceptions**, never a `Result`/`Either` type. `DomainExceptionMappingMiddleware` maps them to status codes: 400, 404, 409, 422 or 503.
+- **Rethrowing? Do not log.** `span.MarkFailed(ex); throw;` is the whole catch block. The boundary that finally handles the exception writes the log line.
+- **Swallowing? You must log.** A `catch` that does not rethrow logs the exception **type** before continuing: `_logger.LogWarning("… {ErrorType}", ex.GetType().Name)`. Reference: `FallbackFinanceService`.
+- **Never log an exception message or a value.** Domain messages contain financial data, for example *"exceeds Ariana's balance of 654.27"*. Log only the exception type, the operation name and allow-listed identifiers. Never pass the exception object to the logger or interpolate the template. `LogRedactionTests` holds the allowed placeholders and fails on all three, but it cannot see the value you pass. Span attribute names come from `TelemetryAttributeKeys`.
+- **Use `StartServiceSpan` / `MarkSuccess` / `MarkFailed`** from `Financial.Shared.Abstractions`. Never write the convention inline again.
+- **Refusing a request by returning null** (the controller answers 400): mark the span `MarkRejected` and log `"{Operation} rejected"` at Warning, not success and `"{Operation} completed"`. The Investment asset changes do both through `AssetMutationOutcome`.
+
+Test the failure path with `RecordingLogger<T>` and `RecordingTelemetryTracer`, including what is *not* logged.
 
 ## API endpoint parameters — query string vs. request body
 
-- **GET / safe reads: query-string parameters, never a body.** Per RFC 9110 §9.3.1, a payload on GET has no defined semantics — proxies, CDNs, some HTTP clients, and OpenAPI/Swagger tooling handle it inconsistently or drop it. Many optional filter scalars on a GET is normal REST/OpenAPI practice (`in: query` parameters), not a smell by itself.
-- **POST/PUT/PATCH/DELETE-with-payload: JSON body**, as every mutating endpoint in this codebase already does (a single `[FromBody] SomeDTO`). Keep doing that.
-- **Do not collapse a GET's individual `[FromQuery]` scalars into one `[FromQuery]` complex-object parameter just to shorten the method signature.** This codebase's `AddOpenApi()` generator does not read per-property XML `<summary>` docs when flattening a complex query type back into `in: query` parameters — it applies one generic description (the method parameter's own doc) to every flattened field, and parameter names shift to the object's PascalCase property names, breaking the camelCase convention every other endpoint's OpenAPI doc uses. `OpenApiContractTests` catches this: it was tried against `GetCurrentPrice` and reverted because the resulting snapshot diff was a real documentation regression, not a cosmetic one. If the OpenAPI generator's XML-doc handling changes to support this, this note is stale — verify against a fresh contract-test diff before revisiting.
-- **If a GET's scalar count keeps growing** (rule of thumb: past ~5-6, or the filter shape needs nesting/arrays that don't serialize cleanly to a query string) and the plain-scalar signature is genuinely unmanageable, the option that preserves contract quality is a dedicated POST "search" endpoint with a `[FromBody]` DTO — and say so explicitly, since that trades away GET's cacheability/idempotence on purpose. Never bind a `[FromBody]` DTO onto a GET to work around a long signature.
+- **GET: query-string parameters, never a body.** A body on GET has no defined meaning (RFC 9110 §9.3.1), and proxies and tools may drop it. Many optional filters on a GET are normal.
+- **POST, PUT, PATCH, and DELETE with a payload: one JSON body**, a single `[FromBody] SomeDTO`.
+- **Do not merge a GET's `[FromQuery]` scalars into one complex object to shorten the signature.** The OpenAPI generator then gives every field the same description and PascalCase names. It was tried on `GetCurrentPrice` and reverted. If the generator changes, check it against a fresh `OpenApiContractTests` diff first.
+- **When a GET outgrows scalars** (more than about 5 or 6, or nested filters and arrays that don't fit a query string, and the signature is truly unmanageable), use a separate POST "search" endpoint with a `[FromBody]` DTO. Say so explicitly, because it gives up GET's caching and idempotence.
 
-As of 2026-08-28, `AssetPricesController.GetCurrentPrice` (7 scalars) is the only endpoint in the codebase with more than 2 query-string scalars, and it stays as individual `[FromQuery] string?` parameters — this is a decision rule for the future, not a signal of a broader problem today.
+`AssetPricesController.GetCurrentPrice` has 8 scalars and stays as individual `[FromQuery]` parameters. Consider a POST search only for
+new endpoints.
 
 ## Tests — check for a common initializer first
 
-Before adding a test class, check whether the setup you need already exists. Reuse beats re-creating, and it means the next change to that setup happens in one place.
+Before adding a test class, check whether the setup you need already exists, and reuse it. What to test and at which layer
+is in the `testing-guide-Financial` skill; this section is only about how the test class is wired. Other documents cite
+these items by number, so keep the numbers.
 
-1. **Shared doubles live in `Tests/Financial.TestUtilities`** — `StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `FakeTimeProvider`, `TestDataPaths`. Every test project references it. Do not write a local copy. Web DTO builders live in `Financial.Web/src/test/` (`account`, `broker`, `statement`, …): a test builds the DTO through its builder and passes only the fields it is about, so a new required DTO property changes one file. Add a builder when a second test file needs the same DTO.
-2. **API tests derive from `ApiEndpointTests`** (`Tests/Financial.Api.Tests/ApiEndpointTests.cs:11`) — it owns the factory and exposes `Client` and `Services`. Never construct `ApiTestFactory` inside a test class.
-3. **Everywhere else the pattern is constructor + `Create*` helper, not a base class:**
+1. **Shared doubles live in `Tests/Financial.TestUtilities`** (`StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `TestClock`, `TestDataPaths`, …). Do not write a local copy. Web DTO builders live in `Financial.Web/src/test/` (`account`, `broker`, `statement`, …): pass only the fields the test is about. Add a builder when a second test file needs the same DTO.
+2. **API tests derive from `ApiEndpointTests`**, which owns the factory and exposes `Client` and `Services`. Never construct `ApiTestFactory` inside a test class.
+3. **Everywhere else, use the constructor plus `Create*` helpers, not a base class:**
 
    ```csharp
    private readonly StubCashFlowRepository _repository;
@@ -118,92 +118,79 @@ Before adding a test class, check whether the setup you need already exists. Reu
        StubCashFlowRepository? repository = null, ILogger<ExpenseService>? logger = null) => …
    ```
 
-   The optional parameters let the few tests that must differ on one dependency opt out without repeating the whole construction sequence. Reference: `Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs:23-45`.
-4. **Instance fields, never `static`.** A `static readonly` tracer or logger accumulates recorded state across every test in the class.
-5. **Extract only when there is something to hoist.** If each test constructs from its own input rather than from identical dependencies, leave it alone and say so in the PR — `AssetTests`, `XirrCalculatorTests` and `DateFormatConverterTests` were deliberately left alone for exactly this reason. Never create a base class for a single consumer.
-6. **CI rejects newly added flaky-test patterns.** `.github/scripts/test-hygiene.sh` fails a pull request that adds `DateTime.Now/Today/UtcNow` (in `Tests/`, or in any `Financial.*` production file), `Task.Delay(`/`Thread.Sleep(` or `Skip =` in `Tests/`, or `.only(`/`.skip(`/`waitForTimeout(` in the web sources. Inject `TimeProvider`, await the operation's `Task`, delete or fix the test. Only when none of that is possible, append `// hygiene-allow: <reason>` to the line; the reason is mandatory and the exemption is listed in the job summary. Existing violations on unchanged lines are not reported.
-7. **Do not write null-guard tests.** Each test project's `ConstructorGuardTests` runs `ConstructorGuardAssertions` over its production assembly and fails when a public or internal constructor accepts null for a non-nullable reference parameter (Presentation view models: injected service interfaces only). Add the `?? throw` / `ThrowIfNull` guard, or, only when null is deliberately tolerated, an allowlist entry with the reason in that project's `ConstructorGuardTests`. Method-argument null guards are not tested.
-
-8. **Pin the clock; never wait on it.** Tests build their dates from `Financial.TestUtilities.TestClock` (named pinned instants) or the `Microsoft.Extensions.Time.Testing.FakeTimeProvider` (`TestClock.At(...)` returns one with the London local zone; timers fire on `Advance`) instead of reading the wall clock. Retry and backoff code takes an injectable delay (`RetryPolicy`/`GoogleRetryPolicy`): pass a recording fake and assert the requested delays rather than waiting. To run a suite under another culture set `TEST_CULTURE` (for example `TEST_CULTURE=pt-BR dotnet test`); it is unset on CI, which keeps the OS culture (`en-GB`); a test class that asserts culture-formatted text or typed user input pins it with `[UseCulture("en-GB")]`. Production reads time only through an injected, required `TimeProvider` (Domain takes an as-of argument instead) — `ProductionClockReadsTests` fails the build otherwise — and machine-format values (sheet cells, scraped prices, JSON) parse with `CultureInfo.InvariantCulture`; user-typed input stays culture-aware.
-
-9. **Every .NET test class declares its level:** `[Trait("Category", "Unit"|"Integration"|"Live")]` (`E2E`/`Smoke` are reserved for end-to-end suites). `Live` hits real external sites, never uses `Skip=`, and is filtered out of the `backend` job. `CategoryTraitCoverageTests` enforces it.
-10. **Assert literals, not the production computation.** A test that recomputes its expected value with the code under test passes when that code is wrong.
-11. **Prove a failure through the span, not only the exception.** A bare `Throw<T>()` passes with the `catch` deleted; add `_tracer.ShouldHaveFailedSpan<T>("<Context>.<Service>.<Operation>")`.
+   The optional parameters let the few tests that differ on one dependency avoid repeating the construction. Reference: `ExpenseServiceTests`.
+4. **Instance fields, never `static`**, for anything that keeps state (stub repository, recording tracer or logger): a static one carries it across every test in the class.
+5. **Extract only when there is something to share.** If each test builds from its own input, leave it alone and say so in the PR. Examples: `AssetTests`, `XirrCalculatorTests`, `DateFormatConverterTests`. Never create a base class for one consumer.
+6. **CI rejects newly added flaky-test patterns** (`.github/scripts/test-hygiene.sh`): `DateTime.Now/Today/UtcNow` in `Tests/` or any `Financial.*` production file; `Task.Delay(`, `Thread.Sleep(` or `Skip =` in `Tests/`; `.only(`, `.skip(` or `waitForTimeout(` in the web sources. Inject `TimeProvider`, await the operation's `Task`, and delete or fix the test. Only when none of that is possible, append `// hygiene-allow: <reason>`; the reason is mandatory.
+7. **Do not write null-guard tests.** Each project's `ConstructorGuardTests` fails when a public or internal constructor accepts null for a non-nullable reference parameter. Add the `?? throw` / `ThrowIfNull` guard. Only when null is tolerated on purpose, add an allowlist entry there with the reason. Null guards on method arguments are not tested.
+8. **Pin the clock; never wait on it.**
+   - Tests take dates from `TestClock` (named instants) or from a `FakeTimeProvider`: `TestClock.At(...)` returns one in the London time zone, and its timers fire on `Advance`.
+   - Retry and backoff code takes an injectable delay (`RetryPolicy`, `GoogleRetryPolicy`): pass a recording fake and assert the requested delays.
+   - Production reads time only through an injected, required `TimeProvider`; Domain takes an as-of argument instead. `ProductionClockReadsTests` fails otherwise.
+   - Parse machine-format values (sheet cells, scraped prices, JSON) with `CultureInfo.InvariantCulture`. User-typed input stays culture-aware.
+   - A test class that asserts culture-formatted text or typed input pins it with `[UseCulture("en-GB")]`. To run a suite under another culture, set `TEST_CULTURE` (for example `pt-BR`); CI leaves it unset and runs in `en-GB`.
+9. **Every .NET test class declares its level:** `[Trait("Category", "Unit"|"Integration"|"Live")]` (`E2E` and `Smoke` are reserved for end-to-end suites). `Live` hits real external sites, never uses `Skip=`, and does not run on a PR. `CategoryTraitCoverageTests` enforces the trait.
+10. **Assert literals, not the production computation.** A test that computes its expected value with the code under test passes when that code is wrong.
+11. **Prove a failure through the span, not only the exception.** `Throw<T>()` alone passes with the `catch` deleted; add `_tracer.ShouldHaveFailedSpan<T>("<Context>.<Service>.<Operation>")`.
 12. **Prove persistence from disk.** A service test over a JSON repository reloads a fresh repository from the same file (`PersistedInvestmentFile.ReloadAsset`) and asserts on that, not on the returned DTO.
-13. **A web tab that owns a form or mutation workflow renders its real hook** (`renderWithSelectedNode`) and mocks only `apiClient`.
-
-What to test, and at which layer (Unit, Integration, E2E; put each assertion at the lowest layer that can fail for the right reason), is the `testing-guide-Financial` skill's job. This section is only about how the test class is wired.
+13. **A web tab that owns a form or a change workflow renders its real hook** (`renderWithSelectedNode`) and mocks only `apiClient`.
 
 ## Comments
 
-**Priority rule:** never remove a comment used by Swagger or any other tooling. It outranks every removal criterion below.
+**Never remove a comment used by Swagger or other tooling.** This comes before every rule below.
 
-**Default stance:** do not add comments.
+Do not add comments. Prefer clear names, small functions and explicit types. A comment is allowed only when:
 
-- Prefer self-explanatory code: clear names, small functions, explicit types.
-- Only add a comment if:
-  - It is required by tooling (e.g., Swagger XML comments), OR
-  - It documents a non-obvious business rule / constraint that cannot be expressed in the code, OR
-  - It records a critical workaround or historical reason that would otherwise be impossible to infer.
+- tooling requires it (for example Swagger XML comments);
+- it states a non-obvious business rule or constraint that the code cannot express; or
+- it records a critical workaround or historical reason that nobody could work out otherwise.
 
-**Never add comments that:**
-
-- Restate what the code already says.
-- Explain how something will be used elsewhere (that belongs in the caller or in docs, not inline).
-- Describe obvious implementation details.
-
-When editing existing code:
-
-- Do not introduce new comments unless one of the allowed cases above applies.
-- If an existing comment is redundant or obvious, you may remove it (as long as it’s not used by tooling).
+Never restate the code, describe obvious details, or say how something is used elsewhere. You may remove a redundant
+comment that tooling does not use.
 
 ## Before finishing — self-review
 
-Verify, and fix before you report:
-
-- Clean Code and SOLID as above.
-- No layer violations; dependency direction intact.
-- No business logic in Presentation; no infrastructure concerns in Domain.
-- Tests added, and existing tests still pass.
-- This change is a complete working vertical increment — not scaffolding or disconnected infrastructure.
-- The application remains deployable after this merge.
-
-If any rule is violated, stop and propose a correction rather than shipping it.
+Check the change against every item in §Definition of Done and fix what fails before you report. If a rule is still broken,
+stop and propose a correction instead of shipping it.
 
 ## Checks to run
 
-Run each check once, at the step that needs it. CI runs every full suite again on the PR and gates the merge, so repeating a full suite locally buys no extra safety.
+Run each check once, at the step that needs it. CI runs every full suite again on the PR and gates the merge, so repeating
+a full suite locally adds no safety.
 
 **While working**, run only the tests the change touches:
 
-- Backend: the touched test project, narrowed to the class with `--filter "FullyQualifiedName~<Class>"` when the project is large. `Financial.Api.Tests` alone takes about 75 s; every other project takes 15 s or less.
-- Web: the touched test files, `npx vitest run <file> [<file> …]` (about 9 s for one file).
-- A type change (a renamed field, a new required DTO property): run `npx tsc -b` once and fix every error it lists in one pass, then re-run once. Never loop it error by error. When the same object literal breaks in several test files, move it into a builder in `Financial.Web/src/test/` (or `Tests/Financial.TestUtilities`) instead of editing each copy.
+- Backend: the touched test project, narrowed with `--filter "FullyQualifiedName~<Class>"` when it is large. `Financial.Api.Tests` takes about 75 s; every other project takes 15 s or less.
+- Web: the touched files, `npx vitest run <file> [<file> …]` (about 9 s for one file).
+- A type change (a renamed field, a new required DTO property): run `npx tsc -b` once, fix every error in one pass, then run it once more. Never loop error by error. When the same object literal breaks in several test files, move it into a builder (§Tests item 1).
 
-**Before the first push**, run the gate for each side the change touched, once:
+**Before the first push**, run the gate once for each side the change touched:
 
-| Side touched | Gate | Measured (2026-12-19) |
+| Side touched | Gate | Time (2026-12-19) |
 |---|---|---|
-| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (it runs `tsc -b`, so never also run `npx tsc -b` on its own), then `npx vitest run --maxWorkers=50%` (half the cores: 3 workers took 7–8 min on a 16-core machine, 50% took 4–4.5 min; if tests time out while other sessions are busy, re-run the failing files alone before calling it load) | 22 s + 14 s + 4–4.5 min |
+| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (includes `tsc -b`, so don't run that too), then `npx vitest run --maxWorkers=50%` | 22 s + 14 s + 4–4.5 min |
 | Backend (any .NET project) | `dotnet build`, then `dotnet test --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
-| API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the backend gate's `Financial.Api.Tests` and the web gate's `openapiFreshness.test.ts` then prove both copies | — |
+| API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the two gates above then check both copies | — |
 | Docs only | None | — |
 
-After a fix that `/code-review`, `/simplify` or a reviewer asked for, re-run only the touched tests and, if it changed types, `npm run build`; do not re-run the full gate unless the fix touched shared code (a test utility, a shared hook or component, DI, a base class). Coverage runs (`npm run test:coverage`, `--settings coverlet.runsettings`) are for reproducing a failed CI coverage gate, not for every change.
+Keep `50%` (half the cores): a fixed 3 workers took 7–8 min. If web tests time out while other sessions are busy, run the failing files alone before you call it load.
+
+After a fix from `/code-review`, `/simplify` or a reviewer, run only the touched tests and, if types changed,
+`npm run build`. Repeat the full gate only when the fix touched shared code (a test utility, a shared hook or component,
+DI, a base class). Coverage runs (`npm run test:coverage`, `--settings coverlet.runsettings`) are for reproducing a failed
+CI coverage gate, not for every change.
 
 ## Definition of Done
 
-A change is **not** complete unless:
+Fill in this checklist and provide it before marking work complete. A change is **not** complete unless:
 
-- [ ] Architecture reviewed; Clean Architecture and SOLID respected.
-- [ ] No layer violations.
+- [ ] Architecture reviewed: Clean Code, Clean Architecture and SOLID respected.
+- [ ] No layer violations; the dependency direction is intact.
 - [ ] No business logic in Presentation, no infrastructure concerns in Domain.
 - [ ] Unit tests added; integration tests added where appropriate.
 - [ ] A new web component or page with its own logic is listed in `Financial.Web/stryker.components.config.json`, and a new hook has its own test in `src/hooks/__tests__` (`.claude/skills/testing-guide-Financial/references/mutation-testing.md`).
 - [ ] Existing tests still pass: the gate in §Checks to run passed once for each side touched.
-- [ ] New code documented where necessary (see §Comments).
-- [ ] The change is a complete working vertical increment — implementation, configuration, tests and docs.
-- [ ] The application remains deployable after merge, and the PR documents the commands used to verify it (build, test, start-up under production config).
-- [ ] Wherever the code differs from the spec, plan or PRD (a route, a component, a message, a rule), the same PR updates those documents in its own docs commit and lists each deviation in the PR body. Never leave the fix for a later PR.
-
-Provide this checklist, filled in, before marking work complete.
+- [ ] New code documented where necessary (§Comments).
+- [ ] The change is a complete working vertical increment (implementation, configuration, tests and docs), not scaffolding or disconnected infrastructure.
+- [ ] The application stays deployable after the merge, and the PR lists the commands used to verify it (build, test, start-up under production config).
+- [ ] Where the code differs from the spec, plan or PRD (a route, a component, a message, a rule), the same PR updates those documents in its own docs commit and lists each difference in the PR body. Never leave it for a later PR.
