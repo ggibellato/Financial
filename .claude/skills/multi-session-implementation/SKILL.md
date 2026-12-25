@@ -28,7 +28,7 @@ The user stays in charge: every review decision is theirs, questions reach them 
 | "clean up", "the worktrees won't delete", "branches failed to delete" | **Clean up**: `references/cleanup.md` |
 | "implement F10 stage 3", or this skill was invoked inside an implementer session or agent | **Implementer**: read `references/implementer.md` and follow it; ignore the rest of this file |
 
-When the PRD has a project file in `references/` (for example `references/P60.md` for the P60 PRD), read it at the start of every mode. It holds that PRD's extra checks, such as parity runs and deploy steps.
+When the PRD has a project file in `references/` (named after the PRD, for example `references/P80.md`), read it at the start of every mode. It holds that PRD's extra checks, such as parity runs and deploy steps.
 
 ## Standing rules
 
