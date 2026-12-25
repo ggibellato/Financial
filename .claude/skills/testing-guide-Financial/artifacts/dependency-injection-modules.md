@@ -8,7 +8,7 @@
   (`CashFlowInfrastructureServiceCollectionExtensionsTests.AddFinancialCashFlowInfrastructure_RegistersCachedExchangeRateProvider`
   is the shape — add a test when you add a service).
 - **Provider selection branches**: `CashFlow:Repository:Provider` / `Investment:Repository:Provider`
-  unset → `LocalJson`; `"GoogleDrive"` → remote storage; `"NotARealProvider"` →
+  unset → `LocalJson`; `"GoogleDriveJson"` → remote storage; `"NotARealProvider"` →
   `InvalidOperationException` with `*is not supported*` on resolution, not on registration.
 - **Configured-library contracts**: `AddHttpClient<IExchangeRateProvider, FrankfurterExchangeRateProvider>`
   sets `BaseAddress` to `https://api.frankfurter.dev/v2/`; `AddObservability` binds

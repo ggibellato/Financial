@@ -9,11 +9,12 @@ The solution (`Financial.slnx`) is organized as two DDD bounded contexts plus sh
 ```
 Financial.Investment.{Domain,Application,Infrastructure}   Investment bounded context
 Financial.CashFlow.{Domain,Application,Infrastructure}     CashFlow bounded context
+Financial.Shared.Abstractions                               Interfaces and basic types shared by both contexts (storage, currency, telemetry)
 Financial.Shared.Infrastructure                             JSON/Google Drive storage primitives shared by both contexts
 Financial.Api                                                ASP.NET Core, serves REST API + hosts the built SPA
 Financial.Web                                                React + TypeScript SPA, separate from the .slnx
-Integrations/       Frankfurter, GoogleCalendar, GoogleCore, GoogleDrive, GoogleFinancialSupport, GoogleSheets, Observability, WebPageParser (vendor SDKs, no bounded-context types)
-Tools/              CashFlowSpreadsheetImport, ImportGoogleSpreadSheets, InvestmentSpreadsheetImport, InvestmentCurrencyBackfill, InvestmentDataQualityReport, InvestmentTransactionIncomeVocabularyMigration
+Integrations/       Frankfurter, GoogleCalendar, GoogleCore, GoogleDrive, GoogleSheets, Observability, WebPageParser (vendor SDKs, no bounded-context types)
+Tools/              CashFlowSpreadsheetImport, ImportGoogleSpreadSheets, InvestmentBalanceHoldingMigration, InvestmentDataQualityReport, InvestmentSpreadsheetImport
 Tests/              One test project per Domain/Application/Infrastructure/Presentation project
 observability/      Containers that collect and show traces, metrics and logs (configuration only); described in its README.md
 ```
@@ -24,7 +25,7 @@ Dependency direction is strict: Domain has no dependencies; Application depends 
 
 ## Persistence model
 
-Both bounded contexts read/write a single JSON document each (`data-investment.json` for Investment, `data-cashflow.json` for CashFlow), via `Financial.Shared.Infrastructure`. Storage provider is `LocalJson` or `GoogleDrive`, selected per-context via config (`Investment:Repository:Provider` / `CashFlow:Repository:Provider`). **The JSON file is loaded once at process startup** — after any migration or manual edit to the data file, the app/API process must be restarted (not just re-queried) for changes to take effect. Real data files (`data/data-investment.json`, `data/data-cashflow.json`) are gitignored; only `*.example.json` templates are tracked. Never run import/migration tools against the live data file — verify against a temp copy first.
+Both bounded contexts read/write a single JSON document each (`data-investment.json` for Investment, `data-cashflow.json` for CashFlow), via `Financial.Shared.Infrastructure`; exchange rates are kept in a third file, `data-fx-rates.json`. Storage provider is `LocalJson` or `GoogleDriveJson` (any other value stops the app at startup), selected per file via config (`Investment:Repository:Provider` / `CashFlow:Repository:Provider` / `FxRates:Repository:Provider`). **The JSON file is loaded once at process startup** — after any migration or manual edit to the data file, the app/API process must be restarted (not just re-queried) for changes to take effect. Real data files (`data/data-investment.json`, `data/data-cashflow.json`) are gitignored; only `*.example.json` templates are tracked. Never run import/migration tools against the live data file — verify against a temp copy first.
 
 ## Common commands
 

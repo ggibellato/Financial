@@ -206,7 +206,7 @@ visible in the PR rather than assumed from "CI is green."
   — restarting alone never runs a migration. Writes are full-document rewrites; there is no
   file locking or cross-process write coordination, so changes that assume otherwise MUST NOT be made without first addressing that gap
   explicitly.
-- **Storage providers**: `LocalJson` (default) or `GoogleDrive`, selected independently per
+- **Storage providers**: `LocalJson` (default) or `GoogleDriveJson`, selected independently per
   bounded context. Never run import/migration tools against the live data file — verify against a
   temp copy first.
 - **No authentication or authorization**: CORS origin allowlisting is the only access-control
