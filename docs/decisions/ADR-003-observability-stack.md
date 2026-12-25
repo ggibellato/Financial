@@ -70,8 +70,9 @@ stopped or removed without changing how the app works.
   but keep no history, so a 28-day objective cannot be measured.
 - **Prometheus and Grafana only, with the app sending metrics straight to Prometheus.** Rejected as
   the final shape, although it covers the four golden signals just as well with fewer containers.
-  It would have needed code in the app for every request metric, and it teaches less. The Collector
-  gave request metrics with no change to the app. The other tools were then added one at a time.
+  It would have needed a change to the app before the first request metric, and it teaches less. The
+  Collector gave those metrics with no change to the app. The other tools were then added one at a
+  time.
 - **The Collector reads the log files, instead of the app sending its logs.** Rejected. The app adds
   the trace ID and the fields to each line without extra work, and it is the path the traces and
   metrics already use. The files remain for when the Collector is down.
