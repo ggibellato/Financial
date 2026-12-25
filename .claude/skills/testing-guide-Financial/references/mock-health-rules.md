@@ -20,7 +20,7 @@ louder failure than a silent default.
 
 | Layer / place | What is faked | Mechanism |
 |---|---|---|
-| HTTP provider contract tests | The provider's transport | `FakeHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage>)` from `Tests/Financial.TestUtilities` behind a real `HttpClient`; `FakeGoogleApiHandler` for the Drive SDK |
+| HTTP provider contract tests | The provider's transport | `FakeHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage>)` from `src/Tests/Financial.TestUtilities` behind a real `HttpClient`; `FakeGoogleApiHandler` for the Drive SDK |
 | API host Integration | `IExchangeRateProvider`, `TimeProvider`, `ICalendarProvider` | `ApiTestFactory.ConfigureWebHost` → `ConfigureTestServices` + `RemoveAll<T>()` + `AddSingleton(override)`. FX defaults to `StubExchangeRateProvider`, time to `TestClock.At()`; nothing else can be swapped |
 | Shared.Infrastructure Integration (remote storage) | `IRemoteFileClient` (Google Drive) | `RemoteJsonStorage`'s delegate constructor `(Func<string,byte[]> download, Action<string,byte[],string> upload, string remotePath)`; a `.gz` remote path round-trips gzip |
 | Spreadsheet import | `IGoogleSheetsDataSource` | Local `StubDataSource` in `GoogleSheetsAssetReaderTests` |
@@ -29,7 +29,7 @@ louder failure than a silent default.
 ## What Unit tests fake vs what Integration/E2E leave real
 
 - **Unit (Application)**: `StubCashFlowRepository` / `StubInvestmentRepository` (in-memory,
-  `Tests/Financial.TestUtilities`), `RecordingTelemetryTracer`, `RecordingLogger<T>` or
+  `src/Tests/Financial.TestUtilities`), `RecordingTelemetryTracer`, `RecordingLogger<T>` or
   `NullLogger<T>`, `FakeTimeProvider`, a stub `IExchangeRateProvider`. Domain entities stay real
   (sociable Unit tests).
 - **Unit (Infrastructure fetchers)**: `StubFinanceService` / `FakeFinanceService` delegates.
@@ -45,7 +45,7 @@ the SPA is a single process and the API is a separate deployable reached only ov
 `vi.mock('../../api/financialApiClient', () => ({ apiClient: { getCategories: getCategoriesMock, … } as Partial<FinancialApiClient> }))`
 in a page test is **not** a "mock something owned" violation — it is the same
 single-process / no-cross-service-deployment boundary the layer table uses. The backend has its
-own Integration tests against real storage (`Tests/Financial.Api.Tests`), and the web-e2e job
+own Integration tests against real storage (`src/Tests/Financial.Api.Tests`), and the web-e2e job
 proves the two agree at runtime. Rules that follow from this:
 
 - Mock at the module boundary (`financialApiClient`) or at `fetch` (client tests), never at a
@@ -62,7 +62,7 @@ proves the two agree at runtime. Rules that follow from this:
 - A Unit test that needs more than one `Stub*Service` plus the repository is testing a
   service that does too much (`docs/rules/implementation.md` SRL) — split the
   unit before adding the fourth stub.
-- A new `Stub*` class appearing in a test project instead of `Tests/Financial.TestUtilities`
+- A new `Stub*` class appearing in a test project instead of `src/Tests/Financial.TestUtilities`
   is a rule violation
   (`docs/rules/implementation.md` §Tests item 1) unless it is genuinely single-file.
 

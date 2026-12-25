@@ -45,7 +45,7 @@ Three sub-types:
 
 - **Provider contract tests, faked at the transport** — real `HttpClient` +
   `FakeHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage>)` from
-  `Tests/Financial.TestUtilities` + `BaseAddress`. The provider is external
+  `src/Tests/Financial.TestUtilities` + `BaseAddress`. The provider is external
   (`../references/external-systems.md`); everything on our side (URL building, JSON parsing,
   logging) is real. They run in process with no I/O, so the class is tagged `Category=Unit`
   (`Financial.Frankfurter.Tests`); `YahooFinanceServiceTests` sits in the Investment Infrastructure
@@ -60,7 +60,7 @@ Three sub-types:
 
 ## Setup pattern
 
-From `Tests/Financial.Frankfurter.Tests/FrankfurterExchangeRateProviderTests.cs`:
+From `src/Tests/Financial.Frankfurter.Tests/FrankfurterExchangeRateProviderTests.cs`:
 
 ```csharp
 private static FrankfurterExchangeRateProvider CreateProvider(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
@@ -83,7 +83,7 @@ public async Task GetHistoricalRateAsync_WhenHttpRequestThrows_LogsTheExceptionT
 }
 ```
 
-`FakeHttpMessageHandler` lives in `Tests/Financial.TestUtilities` and answers both `Send` and
+`FakeHttpMessageHandler` lives in `src/Tests/Financial.TestUtilities` and answers both `Send` and
 `SendAsync`. Use it; do not add a local copy (`GoogleCalendarOAuthClientTests` still has a private
 async-responder variant — move it to TestUtilities rather than copy it again). It ignores the URL,
 so when the URL or query has branching, capture the `HttpRequestMessage` in the responder and assert
@@ -96,7 +96,7 @@ on it.
 and response parsing run and only the network is faked. The client's `internal` constructor takes
 the service factory and the retry delay; never fake `DriveService` members.
 
-- `Tests/Financial.GoogleIntegrations.Tests/FakeGoogleApiHandler.cs` records each request (method,
+- `src/Tests/Financial.GoogleIntegrations.Tests/FakeGoogleApiHandler.cs` records each request (method,
   URI, body) and answers from a `Func<RecordedRequest, HttpResponseMessage>`; `Error(status)`
   builds the JSON error body the SDK needs to raise a `GoogleApiException` with that status.
 - Pass a recording delay function so the 2 s / 4 s backoff is asserted, never waited.
@@ -117,10 +117,10 @@ the service factory and the retry delay; never fake `DriveService` members.
 
 ## Examples from project
 
-- `Tests/Financial.Frankfurter.Tests/FrankfurterExchangeRateProviderTests.cs` — transport faked; all five failure modes covered.
-- `Tests/Financial.Investment.Infrastructure.Tests/Services/YahooFinanceServiceTests.cs` — transport faked + guard clauses that must not call HTTP.
-- `Tests/Financial.Shared.Abstractions.Tests/Currencies/FxRates/UsdBasedExchangeRateProviderTests.cs`, `Currencies/InMemoryCachedExchangeRateProviderTests.cs` — Unit; FX composition and caching.
-- `Tests/Financial.Investment.Infrastructure.Tests/Services/FallbackFinanceServiceTests.cs` — Unit; `RecordingLogger<FallbackFinanceService>` proves the swallowed exception type is logged.
-- `Tests/Financial.Investment.Infrastructure.Tests/Services/AssetPriceServiceTests.cs` — Unit; dispatch and guard clauses over `IAssetPriceFetcher` list.
-- `Tests/Financial.Investment.Infrastructure.Tests/Services/AssetSnapshotSourceAdapterTests.cs` — Unit; no network on construction.
-- `Tests/Financial.Investment.Infrastructure.Tests/TestDoubles/StubFinanceService.cs` — the local stub these tests share.
+- `src/Tests/Financial.Frankfurter.Tests/FrankfurterExchangeRateProviderTests.cs` — transport faked; all five failure modes covered.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Services/YahooFinanceServiceTests.cs` — transport faked + guard clauses that must not call HTTP.
+- `src/Tests/Financial.Shared.Abstractions.Tests/Currencies/FxRates/UsdBasedExchangeRateProviderTests.cs`, `Currencies/InMemoryCachedExchangeRateProviderTests.cs` — Unit; FX composition and caching.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Services/FallbackFinanceServiceTests.cs` — Unit; `RecordingLogger<FallbackFinanceService>` proves the swallowed exception type is logged.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Services/AssetPriceServiceTests.cs` — Unit; dispatch and guard clauses over `IAssetPriceFetcher` list.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Services/AssetSnapshotSourceAdapterTests.cs` — Unit; no network on construction.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/TestDoubles/StubFinanceService.cs` — the local stub these tests share.

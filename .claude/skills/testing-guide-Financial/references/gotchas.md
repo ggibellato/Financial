@@ -4,7 +4,7 @@
 
 ## .NET / xUnit 2.9.3 / ASP.NET Core 10
 
-- **`--filter` on traits needs both key and value**: `dotnet test --filter "AC=P42-…"` or
+- **`--filter` on traits needs both key and value**: `dotnet test src/Financial.slnx --filter "AC=P42-…"` or
   `"AC~P45-F01"`; a bare `--filter AC` is a `FullyQualifiedName` contains-match, not a trait
   filter. Dry-run with `--list-tests` before wiring a filter into a script.
 - **`UPDATE_OPENAPI_SNAPSHOT` left set rewrites the snapshot on every later run** instead of
@@ -109,7 +109,7 @@
   `await locator.textContent()` then `expect(...)` reads once and flakes. Wait for a response or a
   visible state, never `waitForTimeout` (the hygiene scan and `eslint-plugin-playwright` reject it).
 - **The CI hygiene scan** (`.github/scripts/test-hygiene.sh`) fails a PR that adds
-  `DateTime.Now/Today/UtcNow`, `Task.Delay(`, `Thread.Sleep(`, `Skip =` in `Tests/`, or `.only(`,
+  `DateTime.Now/Today/UtcNow`, `Task.Delay(`, `Thread.Sleep(`, `Skip =` in `src/Tests/`, or `.only(`,
   `.skip(`, `waitForTimeout(` in the web sources. Fix the test; `// hygiene-allow: <reason>` is the
   last resort.
 - **`--no-launch-profile` drops `ASPNETCORE_ENVIRONMENT=Development`** and CORS vanishes,

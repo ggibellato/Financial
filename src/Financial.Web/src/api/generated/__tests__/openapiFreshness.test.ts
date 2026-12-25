@@ -7,14 +7,14 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * `src/api/generated/openapi.ts` is committed (so a shape change is reviewable in a PR diff, matching
- * how `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json` is handled) rather than generated at
+ * how `src/Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json` is handled) rather than generated at
  * build time. This is the test that notices when it falls out of sync with that snapshot - regenerate it
  * with `npm run generate-api-types` and commit the result.
  */
 describe('generated OpenAPI types', () => {
   it('OpenApiTypes_MatchTheCommittedSnapshot', () => {
     const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-    const snapshotPath = resolve(webRoot, '../../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json')
+    const snapshotPath = resolve(webRoot, '../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json')
     const committedPath = resolve(webRoot, 'src/api/generated/openapi.ts')
     const cliPath = resolve(webRoot, 'node_modules/openapi-typescript/bin/cli.js')
 

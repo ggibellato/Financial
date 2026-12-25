@@ -95,7 +95,7 @@ Before adding a test class, check whether the setup you need already exists, and
 is in the `testing-guide-Financial` skill; this section is only about how the test class is wired. Other documents cite
 these items by number, so keep the numbers.
 
-1. **Shared doubles live in `Tests/Financial.TestUtilities`** (`StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `TestClock`, `TestDataPaths`, …). Do not write a local copy. Web DTO builders live in `src/Financial.Web/src/test/` (`account`, `broker`, `statement`, …): pass only the fields the test is about. Add a builder when a second test file needs the same DTO.
+1. **Shared doubles live in `src/Tests/Financial.TestUtilities`** (`StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `TestClock`, `TestDataPaths`, …). Do not write a local copy. Web DTO builders live in `src/Financial.Web/src/test/` (`account`, `broker`, `statement`, …): pass only the fields the test is about. Add a builder when a second test file needs the same DTO.
 2. **API tests derive from `ApiEndpointTests`**, which owns the factory and exposes `Client` and `Services`. Never construct `ApiTestFactory` inside a test class.
 3. **Everywhere else, use the constructor plus `Create*` helpers, not a base class:**
 
@@ -121,7 +121,7 @@ these items by number, so keep the numbers.
    The optional parameters let the few tests that differ on one dependency avoid repeating the construction. Reference: `ExpenseServiceTests`.
 4. **Instance fields, never `static`**, for anything that keeps state (stub repository, recording tracer or logger): a static one carries it across every test in the class.
 5. **Extract only when there is something to share.** If each test builds from its own input, leave it alone and say so in the PR. Examples: `AssetTests`, `XirrCalculatorTests`, `DateFormatConverterTests`. Never create a base class for one consumer.
-6. **CI rejects newly added flaky-test patterns** (`.github/scripts/test-hygiene.sh`): `DateTime.Now/Today/UtcNow` in `Tests/` or any `Financial.*` production file; `Task.Delay(`, `Thread.Sleep(` or `Skip =` in `Tests/`; `.only(`, `.skip(` or `waitForTimeout(` in the web sources. Inject `TimeProvider`, await the operation's `Task`, and delete or fix the test. Only when none of that is possible, append `// hygiene-allow: <reason>`; the reason is mandatory.
+6. **CI rejects newly added flaky-test patterns** (`.github/scripts/test-hygiene.sh`): `DateTime.Now/Today/UtcNow` in `src/Tests/` or any `Financial.*` production file; `Task.Delay(`, `Thread.Sleep(` or `Skip =` in `src/Tests/`; `.only(`, `.skip(` or `waitForTimeout(` in the web sources. Inject `TimeProvider`, await the operation's `Task`, and delete or fix the test. Only when none of that is possible, append `// hygiene-allow: <reason>`; the reason is mandatory.
 7. **Do not write null-guard tests.** Each project's `ConstructorGuardTests` fails when a public or internal constructor accepts null for a non-nullable reference parameter. Add the `?? throw` / `ThrowIfNull` guard. Only when null is tolerated on purpose, add an allowlist entry there with the reason. Null guards on method arguments are not tested.
 8. **Pin the clock; never wait on it.**
    - Tests take dates from `TestClock` (named instants) or from a `FakeTimeProvider`: `TestClock.At(...)` returns one in the London time zone, and its timers fire on `Advance`.
@@ -169,7 +169,7 @@ a full suite locally adds no safety.
 | Side touched | Gate | Time (2026-12-19) |
 |---|---|---|
 | Web (`src/Financial.Web/`) | `npm run lint`, `npm run build` (includes `tsc -b`, so don't run that too), then `npx vitest run --maxWorkers=50%` | 22 s + 14 s + 4–4.5 min |
-| Backend (any .NET project) | `dotnet build`, then `dotnet test --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
+| Backend (any .NET project) | `dotnet build src/Financial.slnx`, then `dotnet test src/Financial.slnx --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
 | API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the two gates above then check both copies | — |
 | Docs only | None | — |
 

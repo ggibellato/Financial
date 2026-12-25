@@ -1,16 +1,16 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Example and Seed Data Files (`data/*.example.json`, `Tests/**/TestData/*.test.json`)
+# Example and Seed Data Files (`data/*.example.json`, `src/Tests/**/TestData/*.test.json`)
 
 Test-data contract tests: a committed JSON file that a real loader must keep parsing.
 
 | File | Who loads it | Guard |
 |---|---|---|
-| `data/data-investment.example.json` | README first-run copy | `Tests/Financial.Investment.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` |
-| `data/data-cashflow.example.json` | README first-run copy (one account per template; `AccountModelBankMigrationAcceptanceTests.ExampleData_HasOneAccountPerTemplate` pins it, with the seed) | `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` |
-| `data/data-fx-rates.example.json` | README first-run copy of the FX-rate store | `Tests/Financial.Shared.Infrastructure.Tests/Persistence/FxRates/ExampleDataFileTests.cs` |
-| `Tests/Financial.TestUtilities/TestData/data.test.json` (+ per-project copies) | `TestDataPaths.DataJsonFile`; `ApiTestFactory` temp copy; Investment repository tests | every Investment Infrastructure / Api test |
-| `Tests/Financial.Api.Tests/TestData/data-cashflow.test.json` | CI `web-e2e` job seed | the web-e2e run; `ApiTestFactory.SeededCashFlowJson` mirrors its ids; its inactive `E2E-TEST-DATA` category is the sentinel the E2E global setup requires before it runs |
+| `data/data-investment.example.json` | README first-run copy | `src/Tests/Financial.Investment.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` |
+| `data/data-cashflow.example.json` | README first-run copy (one account per template; `AccountModelBankMigrationAcceptanceTests.ExampleData_HasOneAccountPerTemplate` pins it, with the seed) | `src/Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` |
+| `data/data-fx-rates.example.json` | README first-run copy of the FX-rate store | `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/FxRates/ExampleDataFileTests.cs` |
+| `src/Tests/Financial.TestUtilities/TestData/data.test.json` (+ per-project copies) | `TestDataPaths.DataJsonFile`; `ApiTestFactory` temp copy; Investment repository tests | every Investment Infrastructure / Api test |
+| `src/Tests/Financial.Api.Tests/TestData/data-cashflow.test.json` | CI `web-e2e` job seed | the web-e2e run; `ApiTestFactory.SeededCashFlowJson` mirrors its ids; its inactive `E2E-TEST-DATA` category is the sentinel the E2E global setup requires before it runs |
 
 ## What to test
 
@@ -69,6 +69,6 @@ any test at `data/data-cashflow.json` or `data/data-investment.json` (live data)
 
 ## Examples from project
 
-- `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` — Integration.
-- `Tests/Financial.Investment.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` — Integration; the one that caught the `"Country": ""` startup crash.
-- `Tests/Financial.Api.Tests/ApiTestFactory.cs` — temp-copy pattern and the seeded CashFlow JSON.
+- `src/Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` — Integration.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Persistence/ExampleDataFileTests.cs` — Integration; the one that caught the `"Country": ""` startup crash.
+- `src/Tests/Financial.Api.Tests/ApiTestFactory.cs` — temp-copy pattern and the seeded CashFlow JSON.

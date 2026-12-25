@@ -53,7 +53,7 @@ record() {
 scan_line() {
   local file="$1" line="$2" text="$3"
   case "$file" in
-    Tests/*.cs)
+    src/Tests/*.cs)
       if [[ "$text" =~ $WALL_CLOCK ]]; then
         record error "$file" "$line" "$text" "${BASH_REMATCH[0]}" "inject TimeProvider (FakeTimeProvider in tests) or pass a fixed date"
       fi

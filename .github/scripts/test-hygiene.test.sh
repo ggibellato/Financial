@@ -21,7 +21,7 @@ put() {
   printf '%s\n' "${@:2}" > "$repo/$1"
 }
 
-put Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;'
+put src/Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;'
 put src/Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1'
 put src/Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; }'
 put src/Financial.Orders.Application/Unclocked.cs 'class Unclocked { }'
@@ -51,13 +51,13 @@ check() {
   git -C "$repo" reset -q --hard "$base"
 }
 
-put Tests/Foo/FooTests.cs 'await Task.Delay(100);'
-check "Task.Delay in a test" 1 "test-hygiene: Tests/Foo/FooTests.cs:1 adds Task.Delay"
+put src/Tests/Foo/FooTests.cs 'await Task.Delay(100);'
+check "Task.Delay in a test" 1 "test-hygiene: src/Tests/Foo/FooTests.cs:1 adds Task.Delay"
 
-put Tests/Foo/FooTests.cs 'Thread.Sleep(10);'
+put src/Tests/Foo/FooTests.cs 'Thread.Sleep(10);'
 check "Thread.Sleep in a test" 1 "adds Thread.Sleep"
 
-put Tests/Foo/FooTests.cs 'var now = DateTime.UtcNow;'
+put src/Tests/Foo/FooTests.cs 'var now = DateTime.UtcNow;'
 check "DateTime.UtcNow in a test" 1 "adds DateTime.UtcNow"
 
 put src/Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; DateTime x = DateTime.Now; }'
@@ -69,7 +69,7 @@ check "DateTime.Now in a Financial.* production file, injected clock or not" 1 "
 put src/Tools/Importer/Program.cs 'var now = DateTime.Now;'
 check "DateTime.Now in a Tools project (outside the Financial.* gate)" 0 ""
 
-put Tests/Foo/FooTests.cs '[Fact(Skip = "later")]'
+put src/Tests/Foo/FooTests.cs '[Fact(Skip = "later")]'
 check "Skip = in a test" 1 "adds Skip ="
 
 put src/Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1' "it.only('new', () => {})"
@@ -84,22 +84,22 @@ check "new Date() in a web test with no fake clock warns only" 0 "warning"
 put src/Financial.Web/src/pinned.test.ts "import { pinDate } from '../test-utils/pinDate'" 'const d = new Date()'
 check "new Date() in a web test that pins the clock is silent" 0 "0 warning"
 
-put Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;' 'var more = 2;'
+put src/Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;' 'var more = 2;'
 check "legacy violations on unchanged lines are not reported" 0 "ok"
 
-put Tests/Foo/FooTests.cs 'await Task.Delay(100); // hygiene-allow: waiting on the real driver'
+put src/Tests/Foo/FooTests.cs 'await Task.Delay(100); // hygiene-allow: waiting on the real driver'
 check "hygiene-allow with a reason passes" 0 "1 allowed"
 
-put Tests/Foo/FooTests.cs 'await Task.Delay(100); // hygiene-allow:'
+put src/Tests/Foo/FooTests.cs 'await Task.Delay(100); // hygiene-allow:'
 check "hygiene-allow without a reason fails" 1 "needs a reason"
 
-put Tests/Legacy/LegacyTests.cs 'var keep = 1;'
+put src/Tests/Legacy/LegacyTests.cs 'var keep = 1;'
 check "deleting violating lines passes" 0 "ok"
 
 put docs/notes.md 'await Task.Delay(100); and DateTime.Now'
 check "violation text in a markdown file is ignored" 0 "ok"
 
-put Tests/Foo/FooTests.cs 'await Task.Delay(100);'
+put src/Tests/Foo/FooTests.cs 'await Task.Delay(100);'
 git -C "$repo" add -A && git -C "$repo" commit -q -m violation
 : > "$summary_file"
 (cd "$repo" && GITHUB_STEP_SUMMARY="$summary_file" bash "$scanner" "$base" HEAD >/dev/null 2>&1)

@@ -76,7 +76,7 @@ out-of-range case — `src/Financial.CashFlow.Domain/Entities/Transactions/Expen
 
 `TestAccounts.Bank(name, roundUpEnabled:)`, `Category.Create(name)` and the six-argument
 `Expense.Create` are the real factory signatures used throughout
-`Tests/Financial.CashFlow.Domain.Tests`. Static fixtures for immutable entities are fine; a
+`src/Tests/Financial.CashFlow.Domain.Tests`. Static fixtures for immutable entities are fine; a
 fixture the test mutates must be built per test. Use `AssertionScope` when one factory sets
 many properties (`AssetTests.Create_SetsProperties`).
 
@@ -90,14 +90,14 @@ many properties (`AssetTests.Create_SetsProperties`).
 
 ## Examples from project
 
-- `Tests/Financial.CashFlow.Domain.Tests/Entities/ExpenseTests.cs` — Unit; factory guards,
+- `src/Tests/Financial.CashFlow.Domain.Tests/Entities/ExpenseTests.cs` — Unit; factory guards,
   round-up bounds, payment-status transitions.
-- `Tests/Financial.Investment.Domain.Tests/Domain/AssetTests.cs` — Unit; `Create` /
+- `src/Tests/Financial.Investment.Domain.Tests/Domain/AssetTests.cs` — Unit; `Create` /
   `UpdateIdentity` with `AssertionScope`, deliberately left without a shared initializer because
   each test builds from its own input (`docs/rules/implementation.md` §Tests item 5).
-- `Tests/Financial.Investment.Domain.Tests/Domain/XirrCalculatorTests.cs` — Unit; stateless
+- `src/Tests/Financial.Investment.Domain.Tests/Domain/XirrCalculatorTests.cs` — Unit; stateless
   algorithm with its own Domain test class, the criterion that justifies living in `Rules/`.
-- `Tests/Financial.CashFlow.Domain.Tests/Rules/TitheRuleTests.cs` — Unit; round-trip property
+- `src/Tests/Financial.CashFlow.Domain.Tests/Rules/TitheRuleTests.cs` — Unit; round-trip property
   `NetOfTithe + CalculateTithe == amount`.
-- `Tests/Financial.CashFlow.Domain.Tests/Entities/Collections/IdCollectionTests.cs` — Unit;
+- `src/Tests/Financial.CashFlow.Domain.Tests/Entities/Collections/IdCollectionTests.cs` — Unit;
   duplicate rejection.

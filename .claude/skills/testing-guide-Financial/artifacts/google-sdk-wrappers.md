@@ -75,7 +75,7 @@ public class GoogleRetryPolicyTests
 }
 ```
 
-(Verbatim from `Tests/Financial.GoogleIntegrations.Tests/GoogleRetryPolicyTests.cs`.) When the
+(Verbatim from `src/Tests/Financial.GoogleIntegrations.Tests/GoogleRetryPolicyTests.cs`.) When the
 policy sleeps between retries, prefer a constructor/parameter that accepts a `TimeProvider` or a
 zero delay over real waits.
 
@@ -86,11 +86,11 @@ zero delay over real waits.
 
 ## Examples from project
 
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleRetryPolicyTests.cs` — Unit.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleTransientErrorTranslatorTests.cs` — Unit.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleSheetValueParserTests.cs` — Unit.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveServiceCollectionExtensionsTests.cs`, `GoogleCalendarServiceCollectionExtensionsTests.cs` — DI registration.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleCalendarOAuthClientTests.cs` — fake transport; request shape and every failure.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveClientContractTests.cs` + `FakeGoogleApiHandler.cs` — real SDK over a fake handler; retry delays recorded, not waited.
-- `Tests/Financial.CashFlow.Infrastructure.Tests/Services/GoogleCalendarProviderAdapterTests.cs` — Unit; adapter over the OAuth client interface.
-- `Tests/Financial.Architecture.Tests/SharedInfrastructureIsolationRuleTests.cs` — Integration; pins that `Financial.Integrations.GoogleCore/Drive/Sheets` reference only `Financial.Shared.Abstractions`.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleRetryPolicyTests.cs` — Unit.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleTransientErrorTranslatorTests.cs` — Unit.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleSheetValueParserTests.cs` — Unit.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleDriveServiceCollectionExtensionsTests.cs`, `GoogleCalendarServiceCollectionExtensionsTests.cs` — DI registration.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleCalendarOAuthClientTests.cs` — fake transport; request shape and every failure.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleDriveClientContractTests.cs` + `FakeGoogleApiHandler.cs` — real SDK over a fake handler; retry delays recorded, not waited.
+- `src/Tests/Financial.CashFlow.Infrastructure.Tests/Services/GoogleCalendarProviderAdapterTests.cs` — Unit; adapter over the OAuth client interface.
+- `src/Tests/Financial.Architecture.Tests/SharedInfrastructureIsolationRuleTests.cs` — Integration; pins that `Financial.Integrations.GoogleCore/Drive/Sheets` reference only `Financial.Shared.Abstractions`.

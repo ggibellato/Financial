@@ -12,7 +12,7 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 
 ## Solution layout
 
-`src/` holds the back end and the front end, `Tests/` the .NET test projects. `Financial.slnx`, at the repo root, holds every project except `Financial.Web`.
+All source sits under `src/`: back end, front end and tests. `src/Financial.slnx` holds every project except `Financial.Web`.
 
 ```
 src/
@@ -24,7 +24,7 @@ src/
   Financial.Web                    React + TypeScript SPA, the only front end; uses only the API
   Integrations/                    One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
   Tools/                           Import, migration and report programs, not deployed
-Tests/                             One test project per project, plus the architecture rules
+  Tests/                           One test project per project, plus the architecture rules
 infra/                             Compose files: production/ (the installed app, port 8080), test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
 ```
 
@@ -44,13 +44,13 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 ### .NET
 
 ```
-dotnet build --configuration Release
-dotnet test                                         # all test projects
-dotnet test Tests/Financial.CashFlow.Domain.Tests   # one project
-dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
-dotnet test --filter "Category=Unit"                # Unit | Integration | Live (Live hits real sites, never on a PR)
-dotnet test --settings coverlet.runsettings --results-directory TestResults   # with coverage
-dotnet run --project src/Financial.Api              # API only, http://localhost:5190
+dotnet build src/Financial.slnx --configuration Release
+dotnet test src/Financial.slnx                          # all test projects
+dotnet test src/Tests/Financial.CashFlow.Domain.Tests   # one project
+dotnet test src/Financial.slnx --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
+dotnet test src/Financial.slnx --filter "Category=Unit"   # Unit | Integration | Live (Live hits real sites, never on a PR)
+dotnet test src/Financial.slnx --settings coverlet.runsettings --results-directory TestResults   # with coverage
+dotnet run --project src/Financial.Api                  # API only, http://localhost:5190
 ```
 
 Tests use **xUnit** + **FluentAssertions**. CI fails when line coverage is below 90%, or when line or branch coverage drops more than 0.5 points below `coverage-baseline.json`. Refresh that file only with `.github/scripts/coverage-baseline.ps1`, never by hand.
@@ -58,7 +58,7 @@ Tests use **xUnit** + **FluentAssertions**. CI fails when line coverage is below
 **API contract.** Controllers return Application DTOs, so reshaping one changes the wire format. `openapi-v1.snapshot.json` pins it and `src/Financial.Web/src/api/generated/openapi.ts` is generated from it. After an intended API change, regenerate both and commit them:
 
 ```powershell
-$env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
+$env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test src/Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
 cd src/Financial.Web; npm run generate-api-types
 ```
 

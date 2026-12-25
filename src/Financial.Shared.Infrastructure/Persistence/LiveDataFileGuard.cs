@@ -5,7 +5,7 @@ public static class LiveDataFileGuard
     public const string CashFlowDataFile = "data/data-cashflow.json";
     public const string InvestmentDataFile = "data/data-investment.json";
 
-    private const string RepositoryMarkerFile = "Financial.slnx";
+    private const string RepositoryMarkerFile = "src/Financial.slnx";
 
     public static bool IsLiveDataFile(string path, string startDirectory, string liveDataRelativePath)
     {

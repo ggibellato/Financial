@@ -46,7 +46,7 @@ contradicts it and does not repeat it beyond what a recipe needs.
   providers the seam is the transport: a real `HttpClient` over `FakeHttpMessageHandler`, so URL
   building and JSON parsing run for real — never a mocked `HttpClient`.
 - **No mocking framework, on purpose.** There is no Moq/NSubstitute/MSW. Doubles are hand-written
-  classes in `Tests/Financial.TestUtilities` (`Stub*`, `Fake*`, `Recording*`); an unexpected call
+  classes in `src/Tests/Financial.TestUtilities` (`Stub*`, `Fake*`, `Recording*`); an unexpected call
   fails loudly instead of returning a default.
 - **Configured libraries are tested with their real configuration.** `AddHttpClient` base
   addresses, `AddObservability` option binding, the OTLP exporter setup, the `Repository:Provider`
@@ -86,7 +86,7 @@ Worth testing here:
 - **Controller status codes and `DomainExceptionMappingMiddleware` mappings** through the host,
   including the log redaction rule.
 - **The OpenAPI snapshot and generated web types staying in sync.**
-- **Dependency-direction and isolation rules** (`Tests/Financial.Architecture.Tests`).
+- **Dependency-direction and isolation rules** (`src/Tests/Financial.Architecture.Tests`).
 - **Example and seed JSON files** still loading through the real loader.
 - **React hooks' loading / error / retry**, components' roles, labels and keyboard handlers, pages'
   full UI state matrix (`docs/rules/ui.md`).
@@ -180,8 +180,8 @@ When creating or modifying an artifact, read the corresponding guide for the com
 | DI modules | `*/DependencyInjection/*ServiceCollectionExtensions.cs`, `Program.cs` | Integration | `artifacts/dependency-injection-modules.md` |
 | Controllers, middleware, helpers | `src/Financial.Api/{Controllers,Middleware,Helpers}/*.cs` | Integration (host) | `artifacts/api-controllers-and-middleware.md` |
 | API contract & generated types | `Contract/openapi-v1.snapshot.json`, `src/api/generated/openapi.ts` | Integration | `artifacts/api-contract-snapshot.md` |
-| Architecture rules | `Tests/Financial.Architecture.Tests/*Tests.cs` | Unit | `artifacts/architecture-rule-tests.md` |
-| Example & seed data | `data/*.example.json`, `Tests/**/TestData/*.test.json` | Integration | `artifacts/example-and-seed-data.md` |
+| Architecture rules | `src/Tests/Financial.Architecture.Tests/*Tests.cs` | Unit | `artifacts/architecture-rule-tests.md` |
+| Example & seed data | `data/*.example.json`, `src/Tests/**/TestData/*.test.json` | Integration | `artifacts/example-and-seed-data.md` |
 | Console tools | `src/Tools/{CashFlowSpreadsheetImport,InvestmentSpreadsheetImport,InvestmentDataQualityReport}` | Unit + Integration | `artifacts/console-tools.md` |
 | React hooks | `src/Financial.Web/src/hooks/use*.ts`, `map*ErrorToField.ts` | Unit | `artifacts/react-hooks.md` |
 | React components | `src/Financial.Web/src/components/**/*.tsx` | Unit | `artifacts/react-components.md` |
@@ -205,7 +205,7 @@ When creating or modifying an artifact, read the corresponding guide for the com
 - ❌ **Repeat a Unit assertion through the host or Playwright** without a new thing to prove (§2)
 - ❌ **Add an E2E spec for a risk a lower layer can catch** — answer the four E2E questions first (`references/e2e-environment.md`)
 - ❌ **Write null-guard tests** — `ConstructorGuardTests` owns constructor guards; method-argument guards go untested
-- ❌ **Construct `ApiTestFactory` as a field, or copy a stub locally** — derive from `ApiEndpointTests`; shared doubles go in `Tests/Financial.TestUtilities`
+- ❌ **Construct `ApiTestFactory` as a field, or copy a stub locally** — derive from `ApiEndpointTests`; shared doubles go in `src/Tests/Financial.TestUtilities`
 - ❌ **Read the wall clock or wait on it** (`DateTime.Now`, `Task.Delay`, `waitForTimeout`) — CI's hygiene scan rejects it (`references/gotchas.md`)
 - ❌ **Mock `fetch` per call in a hook test, or add a second Fluent/ResizeObserver shim** — mock `financialApiClient`; `setupTests.ts` already shims (`references/gotchas.md`)
 - ❌ **Change a DTO without regenerating the snapshot and `openapi.ts`** (`artifacts/api-contract-snapshot.md`)

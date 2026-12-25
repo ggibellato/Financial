@@ -31,7 +31,7 @@ string/number parsing is split out (`GoogleFinanceParsing`, `TesouroDiretoSlug.D
   ship with a fixture.
 - **Live, not run on PRs**: the `*VerificationTests` classes (Google Finance, StatusInvest,
   Redentia, Tesouro Transparente) carry `[Trait("Category", "Live")]` and hit the live pages. The
-  nightly `live` job runs them; run them yourself with `dotnet test --filter Category=Live` when a
+  nightly `live` job runs them; run them yourself with `dotnet test src/Financial.slnx --filter Category=Live` when a
   selector changes. Never add `Skip`.
 - No E2E.
 
@@ -63,9 +63,9 @@ public class GoogleFinanceParsingTests
 }
 ```
 
-(Verbatim from `Tests/Financial.WebPageParser.Tests/GoogleFinanceParsingTests.cs`.) For a
+(Verbatim from `src/Tests/Financial.WebPageParser.Tests/GoogleFinanceParsingTests.cs`.) For a
 fixture-driven extraction test, keep the HTML fragment as a `const string` next to the test or
-under a `TestData/` folder in `Tests/Financial.WebPageParser.Tests`; the assertion is on the
+under a `TestData/` folder in `src/Tests/Financial.WebPageParser.Tests`; the assertion is on the
 parsed `WebAssetQuote` / `WebDividendRecord`.
 
 ## When to skip
@@ -76,8 +76,8 @@ parsed `WebAssetQuote` / `WebDividendRecord`.
 
 ## Examples from project
 
-- `Tests/Financial.WebPageParser.Tests/GoogleFinanceParsingTests.cs` — Unit.
-- `Tests/Financial.WebPageParser.Tests/TesouroDiretoSlugTests.cs` — Unit; slug families.
-- `Tests/Financial.WebPageParser.Tests/GoogleFinanceCryptocurrencyUrlTests.cs` — Unit.
-- `Tests/Financial.WebPageParser.Tests/DadosMercadoDividendTests.cs` — Unit (rows built from inline HTML).
-- `Tests/Financial.WebPageParser.Tests/GoogleFinanceVerificationTests.cs`, `StatusInvestVerificationTests.cs`, `RedentiaVerificationTests.cs`, `TesouroTransparenteVerificationTests.cs` — `Category=Live`, nightly.
+- `src/Tests/Financial.WebPageParser.Tests/GoogleFinanceParsingTests.cs` — Unit.
+- `src/Tests/Financial.WebPageParser.Tests/TesouroDiretoSlugTests.cs` — Unit; slug families.
+- `src/Tests/Financial.WebPageParser.Tests/GoogleFinanceCryptocurrencyUrlTests.cs` — Unit.
+- `src/Tests/Financial.WebPageParser.Tests/DadosMercadoDividendTests.cs` — Unit (rows built from inline HTML).
+- `src/Tests/Financial.WebPageParser.Tests/GoogleFinanceVerificationTests.cs`, `StatusInvestVerificationTests.cs`, `RedentiaVerificationTests.cs`, `TesouroTransparenteVerificationTests.cs` — `Category=Live`, nightly.

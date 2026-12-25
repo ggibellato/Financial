@@ -51,7 +51,7 @@ user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out 
 
 ## Setup pattern
 
-From `Tests/Financial.CashFlowSpreadsheetImport.Tests/SheetImporters/MonthlyExpenseSheetImporterTests.cs`:
+From `src/Tests/Financial.CashFlowSpreadsheetImport.Tests/SheetImporters/MonthlyExpenseSheetImporterTests.cs`:
 
 ```csharp
 public class MonthlyExpenseSheetImporterTests : IDisposable
@@ -90,10 +90,10 @@ sibling, delete the directory in `finally`.
 
 ## Examples from project
 
-- `Tests/Financial.CashFlowSpreadsheetImport.Tests/Parsing/CategoryResolverTests.cs` — Unit.
-- `Tests/Financial.CashFlowSpreadsheetImport.Tests/SheetImporters/MonthlyExpenseSheetImporterTests.cs` — in-memory workbook.
-- `Tests/Financial.CashFlowSpreadsheetImport.Tests/DataFileMigration/V3ToV4PotsAccountsTests.cs`, `DataFileMigratorTests.cs` — one step, and step ordering.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/LiveDataFileGuardTests.cs`, `MigrateCommandTests.cs` — Integration; refuses live data, backs up first.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/MigrationBackupTests.cs` — Integration; temp directory.
-- `Tests/Financial.InvestmentSpreadsheetImport.Tests/GoogleSheetsAssetReaderTests.cs` — Unit with the Sheets source stubbed.
-- `Tests/Financial.InvestmentDataQualityReport.Tests/DataQualityReportFormatterTests.cs` — Unit; every finding category and the empty report.
+- `src/Tests/Financial.CashFlowSpreadsheetImport.Tests/Parsing/CategoryResolverTests.cs` — Unit.
+- `src/Tests/Financial.CashFlowSpreadsheetImport.Tests/SheetImporters/MonthlyExpenseSheetImporterTests.cs` — in-memory workbook.
+- `src/Tests/Financial.CashFlowSpreadsheetImport.Tests/DataFileMigration/V3ToV4PotsAccountsTests.cs`, `DataFileMigratorTests.cs` — one step, and step ordering.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/LiveDataFileGuardTests.cs`, `MigrateCommandTests.cs` — Integration; refuses live data, backs up first.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/MigrationBackupTests.cs` — Integration; temp directory.
+- `src/Tests/Financial.InvestmentSpreadsheetImport.Tests/GoogleSheetsAssetReaderTests.cs` — Unit with the Sheets source stubbed.
+- `src/Tests/Financial.InvestmentDataQualityReport.Tests/DataQualityReportFormatterTests.cs` — Unit; every finding category and the empty report.

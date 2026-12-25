@@ -16,13 +16,13 @@ Every push to `main` runs the full pipeline, because `main` must always be deplo
 | Change in… | Paths | backend | web | web-e2e |
 |---|---|:-:|:-:|:-:|
 | Docs | `docs/`, `dev-util/`, `.claude/`, `.specify/`, `LICENSE`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.worktreeinclude` | – | – | – |
-| Contract (server) | `src/Financial.Api/`, `Tests/Financial.Api.Tests/` | ✔ | ✔ | ✔ |
+| Contract (server) | `src/Financial.Api/`, `src/Tests/Financial.Api.Tests/` | ✔ | ✔ | ✔ |
 | Contract (DTOs) | `src/Financial.*.Application/DTOs/` | ✔ | ✔ | ✔ |
 | Contract (client) | `src/Financial.Web/src/api/` | – | ✔ | ✔ |
 | Web | `src/Financial.Web/` | – | ✔ | ✔ |
-| Backend core | `src/Financial.*.{Domain,Application,Infrastructure}/`, `src/Financial.Shared.*/`, `src/Integrations/`, `src/Tools/`, `Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
+| Backend core | `src/Financial.*.{Domain,Application,Infrastructure}/`, `src/Financial.Shared.*/`, `src/Integrations/`, `src/Tools/`, `src/Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
 | Other Markdown | `*.md` outside the source folders above (inside one, the folder's rule applies) | – | – | – |
-| Infra | `.github/`, `Dockerfile*`, `infra/`, `Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `data/` | ✔ | ✔ | ✔ |
+| Infra | `.github/`, `Dockerfile*`, `infra/`, `src/Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `data/` | ✔ | ✔ | ✔ |
 | Anything else | A path no rule knows, a missing base commit, a failed diff | ✔ | ✔ | ✔ |
 
 The step summary names an unknown path: add a rule for it instead of living with the full run. A pull request is compared
@@ -43,7 +43,7 @@ with the commit it forked from, not with the current tip of `main`.
 If `backend` fails only with `Financial.Api.Tests` requests that time out (`The client aborted the request`), rerun the
 failed jobs with `gh run rerun <run-id> --failed`. It happened once (2026-09-29), passed without a change, and
 the cause was not found. If it happens again, add the date here. The same tests each time point at the tests: look for outbound
-calls that `ApiTestFactory` does not replace. Different tests point at the runner. `dotnet test --blame-hang-timeout 60s` captures a dump.
+calls that `ApiTestFactory` does not replace. Different tests point at the runner. `dotnet test src/Financial.slnx --blame-hang-timeout 60s` captures a dump.
 
 ## Safeguards
 
@@ -94,7 +94,7 @@ own fix. After an administrator merge on a red build, a fix PR must restore gree
 - **stryker-dotnet**: mutation tests for each .NET production project, run from the project's folder against its own tests only (from the repository root it is about 15 times slower). `Investment.Application` also uses the Investment Infrastructure tests. `DependencyInjection` folders are left out because the API host tests prove them. Calls to `ThrowIfNull` are left out because those guards are not tested.
 - **stryker-js**: `Web.Logic` covers `src/utils` and `src/hooks` (about 30 minutes). `Web.Components` covers the components and pages listed in `stryker.components.config.json`; a new one with its own logic joins the list in the PR that creates it. Each keeps an incremental file, so a night continues from the last one. A run cut off by the 240-minute limit saves nothing, and the next night starts from the older file. Code that runs once at module load is not mutated.
 - **e2e-web**: the whole Playwright suite, not only `@smoke`.
-- **live**: checks against the real sites. It never turns the run red; read the failed tests in the step summary and fix a stale check in a normal PR. GitHub's machines are blocked by two sites: Status Invest (these tests skip themselves) and Google Finance (two selector tests fail every night). Bond prices in production are not affected: they fall back to Tesouro Transparente, then Redentia. Run these tests from a normal connection: `dotnet test Tests/Financial.WebPageParser.Tests --filter "Category=Live"`.
+- **live**: checks against the real sites. It never turns the run red; read the failed tests in the step summary and fix a stale check in a normal PR. GitHub's machines are blocked by two sites: Status Invest (these tests skip themselves) and Google Finance (two selector tests fail every night). Bond prices in production are not affected: they fall back to Tesouro Transparente, then Redentia. Run these tests from a normal connection: `dotnet test src/Tests/Financial.WebPageParser.Tests --filter "Category=Live"`.
 - **ac-traceability**: lists the acceptance criteria in `docs/prd` whose id no test carries, and tags whose id no PRD has. Advisory. To trace a criterion, give its checkbox an id (`**P52-F02-name-01**`) and tag the test with `[Trait("AC", "<id>")]`, or `[AC <id>]` in a web test title. PRDs marked `> **Withdrawn …**` are left out.
 - **report**: when any job except `live` fails or is cancelled, opens the `nightly-failure` issue or comments on the open one. Close the issue by hand once the cause is fixed.
 
@@ -175,7 +175,7 @@ later, which `.nvmrc` provides). Versions already in `package-lock.json` install
 - To take an urgent npm fix sooner, add `min-release-age-exclude[]=<package>` to `.npmrc`, install it, then remove the line.
 - Nothing enforces the wait on a NuGet package added by hand. Check its release date.
 
-**Run the scans locally:** `npm audit` in `Financial.Web`; `dotnet list Financial.slnx package --vulnerable --include-transitive`;
+**Run the scans locally:** `npm audit` in `Financial.Web`; `dotnet list src/Financial.slnx package --vulnerable --include-transitive`;
 `trivy config .`; `docker build -t financial:scan .` then `trivy image --ignore-unfixed financial:scan`; Gitleaks with the image and
 arguments from the workflow.
 
@@ -184,7 +184,7 @@ Not covered yet: dynamic testing (OWASP ZAP). It must never target the live inst
 ## Extending
 
 - **New shared library or bounded context**: the existing patterns already cover it.
-- **New test project**: add it to `Financial.slnx`.
+- **New test project**: add it to `src/Financial.slnx`.
 - **New front end or service**: add a job to `build.yml`, an output to `changes`, a branch in `detect-changes.sh` with a case in its test, and list the job in `ci-status`'s `needs`. Decide which contract rules should also run it.
 
 Try a rule change before pushing:
