@@ -31,7 +31,7 @@ processors:
         - IsMatch(attributes["http.route"], "/financial/(health|sync-status)$")
     logs:
       log_record:
-        - IsMatch(attributes["RequestPath"], "/financial/(health|sync-status)$") and severity_number < SEVERITY_NUMBER_WARN
+        - IsMatch(attributes["RequestPath"], "/financial/(health|sync-status|integrations/calendar/callback)$") and severity_number < SEVERITY_NUMBER_WARN
 
 connectors:
   span_metrics:
