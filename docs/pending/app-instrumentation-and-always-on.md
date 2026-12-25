@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, is merged (1772) and runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, is merged (1772) and runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below. **The app runs in a closed container since 2026-12-25 17:39, not as a Windows Service** (section 18, "Always-on").
 
 **Decided by the user (2026-12-22)**
 
@@ -19,14 +19,14 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | One stack serves production and dev, told apart by the standard label `deployment.environment.name` (`production`, `development`). Every SLO query filters on `production`. | Dev testing must not spend the production error budget. The standard name was preferred to the shorter `env`. The dev side is the compose test container on port 8081; `dotnet run` sends nothing. |
 | `start-web.ps1` only checks that the stack is listening on port 4317, and warns if it is not. It never starts the stack. | The stack is shared by several apps, and the app must be able to start without Docker. |
 | Common metrics come from spans (spanmetrics); the app adds its own metrics only where spans cannot give the number. | One base for every service, plus specific ones when needed. |
-| Always-on base is a Windows Service under a virtual service account (changed from Task Scheduler on 2026-12-22); then update ladder steps 0 and 1; then step 3 as the main learning project. | The app will be reachable through Tailscale, so a compromised app must not have the user's rights. Section 8. |
+| Always-on base is a closed container with two proxies (changed on 2026-12-25 from a Windows Service under a virtual service account); then the update ladder. | A service account can read or change everything that is not blocked, file by file. `sc.exe sidtype restricted` blocks writing everywhere, but Windows then refuses HTTPS to the service (tested). A container sees only what it is given. |
 | The availability SLO is 99.9% of awake time, over 28 days: about 27 minutes of budget at 16 awake hours a day. | A tight budget makes every update visible, so there is something to manage. It can be relaxed later. |
 | The tools run from one compose file with a restart policy. Configuration is in the repo (`infra/observability/`), and Jaeger moves into that file. | Same mechanism Jaeger uses today, and the course uses compose. |
 | The Collector's HTTP check calls `/api/v1/financial/health` every 15 seconds, for production only (changed from `/health` each minute on 2026-12-22). | No new tool; the result lands in Prometheus. An update takes about 25 seconds, so a check each minute would miss most of them. Plain `/health` answers 200 with the web page and does not reach the API. |
 | A failed save is counted from its span at step 1; the app adds "save failed" and "seconds since last good save" at step 4. The probe does not treat a failed save as down. | Common from spans first, specific from the app after. |
 | Only 5xx spends the error budget. 4xx gets its own graph. | A 400 for a wrong value is the app working; a rise in 4xx still points to a web app bug. |
 | The log folder moves to `E:\apps\financial\logs` as its own small change. | Every update deleted the logs. Done in step 5. |
-| The app starts at boot as the Windows Service. The tools start with Docker after login. | The app is reachable after any restart; a gap in the graphs until login is acceptable. |
+| The app and the tools start with Docker Desktop, after signing in to Windows (changed on 2026-12-25). | The price of the closed container. Until the sign-in after a restart, the app cannot be reached. |
 | Everything of the deployed app lives under `E:\apps\financial`, and the service account can reach nothing outside it. Other apps follow the same pattern. | Isolation per app. Section 15. |
 | One observability stack is shared by all apps, under `E:\apps\observability\<tool>`. Apps are told apart by their service name. The proxy is shared too, under `E:\apps\proxy`. | How it is done in practice; one Grafana for everything. |
 | A local run keeps its own configuration (Development: `data/dev`, port 5190). | It is for testing and debugging. |
@@ -261,7 +261,7 @@ The course (lesson 03/02) gives the budget three uses: decide whether an update 
 - Cut the network during a save and watch the implicit-error SLI (`Sync = Failed`).
 - Wake the machine from sleep and look at the first request.
 
-**View so far.** The always-on base is option B, the Windows Service (decided, see the table at the top). Then go up the ladder in order: 0 and 1 first, since they are cheap and give the first real budget numbers; 3 as the main learning project; 2 only if 3 shows a gap worth hiding.
+**View so far.** The always-on base was going to be option B, the Windows Service; on 2026-12-25 it became a container (see the table at the top). Then go up the ladder in order: 0 and 1 first, since they are cheap and give the first real budget numbers; 3 as the main learning project; 2 only if 3 shows a gap worth hiding.
 
 ## 9. Keeping logs for a week
 
@@ -330,7 +330,7 @@ The log move from section 9 (a folder `E:\apps\financial\logs`) was done togethe
 
 **Beside the tools, in this order**
 
-1. The app runs as a Windows Service from `E:\apps\financial\deploy`.
+1. The app runs always on. Done on 2026-12-25, in a container.
 2. Update ladder step 0: measure one update.
 3. Update ladder step 1: the script starts the app, checks `/health` and rolls back.
 4. Update ladder step 3: two versions side by side.
@@ -597,8 +597,26 @@ None blocks step 5.
 
 What a second app in this stack would need is in `infra/observability/README.md` §Adding a second app.
 
+**Always-on, done on 2026-12-25** (pull requests 1784, 1787 and 1788)
+
+| What works | Where |
+|---|---|
+| The production settings are in the app's file; traces, metrics and logs turn off and on without a restart | `Financial.Api/appsettings.Production.json`, `Integrations/Observability` |
+| Every compose file has its place | `infra/` |
+| The app runs closed, with Traefik as the way in and Squid, with a list of sites, as the way out | `infra/production` |
+| The deploy waits for `/health` and puts the previous version back when it fails (steps 0 and 1 of the update ladder) | `scripts/deploy.ps1` |
+| Google Calendar access is limited to the app's own calendar (pull request 1786) | `Integrations/GoogleCalendar` |
+
+- The first switch took about 45 seconds of downtime, seen by the health check. Data loads in about 1.5 seconds a file and a save uploads in 2.3 seconds, as before.
+- The app has no login: every device on the home network can open it.
+
 **Left**
 
+- Clean up the first design: the service `Financial`, the rule on `E:` (remove it before the service, with `icacls E:\ /remove:d "NT SERVICE\Financial"`), `AddWindowsService`, the old `deploy` folder and its check in the deploy script, and the old copies of the Google files.
+- A daily backup of the data files that the app cannot change.
+- A login at the way in.
+- Tailscale, to reach the app from the phone away from home.
+- Step 3 of the update ladder, two versions side by side, and the k3d lab.
 - After one or two weeks: choose Jaeger or Tempo and remove the other, with its button, data source and volume.
 - Review the SLO targets and the memory limit after two weeks of data. Decide then whether the price reads stay in the 300 ms objective: they wait for price websites, so each price check lowers it.
 - Review how alerts reach the user. They are only seen by opening Grafana, whose alert pages do not refresh. A Windows notification or a banner in the app would need no phone app and no password; neither is tested.
