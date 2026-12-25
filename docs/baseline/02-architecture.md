@@ -4,109 +4,94 @@ See legend in [README.md](README.md).
 
 ## Layering (Clean Architecture)
 
-**CONFIRMED, verified empirically and partially mechanically enforced.** Each bounded context is split Domain → Application → Infrastructure, with strict inward dependency:
+**CONFIRMED, enforced by tests.** Each bounded context is split Domain → Application → Infrastructure, with strict inward dependency:
 
-- Domain has zero `ProjectReference`/`PackageReference` beyond the bare SDK, and no framework/infra `using` statements anywhere (verified by a full sweep, not just by convention).
-- Application depends only on its own Domain.
-- Infrastructure depends on its own Application + Domain + `Financial.Shared.Infrastructure`.
+- Domain references only `Financial.Shared.Abstractions`. It uses no web framework, serializer or Infrastructure code.
+- Application references its own Domain and `Financial.Shared.Abstractions`.
+- Infrastructure references its own Application and Domain, plus the integrations it needs. It reaches shared code only through `Financial.Shared.Abstractions`.
 
-`Financial.Architecture.Tests` mechanically enforces the **forbidden inward edges** (Domain↛Application, Domain↛Infrastructure, Application↛Infrastructure) per bounded context, via plain reflection over `Assembly.GetReferencedAssemblies()` — not a library like NetArchTest. **It does not check Presentation-layer boundaries** — nothing mechanically stops `Financial.App` or `Financial.Api` from reaching into the wrong place.
+`Financial.Architecture.Tests` enforces these rules, the isolation between the two contexts, and the list of projects `Financial.Api` may reference. See [11-testing.md](11-testing.md) for the full list.
 
 ## Project dependency table
 
-**CONFIRMED**, from `.csproj` files:
+**CONFIRMED**, from `.csproj` files (direct project references):
 
 | Project | References |
 |---|---|
-| `Financial.Investment.Domain` / `Financial.CashFlow.Domain` | none |
-| `Financial.Investment.Application` / `Financial.CashFlow.Application` | own `*.Domain` |
-| `Financial.Investment.Infrastructure` / `Financial.CashFlow.Infrastructure` | own `*.Application`, `*.Domain`, `Financial.Shared.Infrastructure` |
-| `Financial.Shared.Infrastructure` | none (standalone) |
-| `Integrations/WebPageParser` | `Financial.Investment.Domain` only |
-| `Integrations/GoogleFinancialSupport` | `Financial.Investment.Application`, `.Domain`, **`.Infrastructure`**, `WebPageParser` |
-| `Financial.Api` | both contexts' `.Application` + `.Infrastructure`, `GoogleFinancialSupport` |
-| `Financial.App` (WPF) | both contexts' `.Application` + `.Infrastructure`, `GoogleFinancialSupport` |
+| `Financial.Shared.Abstractions` | none |
+| `Financial.Investment.Domain` / `Financial.CashFlow.Domain` | `Shared.Abstractions` |
+| `Financial.Investment.Application` / `Financial.CashFlow.Application` | own `*.Domain`, `Shared.Abstractions` |
+| `Financial.Investment.Infrastructure` | own `*.Application` and `*.Domain`, `Integrations/WebPageParser` |
+| `Financial.CashFlow.Infrastructure` | own `*.Application` and `*.Domain`, `Integrations/GoogleCalendar` |
+| `Financial.Shared.Infrastructure` | `Shared.Abstractions`, `Integrations/Frankfurter` |
+| `Integrations/WebPageParser` | none |
+| `Integrations/Frankfurter`, `GoogleCore`, `Observability` | `Shared.Abstractions` |
+| `Integrations/GoogleDrive`, `GoogleCalendar` | `Shared.Abstractions`, `GoogleCore` |
+| `Integrations/GoogleSheets` | `GoogleCore` |
+| `Financial.Api` | both contexts' `.Application` + `.Infrastructure`, `Investment.Domain`, `Shared.Infrastructure`, `GoogleDrive`, `GoogleCalendar`, `Observability` |
 | `Financial.Web` | none (separate npm project; talks to `Financial.Api` over HTTP only) |
 
-Each layer registers itself into DI via an `Add<Context><Layer>()` extension method (e.g. `AddFinancialCashFlowApplication`, `AddFinancialInfrastructure`), called explicitly from both `Financial.Api/Program.cs` and `Financial.App/App.xaml.cs` — **CONFIRMED**, and in the same order in both: Investment DI is always registered before CashFlow DI.
+The projects under `Tools/` are separate programs that reference the contexts they work on. They are not part of the running app; see [12-deployment.md](12-deployment.md).
 
-## The one confirmed layering inversion
+## Composition root
 
-**CONFIRMED** — `GoogleFinancialSupport.csproj` references `Financial.Investment.Infrastructure` directly (an "Integrations" project depending on Infrastructure, not the reverse). Its own `RootNamespace`/`AssemblyName` is `Financial.Investment.Infrastructure.Integrations.GoogleFinancialSupport` — it self-identifies as part of Infrastructure but ships as a separate assembly, wired directly into both Presentation projects via a separate `AddGoogleDriveFileClient()` call, bypassing Investment.Infrastructure's own `AddFinancialInfrastructure()` DI surface entirely.
+**CONFIRMED** — `Financial.Api/Program.cs` is the only composition root of the running app. Each layer registers itself through an `Add<Context><Layer>()` extension method; the order is in [03-backend-dotnet.md](03-backend-dotnet.md). The API supplies what no context may reference directly: the Google Drive client, the observability implementation, and `InvestmentIncomeReader`, the adapter that lets CashFlow read investment income.
 
-## Two independent composition roots
-
-**CONFIRMED — architecturally significant.** `Financial.Api` and `Financial.App` are two separate, independent composition roots that each host **the same** Application/Infrastructure code for both bounded contexts in-process. They are not client/server of each other:
-
-- `Financial.Api` exposes it over REST, consumed by `Financial.Web`.
-- `Financial.App` (WPF) references both contexts' Application/Infrastructure projects directly and has no `HttpClient`/API-base-URL wiring — it is not an HTTP client of `Financial.Api`. See [04-wpf-app.md](04-wpf-app.md).
-
-Both independently duplicate the identical five-call DI bootstrap sequence (`AddFinancialApplication()` → `AddGoogleDriveFileClient()` → `AddFinancialInfrastructure()` → `AddFinancialCashFlowApplication()` → `AddFinancialCashFlowInfrastructure()`) plus the same `Configure<T>()` options bindings — **CONFIRMED**, no shared composition-root helper exists between them.
-
-**Consequence — OBSERVED, no mitigation exists:** if both processes run concurrently against the same JSON file / Google Drive target, there is no synchronization mechanism anywhere in the codebase. The single-writer-per-process assumption in [07-data-persistence.md](07-data-persistence.md) does not account for two different *processes* writing to the same file/target.
+**OBSERVED** — two processes that use the same data file or Drive file do not coordinate: the last write wins. See [07-data-persistence.md](07-data-persistence.md).
 
 ## Cross-cutting concerns (summary — see [03-backend-dotnet.md](03-backend-dotnet.md) for detail)
 
 - **Logging** — Serilog configured at the host level in `Financial.Api` (daily rolling file, 14 files kept). The Application services of both contexts log each operation through `ILogger`. The lines can also be sent to an OpenTelemetry Collector; see [03-backend-dotnet.md](03-backend-dotnet.md).
-- **Error handling** — one custom middleware (`DomainExceptionMappingMiddleware`) in `Financial.Api`, asymmetric between contexts (CashFlow has custom domain exceptions mapped to specific HTTP statuses; Investment has none, relies on generic BCL exceptions). WPF has no centralized handler; errors surface via per-ViewModel `MessageBox.Show` callbacks.
-- **Configuration** — standard ASP.NET Core/Generic Host layering (`appsettings.json` → `appsettings.{Environment}.json` → env vars), fully separate `Investment:*`/`CashFlow:*` config sections per context.
+- **Error handling** — one custom middleware (`DomainExceptionMappingMiddleware`) in `Financial.Api` maps the exceptions of both contexts to HTTP statuses.
+- **Configuration** — standard ASP.NET Core layering (`appsettings.json` → `appsettings.{Environment}.json` → env vars), with separate `Investment:*`, `CashFlow:*` and `FxRates:*` sections.
+- **Tracing** — services record spans through `ITelemetryTracer` in `Financial.Shared.Abstractions`; `Integrations/Observability` exports them when it is turned on.
+- **Time** — code reads the time only through an injected `TimeProvider`.
 - **Authentication** — none, anywhere (see [01-system-overview.md](01-system-overview.md)).
 
 ## Dependency map
 
 ```
-                         Financial.Web (React/TS, separate npm project)
-                                    │  HTTP only (/api/v1/financial, relative)
+              Financial.Web (React/TS, separate npm project)
+                                │  HTTP only (/api/v1/financial)
+                                ▼
+┌───────────────────────────────────────────────────────────────────────┐
+│ Financial.Api  (ASP.NET Core controllers, composition root)           │
+│   - DomainExceptionMappingMiddleware (both contexts)                  │
+│   - InvestmentIncomeReader (CashFlow port over Investment credits)    │
+│   - No auth.                                                          │
+└───────────────────────────────────────────────────────────────────────┘
+        │                                                  │
+        ▼                                                  ▼
+┌─────────────────────────────┐          ┌─────────────────────────────┐
+│ Investment.Infrastructure   │          │ CashFlow.Infrastructure     │
+│  repository, serializer,    │          │  repository, serializer,    │
+│  price services             │          │  calendar adapter           │
+│  → WebPageParser            │          │  → GoogleCalendar           │
+└──────────────┬──────────────┘          └──────────────┬──────────────┘
+               ▼                                        ▼
+┌─────────────────────────────┐          ┌─────────────────────────────┐
+│ Investment.Application      │          │ CashFlow.Application        │
+└──────────────┬──────────────┘          └──────────────┬──────────────┘
+               ▼                                        ▼
+┌─────────────────────────────┐          ┌─────────────────────────────┐
+│ Investment.Domain           │          │ CashFlow.Domain             │
+└──────────────┬──────────────┘          └──────────────┬──────────────┘
+               └────────────────────┬───────────────────┘
                                     ▼
-┌───────────────────────────────────────────────────────────────────────┐
-│ Financial.Api  (ASP.NET Core Controllers, composition root #1)        │
-│   - DomainExceptionMappingMiddleware (CashFlow exceptions only)       │
-│   - No auth. CORS = only access boundary.                             │
-└───────────────────────────────────────────────────────────────────────┘
-                                    │  in-process references
-        ┌───────────────────────────┴────────────────────────────┐
-        ▼                                                         ▼
-┌─────────────────────────────┐                     ┌─────────────────────────────┐
-│ Investment.Infrastructure    │                     │ CashFlow.Infrastructure      │
-│  Repos, Persistence adapters │                     │  Repos, Persistence adapters │
-│  Price-fetch services (many) │◄──inversion──┐      │  FrankfurterExchangeRateProv.│
-└──────────────┬───────────────┘              │      └──────────────┬───────────────┘
-               │                    GoogleFinancialSupport            │
-               ▼                    (self-named ".Infrastructure     ▼
-┌─────────────────────────────┐     .Integrations", refs Investment.Infra
-│ Investment.Application       │     directly — bypasses its DI surface)
-└──────────────┬───────────────┘                                    ┌─────────────────────────────┐
-               ▼                                                    │ CashFlow.Application         │
-┌─────────────────────────────┐                                    └──────────────┬───────────────┘
-│ Investment.Domain (no deps)  │                                                   ▼
-└───────────────────────────────┘                                    ┌─────────────────────────────┐
-                                                                       │ CashFlow.Domain (no deps)    │
-                                                                       └───────────────────────────────┘
+                     Financial.Shared.Abstractions
+      (IJsonStorage, IRemoteFileClient, ISyncStatusProvider, currencies,
+       IExchangeRateProvider, ITelemetryTracer, money rounding)
 
-        Both Infrastructure projects → Financial.Shared.Infrastructure
-        (IJsonStorage/LocalJsonStorage/GoogleDriveJsonStorage/DebouncedJsonStorage,
-         TransientRetryPolicy, ISyncStatusProvider — status-reporting only, no conflict resolution)
-
-┌───────────────────────────────────────────────────────────────────────┐
-│ Financial.App (WPF, composition root #2 — INDEPENDENT of Financial.Api)│
-│   References BOTH contexts' Application+Infrastructure directly,       │
-│   plus GoogleFinancialSupport. NOT an HTTP client of Financial.Api.    │
-│   Own in-process Infrastructure instance = own file/Drive I/O.         │
-│   No synchronization with Financial.Api if run concurrently.           │
-└───────────────────────────────────────────────────────────────────────┘
-
-Integrations/WebPageParser → Investment.Domain only (consumed by Investment.Infrastructure's GoogleFinanceService)
-
-Tools/CashFlowSpreadsheetImport, Tools/ImportGoogleSpreadSheets — standalone one-off import utilities,
-not part of the runtime dependency graph.
+Financial.Api → Financial.Shared.Infrastructure → Integrations/Frankfurter
+                (local, remote and debounced JSON storage, FX rate store,
+                 retry policy, shutdown flush)
+Financial.Api → Integrations/GoogleDrive (IRemoteFileClient)
+Financial.Api → Integrations/Observability (ITelemetryTracer)
 ```
 
-## Known architectural inconsistencies (descriptive, not a to-do list)
+## Known architectural trade-offs (descriptive, not a to-do list)
 
-- Two independent, unsynchronized composition roots writing to the same data.
-- `GoogleFinancialSupport` layering inversion (above).
-- No API-owned DTO/contract layer — Application DTOs are the literal wire format (see [06-api.md](06-api.md)).
-- Exception-handling asymmetry between contexts.
-- Full-document rewrite on every persistence save, regardless of mutation size (see [07-data-persistence.md](07-data-persistence.md)).
-- Architecture-Tests enforce only inward Domain/Application/Infrastructure edges, not Presentation boundaries.
-- `/api/v1/` is a hardcoded string constant, not a real versioning mechanism.
+- No API-owned DTO/contract layer — Application DTOs are the wire format (see [06-api.md](06-api.md)).
+- The whole document is rewritten on every save, whatever the size of the change (see [07-data-persistence.md](07-data-persistence.md)).
+- A single process is assumed to write each data file.
+- `docs/decisions/ADR-001-cqrs-not-adopted.md` records why commands and queries are not split.
