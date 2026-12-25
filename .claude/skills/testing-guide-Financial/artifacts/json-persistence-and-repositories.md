@@ -88,7 +88,7 @@ public async Task ApplyAndSaveAsync_WritesSerializedDataThroughStorage()
 }
 ```
 
-(Verbatim from `Tests/Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs`.)
+(Verbatim from `src/Tests/Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs`.)
 For timing, follow `DebouncedJsonStorageTests`: construct `ControllableJsonStorage` +
 `RecordingTelemetryTracer` in the test constructor, then per test
 `new DebouncedJsonStorage(_inner, TimeSpan.FromMilliseconds(150), clock)`, wait on a monotonic
@@ -104,13 +104,13 @@ counter (`clock.TimersArmed`, `_inner.WrittenJson.Count`) before `clock.Advance(
 
 ## Examples from project
 
-- Service tests over a JSON repository assert on a fresh load, not on the returned DTO: `Tests/Financial.Investment.Infrastructure.Tests/Services/PersistedInvestmentFile.cs` (temp copy of the test data, `OpenRepository()`, `ReloadAsset(...)`) used by `CreditServiceTests` and `TransactionServiceTests`.
+- Service tests over a JSON repository assert on a fresh load, not on the returned DTO: `src/Tests/Financial.Investment.Infrastructure.Tests/Services/PersistedInvestmentFile.cs` (temp copy of the test data, `OpenRepository()`, `ReloadAsset(...)`) used by `CreditServiceTests` and `TransactionServiceTests`.
 
-- `Tests/Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs` — Integration; round-trip, rejected write, no-change short-circuit.
-- `Tests/Financial.Investment.Infrastructure.Tests/Repositories/InvestmentJsonRepositoryTests.cs` — Integration over `TestDataPaths.DataJsonFile` (read-only) and temp copies for mutations.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/DebouncedJsonStorageTests.cs` + `ObservableFakeClock.cs` + `ControllableJsonStorage.cs` — Integration; fake-clock debounce and retry.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/LocalJsonStorageTests.cs` — Integration; read/write/missing-file.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/RemoteJsonStorageTests.cs` — Integration with the Drive client faked by delegates.
-- `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ReferenceConverterTests.cs`, `CashFlowTypeInfoResolverTests.cs`, `CashFlowSerializerAdapterTests.cs` — Unit / Integration serializer contracts.
-- `Tests/Financial.Shared.Infrastructure.Tests/Persistence/FxRates/FxRateJsonStoreTests.cs`, `FxRateLoaderTests.cs`, `FxRateSerializerAdapterTests.cs`, `ExampleDataFileTests.cs` — the FX rate store.
-- `Tests/Financial.Shared.Infrastructure.Tests/Hosting/ShutdownFlushHostedServiceTests.cs` — Unit; stopping the host flushes the repository.
+- `src/Tests/Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs` — Integration; round-trip, rejected write, no-change short-circuit.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/Repositories/InvestmentJsonRepositoryTests.cs` — Integration over `TestDataPaths.DataJsonFile` (read-only) and temp copies for mutations.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/DebouncedJsonStorageTests.cs` + `ObservableFakeClock.cs` + `ControllableJsonStorage.cs` — Integration; fake-clock debounce and retry.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/LocalJsonStorageTests.cs` — Integration; read/write/missing-file.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/RemoteJsonStorageTests.cs` — Integration with the Drive client faked by delegates.
+- `src/Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ReferenceConverterTests.cs`, `CashFlowTypeInfoResolverTests.cs`, `CashFlowSerializerAdapterTests.cs` — Unit / Integration serializer contracts.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Persistence/FxRates/FxRateJsonStoreTests.cs`, `FxRateLoaderTests.cs`, `FxRateSerializerAdapterTests.cs`, `ExampleDataFileTests.cs` — the FX rate store.
+- `src/Tests/Financial.Shared.Infrastructure.Tests/Hosting/ShutdownFlushHostedServiceTests.cs` — Unit; stopping the host flushes the repository.

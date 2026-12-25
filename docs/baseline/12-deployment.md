@@ -41,7 +41,7 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 - Base images are pinned to exact patch tags, so they are not downloaded again when a patch is published. Dependabot proposes each update. CI builds with a floating `10.0.x` SDK and reads its Node version from `src/Financial.Web/.nvmrc`: change that file together with the `node` tag, and update the tags in the same change that needs a newer .NET or Node.
 - `package*.json` and the `.csproj` files are copied before the source, so a code-only change skips `npm ci` and `dotnet restore`.
-- NuGet and npm packages are kept in BuildKit cache mounts. `.dockerignore` keeps `data/`, `docs/`, `Tests/` and other folders out of the build.
+- NuGet and npm packages are kept in BuildKit cache mounts. `.dockerignore` keeps `data/`, `docs/`, `src/Tests/` and other folders out of the build.
 - Docker removes build cache above its limit (20 GB by default in Docker Desktop), which can force a new download. `docker system df` shows the size, `docker builder prune` clears old entries, and the limit is `builder.gc.defaultKeepStorage` in Docker Desktop's Docker Engine settings.
 
 ## Local deploy

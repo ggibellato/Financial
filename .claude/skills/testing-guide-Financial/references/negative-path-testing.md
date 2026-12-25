@@ -28,7 +28,7 @@ public async Task AddExpenseAsync_WithZeroValue_RecordsFailedSpanWithException()
 }
 ```
 
-(`Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs`.) Pair the
+(`src/Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs`.) Pair the
 exception assertion with the observability assertion: `_tracer.Spans.Should().ContainSingle().Which.RecordedException.Should().NotBeNull()`
 and, for swallowed exceptions, `logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Message.Contains(nameof(HttpRequestException)))`.
 

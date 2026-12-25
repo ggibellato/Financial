@@ -10,7 +10,7 @@ Change only `GoogleFinanceSelectors.cs`: it holds every class name, `jsname` and
 Run the live tests from a normal connection. Google blocks GitHub's machines, so they fail in the nightly run:
 
 ```powershell
-dotnet test Tests/Financial.WebPageParser.Tests --filter "FullyQualifiedName~GoogleFinanceVerificationTests"
+dotnet test src/Tests/Financial.WebPageParser.Tests --filter "FullyQualifiedName~GoogleFinanceVerificationTests"
 ```
 
 | Error | Cause | Change |
@@ -53,7 +53,7 @@ Current structure:
 Change the constant. To accept the old and the new `jsname` during a transition, add the new one to
 `Price.AlternativeJsNames` and `MainContainer.AlternativePriceJsNames`.
 
-Then run the live tests again and the whole project (`dotnet test Tests/Financial.WebPageParser.Tests`). The live tests
+Then run the live tests again and the whole project (`dotnet test src/Tests/Financial.WebPageParser.Tests`). The live tests
 cover only Brazil and the US, so check by hand the UK (`BP:LON`) and a cryptocurrency, which uses another address,
 `/finance/beta/quote/BTC-GBP`, with the same selectors. If only one of the two addresses breaks, give each its own selectors.
 

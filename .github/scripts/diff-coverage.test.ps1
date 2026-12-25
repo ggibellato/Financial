@@ -56,14 +56,14 @@ $apiFile = 'D:\a\r\r\src\Financial.Api\Controllers\Foo.cs'
 Invoke-Git init -q
 Write-Source 'src/Financial.Api/Controllers/Foo.cs' 5
 Write-Source 'src/Financial.Api/Other/Skip.txt' 3
-Write-Source 'Tests/Financial.Api.Tests/FooTests.cs' 3
+Write-Source 'src/Tests/Financial.Api.Tests/FooTests.cs' 3
 Invoke-Git add -A
 Invoke-Git commit -q -m base
 $base = (& git -C $repo rev-parse HEAD).Trim()
 
 Write-Source 'src/Financial.Api/Controllers/Foo.cs' 15
 Write-Source 'src/Financial.Api/Other/Skip.txt' 8
-Write-Source 'Tests/Financial.Api.Tests/FooTests.cs' 8
+Write-Source 'src/Tests/Financial.Api.Tests/FooTests.cs' 8
 Invoke-Git add -A
 Invoke-Git commit -q -m change
 
@@ -99,7 +99,7 @@ Write-Source 'src/Financial.Api/Other/Skip.txt' 9
 Invoke-Git add -A
 Invoke-Git commit -q -m docs-only
 $docsBase = (& git -C $repo rev-parse HEAD~1).Trim()
-Write-Source 'Tests/Financial.Api.Tests/FooTests.cs' 12
+Write-Source 'src/Tests/Financial.Api.Tests/FooTests.cs' 12
 Invoke-Git add -A
 Invoke-Git commit -q -m tests-only
 $result = Invoke-Script $docsBase

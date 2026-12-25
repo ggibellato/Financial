@@ -24,7 +24,7 @@ nginx.conf
 # Not part of the image
 data/
 docs/
-Tests/
+src/Tests/
 src/Tools/
 TestResults/
 .github/

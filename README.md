@@ -61,8 +61,8 @@ docker compose -f infra/test/docker-compose.yml down
 ## Build and test
 
 ```bash
-dotnet build Financial.slnx
-dotnet test Financial.slnx
+dotnet build src/Financial.slnx
+dotnet test src/Financial.slnx
 
 cd src/Financial.Web
 npm run lint

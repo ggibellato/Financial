@@ -131,10 +131,10 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Build
-      run: dotnet build --configuration Release
+      run: dotnet build src/Financial.slnx --configuration Release
 
     - name: Run tests
-      run: dotnet test --configuration Release --no-build --verbosity normal --filter "Category!=E2E&Category!=Live" --settings coverlet.runsettings --results-directory TestResults
+      run: dotnet test src/Financial.slnx --configuration Release --no-build --verbosity normal --filter "Category!=E2E&Category!=Live" --settings coverlet.runsettings --results-directory TestResults
 
     # coverlet.runsettings declares the XPlat collector itself, so --settings is enough to turn
     # collection on - no --collect argument, and so no "XPlat Code Coverage" quoting to get wrong

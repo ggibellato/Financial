@@ -11,7 +11,6 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS api-build
 WORKDIR /src
 
-COPY Financial.slnx .
 COPY src/Financial.Api/Financial.Api.csproj src/Financial.Api/
 COPY src/Financial.Investment.Application/Financial.Investment.Application.csproj src/Financial.Investment.Application/
 COPY src/Financial.Investment.Domain/Financial.Investment.Domain.csproj src/Financial.Investment.Domain/

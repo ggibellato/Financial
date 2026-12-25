@@ -45,7 +45,7 @@ If a slice fits under neither, it is two slices.
 
 Every increment leaves `main` deployable on its own:
 
-- It builds with `dotnet build` and `npm run build`.
+- It builds with `dotnet build src/Financial.slnx` and `npm run build`.
 - The required automated tests pass.
 - It starts from the image (`docker compose -f infra/test/docker-compose.yml up`), not only with `dotnet run`.
 - It needs no unfinished increment, local-only tool, dev container or unavailable external service to start.

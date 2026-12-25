@@ -34,7 +34,7 @@
 
 ## Setup pattern
 
-Copied from `Tests/Financial.CashFlow.Infrastructure.Tests/DependencyInjection/CashFlowInfrastructureServiceCollectionExtensionsTests.cs`:
+Copied from `src/Tests/Financial.CashFlow.Infrastructure.Tests/DependencyInjection/CashFlowInfrastructureServiceCollectionExtensionsTests.cs`:
 
 ```csharp
 private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings)
@@ -78,7 +78,7 @@ Investment, which is read-only) — never at `data/`.
 
 ## Examples from project
 
-- `Tests/Financial.CashFlow.Infrastructure.Tests/DependencyInjection/CashFlowInfrastructureServiceCollectionExtensionsTests.cs` — Integration; provider branches.
-- `Tests/Financial.Investment.Infrastructure.Tests/DependencyInjection/InvestmentInfrastructureServiceCollectionExtensionsTests.cs` — Integration; same shape for Investment.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveServiceCollectionExtensionsTests.cs` — Integration; `AddGoogleDriveFileClient` registers `GoogleFileClientFactory` as `IRemoteFileClientFactory`.
-- `Tests/Financial.Api.Tests/ShutdownFlushHostedServiceRegistrationTests.cs` — Integration; hosted-service registration through the real host.
+- `src/Tests/Financial.CashFlow.Infrastructure.Tests/DependencyInjection/CashFlowInfrastructureServiceCollectionExtensionsTests.cs` — Integration; provider branches.
+- `src/Tests/Financial.Investment.Infrastructure.Tests/DependencyInjection/InvestmentInfrastructureServiceCollectionExtensionsTests.cs` — Integration; same shape for Investment.
+- `src/Tests/Financial.GoogleIntegrations.Tests/GoogleDriveServiceCollectionExtensionsTests.cs` — Integration; `AddGoogleDriveFileClient` registers `GoogleFileClientFactory` as `IRemoteFileClientFactory`.
+- `src/Tests/Financial.Api.Tests/ShutdownFlushHostedServiceRegistrationTests.cs` — Integration; hosted-service registration through the real host.

@@ -42,7 +42,7 @@ features gets an AC-tracing test, and only to that feature's group.
 Wire the real feature graph; fake only external providers.
 
 **Backend feature (any feature with an endpoint — all of them today):** derive from
-`ApiEndpointTests` (`Tests/Financial.Api.Tests/ApiEndpointTests.cs`). It boots the real
+`ApiEndpointTests` (`src/Tests/Financial.Api.Tests/ApiEndpointTests.cs`). It boots the real
 `Program` host on a temp copy of `TestData/data.test.json` and the seeded CashFlow JSON, with
 the real `CashFlowJsonRepository`, `LocalJsonStorage`, serializers and services. Pass "today",
 an FX stub or a calendar fake through the base constructor
@@ -50,7 +50,7 @@ an FX stub or a calendar fake through the base constructor
 — the only overrides `ApiTestFactory` accepts — and seed the feature's own data with
 `ReplaceCashFlowDataBeforeStart(json)`.
 
-Condensed from `Tests/Financial.Api.Tests/Acceptance/BanklessIncomeAcceptanceTests.cs`:
+Condensed from `src/Tests/Financial.Api.Tests/Acceptance/BanklessIncomeAcceptanceTests.cs`:
 
 ```csharp
 [Trait("Category", "Integration")]
@@ -110,7 +110,7 @@ Both forms carry the same id grammar, so one grep answers both directions.
   already carries the PRD/feature numbering in its `[Trait]`/title, so repeating it in the
   filename is redundant (decided 2026-09-07, after the first real example shipped it that way
   and then dropped the prefix):
-  - `Tests/Financial.Api.Tests/Acceptance/{FeatureName}AcceptanceTests.cs`
+  - `src/Tests/Financial.Api.Tests/Acceptance/{FeatureName}AcceptanceTests.cs`
   - `src/Financial.Web/src/acceptance/{feature-slug}.test.tsx`
 - An acceptance file may also hold the same feature's error-path tests (unknown id 404, month out
   of range 400, validation) when they need the feature's seeded data, untagged (decided
@@ -126,9 +126,9 @@ Both forms carry the same id grammar, so one grep answers both directions.
 
 ```powershell
 # one feature, all its criteria — parsed and executed with --list-tests, no syntax error
-dotnet test Tests/Financial.Api.Tests --filter "AC~P45-F01" --list-tests
+dotnet test src/Tests/Financial.Api.Tests --filter "AC~P45-F01" --list-tests
 # one exact criterion
-dotnet test Tests/Financial.Api.Tests --filter "AC=P45-F01-google-calendar-account-connection-01" --list-tests
+dotnet test src/Tests/Financial.Api.Tests --filter "AC=P45-F01-google-calendar-account-connection-01" --list-tests
 # web: list matching test titles without running them
 cd src/Financial.Web; npx vitest list -t "\[AC P49-F04"
 ```
@@ -150,7 +150,7 @@ grep -rnE 'Trait\("AC", *"[^"]+"\)|\[AC [^]]+\]' Tests src/Financial.Web/src \
 Real example, from the P45-F01 Google Calendar connection feature:
 
 ```
-Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs:29:    [Trait("AC", "P45-F01-google-calendar-account-connection-01")]
+src/Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs:29:    [Trait("AC", "P45-F01-google-calendar-account-connection-01")]
 ```
 
 A Web line, from the account screen's page test:
@@ -182,9 +182,9 @@ not the wired feature: a criterion is proven at Integration, through the host.
 
 ## Examples from the project
 
-`Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs` (P45-F01,
+`src/Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs` (P45-F01,
 Google Calendar account connection) is the first AC-tracing suite - 6 tests, one per §9
 criterion, `IExchangeRateProvider`'s external-provider role played here by a faked
-`ICalendarProvider` (`FakeCalendarProvider` in `Tests/Financial.TestUtilities`) while the real
+`ICalendarProvider` (`FakeCalendarProvider` in `src/Tests/Financial.TestUtilities`) while the real
 `ICalendarIntegrationService`/`ICalendarConnectionStore` graph runs through the host. The Web
 form is `src/Financial.Web/src/acceptance/reporting-currency-react.test.tsx` (P49-F04, `[AC …]` titles).

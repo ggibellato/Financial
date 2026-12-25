@@ -59,7 +59,7 @@ public class CurrencyParserTests
 (`src/Financial.CashFlow.Application/Validation/CurrencyParser.cs:7`); other parsers may expose a
 throwing `Parse` — copy the real name from the parser under test. Each tested parser or resolver has its own file (`CurrencyParserTests.cs`,
 `EntityIdResolverTests.cs`, `CashFlowReferenceResolverTests.cs` under
-`Tests/Financial.CashFlow.Application.Tests/Validation/`).
+`src/Tests/Financial.CashFlow.Application.Tests/Validation/`).
 
 ## When to skip
 
@@ -69,7 +69,7 @@ throwing `Parse` — copy the real name from the parser under test. Each tested 
 
 ## Examples from project
 
-- `Tests/Financial.CashFlow.Application.Tests/Validation/CurrencyParserTests.cs` — Unit.
-- `Tests/Financial.CashFlow.Application.Tests/Validation/EntityIdResolverTests.cs` — Unit;
+- `src/Tests/Financial.CashFlow.Application.Tests/Validation/CurrencyParserTests.cs` — Unit.
+- `src/Tests/Financial.CashFlow.Application.Tests/Validation/EntityIdResolverTests.cs` — Unit;
   missing-id failure names the id.
-- `Tests/Financial.Investment.Application.Tests/Validation/InvestmentScopeParserTests.cs` — Unit.
+- `src/Tests/Financial.Investment.Application.Tests/Validation/InvestmentScopeParserTests.cs` — Unit.

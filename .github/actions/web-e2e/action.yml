@@ -47,8 +47,8 @@ runs:
   - name: Prepare web E2E test data
     shell: bash
     run: |
-      cp Tests/Financial.Api.Tests/TestData/data.test.json /tmp/data.web-e2e.json
-      cp Tests/Financial.Api.Tests/TestData/data-cashflow.test.json /tmp/data-cashflow.web-e2e.json
+      cp src/Tests/Financial.Api.Tests/TestData/data.test.json /tmp/data.web-e2e.json
+      cp src/Tests/Financial.Api.Tests/TestData/data-cashflow.test.json /tmp/data-cashflow.web-e2e.json
 
   - name: Run web E2E
     shell: bash

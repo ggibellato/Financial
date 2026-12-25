@@ -44,7 +44,7 @@
 ## Setup pattern
 
 The binding shape from `docs/rules/implementation.md` §Tests (reference:
-`Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs`):
+`src/Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs`):
 
 ```csharp
 using Financial.CashFlow.Application.Services;
@@ -107,13 +107,13 @@ Recorders are instance fields — never `static readonly`, which leaks spans acr
 
 ## Examples from project
 
-- `Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs` — Unit; reference
+- `src/Tests/Financial.CashFlow.Application.Tests/Services/ExpenseServiceTests.cs` — Unit; reference
   initializer, span success/failure assertions.
-- `Tests/Financial.CashFlow.Application.Tests/Services/PaymentsDueServiceTests.cs` — Unit;
+- `src/Tests/Financial.CashFlow.Application.Tests/Services/PaymentsDueServiceTests.cs` — Unit;
   `FakeTimeProvider` boundaries, fail-safe empty result when the repository read throws.
-- `Tests/Financial.CashFlow.Application.Tests/Services/SettlementServiceTests.cs` — Unit;
+- `src/Tests/Financial.CashFlow.Application.Tests/Services/SettlementServiceTests.cs` — Unit;
   currency conversion branches with a stub `IExchangeRateProvider` (external provider, faked).
-- `Tests/Financial.Investment.Application.Tests/Services/TransactionServiceMutationTests.cs` and
+- `src/Tests/Financial.Investment.Application.Tests/Services/TransactionServiceMutationTests.cs` and
   `TransactionServiceQueryTests.cs` — Unit; split by mutation/query to keep files scrollable.
-- `Tests/Financial.Api.Tests/ExpenseEndpointsTests.cs` — Integration; the same `ExpenseService`
+- `src/Tests/Financial.Api.Tests/ExpenseEndpointsTests.cs` — Integration; the same `ExpenseService`
   real inside the host, asserting HTTP status and stored result.

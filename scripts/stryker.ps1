@@ -39,7 +39,7 @@ foreach ($name in $selected) {
     $projectDir = Join-Path $root "src/Financial.$name"
     $arguments = @('stryker', '--config-file', '../../.config/stryker-config.json', '--output', $outputDir, '--break-at', '0')
     foreach ($testTarget in @($name) + $AlsoTestedBy) {
-        $arguments += @('--test-project', "../../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
+        $arguments += @('--test-project', "../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
     }
     foreach ($pattern in $Mutate) { $arguments += @('--mutate', $pattern) }
     if ($DisableBail) { $arguments += '--disable-bail' }

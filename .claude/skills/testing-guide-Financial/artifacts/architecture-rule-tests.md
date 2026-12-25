@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Architecture Rule Tests (`Tests/Financial.Architecture.Tests/*Tests.cs`)
+# Architecture Rule Tests (`src/Tests/Financial.Architecture.Tests/*Tests.cs`)
 
 Fitness-function tests: they assert the shape the codebase is allowed to have, not what it does.
 Every compiled-code rule goes through `IArchitectureQuery` (`Infrastructure/IArchitectureQuery.cs`),

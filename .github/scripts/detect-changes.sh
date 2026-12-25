@@ -29,7 +29,7 @@ classify() {
       reasons+=("docs: $path") ;;
 
     # API surface the web SPA is compiled against (controllers, OpenAPI snapshot).
-    src/Financial.Api/*|Tests/Financial.Api.Tests/*)
+    src/Financial.Api/*|src/Tests/Financial.Api.Tests/*)
       backend=true; web=true; web_e2e=true
       reasons+=("contract: $path") ;;
 
@@ -47,7 +47,7 @@ classify() {
       web=true; web_e2e=true
       reasons+=("web: $path") ;;
 
-    src/Financial.*.Domain/*|src/Financial.*.Application/*|src/Financial.*.Infrastructure/*|src/Financial.Shared.*/*|src/Integrations/*|src/Tools/*|Tests/*|coverlet.runsettings)
+    src/Financial.*.Domain/*|src/Financial.*.Application/*|src/Financial.*.Infrastructure/*|src/Financial.Shared.*/*|src/Integrations/*|src/Tools/*|src/Tests/*|coverlet.runsettings)
       backend=true; web_e2e=true
       reasons+=("backend: $path") ;;
 
@@ -56,7 +56,7 @@ classify() {
       reasons+=("docs: $path") ;;
 
     # Build, deploy, data templates and CI plumbing affect every job.
-    .github/*|Dockerfile*|infra/*|Financial.slnx|global.json|nuget.config|Directory.*|scripts/*|data/*)
+    .github/*|Dockerfile*|infra/*|src/Financial.slnx|global.json|nuget.config|Directory.*|scripts/*|data/*)
       run_everything "infra: $path" ;;
 
     *)

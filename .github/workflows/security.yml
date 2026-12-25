@@ -105,8 +105,8 @@ jobs:
 
     - name: Audit NuGet packages
       run: |
-        dotnet restore Financial.slnx
-        dotnet list Financial.slnx package --vulnerable --include-transitive --format json > nuget-vulnerable.json
+        dotnet restore src/Financial.slnx
+        dotnet list src/Financial.slnx package --vulnerable --include-transitive --format json > nuget-vulnerable.json
         jq -r '
           .projects[] | (.path | split("/") | last) as $project
           | .frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | . as $package

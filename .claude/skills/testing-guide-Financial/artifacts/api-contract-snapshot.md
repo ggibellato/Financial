@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# API Contract Snapshot and Generated Types (`Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, `src/Financial.Web/src/api/generated/openapi.ts`, `src/Financial.Web/src/api/types.ts`)
+# API Contract Snapshot and Generated Types (`src/Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, `src/Financial.Web/src/api/generated/openapi.ts`, `src/Financial.Web/src/api/types.ts`)
 
 Domain-facing controllers return Application DTOs directly, so any DTO reshape is a wire-format
 change. Three tests plus one build step keep the two sides honest.
@@ -37,11 +37,11 @@ change. Three tests plus one build step keep the two sides honest.
 There is nothing to write per feature — the workflow is the test. When an API change is intended:
 
 ```powershell
-$env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
+$env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test src/Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
 cd src/Financial.Web; npm run generate-api-types; npm run build
 ```
 
-or in bash `UPDATE_OPENAPI_SNAPSHOT=1 dotnet test Tests/Financial.Api.Tests`. Review the
+or in bash `UPDATE_OPENAPI_SNAPSHOT=1 dotnet test src/Tests/Financial.Api.Tests`. Review the
 snapshot diff: anything removed or renamed is a breaking change for the SPA. Leaving
 `UPDATE_OPENAPI_SNAPSHOT` set makes every later run silently rewrite the snapshot instead of
 checking it. Commit the snapshot and `openapi.ts` in the same PR as the DTO change.
@@ -57,6 +57,6 @@ Hand-written frontend types with no backend counterpart (`SelectedNode`, `NodeTy
 
 ## Examples from project
 
-- `Tests/Financial.Api.Tests/OpenApiContractTests.cs` — Integration; snapshot + numeric hygiene.
+- `src/Tests/Financial.Api.Tests/OpenApiContractTests.cs` — Integration; snapshot + numeric hygiene.
 - `src/Financial.Web/src/api/generated/__tests__/openapiFreshness.test.ts` — Integration; generator round-trip.
 - `.github/scripts/detect-changes.sh` — routes `types.ts`/snapshot changes to `web` + `web-e2e` jobs.

@@ -72,7 +72,7 @@ public void AddObservability_BindsObservabilityOptionsFromConfiguration_WithDefa
 }
 ```
 
-(From `Tests/Financial.Observability.Tests/ObservabilityServiceCollectionExtensionsTests.cs`;
+(From `src/Tests/Financial.Observability.Tests/ObservabilityServiceCollectionExtensionsTests.cs`;
 `BuildServiceProvider` is that file's in-memory-configuration helper.) For the host-level
 negative test use `UseSetting`, not `ConfigureAppConfiguration` — `AddObservability` reads its
 options inline while `Program.cs` executes, and factory configuration callbacks arrive too late
@@ -86,7 +86,7 @@ so a real local Jaeger cannot make the test pass by accident.
 
 ## Examples from project
 
-- `Tests/Financial.Observability.Tests/ObservabilityServiceCollectionExtensionsTests.cs`, `BackendConfigurationTests.cs` — Integration/Unit.
-- `Tests/Financial.Api.Tests/ObservabilityDisabledTests.cs`, `ObservabilityBackendUnreachableTests.cs` — Integration through the host.
-- `Tests/Financial.Api.Tests/LogExportTests.cs`, `LogFileTests.cs` — Integration through the host; exported lines and the configured log folder.
-- `Tests/Financial.Api.Tests/EndToEndTraceTests.cs` — Integration (single process; the class name predates this vocabulary).
+- `src/Tests/Financial.Observability.Tests/ObservabilityServiceCollectionExtensionsTests.cs`, `BackendConfigurationTests.cs` — Integration/Unit.
+- `src/Tests/Financial.Api.Tests/ObservabilityDisabledTests.cs`, `ObservabilityBackendUnreachableTests.cs` — Integration through the host.
+- `src/Tests/Financial.Api.Tests/LogExportTests.cs`, `LogFileTests.cs` — Integration through the host; exported lines and the configured log folder.
+- `src/Tests/Financial.Api.Tests/EndToEndTraceTests.cs` — Integration (single process; the class name predates this vocabulary).

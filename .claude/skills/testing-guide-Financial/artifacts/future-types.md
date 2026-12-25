@@ -29,12 +29,12 @@ arrives with the right test rather than a new convention.
 
 ## A third bounded context (`Financial.<Name>.{Domain,Application,Infrastructure}`)
 
-- Add `<Name>DependencyRuleTests` to `Tests/Financial.Architecture.Tests` (three assertions:
+- Add `<Name>DependencyRuleTests` to `src/Tests/Financial.Architecture.Tests` (three assertions:
   Domain ↛ Application, Domain ↛ Infrastructure, Application ↛ Infrastructure), add the
   project references to `Financial.Architecture.Tests.csproj`, add the assembly to
   `SharedInfrastructureIsolationRuleTests.IsolatedProjects`, and mirror the three test
-  projects (`Tests/Financial.<Name>.*.Tests`). Stubs for its repository go in
-  `Tests/Financial.TestUtilities`.
+  projects (`src/Tests/Financial.<Name>.*.Tests`). Stubs for its repository go in
+  `src/Tests/Financial.TestUtilities`.
 
 ## A second remote storage provider (beyond Google Drive)
 

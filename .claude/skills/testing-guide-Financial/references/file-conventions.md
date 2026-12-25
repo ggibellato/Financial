@@ -4,7 +4,7 @@
 
 ## .NET
 
-### Projects (all under `Tests/`, listed in `Financial.slnx`)
+### Projects (all under `src/Tests/`, listed in `src/Financial.slnx`)
 
 ```
 Financial.Investment.{Domain,Application,Infrastructure}.Tests
@@ -22,7 +22,7 @@ Financial.TestUtilities                          ← shared doubles + TestData/d
 Every test csproj declares `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2,
 `Microsoft.NET.Test.Sdk` 18.13.0, `FluentAssertions` 6.12.2, `coverlet.collector` 10.1.1 and
 `<Using Include="Xunit" />` (so no `using Xunit;` in files; `FluentAssertions` is imported
-explicitly). No central package management. `Tests/Directory.Build.targets` adds
+explicitly). No central package management. `src/Tests/Directory.Build.targets` adds
 `TestCultureInitializer` (honours `TEST_CULTURE`) and `[UseCulture]` to every project. Folders inside a test project mirror the source
 project (`Services/`, `Persistence/`, `Repositories/`, `DependencyInjection/`, `Validation/`, …).
 
@@ -32,9 +32,9 @@ project (`Services/`, `Persistence/`, `Repositories/`, `DependencyInjection/`, `
 |---|---|---|
 | Test file / class | `{Subject}Tests.cs` / `{Subject}Tests`; split by concern when large | `ExpenseServiceTests`, `TransactionServiceMutationTests` + `TransactionServiceQueryTests` |
 | Test method | `{Method}_{Scenario}_{Outcome}` | `GetHistoricalRateAsync_WhenHttpRequestThrows_ReturnsNull`; architecture tests use `Domain_Should_Not_Reference_Application` |
-| AC-tracing class / file | `{FeatureName}AcceptanceTests` under `Acceptance/` - no `P{NN}F{NN}` prefix, the AC id already carries that in its `[Trait]`/title | `Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs` |
+| AC-tracing class / file | `{FeatureName}AcceptanceTests` under `Acceptance/` - no `P{NN}F{NN}` prefix, the AC id already carries that in its `[Trait]`/title | `src/Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTests.cs` |
 | AC-tracing method | `[Trait("AC", "<id>")]` + `{Scenario}_{Outcome}` | see `feature-traceability.md` |
-| Shared doubles | `Stub{Interface}`, `Recording{Thing}`, `Fake{Thing}` in `Tests/Financial.TestUtilities` | `StubCashFlowRepository`, `RecordingLogger<T>`, `FakeTimeProvider` |
+| Shared doubles | `Stub{Interface}`, `Recording{Thing}`, `Fake{Thing}` in `src/Tests/Financial.TestUtilities` | `StubCashFlowRepository`, `RecordingLogger<T>`, `FakeTimeProvider` |
 | Local doubles (single consumer) | same prefixes, `private sealed class` at the bottom of the test file, or a `TestDoubles/` folder per test project; move it to TestUtilities the moment a second project needs it | `Financial.Investment.Infrastructure.Tests/TestDoubles/StubFinanceService.cs`, `Financial.GoogleIntegrations.Tests/FakeGoogleApiHandler.cs` |
 | Host factory | `ApiTestFactory : WebApplicationFactory<Program>`; tests derive from `ApiEndpointTests` | — |
 | Temp data | `Path.Combine(Path.GetTempPath(), $"{area}-{Guid.NewGuid()}.json")`, deleted in `finally` | `cashflow-repo-{guid}.json`, `financial-api-{guid:N}.json` |
@@ -56,16 +56,16 @@ real temp file, real host (`ApiEndpointTests` / `ApiTestFactory`), or loading fu
   service classes, `Shared.Infrastructure.Tests` storage classes, import-tool command/backup classes.
 - Live: `WebPageParser.Tests/*VerificationTests` (nightly `live` job only).
 - AC-tracing: `Acceptance/` folders + the `AC` trait (any level, normally Integration).
-- E2E: nothing in `Tests/` — `src/Financial.Web/tests/e2e/*.spec.ts` (`@playwright/test`).
+- E2E: nothing in `src/Tests/` — `src/Financial.Web/tests/e2e/*.spec.ts` (`@playwright/test`).
 
 ### Commands
 
 ```
-dotnet test                                                            # everything
-dotnet test Tests/Financial.CashFlow.Domain.Tests                      # one project
-dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
-dotnet test --filter "AC~P45-F01" --list-tests                         # AC audit (see feature-traceability.md)
-dotnet test --settings coverlet.runsettings --results-directory TestResults   # with coverage, as CI
+dotnet test src/Financial.slnx                                         # everything
+dotnet test src/Tests/Financial.CashFlow.Domain.Tests                      # one project
+dotnet test src/Financial.slnx --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
+dotnet test src/Financial.slnx --filter "AC~P45-F01" --list-tests                         # AC audit (see feature-traceability.md)
+dotnet test src/Financial.slnx --settings coverlet.runsettings --results-directory TestResults   # with coverage, as CI
 ```
 
 ## Financial.Web (Vitest 5.1, RTL 16.3, jsdom 29, user-event 14.6)
@@ -157,5 +157,5 @@ Concrete rules that follow:
 - Every branch has both directions tested (`negative-path-testing.md`); coverage alone does
   not satisfy this — a 100%-covered branch with only its success assertion is still incomplete.
 - Every §9 acceptance criterion has a tagged Integration test (`feature-traceability.md`).
-- Local reproduction: `dotnet test --settings coverlet.runsettings --results-directory TestResults`
+- Local reproduction: `dotnet test src/Financial.slnx --settings coverlet.runsettings --results-directory TestResults`
   then `reportgenerator` as in `.github/workflows/build.yml`; `npm run test:coverage` for the web.
