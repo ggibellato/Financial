@@ -45,4 +45,4 @@ Any other value stops the app at startup. The calendar's tokens are kept in thei
 ## Working safely with data
 
 - Never run an import or migration tool against the live file: work on a copy. `CashFlowSpreadsheetImport` and `InvestmentBalanceHoldingMigration` refuse the repository's live files.
-- Before a local smoke test, check `netstat`: the live install uses port 8080 and the compose test container 8081.
+- Ports to avoid in local tests: [12-deployment.md](12-deployment.md#ports).
