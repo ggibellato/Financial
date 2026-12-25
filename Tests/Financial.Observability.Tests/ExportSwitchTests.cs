@@ -14,7 +14,7 @@ using OpenTelemetry.Trace;
 namespace Financial.Observability.Tests;
 
 [Trait("Category", "Unit")]
-public class ExportSwitchTests
+public sealed class ExportSwitchTests : IDisposable
 {
     private const string MainSwitch = "Observability:Enabled";
     private const string TraceSwitch = "Observability:ExportTraces";
@@ -22,7 +22,10 @@ public class ExportSwitchTests
     private const string LogSwitch = "Observability:ExportLogs";
 
     private readonly IConfigurationRoot _configuration;
+    private readonly ServiceProvider _services;
     private readonly IOptionsMonitor<ObservabilityOptions> _options;
+    private readonly ActivitySource _source = new($"switch-test-{Guid.NewGuid()}");
+    private readonly NameExporter<Activity> _exportedTraces = new(activity => activity.OperationName);
 
     public ExportSwitchTests()
     {
@@ -34,10 +37,20 @@ public class ExportSwitchTests
             [LogSwitch] = "true",
             ["Observability:Endpoint"] = "http://localhost:4319"
         }).Build();
-        _options = new ServiceCollection()
+        _services = new ServiceCollection()
             .AddObservability(_configuration, "Financial.Tests")
-            .BuildServiceProvider()
-            .GetRequiredService<IOptionsMonitor<ObservabilityOptions>>();
+            .ConfigureOpenTelemetryTracerProvider(tracing => tracing
+                .AddSource(_source.Name)
+                .AddProcessor(new SimpleActivityExportProcessor(_exportedTraces)))
+            .BuildServiceProvider();
+        _options = _services.GetRequiredService<IOptionsMonitor<ObservabilityOptions>>();
+        _services.GetRequiredService<TracerProvider>();
+    }
+
+    public void Dispose()
+    {
+        _services.Dispose();
+        _source.Dispose();
     }
 
     [Theory]
@@ -45,50 +58,37 @@ public class ExportSwitchTests
     [InlineData(MainSwitch)]
     public void WithTracesOff_ANewTraceIsNotExported_EvenWhenTheCallerAsksForIt(string setting)
     {
-        var (source, exported, provider) = CreateTracing();
-        using (source)
-        using (provider)
-        {
-            Change(setting, "false");
+        Change(setting, "false");
 
-            source.StartActivity("new")?.Dispose();
-            var caller = new ActivityContext(
-                ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded, isRemote: true);
-            source.StartActivity("from caller", ActivityKind.Server, caller)?.Dispose();
-        }
+        _source.StartActivity("new")?.Dispose();
+        var caller = new ActivityContext(
+            ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded, isRemote: true);
+        _source.StartActivity("from caller", ActivityKind.Server, caller)?.Dispose();
 
-        exported.Should().BeEmpty();
+        _exportedTraces.Names.Should().BeEmpty();
     }
 
     [Fact]
     public void ATraceStartedBeforeTheSwitch_IsStillExportedWhole()
     {
-        var (source, exported, provider) = CreateTracing();
-        using (source)
-        using (provider)
-        using (source.StartActivity("request"))
+        using (_source.StartActivity("request"))
         {
             Change(TraceSwitch, "false");
-            source.StartActivity("save")?.Dispose();
+            _source.StartActivity("save")?.Dispose();
         }
 
-        exported.Select(activity => activity.OperationName).Should().BeEquivalentTo("request", "save");
+        _exportedTraces.Names.Should().Equal("save", "request");
     }
 
     [Fact]
     public void TracesTurnedBackOn_AreExportedAgain()
     {
-        var (source, exported, provider) = CreateTracing();
-        using (source)
-        using (provider)
-        {
-            Change(TraceSwitch, "false");
-            Change(TraceSwitch, "true");
+        Change(TraceSwitch, "false");
+        Change(TraceSwitch, "true");
 
-            source.StartActivity("new")?.Dispose();
-        }
+        _source.StartActivity("new")?.Dispose();
 
-        exported.Should().ContainSingle();
+        _exportedTraces.Names.Should().Equal("new");
     }
 
     [Theory]
@@ -119,9 +119,12 @@ public class ExportSwitchTests
     [InlineData(MainSwitch)]
     public void WithLogsOff_OnlyTheLinesWrittenWhileOnAreExported(string setting)
     {
-        var lines = new List<LogRecord>();
+        var exporter = new NameExporter<LogRecord>(record => record.FormattedMessage ?? "(template only)");
         using var factory = LoggerFactory.Create(logging => logging.AddOpenTelemetry(options =>
-            options.AddProcessor(new SwitchableLogProcessor(new CollectingExporter<LogRecord>(lines), _options))));
+        {
+            options.IncludeFormattedMessage = true;
+            options.AddProcessor(new SwitchableLogProcessor(exporter, _options));
+        }));
         var logger = factory.CreateLogger("test");
 
         logger.LogInformation("while on");
@@ -129,58 +132,13 @@ public class ExportSwitchTests
         logger.LogInformation("while off");
         factory.Dispose();
 
-        lines.Should().ContainSingle();
-    }
-
-    [Fact]
-    public void AddObservability_StartsTracingWithTheSwitchFromTheSettings()
-    {
-        _configuration[TraceSwitch] = "false";
-        using var source = new ActivitySource($"switch-test-{Guid.NewGuid()}");
-        var exported = new List<Activity>();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddObservability(_configuration, "Financial.Tests");
-        services.ConfigureOpenTelemetryTracerProvider(tracing => tracing
-            .AddSource(source.Name)
-            .AddProcessor(new SimpleActivityExportProcessor(new CollectingExporter<Activity>(exported))));
-        using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<TracerProvider>();
-
-        source.StartActivity("load")?.Dispose();
-
-        exported.Should().BeEmpty();
+        exporter.Names.Should().Equal("while on");
     }
 
     private void Change(string setting, string value)
     {
         _configuration[setting] = value;
         _configuration.Reload();
-    }
-
-    private (ActivitySource Source, List<Activity> Exported, TracerProvider Provider) CreateTracing()
-    {
-        var source = new ActivitySource($"switch-test-{Guid.NewGuid()}");
-        var exported = new List<Activity>();
-        var provider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(source.Name)
-            .SetSampler(SwitchableSampler.KeepingStartedTracesWhole(_options))
-            .AddProcessor(new SimpleActivityExportProcessor(new CollectingExporter<Activity>(exported)))
-            .Build();
-        return (source, exported, provider);
-    }
-
-    private sealed class CollectingExporter<T>(List<T> items) : BaseExporter<T> where T : class
-    {
-        public override ExportResult Export(in Batch<T> batch)
-        {
-            foreach (var item in batch)
-            {
-                items.Add(item);
-            }
-
-            return ExportResult.Success;
-        }
     }
 
     private sealed class CounterExporter(List<long> totals) : BaseExporter<Metric>
