@@ -450,12 +450,12 @@ public sealed class AccountQueryService : IAccountQueryService
     {
         var startOfMonth = new DateOnly(year, month, 1);
         var endOfMonth = EndOfMonth(year, month);
-        var records = AccountTransactionReader.Read(_repository)
-            .Where(record => record.Date >= startOfMonth && record.Date <= endOfMonth)
-            .ToList();
-        var expenses = _repository.GetExpenses();
-        return new PeriodRecords(
-            records, card => CardChargeFilter.ChargesFor(expenses, card, year, month), expenses, _repository.GetCardStatements().ToList());
+        var all = AllRecords();
+        return all with
+        {
+            Records = all.Records.Where(record => record.Date >= startOfMonth && record.Date <= endOfMonth).ToList(),
+            ChargesOn = card => CardChargeFilter.ChargesFor(all.AllExpenses, card, year, month)
+        };
     }
 
     private static PeriodRecords WithoutBankCopyOfCardCharges(PeriodRecords period) =>

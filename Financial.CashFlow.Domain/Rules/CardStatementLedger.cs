@@ -76,8 +76,7 @@ public static class CardStatementLedger
     private static List<CardStatementLedgerMonth> Walk(
         Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements, IEnumerable<Transfer> transfers, int throughIndex)
     {
-        var chargesByMonth = expenses
-            .Where(expense => expense.CreditCard?.Id == card.Id && expense.InvoiceDate is not null)
+        var chargesByMonth = CardChargeFilter.ChargesFor(expenses, card)
             .ToLookup(expense => MonthIndex(expense.InvoiceDate!.Value.Year, expense.InvoiceDate.Value.Month));
         var transferList = transfers.ToList();
         var creditRefundsByMonth = transferList

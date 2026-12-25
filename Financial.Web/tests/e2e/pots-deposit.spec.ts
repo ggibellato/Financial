@@ -23,7 +23,7 @@ test('@smoke [AC P60-F13-consolidated-navigation-and-retirement-07] a manual dep
   await page.getByRole('button', { name: 'Add deposit', exact: true }).click()
 
   await expect.poll(() => potsTotal(page)).toBe(totalBefore + DEPOSIT)
-  await page.getByRole('tab', { name: 'Transactions' }).click()
+  await page.getByRole('tab', { name: 'Transactions', exact: true }).click()
   const depositRows = page.getByRole('row').filter({ hasText: description })
   await expect(depositRows.first()).toBeVisible()
 

@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AccountTransactionDto, AccountTransactionPageDto, AccountTransactionSearchDto } from '../api/types'
 import { kindLabel } from '../components/accountActions'
 import { getErrorMessage } from '../utils/formatters'
 import { useLatestRequestGuard } from './useAsyncResource'
-import { useColumnFilters, type ColumnFilterControls, type ColumnSelections, type FilterSummary } from './useColumnFilters'
+import { useColumnFilters, type ColumnFilterControls, type ColumnSelections } from './useColumnFilters'
 import { useDebouncedValue } from './useDebouncedValue'
 
-export const ALL_TRANSACTIONS_LOAD_ERROR = 'Unable to load the transactions.'
-export const REFRESH_TRANSACTIONS_ERROR = 'Unable to refresh the transactions.'
-export const MORE_TRANSACTIONS_LOAD_ERROR = 'Unable to load more transactions.'
-export const DESCRIPTION_DEBOUNCE_MS = 300
+const ALL_TRANSACTIONS_LOAD_ERROR = 'Unable to load the transactions.'
+const REFRESH_TRANSACTIONS_ERROR = 'Unable to refresh the transactions.'
+const MORE_TRANSACTIONS_LOAD_ERROR = 'Unable to load more transactions.'
+const DESCRIPTION_DEBOUNCE_MS = 300
 
 const TYPE_COLUMN = 'kind'
 const CATEGORY_COLUMN = 'category'
@@ -29,15 +29,10 @@ const TEXT_ACCESSORS = { [DESCRIPTION_COLUMN]: () => null }
 
 type Search = Omit<AccountTransactionSearchDto, 'cursor'>
 
-interface LoadedTransactions {
+interface LoadedTransactions extends Omit<AccountTransactionPageDto, 'transactions'> {
   rows: AccountTransactionDto[]
   firstBatch: AccountTransactionDto[]
-  nextCursor: string | null
-  matchingCount: number
-  totalCount: number
   isFiltered: boolean
-  availableTypes: string[]
-  availableCategoryPaths: string[]
   isLoading: boolean
   isLoadingMore: boolean
   isRefreshing: boolean
@@ -76,17 +71,11 @@ async function loadAtLeast(accountId: string, search: Search, rowCount: number) 
   return { rows, page }
 }
 
-export interface AllAccountTransactions {
-  rows: AccountTransactionDto[]
-  firstBatch: AccountTransactionDto[]
+type ShownState = 'rows' | 'firstBatch' | 'isLoading' | 'isLoadingMore' | 'isRefreshing' | 'error' | 'loadMoreError'
+
+export interface AllAccountTransactions extends Pick<LoadedTransactions, ShownState> {
   filters: ColumnFilterControls
-  rowCount: FilterSummary
   hasMore: boolean
-  isLoading: boolean
-  isLoadingMore: boolean
-  isRefreshing: boolean
-  error: string | null
-  loadMoreError: string | null
   loadMore: () => void
   retry: () => void
   refresh: () => Promise<void>
@@ -121,6 +110,18 @@ export function useAllAccountTransactions(accountId: string | null): AllAccountT
   const searchKey = JSON.stringify(search)
   const isFiltered = types !== null || categoryPaths !== null || description !== null
 
+  const settle = (request: Promise<LoadedTransactions>, errorField: 'error' | 'loadMoreError', fallback: string) => {
+    const isLatest = beginRequest()
+    return request
+      .then((next) => {
+        if (isLatest()) setLoaded(next)
+      })
+      .catch((err: unknown) => {
+        if (isLatest())
+          setLoaded((current) => ({ ...current, isLoading: false, isLoadingMore: false, isRefreshing: false, [errorField]: getErrorMessage(err, fallback) }))
+      })
+  }
+
   const listKey = `${accountId}|${searchKey}|${retryCount}`
   const [shownListKey, setShownListKey] = useState(listKey)
   if (shownListKey !== listKey) {
@@ -129,16 +130,13 @@ export function useAllAccountTransactions(accountId: string | null): AllAccountT
   }
 
   useEffect(() => {
-    const isLatest = beginRequest()
     if (accountId === null) return
-    apiClient
-      .searchAccountTransactions(accountId, { ...search, cursor: null })
-      .then((page) => {
-        if (isLatest()) setLoaded(loadedPage(page.transactions, page, isFiltered))
-      })
-      .catch((err: unknown) => {
-        if (isLatest()) setLoaded((current) => ({ ...current, isLoading: false, error: getErrorMessage(err, ALL_TRANSACTIONS_LOAD_ERROR) }))
-      })
+    const firstPage = apiClient.searchAccountTransactions(accountId, { ...search, cursor: null })
+    void settle(
+      firstPage.then((page) => loadedPage(page.transactions, page, isFiltered)),
+      'error',
+      ALL_TRANSACTIONS_LOAD_ERROR,
+    )
     return () => void beginRequest()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- listKey stands for accountId, search and isFiltered
   }, [listKey, beginRequest])
@@ -146,56 +144,46 @@ export function useAllAccountTransactions(accountId: string | null): AllAccountT
   const loadMore = () => {
     const { rows, firstBatch, nextCursor, isLoading, isLoadingMore, isRefreshing } = loaded
     if (accountId === null || nextCursor === null || isLoading || isLoadingMore || isRefreshing) return
-    const isLatest = beginRequest()
     setLoaded((current) => ({ ...current, isLoadingMore: true, loadMoreError: null }))
-    apiClient
-      .searchAccountTransactions(accountId, { ...search, cursor: nextCursor })
-      .then((page) => {
-        if (isLatest()) setLoaded({ ...loadedPage([...rows, ...page.transactions], page, isFiltered), firstBatch })
-      })
-      .catch((err: unknown) => {
-        if (isLatest()) setLoaded((current) => ({ ...current, isLoadingMore: false, loadMoreError: getErrorMessage(err, MORE_TRANSACTIONS_LOAD_ERROR) }))
-      })
+    const nextPage = apiClient.searchAccountTransactions(accountId, { ...search, cursor: nextCursor })
+    void settle(
+      nextPage.then((page) => ({ ...loadedPage([...rows, ...page.transactions], page, isFiltered), firstBatch })),
+      'loadMoreError',
+      MORE_TRANSACTIONS_LOAD_ERROR,
+    )
   }
 
   const reloadShownRows = () => {
     if (accountId === null) return Promise.resolve()
-    const isLatest = beginRequest()
     setLoaded((current) => ({ ...current, isLoadingMore: false, isRefreshing: true, error: null, loadMoreError: null }))
-    return loadAtLeast(accountId, search, loaded.rows.length)
-      .then(({ rows, page }) => {
-        if (isLatest()) setLoaded(loadedPage(rows, page, isFiltered))
-      })
-      .catch((err: unknown) => {
-        if (isLatest()) setLoaded((current) => ({ ...current, isLoading: false, isRefreshing: false, error: getErrorMessage(err, REFRESH_TRANSACTIONS_ERROR) }))
-      })
+    return settle(
+      loadAtLeast(accountId, search, loaded.rows.length).then(({ rows, page }) => loadedPage(rows, page, isFiltered)),
+      'error',
+      REFRESH_TRANSACTIONS_ERROR,
+    )
   }
   const latestReload = useRef(reloadShownRows)
   useEffect(() => {
     latestReload.current = reloadShownRows
   })
-  const refresh = useCallback(() => latestReload.current(), [])
+  const refresh = () => latestReload.current()
   const retry = () => {
     if (loaded.rows.length > 0) void reloadShownRows()
     else setRetryCount((count) => count + 1)
   }
 
   return {
-    rows: loaded.rows,
-    firstBatch: loaded.firstBatch,
-    filters,
-    rowCount: {
-      isFiltered: loaded.isFiltered,
-      shownCount: loaded.matchingCount,
-      totalCount: loaded.totalCount,
-      onClearFilters: filters.clearFilters,
+    ...loaded,
+    filters: {
+      ...filters,
+      filterSummary: {
+        isFiltered: loaded.isFiltered,
+        shownCount: loaded.matchingCount,
+        totalCount: loaded.totalCount,
+        onClearFilters: filters.clearFilters,
+      },
     },
     hasMore: loaded.nextCursor !== null,
-    isLoading: loaded.isLoading,
-    isLoadingMore: loaded.isLoadingMore,
-    isRefreshing: loaded.isRefreshing,
-    error: loaded.error,
-    loadMoreError: loaded.loadMoreError,
     loadMore,
     retry,
     refresh,
