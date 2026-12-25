@@ -184,7 +184,7 @@ docker compose down
 
 ## Observability
 
-Distributed tracing (OpenTelemetry) is built in and **off by default** — a plain `dotnet run` needs no observability backend and exports nothing. `docker-compose.yml` turns it on for the test container, which sends its traces to `http://host.docker.internal:4317` and works normally when nothing listens there. The deployed install turns it on too: `deploy/start-web.ps1` launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317`, where the [observability stack](#observability-stack-of-the-deployed-install) listens. When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. Request metrics are derived from the traces by the OpenTelemetry Collector. With `Observability:ExportMetrics` on, as in the deployed install and the test container, the app also sends its own metrics: the memory and CPU figures built into .NET, and the age of the oldest change not saved yet. Logs stay in `logs/app-*.log`. Service and storage span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages. The HTTP request span also records the JSON request body (amounts and descriptions included) with credentials masked: credential and account/card-number fields by name, and JWTs, `Bearer`/`Basic` values, long opaque tokens and card numbers by shape. Bodies larger than the limit and invalid JSON are left out entirely. Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, never `Authorization` or cookies.
+Distributed tracing (OpenTelemetry) is built in and **off by default** — a plain `dotnet run` needs no observability backend and exports nothing. `docker-compose.yml` turns it on for the test container, which sends its traces to `http://host.docker.internal:4317` and works normally when nothing listens there. The deployed install turns it on too: `deploy/start-web.ps1` launches the app with `Observability__Enabled=true`, so traces go to the default `http://localhost:4317`, where the [observability stack](#observability-stack-of-the-deployed-install) listens. When enabled, every API request produces a correlated trace spanning controller → Application service → JSON storage save. Request metrics are derived from the traces by the OpenTelemetry Collector. With `Observability:ExportMetrics` on, as in the deployed install and the test container, the app also sends its own metrics: the memory and CPU figures built into .NET, and the age of the oldest change not saved yet. With `Observability:ExportLogs` on, as in the same two, it also sends its log lines, each with the trace ID of the request that wrote it. The log files are written either way, one per day, in the folder set by `LogFiles:Directory` (default `logs`, beside the app), and the last 14 are kept. Service and storage span attributes are restricted to an allow-list (bounded context, entity type, entity GUID, operation name/result, error type) — never financial values, account names, or exception messages. The HTTP request span also records the JSON request body (amounts and descriptions included) with credentials masked: credential and account/card-number fields by name, and JWTs, `Bearer`/`Basic` values, long opaque tokens and card numbers by shape. Bodies larger than the limit and invalid JSON are left out entirely. Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, never `Authorization` or cookies.
 
 Configuration (`appsettings.json` or `Observability__*` environment variables):
 
@@ -194,6 +194,7 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 | `Observability:Backend` | `Jaeger` | `Jaeger` or `Langfuse`; anything else fails startup |
 | `Observability:Endpoint` | `http://localhost:4317` | OTLP endpoint (gRPC for Jaeger; HTTP path for Langfuse) |
 | `Observability:ExportMetrics` | `false` | Also sends metrics, every 15 seconds. The endpoint must be an OpenTelemetry Collector: Jaeger accepts only traces, and with `Backend=Langfuse` startup fails |
+| `Observability:ExportLogs` | `false` | Also sends the log lines. Same condition as `ExportMetrics`: only to an OpenTelemetry Collector |
 | `Observability:Langfuse:PublicKey` / `:SecretKey` | empty | Required when `Backend=Langfuse`; missing keys fail startup |
 | `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers on the request span (only while `Observability:Enabled` is on) |
 | `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; bodies larger than this are recorded as omitted, not truncated. Out of range fails startup |
@@ -201,7 +202,7 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 
 ### Observability stack of the deployed install
 
-`observability/docker-compose.yml` runs four containers, reachable from this machine only. Start it once, from the repo folder; it then starts with Docker:
+`observability/docker-compose.yml` runs five containers, reachable from this machine only. Start it once, from the repo folder; it then starts with Docker:
 
 ```bash
 docker compose -f observability/docker-compose.yml up -d
@@ -209,12 +210,13 @@ docker compose -f observability/docker-compose.yml up -d
 
 | Service | Address | Role |
 |---|---|---|
-| OpenTelemetry Collector | `127.0.0.1:4317` | Receives the app's traces and metrics, passes the traces to Jaeger and derives request counts and durations from them. Also checks the health of the deployed install every 15 seconds (`observability/otel-collector.yaml`) |
+| OpenTelemetry Collector | `127.0.0.1:4317` | Receives the app's traces, metrics and logs, passes the traces to Jaeger and the logs to Loki, and derives request counts and durations from them. Also checks the health of the deployed install every 15 seconds (`observability/otel-collector.yaml`) |
 | Prometheus | `http://localhost:9090` | Reads the Collector's metrics every 15 seconds and keeps them for 90 days (`observability/prometheus.yml`) |
 | Jaeger | `http://localhost:16686` | Shows the traces and keeps them on disk for 7 days (`observability/jaeger.yaml`). The automatic `health` and `sync-status` calls are left out (`filter/polling` in `observability/otel-collector.yaml`); Prometheus still counts them |
-| Grafana | `http://localhost:3000` | Dashboards and alerts on the data of Prometheus and Jaeger. Asks for a login; the first one is `admin` / `admin`, and it asks for a new password (`observability/grafana/`) |
+| Loki | None; read it through Grafana | Keeps the log lines for 7 days (`observability/loki.yaml`). Lines of the automatic `health` and `sync-status` calls are left out unless they are warnings or errors; the log files keep them all |
+| Grafana | `http://localhost:3000` | Dashboards and alerts on the data of Prometheus, Jaeger and Loki. Asks for a login; the first one is `admin` / `admin`, and it asks for a new password (`observability/grafana/`) |
 
-The metrics are in the Docker volume `observability_prometheus-data`, the traces in `observability_jaeger-data` and Grafana's login and alert history in `observability_grafana-data`. All survive `docker compose down`, but `docker compose down -v` deletes them. The main metrics are `traces_span_metrics_calls_total`, `traces_span_metrics_duration_seconds_bucket`, `httpcheck_status`, `dotnet_process_memory_working_set_bytes`, `dotnet_process_cpu_time_seconds_total` and `financial_storage_unsaved_changes_age_seconds` (by `document`; always 0 with local storage, which saves at once).
+The metrics are in the Docker volume `observability_prometheus-data`, the traces in `observability_jaeger-data`, the logs in `observability_loki-data` and Grafana's login and alert history in `observability_grafana-data`. All survive `docker compose down`, but `docker compose down -v` deletes them. The main metrics are `traces_span_metrics_calls_total`, `traces_span_metrics_duration_seconds_bucket`, `httpcheck_status`, `dotnet_process_memory_working_set_bytes`, `dotnet_process_cpu_time_seconds_total` and `financial_storage_unsaved_changes_age_seconds` (by `document`; always 0 with local storage, which saves at once).
 
 The deployed install and the test container share this stack. The standard attribute `deployment.environment.name`, set through `OTEL_RESOURCE_ATTRIBUTES`, tells them apart; in Prometheus it is the label `deployment_environment_name`:
 
@@ -237,8 +239,8 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 
 | File in `observability/grafana/` | Holds | A change is picked up |
 |---|---|---|
-| `datasources.yaml` | The connections to Prometheus and Jaeger | After a restart of Grafana |
-| `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times | Within 30 seconds |
+| `datasources.yaml` | The connections to Prometheus, Jaeger and Loki, and the link from a log line to its trace | After a restart of Grafana |
+| `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors | Within 30 seconds |
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive | Within 30 seconds |
 | `alerts.yaml` | The five alert rules below | After a restart of Grafana |
 
@@ -253,6 +255,13 @@ The files are in charge: Grafana does not save changes made on its screen to the
 | Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
 
 Alerts are shown only inside Grafana (Alerting > Alert rules); their contact point, `empty`, sends nothing.
+
+To search the logs, open Explore, choose Loki and use its query language, LogQL. A line written during a request has a button, "Open in Jaeger", in its details. For example, warnings and worse from the deployed install, and every line of one request:
+
+```logql
+{service_name="Financial.Api", deployment_environment_name="production"} | severity_number >= 13
+{service_name="Financial.Api"} | trace_id="<trace id>"
+```
 
 ### Local backends (optional overlay)
 
@@ -407,9 +416,9 @@ Re-run any time to refresh the deployed copies with whatever is currently on dis
 - Copies the launcher scripts from `scripts/deploy-templates/` into `deploy/`.
 - Writes `deploy/deploy-info.txt` with the deployed branch and commit.
 
-First run creates `scripts/deploy.local.json` from `scripts/deploy.local.example.json` (both git-ignored except the example) — edit it to set `GoogleDriveCredentialsPath` to your service-account credentials file before starting the deployed app. It runs against `GoogleDriveJson` storage, fixed via the checked-in `appsettings.Production.json`.
+First run creates `scripts/deploy.local.json` from `scripts/deploy.local.example.json` (both git-ignored except the example) — edit it to set `GoogleDriveCredentialsPath` to your service-account credentials file before starting the deployed app. Set `LogDirectory` there to a folder outside `deploy/` to keep the log files: left blank, they are inside the release folder and every deploy deletes them. It runs against `GoogleDriveJson` storage, fixed via the checked-in `appsettings.Production.json`.
 
-After deploying, start it with `deploy/start-web.ps1`. It turns traces and metrics on and checks whether the [observability stack](#observability-stack-of-the-deployed-install) is listening on `127.0.0.1:4317`. It doesn't start the stack: if the stack is down, it warns, shows the command to start it, and starts the app anyway. The Swagger UI is served in every environment at `http://localhost:8080/swagger` (document at `/openapi/v1.json`).
+After deploying, start it with `deploy/start-web.ps1`. It turns traces, metrics and log export on and checks whether the [observability stack](#observability-stack-of-the-deployed-install) is listening on `127.0.0.1:4317`. It doesn't start the stack: if the stack is down, it warns, shows the command to start it, and starts the app anyway. The Swagger UI is served in every environment at `http://localhost:8080/swagger` (document at `/openapi/v1.json`).
 
 The API serves the SPA itself, with no proxy in front. Content-hashed files under `/assets/` are cached by the browser for a year, `index.html` is revalidated on every load so a deploy shows up at once, and JS and CSS are compressed. API responses are neither cached nor compressed.
 

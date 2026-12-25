@@ -14,6 +14,9 @@
 - Metrics are exported only with `Observability:ExportMetrics=true` (off by default: Jaeger and
   Langfuse accept only traces, the Collector accepts both). Read the collected metric names through
   a local `BaseExportingMetricReader`; Langfuse with metrics on must fail fast.
+- Log lines are exported only with `Observability:ExportLogs=true`, under the same rules. That a line
+  written during a request carries its trace id is proven through the host with a `traceparent`
+  and a recording `BaseExporter<LogRecord>` (`LogExportTests`).
 - **Unreachable collector** (negative path, Integration through the host): with
   `Observability:Enabled=true` and an endpoint nobody listens on (`http://localhost:4319`),
   every endpoint still returns 200 and span creation never throws
