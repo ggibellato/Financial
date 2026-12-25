@@ -58,6 +58,8 @@ Run these from the repo folder. Start the stack once; after that it starts with 
 docker compose -f infra/observability/docker-compose.yml up -d
 ```
 
+The Collector also joins the network `telemetry`, through which the installed app reaches it. The deploy script creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`.
+
 After changing a configuration file, restart the container that reads it. The tools read their files only when they start:
 
 ```powershell
@@ -79,7 +81,7 @@ The deployed install and the test container share the stack. The standard attrib
 
 | App | Port | Value | Health check |
 |---|---|---|---|
-| Deployed install (`deploy/start-web.ps1`) | 8080 | `production` | Yes |
+| Deployed install (`infra/production`) | 8080 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
 Filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.

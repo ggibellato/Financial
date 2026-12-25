@@ -128,7 +128,7 @@ Off by default: a plain `dotnet run` sends nothing. The compose container and th
 | `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; out of range stops the app at startup. A larger body is left out, not cut |
 | `Observability:RequestCapture:AdditionalRedactedFields` | empty | More JSON fields to mask; ignores case, `_` and `-` |
 
-**Changing a setting while the app runs.** If the app started with `Observability:Enabled` on, a change to `Enabled` or to the three `Export…` settings in the deployed `appsettings.Production.json` applies within seconds of saving the file. The other settings in this table need a restart. Type only `true` or `false`: another value makes requests fail until it is corrected, and the app cannot start with it. The next deploy replaces the file.
+**Changing a setting while the app runs.** If the app started with `Observability:Enabled` on, a change to `Enabled` or to the three `Export…` settings in `E:\apps\financial\config\appsettings.Production.json` applies within seconds of saving the file. The other settings in this table need a restart. Type only `true` or `false`: another value makes requests fail until it is corrected, and the app cannot start with it. The next deploy replaces the file.
 
 **What a trace may contain:**
 

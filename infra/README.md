@@ -4,6 +4,7 @@ Each folder is one group of containers, started and stopped by itself. The image
 
 | Folder | What it runs | Address |
 |---|---|---|
+| `production/` | The installed app, closed behind two proxies; see its [README](production/README.md). Started by `scripts/deploy.ps1` | `http://localhost:8080` |
 | `test/` | The user's test container, to try a branch beside the installed app. It saves to the files in `data/` | `http://localhost:8081` |
 | `test/docker-compose.langfuse.yml` | Adds Langfuse to the test container, for short tests | `http://localhost:3001` |
 | `observability/` | Traces, metrics, logs, dashboards and alerts; see its [README](observability/README.md) | `http://localhost:3000` |

@@ -9,6 +9,9 @@ services:
       - "127.0.0.1:4317:4317"
     volumes:
       - ./otel-collector.yaml:/etc/otel-collector.yaml:ro
+    networks:
+      - default
+      - telemetry
 
   prometheus:
     image: prom/prometheus:v3.17.0
@@ -66,3 +69,7 @@ volumes:
   loki-data:
   tempo-data:
   grafana-data:
+
+networks:
+  telemetry:
+    external: true

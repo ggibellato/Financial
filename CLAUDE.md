@@ -24,7 +24,7 @@ Financial.Web                      React + TypeScript SPA, the only front end; u
 Integrations/                      One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
 Tools/                             Import, migration and report programs, not deployed
 Tests/                             One test project per project, plus the architecture rules
-infra/                             Compose files: test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
+infra/                             Compose files: production/ (the installed app, port 8080), test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
 ```
 
 Each layer registers itself with an `Add<Context><Layer>()` extension method called from `Financial.Api/Program.cs`.
