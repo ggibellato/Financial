@@ -11,7 +11,7 @@ Through the real host (`ApiEndpointTests`), per endpoint:
   `ReserveMovementLinkedToIncomeException`, `InvestmentRuleViolationException`; 422 for
   `UnsupportedAssetClassException` — the map in
   `Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs`.
-- **Problem details body** carries the domain message (`RejectedWithdrawal_StillWritesTheFullMessageToTheCaller`)
+- **Problem details body** carries the domain message (`RejectedWithdrawal_StillWritesTheFullMessageAndItsDataToTheCaller`)
   while the **log entry** carries only the exception type, method, path and status — never the
   bucket name or amount (`DomainExceptionLoggingTests`).
 - **Wire property names the SPA depends on** for at least one endpoint per DTO family (the

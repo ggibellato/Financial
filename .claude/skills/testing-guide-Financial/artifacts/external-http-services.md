@@ -36,7 +36,7 @@ Three sub-types:
 
 **Fetchers / adapters:**
 - Dispatch by asset class; `UnsupportedAssetClassException` for the unpriceable classes (known
-  noise, deliberately handled — see project memory `project_unsupported_asset_class_noise`).
+  noise, deliberately handled).
 - `FallbackFinanceService`: primary succeeds → fallback never called; primary throws → fallback
   used and the primary's exception **type** logged; both fail → exception surfaces.
 - `AssetSnapshotSourceAdapter`: parameterless constructor must not perform a network call.
@@ -96,7 +96,7 @@ on it.
 and response parsing run and only the network is faked. The client's `internal` constructor takes
 the service factory and the retry delay; never fake `DriveService` members.
 
-- `Tests/Financial.GoogleIntegrations.Tests/FakeDriveHandler.cs` records each request (method,
+- `Tests/Financial.GoogleIntegrations.Tests/FakeGoogleApiHandler.cs` records each request (method,
   URI, body) and answers from a `Func<RecordedRequest, HttpResponseMessage>`; `Error(status)`
   builds the JSON error body the SDK needs to raise a `GoogleApiException` with that status.
 - Pass a recording delay function so the 2 s / 4 s backoff is asserted, never waited.

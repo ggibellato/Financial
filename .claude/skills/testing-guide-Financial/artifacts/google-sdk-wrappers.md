@@ -12,7 +12,7 @@
   `GoogleCalendarProviderAdapter` is tested against the client interface, and the API host fakes
   `ICalendarProvider` with `FakeCalendarProvider`.
 - **Drive client contract** (`GoogleDriveClient`): a real `DriveService` whose `HttpClientFactory`
-  hands the SDK `FakeDriveHandler`, so the SDK builds and parses for real and only the network is
+  hands the SDK `FakeGoogleApiHandler`, so the SDK builds and parses for real and only the network is
   fake (details in `external-http-services.md`, "Google SDK clients over a fake handler").
 - **Retry policy** (`GoogleRetryPolicy.ExecuteWithRetryAsync`): immediate success → one call;
   `GoogleApiException` with `HttpStatusCode.TooManyRequests` → retried, logger invoked, result
@@ -91,6 +91,6 @@ zero delay over real waits.
 - `Tests/Financial.GoogleIntegrations.Tests/GoogleSheetValueParserTests.cs` — Unit.
 - `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveServiceCollectionExtensionsTests.cs`, `GoogleCalendarServiceCollectionExtensionsTests.cs` — DI registration.
 - `Tests/Financial.GoogleIntegrations.Tests/GoogleCalendarOAuthClientTests.cs` — fake transport; request shape and every failure.
-- `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveClientContractTests.cs` + `FakeDriveHandler.cs` — real SDK over a fake handler; retry delays recorded, not waited.
+- `Tests/Financial.GoogleIntegrations.Tests/GoogleDriveClientContractTests.cs` + `FakeGoogleApiHandler.cs` — real SDK over a fake handler; retry delays recorded, not waited.
 - `Tests/Financial.CashFlow.Infrastructure.Tests/Services/GoogleCalendarProviderAdapterTests.cs` — Unit; adapter over the OAuth client interface.
 - `Tests/Financial.Architecture.Tests/SharedInfrastructureIsolationRuleTests.cs` — Integration; pins that `Financial.Integrations.GoogleCore/Drive/Sheets` reference only `Financial.Shared.Abstractions`.

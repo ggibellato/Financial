@@ -6,270 +6,162 @@ disable-model-invocation: true
 
 # Purpose
 
-Investigate the current repository's automated test coverage, test quality, and CI test-quality gates. Produce an evidence-based audit of the tests that exist, the technology and frameworks in use, what is missing, which tests should be improved, moved, consolidated, or removed, and whether CI quality gates are effective.
+Audit the repository's automated tests, their quality, and the CI gates around them: what exists, what is missing, what to improve, move, merge or remove, and whether the gates work.
 
-Do not make assumptions from directory names alone. Inspect repository files, package manifests, project files, test configuration, CI workflows, coverage reports, gate scripts, and representative test files before reaching conclusions.
-
-The purpose is not to maximize line coverage. The purpose is to improve confidence that important application behaviour will not regress. A test that is meaningless, redundant, or fails to protect a unique meaningful behaviour is technical debt. Do not preserve tests merely because they contribute to a coverage percentage.
+The goal is confidence that important behaviour will not regress, not a higher coverage number. A meaningless or redundant test is technical debt, even when it adds coverage.
 
 # Workflow
 
-Perform the steps in order. Before each step, read the reference file named in it. After each step, append that step's findings to a scratch notes file (one section per step). Do not write the final report until every step 1-10 has a notes section; if a step does not apply, record why. Assemble the final report from the notes using the Required output format below.
+Do the steps in order. Before each step, read the reference file it names. After each step, add its findings to a scratch notes file, one section per step. If a step does not apply, note why. Write the final report only when steps 1–10 all have a section.
 
-1. **Map the application and technology stack.** Detailed instructions below.
-2. **Inventory and classify every automated test** as Unit, Integration, E2E, or Unclear / mixed by actual scope. Read `references/test-quality-taxonomy.md` (§2).
-3. **Identify tools at each test level** using only tools found and used. Read `references/test-quality-taxonomy.md` (§3).
-4. **Audit CI test and quality gates**: execution, coverage, test-strength, behaviour/delivery gates, and whether each is enforceable and merge-blocking. Read `references/gate-quality-rules.md` (§4).
-5. **Assess coverage using TDD principles** (Red-Green-Refactor). Read `references/risk-checklist.md` (§5).
-6. **Audit test quality and identify tests to remove**: duplicate, meaningless, excessive mocking, wrong layer, flaky. Read `references/test-quality-taxonomy.md` (§6).
-7. **Evaluate coverage by risk**: what is and is not worth testing. Read `references/risk-checklist.md` (§7).
-8. **Interpret coverage reports correctly**, separating reported from enforced. Read `references/gate-quality-rules.md` (§8).
-9. **Apply the test retention decision** to every reviewed test. Read `references/test-quality-taxonomy.md` (§9).
-10. **Produce actionable recommendations** with priorities, charters, removal and gate recommendations. Read `references/recommendation-formats.md` (§10).
+1. **Map the application and technology stack.** Details below.
+2. **Inventory and classify every automated test** by actual scope: Unit, Integration, E2E, or Unclear / mixed. `references/test-quality-taxonomy.md` §2.
+3. **Identify the tools at each test level**, only those found and used. `references/test-quality-taxonomy.md` §3.
+4. **Audit the CI test and quality gates**, and whether each can block a merge. `references/gate-quality-rules.md` §4.
+5. **Assess coverage using TDD principles** (Red-Green-Refactor). `references/risk-checklist.md` §5.
+6. **Audit test quality and find tests to remove**: duplicate, meaningless, over-mocked, wrong layer, flaky. `references/test-quality-taxonomy.md` §6, and the §7 list in `references/risk-checklist.md`.
+7. **Evaluate coverage by risk**: what is and is not worth testing. `references/risk-checklist.md` §7.
+8. **Interpret coverage reports**, separating reported from enforced. `references/gate-quality-rules.md` §8.
+9. **Apply the retention decision** to every reviewed test. `references/test-quality-taxonomy.md` §9.
+10. **Write actionable recommendations.** `references/recommendation-formats.md` §10.
 
-## Step 1 detail
+## Step 1: map the stack
 
-## 1. Map the application and technology stack
+Inspect what the repository has of these:
 
-Inspect, as applicable:
-
-- Root and nested `package.json` files.
-- `.sln`, `.csproj`, `.fsproj`, `.vbproj`, `Directory.Build.*`, and `global.json`.
-- Python, Java, Go, Ruby, PHP, Rust, or other language manifests.
-- Dockerfiles and Docker Compose files.
-- Infrastructure files, including Terraform, CloudFormation, CDK, Pulumi, Serverless Framework, SAM, Kubernetes manifests, and deployment scripts.
-- Frontend build configuration.
-- Backend, API, worker, serverless, desktop, and application startup/configuration files.
-- CI/CD workflows, including GitHub Actions, Azure DevOps, GitLab CI, CircleCI, Jenkins, and similar tools.
-- Test runner configuration.
-- Coverage configuration.
-- Gate scripts and quality-check scripts.
-- Existing coverage reports, mutation reports, test-result artifacts, and quality-gate artifacts, if available.
+- manifests for every language (`package.json`, `.sln`/`.slnx`, `.csproj`, `Directory.Build.*`, `global.json`, Python, Java, Go, Ruby, PHP, Rust);
+- Docker, infrastructure and deployment files;
+- build, start-up and application configuration;
+- CI/CD workflows and the scripts they call;
+- test runner, coverage and gate configuration;
+- existing coverage, mutation, test-result and gate reports.
 
 Identify:
 
 1. Languages and runtimes.
-2. Application types:
-   - API
-   - SPA
-   - SSR application
-   - Desktop application
-   - Mobile application
-   - Background worker
-   - Queue consumer
-   - CLI
-   - Serverless function
-   - Library
-   - Infrastructure-as-code
-3. Architectural boundaries:
-   - Domain layer
-   - Application/service layer
-   - API/controllers/handlers
-   - Persistence/repositories
-   - External service adapters
-   - Queue/message handlers
-   - Frontend components/hooks/state
-   - Infrastructure/deployment code
-4. Test runners and assertion libraries.
-5. Mocking, stubbing, and fake libraries.
-6. Browser automation tools.
-7. API/integration test tools.
-8. Database/container/emulator tools.
-9. Coverage tools and coverage output formats.
-10. Mutation-testing tools and configuration.
-11. Test commands available locally and in CI.
-12. CI workflows, jobs, reusable actions, scripts, and stages that run tests or quality checks.
-13. Whether separate test projects, folders, tags, naming conventions, scripts, or CI jobs exist for Unit, Integration, and E2E tests.
+2. Application types (API, SPA, SSR, desktop, mobile, worker, queue consumer, CLI, serverless, library, infrastructure as code).
+3. Architectural boundaries: domain, application/services, API handlers, persistence, external adapters, message handlers, frontend components/hooks/state, infrastructure.
+4. Test tools: runners, assertions, mocks and fakes, browser automation, API/integration, database/container/emulator, coverage tools and their output formats, mutation testing.
+5. Test commands, locally and in CI.
+6. CI workflows, jobs, reusable actions and scripts that run tests or quality checks.
+7. Whether Unit, Integration and E2E tests have separate projects, folders, tags, names, scripts or jobs.
 
-For every identified tool, framework, command, workflow, or technology, include repository evidence:
-
-- File path.
-- Package/project reference.
-- Configuration section.
-- Script name.
-- CI workflow/job name.
-- Test import or usage example.
-
-If the repository does not contain sufficient evidence, state exactly:
+Give evidence for every item: a file path, package reference, configuration section, script or job name, or an import. A package in the dependencies is not proof that it is used: confirm it in configuration, scripts, imports, tests or CI. When there is not enough evidence, state exactly:
 
 > Not identified from repository evidence.
 
-Do not infer that a package is actively used merely because it exists in dependencies. Confirm use from configuration, scripts, imports, test files, or CI.
+# Principles
 
-# Core principles
+They apply to every step.
 
-Apply these principles throughout the audit:
+**Tests**
 
-- Test observable behaviour, business outcomes, and domain rules rather than implementation details.
-- Prefer tests that fail when a real defect is introduced.
-- Treat line, statement, function, and branch coverage as discovery signals, not quality measures.
-- Prioritize branch coverage for business logic, permission checks, error handling, boundary conditions, and state transitions.
-- Avoid recommending tests merely because a source file has low coverage.
-- Do not recommend tests for framework guarantees, trivial delegation, static structure, or framework rendering behaviour.
-- Distinguish clearly between:
-  - Missing test coverage for meaningful behaviour.
-  - Existing but weak or meaningless tests.
-  - Duplicate coverage.
-  - Deliberate non-coverage that is appropriate.
-- Prefer a smaller suite of high-signal tests over a large suite of brittle or repetitive tests.
-- Every retained test must justify its existence by identifying the unique bug, risk, branch, contract, or workflow failure it can detect.
-- When a test is duplicate or meaningless, recommend removing it unless it has a clearly documented unique purpose.
-- Prefer deletion over rewriting when the test cannot be made behaviour-focused without duplicating coverage already provided elsewhere.
-- Do not preserve a test merely because it increases a coverage percentage.
-- Every recommended new test must state the concrete bug or regression it would catch.
-- A test should test application behaviour, not framework behaviour.
-- Tests should focus on the application domain, domain rules, business workflows, security boundaries, data integrity, and externally observable outcomes.
-- Prefer testing domain rules below the UI whenever the behaviour can be proven without rendering a component or driving a browser.
-- Use UI and E2E tests only when they prove a meaningful user-facing or cross-layer workflow that cannot be adequately proven at a lower level.
-- Treat four or more meaningful mocks, stubs, or spies in a test as a strong warning that the test may be testing wiring rather than behaviour.
-- A high mock count is a heuristic, not an automatic failure. Determine whether the test proves a meaningful policy, branch, transformation, error path, or security decision before deciding to retain, rewrite, convert, or remove it.
-- For each valuable test, ask: “Would this test fail if the relevant business branch, comparison, permission condition, error mapping, or state transition were intentionally broken?” If not, classify it as weak, duplicate, or meaningless unless another clear purpose exists.
-- CI test gates must be evaluated separately from test execution. A pipeline that runs tests or produces a coverage report is not necessarily enforcing a quality gate.
-- A test gate is effective only if it has a defined threshold or failure condition, runs on relevant pull requests or protected branches, and returns a non-zero exit code that blocks merge or deployment when the condition is not met.
-- Do not treat overall line coverage as the primary measure of test quality. Line coverage shows that code executed; it does not prove that assertions would detect a behavioural regression.
-- Prefer risk-based, diff-aware gates for changed code over repository-wide percentage targets that penalize unrelated work in legacy areas.
-- Use branch coverage to assess conditional and decision-heavy code. A line can execute while important branches remain untested.
-- Use mutation testing selectively for high-risk domain/application logic to assess whether tests detect deliberately introduced behavioural changes.
-- Do not recommend one universal coverage percentage as a substitute for test quality. Use layered gates that each address a distinct risk.
-- A report-only CI check is not a gate. If it cannot fail the relevant pipeline, classify it as observability only.
-- A gate that can be bypassed by a non-blocking job, `continue-on-error`, `allow_failure`, ignored exit code, absent branch protection, or an optional workflow is not effective for merge protection.
-- Gates must be proportionate to feedback cost. Fast checks belong on pull requests; expensive checks such as full mutation testing may belong on changed high-risk modules, scheduled workflows, or release pipelines.
+- Test observable behaviour, business outcomes and domain rules, not implementation details, framework guarantees, trivial delegation or static structure.
+- Every retained test names the unique bug, branch, contract or workflow failure it can detect. Ask: "Would this test fail if the branch, comparison, permission, error mapping or state transition were intentionally broken?" If not, it is weak, duplicate or meaningless, unless it has another clear purpose.
+- The default for a duplicate or meaningless test is **Remove**. "Keep for coverage" is never a justification. Prefer deleting to rewriting when a behaviour-focused version would only repeat other coverage.
+- Before recommending removal, name the retained test that covers the same behaviour, or state that nothing meaningful was protected. Replace a removed test only when a specific meaningful behaviour would become unprotected.
+- A simple test is not meaningless for being simple: explain why it cannot detect a regression.
+- Every new test you recommend states the concrete bug it would catch. Never recommend one only to raise a number.
+- Prefer a small suite of high-signal tests to a large, brittle or repetitive one.
+- Prove domain rules below the UI when you can. Use UI and E2E tests only for a small set of critical workflows that a lower level cannot prove.
+- Do not recommend broad UI snapshots, shallow-render, static-markup or source-text tests by default.
+- Four or more meaningful mocks, stubs or spies are a warning to investigate, not an automatic failure.
+- Separate missing coverage, weak tests, duplicates, and deliberate, appropriate non-coverage.
+
+**Coverage**
+
+- Coverage shows that code ran, not that an assertion would notice a regression. Line, statement, function and branch figures are signals, not quality.
+- Prefer branch coverage for decision-heavy code, and changed-code coverage over repository-wide targets that punish unrelated work in old code.
+- Mutation testing checks assertion strength. Use it on high-risk logic, after weighing runtime, scope, equivalent mutants and feedback cost.
+
+**Gates**
+
+- Running tests, uploading a report or posting a comment is not a gate, whatever its name.
+- A gate has a defined failure condition, runs on relevant pull requests or protected branches, and exits non-zero in a way that blocks the merge or deployment. If repository evidence does not show the enforcement, say that it cannot be verified.
+- A missing, empty, stale or malformed artifact must not pass, unless the repository documents why that is safe.
+- Use layered gates, each for a different risk: test execution, diff/branch coverage, a regression ratchet, targeted mutation testing, contract/architecture checks, test hygiene. Never one overall percentage as the only or main gate, and never a target that rewards framework, static, snapshot or mock-call tests.
+- Keep fast checks on pull requests; move expensive ones to main, nightly or release.
+- Label every number as discovered, baseline-derived, or a suggested starting point.
+
+**Evidence**
+
+- Never invent technologies, tools, results, paths, commands, CI behaviour, classifications or findings. Cite evidence for every technical claim.
+- Do not conclude anything from folder or file names alone: read the files.
+- When a conclusion is uncertain, say so and say what evidence would settle it.
+- If coverage cannot be run, say so and give a static audit.
 
 # Required output format
 
-Return the audit using exactly these sections.
+Use exactly these sections.
 
 ## 1. Executive Summary
 
-Include:
-
-- Overall assessment of test health.
-- Overall assessment of CI test-gate health.
-- Main application technologies identified.
-- Test frameworks and tools identified.
-- Whether Unit, Integration, and E2E coverage exists.
-- Whether coverage data was found and whether it is trustworthy.
-- Whether a CI quality gate exists, what it measures, and whether it can be verified as merge-blocking.
-- The three most important test risks or gaps.
-- The three most important CI gate risks or gaps.
-- A concise statement about whether current coverage appears behaviour-focused or coverage-number-focused.
-- Number of tests/suites recommended for removal.
-- Number of tests/suites recommended for merge or parameterization.
-- Number of tests/suites recommended for rewrite, move, or conversion to integration.
-- Estimated test-suite simplification opportunity.
+- Overall health of the tests, and of the CI gates.
+- Main technologies, test frameworks and tools. Which levels exist (Unit, Integration, E2E).
+- Whether coverage data was found and can be trusted. Whether a quality gate exists, what it measures, and whether it is verified as merge-blocking.
+- The three most important test risks and the three most important gate risks.
+- Whether the current coverage looks focused on behaviour or on the number.
+- How many tests or suites to remove; to merge or parameterize; to rewrite, move or convert to integration. The estimated simplification.
 - The highest-priority actions.
 
 ## 2. Technology and Test Tooling
 
-Include:
-
-- Application stack table.
-- Architecture/boundary map.
-- Test tooling table grouped by Unit, Integration, and E2E.
-- Test commands.
-- Coverage commands.
-- Mutation-testing commands, if discovered.
-- CI/CD test execution summary.
-- Evidence paths for every technical claim.
-- Potential but unverified tools, clearly distinguished from active tools.
+- Application stack table and architecture/boundary map.
+- Test tooling table by Unit, Integration and E2E.
+- Commands for tests, coverage and, if found, mutation testing.
+- How CI runs the tests.
+- Evidence paths for every claim. Unverified tools listed separately.
 
 ## 3. CI Test Gate Assessment
 
-Include a complete inventory of discovered CI test and quality checks.
-
-Start with this table:
+Start with every test and quality check found:
 
 | Gate/check | CI workflow/job | Trigger | Metric or rule | Scope | Threshold/baseline | Can fail CI? | Merge-blocking? | Bypass risks | Effectiveness | Recommendation | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ... | ... | ... | ... | ... | ... | Yes / No / Unclear | Yes / No / Unclear | ... | Effective / Partial / Ineffective / Missing | Retain / Strengthen / Replace / Add / Remove | ... |
+| ... | ... | ... | ... | ... | ... | Yes / No / Unclear | Yes / No / Unclear | ... | The classification from `gate-quality-rules.md` §4 | Retain / Strengthen / Replace / Split / Move to another stage / Add / Remove | ... |
 
 ### Current gate verdict
 
-State clearly:
-
-- Whether a test-quality gate exists.
-- Whether it is a real enforced gate, an advisory check, or cannot be verified.
-- Whether it primarily measures line execution, branch execution, assertion strength, contract compatibility, architecture, or determinism.
-- Whether it is appropriately scoped to changed code and high-risk modules.
-- Whether it blocks merges/deployments, or whether merge blocking cannot be verified from repository evidence.
-- Whether it fails closed when expected test, coverage, or mutation artifacts are absent.
+- Whether a test-quality gate exists, and whether it is enforced, advisory or unverifiable.
+- What it mainly measures: line or branch execution, assertion strength, contracts, architecture, determinism.
+- Whether it covers changed code and high-risk modules.
+- Whether it blocks merges or deployments, and fails when an expected artifact is missing.
 
 ### Gate weaknesses
 
-Identify weaknesses such as:
-
-- Line-only coverage gate.
-- Repository-wide threshold that blocks unrelated legacy work.
-- No branch coverage signal.
-- No diff coverage.
-- No ratchet/regression protection.
-- Mutation testing that is report-only or has no fail threshold.
-- Mutation testing that is too broad or slow for pull requests.
-- Missing artifact validation.
-- Optional or skipped CI job.
-- `continue-on-error`, `allow_failure`, ignored exit code, or unconditional success.
-- Missing branch-protection evidence.
-- Missing gates for critical contracts, architecture, or determinism.
-- A gate that incentivizes meaningless tests.
-- A gate that does not run on relevant changed paths or branches.
+Those found, such as: line-only; repository-wide threshold that blocks unrelated old code; no branch, diff or ratchet signal; mutation testing without a threshold or too slow for pull requests; missing artifact checks; optional or skipped jobs; ignored failures; no branch-protection evidence; no gate for critical contracts, architecture or determinism; a gate that rewards meaningless tests or does not run on relevant paths or branches.
 
 ### Recommended gate design
-
-Provide a layered, risk-based recommendation. Do not propose a single replacement percentage as the answer.
-
-For each recommendation, include:
 
 | Priority | Proposed gate | Risk addressed | Scope | PR/main/nightly/release stage | Blocking or advisory | Initial threshold/baseline | Tooling evidence or candidate tool | Runtime impact | Rollout approach |
 |---|---|---|---|---|---|---|---|---|---|
 
-Use this default ordering unless repository evidence justifies another sequence:
+Default order, unless the evidence supports another:
 
-1. Ensure tests themselves are required and fail the pipeline on test failure.
-2. Replace or supplement line-only gates with diff-aware coverage, preferring branch coverage for changed decision-heavy code.
-3. Add a coverage ratchet so coverage cannot silently regress.
-4. Add targeted mutation testing for changed high-risk domain/application code or run it on a scheduled pipeline.
-5. Add contract, architecture, acceptance-criteria traceability, and test-hygiene gates where relevant to the repository.
-6. Keep expensive checks out of the critical PR path unless runtime is proven acceptable.
+1. The tests themselves are required and fail the pipeline.
+2. Diff-aware coverage replaces or supplements line-only gates, with branch coverage for decision-heavy code.
+3. A ratchet, so that coverage cannot fall silently.
+4. Targeted mutation testing for changed high-risk code, or on a schedule.
+5. Contract, architecture, acceptance-criteria traceability and test-hygiene gates where they matter.
+6. Expensive checks stay out of the pull request unless their runtime is proven acceptable.
 
-Clearly label all proposed thresholds as:
-
-- Discovered existing threshold.
-- Suggested starting threshold.
-- Baseline to measure before enforcing.
-- Not enough repository evidence to recommend a threshold.
-
-Do not invent a specific target such as 80%, 90%, or 100% without labelling it as a suggested starting point and explaining why it is appropriate.
+Label each threshold as one of: discovered existing threshold; suggested starting threshold (with the reason); baseline to measure before enforcing; not enough repository evidence to recommend a threshold.
 
 ## 4. Test Suite Classification
 
-Include:
-
-- Count of test files/suites by Unit, Integration, E2E, and Unclear/Mixed.
-- A table of all identified test projects/suites and their classification.
-- Classification rationale.
-- Runtime dependencies for each suite.
-- Any mismatch between folder/project naming and actual scope.
-- Missing test levels.
-- Tests that are incorrectly categorized or mix layers.
+- Count of test files or suites per level, including Unclear / mixed.
+- Table of every test project or suite: classification, reason, runtime dependencies.
+- Names that don't match the actual scope, missing levels, and tests in the wrong or in mixed layers.
 
 ## 5. Coverage and TDD Assessment
 
-Include:
-
-- Available coverage metrics and their limitations.
-- Coverage thresholds, exclusions, and CI gates.
-- Important domain, security, data-integrity, error-handling, concurrency, external-integration, and workflow areas reviewed.
-- Gaps organized by risk and priority.
-- Existing tests that demonstrate good TDD-aligned behavioural testing.
-- Tests coupled to implementation details or unable to catch meaningful regressions.
-- Whether tests are likely to survive internal refactoring.
-- Areas where branch coverage matters more than line coverage.
-- Areas intentionally not recommended for testing and why.
-- Whether the current CI gate rewards meaningful behavioural tests or can be satisfied by meaningless execution-focused tests.
+- Available metrics and their limits; thresholds, exclusions and gates.
+- Areas reviewed: domain, security, data integrity, error handling, concurrency, external integration, workflows. Gaps by risk and priority.
+- Good behavioural tests; tests tied to implementation details or unable to catch regressions; whether tests would survive refactoring.
+- Where branch coverage matters more than line coverage. Areas deliberately not recommended for testing, and why.
+- Whether the gate rewards behavioural tests or can be satisfied by tests that only run code.
 
 ## 6. Test Quality Findings and Removal Plan
-
-Start with this summary table:
 
 | Action | Count | Reason |
 |---|---:|---|
@@ -279,105 +171,23 @@ Start with this summary table:
 | Move/convert | ... | Valid behaviour tested at the wrong layer |
 | Retain | ... | Unique, meaningful regression protection |
 
-Include the following subsections:
+Then one subsection per type, using the finding formats of `test-quality-taxonomy.md` §6 (for flaky tests, the fields listed in E):
 
-### Duplicate coverage
-
-For each duplicate finding, state exactly which test should be removed, merged, or parameterized and which test should remain.
-
-### Meaningless or framework-focused tests
-
-For each finding, state whether the test should be removed or replaced by a specific behavioural test. Do not propose replacements when there is no meaningful behaviour to protect.
-
-### Excessive mocking
-
-For each finding, state mock count, what is mocked, and whether to remove, rewrite, use fakes, or convert to integration testing.
-
-### Incorrect test layer
-
-For each finding, state current layer, recommended layer, and the action: remove, move, split, rewrite, or retain.
-
-### Flaky or non-deterministic tests
-
-For each finding, state the instability source, risk, and concrete stabilization or removal action.
+- **Duplicate coverage**: which test goes, is merged or parameterized, and which stays.
+- **Meaningless or framework-focused tests**: remove, or replace with a specific behavioural test. No replacement when there is nothing to protect.
+- **Excessive mocking**: mock count, what is mocked, and the action.
+- **Incorrect test layer**: current layer, recommended layer, action.
+- **Flaky or non-deterministic tests**: source, risk, and the concrete fix or removal.
 
 ## 7. Prioritized Test and Gate Plan
 
-Provide the prioritized recommendations table.
-
-Then provide the top five proposed test charters in Given/When/Then form.
-
-For every proposed test, explain:
-
-- The exact domain behaviour or critical flow.
-- Why the chosen test layer is appropriate.
-- The concrete bug it would catch.
-- Why it does not duplicate existing coverage.
-
-Then provide the recommended CI gate rollout sequence:
-
-1. Immediate P0/P1 CI enforcement fixes.
-2. Fast pull-request gates.
-3. Main-branch or nightly checks.
-4. Release-pipeline checks.
-5. Baseline/ratchet and threshold tightening plan.
-6. Tests to remove or consolidate before adding coverage targets.
+- The prioritized recommendations table.
+- The top five test charters in Given/When/Then form. For each: the exact behaviour, why this layer, the bug it would catch, and why it is not a duplicate.
+- The gate rollout, in order: immediate P0/P1 enforcement fixes; fast pull-request gates; main or nightly checks; release checks; the plan to measure baselines and tighten thresholds; tests to remove or merge before adding coverage targets.
 
 ## 8. Coverage Commands and Next Steps
 
-Include:
-
-- Exact discovered commands for:
-  - Unit tests.
-  - Integration tests.
-  - E2E tests.
-  - Coverage generation.
-  - Mutation testing.
-  - CI-equivalent test execution.
-- Clearly labelled recommended commands if the repository does not define commands.
-- Required local dependencies:
-  - Database.
-  - Containers.
-  - Environment variables.
-  - Browser binaries.
-  - Service emulators.
-  - Test credentials.
-  - Seed data.
-- The smallest high-value sequence of changes, starting with P0 and P1 risks.
-- Recommended removal/consolidation sequence before adding new tests.
-- Recommended CI gate implementation sequence, including what should be measured before it becomes merge-blocking.
-
-# Guardrails
-
-- Never fabricate technologies, test frameworks, coverage results, mutation results, file paths, commands, CI behaviour, classifications, gate enforcement, or test findings.
-- Cite repository evidence for every technical claim.
-- Do not call a CI step a gate merely because it runs tests, uploads coverage, posts a PR comment, or has “gate” in its name.
-- Do not claim a CI check blocks merges unless repository evidence proves required status-check, branch-protection, merge-policy, or equivalent enforcement. Otherwise state that merge-blocking enforcement cannot be verified from repository evidence.
-- Treat `continue-on-error`, `allow_failure`, ignored exit statuses, unconditional success steps, optional jobs, path-filter exclusions, manual-only triggers, missing artifact fallbacks, and skipped jobs as potential gate bypasses.
-- A missing, empty, stale, malformed, or incomplete test/coverage/mutation artifact must not result in a successful gate unless the repository explicitly documents why that is safe.
-- Do not classify a test as duplicate without naming the overlapping behavioural coverage and the retained test.
-- Do not label a test meaningless merely because it is simple; explain why it cannot detect a meaningful regression.
-- If a test is classified as meaningless or duplicate, the default recommendation must be **Remove**.
-- Do not recommend “keep for coverage” as a justification.
-- Do not replace a deleted test unless a specific meaningful behaviour would otherwise become unprotected.
-- A replacement test must be behaviour-focused and identify the concrete regression it detects.
-- Do not recommend broad UI snapshots, shallow-render tests, static-markup tests, or source-text tests by default.
-- Do not recommend tests for framework behaviour unless the application adds a custom policy, mapping, contract, security boundary, or meaningful behaviour on top.
-- Prefer testing domain rules beneath the UI when the rule can be isolated.
-- Use browser E2E tests only for a small set of critical workflows that cannot be proven adequately below the UI.
-- Treat four or more mocks as an investigation trigger, not an automatic failure.
-- Do not treat a high coverage percentage as evidence of test quality.
-- Do not recommend an overall line-coverage percentage as the sole or primary test-quality gate.
-- When recommending coverage gates, prefer changed-code/diff coverage and branch coverage for changed decision-heavy code where tooling supports it.
-- Do not claim branch coverage proves assertion quality.
-- Do not claim mutation testing is automatically suitable for every pull request; assess runtime, scope, equivalent-mutant noise, and developer feedback cost.
-- Do not call mutation testing a gate unless it has an explicit failing threshold or non-zero exit condition.
-- Do not recommend a numeric threshold without marking it as discovered, baseline-derived, or a suggested starting point.
-- Do not allow a coverage target to incentivize framework tests, static UI tests, snapshots, mock-interaction tests, or other meaningless coverage.
-- Prefer layered gates: test execution, diff/branch coverage, regression ratchet, targeted mutation testing, contract/architecture validation, and test-hygiene checks where relevant.
-- Keep fast, actionable checks in pull requests. Move expensive whole-repository analysis to main-branch, nightly, or release workflows when necessary.
-- Do not recommend test additions simply to meet a numerical coverage threshold.
-- If a conclusion is uncertain, label it as uncertain and explain what evidence would resolve it.
-- If coverage cannot be run, state that clearly and provide a static audit rather than inventing metrics.
-- Before recommending removal, identify the retained test that covers the same behaviour, or explicitly state that the removed test protected no meaningful behaviour.
-- Prefer safe deletion of redundant test debt over retaining noisy tests that slow refactoring and obscure important coverage.
+- The exact discovered commands for Unit, Integration, E2E, coverage, mutation testing and a CI-equivalent run. Label any command you recommend instead.
+- Required local dependencies: database, containers, environment variables, browsers, emulators, credentials, seed data.
+- The smallest high-value sequence of changes, starting with P0 and P1, and with removals before new tests.
+- The order for adding gates, and what to measure before one becomes merge-blocking.

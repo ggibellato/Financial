@@ -1,13 +1,8 @@
 # Testing Fundamentals — Three-Layer Model
 
-These are technology-agnostic testing principles built around a **three-layer** test
-taxonomy: Unit, Integration (intra-domain), and E2E (System). The
-`/generate-layered-test-guide` skill reads this file as a foundation and combines it
-with project-specific analysis to produce a concrete testing rule.
-
-A project that adopts this model applies these three layer definitions consistently
-across its tests and its testing documentation, rather than mixing in a different
-layer taxonomy partway through.
+Technology-agnostic principles for a **three-layer** model: Unit, Integration (intra-domain) and E2E (System).
+`/generate-layered-test-guide` combines them with an analysis of the project. A project that adopts the model uses these
+definitions everywhere and does not mix in another taxonomy.
 
 ---
 
@@ -19,85 +14,46 @@ layer taxonomy partway through.
 | **Integration (intra-domain)** | Components/services within one domain/project, real implementations wired together | Everything inside the bounded context — domain, application, infrastructure you own | External providers only (third-party APIs, external services) | Do components within this domain interact correctly, and does the wired-together feature satisfy its acceptance criteria? |
 | **E2E (System)** | A full flow across multiple deployed applications/services, in a production-like environment | All of our services, APIs, databases, message buses | External providers only | Does the full system satisfy its acceptance criteria end-to-end, as it actually runs in production? |
 
-Unit provides most line/branch coverage — it is cheap and precise. **Not every
-dependency needs to be a stand-in.** A "solitary" unit test (everything faked) and a
-"sociable" unit test (real, deterministic, side-effect-free collaborators left in —
-e.g. an Entity method that calls another Entity or a Value Object) are both Unit,
-as long as nothing stateful, I/O-bound, non-deterministic, or external is involved.
-**Do not force something into Integration merely because it "has a dependency."**
-The question is whether that dependency has a side effect or hidden state a fake would
-need to stand in for — if not, use the real thing and stay at Unit. Reserve Integration
-for dependencies that are genuinely stateful/I-O-bound/non-deterministic (storage, a
-configured library, another bounded-context service) or a declared external provider.
+**Unit** gives most line and branch coverage, cheaply and precisely. A "solitary" test (everything faked) and a "sociable"
+one (real, deterministic, side-effect-free collaborators left in, such as another entity or a value object) are both Unit.
+**Do not move a test to Integration merely because it "has a dependency".** Ask whether the dependency has a side effect or
+hidden state. If not, use the real thing and stay at Unit. Integration is for dependencies that are stateful, I/O-bound or
+non-deterministic (storage, a configured library, another bounded-context service), or a declared external provider.
 
-**Integration does double duty by design:** the same test
-shape (real everything-we-own, external providers faked) serves two distinct
-purposes —
+**Integration** has two purposes, with the same setup and the same mock boundary:
 
-- **Proving a technical contract** between components: a repository against real
-  storage, a DI container resolving its registrations, two services collaborating on
-  a transaction, a configured library's contract with your configuration.
-- **Proving a feature's acceptance criteria**, via the mandatory AC-tracing subset
-  described below.
+- **Proving a technical contract**: a repository against real storage, a DI container resolving its registrations, two
+  services in one transaction, a library with your configuration.
+- **Proving a feature's acceptance criteria**, through the mandatory AC-tracing subset below.
 
-These are not two layers. They use the identical setup and the identical mock
-boundary — the only difference is what a given test asserts and whether it is tagged
-as proving a specific AC. The "AC Traceability Is Mandatory" section below is what
-keeps AC coverage explicit rather than assumed.
+The only difference is what the test asserts, and whether it is tagged as proving a specific AC.
 
-**E2E is the only layer that requires more than one deployed process/application.** A
-test that runs everything in a single process — no matter how "end-to-end" it feels,
-no matter whether it goes through a real HTTP stack — is Integration, not E2E, under
-this model.
-
-> **Boundary note:** "Integration" here includes any test that runs through a real,
-> in-process stack — even a full HTTP pipeline (e.g., supertest,
-> `WebApplicationFactory`, Django's `TestClient`) — as long as it's a single process
-> with no cross-service deployment. "E2E" is reserved for flows that run more than
-> one deployed process: a real API process talking to a real frontend build, a real
-> consumer reading from a real queue a real producer wrote to. Acceptance-criteria
-> coverage does not get its own layer: it is a mandatory, tagged subset of
-> Integration tests (see below).
+**E2E** is the only layer that needs more than one deployed process: a real API with a real frontend build, or a real
+consumer reading what a real producer wrote to a real queue. A test in a single process is Integration, even through a full HTTP pipeline (supertest,
+`WebApplicationFactory`, Django's `TestClient`).
 
 ---
 
 ## AC Traceability Is Mandatory
 
-Acceptance criteria (from `docs/prd/`, `specs/`, or tickets) do not get their own layer —
-they get a mandatory, explicitly-labeled **subset of Integration tests**:
+Acceptance criteria (from `docs/prd/`, `specs/` or tickets) get a mandatory, labeled **subset of Integration tests**, not a
+layer of their own:
 
-- **Every acceptance criterion needs at least one Integration test that proves it.**
-  That test wires together every class/service the feature actually uses, real,
-  with only external providers faked — the same shape as any other Integration test.
-- **That test must be identifiable as an AC-tracing test — and that identification
-  must be mechanical**: a fixed, greppable tag/attribute/prefix (e.g., a test-runner
-  trait, a fixed method-name prefix, a structured comment with a documented
-  extraction regex), not a free-text comment a reader has to interpret. A convention
-  that can't be reduced to a single grep/regex or test-runner filter expression
-  listing every AC-tracing test does not satisfy this requirement. If you can't
-  point at which AC a test proves — or a machine can't, without a human reading and
-  judging the comment — it isn't doing AC-tracing duty, however
-  "integration-shaped" it looks.
-- **That test must assert the criterion directly**, not merely execute the code path
-  incidentally while asserting something else. A test that happens to exercise the
-  same lines as an AC does not substitute for the AC-tracing test itself.
-- **AC coverage is tracked explicitly** — e.g., a checklist per feature (see the
-  generated guide's Feature Implementation Checklist) — never assumed to fall out of
-  the general Integration suite as a side effect.
-
-This is the mechanism that keeps acceptance-criteria coverage explicit and
-auditable.
+- **Every criterion has at least one Integration test that proves it**, wiring every class the feature uses, with only
+  external providers faked.
+- **The test is identified mechanically**: a fixed tag, attribute, name prefix, or structured comment with a documented
+  regex. One grep or test-runner filter must list every AC-tracing test. A free-text comment that someone has to
+  interpret does not count.
+- **The test asserts the criterion directly.** Running the same lines while asserting something else is not enough.
+- **AC coverage is tracked explicitly**, for example in a checklist per feature, never assumed from the general suite.
 
 ---
 
 ## Negative-Path Coverage Is Mandatory
 
-A layer that only proves the happy path is half-tested. Whatever layer a piece of
-code or a feature is tested at, both directions are required: the **success path**
-(the code does what it's supposed to when everything is valid and available) and the
-**failure/negative path** (the code behaves correctly when it isn't — invalid or
-missing input, a rejected/unauthorized caller, an external provider that times out or
-errors, a storage constraint violation, a boundary value).
+Every layer covers both the **success path** and the **failure path**: invalid or missing input, a rejected caller, a
+provider that times out or errors, a storage constraint violation, a boundary value. The failure case gets its own test at the same
+layer as the success case.
 
 Concretely, per layer:
 
@@ -114,8 +70,7 @@ Concretely, per layer:
   a degraded or unavailable external dependency, an invalid submission that must be
   rejected end-to-end.
 
-AC coverage and negative-path coverage are tracked the same way — explicitly, per
-feature or artifact — never assumed to exist just because the happy path is covered.
+Track it explicitly, per feature or artifact, as with AC coverage.
 
 ---
 
@@ -198,11 +153,8 @@ feature or artifact — never assumed to exist just because the happy path is co
   codebase's own deployable boundary. Everything else must be real: owned services,
   repositories, the storage layer, other domain components, other services in the
   E2E environment.
-- Unit tests mock every dependency that is stateful, I/O-bound, non-deterministic, or
-  external — not every dependency the unit "does not own." A real, deterministic,
-  side-effect-free collaborator (another entity, a value object, a pure domain
-  service) may stay real in a Unit test (a "sociable" unit test — see The Three
-  Layers above); mocking it anyway is not wrong, just unnecessary.
+- Unit tests mock what is stateful, I/O-bound, non-deterministic or external, not everything the unit "does not own" (see
+  "sociable" tests above). Mocking a pure, deterministic collaborator is unnecessary, but not wrong.
 - **The litmus test for Integration/E2E:** can you name the specific external
   provider you mocked, and would mocking anything else hide a real bug? If you are
   mocking something you own "to keep the test fast," that is a sign the test belongs
@@ -211,18 +163,10 @@ feature or artifact — never assumed to exist just because the happy path is co
 - When an Integration test needs many stand-ins beyond its declared external
   providers, that signals either the domain boundary is too large for one test, or
   something being faked is not actually external.
-- **Exception — a same-repo frontend's Integration tests may legitimately fake its
-  own backend.** The owned-vs-external boundary is about deployable boundaries, not
-  repo ownership: from a single-page app's own Integration-test vantage point, a
-  backend that lives in the same repo but runs as a genuinely separate process (a
-  different deployable, reached only over HTTP) is outside *that* test's
-  single-process scope, even though the team owns both sides. Faking the backend's
-  HTTP responses in the frontend's own Integration tests (e.g., MSW, a fake fetch
-  handler) is not a "mock something owned" violation — it's the same
-  single-process/no-cross-service-deployment boundary the layer table already uses;
-  the backend gets its own separate Integration tests against real storage. This
-  exception applies only to a genuinely separate deployable reached over the
-  network — never to an in-process module within the same deployable.
+- **Exception: a same-repo frontend may fake its own backend in its Integration tests.** The boundary is about deployables,
+  not repositories. A backend that runs as a separate process, reached only over HTTP, is outside the frontend test's
+  single process even when the team owns both. The backend gets its own Integration tests against real storage. This never
+  applies to a module inside the same deployable.
 
 ---
 
@@ -357,16 +301,7 @@ asset. **Integration** — it exercises the real loader/parser against the real 
 - The layer model is a guideline, not a law: some features only need Unit +
   Integration (no cross-service journey) — that's still as many layers as the code
   demands, never a fixed ratio.
-- **A Unit test that mocks a dependency does not test the dependency.** That
-  dependency needs its own Unit tests, and the contract between the two needs an
-  Integration test.
-- **An AC-tracing Integration test and a general contract-proving Integration test do
-  not substitute for each other, even though both are "Integration."** A contract
-  test proving a repository's query is correct does not prove the feature meets its
-  AC (it may never exercise the feature's actual branching or wiring); an AC-tracing
-  test proving the AC holds does not prove every technical contract along the way is
-  correct in every case (it may never exercise a rare storage failure mode). Track AC
-  coverage explicitly — don't assume it falls out of the general Integration suite.
-- **Happy-path-only coverage for a branch, boundary, or external call is incomplete,
-  not "good enough."** See "Negative-Path Coverage Is Mandatory" above — the failure
-  case needs its own test at the same layer as the success case.
+- **A Unit test that mocks a dependency does not test the dependency.** That dependency needs its own Unit tests, and the
+  contract between the two needs an Integration test.
+- **A contract-proving test and an AC-tracing test do not replace each other.** A correct query does not prove that the
+  feature meets its AC, and a passing AC does not prove every contract along the way, such as a rare storage failure.

@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # Generate Test Guide
 
-You are a testing architecture expert. Your job is to analyze a project, research its stack, consult the user, and produce a **concrete, project-specific testing skill** file.
+Analyze a project, research its stack, consult the user, and produce a **concrete, project-specific testing skill**.
 
 **Input:** `$ARGUMENTS` is the path to the project folder (default: current working directory).
 
@@ -19,7 +19,7 @@ You are a testing architecture expert. Your job is to analyze a project, researc
 
 ## Phase 1 — Project Analysis
 
-First, read `.claude/skills/generate-test-guide/testing-fundamentals.md` — this contains universal testing principles that serve as the foundation. Having these loaded early allows you to filter web research results against them in Phase 2.
+First, read `.claude/skills/generate-test-guide/testing-fundamentals.md` — the universal principles that you need to classify artifacts and to filter the research in Phase 2.
 
 Then explore the project at the given path. Collect the following:
 
@@ -69,9 +69,9 @@ Then perform the artifact inventory:
 - Count existing tests to understand current coverage level.
 
 ### 1.6 Existing Test Skills & Rules
-- Check if `.claude/skills/` already has testing-related skills (e.g., `test-guide`).
-- Check if `.claude/rules/` already has testing-related rules.
-- Read them to understand what's already documented and avoid contradictions.
+- Check whether `.claude/skills/` has testing-related skills, and list their real names.
+- Find the project's testing rules: follow the rule table in `CLAUDE.md` (or AGENTS.md/README) if there is one (for example `docs/rules/implementation.md` §Tests), and also check `.claude/rules/` if it exists.
+- Read them, to avoid contradictions.
 
 Compile all findings into a structured summary (keep it internal — do not output to the user yet).
 
@@ -86,9 +86,9 @@ For each major technology/framework detected, use **WebSearch** to find:
 3. **Mock vs real strategies** for the external systems detected (e.g., "testing with real PostgreSQL Docker vs mocking", "NestJS testing with TypeORM real database")
 4. **Common testing pitfalls** for the stack (e.g., "Jest common mistakes NestJS", "e2e testing gotchas Express")
 
-**Version-aware curation:** when evaluating search results, use the framework and library versions detected in Phase 1 as a compatibility filter. Discard advice that references APIs, decorators, configuration options, or patterns introduced in versions newer than what the project uses — this applies to frameworks (e.g., NestJS), ORMs (e.g., TypeORM), test runners (e.g., Jest), and any other dependency in the stack. If a result doesn't specify which version it applies to, cross-check its recommendations against the project's actual dependency versions before including them. This is especially important for projects using older versions, where modern best practices may reference features that don't exist in the project's stack.
+**Version-aware curation:** discard advice that needs APIs, options or patterns newer than the versions found in Phase 1, for every dependency (framework, ORM, test runner). When a result names no version, check it against the project's dependencies first.
 
-Extract actionable insights — concrete patterns, recommended libraries, configuration tips, and pitfalls to avoid. Discard advice that applies to any project regardless of technology (e.g., "write small focused tests", "use descriptive names") — keep only advice specific to the detected frameworks, versions, or external systems that goes beyond what the fundamentals already cover.
+Keep only advice that is specific to this stack and goes beyond the fundamentals: concrete patterns, libraries, configuration tips and pitfalls.
 
 ---
 
@@ -129,13 +129,11 @@ The summary must include:
 
 The skill directory and name are derived from the project folder name: `.claude/skills/testing-guide-<project>/`.
 
-For example, if `$ARGUMENTS` is `nestjs-project`, the output directory is `.claude/skills/testing-guide-nestjs-project/`. This allows multiple project-specific testing guides to coexist in a monorepo.
-
 The generated skill uses a **multi-file structure** — the main `SKILL.md` stays compact (~200-250 lines) while detailed guides live in sub-files:
 
 ```
 .claude/skills/testing-guide-<project>/
-├── SKILL.md                        (~200-230 lines — core rules + quick reference)
+├── SKILL.md                        (~200-250 lines — core rules + quick reference)
 ├── artifacts/                      (1 file per artifact type)
 │   ├── entities.md
 │   ├── services.md
@@ -151,11 +149,11 @@ The generated skill uses a **multi-file structure** — the main `SKILL.md` stay
     └── gotchas.md
 ```
 
-Sub-files are **not loaded automatically** — Claude reads them only when the SKILL.md's instructions direct it to, based on the artifact type being worked on.
+Claude reads sub-files only when `SKILL.md` directs it to.
 
-**Critical: use code-inline references, NOT markdown links.** All references to sub-files in the generated SKILL.md must use backtick notation (`` `artifacts/entities.md` ``) instead of markdown links (`[artifacts/entities.md](artifacts/entities.md)`). Markdown links risk the agent proactively loading all linked files, defeating the lazy-loading design. The SKILL.md is an index — the agent reads sub-files on demand based on the task context.
+**Critical: refer to sub-files in backticks** (`` `artifacts/entities.md` ``), **never with markdown links**, which can make the agent load every file at once.
 
-**Critical: the generated skill is a reference document only.** It must NOT include Writing mode, Audit mode, or any workflow/orchestration sections. Those modes live exclusively in the existing `test-guide` skill. The generated skill contains only concrete rules and tables for the specific project.
+**Critical: the generated skill is only a reference document:** concrete rules and tables for the project, with no writing mode, audit mode or workflow.
 
 Generate the main `SKILL.md` with the following structure:
 
@@ -175,7 +173,7 @@ description: >
 ---
 ```
 
-Replace `<project>` with the actual project folder name. The trigger phrases must be **project-scoped** — do NOT use generic triggers like "write tests" or "add tests for" because those are already registered by the existing `test-guide` skill. Technologies are documented inside the guide body (Testability Foundations), not in the trigger description. Triggers must cover the full development lifecycle — planning, implementation, testing, and review — not just test writing. The testing guide is most valuable when loaded BEFORE code is written, during planning, so test strategy informs the implementation. Include triggers for feature planning and implementation alongside test-specific triggers.
+Replace `<project>` with the project folder name. Triggers are **project-scoped**: never generic ones such as "write tests", and never one that another skill in `.claude/skills/` already uses. They cover planning, implementation, testing and review, because the guide helps most when it is loaded before code is written. Technologies belong in the body, not the description.
 
 #### Body Sections
 
@@ -189,15 +187,13 @@ Adapt the artifact type names mentioned to match the actual types found in the p
 
 **§1. Testability Foundations**
 
-Bridge the universal testing fundamentals with the framework-specific research findings. This section explains the "why" behind the testing decisions in the guide — not just rules, but the reasoning that connects the fundamentals to the specific framework.
+Explain why the guide decides as it does, connecting the fundamentals to this framework. Every statement is concrete reasoning for THIS stack, never a generic platitude.
 
 Content must include:
 - The core testability principles from the fundamentals, adapted to the project's framework (e.g., "In NestJS, the DI container makes it natural to mock owned services via `useValue` providers — this is why unit tests mock service boundaries rather than internal methods")
 - Key findings from the web research that reinforce or nuance the fundamentals for this specific framework/stack — noting version-specific behaviors or limitations when relevant (e.g., API differences between major versions, deprecated patterns, features not yet available in the project's version)
 - The mock boundary principle translated to concrete framework terms (e.g., "Mock across module boundaries, not within. If AuthService depends on UsersService, mock UsersService in AuthService's unit test because UsersService has its own tests. But use real JwtModule because it's a configured lib — mocking it hides config bugs.")
 - Why certain layers exist for this framework (e.g., "NestJS module compilation tests exist because the DI container resolves at runtime, not compile time — a missing import or wrong provider only fails when the module initializes")
-
-This section provides the foundation that justifies every decision in the artifact guides that follow. Do NOT write generic platitudes — every statement must be concrete reasoning for THIS stack.
 
 **§2. Testing Criteria**
 
@@ -230,7 +226,7 @@ The generator should adapt the artifact types, identification patterns, and guid
 
 **§4. Artifact Type Quick Reference**
 
-Generate a compact navigation table that directs to the corresponding artifact guide file. This is the key section — it replaces the inline artifact guides (~657 lines) with on-demand sub-files. Format:
+A compact table that directs to each artifact guide. Format:
 
 ```markdown
 ## 4. Artifact Type Testing Guide
@@ -405,34 +401,25 @@ Include concrete pitfalls and tips from:
 ### 4.2 Quality Checks
 
 Before writing the files, verify:
-- [ ] The skill frontmatter has a clear `name` and descriptive `description`
-- [ ] Description focuses on the full development lifecycle (planning features, implementing code, creating/reviewing tests) — does NOT list technologies in the description
-- [ ] Trigger phrases are **project-scoped** and do NOT duplicate triggers from `test-guide` or other existing skills
-- [ ] The generated skill contains NO Writing mode or Audit mode workflow sections
-- [ ] No contradiction with existing skills in `.claude/skills/` or rules in `.claude/rules/`
-- [ ] **Main SKILL.md is under 250 lines**
-- [ ] **All artifact types are in individual files in `artifacts/`**
-- [ ] **All reference content is in individual files in `references/`**
-- [ ] **Quick Reference table (§4) lists every artifact type with the correct path to its sub-file**
-- [ ] **All sub-file references use backtick notation (`` `path` ``), NOT markdown links (`[text](path)`)**
-- [ ] **Every path referenced in the SKILL.md corresponds to a file actually generated**
-- [ ] **Every sub-file includes a back-reference to the main SKILL.md (using backtick, not link)**
-- [ ] **Sub-files do NOT have YAML frontmatter**
-- [ ] Every external system has a clear real/fake strategy in `references/external-systems.md`
-- [ ] Artifact guides cover all types from Phase 1.3 AND common framework types not yet present
-- [ ] Every bullet in Testing Criteria references an artifact type or code pattern, not an individual instance
-- [ ] Each artifact guide includes: what to test, layer assignment, setup pattern, when to skip, and project examples
-- [ ] Purpose section exists and explains the multi-file structure
-- [ ] Testability Foundations section bridges universal fundamentals with framework-specific research findings — not generic platitudes, but concrete reasoning for THIS stack
-- [ ] Gotchas in `references/gotchas.md` are specific and actionable, not generic advice
-- [ ] Reading the main SKILL.md + the relevant artifact guide gives a developer a complete picture of how to test that type
-- [ ] Feature Implementation Checklist maps all artifact types to required test layers with correct paths to artifact guides
-- [ ] Anti-patterns section consolidates prohibitions from Layer Assignment Table, mock rules, and gotchas — with correct file path references
-- [ ] Generated skill triggers include planning and implementation phases, not just test activities
-- [ ] Anti-patterns section includes at minimum: no controller unit tests, no mocking configured libs, no skipping integration tests for DB services, no skipping module compilation tests
-- [ ] E2E Terminology Note (§6) is present and clarifies that "E2E" means supertest HTTP-layer tests, not browser-based tests
-- [ ] "How to Use This Guide" section (§8) is present and explains the three-tier navigation (SKILL.md → artifacts/ → references/)
-- [ ] Generated advice (setup patterns, API usage, library recommendations) is compatible with the project's detected framework and library versions — no references to APIs, features, or patterns from newer versions than what the project uses
+
+**Main file**
+- [ ] The frontmatter lists no technologies; its triggers are project-scoped, unique, and cover planning and implementation as well as testing.
+- [ ] It is **under 250 lines** and has §0 to §8 as described in 4.1a.
+- [ ] Testability Foundations gives concrete reasoning for this stack. Every Testing Criteria bullet names an artifact type or code pattern, not a single instance.
+- [ ] §3 maps every artifact type to its test layers, and §4 lists every type, both with the correct guide path.
+- [ ] §5 consolidates the Layer Assignment Table prohibitions, the mock rules and the gotchas, with correct file paths. It has at least: no controller unit tests, no mocking configured libs, no skipping integration tests for DB services, no skipping module compilation tests.
+- [ ] §6 says that "E2E" means HTTP-layer tests, not browser tests.
+
+**Sub-files**
+- [ ] One file per artifact type, for every type of Phase 1.3 and the common ones not yet present, each with all five template sections.
+- [ ] Every external system has a real/fake strategy. Gotchas are specific and actionable.
+- [ ] No YAML frontmatter; each refers back to the main `SKILL.md`.
+- [ ] `SKILL.md` plus the relevant artifact guide is enough to know how to test that type.
+
+**Everywhere**
+- [ ] Sub-file references use backticks, never links, and every path points to a file you generated.
+- [ ] No contradiction with the existing skills or the project's testing rules (Phase 1.6).
+- [ ] The advice works with the detected versions.
 
 ### 4.3 Write the Files
 
@@ -453,7 +440,7 @@ Replace `<project>` with the actual project folder name throughout all files.
 ## Constraints
 
 - **Do not modify** any existing files in `.claude/skills/` other than the generated `.claude/skills/testing-guide-<project>/` directory.
-- **Do not modify** any existing files in `.claude/rules/`.
+- **Do not modify** the project's rule files, wherever Phase 1.6 found them.
 - **Do not create** test files — this skill only generates the testing skill documents.
 - **Do not skip** any phase — all four phases (analysis, web research, user questions, generation) are mandatory.
 - If `$ARGUMENTS` is empty, use the current working directory as the project path. However, if the current directory contains multiple sub-projects (multiple manifest files like `package.json` at different depths), do not analyze the root automatically — ask the user to specify the target sub-project.

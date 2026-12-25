@@ -120,6 +120,9 @@ pwsh scripts/stryker.ps1 -Target CashFlow.Application
 | `-DisableBail` | Runs every test against every mutant (slower) and lists the tests that kill nothing and those whose kills another test also makes |
 | `-NoOpen` | Does not open the report |
 
+From bash or `pwsh -File`, a comma list arrives as one string and mutates nothing. With several patterns, use
+`pwsh -NoProfile -Command "& ./scripts/stryker.ps1 -Mutate 'a','b'"`.
+
 To get the nightly's score, pass the project's `mutate` and `also-tested-by` values from `nightly.yml`, for example
 `-Mutate '!**/DependencyInjection/**'`.
 

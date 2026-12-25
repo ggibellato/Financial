@@ -5,7 +5,7 @@
 ## What to test
 
 - `GetRequiredService<T>()` succeeds for every interface the module promises
-  (`CashFlowInfrastructureServiceCollectionExtensionsTests.AddFinancialCashFlowInfrastructure_RegistersCachedExchangeRateProvider`
+  (`FxRateInfrastructureServiceCollectionExtensionsTests.AddFinancialFxRateInfrastructure_RegistersSharedCachedExchangeRateProvider`
   is the shape — add a test when you add a service).
 - **Provider selection branches**: `CashFlow:Repository:Provider` / `Investment:Repository:Provider`
   unset → `LocalJson`; `"GoogleDriveJson"` → remote storage; `"NotARealProvider"` →

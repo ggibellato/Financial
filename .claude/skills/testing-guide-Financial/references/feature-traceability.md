@@ -96,7 +96,7 @@ nothing else is (`references/mock-health-rules.md`). Render through
 | Stack | Tag | Why this form |
 |---|---|---|
 | C# (xUnit 2.9.3) | `[Trait("AC", "<id>")]` on the `[Fact]`/`[Theory]` | VSTest filters traits natively (`AC=` exact, `AC~` contains) |
-| TypeScript (Vitest 4.1) | test title starts with `[AC <id>] ` — `it('[AC P42-F02-payment-due-banner-web-03] renders nothing when empty', …)` | Vitest 4.1 `--tagsFilter` throws unless every tag is declared in `test.tags` (verified: "The Vitest config does't define any tags"); the title is filterable with `-t` and greppable without touching `vite.config.ts` |
+| TypeScript (Vitest 5.1) | test title starts with `[AC <id>] ` — `it('[AC P49-F04-react-reporting-currency-05] …', …)` | Vitest 5.1 `--tagsFilter` throws unless every tag is declared in `test.tags` (verified: "The Vitest config does't define any tags"); the title is filterable with `-t` and greppable without touching `vite.config.ts` |
 
 Both forms carry the same id grammar, so one grep answers both directions.
 
@@ -117,26 +117,24 @@ Both forms carry the same id grammar, so one grep answers both directions.
   2026-11-20). Only tagged tests count as traceability. An untagged test there must still not repeat
   a criterion test, a service test or the empty/null-body sweeps (`EmptyBodyEndpointsTests`,
   `RetiredRoutesAcceptanceTests.KeptRoute_StillAnswers`).
-- The PR body's §9 checklist (see `feedback_pr_body_acceptance_criteria` in project memory)
+- The PR body's §9 checklist
   lists each id next to the test that proves it.
 
-## Audit commands (dry-run verified 2026-09-06)
+## Audit commands (dry-run verified 2026-12-25)
 
 **Given an AC id (or a feature), which tests prove it?**
 
 ```powershell
 # one feature, all its criteria — parsed and executed with --list-tests, no syntax error
-dotnet test Tests/Financial.Api.Tests --filter "AC~P42-F01" --list-tests
+dotnet test Tests/Financial.Api.Tests --filter "AC~P45-F01" --list-tests
 # one exact criterion
-dotnet test Tests/Financial.Api.Tests --filter "AC=P42-F01-payments-due-aggregation-backend-08" --list-tests
+dotnet test Tests/Financial.Api.Tests --filter "AC=P45-F01-google-calendar-account-connection-01" --list-tests
 # web: list matching test titles without running them
-cd Financial.Web; npx vitest list -t "\[AC P42-F02"
+cd Financial.Web; npx vitest list -t "\[AC P49-F04"
 ```
 
-`dotnet test Tests/Financial.Api.Tests --filter "AC~P45-F01" --list-tests` lists the real tests in
-`GoogleCalendarAccountConnectionAcceptanceTests.cs`. As of 2026-11-20 there are 356 `AC` traits in
-`Tests/` (38 files under `Acceptance/`) and 287 `[AC …]` web titles, most of them inline in the
-component/page test that owns the behaviour rather than in `src/acceptance/`. The nightly
+The first command lists the tests in `GoogleCalendarAccountConnectionAcceptanceTests.cs`. Most web criteria are tagged inline in
+the component or page test that owns the behaviour, not in `src/acceptance/`. The nightly
 `ac-traceability` job reports §9 criteria with no tagged test, tags naming no PRD id (orphans), and
 ids written outside `[AC …]` / `Trait("AC", …)` (malformed). A criterion id must appear literally in
 the title or trait; a title built at run time (``${AC('01')}``) is invisible to it.

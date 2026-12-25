@@ -57,8 +57,8 @@ public class CurrencyParserTests
 
 `public static bool TryParse(string? value, out Currency currency)` is the real signature
 (`Financial.CashFlow.Application/Validation/CurrencyParser.cs:7`); other parsers may expose a
-throwing `Parse` — copy the real name from the parser under test. Each parser has its own file (`AreaParserTests.cs`, `BillStatusParserTests.cs`,
-`CurrencyParserTests.cs`, `EntityIdResolverTests.cs` under
+throwing `Parse` — copy the real name from the parser under test. Each tested parser or resolver has its own file (`CurrencyParserTests.cs`,
+`EntityIdResolverTests.cs`, `CashFlowReferenceResolverTests.cs` under
 `Tests/Financial.CashFlow.Application.Tests/Validation/`).
 
 ## When to skip

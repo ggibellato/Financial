@@ -66,10 +66,10 @@ public class CashFlowDependencyRuleTests
     private const string DomainAssembly = "Financial.CashFlow.Domain";
 
     [Fact]
-    public void Domain_Should_Not_Reference_Infrastructure()
+    public void Domain_Should_Not_Reference_Application()
     {
         Query.ReferencedAssemblies(DomainAssembly)
-            .Should().NotContain("Financial.CashFlow.Infrastructure");
+            .Should().NotContain("Financial.CashFlow.Application");
     }
 }
 ```

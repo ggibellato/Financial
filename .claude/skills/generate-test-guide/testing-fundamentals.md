@@ -1,6 +1,6 @@
 # Testing Fundamentals — Universal Principles
 
-These are technology-agnostic testing principles. The `/generate-test-guide` skill reads this file as a foundation and combines it with project-specific analysis to produce a concrete testing rule.
+Technology-agnostic principles. `/generate-test-guide` combines them with an analysis of the project.
 
 ---
 
@@ -17,7 +17,7 @@ These are technology-agnostic testing principles. The `/generate-test-guide` ski
 - **Boundary/edge cases** — null, empty, max values, off-by-one, overflow conditions
 - **External integrations** — webhooks, unexpected API responses, timeouts, contract mismatches
 - **System boundary contracts** — queries to external systems, data mappings, unique constraints, message formats, HTTP client requests to external APIs. Even without branching logic, a wrong query or broken mapping is a real bug that only integration tests catch.
-- **Configured dependency contracts** — when you configure a library or framework module (JWT secret/expiration, cache TTL, throttle limits, queue options), that configuration is a contract your system depends on. The library's own tests verify its internal mechanics — they cannot verify that YOUR configuration is correct. Use real instances with test config instead of mocking. A mocked `JwtService.sign()` returning `'fake-token'` never catches a wrong secret, a bad expiration, or a malformed payload.
+- **Configured dependency contracts** — your configuration of a library or framework module (JWT secret/expiration, cache TTL, throttle limits, queue options) is a contract that the library's own tests cannot check. Use real instances with test config. A mocked `JwtService.sign()` returning `'fake-token'` never catches a wrong secret, a bad expiration, or a malformed payload.
 - **Module/DI configuration** — module files wire dependencies, configure framework integrations, and declare exports. A missing import, a wrong configuration value, or a forgotten export causes real runtime failures. Test that modules compile correctly and that their configured dependencies resolve with the expected behavior.
 
 ### NOT worth testing
@@ -126,4 +126,4 @@ E2E         → is the HTTP contract correct?            real or fake systems, r
 - Apply the criteria consistently — if a test matches NOT worth testing and doesn't match Worth testing, remove it
 - Respect project conventions (test configs, directory structure)
 - The test pyramid is a guideline, not a law — if logic lives in API handlers, integration tests may matter more than unit tests
-- **A unit test that mocks a dependency does not test the dependency.** If Service A mocks Service B in its unit tests, those tests say nothing about whether Service B works correctly against the real system. Service B must have its own integration tests. The chain is: unit test proves the caller's logic is correct → integration test proves the callee's external system contract is correct. Both are required; neither substitutes the other.
+- **A unit test that mocks a dependency does not test the dependency.** If Service A mocks Service B, B still needs its own integration tests: the unit test proves A's logic, the integration test proves B's contract with the external system. Neither replaces the other.

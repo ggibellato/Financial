@@ -15,7 +15,7 @@
 - Non-2xx → `ApiError` with `status` set and the problem-details `detail`/`title` as the
   message (`problemDetailsResponse`); network rejection propagates.
 - `config.ts`: trailing slash stripped from `API_BASE_URL`; the empty-string fallback is a
-  broken configuration, not a supported one (`feedback_docker_api_base_url`) — the test may
+  broken configuration, not a supported one — the test may
   assert the strip, never that empty is fine.
 - Negative: 404/409/422/500 each produce an `ApiError` the hooks' `map*ErrorToField` can
   route; a body that is not JSON does not crash the caller.
