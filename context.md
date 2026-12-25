@@ -198,11 +198,12 @@ The app exports OpenTelemetry traces, a few metrics of its own and its log lines
 | Part | What it does | Configuration |
 | --- | --- | --- |
 | App (`Integrations/Observability`) | Sends a trace per API request, and for the load of the data files at start-up; sends memory, CPU and the age of the oldest unsaved change; sends its log lines with the trace ID of their request, and also writes them to daily files | `Observability:*` and `LogFiles:Directory` settings |
-| OpenTelemetry Collector | Passes traces to Jaeger except the automatic `health` and `sync-status` calls, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
+| OpenTelemetry Collector | Passes traces to Jaeger and Tempo except the automatic `health` and `sync-status` calls, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
 | Prometheus | Stores the metrics for 90 days | `observability/prometheus.yml` |
 | Jaeger | Shows single traces; keeps them on disk for 7 days | `observability/jaeger.yaml` |
+| Tempo | Stores the same traces as Jaeger for 7 days, read in Grafana; both run until one is chosen | `observability/tempo.yaml` |
 | Loki | Stores the log lines for 7 days, without the routine lines of `health` and `sync-status` | `observability/loki.yaml` |
-| Grafana | Shows the "Golden signals" and "SLOs" dashboards, searches the logs, opens the trace of a log line and runs the alerts | `observability/grafana/` |
+| Grafana | Shows the "Golden signals" and "SLOs" dashboards, searches the logs, links a log line and its trace in both directions and runs the alerts | `observability/grafana/` |
 
 | Signal | Measured today |
 | --- | --- |
