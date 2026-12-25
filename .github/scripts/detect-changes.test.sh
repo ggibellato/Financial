@@ -27,7 +27,6 @@ check "CLAUDE.md"                                              "false false fals
 check ".claude/skills/testing-guide-Financial/SKILL.md"        "false false false"
 check ".worktreeinclude"                                       "false false false"
 check ".github/pull_request_template.md"                       "false false false"
-check "deploy/README.md"                                       "false false false"
 check "scripts/README.md"                                      "false false false"
 check "Financial.Web/src/foo.md"                               "false true true"
 check "Tests/Financial.Api.Tests/README.md"                    "true true true"

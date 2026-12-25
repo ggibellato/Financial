@@ -26,9 +26,6 @@ using System.IO.Compression;
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 
-// Must stay before ClearProviders: as a service it also adds a Windows Event Log provider, and
-// writeToProviders would then copy every line, Debug included, to the Event Log.
-builder.Services.AddWindowsService(options => options.ServiceName = "Financial");
 builder.Logging.ClearProviders();
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
 {
