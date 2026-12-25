@@ -89,7 +89,7 @@ src/setupTests.ts
 tests/e2e/*.spec.ts, tests/e2e/{fixtures,global-setup}.ts                ← Playwright (E2E)
 ```
 
-Every folder uses a `__tests__/` subfolder. Vitest config lives in `vite.config.ts`
+Every folder uses a `__tests__/` subfolder. `setupTests.ts` pins the time zone to Europe/London. Vitest config lives in `vite.config.ts`
 (`test: { environment: 'jsdom', exclude: [..., 'tests/e2e/**'], setupFiles: './src/setupTests.ts', coverage: { provider: 'v8', all: true, reporter: ['text','json-summary','lcov'], exclude: [... 'src/api/generated/**', 'src/main.tsx', 'src/setupTests.ts', 'src/test/**', 'src/test-utils/**'] } }`).
 Playwright: `playwright.config.ts` (`testDir: './tests/e2e'`, `globalSetup`, `baseURL` from
 `SMOKE_APP_URL`, `en-GB` / `Europe/London`, CI retries 2). Mutation: `stryker.config.json` +

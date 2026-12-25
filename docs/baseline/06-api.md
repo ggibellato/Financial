@@ -1,18 +1,12 @@
 # API (Financial.Api)
 
-See legend in [README.md](README.md).
-
 ## Style
 
-**CONFIRMED — controller-based MVC**, not Minimal APIs. Resource-oriented routes, one controller per resource or use-case group. Controllers use relative routes (for example `[Route("expenses")]`), and `Program.cs` maps them all under one group: `/api/v{version}/financial`.
-
-**CONFIRMED — versioned with `Asp.Versioning`.** The version is a URL segment. Only version 1 exists, so every address starts with `/api/v1/financial`. Responses report the supported versions.
+MVC controllers, not Minimal APIs: one per resource or use-case group, with relative routes. `Program.cs` maps them all under `/api/v{version}/financial`. Only version 1 exists (`Asp.Versioning`), so every address starts with `/api/v1/financial`.
 
 The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swagger`, in every environment.
 
-## Controllers, grouped by bounded context
-
-**CONFIRMED**, by their `using` statements.
+## Controllers
 
 **Investment**
 
@@ -48,34 +42,27 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 
 **Both contexts:** `DiagnosticsController` (`health`) and `SyncStatusController` (`sync-status`).
 
-> **Naming note (CONFIRMED):** `AnnualSummaryController`, `InvestmentSnapshotsController`, `InvestmentAccountsController` and `TitheController` belong to CashFlow, whatever their names suggest. CashFlow's "investment accounts" are quick-access funds, separate from the Investment context — see [10-domain-cashflow.md](10-domain-cashflow.md). Route new endpoints by context ownership, not by name.
+`AnnualSummaryController`, `InvestmentSnapshotsController`, `InvestmentAccountsController` and `TitheController` belong to CashFlow, whatever their names suggest. Place a new endpoint by the context that owns it, not by its name.
 
-## DTOs — no API-owned contract layer
+## Contract
 
-**CONFIRMED.** Controllers return Application-layer DTOs directly. `Financial.Api/DTOs` holds only the health and sync-status types. Changing an Application DTO therefore changes the wire format.
-
-**CONFIRMED** — `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web client's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
+- Controllers return Application DTOs directly, so changing one changes the wire format. `Financial.Api/DTOs` holds only the health and sync-status types.
+- `openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web app's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
+- JSON uses the System.Text.Json defaults, with no global options. Several Investment DTOs opt into string enums property by property; other DTOs carry enum names as plain strings *(observed)*. An OpenAPI transformer describes numbers as numbers only, not "number or string".
 
 ## Middleware and static files
 
-**CONFIRMED** — `DomainExceptionMappingMiddleware` maps exceptions of both contexts to HTTP statuses; see [03-backend-dotnet.md](03-backend-dotnet.md). Everything else falls to `UseExceptionHandler()` and ProblemDetails, or to the developer exception page in Development. When observability and request capture are on, the masked JSON request body is also recorded on the request's trace.
+- Exceptions become HTTP statuses in one middleware; see [02-architecture.md](02-architecture.md#errors).
+- With observability and request capture on, the masked JSON request body is recorded on the request's trace.
+- The API serves the web app from `wwwroot`, with no proxy in front. Files under `/assets` have a hash in their name and are cached for a year. Everything else is revalidated, so a deploy shows up at once. JavaScript and CSS are compressed. API responses are neither cached nor compressed.
+- An unknown `/api/...` address returns 404; any other unknown address returns `index.html`.
 
-**CONFIRMED** — the API serves the SPA from `wwwroot`. Files under `/assets` are cached for a year, everything else is revalidated. JavaScript and CSS are compressed; API responses are not. An unknown `/api/...` address returns 404; any other unknown address returns `index.html`.
+## Health
 
-## Health / diagnostics
+- `GET /api/v1/financial/health` answers 200 whenever the process is serving, so a probe does not restart the app over a storage problem a restart cannot fix. The body gives, per context, the storage provider, sync state, last error and last successful save, without a new storage read.
+- `GET /api/v1/financial/sync-status` returns both contexts' sync state. The web app polls it every 15 seconds.
+- **No endpoint returns the data file paths, on purpose.** The port has no sign-in, and a guard on the environment name is one variable away from being off.
 
-**CONFIRMED.** `GET /api/v1/financial/health` answers 200 whenever the process is serving. The body gives, per context, the storage provider, the sync state, the last error and the last successful save, taken from what the repository already tracks rather than from a new storage read. No endpoint returns repository paths, on purpose.
+## Authentication
 
-`GET /api/v1/financial/sync-status` returns both contexts' sync state. The SPA polls it every 15 seconds.
-
-## Authentication / authorization
-
-**CONFIRMED — absent.** No `[Authorize]` attribute and no authentication middleware. `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.
-
-## Serialization
-
-**CONFIRMED** — default System.Text.Json behaviour for controllers, with no global options in `Program.cs`. **OBSERVED** — several Investment DTOs opt into string enums property by property (`JsonStringEnumConverter`); other DTOs carry enum names as plain strings. An OpenAPI schema transformer describes numbers as numbers only, not as "number or string".
-
-## Consumers
-
-**CONFIRMED** — `Financial.Web` is the only client in this repository.
+None, by design. `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.

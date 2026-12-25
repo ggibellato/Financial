@@ -1,63 +1,48 @@
-# Data & Persistence
+# Data and Persistence
 
-See legend in [README.md](README.md).
+## The three files
 
-## No database
+| Document | Default name | Holds | If missing |
+|---|---|---|---|
+| Investment | `data-investment.json` | Brokers, portfolios, assets and their records | The app does not start |
+| CashFlow | `data-cashflow.json` | Accounts, transactions, categories and the rest | Starts empty |
+| FX rates | `data-fx-rates.json` | Exchange rates already looked up, so a past rate is fetched only once | Starts empty |
 
-**CONFIRMED — there is no database.** The app persists to three JSON documents:
+The last column also applies to a file not found on Google Drive.
 
-| Document | Default file name | Holds |
-|---|---|---|
-| Investment | `data-investment.json` | Brokers, portfolios, assets and their records |
-| CashFlow | `data-cashflow.json` | Accounts, transactions, categories and the other CashFlow records |
-| FX rates | `data-fx-rates.json` | Exchange rates already looked up, so a past rate is fetched only once |
+Only `data/*.example.json` is tracked in git. In Development, CashFlow uses `data/dev/data-cashflow.json`, so local runs do not change `data/data-cashflow.json`; Investment uses `data/data-investment.json`, the real file.
 
-Only the `data/*.example.json` templates are tracked in git; real data files are ignored. In Development, Investment reads `data/data-investment.json` and CashFlow reads `data/dev/data-cashflow.json`, so local runs do not change `data/data-cashflow.json`.
+## Loading
 
-If the file is missing, CashFlow and the FX rate cache start empty. Investment fails to load.
+**Each file is read once, at startup, and kept in memory.** After a migration or a manual edit, restart the API.
 
-## Load-once-at-startup model
+Both main documents carry a `Version`:
 
-**CONFIRMED** (`CLAUDE.md`). Each document is deserialized into memory once, at process startup, and kept for the life of the process. Reads are in-memory queries. **Consequence:** after a migration or a manual edit of a data file, restart the API; querying it again is not enough.
+- **Investment** — an older file is upgraded in memory on load (`InvestmentDataMigrations`) and written with the next save.
+- **CashFlow** — the API refuses to start on any other version than the current one. Upgrade an older file first with the `migrate` command ([12-deployment.md](12-deployment.md)). Restarting never migrates.
 
-## Data file versions
+## Saving
 
-**CONFIRMED** — both main documents carry a `Version`, handled differently:
+Every change goes through the repository's `ApplyAndSaveAsync`: it applies the change, serializes the whole document and writes it, one save at a time. If either step throws, the repository goes back to the last document it handed to storage.
 
-- **Investment** — older files are upgraded in memory on load (`InvestmentDataMigrations`). The result reaches the file with the next save.
-- **CashFlow** — the API refuses to start on a file whose version is not the current one. An older file must be upgraded first with the `migrate` command of `Tools/CashFlowSpreadsheetImport`. Restarting never migrates anything.
+- `LocalJsonStorage` writes a `.tmp` file and renames it over the original, so a crash cannot leave half a file.
+- `RemoteJsonStorage` downloads and uploads through `IRemoteFileClient` (Google Drive), gzipped when the name ends in `.gz`.
+- `DebouncedJsonStorage` wraps the remote storage. A save returns at once; the upload starts after 10 seconds without further changes, and transient failures are retried up to 5 times.
 
-## Write behavior — full-document rewrite
+**So with Google Drive a request succeeds before the file is uploaded.** The upload's state (`Idle`, `Pending`, `Saving`, `Failed`) is in `/sync-status` and `/health`, and `SyncStatusBanner` shows it. After a final failure the change stays in memory and is tried again on the next change or at shutdown. `ShutdownFlushHostedService` writes what is pending when the app stops, waiting up to 8 seconds.
 
-**CONFIRMED** — every change goes through the repository's `ApplyAndSaveAsync`. It applies the change, serializes the whole document and writes it, one save at a time. If the change or the write throws, the repository reloads the last document it handed to storage, so a failed change does not stay in memory.
+**One process writes each file.** There is no merge or conflict detection between two processes: the last write wins.
 
-- `LocalJsonStorage` writes a `.tmp` file beside the target and renames it over the original, so a crash cannot leave a half-written file.
-- `RemoteJsonStorage` downloads and uploads through an `IRemoteFileClient` (Google Drive). A path ending in `.gz` is stored gzipped. Each save replaces the whole file.
-- `DebouncedJsonStorage` wraps the remote storage. A save returns at once, and the upload starts after 10 seconds without further changes. Transient failures are retried up to 5 times.
+## Choosing the storage
 
-**Consequence:** with Google Drive, a request succeeds before the file is uploaded. The upload's state (`Idle`, `Pending`, `Saving`, `Failed`) is tracked by `ISyncStatusProvider`, returned by `/sync-status` and `/health`, and shown by `SyncStatusBanner` in the web app. After a final failure the change stays in memory and is tried again on the next change or at shutdown. `ShutdownFlushHostedService` writes any pending change when the app stops, waiting up to 8 seconds.
+Each document chooses its own, with `<Section>:Repository:Provider` (`Investment`, `CashFlow`, `FxRates`):
 
-**CONFIRMED — single process, single writer.** Saves are serialized inside one process. Nothing coordinates two processes that use the same file, and there is no merge or conflict detection: the last write wins.
+- `LocalJson` (default) — uses `<Section>:DataJsonFile`, or the default name in the application folder. Always plain JSON.
+- `GoogleDriveJson` — see [google-setup.md](../google-setup.md).
 
-## Storage provider selection
+Any other value stops the app at startup. The calendar's tokens are kept in their own local file, never in the data documents.
 
-**CONFIRMED** — each document selects its storage independently:
+## Working safely with data
 
-| Setting | Values | Default |
-|---|---|---|
-| `Investment:Repository:Provider` | `LocalJson`, `GoogleDriveJson` | `LocalJson` |
-| `CashFlow:Repository:Provider` | `LocalJson`, `GoogleDriveJson` | `LocalJson` |
-| `FxRates:Repository:Provider` | `LocalJson`, `GoogleDriveJson` | `LocalJson` |
-
-Any other value stops the app at startup (`RepositoryProviderResolver`).
-
-- `LocalJson` uses `<Section>:DataJsonFile`, or the default file name in the application folder when it is not set.
-- `GoogleDriveJson` needs `<Section>:GoogleDrive:CredentialsPath` (service-account credentials file) and `<Section>:GoogleDrive:FilePath`.
-
-The calendar connection's tokens are kept in a separate local file (`CashFlow:GoogleCalendar:CredentialsPath`), never in the data documents.
-
-## Operational guidance carried forward from prior incidents
-
-- **Never run import/migration tools against the live data file** — work on a copy. `CashFlowSpreadsheetImport` and `InvestmentBalanceHoldingMigration` refuse the repo's live files.
-- Restarting a container/process never substitutes for running a CashFlow migration.
-- When smoke-testing locally, check `netstat` first — the live install uses port 8080 and the compose test container 8081.
+- Never run an import or migration tool against the live file: work on a copy. `CashFlowSpreadsheetImport` and `InvestmentBalanceHoldingMigration` refuse the repository's live files.
+- Before a local smoke test, check `netstat`: the live install uses port 8080 and the compose test container 8081.

@@ -32,7 +32,7 @@ provider fake.
 | Google Calendar + OAuth | `GoogleCalendarOAuthClient` behind CashFlow's `ICalendarProvider` | Transport: fake handler. Host: `FakeCalendarProvider`, `FakeCalendarConnectionStore`, `FakeCalendarIntegrationService` (TestUtilities) | Revoked token, unknown calendar, non-2xx, missing email |
 | OTLP collector (Jaeger / Langfuse) | `Integrations/Observability` exporter | Never started. Disabled by default; the enabled-but-unreachable path points at `http://localhost:4319` | Endpoints still 200, spans never throw |
 
-None of these can run locally without credentials, cost or flakiness, so all are faked. Tests and CI
+None of these can run locally without credentials, cost or flakiness, so all are faked; no test calls the real Drive. Tests and CI
 run with `Repository:Provider=LocalJson` for every context and never read a credentials file.
 
 ## The SPA's view of the backend

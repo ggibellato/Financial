@@ -1,40 +1,38 @@
-# Documentation Baseline — Current State
+# Current State of the System
 
-This folder is the durable, current-state reference for the Financial application: what exists today, how it's built, and what business rules govern it. It is written for future AI-assisted development sessions (and humans) who need to understand the system before changing it.
+What the app is today, how it is built and which business rules it follows. Read it before changing the system. It describes only what exists: no plans and no proposals. It is kept in step with the code.
 
-It describes **only** what currently exists. It does not describe an ideal architecture, does not propose refactoring, and does not invent requirements beyond what's documented or confirmed by the product owner.
-
-## Relationship to `docs/discovery-*.md`
-
-Three discovery documents (`discovery-repository-map.md`, `discovery-architecture.md`, `discovery-business-domains.md`) preceded this baseline and record the investigation itself — including open questions, contradictions, and the clarification log where the product owner resolved them. A fourth, `discovery-development-status.md`, followed it. They remain as historical record and are not updated: where they differ from this folder, this folder is right.
-
-This baseline is the **distilled result**, kept in step with the code since then. Read this folder first; consult the discovery docs only if you need the "why" behind a question resolved at that time.
-
-## Classification legend
-
-Every factual claim in this baseline is tagged with one of:
-
-- **CONFIRMED** — explicitly documented in a PRD/`context.md`/spreadsheet-origin doc, backed by an explicit test, or explicitly confirmed by the product owner during the discovery/clarification pass.
-- **OBSERVED** — implemented in code; no document or product-owner statement frames it as a deliberate requirement, but it is current, real behavior.
-- **INFERRED** — a reasonable interpretation of intent from the implementation shape, not directly stated anywhere.
-- **UNKNOWN** — cannot be established from the repository or the clarification pass. Treat as a question to raise, not an assumption to build on.
-
-Untagged prose is structural/descriptive (file locations, naming, "what's where") rather than a business or architectural claim.
-
-## Index
+**How sure is each statement?** Most rules were decided by the product owner or are fixed by a PRD or a test, named in parentheses where useful. A rule marked *(observed)* is what the code does, but nobody recorded it as a decision: ask before relying on it as a requirement.
 
 | File | Covers |
 |---|---|
-| [01-system-overview.md](01-system-overview.md) | What the system is, who it's for, the two bounded contexts, the front end and the API, top-level component map |
-| [02-architecture.md](02-architecture.md) | Clean Architecture layering, project dependency map, composition root, cross-cutting concerns |
-| [03-backend-dotnet.md](03-backend-dotnet.md) | Domain/Application/Infrastructure shape, DI, logging, error handling, configuration |
-| [05-web-frontend.md](05-web-frontend.md) | Financial.Web — React/TypeScript structure, routing, state, testing |
-| [06-api.md](06-api.md) | Financial.Api — controllers, routes, DTOs, middleware, health, auth |
-| [07-data-persistence.md](07-data-persistence.md) | JSON-document persistence model, file versions, storage providers, sync/debounce behavior |
-| [08-integrations.md](08-integrations.md) | External services consumed by each bounded context |
-| [09-domain-investment.md](09-domain-investment.md) | Investment bounded context's business capabilities and rules |
-| [10-domain-cashflow.md](10-domain-cashflow.md) | CashFlow bounded context's business capabilities and rules |
-| [11-testing.md](11-testing.md) | Test levels, architecture rules, style per layer, coverage and mutation testing |
-| [12-deployment.md](12-deployment.md) | CI pipeline, Docker, local deploy tooling, import tools |
+| [02-architecture.md](02-architecture.md) | Layers, project dependencies, dependency injection, errors, logging, configuration |
+| [05-web-frontend.md](05-web-frontend.md) | The React app: structure, data fetching, pages |
+| [06-api.md](06-api.md) | Controllers and routes, contract, health |
+| [07-data-persistence.md](07-data-persistence.md) | The JSON files: loading, saving, versions, storage |
+| [08-integrations.md](08-integrations.md) | External services and their fallbacks |
+| [09-domain-investment.md](09-domain-investment.md) | Investment rules |
+| [10-domain-cashflow.md](10-domain-cashflow.md) | CashFlow rules |
+| [12-deployment.md](12-deployment.md) | Docker, local deploy, data migrations, import tools |
 
-There is no file 04: it described the WPF client, which was removed (`docs/decisions/ADR-002-remove-wpf-front-end.md`).
+Elsewhere: tests in the `testing-guide-Financial` skill, CI in [ci-affected-pipeline.md](../ci-affected-pipeline.md), Google in [google-setup.md](../google-setup.md), UI rules in [docs/ui](../ui/README.md).
+
+## What the system is
+
+A personal financial tool for one household: single user, self-hosted, not built for more tenants.
+
+- **Investment** — brokerage holdings in Brazil and the United Kingdom.
+- **CashFlow** — income, expenses, accounts, cards, savings pots, recurring bills, the tithe and an informal loan ledger with the user's mother. It started as the workbook `Despesas.xlsx`.
+
+These are two independent bounded contexts. Neither references the other, and each has its own projects, data file and storage settings (`BoundedContextIsolationTests`).
+
+One figure crosses the boundary: the tithe counts investment income. CashFlow declares the port `IInvestmentIncomeReader`, and `Financial.Api` implements it over Investment's `ICreditQueryService`. Nothing is copied between the data files.
+
+**Same words, different things:** "investment account" and "investment snapshot" belong to CashFlow (quick-access funds), not to Investment. A CashFlow "Bank" and an Investment "Broker" are unrelated, even with the same institution's name.
+
+## What runs
+
+- **`Financial.Web`** — React single-page app, the only front end ([ADR-002](../decisions/ADR-002-remove-wpf-front-end.md)). It talks to the backend only over HTTP.
+- **`Financial.Api`** — ASP.NET Core. Serves the API and, in production, the built web app from the same process and port.
+- **No database.** Three JSON files, loaded into memory at startup.
+- **No sign-in, by design.** Anyone who can reach the port can read and change everything. CORS only limits which websites a browser lets call the API.
