@@ -46,7 +46,7 @@ The app knows only one address, the Collector's. The Collector decides where eve
 | | Jaeger and Tempo | Loki | Prometheus |
 |---|---|---|---|
 | `health` and `sync-status` | Left out | Left out, except warnings and errors | Counted |
-| Google Calendar sign-in callback, whose address holds a one-time code | Kept | Left out, except warnings and errors | Counted |
+| Google Calendar sign-in callback, whose address holds a one-time code | Kept; values in an address are hidden | Left out, except warnings and errors | Counted |
 
 The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep every line.
 
