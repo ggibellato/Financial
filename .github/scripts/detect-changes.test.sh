@@ -42,6 +42,7 @@ check "Tests/Financial.Architecture.Tests/X.cs"                "true false true"
 check ".github/workflows/build.yml"                            "true true true"
 check ".github/scripts/detect-changes.sh"                      "true true true"
 check "Dockerfile"                                             "true true true"
+check "infra/test/docker-compose.yml"                          "true true true"
 check "data/data-cashflow.example.json"                        "true true true"
 check "some-unknown/file.txt"                                  "true true true"
 

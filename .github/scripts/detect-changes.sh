@@ -56,7 +56,7 @@ classify() {
       reasons+=("docs: $path") ;;
 
     # Build, deploy, data templates and CI plumbing affect every job.
-    .github/*|Dockerfile*|docker-compose*|Financial.slnx|global.json|nuget.config|Directory.*|scripts/*|deploy/*|data/*)
+    .github/*|Dockerfile*|infra/*|Financial.slnx|global.json|nuget.config|Directory.*|scripts/*|deploy/*|data/*)
       run_everything "infra: $path" ;;
 
     *)

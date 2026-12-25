@@ -4,7 +4,7 @@ Six containers that collect what the app reports about itself and show it as das
 
 The app never depends on this stack: with the stack down, it starts and works normally.
 
-This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../docs/decisions/ADR-003-observability-stack.md).
+This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../../docs/decisions/ADR-003-observability-stack.md).
 
 ## How the data flows
 
@@ -55,13 +55,13 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 Run these from the repo folder. Start the stack once; after that it starts with Docker:
 
 ```powershell
-docker compose -f observability/docker-compose.yml up -d
+docker compose -f infra/observability/docker-compose.yml up -d
 ```
 
 After changing a configuration file, restart the container that reads it. The tools read their files only when they start:
 
 ```powershell
-docker compose -f observability/docker-compose.yml restart otel-collector
+docker compose -f infra/observability/docker-compose.yml restart otel-collector
 ```
 
 | Changed file | What to do |
@@ -80,7 +80,7 @@ The deployed install and the test container share the stack. The standard attrib
 | App | Port | Value | Health check |
 |---|---|---|---|
 | Deployed install (`deploy/start-web.ps1`) | 8080 | `production` | Yes |
-| Test container (`docker compose up --build`) | 8081 | `development` | No |
+| Test container (`infra/test`) | 8081 | `development` | No |
 
 Filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
 

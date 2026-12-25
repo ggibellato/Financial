@@ -22,7 +22,7 @@ Every push to `main` runs the full pipeline, because `main` must always be deplo
 | Web | `Financial.Web/` | – | ✔ | ✔ |
 | Backend core | `Financial.*.{Domain,Application,Infrastructure}/`, `Financial.Shared.*/`, `Integrations/`, `Tools/`, `Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
 | Other Markdown | `*.md` outside the source folders above (inside one, the folder's rule applies) | – | – | – |
-| Infra | `.github/`, `Dockerfile*`, `docker-compose*`, `Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `deploy/`, `data/` | ✔ | ✔ | ✔ |
+| Infra | `.github/`, `Dockerfile*`, `infra/`, `Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `deploy/`, `data/` | ✔ | ✔ | ✔ |
 | Anything else | A path no rule knows, a missing base commit, a failed diff | ✔ | ✔ | ✔ |
 
 The step summary names an unknown path: add a rule for it instead of living with the full run. A pull request is compared

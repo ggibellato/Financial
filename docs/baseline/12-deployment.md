@@ -16,7 +16,7 @@ Check `netstat` before a local smoke test, and never run one on 8080 or 8081.
 
 The `Dockerfile` builds the web app and the API into one image, served from one port. The container runs as the non-root user `app` (UID 1654): on a Linux host, give it write access to the mounted folder (`sudo chown -R 1654 data`).
 
-**Compose test container** — `docker compose up --build`, for trying a branch beside the deployed install.
+**Compose test container** — `docker compose -f infra/test/docker-compose.yml up --build`, for trying a branch beside the deployed install.
 
 - It runs in the Development environment, mounts `./data` and saves to the user's `data/data-investment.json` and `data/data-cashflow.json`. It is the user's own test container, not one for automated checks.
 - Pass `--build` after a code change or a branch switch, otherwise it runs the previous image.
@@ -55,7 +55,7 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 **First run:** it creates `scripts/deploy.local.json` from the tracked example. Before starting the app, set the Google values ([google-setup.md](../google-setup.md#where-the-values-go)), and set `LogDirectory` to a folder outside `deploy/`: left blank, every deploy deletes the logs.
 
-**Start:** `deploy/start-web.ps1`, then open `http://localhost:8080` (it also answers on the local network). The port, the `production` label and the sending of traces, metrics and logs are set in `appsettings.Production.json`. The script warns when the [observability stack](../../observability/README.md) is not running, but starts the app anyway. The deployed app stores its data on Google Drive. Swagger is at `/swagger` in every environment.
+**Start:** `deploy/start-web.ps1`, then open `http://localhost:8080` (it also answers on the local network). The port, the `production` label and the sending of traces, metrics and logs are set in `appsettings.Production.json`. The script warns when the [observability stack](../../infra/observability/README.md) is not running, but starts the app anyway. The deployed app stores its data on Google Drive. Swagger is at `/swagger` in every environment.
 
 ## When a release changes the CashFlow data version
 

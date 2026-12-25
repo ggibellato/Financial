@@ -14,7 +14,7 @@ if (Get-NetTCPConnection -LocalPort $collectorPort -State Listen -ErrorAction Si
     Write-Host "Collecting metrics (http://localhost:9090) and traces (http://localhost:16686)"
 }
 else {
-    Write-Warning "Metrics and traces are not being collected; the app runs normally without them. To collect them, run from the repo folder: docker compose -f observability\docker-compose.yml up -d"
+    Write-Warning "Metrics and traces are not being collected; the app runs normally without them. To collect them, run from the repo folder: docker compose -f infra\observability\docker-compose.yml up -d"
 }
 
 Start-Process -FilePath $exePath -WorkingDirectory $webDir

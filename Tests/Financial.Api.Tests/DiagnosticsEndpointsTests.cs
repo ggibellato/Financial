@@ -47,7 +47,7 @@ public class DiagnosticsEndpointsTests : ApiEndpointTests
 
     /// <summary>
     /// The repository-config endpoint was removed rather than gated: its only guard was
-    /// ASPNETCORE_ENVIRONMENT, which is a runtime setting that can be - and in docker-compose.yml
+    /// ASPNETCORE_ENVIRONMENT, which is a runtime setting that can be - and in infra/test/docker-compose.yml
     /// is - Development. This pins the route as gone in both environments, so no setting can bring
     /// it back.
     /// </summary>

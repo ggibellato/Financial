@@ -1,10 +1,12 @@
+name: financial-test
+
 services:
   app:
-    build: .
+    build: ../..
     ports:
       - "127.0.0.1:8081:8080"
     env_file:
-      - .env
+      - ../../.env
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Observability__Enabled: "true"
@@ -22,4 +24,4 @@ services:
       CashFlow__GoogleCalendar__ClientSecret: ""
       CashFlow__GoogleCalendar__RedirectUri: ""
     volumes:
-      - ./data:/app/data
+      - ../../data:/app/data

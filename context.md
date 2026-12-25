@@ -38,7 +38,7 @@ The binding rules are in `CLAUDE.md` and `docs/rules/`.
 
 ## Observability
 
-What is measured today. The stack is described in [observability/README.md](observability/README.md), the app's settings in [README.md](README.md#observability), the reasons in [ADR-003](docs/decisions/ADR-003-observability-stack.md).
+What is measured today. The stack is described in [infra/observability/README.md](infra/observability/README.md), the app's settings in [README.md](README.md#observability), the reasons in [ADR-003](docs/decisions/ADR-003-observability-stack.md).
 
 The app exports OpenTelemetry traces, a few metrics of its own and its log lines. The stack turns them into dashboards and alerts. One stack serves every environment: the label `deployment.environment.name` separates `production` (the deployed install) from `development` (the compose test container).
 

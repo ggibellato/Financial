@@ -86,7 +86,7 @@ What it does once connected:
 |---|---|---|
 | Deployed (`scripts/deploy.ps1`) | `scripts/deploy.local.json`: `GoogleDriveCredentialsPath` fills all three sections. The provider and file names come from `appsettings.Production.json` | `scripts/deploy.local.json`: `GoogleCalendarClientId`, `GoogleCalendarClientSecret`, `GoogleCalendarRedirectUri`, `GoogleCalendarCredentialsPath` |
 | Local run (`dotnet run`) | Off: Development uses `LocalJson` | Environment variables, for example `CashFlow__GoogleCalendar__ClientId`. The redirect URI uses port 5190 |
-| Compose test container | Off: always `LocalJson` | Always off. `docker-compose.yml` blanks the values, whatever `.env` says, so test data never reaches the real calendar |
+| Compose test container | Off: always `LocalJson` | Always off. `infra/test/docker-compose.yml` blanks the values, whatever `.env` says, so test data never reaches the real calendar |
 | Google Sheets import tool | `GoogleDrive:CredentialsPath` in `Tools/ImportGoogleSpreadSheets/appsettings.json` | — |
 
 The first deploy creates `scripts/deploy.local.json` (ignored by git) from `scripts/deploy.local.example.json`. The deploy script copies its values into the deployed `appsettings.Production.json`, so edit them there and deploy again.

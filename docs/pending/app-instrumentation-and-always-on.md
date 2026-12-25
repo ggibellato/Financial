@@ -21,7 +21,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | Common metrics come from spans (spanmetrics); the app adds its own metrics only where spans cannot give the number. | One base for every service, plus specific ones when needed. |
 | Always-on base is a Windows Service under a virtual service account (changed from Task Scheduler on 2026-12-22); then update ladder steps 0 and 1; then step 3 as the main learning project. | The app will be reachable through Tailscale, so a compromised app must not have the user's rights. Section 8. |
 | The availability SLO is 99.9% of awake time, over 28 days: about 27 minutes of budget at 16 awake hours a day. | A tight budget makes every update visible, so there is something to manage. It can be relaxed later. |
-| The tools run from one compose file with a restart policy. Configuration is in the repo (`observability/`), and Jaeger moves into that file. | Same mechanism Jaeger uses today, and the course uses compose. |
+| The tools run from one compose file with a restart policy. Configuration is in the repo (`infra/observability/`), and Jaeger moves into that file. | Same mechanism Jaeger uses today, and the course uses compose. |
 | The Collector's HTTP check calls `/api/v1/financial/health` every 15 seconds, for production only (changed from `/health` each minute on 2026-12-22). | No new tool; the result lands in Prometheus. An update takes about 25 seconds, so a check each minute would miss most of them. Plain `/health` answers 200 with the web page and does not reach the API. |
 | A failed save is counted from its span at step 1; the app adds "save failed" and "seconds since last good save" at step 4. The probe does not treat a failed save as down. | Common from spans first, specific from the app after. |
 | Only 5xx spends the error budget. 4xx gets its own graph. | A 400 for a wrong value is the app working; a rise in 4xx still points to a web app bug. |
@@ -284,7 +284,7 @@ The course (lesson 03/02) gives the budget three uses: decide whether an update 
 |---|---|---|---|
 | App logs | Move the log folder outside the release folder (a configured path on `E:`) and keep the daily rolling | Small change; logs survive updates; the 14-day limit can become any number | A path setting to add to the app and to `deploy.local.json` |
 | App logs | Ship logs to Loki with a 7-day retention | Searchable in Grafana beside metrics | Only with the Full stack |
-| Traces | Run Jaeger with storage on disk and a 7-day expiry | Traces survive restarts; old ones are removed automatically | Settings in `observability/jaeger.yaml` (step 2) |
+| Traces | Run Jaeger with storage on disk and a 7-day expiry | Traces survive restarts; old ones are removed automatically | Settings in `infra/observability/jaeger.yaml` (step 2) |
 | Traces | Move to Tempo with a 7-day retention | Same, inside Grafana | Only with the Full stack |
 | Metrics | Prometheus keeps 15 days by default and deletes older data itself; the period is one flag | Nothing to build | Comes with the Middle or Full stack |
 
@@ -482,12 +482,12 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| Collector: receives traces, passes them to Jaeger, derives metrics | `observability/otel-collector.yaml` |
-| Prometheus: reads the Collector every 15 seconds, keeps 90 days | `observability/prometheus.yml` |
-| Collector, Prometheus and Jaeger started together | `observability/docker-compose.yml` |
+| Collector: receives traces, passes them to Jaeger, derives metrics | `infra/observability/otel-collector.yaml` |
+| Prometheus: reads the Collector every 15 seconds, keeps 90 days | `infra/observability/prometheus.yml` |
+| Collector, Prometheus and Jaeger started together | `infra/observability/docker-compose.yml` |
 | The start script checks the stack instead of starting its own Jaeger | `scripts/deploy-templates/start-web.ps1` |
 | The installed app is labelled `production`, seen in both Jaeger and Prometheus | `start-web.ps1` (`OTEL_RESOURCE_ATTRIBUTES`) and `otel-collector.yaml` (`dimensions`) |
-| The health probe: every 15 seconds, production only | `observability/otel-collector.yaml` (`http_check`, `metrics/health`) |
+| The health probe: every 15 seconds, production only | `infra/observability/otel-collector.yaml` (`http_check`, `metrics/health`) |
 | The test container runs beside production on port 8081, labelled `development`, with no health probe. Both labels seen in Prometheus | `docker-compose.yml` |
 | `context.md` has an "Observability" section | `context.md` |
 
@@ -495,9 +495,9 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| Jaeger stores its traces with Badger, its built-in database, and drops them after 7 days | `observability/jaeger.yaml` |
-| The settings file and the `jaeger-data` volume are connected | `observability/docker-compose.yml` |
-| Restarting the app no longer starts a new set of series: the Collector groups by service name and environment, not by the random ID of each start | `observability/otel-collector.yaml` (`resource_metrics_key_attributes`) |
+| Jaeger stores its traces with Badger, its built-in database, and drops them after 7 days | `infra/observability/jaeger.yaml` |
+| The settings file and the `jaeger-data` volume are connected | `infra/observability/docker-compose.yml` |
+| Restarting the app no longer starts a new set of series: the Collector groups by service name and environment, not by the random ID of each start | `infra/observability/otel-collector.yaml` (`resource_metrics_key_attributes`) |
 
 - Tested in throwaway containers: traces survive a restart and a forced kill, and disappear when their time is up (tried with a 15-second limit).
 - Confirmed on the real stack on 2026-12-23: Jaeger kept 55 app traces across a restart, and an app restart added no new series.
@@ -507,7 +507,7 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| The automatic `health` and `sync-status` calls no longer reach Jaeger; Prometheus still counts them | `observability/otel-collector.yaml` (`filter/polling`, `traces/jaeger`) |
+| The automatic `health` and `sync-status` calls no longer reach Jaeger; Prometheus still counts them | `infra/observability/otel-collector.yaml` (`filter/polling`, `traces/jaeger`) |
 
 - Why: on 2026-12-23 they were 547 of 553 server requests, so real use was hard to find in Jaeger.
 - The cost: a slow or failed call of these two has no trace, only its count and duration in Prometheus.
@@ -517,10 +517,10 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| Grafana 13.4.1 on `127.0.0.1:3000`, with Prometheus and Jaeger as data sources | `observability/docker-compose.yml`, `observability/grafana/datasources.yaml` |
-| "Golden signals" dashboard: requests, most used and slowest routes, success rate, failed requests, response times | `observability/grafana/dashboards/golden-signals.json` |
-| "SLOs" dashboard: app status, availability, downtime used, error budget left, and each objective against its target | `observability/grafana/dashboards/slos.json` |
-| Alerts: "App is down", "App is failing", "Half the error budget is spent" | `observability/grafana/alerts.yaml` |
+| Grafana 13.4.1 on `127.0.0.1:3000`, with Prometheus and Jaeger as data sources | `infra/observability/docker-compose.yml`, `infra/observability/grafana/datasources.yaml` |
+| "Golden signals" dashboard: requests, most used and slowest routes, success rate, failed requests, response times | `infra/observability/grafana/dashboards/golden-signals.json` |
+| "SLOs" dashboard: app status, availability, downtime used, error budget left, and each objective against its target | `infra/observability/grafana/dashboards/slos.json` |
+| Alerts: "App is down", "App is failing", "Half the error budget is spent" | `infra/observability/grafana/alerts.yaml` |
 
 - Tested on the real app on 2026-12-23: it was stopped for 4 minutes, and "App is down" went from Pending to Firing and back to Normal.
 - "App is failing" has never fired, because there has been no 5xx. The same query with 4xx caught the burst of 23 December within a minute.
@@ -544,10 +544,10 @@ None blocks step 5.
 |---|---|
 | Google Drive panels, from spans the app already sent: "Saves that reached Drive" and "Upload time to Drive" | `slos.json`, `golden-signals.json` |
 | Memory and CPU: the app sends .NET's built-in metrics when `Observability:ExportMetrics` is on | `Integrations/Observability`, `start-web.ps1`, `docker-compose.yml` |
-| The Collector copies the environment onto each number and drops the ID that changes at every start | `observability/otel-collector.yaml` (`transform/app`, `metrics/app`) |
+| The Collector copies the environment onto each number and drops the ID that changes at every start | `infra/observability/otel-collector.yaml` (`transform/app`, `metrics/app`) |
 | The first metric of our own: the age of the oldest change not saved yet, per data file | `UnsavedChangesMetricHostedService.cs`, `DebouncedJsonStorage.cs` |
 | The start-up load is recorded: the recorder now exists before the files are read | `ObservabilityServiceCollectionExtensions.cs` |
-| Alerts: "Changes are not being saved" and "Memory is too high" | `observability/grafana/alerts.yaml` (group `resources`) |
+| Alerts: "Changes are not being saved" and "Memory is too high" | `infra/observability/grafana/alerts.yaml` (group `resources`) |
 
 - "Seconds since last good save", planned at first, was replaced by the age of the oldest unsaved change: with nothing to save, the first grows for days while all is well.
 - After a failed save the app tries again only at the next change or when it closes, so a change could wait for days. That is why this alert is critical.
@@ -561,10 +561,10 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| Loki 3.7.11, 7 days of logs, no port open on the machine | `observability/docker-compose.yml`, `observability/loki.yaml` |
+| Loki 3.7.11, 7 days of logs, no port open on the machine | `infra/observability/docker-compose.yml`, `infra/observability/loki.yaml` |
 | The app sends its log lines when `Observability:ExportLogs` is on | `Integrations/Observability`, `Program.cs` (`writeToProviders`), `start-web.ps1`, `docker-compose.yml` |
-| The Collector passes them to Loki, without the routine lines of `health` and `sync-status` | `observability/otel-collector.yaml` (`logs`, `filter/polling`) |
-| A button from a log line to its trace in Jaeger | `observability/grafana/datasources.yaml` (`derivedFields`) |
+| The Collector passes them to Loki, without the routine lines of `health` and `sync-status` | `infra/observability/otel-collector.yaml` (`logs`, `filter/polling`) |
+| A button from a log line to its trace in Jaeger | `infra/observability/grafana/datasources.yaml` (`derivedFields`) |
 | "Warnings and errors" panel | `golden-signals.json` |
 | The log folder is a setting, so an update no longer deletes the files | `LogFiles:Directory`, `LogDirectory` in `scripts/deploy.local.json` |
 
@@ -579,9 +579,9 @@ None blocks step 5.
 
 | Piece | Where |
 |---|---|
-| Tempo 3.1.2, 7 days of traces, no port open on the machine | `observability/docker-compose.yml`, `observability/tempo.yaml` |
-| The Collector sends each trace to Jaeger and Tempo; the pipeline `traces/jaeger` is now `traces/storage` | `observability/otel-collector.yaml` |
-| Tempo in Grafana, "Related logs" on a trace and "Open in Tempo" on a log line | `observability/grafana/datasources.yaml` |
+| Tempo 3.1.2, 7 days of traces, no port open on the machine | `infra/observability/docker-compose.yml`, `infra/observability/tempo.yaml` |
+| The Collector sends each trace to Jaeger and Tempo; the pipeline `traces/jaeger` is now `traces/storage` | `infra/observability/otel-collector.yaml` |
+| Tempo in Grafana, "Related logs" on a trace and "Open in Tempo" on a log line | `infra/observability/grafana/datasources.yaml` |
 
 - Checked on 22 real traces: both tools had exactly the same ones.
 - Tested in throwaway containers: the traces survive a forced stop of Tempo, and disappear when their time is up (tried with a 20-second limit).
@@ -595,7 +595,7 @@ None blocks step 5.
 | Memory on 2026-12-25 | 105 MiB, with 7 days of traces | 55 MiB, with a few minutes of traces |
 | Rough edges found | None | Traces Drilldown lists Prometheus names on the first visit; a reload fixes it |
 
-What a second app in this stack would need is in `observability/README.md` §Adding a second app.
+What a second app in this stack would need is in `infra/observability/README.md` §Adding a second app.
 
 **Left**
 
@@ -636,5 +636,5 @@ The main decisions about the observability stack, with the rejected options, are
 
 `context.md` has an "Observability" section since step 1, so a reader can tell what exists.
 
-- **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `observability/README.md` describes the stack and how to change it, and `README.md` keeps the app's settings.
+- **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `infra/observability/README.md` describes the stack and how to change it, and `README.md` keeps the app's settings.
 - **When the plan is finished**, this file moves from `docs/pending/` to `docs/completed/`, as the record of the options and the reasons.
