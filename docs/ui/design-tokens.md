@@ -57,8 +57,7 @@ Pair a status colour with text, an icon or another sign that is not colour.
 ## Surfaces
 
 Use cards only for distinct groups, with little or no elevation. Shadows are for layers above the page: dialogs, menus,
-drawers and floating panels. Avoid nested containers and extra
-borders.
+drawers and floating panels. Avoid nested containers and extra borders.
 
 ## Component states
 

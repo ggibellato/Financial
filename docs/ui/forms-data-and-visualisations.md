@@ -185,7 +185,8 @@ states, stable row height and columns, and paging or virtualisation for large da
 Row actions share one **Actions** column at the right end, never on the left and never one column per action.
 `AccountTransactionsGrid.tsx`, through `grid/RowActionsCell.tsx`, is the reference.
 
-- They are icon buttons (`EditRegular`, `DeleteRegular`; `appearance="subtle"`, `size="small"`) with an `aria-label` that is also the tooltip.
+- They are icon buttons (`EditRegular`, `DeleteRegular`; `appearance="subtle"`, `size="small"`) with an
+  `aria-label` that is also the tooltip.
 - The header is `grid/ActionsColumnHeader.tsx`: empty to the eye, named "Actions" for screen readers.
 - The column is only as wide as its buttons.
 
@@ -221,8 +222,8 @@ An icon that only shows a state, such as a lock, is not an action and stays out 
 progress." (`grid/rowDeleteState`).
 
 **After a row disappears**, focus goes to the same control of the row that took its place, then to the previous row, then
-to the grid's heading, table or "New" button. Pass the grid's region to `useRowFocusRecovery` and set `onFocus={recordRowFocus}` on it.
-The region covers only the grid.
+to the grid's heading, table or "New" button. Pass the grid's region to `useRowFocusRecovery` and set
+`onFocus={recordRowFocus}` on it. The region covers only the grid.
 
 ### Row a link points to
 
@@ -261,8 +262,7 @@ A chart's period, display mode or grouping is one choice out of several. Use `co
   what it covers, "Total (all categories)", with `allItemsTotalLabel`. A total of filtered rows shows the row count.
 - **Markup:** total rows go in the grid's `<tfoot>`, outside sorting and filtering, and the first cell's card label is
   "Total". A line below the grid is a `role="group"` named "Totals for {grid label}" (`totalsLabel` when the
-  label already says "totals"). Put row borders on the cells: a
-  `<tr>` border is not drawn.
+  label already says "totals"). Put row borders on the cells: a `<tr>` border is not drawn.
 - **Several columns with totals:** use `TotalsGrid`'s `columnTotals`: one footer row per currency, each total under its
   column.
 - **A figure worked out from others** is shown as a sum the user can follow, with `components/CalculationCard`: one line per
