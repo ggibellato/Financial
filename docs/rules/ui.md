@@ -20,6 +20,8 @@ To read by section:
 - List the headings: `grep -n '^#' docs/ui/forms-data-and-visualisations.md docs/ui/react.md`.
 - Read every section about a kind of element the change touches: forms, grids (with Alignment and Totals), trees, charts,
   grid-and-chart pages, or where a form opens.
+- When the change adds a Fluent component or uses one differently, follow `Fluent documentation` in `react.md` to read its
+  current page.
 - Always read `Action buttons`, and in `react.md` always `Accessibility`, `Required state model` and `Verification`.
 - Search both files for the touched components (`Dialog`, `MessageBar`, `row action`, `Total`) and read what matches.
 
