@@ -14,9 +14,9 @@ files. Each status colour had two to four competing values.
 - **Brand:** Fluent 2's default blue, through the unchanged `webLightTheme` and `webDarkTheme`. It is close to the blue the
   app already had, and blue is the user's company colour.
 - **Status colours:** Fluent's own status palette.
-- **One source:** component CSS uses the theme's variables, such as `var(--colorNeutralForeground2)`. Apart from the exception below, the app's
-  only colour variables are `--text` and `--bg` in `index.css`. They paint the page outside the `FluentProvider` and
-  equal the theme's Neutral Foreground2 and Background1.
+- **One source:** component CSS uses the theme's variables, such as `var(--colorNeutralForeground2)`. Apart from
+  the exception below, the app's only colour variables are `--text` and `--bg` in `index.css`. They paint the page outside
+  the `FluentProvider` and equal the theme's Neutral Foreground2 and Background1.
 
 | Status text on a neutral surface | Variable |
 |---|---|
