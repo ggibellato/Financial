@@ -130,7 +130,7 @@ jobs:
 
     - name: Audit npm packages
       if: always()
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npm audit --audit-level=high
 
   secrets:

@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Domain Entities, Value Objects and Rules (`Financial.*.Domain/{Entities,ValueObjects,Rules}/*.cs`)
+# Domain Entities, Value Objects and Rules (`src/Financial.*.Domain/{Entities,ValueObjects,Rules}/*.cs`)
 
 ## What to test
 
@@ -72,7 +72,7 @@ public class ExpenseTests
 ```
 
 (`SetRoundUpAmount` throws `ArgumentException` for both the negative-expense and the
-out-of-range case — `Financial.CashFlow.Domain/Entities/Transactions/Expense.cs`.)
+out-of-range case — `src/Financial.CashFlow.Domain/Entities/Transactions/Expense.cs`.)
 
 `TestAccounts.Bank(name, roundUpEnabled:)`, `Category.Create(name)` and the six-argument
 `Expense.Create` are the real factory signatures used throughout

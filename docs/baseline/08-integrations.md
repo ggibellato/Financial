@@ -1,6 +1,6 @@
 # External Integrations
 
-Vendor code lives in `Integrations/*` projects, one per vendor or concern.
+Vendor code lives in `src/Integrations/*` projects, one per vendor or concern.
 
 ## Overview
 
@@ -16,10 +16,10 @@ Vendor code lives in `Integrations/*` projects, one per vendor or concern.
 | Frankfurter (`api.frankfurter.dev`) | Both | Exchange rates | HTTP |
 | Google Drive | All three data documents | `GoogleDriveJson` storage — see [07-data-persistence.md](07-data-persistence.md) | `Google.Apis.Drive.v3`, service account |
 | Google Calendar | CashFlow | Optional sync of card due dates | OAuth web client |
-| Google Sheets | Import tool only | `Tools/InvestmentSpreadsheetImport`, run from `Tools/ImportGoogleSpreadSheets` | `Google.Apis.Sheets.v4` |
+| Google Sheets | Import tool only | `src/Tools/InvestmentSpreadsheetImport`, run from `src/Tools/ImportGoogleSpreadSheets` | `Google.Apis.Sheets.v4` |
 | OpenTelemetry (`Observability`) | API host | Optional export of traces, metrics and logs | OTLP |
 
-No source needs an API key. The scraped ones depend on the structure of their pages. Only `Integrations/Observability` and the API host use the OpenTelemetry SDK or Serilog (`ObservabilityIsolationRuleTests`); the app works normally when the collector is not running.
+No source needs an API key. The scraped ones depend on the structure of their pages. Only `src/Integrations/Observability` and the API host use the OpenTelemetry SDK or Serilog (`ObservabilityIsolationRuleTests`); the app works normally when the collector is not running.
 
 ## Price fetch dispatch
 

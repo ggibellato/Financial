@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Tools\InvestmentSpreadsheetImport\InvestmentSpreadsheetImport.csproj" />
+    <ProjectReference Include="..\..\src\Tools\InvestmentSpreadsheetImport\InvestmentSpreadsheetImport.csproj" />
   </ItemGroup>
 
 </Project>

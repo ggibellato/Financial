@@ -10,21 +10,21 @@ runs:
   - name: Setup Node
     uses: actions/setup-node@v6
     with:
-      node-version-file: Financial.Web/.nvmrc
+      node-version-file: src/Financial.Web/.nvmrc
 
   - name: Install web dependencies
     shell: bash
-    working-directory: Financial.Web
+    working-directory: src/Financial.Web
     run: npm ci
 
   - name: Install Playwright browser
     shell: bash
-    working-directory: Financial.Web
+    working-directory: src/Financial.Web
     run: npx playwright install --with-deps chromium
 
   - name: Build web frontend
     shell: bash
-    working-directory: Financial.Web
+    working-directory: src/Financial.Web
     run: |
       echo "API_BASE_URL=/api/v1/financial" > .env
       npm run build
@@ -36,13 +36,13 @@ runs:
 
   - name: Publish API
     shell: bash
-    run: dotnet publish Financial.Api/Financial.Api.csproj --configuration Release --output publish
+    run: dotnet publish src/Financial.Api/Financial.Api.csproj --configuration Release --output publish
 
   - name: Embed web build into API wwwroot
     shell: bash
     run: |
       mkdir -p publish/wwwroot
-      cp -r Financial.Web/dist/. publish/wwwroot/
+      cp -r src/Financial.Web/dist/. publish/wwwroot/
 
   - name: Prepare web E2E test data
     shell: bash
@@ -76,5 +76,5 @@ runs:
         echo "API did not become healthy in time"
         exit 1
       fi
-      cd Financial.Web
+      cd src/Financial.Web
       bash -c "$E2E_COMMAND"

@@ -27,7 +27,7 @@ function Get-ViteExcludes([string]$text) {
 
 $sources = @(
     @{ Path = 'coverlet.runsettings'; Parse = ${function:Get-CoverletExcludes} },
-    @{ Path = 'Financial.Web/vite.config.ts'; Parse = ${function:Get-ViteExcludes} }
+    @{ Path = 'src/Financial.Web/vite.config.ts'; Parse = ${function:Get-ViteExcludes} }
 )
 
 $added = @()

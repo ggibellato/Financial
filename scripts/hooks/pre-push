@@ -3,7 +3,7 @@
 # Install: cp scripts/hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-WEB_DIR="$REPO_ROOT/Financial.Web"
+WEB_DIR="$REPO_ROOT/src/Financial.Web"
 
 echo "Running lint in Financial.Web..."
 cd "$WEB_DIR" && npm run lint

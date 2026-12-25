@@ -35,18 +35,18 @@ foreach ($relativePath in git -C $mainRoot ls-files --others --ignored --exclude
     Write-Host "Copied $relativePath"
 }
 
-$webEnv = Join-Path $worktree 'Financial.Web/.env'
+$webEnv = Join-Path $worktree 'src/Financial.Web/.env'
 $webEnvLines = @(if (Test-Path $webEnv) { Get-Content $webEnv | Where-Object { $_ -notmatch '^\s*API_PROXY_TARGET=' } })
 Set-Content -Path $webEnv -Value ($webEnvLines + "API_PROXY_TARGET=http://localhost:$ApiPort")
 
 if (-not $SkipNpmInstall) {
-    npm --prefix (Join-Path $worktree 'Financial.Web') ci --no-audit --no-fund
+    npm --prefix (Join-Path $worktree 'src/Financial.Web') ci --no-audit --no-fund
     if ($LASTEXITCODE) { throw 'npm ci failed.' }
 }
 
 Write-Host ''
 Write-Host "Worktree ready: $worktree ($Branch)" -ForegroundColor Green
 Write-Host 'Run from the worktree folder:'
-Write-Host "  API: dotnet run --project Financial.Api --launch-profile http --urls http://localhost:$ApiPort"
-Write-Host "  Web: npm --prefix Financial.Web run dev -- --port $WebPort --strictPort"
+Write-Host "  API: dotnet run --project src/Financial.Api --launch-profile http --urls http://localhost:$ApiPort"
+Write-Host "  Web: npm --prefix src/Financial.Web run dev -- --port $WebPort --strictPort"
 Write-Host "Then open http://localhost:$WebPort"

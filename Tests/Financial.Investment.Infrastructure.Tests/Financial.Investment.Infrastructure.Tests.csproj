@@ -20,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Financial.Investment.Infrastructure\Financial.Investment.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Integrations\GoogleDrive\GoogleDrive.csproj" />
+    <ProjectReference Include="..\..\src\Financial.Investment.Infrastructure\Financial.Investment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleDrive\GoogleDrive.csproj" />
     <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 

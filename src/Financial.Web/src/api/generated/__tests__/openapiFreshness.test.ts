@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 describe('generated OpenAPI types', () => {
   it('OpenApiTypes_MatchTheCommittedSnapshot', () => {
     const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-    const snapshotPath = resolve(webRoot, '../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json')
+    const snapshotPath = resolve(webRoot, '../../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json')
     const committedPath = resolve(webRoot, 'src/api/generated/openapi.ts')
     const cliPath = resolve(webRoot, 'node_modules/openapi-typescript/bin/cli.js')
 

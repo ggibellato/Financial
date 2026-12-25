@@ -1,6 +1,6 @@
 param(
     [string]$PrdRoot = 'docs/prd',
-    [string[]]$TestRoots = @('Tests', 'Financial.Web/src'),
+    [string[]]$TestRoots = @('Tests', 'src/Financial.Web/src'),
     [string]$SummaryPath = $env:GITHUB_STEP_SUMMARY
 )
 

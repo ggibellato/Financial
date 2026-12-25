@@ -12,22 +12,23 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 
 ## Solution layout
 
-Project folders sit flat at the repo root. `Financial.slnx` holds everything except `Financial.Web`.
+`src/` holds the back end and the front end, `Tests/` the .NET test projects. `Financial.slnx`, at the repo root, holds every project except `Financial.Web`.
 
 ```
-Financial.Investment.{Domain,Application,Infrastructure}   Investment bounded context
-Financial.CashFlow.{Domain,Application,Infrastructure}     CashFlow bounded context
-Financial.Shared.Abstractions      Interfaces and basic types shared by both (storage, currency, telemetry)
-Financial.Shared.Infrastructure    JSON and remote storage shared by both
-Financial.Api                      ASP.NET Core: REST API under /api/v1/financial, and the built SPA from wwwroot
-Financial.Web                      React + TypeScript SPA, the only front end; uses only the API
-Integrations/                      One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
-Tools/                             Import, migration and report programs, not deployed
+src/
+  Financial.Investment.{Domain,Application,Infrastructure}   Investment bounded context
+  Financial.CashFlow.{Domain,Application,Infrastructure}     CashFlow bounded context
+  Financial.Shared.Abstractions    Interfaces and basic types shared by both (storage, currency, telemetry)
+  Financial.Shared.Infrastructure  JSON and remote storage shared by both
+  Financial.Api                    ASP.NET Core: REST API under /api/v1/financial, and the built SPA from wwwroot
+  Financial.Web                    React + TypeScript SPA, the only front end; uses only the API
+  Integrations/                    One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
+  Tools/                           Import, migration and report programs, not deployed
 Tests/                             One test project per project, plus the architecture rules
 infra/                             Compose files: production/ (the installed app, port 8080), test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
 ```
 
-Each layer registers itself with an `Add<Context><Layer>()` extension method called from `Financial.Api/Program.cs`.
+Each layer registers itself with an `Add<Context><Layer>()` extension method called from `src/Financial.Api/Program.cs`.
 
 ## Data files
 
@@ -49,16 +50,16 @@ dotnet test Tests/Financial.CashFlow.Domain.Tests   # one project
 dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
 dotnet test --filter "Category=Unit"                # Unit | Integration | Live (Live hits real sites, never on a PR)
 dotnet test --settings coverlet.runsettings --results-directory TestResults   # with coverage
-dotnet run --project Financial.Api                  # API only, http://localhost:5190
+dotnet run --project src/Financial.Api              # API only, http://localhost:5190
 ```
 
 Tests use **xUnit** + **FluentAssertions**. CI fails when line coverage is below 90%, or when line or branch coverage drops more than 0.5 points below `coverage-baseline.json`. Refresh that file only with `.github/scripts/coverage-baseline.ps1`, never by hand.
 
-**API contract.** Controllers return Application DTOs, so reshaping one changes the wire format. `openapi-v1.snapshot.json` pins it and `Financial.Web/src/api/generated/openapi.ts` is generated from it. After an intended API change, regenerate both and commit them:
+**API contract.** Controllers return Application DTOs, so reshaping one changes the wire format. `openapi-v1.snapshot.json` pins it and `src/Financial.Web/src/api/generated/openapi.ts` is generated from it. After an intended API change, regenerate both and commit them:
 
 ```powershell
 $env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
-cd Financial.Web; npm run generate-api-types
+cd src/Financial.Web; npm run generate-api-types
 ```
 
 The `Remove-Item` matters: left set, every later run rewrites the snapshot instead of checking it. Details: `.claude/skills/testing-guide-Financial/artifacts/api-contract-snapshot.md`.
@@ -66,7 +67,7 @@ The `Remove-Item` matters: left set, every later run rewrites the snapshot inste
 ### Financial.Web
 
 ```
-cd Financial.Web
+cd src/Financial.Web
 npm install
 npm run dev             # http://localhost:5173, sends /api to localhost:5190 (API_PROXY_TARGET in .env overrides it)
 npm run lint
@@ -91,7 +92,7 @@ E:/dev/scripts/tidy-local.ps1        # switches to main, pulls, then runs delete
 
 - The script copies the ignored files listed in `.worktreeinclude` and runs `npm ci` (`-SkipNpmInstall` only for backend or docs work). Add any new ignored file the app needs to `.worktreeinclude`.
 - Worktrees Claude Code creates itself (`claude -w`, a subagent's `isolation: "worktree"`, desktop parallel sessions) copy those files too, but run `npm ci` there yourself before any web check.
-- The data files are copies: nothing saved in a worktree reaches the repo folder. Run its API and SPA with the two commands the script prints. They use their own ports (5191 and 5176; `-ApiPort`/`-WebPort` to change), and the script sets `API_PROXY_TARGET` in the worktree's `Financial.Web/.env` so its SPA talks to its own API.
+- The data files are copies: nothing saved in a worktree reaches the repo folder. Run its API and SPA with the two commands the script prints. They use their own ports (5191 and 5176; `-ApiPort`/`-WebPort` to change), and the script sets `API_PROXY_TARGET` in the worktree's `src/Financial.Web/.env` so its SPA talks to its own API.
 - Windows can't delete a folder while a session, dev server or terminal is open in it, even an idle one. Close those first, then run `delete-branches.ps1`, which skips folders in use. Never empty or `git worktree remove` a folder whose session is still open. Steps: `.claude/skills/multi-session-implementation/references/cleanup.md`.
 
 ### Docker

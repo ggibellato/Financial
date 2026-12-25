@@ -28,7 +28,7 @@ requirement, not a preference.
 ## PR size
 
 A PR has at most **8 non-test code files and about 15 files in total**, tests and docs included. Generated files
-(`Financial.Web/src/api/generated/openapi.ts`) don't count.
+(`src/Financial.Web/src/api/generated/openapi.ts`) don't count.
 
 - **Plan for it.** Split a stage that won't fit into several PRs (for example backend, then web), each leaving `main` deployable.
 - **Review fixes stay in scope.** A finding that needs files outside the PR's planned set goes to a follow-up PR.

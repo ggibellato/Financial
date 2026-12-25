@@ -178,26 +178,26 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version-file: Financial.Web/.nvmrc
+        node-version-file: src/Financial.Web/.nvmrc
 
     - name: Install dependencies
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npm ci
 
     - name: Lint
       if: matrix.shard == 1
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npm run lint
 
     - name: Run tests
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npx vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=dot --reporter=blob
 
     - name: Upload blob report
       uses: actions/upload-artifact@v7
       with:
         name: vitest-blob-${{ matrix.shard }}
-        path: Financial.Web/.vitest/blob
+        path: src/Financial.Web/.vitest/blob
         include-hidden-files: true
         retention-days: 1
 
@@ -219,7 +219,7 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version-file: Financial.Web/.nvmrc
+        node-version-file: src/Financial.Web/.nvmrc
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -227,18 +227,18 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Install dependencies
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npm ci
 
     - name: Download blob reports
       uses: actions/download-artifact@v8
       with:
         pattern: vitest-blob-*
-        path: Financial.Web/.vitest/blob
+        path: src/Financial.Web/.vitest/blob
         merge-multiple: true
 
     - name: Merge test results and coverage
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npx vitest --merge-reports --coverage --reporter=dot
 
     # Mirrors backend's own "Publish coverage summary" step: reportgenerator reads the lcov
@@ -246,10 +246,10 @@ jobs:
     # per-file/per-module Markdown table format used by the other two jobs, so all three jobs
     # share one reporting mechanism instead of a bespoke jq-only summary.
     - name: Publish coverage summary
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: |
-        dotnet tool install dotnet-reportgenerator-globaltool --tool-path ../.tools
-        ../.tools/reportgenerator "-reports:coverage/lcov.info" "-targetdir:CoverageReport" "-reporttypes:MarkdownSummaryGithub;JsonSummary;Cobertura;Html"
+        dotnet tool install dotnet-reportgenerator-globaltool --tool-path ../../.tools
+        ../../.tools/reportgenerator "-reports:coverage/lcov.info" "-targetdir:CoverageReport" "-reporttypes:MarkdownSummaryGithub;JsonSummary;Cobertura;Html"
         cat CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
     # Graded, blocking signal: green (100%) / yellow (95-99.99%) / amber (90-94.99%) /
@@ -262,17 +262,17 @@ jobs:
       with:
         label: Web
         baseline-key: web
-        summary-path: Financial.Web/CoverageReport/Summary.json
+        summary-path: src/Financial.Web/CoverageReport/Summary.json
 
     - name: Upload coverage report artifact
       if: always()
       uses: actions/upload-artifact@v7
       with:
         name: coverage-report-web
-        path: Financial.Web/CoverageReport
+        path: src/Financial.Web/CoverageReport
 
     - name: Build
-      working-directory: Financial.Web
+      working-directory: src/Financial.Web
       run: npm run build
 
   # One combined sticky PR comment for backend/web instead of separate ones - a
@@ -305,7 +305,7 @@ jobs:
       id: diff-web
       if: always() && needs.web.result != 'skipped'
       shell: pwsh
-      run: ./.github/scripts/diff-coverage.ps1 -Label Web -CoberturaPath coverage-reports/coverage-report-web/Cobertura.xml -MergeBase '${{ needs.changes.outputs.merge_base }}' -Head '${{ needs.changes.outputs.head }}' -PathPrefix Financial.Web/ -Blocking:($env:DIFF_COVERAGE_BLOCKING -eq 'true')
+      run: ./.github/scripts/diff-coverage.ps1 -Label Web -CoberturaPath coverage-reports/coverage-report-web/Cobertura.xml -MergeBase '${{ needs.changes.outputs.merge_base }}' -Head '${{ needs.changes.outputs.head }}' -PathPrefix src/Financial.Web/ -Blocking:($env:DIFF_COVERAGE_BLOCKING -eq 'true')
 
     - name: Coverage exclusions added by the PR
       id: exclusions
@@ -410,8 +410,8 @@ jobs:
       with:
         name: web-e2e-artifacts
         path: |
-          Financial.Web/playwright-report/
-          Financial.Web/test-results/
+          src/Financial.Web/playwright-report/
+          src/Financial.Web/test-results/
         retention-days: 14
 
   # After a merge to main, tells the author when coverage has risen well above coverage-baseline.json

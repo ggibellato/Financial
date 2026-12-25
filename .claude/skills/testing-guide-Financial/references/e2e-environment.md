@@ -27,7 +27,7 @@ built SPA from `wwwroot`) and Playwright's Chromium — over real HTTP against r
 
 | Piece | In the web-e2e job |
 |---|---|
-| API | `dotnet publish Financial.Api/Financial.Api.csproj --configuration Release --output publish`, then `dotnet Financial.Api.dll` with `ASPNETCORE_URLS=http://localhost:8080` |
+| API | `dotnet publish src/Financial.Api/Financial.Api.csproj --configuration Release --output publish`, then `dotnet Financial.Api.dll` with `ASPNETCORE_URLS=http://localhost:8080` |
 | SPA | `npm run build` with `.env` = `API_BASE_URL=/api/v1/financial`, copied into `publish/wwwroot/` |
 | Data | `Tests/Financial.Api.Tests/TestData/data.test.json` → `/tmp/data.smoke-test.json`; `data-cashflow.test.json` → `/tmp/data-cashflow.smoke-test.json`; `Investment__Repository__Provider=LocalJson`, `CashFlow__Repository__Provider=LocalJson` |
 | Readiness | `curl -sf http://localhost:8080/api/v1/financial/health` polled up to 30 s |
@@ -44,16 +44,16 @@ Same steps as CI, on a free port, never 8080 (the live install) or 8081 (the use
 
 ```powershell
 netstat -ano | Select-String ":8083"          # must be empty, or pick another port
-cd Financial.Web; "API_BASE_URL=/api/v1/financial" | Set-Content .env; npm run build; cd ..
-dotnet publish Financial.Api/Financial.Api.csproj -c Release -o publish
-Copy-Item Financial.Web/dist/* publish/wwwroot -Recurse -Force
+cd src/Financial.Web; "API_BASE_URL=/api/v1/financial" | Set-Content .env; npm run build; cd ../..
+dotnet publish src/Financial.Api/Financial.Api.csproj -c Release -o publish
+Copy-Item src/Financial.Web/dist/* publish/wwwroot -Recurse -Force
 Copy-Item Tests/Financial.Api.Tests/TestData/data.test.json $env:TEMP/data.smoke-test.json
 Copy-Item Tests/Financial.Api.Tests/TestData/data-cashflow.test.json $env:TEMP/data-cashflow.smoke-test.json
 $env:Investment__Repository__Provider='LocalJson'; $env:Investment__DataJsonFile="$env:TEMP/data.smoke-test.json"
 $env:CashFlow__Repository__Provider='LocalJson';   $env:CashFlow__DataJsonFile="$env:TEMP/data-cashflow.smoke-test.json"
 $env:ASPNETCORE_URLS='http://localhost:8083'; $env:SMOKE_APP_URL='http://localhost:8083'
 Start-Process dotnet -ArgumentList 'Financial.Api.dll' -WorkingDirectory publish
-cd Financial.Web; npm run smoke-test
+cd src/Financial.Web; npm run smoke-test
 ```
 
 Do not use `--no-launch-profile` with `dotnet run` for a dev-server variant: it drops
@@ -81,7 +81,7 @@ The sentinel replaces a "which data file are you on" endpoint on purpose:
 ## What the suite proves
 
 Seven `@smoke` tests in seven spec files (the PR job runs `npm run smoke-test`; the nightly `e2e-web`
-job runs `npm run test:e2e`, every spec) in `Financial.Web/tests/e2e/`, each also failing on any console error:
+job runs `npm run test:e2e`, every spec) in `src/Financial.Web/tests/e2e/`, each also failing on any console error:
 
 | Spec | Journey |
 |---|---|

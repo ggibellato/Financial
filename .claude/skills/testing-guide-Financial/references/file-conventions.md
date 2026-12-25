@@ -56,7 +56,7 @@ real temp file, real host (`ApiEndpointTests` / `ApiTestFactory`), or loading fu
   service classes, `Shared.Infrastructure.Tests` storage classes, import-tool command/backup classes.
 - Live: `WebPageParser.Tests/*VerificationTests` (nightly `live` job only).
 - AC-tracing: `Acceptance/` folders + the `AC` trait (any level, normally Integration).
-- E2E: nothing in `Tests/` — `Financial.Web/tests/e2e/*.spec.ts` (`@playwright/test`).
+- E2E: nothing in `Tests/` — `src/Financial.Web/tests/e2e/*.spec.ts` (`@playwright/test`).
 
 ### Commands
 

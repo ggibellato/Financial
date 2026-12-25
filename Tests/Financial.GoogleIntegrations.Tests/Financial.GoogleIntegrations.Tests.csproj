@@ -23,10 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Integrations\GoogleCalendar\GoogleCalendar.csproj" />
-    <ProjectReference Include="..\..\Integrations\GoogleCore\GoogleCore.csproj" />
-    <ProjectReference Include="..\..\Integrations\GoogleDrive\GoogleDrive.csproj" />
-    <ProjectReference Include="..\..\Integrations\GoogleSheets\GoogleSheets.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleCalendar\GoogleCalendar.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleCore\GoogleCore.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleDrive\GoogleDrive.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleSheets\GoogleSheets.csproj" />
   </ItemGroup>
 
 </Project>

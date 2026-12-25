@@ -1,6 +1,6 @@
 # React and Accessibility Rules
 
-Component and hook names refer to `Financial.Web/src`.
+Component and hook names refer to `src/Financial.Web/src`.
 
 ## Fluent documentation
 
@@ -24,7 +24,7 @@ website cannot be read by a tool, but it has a plain-text copy with one page per
 
 - These rules win over Fluent's advice (`README.md` §Standards).
 - The page describes the newest version. When it differs from the installed package, the types in
-  `Financial.Web/node_modules/@fluentui/` are right.
+  `src/Financial.Web/node_modules/@fluentui/` are right.
 - If the site cannot be reached, use those types and say so in the report.
 
 ## Component system

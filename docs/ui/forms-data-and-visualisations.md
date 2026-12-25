@@ -1,6 +1,6 @@
 # Forms, Data, Trees, Charts, and Totals
 
-Component and hook names refer to `Financial.Web/src`.
+Component and hook names refer to `src/Financial.Web/src`.
 
 ## Forms
 

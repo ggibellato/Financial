@@ -59,19 +59,19 @@ jobs:
 
     - name: Run Stryker.NET
       shell: pwsh
-      working-directory: Financial.${{ matrix.name }}
+      working-directory: src/Financial.${{ matrix.name }}
       env:
         NAME: ${{ matrix.name }}
         ALSO_TESTED_BY: ${{ matrix.also-tested-by }}
         MUTATE: ${{ matrix.mutate }}
         BREAK_AT: ${{ matrix.break }}
       run: |
-        $thresholds = (Get-Content ../.config/stryker-config.json -Raw | ConvertFrom-Json).'stryker-config'.thresholds
+        $thresholds = (Get-Content ../../.config/stryker-config.json -Raw | ConvertFrom-Json).'stryker-config'.thresholds
         $low = [math]::Max($thresholds.low, [int]$env:BREAK_AT)
         $high = [math]::Max($thresholds.high, $low)
-        $arguments = @('stryker', '--config-file', '../.config/stryker-config.json', '--output', "../TestResults/stryker/$env:NAME", '--break-at', $env:BREAK_AT, '--threshold-low', $low, '--threshold-high', $high)
+        $arguments = @('stryker', '--config-file', '../../.config/stryker-config.json', '--output', "../../TestResults/stryker/$env:NAME", '--break-at', $env:BREAK_AT, '--threshold-low', $low, '--threshold-high', $high)
         foreach ($testTarget in @($env:NAME, $env:ALSO_TESTED_BY) | Where-Object { $_ }) {
-          $arguments += @('--test-project', "../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
+          $arguments += @('--test-project', "../../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
         }
         if ($env:MUTATE) { $arguments += @('--mutate', $env:MUTATE) }
         & dotnet @arguments
@@ -106,10 +106,10 @@ jobs:
             reports: mutation-components
             incremental: stryker-components-incremental.json
     env:
-      INCREMENTAL_FILE: Financial.Web/reports/${{ matrix.incremental }}
+      INCREMENTAL_FILE: src/Financial.Web/reports/${{ matrix.incremental }}
     defaults:
       run:
-        working-directory: Financial.Web
+        working-directory: src/Financial.Web
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
@@ -117,9 +117,9 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version-file: Financial.Web/.nvmrc
+        node-version-file: src/Financial.Web/.nvmrc
         cache: npm
-        cache-dependency-path: Financial.Web/package-lock.json
+        cache-dependency-path: src/Financial.Web/package-lock.json
 
     - name: Install dependencies
       run: npm ci
@@ -146,14 +146,14 @@ jobs:
       if: always()
       shell: pwsh
       working-directory: .
-      run: ./.github/scripts/mutation-score.ps1 -Report Financial.Web/reports/${{ matrix.reports }}/mutation-report.json -Name ${{ matrix.name }}
+      run: ./.github/scripts/mutation-score.ps1 -Report src/Financial.Web/reports/${{ matrix.reports }}/mutation-report.json -Name ${{ matrix.name }}
 
     - name: Upload mutation report
       if: always()
       uses: actions/upload-artifact@v7
       with:
         name: stryker-js-${{ matrix.name }}
-        path: Financial.Web/reports/${{ matrix.reports }}
+        path: src/Financial.Web/reports/${{ matrix.reports }}
         retention-days: 14
 
   e2e-web:
@@ -174,8 +174,8 @@ jobs:
       with:
         name: web-e2e-artifacts
         path: |
-          Financial.Web/playwright-report/
-          Financial.Web/test-results/
+          src/Financial.Web/playwright-report/
+          src/Financial.Web/test-results/
         retention-days: 14
 
   live:

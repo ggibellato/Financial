@@ -14,7 +14,7 @@
     "test:mutation": "stryker run",
     "smoke-test": "playwright test --grep @smoke",
     "test:e2e": "playwright test",
-    "generate-api-types": "openapi-typescript ../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json -o src/api/generated/openapi.ts --empty-objects-unknown --properties-required-by-default"
+    "generate-api-types": "openapi-typescript ../../Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json -o src/api/generated/openapi.ts --empty-objects-unknown --properties-required-by-default"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.75.3",

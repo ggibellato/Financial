@@ -13,7 +13,7 @@ internal static class ProductionSourceFiles
     public static IEnumerable<(string RelativePath, string FullPath)> Backend()
     {
         var root = RepoRoot.Find();
-        return Directory.EnumerateDirectories(root, "Financial.*")
+        return Directory.EnumerateDirectories(Path.Combine(root, "src"), "Financial.*")
             .Where(directory => !Path.GetFileName(directory).EndsWith(".Web", StringComparison.Ordinal))
             .SelectMany(directory => FilesUnder(directory, BuildOutputFolders, path => path.EndsWith(".cs", StringComparison.Ordinal)))
             .Select(path => (Path.GetRelativePath(root, path), path));
@@ -22,14 +22,14 @@ internal static class ProductionSourceFiles
     public static IEnumerable<(string RelativePath, string FullPath)> Integrations()
     {
         var root = RepoRoot.Find();
-        return FilesUnder(Path.Combine(root, "Integrations"), BuildOutputFolders, path => path.EndsWith(".cs", StringComparison.Ordinal))
+        return FilesUnder(Path.Combine(root, "src", "Integrations"), BuildOutputFolders, path => path.EndsWith(".cs", StringComparison.Ordinal))
             .Select(path => (Path.GetRelativePath(root, path), path));
     }
 
     public static IEnumerable<(string RelativePath, string FullPath)> Web()
     {
         var root = RepoRoot.Find();
-        return FilesUnder(Path.Combine(root, "Financial.Web", "src"), WebTestFolders, IsWebProductionSource)
+        return FilesUnder(Path.Combine(root, "src", "Financial.Web", "src"), WebTestFolders, IsWebProductionSource)
             .Select(path => (Path.GetRelativePath(root, path), path));
     }
 

@@ -15,7 +15,7 @@ in `docs/ci-affected-pipeline.md` §Nightly pipeline; `docs/mutation-review/` ho
 - **A web hook or util:** its own test in `src/hooks/__tests__` or `src/utils/__tests__`. Web.Logic
   runs only those tests, so a hook tested only through a component or page shows as NoCoverage.
 - **A web component or page with its own logic** (state, branching, a form, a grid, sorting or
-  filtering): add it to `Financial.Web/stryker.components.config.json` in the PR that creates it.
+  filtering): add it to `src/Financial.Web/stryker.components.config.json` in the PR that creates it.
   A pure layout wrapper stays out.
 
 ## Checking new tests locally

@@ -4,7 +4,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script = Join-Path $here 'coverage-exclusions.ps1'
 $work = Join-Path ([IO.Path]::GetTempPath()) "coverage-exclusions-test-$([guid]::NewGuid().ToString('N'))"
 $repo = Join-Path $work 'repo'
-New-Item -ItemType Directory -Path (Join-Path $repo 'Financial.Web') | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $repo 'src/Financial.Web') | Out-Null
 
 $failures = 0
 $cases = 0
@@ -16,7 +16,7 @@ function Write-Config([string[]]$coverlet, [string[]]$vite) {
     "<RunSettings><Exclude>$($coverlet -join ',')</Exclude></RunSettings>" | Out-File -Encoding utf8 (Join-Path $repo 'coverlet.runsettings')
     $quoted = ($vite | ForEach-Object { "'$_'" }) -join ', '
     "export default { test: { exclude: ['tests/e2e/**'], coverage: { provider: 'v8', exclude: [...defaults, $quoted] } } }" |
-        Out-File -Encoding utf8 (Join-Path $repo 'Financial.Web/vite.config.ts')
+        Out-File -Encoding utf8 (Join-Path $repo 'src/Financial.Web/vite.config.ts')
 }
 
 function Commit-Config([string[]]$coverlet, [string[]]$vite) {

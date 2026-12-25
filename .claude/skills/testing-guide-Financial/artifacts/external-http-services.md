@@ -1,13 +1,13 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# External HTTP Services and Price Fetchers (`Integrations/Frankfurter/*.cs`, `Financial.Investment.Infrastructure/Services/*.cs`, `Financial.Shared.Abstractions/Currencies/**`)
+# External HTTP Services and Price Fetchers (`src/Integrations/Frankfurter/*.cs`, `src/Financial.Investment.Infrastructure/Services/*.cs`, `src/Financial.Shared.Abstractions/Currencies/**`)
 
 Three sub-types:
 
 1. **HTTP-backed providers** that call a genuine external API through an injected `HttpClient`:
-   `FrankfurterExchangeRateProvider` (`Integrations/Frankfurter`, `https://api.frankfurter.dev/v2/`)
+   `FrankfurterExchangeRateProvider` (`src/Integrations/Frankfurter`, `https://api.frankfurter.dev/v2/`)
    and `YahooFinanceService` (`https://query1.finance.yahoo.com/`).
-2. **FX composition** in `Financial.Shared.Abstractions/Currencies`: `UsdBasedExchangeRateProvider`
+2. **FX composition** in `src/Financial.Shared.Abstractions/Currencies`: `UsdBasedExchangeRateProvider`
    (cross rates through USD, backed by `IFxRateStore` + `IUsdRateFetcher`) and
    `InMemoryCachedExchangeRateProvider` — pure logic over fakes, Unit.
 3. **Fetchers, adapters and fallbacks** that orchestrate providers behind `IFinanceService` /
@@ -91,7 +91,7 @@ on it.
 
 ## Google SDK clients over a fake handler
 
-`GoogleDriveClient` (`Integrations/GoogleDrive`) is tested through a real `DriveService` whose
+`GoogleDriveClient` (`src/Integrations/GoogleDrive`) is tested through a real `DriveService` whose
 `HttpClientFactory` hands the SDK a fake `HttpMessageHandler`, so the SDK's own request building
 and response parsing run and only the network is faked. The client's `internal` constructor takes
 the service factory and the retry delay; never fake `DriveService` members.

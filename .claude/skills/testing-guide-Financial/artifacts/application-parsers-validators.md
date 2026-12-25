@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Application Parsers and Validators (`Financial.*.Application/Validation/*.cs`)
+# Application Parsers and Validators (`src/Financial.*.Application/Validation/*.cs`)
 
 ## What to test
 
@@ -56,7 +56,7 @@ public class CurrencyParserTests
 ```
 
 `public static bool TryParse(string? value, out Currency currency)` is the real signature
-(`Financial.CashFlow.Application/Validation/CurrencyParser.cs:7`); other parsers may expose a
+(`src/Financial.CashFlow.Application/Validation/CurrencyParser.cs:7`); other parsers may expose a
 throwing `Parse` — copy the real name from the parser under test. Each tested parser or resolver has its own file (`CurrencyParserTests.cs`,
 `EntityIdResolverTests.cs`, `CashFlowReferenceResolverTests.cs` under
 `Tests/Financial.CashFlow.Application.Tests/Validation/`).

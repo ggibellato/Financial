@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Tools\InvestmentBalanceHoldingMigration\InvestmentBalanceHoldingMigration.csproj" />
+    <ProjectReference Include="..\..\src\Tools\InvestmentBalanceHoldingMigration\InvestmentBalanceHoldingMigration.csproj" />
     <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 

@@ -50,13 +50,19 @@ function Invoke-Logged([string]$LogPath, [string]$FailureMessage, [scriptblock]$
     if ($LASTEXITCODE -ne 0) { throw $FailureMessage }
 }
 
+function Resolve-ProjectsFolder([string]$SourceRoot) {
+    $projectsFolder = Join-Path $SourceRoot 'src'
+    if (Test-Path -LiteralPath $projectsFolder) { $projectsFolder } else { $SourceRoot }
+}
+
 function Publish-ParityApi([string]$Side, [string]$SourceRoot, [string]$SideFolder) {
     $appFolder = Join-Path $SideFolder 'app'
+    $projectsFolder = Resolve-ProjectsFolder $SourceRoot
     $log = Join-Path $SideFolder 'build.log'
     $failure = "$Side build failed; see $log"
-    Invoke-Logged $log $failure { dotnet publish (Join-Path $SourceRoot 'Financial.Api/Financial.Api.csproj') --configuration Release --output $appFolder }
+    Invoke-Logged $log $failure { dotnet publish (Join-Path $projectsFolder 'Financial.Api/Financial.Api.csproj') --configuration Release --output $appFolder }
     if ($KeepRunning) {
-        $webFolder = Join-Path $SourceRoot 'Financial.Web'
+        $webFolder = Join-Path $projectsFolder 'Financial.Web'
         $callerApiBaseUrl = $env:API_BASE_URL
         $env:API_BASE_URL = '/api/v1/financial'
         Push-Location $webFolder
@@ -171,7 +177,7 @@ function Invoke-MigrateStep([string]$Folder, $RunInfo) {
     Write-Host '[2/4] Migrate...'
     $sideFolder = New-ParitySideFolder $Folder 'after'
     $log = Join-Path $sideFolder 'migrate.log'
-    $tool = Join-Path $RepoRoot 'Tools/CashFlowSpreadsheetImport/CashFlowSpreadsheetImport.csproj'
+    $tool = Join-Path $RepoRoot 'src/Tools/CashFlowSpreadsheetImport/CashFlowSpreadsheetImport.csproj'
     $output = Join-Path $sideFolder 'data-cashflow.json'
     Invoke-Logged $log "Migrate failed; see $log" { dotnet run --project $tool -c Release -- migrate --input $RunInfo.sourceCopy --output $output }
 }

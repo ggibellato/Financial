@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# API Contract Snapshot and Generated Types (`Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, `Financial.Web/src/api/generated/openapi.ts`, `Financial.Web/src/api/types.ts`)
+# API Contract Snapshot and Generated Types (`Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`, `src/Financial.Web/src/api/generated/openapi.ts`, `src/Financial.Web/src/api/types.ts`)
 
 Domain-facing controllers return Application DTOs directly, so any DTO reshape is a wire-format
 change. Three tests plus one build step keep the two sides honest.
@@ -18,7 +18,7 @@ change. Three tests plus one build step keep the two sides honest.
 - **Downstream compiles**: `tsc -b` (part of `npm run build`) fails at every call site that
   reads a renamed/removed field — the "regenerate + typecheck" step the fundamentals require.
 - **Runtime shape agreement**: the smoke journey seeds data through the API and checks a
-  computed value renders (`Financial.Web/tests/e2e/historic-average.spec.ts`) — catches a drift that
+  computed value renders (`src/Financial.Web/tests/e2e/historic-average.spec.ts`) — catches a drift that
   compiles but renders blank.
 - Negative: an intentional snapshot change without regeneration must fail the freshness test;
   an unintentional DTO rename must fail the snapshot test naming the endpoint.
@@ -38,7 +38,7 @@ There is nothing to write per feature — the workflow is the test. When an API 
 
 ```powershell
 $env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
-cd Financial.Web; npm run generate-api-types; npm run build
+cd src/Financial.Web; npm run generate-api-types; npm run build
 ```
 
 or in bash `UPDATE_OPENAPI_SNAPSHOT=1 dotnet test Tests/Financial.Api.Tests`. Review the
@@ -58,5 +58,5 @@ Hand-written frontend types with no backend counterpart (`SelectedNode`, `NodeTy
 ## Examples from project
 
 - `Tests/Financial.Api.Tests/OpenApiContractTests.cs` — Integration; snapshot + numeric hygiene.
-- `Financial.Web/src/api/generated/__tests__/openapiFreshness.test.ts` — Integration; generator round-trip.
+- `src/Financial.Web/src/api/generated/__tests__/openapiFreshness.test.ts` — Integration; generator round-trip.
 - `.github/scripts/detect-changes.sh` — routes `types.ts`/snapshot changes to `web` + `web-e2e` jobs.

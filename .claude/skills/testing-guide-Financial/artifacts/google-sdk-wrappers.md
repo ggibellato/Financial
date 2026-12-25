@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Google SDK Wrappers (`Integrations/GoogleCore/*.cs`, `Integrations/GoogleDrive/*.cs`, `Integrations/GoogleSheets/*.cs`, `Integrations/GoogleCalendar/*.cs`)
+# Google SDK Wrappers (`src/Integrations/GoogleCore/*.cs`, `src/Integrations/GoogleDrive/*.cs`, `src/Integrations/GoogleSheets/*.cs`, `src/Integrations/GoogleCalendar/*.cs`)
 
 ## What to test
 

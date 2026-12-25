@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# React Hooks (`Financial.Web/src/hooks/use*.ts`)
+# React Hooks (`src/Financial.Web/src/hooks/use*.ts`)
 
 Two shapes exist: data hooks built on `useAsyncResource(fetcher, deps, errorFallback)`
 (returns `{ data, isLoading, error, retry }`) — `useCategories`, `useMensais`, `useAnnualSummary`,
@@ -48,7 +48,7 @@ error-to-field mappers (`mapAccountTransferErrorToField.ts`, `mapBalanceAdjustme
 
 ## Setup pattern
 
-From `Financial.Web/src/hooks/__tests__/useCategories.test.ts`:
+From `src/Financial.Web/src/hooks/__tests__/useCategories.test.ts`:
 
 ```ts
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -104,8 +104,8 @@ once at render time.
 
 ## Examples from project
 
-- `Financial.Web/src/hooks/__tests__/useCategories.test.ts` — Unit; CRUD + list refresh.
-- `Financial.Web/src/hooks/__tests__/usePaymentsDue.test.ts` — Unit; fake timers, no polling, auto-dismiss.
-- `Financial.Web/src/hooks/__tests__/useAggregatedSummary.test.ts` — Unit; `createSelectedNodeWrapper` for node-type branching.
-- `Financial.Web/src/hooks/__tests__/useAccountTransferForm.test.ts` + `mapAccountTransferErrorToField.test.ts` — Unit; validation and backend-error mapping.
-- `Financial.Web/src/hooks/__tests__/useColumnFilters.test.ts`, `useSortableRows.test.ts` — Unit; grid state (P37).
+- `src/Financial.Web/src/hooks/__tests__/useCategories.test.ts` — Unit; CRUD + list refresh.
+- `src/Financial.Web/src/hooks/__tests__/usePaymentsDue.test.ts` — Unit; fake timers, no polling, auto-dismiss.
+- `src/Financial.Web/src/hooks/__tests__/useAggregatedSummary.test.ts` — Unit; `createSelectedNodeWrapper` for node-type branching.
+- `src/Financial.Web/src/hooks/__tests__/useAccountTransferForm.test.ts` + `mapAccountTransferErrorToField.test.ts` — Unit; validation and backend-error mapping.
+- `src/Financial.Web/src/hooks/__tests__/useColumnFilters.test.ts`, `useSortableRows.test.ts` — Unit; grid state (P37).

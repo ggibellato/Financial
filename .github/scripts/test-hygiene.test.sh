@@ -22,12 +22,12 @@ put() {
 }
 
 put Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;'
-put Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1'
-put Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; }'
-put Financial.Orders.Application/Unclocked.cs 'class Unclocked { }'
-put Financial.Web/src/pinned.test.ts "import { pinDate } from '../test-utils/pinDate'"
-put Financial.Web/src/loose.test.ts 'const keep = 1'
-put Financial.Web/tests/e2e/page.spec.ts 'const keep = 1'
+put src/Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1'
+put src/Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; }'
+put src/Financial.Orders.Application/Unclocked.cs 'class Unclocked { }'
+put src/Financial.Web/src/pinned.test.ts "import { pinDate } from '../test-utils/pinDate'"
+put src/Financial.Web/src/loose.test.ts 'const keep = 1'
+put src/Financial.Web/tests/e2e/page.spec.ts 'const keep = 1'
 git -C "$repo" add -A && git -C "$repo" commit -q -m base
 base="$(git -C "$repo" rev-parse HEAD)"
 
@@ -60,28 +60,28 @@ check "Thread.Sleep in a test" 1 "adds Thread.Sleep"
 put Tests/Foo/FooTests.cs 'var now = DateTime.UtcNow;'
 check "DateTime.UtcNow in a test" 1 "adds DateTime.UtcNow"
 
-put Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; DateTime x = DateTime.Now; }'
+put src/Financial.Orders.Application/Clocked.cs 'class Clocked { TimeProvider _t; DateTime x = DateTime.Now; }'
 check "DateTime.Now in a class that injects TimeProvider" 1 "Clocked.cs:1 adds DateTime.Now"
 
-put Financial.Orders.Application/Unclocked.cs 'class Unclocked { DateTime x = DateTime.Now; }'
+put src/Financial.Orders.Application/Unclocked.cs 'class Unclocked { DateTime x = DateTime.Now; }'
 check "DateTime.Now in a Financial.* production file, injected clock or not" 1 "Unclocked.cs:1 adds DateTime.Now"
 
-put Tools/Importer/Program.cs 'var now = DateTime.Now;'
+put src/Tools/Importer/Program.cs 'var now = DateTime.Now;'
 check "DateTime.Now in a Tools project (outside the Financial.* gate)" 0 ""
 
 put Tests/Foo/FooTests.cs '[Fact(Skip = "later")]'
 check "Skip = in a test" 1 "adds Skip ="
 
-put Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1' "it.only('new', () => {})"
+put src/Financial.Web/src/legacy.test.ts "it.only('old', () => {})" 'const keep = 1' "it.only('new', () => {})"
 check "it.only in a web test" 1 "legacy.test.ts:3 adds .only"
 
-put Financial.Web/tests/e2e/page.spec.ts 'await page.waitForTimeout(500)'
+put src/Financial.Web/tests/e2e/page.spec.ts 'await page.waitForTimeout(500)'
 check "waitForTimeout in an e2e spec" 1 "adds waitForTimeout"
 
-put Financial.Web/src/loose.test.ts 'const d = new Date()'
+put src/Financial.Web/src/loose.test.ts 'const d = new Date()'
 check "new Date() in a web test with no fake clock warns only" 0 "warning"
 
-put Financial.Web/src/pinned.test.ts "import { pinDate } from '../test-utils/pinDate'" 'const d = new Date()'
+put src/Financial.Web/src/pinned.test.ts "import { pinDate } from '../test-utils/pinDate'" 'const d = new Date()'
 check "new Date() in a web test that pins the clock is silent" 0 "0 warning"
 
 put Tests/Legacy/LegacyTests.cs 'var a = DateTime.Now;' 'await Task.Delay(50);' '[Fact(Skip = "old")]' 'var keep = 1;' 'var more = 2;'

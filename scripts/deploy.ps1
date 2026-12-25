@@ -39,7 +39,7 @@ function Assert-ReadyToDeploy {
 }
 
 function Write-Settings($LocalSettings) {
-    $settings = Get-Content (Join-Path $repoRoot 'Financial.Api\appsettings.Production.json') -Raw | ConvertFrom-Json
+    $settings = Get-Content (Join-Path $repoRoot 'src\Financial.Api\appsettings.Production.json') -Raw | ConvertFrom-Json
     $settings.CashFlow.GoogleCalendar.ClientId = $LocalSettings.GoogleCalendarClientId
     $settings.CashFlow.GoogleCalendar.ClientSecret = $LocalSettings.GoogleCalendarClientSecret
     $settings.CashFlow.GoogleCalendar.RedirectUri = $LocalSettings.GoogleCalendarRedirectUri

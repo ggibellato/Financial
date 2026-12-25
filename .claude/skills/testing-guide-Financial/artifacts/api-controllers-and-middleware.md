@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Controllers, Middleware and API Helpers (`Financial.Api/Controllers/*.cs`, `Financial.Api/Middleware/*.cs`, `Financial.Api/Helpers/*.cs`)
+# Controllers, Middleware and API Helpers (`src/Financial.Api/Controllers/*.cs`, `src/Financial.Api/Middleware/*.cs`, `src/Financial.Api/Helpers/*.cs`)
 
 ## What to test
 
@@ -10,7 +10,7 @@ Through the real host (`ApiEndpointTests`), per endpoint:
   `OverdraftConfirmationRequiredException`, `DuplicateNameException`, `EntityInUseException`,
   `ReserveMovementLinkedToIncomeException`, `InvestmentRuleViolationException`; 422 for
   `UnsupportedAssetClassException` — the map in
-  `Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs`.
+  `src/Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs`.
 - **Problem details body** carries the domain message (`RejectedWithdrawal_StillWritesTheFullMessageAndItsDataToTheCaller`)
   while the **log entry** carries only the exception type, method, path and status — never the
   bucket name or amount (`DomainExceptionLoggingTests`).

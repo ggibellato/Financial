@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# JSON Persistence and Repositories (`*/Persistence/*.cs`, `*/Repositories/*.cs`, `Financial.Shared.Infrastructure/Persistence/*.cs`)
+# JSON Persistence and Repositories (`*/Persistence/*.cs`, `*/Repositories/*.cs`, `src/Financial.Shared.Infrastructure/Persistence/*.cs`)
 
 ## What to test
 
@@ -28,7 +28,7 @@
 - **Factories**: `JsonStorageFactory`, `CashFlowRepositoryFactory`, `InvestmentRepositoryFactory`,
   `FxRateStoreFactory` choose local vs remote from the shared `JsonRepositorySelection` through
   `JsonStorageFactoryExtensions.Create`.
-- **FX rate store** (`Financial.Shared.Infrastructure/Persistence/FxRates`): `FxRateJsonStore`
+- **FX rate store** (`src/Financial.Shared.Infrastructure/Persistence/FxRates`): `FxRateJsonStore`
   persists fetched USD rates through `FxRateLoader` + `FxRateSerializerAdapter` into the third data
   file (`FxRates:DataJsonFile`); round-trip, a missing file, and the example file
   (`data/data-fx-rates.example.json`) loading.

@@ -39,7 +39,7 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 ### Build caching
 
-- Base images are pinned to exact patch tags, so they are not downloaded again when a patch is published. Dependabot proposes each update. CI builds with a floating `10.0.x` SDK and reads its Node version from `Financial.Web/.nvmrc`: change that file together with the `node` tag, and update the tags in the same change that needs a newer .NET or Node.
+- Base images are pinned to exact patch tags, so they are not downloaded again when a patch is published. Dependabot proposes each update. CI builds with a floating `10.0.x` SDK and reads its Node version from `src/Financial.Web/.nvmrc`: change that file together with the `node` tag, and update the tags in the same change that needs a newer .NET or Node.
 - `package*.json` and the `.csproj` files are copied before the source, so a code-only change skips `npm ci` and `dotnet restore`.
 - NuGet and npm packages are kept in BuildKit cache mounts. `.dockerignore` keeps `data/`, `docs/`, `Tests/` and other folders out of the build.
 - Docker removes build cache above its limit (20 GB by default in Docker Desktop), which can force a new download. `docker system df` shows the size, `docker builder prune` clears old entries, and the limit is `builder.gc.defaultKeepStorage` in Docker Desktop's Docker Engine settings.
@@ -89,7 +89,7 @@ The API refuses to start on an older `data-cashflow.json`, and restarting never 
 1. Stop the app (`docker compose -f infra/production/docker-compose.yml stop app`), so it can't save its copy over the migrated one.
 2. Download `data-cashflow.json.gz` and keep the download as the backup.
 3. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
-4. `dotnet run --project Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`
+4. `dotnet run --project src/Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`
 5. Zip the result: `./scripts/gzip-data-file.ps1 -Path <new>.json`. Upload it in place of `data-cashflow.json.gz`.
 6. Run `./scripts/deploy.ps1`, which also starts the app.
 
@@ -97,14 +97,14 @@ The API refuses to start on an older `data-cashflow.json`, and restarting never 
 
 ## Import and data tools
 
-Separate programs under `Tools/`, not deployed. Always work on a copy of the data.
+Separate programs under `src/Tools/`, not deployed. Always work on a copy of the data.
 
 ### CashFlowSpreadsheetImport
 
 Reads the `Despesas.xlsx` workbook and writes a CashFlow data file.
 
 ```bash
-dotnet run --project Tools/CashFlowSpreadsheetImport -- <workbook.xlsx> --output <output.json> [--mensais-only]
+dotnet run --project src/Tools/CashFlowSpreadsheetImport -- <workbook.xlsx> --output <output.json> [--mensais-only]
 ```
 
 - An existing output file is backed up beside it first. The live `data/data-cashflow.json` is refused.
@@ -132,7 +132,7 @@ Nothing is written on any code other than 0.
 Converts holdings recorded with invented units into holdings tracked by balance. Each Buy becomes a Deposit with the same id, date and amount. Each price becomes a balance entry (unit value × units held on its date), with the original unit value in its note.
 
 ```bash
-dotnet run --project Tools/InvestmentBalanceHoldingMigration -- --data <copy.json> --holding "<broker>/<portfolio>/<asset>" [--holding ...] [--write] [--quantity-at snapshot-date|retrieved-at]
+dotnet run --project src/Tools/InvestmentBalanceHoldingMigration -- --data <copy.json> --holding "<broker>/<portfolio>/<asset>" [--holding ...] [--write] [--quantity-at snapshot-date|retrieved-at]
 ```
 
 - **Without `--write` it is a dry run**: it prints the result and writes nothing. The invested amount and the current value must match before and after within 0.01, or nothing is written.

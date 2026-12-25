@@ -46,7 +46,7 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 
 ## Contract
 
-- Controllers return Application DTOs directly, so changing one changes the wire format. `Financial.Api/DTOs` holds only the health and sync-status types.
+- Controllers return Application DTOs directly, so changing one changes the wire format. `src/Financial.Api/DTOs` holds only the health and sync-status types.
 - `openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web app's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
 - JSON uses the System.Text.Json defaults, with no global options. Several Investment DTOs opt into string enums property by property; other DTOs carry enum names as plain strings *(observed)*. An OpenAPI transformer describes numbers as numbers only, not "number or string".
 

@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Web API Client (`Financial.Web/src/api/financialApiClient.ts`, `apiError.ts`, `config.ts`)
+# Web API Client (`src/Financial.Web/src/api/financialApiClient.ts`, `apiError.ts`, `config.ts`)
 
 `createFinancialApiClient(options: FinancialApiClientOptions = {}): FinancialApiClient`
 (line 254) builds the client; `export const apiClient: FinancialApiClient = createFinancialApiClient()`
@@ -32,7 +32,7 @@
 
 ## Setup pattern
 
-From `Financial.Web/src/api/__tests__/financialApiClient.test.ts`:
+From `src/Financial.Web/src/api/__tests__/financialApiClient.test.ts`:
 
 ```ts
 import { describe, expect, it, vi } from 'vitest'
@@ -79,5 +79,5 @@ Assert on the `fetchMock` call arguments (URL + `RequestInit`) and on the return
 
 ## Examples from project
 
-- `Financial.Web/src/api/__tests__/financialApiClient.test.ts` — Unit; every client method, problem-details mapping.
-- `Financial.Web/src/api/__tests__/config.test.ts` — Unit; base-URL normalisation.
+- `src/Financial.Web/src/api/__tests__/financialApiClient.test.ts` — Unit; every client method, problem-details mapping.
+- `src/Financial.Web/src/api/__tests__/config.test.ts` — Unit; base-URL normalisation.

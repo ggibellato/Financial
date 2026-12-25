@@ -4,7 +4,7 @@
 
 # Node
 **/node_modules/
-Financial.Web/dist/
+src/Financial.Web/dist/
 
 # Git
 .git/
@@ -25,12 +25,12 @@ nginx.conf
 data/
 docs/
 Tests/
-Tools/
+src/Tools/
 TestResults/
 .github/
 .claude/
 .config/
 .specify/
-Financial.Web/coverage/
-Financial.Web/playwright-report/
-Financial.Web/test-results/
+src/Financial.Web/coverage/
+src/Financial.Web/playwright-report/
+src/Financial.Web/test-results/
