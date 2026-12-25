@@ -126,7 +126,7 @@ public class ObservabilityServiceCollectionExtensionsTests
     [Fact]
     public void AddObservability_WithLangfuse_BuildsNoMetricsOrLogs()
     {
-        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        using var provider = BuildServiceProvider(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
             ["Observability:Backend"] = "Langfuse",
@@ -140,14 +140,13 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_WhenExportMetricsIsOn_CollectsProcessMemoryCpuAndTheAppsOwnMetrics()
+    public void AddObservability_WhenEnabled_CollectsProcessMemoryCpuAndTheAppsOwnMetrics()
     {
         var exporter = new NameExporter<Metric>(metric => metric.Name);
         using var reader = new BaseExportingMetricReader(exporter);
         var services = BuildServices(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
-            ["Observability:ExportMetrics"] = "true",
             ["Observability:Endpoint"] = "http://localhost:4319"
         });
         services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddReader(reader));
@@ -162,13 +161,12 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_WhenExportLogsIsOn_ExportsTheMessageWithItsValuesFilledIn()
+    public void AddObservability_WhenEnabled_ExportsTheMessageWithItsValuesFilledIn()
     {
         var exporter = new NameExporter<LogRecord>(record => record.FormattedMessage ?? "(template only)");
         var services = BuildServices(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
-            ["Observability:ExportLogs"] = "true",
             ["Observability:Endpoint"] = "http://localhost:4319"
         });
         services.ConfigureOpenTelemetryLoggerProvider(logging =>
@@ -312,7 +310,7 @@ public class ObservabilityServiceCollectionExtensionsTests
         act.Should().NotThrow();
     }
 
-    private static IServiceProvider BuildServiceProvider(Dictionary<string, string?> settings) =>
+    private static ServiceProvider BuildServiceProvider(Dictionary<string, string?> settings) =>
         BuildServices(settings).BuildServiceProvider();
 
     private static ServiceCollection BuildServices(Dictionary<string, string?> settings)
@@ -325,20 +323,5 @@ public class ObservabilityServiceCollectionExtensionsTests
         services.AddObservability(configuration, serviceName: "Financial.Tests");
 
         return services;
-    }
-
-    private sealed class NameExporter<T>(Func<T, string> nameOf) : BaseExporter<T> where T : class
-    {
-        public List<string> Names { get; } = [];
-
-        public override ExportResult Export(in Batch<T> batch)
-        {
-            foreach (var item in batch)
-            {
-                Names.Add(nameOf(item));
-            }
-
-            return ExportResult.Success;
-        }
     }
 }
