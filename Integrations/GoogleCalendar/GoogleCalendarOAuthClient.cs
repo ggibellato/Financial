@@ -18,6 +18,16 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
     private const string RevokeEndpoint = "https://oauth2.googleapis.com/revoke";
     private const string UserInfoEndpoint = "https://www.googleapis.com/oauth2/v2/userinfo";
 
+    /// <summary>The narrowest set Google accepts for the calls below: calendarlist.readonly is needed
+    /// only by <see cref="FindCalendarIdByNameAsync"/>, which app.created does not allow, and
+    /// userinfo.email only by <see cref="GetAccountEmailAsync"/>.</summary>
+    private static readonly string[] RequestedScopes =
+    [
+        CalendarService.Scope.CalendarAppCreated,
+        CalendarService.Scope.CalendarCalendarlistReadonly,
+        "https://www.googleapis.com/auth/userinfo.email"
+    ];
+
     private readonly HttpClient _httpClient;
     private readonly Google.Apis.Http.IHttpClientFactory? _sdkHttpClientFactory;
 
@@ -32,14 +42,14 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
         _sdkHttpClientFactory = sdkHttpClientFactory;
     }
 
-    public string BuildAuthorizationUrl(string clientId, string redirectUri, string scope, string state)
+    public string BuildAuthorizationUrl(string clientId, string redirectUri, string state)
     {
         var query = new Dictionary<string, string>
         {
             ["client_id"] = clientId,
             ["redirect_uri"] = redirectUri,
             ["response_type"] = "code",
-            ["scope"] = scope,
+            ["scope"] = string.Join(' ', RequestedScopes),
             ["state"] = state,
             ["access_type"] = "offline",
             ["prompt"] = "consent"
@@ -124,16 +134,33 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
             var page = await GoogleRetryPolicy.ExecuteWithRetryAsync(
                 () => request.ExecuteAsync(cancellationToken)).ConfigureAwait(false);
 
-            var match = page.Items?.FirstOrDefault(item => string.Equals(item.Summary, calendarName, StringComparison.Ordinal));
-            if (match is not null)
+            foreach (var item in page.Items ?? [])
             {
-                return match.Id;
+                if (string.Equals(item.Summary, calendarName, StringComparison.Ordinal)
+                    && await CanOpenCalendarAsync(service, item.Id, cancellationToken).ConfigureAwait(false))
+                {
+                    return item.Id;
+                }
             }
 
             pageToken = page.NextPageToken;
         } while (pageToken is not null);
 
         return null;
+    }
+
+    private static async Task<bool> CanOpenCalendarAsync(CalendarService service, string calendarId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await GoogleRetryPolicy.ExecuteWithRetryAsync(
+                () => service.Calendars.Get(calendarId).ExecuteAsync(cancellationToken)).ConfigureAwait(false);
+            return true;
+        }
+        catch (GoogleApiException ex) when (IsNotFound(ex) || ex.HttpStatusCode == HttpStatusCode.Forbidden)
+        {
+            return false;
+        }
     }
 
     public async Task DeleteCalendarAsync(string accessToken, string calendarId, CancellationToken cancellationToken = default)
@@ -246,7 +273,7 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
         var initializer = new GoogleAuthorizationCodeFlow.Initializer
         {
             ClientSecrets = new ClientSecrets { ClientId = clientId, ClientSecret = clientSecret },
-            Scopes = new[] { CalendarService.Scope.CalendarAppCreated, CalendarService.Scope.CalendarCalendarlistReadonly }
+            Scopes = RequestedScopes
         };
         if (_sdkHttpClientFactory is not null)
         {

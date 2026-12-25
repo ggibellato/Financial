@@ -170,8 +170,8 @@ export default function IntegrationsPage() {
               <DialogTitle>Disconnect Google Calendar</DialogTitle>
               <DialogContent>
                 <p>
-                  The app will stop managing due-date events and revoke its access to your Google account. The
-                  &ldquo;{connection.status?.calendarName ?? 'Financial Calendar'}&rdquo; calendar and its events
+                  The app will stop managing due-date events and revoke its access to your Google account.{' '}
+                  &ldquo;{connection.status?.calendarName}&rdquo; and its events
                   will remain in your Google account.
                 </p>
               </DialogContent>

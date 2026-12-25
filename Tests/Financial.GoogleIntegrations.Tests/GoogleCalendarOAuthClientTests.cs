@@ -31,20 +31,22 @@ public class GoogleCalendarOAuthClientTests
         FakeGoogleApiHandler.Json(HttpStatusCode.BadRequest, $$"""{"error":"{{error}}","error_description":"rejected"}""");
 
     [Fact]
-    public void BuildAuthorizationUrl_IncludesClientIdRedirectUriScopeAndState()
+    public void BuildAuthorizationUrl_IncludesClientIdRedirectUriNarrowScopesAndState()
     {
         var client = CreateClient();
 
         var url = client.BuildAuthorizationUrl(
             clientId: "client-123",
             redirectUri: "https://example.test/callback",
-            scope: "https://www.googleapis.com/auth/calendar.app.created",
             state: "state-abc");
 
         url.Should().StartWith("https://accounts.google.com/o/oauth2/v2/auth?");
         url.Should().Contain("client_id=client-123");
         url.Should().Contain($"redirect_uri={Uri.EscapeDataString("https://example.test/callback")}");
-        url.Should().Contain($"scope={Uri.EscapeDataString("https://www.googleapis.com/auth/calendar.app.created")}");
+        System.Web.HttpUtility.ParseQueryString(new Uri(url).Query)["scope"].Should().Be(
+            "https://www.googleapis.com/auth/calendar.app.created " +
+            "https://www.googleapis.com/auth/calendar.calendarlist.readonly " +
+            "https://www.googleapis.com/auth/userinfo.email");
         url.Should().Contain("state=state-abc");
         url.Should().Contain("response_type=code");
     }
@@ -54,7 +56,7 @@ public class GoogleCalendarOAuthClientTests
     {
         var client = CreateClient();
 
-        var url = client.BuildAuthorizationUrl("client-123", "https://example.test/callback", "scope", "state");
+        var url = client.BuildAuthorizationUrl("client-123", "https://example.test/callback", "state");
 
         url.Should().Contain("access_type=offline");
         url.Should().Contain("prompt=consent");
@@ -65,7 +67,7 @@ public class GoogleCalendarOAuthClientTests
     {
         var client = CreateClient();
 
-        var url = client.BuildAuthorizationUrl("client-123", "https://example.test/callback", "scope", "state");
+        var url = client.BuildAuthorizationUrl("client-123", "https://example.test/callback", "state");
 
         url.Should().NotContain("include_granted_scopes");
     }
@@ -243,7 +245,37 @@ public class GoogleCalendarOAuthClientTests
         var id = await client.FindCalendarIdByNameAsync("access-token-123", "Financial");
 
         id.Should().Be("cal-2", "only an exact name match counts, so the first page's near-miss is skipped");
-        handler.Requests.Should().HaveCount(2);
+        handler.Requests.Count(r => r.Uri.AbsolutePath.EndsWith("/calendarList")).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task FindCalendarIdByNameAsync_SameNameCalendarTheAppCannotOpen_IsSkipped(HttpStatusCode refusal)
+    {
+        var (client, _) = CreateClientWithHandler(request => request.Uri.AbsolutePath switch
+        {
+            var path when path.EndsWith("/calendars/hand-made") => FakeGoogleApiHandler.Error(refusal),
+            var path when path.EndsWith("/calendars/app-made") => FakeGoogleApiHandler.Json(HttpStatusCode.OK, """{"id":"app-made"}"""),
+            _ => FakeGoogleApiHandler.Json(HttpStatusCode.OK,
+                """{"items":[{"id":"hand-made","summary":"Financial"},{"id":"app-made","summary":"Financial"}]}""")
+        });
+
+        var id = await client.FindCalendarIdByNameAsync("access-token-123", "Financial");
+
+        id.Should().Be("app-made");
+    }
+
+    [Fact]
+    public async Task FindCalendarIdByNameAsync_OnlyMatchCannotBeOpened_ReturnsNull()
+    {
+        var (client, _) = CreateClientWithHandler(request => request.Uri.AbsolutePath.EndsWith("/calendars/hand-made")
+            ? FakeGoogleApiHandler.Error(HttpStatusCode.Forbidden)
+            : FakeGoogleApiHandler.Json(HttpStatusCode.OK, """{"items":[{"id":"hand-made","summary":"Financial"}]}"""));
+
+        var id = await client.FindCalendarIdByNameAsync("access-token-123", "Financial");
+
+        id.Should().BeNull();
     }
 
     [Fact]

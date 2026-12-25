@@ -21,7 +21,7 @@ public class GoogleCalendarProviderAdapterTests
     private GoogleCalendarProviderAdapter CreateAdapter() => new(_oAuthClient, Options.Create(_settings));
 
     [Fact]
-    public void BuildAuthorizationUrl_ForwardsConfiguredClientIdRedirectUriAndCalendarScope()
+    public void BuildAuthorizationUrl_ForwardsConfiguredClientIdRedirectUriAndState()
     {
         var adapter = CreateAdapter();
 
@@ -29,10 +29,6 @@ public class GoogleCalendarProviderAdapterTests
 
         _oAuthClient.LastClientId.Should().Be("client-id");
         _oAuthClient.LastRedirectUri.Should().Be("https://example.test/callback");
-        _oAuthClient.LastScope.Should().Be(
-            "https://www.googleapis.com/auth/calendar.app.created " +
-            "https://www.googleapis.com/auth/calendar.calendarlist.readonly " +
-            "https://www.googleapis.com/auth/userinfo.email");
         _oAuthClient.LastState.Should().Be("state-value");
     }
 
@@ -206,15 +202,13 @@ public class GoogleCalendarProviderAdapterTests
         public string? LastClientId { get; private set; }
         public string? LastClientSecret { get; private set; }
         public string? LastRedirectUri { get; private set; }
-        public string? LastScope { get; private set; }
         public string? LastState { get; private set; }
         public string? LastCode { get; private set; }
 
-        public string BuildAuthorizationUrl(string clientId, string redirectUri, string scope, string state)
+        public string BuildAuthorizationUrl(string clientId, string redirectUri, string state)
         {
             LastClientId = clientId;
             LastRedirectUri = redirectUri;
-            LastScope = scope;
             LastState = state;
             return "https://accounts.google.com/o/oauth2/v2/auth?state=" + state;
         }
