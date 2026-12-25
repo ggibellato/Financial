@@ -30,40 +30,40 @@ public class InvestmentJsonRepositoryTests
     }
 
     [Fact]
-    public void GetStatus_WhenStorageIsNotASyncStatusProvider_ReturnsIdleWithNoError()
+    public void GetStatus_WhenStorageWritesStraightThrough_ReturnsIdleWithNoError()
     {
-        var status = ((ISyncStatusProvider)_sut).GetStatus();
+        var status = _sut.GetStatus();
 
         status.Should().Be(new SyncStatus(SyncState.Idle, null, null));
     }
 
     [Fact]
-    public void GetStatus_WhenStorageIsASyncStatusProvider_DelegatesToIt()
+    public void GetStatus_DelegatesToTheStorage()
     {
         var expectedStatus = new SyncStatus(SyncState.Failed, "Drive unreachable", null);
         var storage = new FakeSyncStatusStorage { Status = expectedStatus };
         var repository = new InvestmentJsonRepository(Investments.Create(), storage, new InvestmentSerializerAdapter());
 
-        var status = ((ISyncStatusProvider)repository).GetStatus();
+        var status = repository.GetStatus();
 
         status.Should().Be(expectedStatus);
     }
 
     [Fact]
-    public async Task FlushAsync_WhenStorageIsNotASyncStatusProvider_CompletesWithoutError()
+    public async Task FlushAsync_WhenStorageWritesStraightThrough_CompletesWithoutError()
     {
-        var act = async () => await ((ISyncStatusProvider)_sut).FlushAsync();
+        var act = async () => await _sut.FlushAsync();
 
         await act.Should().NotThrowAsync();
     }
 
     [Fact]
-    public async Task FlushAsync_WhenStorageIsASyncStatusProvider_DelegatesToIt()
+    public async Task FlushAsync_DelegatesToTheStorage()
     {
         var storage = new FakeSyncStatusStorage();
         var repository = new InvestmentJsonRepository(Investments.Create(), storage, new InvestmentSerializerAdapter());
 
-        await ((ISyncStatusProvider)repository).FlushAsync();
+        await repository.FlushAsync();
 
         storage.FlushAsyncCallCount.Should().Be(1);
     }

@@ -16,7 +16,7 @@ public class UnsavedChangesMetricTests
     [Fact]
     public async Task UnsavedChangesAge_ReportsSecondsSinceTheOldestUnsavedChange_PerDocument()
     {
-        var repository = new SyncStatusCashFlowRepositoryStub
+        var repository = new StubCashFlowRepository
         {
             StatusToReturn = new SyncStatus(
                 SyncState.Failed, "TimeoutException", null, TestClock.Default.UtcDateTime.AddSeconds(-90))

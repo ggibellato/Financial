@@ -7,6 +7,7 @@ using Financial.Investment.Domain.Entities;
 using Financial.Investment.Domain.Rules;
 using Financial.Investment.Infrastructure.Persistence;
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 using Financial.Shared.Infrastructure.Persistence;
 using Financial.Investment.Infrastructure.Repositories;
 using Financial.TestUtilities;
@@ -1110,6 +1111,10 @@ public class AssetPriceLookupServiceTests
 
         public Asset? GetAsset(string brokerName, string portfolioName, string assetName, InvestmentScope scope = InvestmentScope.Active) =>
             _inner.GetAsset(brokerName, portfolioName, assetName, scope);
+
+        public SyncStatus GetStatus() => _inner.GetStatus();
+
+        public Task FlushAsync() => _inner.FlushAsync();
 
         /// <summary>Counts persisted writes, so a call whose mutation reports no change does not
         /// register as a save.</summary>

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Financial.Shared.Infrastructure.Hosting;
 
-public sealed class ShutdownFlushHostedService<TRepository> : IHostedService where TRepository : class
+public sealed class ShutdownFlushHostedService<TRepository> : IHostedService where TRepository : class, ISyncStatusProvider
 {
     private readonly TRepository _repository;
 
@@ -14,5 +14,5 @@ public sealed class ShutdownFlushHostedService<TRepository> : IHostedService whe
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task StopAsync(CancellationToken cancellationToken) => _repository.FlushIfSupportedAsync();
+    public Task StopAsync(CancellationToken cancellationToken) => _repository.FlushAsync();
 }

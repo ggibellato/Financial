@@ -7,7 +7,7 @@ using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Investment.Infrastructure.Repositories;
 
-public sealed class InvestmentJsonRepository : IInvestmentRepository, ISyncStatusProvider
+public sealed class InvestmentJsonRepository : IInvestmentRepository
 {
     private readonly IJsonStorage _storage;
     private readonly IInvestmentSerializer _serializer;
@@ -82,9 +82,9 @@ public sealed class InvestmentJsonRepository : IInvestmentRepository, ISyncStatu
         }
     }
 
-    public SyncStatus GetStatus() => _storage.GetStatusOrIdle();
+    public SyncStatus GetStatus() => _storage.GetStatus();
 
-    public Task FlushAsync() => _storage.FlushIfSupportedAsync();
+    public Task FlushAsync() => _storage.FlushAsync();
 
     private IReadOnlyCollection<Broker> ResolveBrokers(InvestmentScope scope) =>
         scope == InvestmentScope.Historic ? _investiments.HistoricBrokers : _investiments.ActiveBrokers;

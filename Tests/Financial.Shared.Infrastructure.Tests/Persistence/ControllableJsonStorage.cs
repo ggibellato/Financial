@@ -1,5 +1,6 @@
 using Financial.Shared.Abstractions.Persistence;
 using Financial.Shared.Abstractions.Resilience;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Shared.Infrastructure.Tests.Persistence;
 
@@ -27,6 +28,10 @@ internal sealed class ControllableJsonStorage : IJsonStorage
 
     public Task<string> ReadAsync() =>
         ReadException is not null ? Task.FromException<string>(ReadException) : Task.FromResult(ReadResult);
+
+    public SyncStatus GetStatus() => SyncStatus.Idle;
+
+    public Task FlushAsync() => Task.CompletedTask;
 
     public async Task WriteAsync(string json)
     {

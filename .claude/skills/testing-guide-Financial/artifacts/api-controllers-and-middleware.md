@@ -36,8 +36,7 @@ Through the real host (`ApiEndpointTests`), per endpoint:
   FX is a `StubExchangeRateProvider` and time is `TestClock.At()` unless you pass your own — never
   the network, never the wall clock. This is also where every backend feature's AC-tracing tests go
   (`../references/feature-traceability.md`).
-- **Unit** (`Category=Unit`) only for host-less `Api.Tests` classes: `ConstructorGuardTests` and
-  `SyncStatusResolver` (`Financial.Api/Helpers`) if it grows branches.
+- **Unit** (`Category=Unit`) only for host-less `Api.Tests` classes such as `ConstructorGuardTests`.
 - **E2E**: an endpoint is E2E-covered only when the smoke journey drives it from the SPA
   (`../references/e2e-environment.md`); do not label host tests E2E.
 - `DomainExceptionMappingMiddleware` is additionally tested in isolation with a

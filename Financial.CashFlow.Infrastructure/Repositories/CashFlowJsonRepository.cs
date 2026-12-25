@@ -7,7 +7,7 @@ using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.CashFlow.Infrastructure.Repositories;
 
-public sealed class CashFlowJsonRepository : ICashFlowRepository, ISyncStatusProvider
+public sealed class CashFlowJsonRepository : ICashFlowRepository
 {
     private readonly IJsonStorage _storage;
     private readonly ICashFlowSerializer _serializer;
@@ -135,7 +135,7 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository, ISyncStatusPro
         }
     }
 
-    public SyncStatus GetStatus() => _storage.GetStatusOrIdle();
+    public SyncStatus GetStatus() => _storage.GetStatus();
 
-    public Task FlushAsync() => _storage.FlushIfSupportedAsync();
+    public Task FlushAsync() => _storage.FlushAsync();
 }

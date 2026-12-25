@@ -1,4 +1,5 @@
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Shared.Infrastructure.Persistence;
 
@@ -52,6 +53,10 @@ public sealed class LocalJsonStorage : IJsonStorage
             throw;
         }
     }
+
+    public SyncStatus GetStatus() => SyncStatus.Idle;
+
+    public Task FlushAsync() => Task.CompletedTask;
 
     /// <summary>The write already failed, so a failure to tidy up must not replace the exception
     /// explaining why.</summary>

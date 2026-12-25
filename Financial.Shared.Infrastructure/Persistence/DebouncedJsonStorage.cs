@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Financial.Shared.Infrastructure.Persistence;
 
-public sealed class DebouncedJsonStorage : IJsonStorage, ISyncStatusProvider
+public sealed class DebouncedJsonStorage : IJsonStorage
 {
     private const int DefaultMaxRetries = 5;
     private static readonly TimeSpan DefaultFlushTimeout = TimeSpan.FromSeconds(8);

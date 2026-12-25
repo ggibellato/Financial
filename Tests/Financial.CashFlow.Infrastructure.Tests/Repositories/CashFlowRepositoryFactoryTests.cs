@@ -59,13 +59,13 @@ public class CashFlowRepositoryFactoryTests
             await repository.ApplyAndSaveAsync(() => true);
 
             remoteFileClient.UploadCallCount.Should().Be(0, "the write is only queued until the debounce window or a flush");
-            ((ISyncStatusProvider)repository).GetStatus().State.Should().Be(SyncState.Pending);
-            await ((ISyncStatusProvider)repository).FlushAsync();
+            repository.GetStatus().State.Should().Be(SyncState.Pending);
+            await repository.FlushAsync();
 
             remoteFileClient.UploadCallCount.Should().Be(1);
             remoteFileClient.LastUploadedContent.Should().Contain("Debounced upload test expense");
-            ((ISyncStatusProvider)repository).GetStatus().State.Should().Be(SyncState.Idle);
-            ((ISyncStatusProvider)repository).GetStatus().LastSuccessfulSaveUtc.Should().NotBeNull();
+            repository.GetStatus().State.Should().Be(SyncState.Idle);
+            repository.GetStatus().LastSuccessfulSaveUtc.Should().NotBeNull();
         }
         finally
         {

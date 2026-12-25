@@ -1,9 +1,9 @@
 using Financial.Api.DTOs;
-using Financial.Api.Helpers;
 using Financial.CashFlow.Application.Configuration;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.Configuration;
 using Financial.Investment.Application.Interfaces;
+using Financial.Shared.Abstractions.Sync;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -63,9 +63,9 @@ public sealed class DiagnosticsController : ControllerBase
         });
     }
 
-    private static HealthContextDTO BuildContextHealth(string? provider, object repository)
+    private static HealthContextDTO BuildContextHealth(string? provider, ISyncStatusProvider repository)
     {
-        var status = SyncStatusResolver.Resolve(repository);
+        var status = repository.GetStatus();
 
         return new HealthContextDTO
         {

@@ -1,6 +1,7 @@
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Domain.Entities;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.TestUtilities;
 
@@ -138,6 +139,10 @@ public sealed class StubInvestmentRepository : IInvestmentRepository
 
     /// <summary>Runs the mutation for real - the delegate is where the change now lives, so a
     /// stub that only counted would silently stop exercising it.</summary>
+    public SyncStatus GetStatus() => SyncStatus.Idle;
+
+    public Task FlushAsync() => Task.CompletedTask;
+
     public Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
         if (ThrowOnApplyAndSaveAsync is not null)
