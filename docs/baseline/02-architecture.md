@@ -41,7 +41,7 @@ The projects under `Tools/` are separate programs that reference the contexts th
 
 ## Cross-cutting concerns (summary — see [03-backend-dotnet.md](03-backend-dotnet.md) for detail)
 
-- **Logging** — Serilog configured at the host level in `Financial.Api` (daily rolling file, 14 files kept). The Application services of both contexts log each operation through `ILogger`. The lines can also be sent to an OpenTelemetry Collector; see [03-backend-dotnet.md](03-backend-dotnet.md).
+- **Logging** — Serilog configured at the host level in `Financial.Api` (daily rolling file, 14 files kept). The Application services of both contexts log their operations through `ILogger`. The lines can also be sent to an OpenTelemetry Collector; see [03-backend-dotnet.md](03-backend-dotnet.md).
 - **Error handling** — one custom middleware (`DomainExceptionMappingMiddleware`) in `Financial.Api` maps the exceptions of both contexts to HTTP statuses.
 - **Configuration** — standard ASP.NET Core layering (`appsettings.json` → `appsettings.{Environment}.json` → env vars), with separate `Investment:*`, `CashFlow:*` and `FxRates:*` sections.
 - **Tracing** — services record spans through `ITelemetryTracer` in `Financial.Shared.Abstractions`; `Integrations/Observability` exports them when it is turned on.

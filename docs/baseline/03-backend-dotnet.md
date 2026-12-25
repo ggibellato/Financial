@@ -37,7 +37,7 @@ It also registers the storage factory, the `InvestmentIncomeReader` adapter, one
 
 **CONFIRMED — Serilog at the host level only**, in `Financial.Api` (daily files `app-<date>.log`, the last 14 kept, in the folder set by `LogFiles:Directory`, default `logs`). With `Observability:ExportLogs` on, the lines also go to the OpenTelemetry Collector with the trace ID of their request; see `README.md` §Observability and `observability/README.md`.
 
-**CONFIRMED — Application services log every public operation** through `ILogger`, beside the span they open (`docs/rules/implementation.md` §Public service methods must make failure observable). The Domain projects never log.
+**CONFIRMED — Application services log their public operations** through `ILogger`, beside the span they open (`docs/rules/implementation.md` §Public service methods must make failure observable). Two do not: `ReportingCurrencySettingService` and `XirrCalculationService`. The Domain projects never log.
 
 ## Error handling
 
