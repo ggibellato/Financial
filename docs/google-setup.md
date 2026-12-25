@@ -59,7 +59,7 @@ Stop the app, download the plain files, gzip each one, upload the `.json.gz` fil
 |---|---|
 | `CashFlow:GoogleCalendar:ClientId`, `ClientSecret` | From the OAuth client |
 | `CashFlow:GoogleCalendar:RedirectUri` | The address of step 2 |
-| `CashFlow:GoogleCalendar:CredentialsPath` | Where the app keeps the tokens. Default `data/google-calendar-credentials.json` in the app folder; the repo's `data/` in Development. For a deployed install, set a path outside `deploy/`: every deploy replaces the app folder and would lose the connection |
+| `CashFlow:GoogleCalendar:CredentialsPath` | Where the app keeps the tokens. Default `data/google-calendar-credentials.json` in the app folder; the repo's `data/` in Development. The deployed install keeps it in its `state` folder, which a deploy does not touch |
 
 4. Connect in **Settings → Integrations**. The same page shows each card's sync status, retries a failed sync and disconnects.
 
@@ -84,7 +84,7 @@ What it does once connected:
 
 | Install | Drive | Calendar |
 |---|---|---|
-| Deployed (`scripts/deploy.ps1`) | `scripts/deploy.local.json`: `GoogleDriveCredentialsPath` fills all three sections. The provider and file names come from `appsettings.Production.json` | `scripts/deploy.local.json`: `GoogleCalendarClientId`, `GoogleCalendarClientSecret`, `GoogleCalendarRedirectUri`, `GoogleCalendarCredentialsPath` |
+| Deployed (`scripts/deploy.ps1`) | The key file is `secrets\google-drive-key.json` in the [install folder](baseline/12-deployment.md#install-folder). The provider and file names come from `appsettings.Production.json` | `scripts/deploy.local.json`: `GoogleCalendarClientId`, `GoogleCalendarClientSecret`, `GoogleCalendarRedirectUri`. The app keeps the tokens in `state\google-calendar-credentials.json` |
 | Local run (`dotnet run`) | Off: Development uses `LocalJson` | Environment variables, for example `CashFlow__GoogleCalendar__ClientId`. The redirect URI uses port 5190 |
 | Compose test container | Off: always `LocalJson` | Always off. `infra/test/docker-compose.yml` blanks the values, whatever `.env` says, so test data never reaches the real calendar |
 | Google Sheets import tool | `GoogleDrive:CredentialsPath` in `Tools/ImportGoogleSpreadSheets/appsettings.json` | — |

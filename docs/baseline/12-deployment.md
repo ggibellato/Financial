@@ -46,16 +46,39 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 ## Local deploy
 
-`./scripts/deploy.ps1` publishes what is on disk (API and web app) to the git-ignored `deploy/` folder. It is manual and not part of CI. The build machine must match the run machine. On each run it:
+The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
 
-1. Builds the new version in `deploy/Financial.Web.new` while the old one keeps running. If a build fails, it stops there and the running app is untouched.
-2. Adds `appsettings.Production.json`, filled with the values of `scripts/deploy.local.json`.
-3. Stops the instance running from `deploy/` and puts the new version in `deploy/Financial.Web`. If Windows blocks the swap, the old version stays: close whatever holds its files and run the script again, or start the old version.
-4. Copies the launcher scripts from `scripts/deploy-templates/` and writes the branch and commit to `deploy/deploy-info.txt`.
+1. Checks that Docker is running, that the Google Drive key is in place and that no copy of the app runs outside Docker.
+2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
+3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar values of `scripts/deploy.local.json`.
+4. Replaces the container. The old one gets 30 seconds to save its pending changes.
+5. Waits up to 90 seconds for `/health`. If the app does not answer, it puts the previous image and settings back.
+6. Prints how long the switch took, and keeps the last three images.
 
-**First run:** it creates `scripts/deploy.local.json` from the tracked example. Before starting the app, set the Google values ([google-setup.md](../google-setup.md#where-the-values-go)), and set `LogDirectory` to a folder outside `deploy/`: left blank, every deploy deletes the logs.
+The app then answers at `http://localhost:8080`, also from the local network. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
 
-**Start:** `deploy/start-web.ps1`, then open `http://localhost:8080` (it also answers on the local network). The port, the `production` label and the sending of traces, metrics and logs are set in `appsettings.Production.json`. The script warns when the [observability stack](../../infra/observability/README.md) is not running, but starts the app anyway. The deployed app stores its data on Google Drive. Swagger is at `/swagger` in every environment.
+Commands to look at it, stop it and allow a new site: [infra/production/README.md](../../infra/production/README.md).
+
+### Install folder
+
+`E:\apps\financial` is closed to other accounts, and the container sees only these parts of it:
+
+| Folder | Holds | The app may |
+|---|---|---|
+| `config` | `appsettings.Production.json` | Read |
+| `secrets` | `google-drive-key.json` | Read |
+| `state` | `google-calendar-credentials.json` and the CVM price files | Read and write |
+| `logs` | Log files | Read and write |
+
+### First install
+
+```powershell
+New-Item -ItemType Directory -Force E:\apps\financial\config, E:\apps\financial\secrets, E:\apps\financial\state, E:\apps\financial\logs
+icacls E:\apps\financial /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "${env:USERNAME}:(OI)(CI)F"
+```
+
+1. Copy the Google Drive key to `secrets\google-drive-key.json` ([google-setup.md](../google-setup.md#google-drive)).
+2. Run `./scripts/deploy.ps1`. The first run creates `scripts/deploy.local.json`: fill in the Google Calendar values, then run it again.
 
 ## When a release changes the CashFlow data version
 
@@ -63,12 +86,12 @@ The API refuses to start on an older `data-cashflow.json`, and restarting never 
 
 **Deployed install (Google Drive):**
 
-1. Stop the app, so it can't save its copy over the migrated one.
+1. Stop the app (`docker compose -f infra/production/docker-compose.yml stop app`), so it can't save its copy over the migrated one.
 2. Download `data-cashflow.json.gz` and keep the download as the backup.
 3. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
 4. `dotnet run --project Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`
 5. Zip the result: `./scripts/gzip-data-file.ps1 -Path <new>.json`. Upload it in place of `data-cashflow.json.gz`.
-6. Run `./scripts/deploy.ps1` and start the app.
+6. Run `./scripts/deploy.ps1`, which also starts the app.
 
 **Local or compose:** stop the app, copy `data/data-cashflow.json` to another file (the backup), run `migrate --input <copy> --output <new>`, replace `data/data-cashflow.json` with `<new>` and start the app.
 

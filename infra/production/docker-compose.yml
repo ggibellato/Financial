@@ -1,0 +1,85 @@
+name: financial-production
+
+services:
+  app:
+    image: financial:${VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      TZ: Europe/London
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+      HTTPS_PROXY: http://door-out:3128
+    volumes:
+      - E:/apps/financial/config/appsettings.Production.json:/app/appsettings.Production.json:ro
+      - E:/apps/financial/secrets:/app/secrets:ro
+      - E:/apps/financial/state:/app/state
+      - E:/apps/financial/logs:/app/logs
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 200
+    stop_grace_period: 30s
+    networks:
+      - inside
+      - telemetry
+
+  door-in:
+    image: traefik:v3.8.3
+    restart: unless-stopped
+    command:
+      - --entrypoints.web.address=:8080
+      - --providers.file.filename=/etc/traefik/routes.yml
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./routes.yml:/etc/traefik/routes.yml:ro
+    networks:
+      - inside
+      - outside
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+
+  door-out:
+    image: ubuntu/squid:7.2-26.04
+    restart: unless-stopped
+    entrypoint:
+      - /usr/sbin/squid-gnutls
+      - -N
+      - -f
+      - /etc/squid/squid.conf
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+      - ./allowed-sites.txt:/etc/squid/allowed-sites.txt:ro
+    networks:
+      - inside
+      - outside
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/log/squid
+      - /var/spool/squid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+
+networks:
+  inside:
+    internal: true
+  outside:
+  telemetry:
+    external: true

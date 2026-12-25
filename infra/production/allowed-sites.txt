@@ -1,0 +1,10 @@
+www.googleapis.com
+oauth2.googleapis.com
+www.google.com
+query1.finance.yahoo.com
+statusinvest.com.br
+www.tesourotransparente.gov.br
+www.redentia.com.br
+www.dadosdemercado.com.br
+dados.cvm.gov.br
+api.frankfurter.dev

@@ -1,0 +1,12 @@
+http:
+  routers:
+    financial:
+      rule: PathPrefix(`/`)
+      entryPoints:
+        - web
+      service: financial
+  services:
+    financial:
+      loadBalancer:
+        servers:
+          - url: http://app:8080
