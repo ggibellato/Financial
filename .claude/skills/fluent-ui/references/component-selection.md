@@ -7,7 +7,7 @@ Where a form opens (inline, dialog, drawer or page) is in `docs/ui/forms-data-an
 | Need | Use |
 |---|---|
 | An action | Primary button; secondary only to leave without a change ("Action buttons") |
-| Destructive action | Separate placement and a confirmation |
+| Destructive action | Primary button kept apart from the others, confirmed in a dialog |
 | Actions on a grid row | Icons in the Actions column ("Grid row actions") |
 | Navigation | Link, navigation item, breadcrumb or tab |
 | A setting that applies at once | Switch |

@@ -18,7 +18,7 @@ needs validation, more context or more values.
 
 ## Behaviour
 
-- Choosing a value saves it at once, with no confirmation.
+- Choosing a value saves it at once, with no confirmation. So use it only for a change that is easy to undo.
 - The button is disabled while saving.
 - If saving fails, it goes back to the previous value and shows the error the way the page shows its other errors.
 - It changes only this one field.

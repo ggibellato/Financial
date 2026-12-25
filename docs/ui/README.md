@@ -81,7 +81,8 @@ region, keeps the entered values and offers a retry where it helps. Never rely o
 ### Recognition over recall
 
 Keep visible: the selected account, portfolio, category and period; active filters and sort; currency and units;
-required fields; chart legends; unsaved changes; and earlier values when a comparison matters.
+required fields; chart legends; unsaved changes; and earlier values when a comparison matters. Use the user's own financial
+terms, and explain a complex concept where it appears.
 
 ### Fast repeated use
 
