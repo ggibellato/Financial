@@ -194,10 +194,11 @@ function isOnPotsScreen(operation: AccountTransactionOperationDto, screenAccount
   return operation.potsAccountId.toLowerCase() === screenAccountId.toLowerCase()
 }
 
-export function operationPath(operation: AccountTransactionOperationDto, screenAccountId: string, allTransactionsMonth: string | null = null): string {
-  const staysOnScreen = operation.incomeId != null || isOnPotsScreen(operation, screenAccountId)
-  if (allTransactionsMonth !== null && staysOnScreen)
-    return `/cashflow/accounts/${screenAccountId}?month=${allTransactionsMonth}&tab=all&operation=${operation.operationId}`
+export function opensOnScreen(operation: AccountTransactionOperationDto, screenAccountId: string): boolean {
+  return operation.incomeId != null || isOnPotsScreen(operation, screenAccountId)
+}
+
+export function operationPath(operation: AccountTransactionOperationDto, screenAccountId: string): string {
   const month = formatMonthInputValue(operation.year, operation.month)
   return operation.incomeId != null && !isOnPotsScreen(operation, screenAccountId)
     ? `/cashflow/accounts/${screenAccountId}?month=${month}&operation=${operation.operationId}`

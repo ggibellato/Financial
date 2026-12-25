@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Spinner, Text, makeStyles } from '@fluentui/react-components'
-import { type AllAccountTransactions } from '../hooks/useAllAccountTransactions'
+import type { AllAccountTransactions } from '../hooks/useAllAccountTransactions'
 import { NO_FILTER_MATCH_MESSAGE } from '../hooks/useColumnFilters'
 import { useFocusReloadedContent } from '../hooks/useFocusReloadedContent'
 import { DATE_DESC_SORT } from '../hooks/useSortableRows'
@@ -43,10 +43,10 @@ function LoadAheadMarker({ onReached }: { onReached: () => void }) {
   return <div ref={markerRef} className={styles.loadAhead} aria-hidden="true" data-testid="load-ahead-marker" />
 }
 
-type AllAccountTransactionsGridProps = TransactionColumnsAndActions & { allTransactions: AllAccountTransactions }
+type AllAccountTransactionsGridProps = TransactionColumnsAndActions & { allTransactions: AllAccountTransactions; emptyMessage: string }
 
 export default function AllAccountTransactionsGrid({ allTransactions, emptyMessage, ...table }: AllAccountTransactionsGridProps) {
-  const { rows, filters, rowCount, hasMore, isLoading, isLoadingMore, isRefreshing, error, loadMoreError, loadMore, retry } = allTransactions
+  const { rows, filters, hasMore, isLoading, isLoadingMore, isRefreshing, error, loadMoreError, loadMore, retry } = allTransactions
   const styles = useStyles()
   const regionRef = useRef<HTMLDivElement>(null)
   useFocusReloadedContent(regionRef, isLoading || isRefreshing)
@@ -64,9 +64,8 @@ export default function AllAccountTransactionsGrid({ allTransactions, emptyMessa
         {...table}
         label="All transactions"
         rows={rows}
-        emptyMessage={error ? null : rowCount.isFiltered ? NO_FILTER_MATCH_MESSAGE : emptyMessage}
+        emptyMessage={error ? null : filters.filterSummary.isFiltered ? NO_FILTER_MATCH_MESSAGE : emptyMessage}
         filters={filters}
-        rowCount={rowCount}
         sortState={DATE_DESC_SORT}
         isLoading={isLoading}
       >

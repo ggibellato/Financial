@@ -6,7 +6,7 @@ import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
 import AccountActionBar from '../components/AccountActionBar'
 import ActionErrorAlert from '../components/ActionErrorAlert'
-import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, recordNoun, rowKey, type PotOperationNoun } from '../components/accountActions'
+import { canTransfer, deleteConfirmation, deletedMessage, formActionsOf, isCreditRefund, isTransferAction, needsFormOptions, operationDeleteConfirmation, operationPath, opensOnScreen, recordNoun, rowKey, type PotOperationNoun } from '../components/accountActions'
 import AccountHeader from '../components/AccountHeader'
 import AccountTransactionsGrid from '../components/AccountTransactionsGrid'
 import AllAccountTransactionsGrid from '../components/AllAccountTransactionsGrid'
@@ -189,7 +189,10 @@ export default function AccountScreenPage() {
     confirmingChargeId: chargeConfirm.confirmingId,
     onOpenStatement: followLink,
     onOpenOperation: (operation: AccountTransactionOperationDto, button: HTMLButtonElement) =>
-      forms.followOperation(operation.operationId, button, () => navigate(operationPath(operation, screen.accountId, showsAllTransactions ? screen.monthInputValue : null))),
+      forms.followOperation(operation.operationId, button, () => {
+        if (showsAllTransactions && opensOnScreen(operation, screen.accountId)) screen.openOperation(operation.operationId)
+        else void navigate(operationPath(operation, screen.accountId))
+      }),
     onDeleteOperation: ({ operationId }: AccountTransactionOperationDto, noun: PotOperationNoun) => operationDelete.request({ operationId, noun }),
   }
 

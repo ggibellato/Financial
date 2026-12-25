@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import {
   Badge,
   Button,
@@ -17,7 +17,7 @@ import {
 } from '@fluentui/react-components'
 import { CalendarArrowRightRegular, CheckmarkRegular, MoneyHandRegular, WarningRegular } from '@fluentui/react-icons'
 import type { AccountTransactionDto, AccountTransactionOperationDto, AccountTransactionRefundDto } from '../api/types'
-import { NO_FILTER_MATCH_MESSAGE, useColumnFilters, type ColumnFilterControls, type FilterSummary } from '../hooks/useColumnFilters'
+import { NO_FILTER_MATCH_MESSAGE, useColumnFilters, type ColumnFilterControls } from '../hooks/useColumnFilters'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { UNDECIDED_REFUND } from '../hooks/useRefundApplication'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor, type SortState } from '../hooks/useSortableRows'
@@ -44,7 +44,6 @@ import {
   statementPath,
   transactionRowName,
   type PotOperationNoun,
-  type RowEdit,
 } from './accountActions'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 import MissingValue from './MissingValue'
@@ -242,10 +241,6 @@ function actionColumnClass(hasMove: boolean, hasFourthAction: boolean): string {
 
 export type TransactionColumnsAndActions = ColumnSelection & {
   accountId: string
-  highlightedChargeId?: string | null
-  showLinkedRow?: ShowLinkedRow | null
-  isLoading?: boolean
-  emptyMessage: string
   dateHeader?: string
   isEditDisabled?: (row: AccountTransactionDto) => boolean
   onEdit: (row: AccountTransactionDto, button: HTMLButtonElement) => void
@@ -261,7 +256,17 @@ export type TransactionColumnsAndActions = ColumnSelection & {
   onDeleteOperation: (operation: AccountTransactionOperationDto, noun: PotOperationNoun) => void
 }
 
-type AccountTransactionsGridProps = TransactionColumnsAndActions & { transactions: AccountTransactionDto[] }
+interface LinkedRowAndLoading {
+  highlightedChargeId?: string | null
+  showLinkedRow?: ShowLinkedRow | null
+  isLoading?: boolean
+}
+
+type AccountTransactionsGridProps = TransactionColumnsAndActions &
+  LinkedRowAndLoading & {
+    transactions: AccountTransactionDto[]
+    emptyMessage: string
+  }
 
 export default function AccountTransactionsGrid({ transactions, emptyMessage, ...table }: AccountTransactionsGridProps) {
   const columns = columnsOf(table)
@@ -278,30 +283,142 @@ export default function AccountTransactionsGrid({ transactions, emptyMessage, ..
       rows={sortedRows}
       emptyMessage={transactions.length === 0 ? emptyMessage : NO_FILTER_MATCH_MESSAGE}
       filters={filters}
-      rowCount={filters.filterSummary}
       sortState={sortState}
       onSort={requestSort}
     />
   )
 }
 
-type AccountTransactionsTableProps = Omit<TransactionColumnsAndActions, 'emptyMessage'> & ColumnSelection & {
-  emptyMessage: string | null
-  label: string
-  rows: AccountTransactionDto[]
-  filters: ColumnFilterControls
-  rowCount: FilterSummary
-  sortState: SortState | null
-  onSort?: (columnKey: string) => void
-  children?: ReactNode
+type AccountTransactionsTableProps = TransactionColumnsAndActions &
+  LinkedRowAndLoading & {
+    label: string
+    rows: AccountTransactionDto[]
+    emptyMessage: string | null
+    filters: ColumnFilterControls
+    sortState: SortState | null
+    onSort?: (columnKey: string) => void
+    children?: ReactNode
+  }
+
+type RowHandlers = Pick<
+  TransactionColumnsAndActions,
+  'onEdit' | 'onDelete' | 'onMove' | 'onApplyRefund' | 'onConfirmCharge' | 'onOpenStatement' | 'onOpenOperation' | 'onDeleteOperation'
+>
+
+const headerOf = (column: TransactionColumn, dateHeader: string) => (column.key === 'date' ? dateHeader : column.header)
+
+interface TransactionRowProps {
+  row: AccountTransactionDto
+  columns: TransactionColumn[]
+  dateHeader: string
+  highlightRef: RefObject<HTMLTableRowElement | null> | null
+  accountId: string
+  accountIsActive: boolean
+  actionClassName: string
+  isEditDisabled: boolean
+  isMoveDisabled: boolean
+  isConfirming: boolean
+  isOtherConfirming: boolean
+  canMove: boolean
+  canConfirm: boolean
+  canApplyRefund: boolean
+  handlers: RefObject<RowHandlers>
 }
+
+// Thousands of rows can be loaded, so a row must not render again while the user types in a form or a filter.
+const TransactionRow = memo(function TransactionRow({
+  row,
+  columns,
+  dateHeader,
+  highlightRef,
+  accountId,
+  accountIsActive,
+  actionClassName,
+  isEditDisabled,
+  isMoveDisabled,
+  isConfirming,
+  isOtherConfirming,
+  canMove,
+  canConfirm,
+  canApplyRefund,
+  handlers,
+}: TransactionRowProps) {
+  const { expense, operation } = row
+  const name = transactionRowName(row)
+  const edit = rowEdit(row, accountId, accountIsActive)
+  const deleteBlockedReason = rowDeleteBlockedReason(row, accountId, accountIsActive)
+  const applyRefundBlockedReason = !accountIsActive && row.refund?.status === UNDECIDED_REFUND ? deleteBlockedReason : undefined
+  const openEdit = (button: HTMLButtonElement) => {
+    if (edit.kind === 'record') handlers.current.onEdit(row, button)
+    else if (edit.kind === 'statement') handlers.current.onOpenStatement(statementPath(edit.statement))
+    else if (edit.kind === 'operation') handlers.current.onOpenOperation(edit.operation, button)
+  }
+  const requestDelete = () => {
+    if (operation) handlers.current.onDeleteOperation(operation, operationNoun(operation))
+    else handlers.current.onDelete(row)
+  }
+
+  return (
+    <TableRow
+      ref={highlightRef ?? undefined}
+      aria-current={highlightRef ? 'true' : undefined}
+      className={highlightRef ? 'account-screen__row--viewed' : undefined}
+    >
+      {columns.map((column) => (
+        <DataTableCell key={column.key} label={headerOf(column, dateHeader)} className={column.numeric ? 'data-table__col--numeric' : column.className}>
+          {column.render(row)}
+        </DataTableCell>
+      ))}
+      <RowActionsCell
+        className={actionClassName}
+        itemName={name}
+        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && isEditDisabled}
+        editBlockedReason={edit.kind === 'blocked' ? edit.reason : isConfirming ? CONFIRM_RUNNING : undefined}
+        deleteBlockedReason={deleteBlockedReason}
+        onEdit={openEdit}
+        onDelete={requestDelete}
+      >
+        {canConfirm && expense?.isPending && (
+          <IconAction
+            label={`${isConfirming ? 'Confirming' : 'Confirm'} ${name}`}
+            icon={isConfirming ? <Spinner size="tiny" /> : <CheckmarkRegular />}
+            blockedReason={isOtherConfirming ? OTHER_CONFIRM_RUNNING : undefined}
+            disabledFocusable={isConfirming || isOtherConfirming}
+            onClick={() => handlers.current.onConfirmCharge?.(expense.id)}
+          />
+        )}
+        {canApplyRefund && row.refund && (
+          <IconAction
+            label={`Apply ${name}`}
+            icon={<MoneyHandRegular />}
+            blockedReason={applyRefundBlockedReason}
+            disabled={isMoveDisabled}
+            disabledFocusable={!!applyRefundBlockedReason}
+            onClick={(event) => handlers.current.onApplyRefund?.(row, event.currentTarget)}
+          />
+        )}
+        {canMove && edit.kind === 'record' && canMoveToStatement(row) && (
+          <Tooltip content="Move to a later statement" relationship="inaccessible">
+            <Button
+              appearance="subtle"
+              size="small"
+              icon={<CalendarArrowRightRegular />}
+              aria-label={`Move ${name} to a later statement`}
+              disabled={isMoveDisabled}
+              onClick={(event) => handlers.current.onMove?.(row, event.currentTarget)}
+            />
+          </Tooltip>
+        )}
+      </RowActionsCell>
+    </TableRow>
+  )
+})
 
 export function AccountTransactionsTable({
   accountId,
   label,
   rows,
   filters,
-  rowCount,
   sortState,
   onSort,
   children,
@@ -311,21 +428,25 @@ export function AccountTransactionsTable({
   emptyMessage,
   dateHeader = 'Date',
   isEditDisabled,
+  accountIsActive,
+  isMoveDisabled = false,
+  confirmingChargeId = null,
   onEdit,
   onDelete,
-  accountIsActive,
   onMove,
-  isMoveDisabled = false,
   onApplyRefund,
   onConfirmCharge,
-  confirmingChargeId = null,
   onOpenStatement,
   onOpenOperation,
   onDeleteOperation,
   ...columnSelection
 }: AccountTransactionsTableProps) {
-  const columns = columnsOf(columnSelection)
+  const rowHandlers: RowHandlers = { onEdit, onDelete, onMove, onApplyRefund, onConfirmCharge, onOpenStatement, onOpenOperation, onDeleteOperation }
+  const selectionKey = JSON.stringify(columnSelection)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- selectionKey stands for columnSelection, a new object on every render
+  const columns = useMemo(() => columnsOf(columnSelection), [selectionKey])
   const columnCount = columns.length + 1
+  const { filterSummary } = filters
   const tableRef = useRef<HTMLTableElement>(null)
   const highlightedRowRef = useRef<HTMLTableRowElement | null>(null)
   const shownChargeIdRef = useRef<string | null>(null)
@@ -340,87 +461,19 @@ export function AccountTransactionsTable({
     filters.clearFilters()
     focusFilterTrigger(tableRef.current, DESCRIPTION_COLUMN.header)
   }
-  const headerOf = (column: TransactionColumn) => (column.key === 'date' ? dateHeader : column.header)
-  const confirmCharge = accountIsActive ? onConfirmCharge : undefined
-  const isConfirming = ({ expense }: AccountTransactionDto) => expense != null && expense.id === confirmingChargeId
-  const actionClassName = actionColumnClass(onMove !== undefined, confirmCharge !== undefined || onApplyRefund !== undefined)
-  const editHandler = (edit: RowEdit, row: AccountTransactionDto): ((button: HTMLButtonElement) => void) | undefined => {
-    switch (edit.kind) {
-      case 'record':
-        return (button) => onEdit(row, button)
-      case 'statement':
-        return () => onOpenStatement(statementPath(edit.statement))
-      case 'operation':
-        return (button) => onOpenOperation(edit.operation, button)
-      default:
-        return undefined
-    }
-  }
-  const deleteHandler = (row: AccountTransactionDto) => {
-    const { operation } = row
-    return operation ? () => onDeleteOperation(operation, operationNoun(operation)) : () => onDelete(row)
-  }
-  const renderConfirm = (row: AccountTransactionDto, name: string) => {
-    const { expense } = row
-    if (!confirmCharge || !expense?.isPending) return null
-    const isRunning = isConfirming(row)
-    const isOtherConfirming = confirmingChargeId !== null && !isRunning
-    return (
-      <IconAction
-        label={`${isRunning ? 'Confirming' : 'Confirm'} ${name}`}
-        icon={isRunning ? <Spinner size="tiny" /> : <CheckmarkRegular />}
-        blockedReason={isOtherConfirming ? OTHER_CONFIRM_RUNNING : undefined}
-        disabledFocusable={confirmingChargeId !== null}
-        onClick={() => confirmCharge(expense.id)}
-      />
-    )
-  }
-  const renderActions = (row: AccountTransactionDto) => {
-    const name = transactionRowName(row)
-    const edit = rowEdit(row, accountId, accountIsActive)
-    const deleteBlockedReason = rowDeleteBlockedReason(row, accountId, accountIsActive)
-    const applyRefundBlockedReason = !accountIsActive && row.refund?.status === UNDECIDED_REFUND ? deleteBlockedReason : undefined
-    return (
-      <RowActionsCell
-        className={actionClassName}
-        itemName={name}
-        editDisabled={(edit.kind === 'record' || edit.kind === 'operation') && isEditDisabled?.(row)}
-        editBlockedReason={edit.kind === 'blocked' ? edit.reason : isConfirming(row) ? CONFIRM_RUNNING : undefined}
-        deleteBlockedReason={deleteBlockedReason}
-        onEdit={editHandler(edit, row)}
-        onDelete={deleteHandler(row)}
-      >
-        {renderConfirm(row, name)}
-        {onApplyRefund && row.refund && (
-          <IconAction
-            label={`Apply ${name}`}
-            icon={<MoneyHandRegular />}
-            blockedReason={applyRefundBlockedReason}
-            disabled={isMoveDisabled}
-            disabledFocusable={!!applyRefundBlockedReason}
-            onClick={(event) => onApplyRefund(row, event.currentTarget)}
-          />
-        )}
-        {onMove && edit.kind === 'record' && canMoveToStatement(row) && (
-          <Tooltip content="Move to a later statement" relationship="inaccessible">
-            <Button
-              appearance="subtle"
-              size="small"
-              icon={<CalendarArrowRightRegular />}
-              aria-label={`Move ${name} to a later statement`}
-              disabled={isMoveDisabled}
-              onClick={(event) => onMove(row, event.currentTarget)}
-            />
-          </Tooltip>
-        )}
-      </RowActionsCell>
-    )
-  }
+  const handlers = useRef<RowHandlers>(rowHandlers)
+  useLayoutEffect(() => {
+    handlers.current = rowHandlers
+  })
+  const canMove = rowHandlers.onMove !== undefined
+  const canConfirm = accountIsActive && rowHandlers.onConfirmCharge !== undefined
+  const canApplyRefund = rowHandlers.onApplyRefund !== undefined
+  const actionClassName = actionColumnClass(canMove, canConfirm || canApplyRefund)
 
   return (
     <div className="account-screen__grid">
-      <FilteredRowsNotice {...rowCount} tableRef={tableRef} />
-      <ClearFiltersToolbar isFiltered={filters.isFiltered} onClearFilters={clearAllFilters} rowCount={rowCount.isFiltered ? rowCount : undefined} />
+      <FilteredRowsNotice {...filterSummary} tableRef={tableRef} />
+      <ClearFiltersToolbar isFiltered={filters.isFiltered} onClearFilters={clearAllFilters} rowCount={filterSummary.isFiltered ? filterSummary : undefined} />
       <div className="account-screen__grid-scroll">
         <Table ref={tableRef} tabIndex={-1} className="data-table data-table--shared-text" aria-label={label}>
           <TableHeader>
@@ -428,14 +481,14 @@ export function AccountTransactionsTable({
               {columns.map((column) => (
                 <SortableColumnHeader
                   key={column.key}
-                  label={headerOf(column)}
+                  label={headerOf(column, dateHeader)}
                   columnKey={column.key}
                   numeric={column.numeric}
                   className={column.className}
                   sortDirection={sortState?.columnKey === column.key ? sortState.direction : undefined}
                   onSort={onSort}
                 >
-                  <ColumnHeaderFilter columnKey={column.key} label={headerOf(column)} kind={column.filter} filters={filters} />
+                  <ColumnHeaderFilter columnKey={column.key} label={headerOf(column, dateHeader)} kind={column.filter} filters={filters} />
                 </SortableColumnHeader>
               ))}
               <ActionsColumnHeader className={actionClassName} />
@@ -462,25 +515,26 @@ export function AccountTransactionsTable({
               )
             ) : (
               rows.map((row) => {
-                const isHighlighted = row.id === highlightedChargeId
+                const isConfirming = row.expense != null && row.expense.id === confirmingChargeId
                 return (
-                  <TableRow
+                  <TransactionRow
                     key={rowKey(row)}
-                    ref={isHighlighted ? highlightedRowRef : undefined}
-                    aria-current={isHighlighted ? 'true' : undefined}
-                    className={isHighlighted ? 'account-screen__row--viewed' : undefined}
-                  >
-                    {columns.map((column) => (
-                      <DataTableCell
-                        key={column.key}
-                        label={headerOf(column)}
-                        className={column.numeric ? 'data-table__col--numeric' : column.className}
-                      >
-                        {column.render(row)}
-                      </DataTableCell>
-                    ))}
-                    {renderActions(row)}
-                  </TableRow>
+                    row={row}
+                    columns={columns}
+                    dateHeader={dateHeader}
+                    highlightRef={row.id === highlightedChargeId ? highlightedRowRef : null}
+                    accountId={accountId}
+                    accountIsActive={accountIsActive}
+                    actionClassName={actionClassName}
+                    isEditDisabled={isEditDisabled?.(row) ?? false}
+                    isMoveDisabled={isMoveDisabled}
+                    isConfirming={isConfirming}
+                    isOtherConfirming={confirmingChargeId !== null && !isConfirming}
+                    canMove={canMove}
+                    canConfirm={canConfirm}
+                    canApplyRefund={canApplyRefund}
+                    handlers={handlers}
+                  />
                 )
               })
             )}

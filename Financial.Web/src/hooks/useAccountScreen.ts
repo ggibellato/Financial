@@ -43,6 +43,7 @@ function withParam(params: URLSearchParams, key: string, value: string | null): 
 }
 
 const CHARGE_PARAM = 'charge'
+const OPERATION_PARAM = 'operation'
 
 function withoutCharge(params: URLSearchParams): URLSearchParams {
   return withParam(params, CHARGE_PARAM, null)
@@ -149,6 +150,7 @@ export interface AccountScreen {
   followLink: (path: string) => void
   showLinkedRow: ShowLinkedRow
   operationId: string | null
+  openOperation: (operationId: string) => void
   clearOperation: () => void
   selectAccount: (accountId: string) => void
   accounts: AccountDto[]
@@ -224,8 +226,10 @@ export function useAccountScreen(): AccountScreen {
   const setTab = (nextTab: AccountScreenTab) =>
     setSearchParams((params) => withParam(withoutCharge(params), 'tab', nextTab === defaultTab ? null : nextTab), { replace: true })
 
+  const openOperation = (operationId: string) => setSearchParams((params) => withParam(params, OPERATION_PARAM, operationId))
+
   const clearOperation = useCallback(
-    () => setSearchParams((params) => withParam(params, 'operation', null), { replace: true }),
+    () => setSearchParams((params) => withParam(params, OPERATION_PARAM, null), { replace: true }),
     [setSearchParams],
   )
 
@@ -248,7 +252,8 @@ export function useAccountScreen(): AccountScreen {
     lastLinkKey,
     followLink,
     showLinkedRow,
-    operationId: searchParams.get('operation'),
+    operationId: searchParams.get(OPERATION_PARAM),
+    openOperation,
     clearOperation,
     selectAccount,
     accounts: loaded?.accounts ?? NO_ACCOUNTS,

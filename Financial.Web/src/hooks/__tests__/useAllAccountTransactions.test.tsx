@@ -45,7 +45,7 @@ describe('useAllAccountTransactions', () => {
     expect(searchMock.mock.calls).toEqual([['a1', { ...NO_FILTER, cursor: null }]])
     expect(idsOf(result.current)).toEqual(['r1', 'r2'])
     expect(result.current.hasMore).toBe(true)
-    expect(result.current.rowCount).toMatchObject({ isFiltered: false, shownCount: 120, totalCount: 120 })
+    expect(result.current.filters.filterSummary).toMatchObject({ isFiltered: false, shownCount: 120, totalCount: 120 })
   })
 
   it('asks for nothing while the tab is closed', () => {
@@ -123,7 +123,7 @@ describe('useAllAccountTransactions', () => {
     expect(result.current).toMatchObject({ rows: [], isLoading: true, hasMore: false })
     expect(searchMock).toHaveBeenLastCalledWith('a1', { ...NO_FILTER, types: ['CardPartPayment', 'CardPayment'], cursor: null })
     await act(async () => filtered.resolve({ ...page(['p1'], 'c9'), matchingCount: 70 }))
-    expect(result.current.rowCount).toMatchObject({ isFiltered: true, shownCount: 70, totalCount: 120 })
+    expect(result.current.filters.filterSummary).toMatchObject({ isFiltered: true, shownCount: 70, totalCount: 120 })
 
     searchMock.mockResolvedValue(page(['p2'], null))
     await act(async () => result.current.loadMore())
@@ -155,7 +155,7 @@ describe('useAllAccountTransactions', () => {
 
     await act(async () => result.current.filters.clearFilters())
     expect(searchMock.mock.lastCall).toEqual(['a1', { ...NO_FILTER, cursor: null }])
-    expect(result.current.rowCount.isFiltered).toBe(false)
+    expect(result.current.filters.filterSummary.isFiltered).toBe(false)
   })
 
   it('ignores a page that answers after the filter changed', async () => {
