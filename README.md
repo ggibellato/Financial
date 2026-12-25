@@ -252,36 +252,7 @@ Other useful `Financial.Web` scripts: `npm run test:watch` (watch mode), `npm ru
 
 ## Security scanning
 
-`.github/workflows/security.yml` runs on every pull request, on every push to `main` and every Monday (new CVEs appear in code that has not changed). One job per check:
-
-| Job | What it checks | Fails on |
-|---|---|---|
-| `codeql (csharp / javascript-typescript / actions)` | Static analysis (SAST) with the `security-extended` query suite, which adds lower-confidence checks to the default one | — (results only) |
-| `codeql-gate` | Reads the open CodeQL alerts for the PR or branch back from GitHub | an open High or Critical alert |
-| `dependency-audit` | Known CVEs in NuGet (`dotnet list package --vulnerable --include-transitive`) and npm (`npm audit`) packages | a High or Critical advisory |
-| `secrets` | Gitleaks over the whole git history | any secret found |
-| `container` | Trivy on the built Docker image (OS and .NET packages) and on the Dockerfile/compose config | a High or Critical finding that has a fix (image) or any High/Critical misconfiguration |
-| `security-status` | Summary of the jobs above | any job that did not pass |
-
-Medium and Low findings never fail the run; they are listed in the job summary or the Security tab.
-
-Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, GitHub Actions and the Dockerfile base images, minor and patch updates grouped per ecosystem; `vitest` and `@vitest/coverage-v8` get their own group because they must move together. Major updates of the .NET images, the .NET-versioned packages (`Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `Asp.Versioning.*`, `Serilog.AspNetCore`), TypeScript, jsdom and FluentAssertions are ignored: the projects target .NET 10 and a .NET major is a deliberate upgrade, TypeScript waits for `typescript-eslint` support, jsdom (used only by the web tests) waits until the tests that fail on version 31 are adapted, and FluentAssertions 8 moved to a commercial licence, so the library is likely to be replaced rather than upgraded. Remove the matching `ignore` entry to take one on. Third-party actions and the Gitleaks/Trivy images are pinned to a commit SHA or image digest, and Dependabot keeps the action pins current. It does not see the Gitleaks and Trivy image digests (`GITLEAKS_IMAGE`/`TRIVY_IMAGE` in the workflow): bump those by hand now and then, so the secret rules stay current (Trivy downloads a fresh vulnerability database on every run regardless).
-
-**Minimum package age.** New releases wait before they are adopted, so a hijacked package has time to be noticed. Dependabot's `cooldown` holds NuGet, npm and GitHub Actions updates for 30 days and Docker base images for 7, because those patch releases often carry security fixes; its security updates are not delayed. `min-release-age` in `Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included. It needs npm 11.10 or later, which the Node version in `.nvmrc` provides. Versions already in `package-lock.json` keep installing whatever their age, so do not delete that file: rebuilding it resolves every package again and can pick older versions. To take an urgent npm fix sooner, add `min-release-age-exclude[]=<package>` to `.npmrc`, install the fix, then remove the line. Nothing enforces the wait on a NuGet package added by hand, so check its release date.
-
-**Reading the results.** CodeQL, Gitleaks and Trivy upload SARIF, so their findings are in the repository's **Security → Code scanning** tab, filterable by tool (`CodeQL`, `gitleaks`, `trivy-image`, `trivy-config`) with the file and line. The NuGet and npm results are in each run's job summary and log. Gitleaks runs with `--redact`, so no secret value is printed in a log or alert.
-
-**Suppressing a finding.** Every suppression carries its written reason:
-
-- CodeQL: dismiss the alert in the Security tab (`False positive`, `Used in tests` or `Won't fix`) with a comment; `codeql-gate` only counts open alerts.
-- CodeQL rules that would flag every endpoint go in `.github/codeql/codeql-config.yml` instead: so far the two access-control rules, an accepted risk because the API has no sign-in by design. Anyone who can reach the port can read and change all data, and the deployed install listens on port 8080 on every network interface. `docker-compose.yml` publishes its test container on `127.0.0.1` only.
-- Trivy: add the ID to `.trivyignore` with a comment above it, and an `exp:` date when the fix is expected upstream.
-- Gitleaks: a real secret is never suppressed: revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none needed so far).
-- npm/NuGet: update the package (an npm `overrides` entry for a transitive one).
-
-Run the same scans locally: `npm audit` in `Financial.Web`, `dotnet list Financial.slnx package --vulnerable --include-transitive`, `trivy config .`, `docker build -t financial:scan . && trivy image --ignore-unfixed financial:scan`, and Gitleaks with the image and arguments from the workflow.
-
-Not covered yet: dynamic testing (OWASP ZAP) against a running test instance; it must never target the live install on port 8080.
+Every pull request is scanned for vulnerabilities and secrets. What each scan checks, how to read the results and how to suppress a finding: [docs/ci-affected-pipeline.md](docs/ci-affected-pipeline.md#security-scanning).
 
 ## Import tooling
 

@@ -3,12 +3,12 @@
 - Status: Accepted
 - Date: 2026-10-13
 - Deciders: Gleison Gibellato da Silva
-- Related: `docs/pending/cashflow-accounts-generalization.md` (WPF removal, F00), `CLAUDE.md` (UI / UX invariant 1), `docs/rules/ui.md`, `docs/ui/wpf.md`, ADR-001
+- Related: `docs/completed/cashflow-accounts-generalization.md` (WPF removal, F00), `CLAUDE.md` (UI / UX invariant 1), `docs/rules/ui.md`, `docs/ui/wpf.md`, ADR-001
 
 ## Status
 
-Accepted. Implemented by F00, the first slice of the CashFlow accounts generalization. Until
-F00 merges, the current two-front-end rules still apply.
+Accepted. Implemented by F00, the first slice of the CashFlow accounts generalization, merged on
+2026-10-16. `Financial.Web` is the only front end.
 
 ## Context
 

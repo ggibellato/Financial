@@ -140,7 +140,7 @@ the full E2E suites, the live verifications and an acceptance-criteria traceabil
 `nightly-failure` issue when a blocking-class job fails; see the same document. PR titles are enforced as Conventional Commits
 (`feat|fix|docs|chore|refactor|test|perf|ci|build`) by `semantic-pr.yml`. `security.yml` (PRs, pushes to `main`, weekly)
 runs CodeQL, the NuGet/npm audits, Gitleaks over the full history and Trivy on the built image, failing on High/Critical
-with `security-status` as its single check; suppressions need a written reason (README §Security scanning).
+with `security-status` as its single check; suppressions need a written reason (same document, §Security scanning).
 
 ## GIT Policy
 
