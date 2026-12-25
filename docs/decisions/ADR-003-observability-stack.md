@@ -13,6 +13,9 @@ Accepted. Implemented by pull requests 1765 to 1768 and 1770 to 1772, merged bet
 This ADR covers how the app is measured. Running it all the time (Windows Service, reverse
 proxy, updates without downtime) is a separate decision, still in the plan.
 
+Update, 2026-12-25: that decision is now `ADR-004-closed-container.md`. The files named here have moved:
+`observability/` to `infra/observability/`, and the plan to `docs/completed/`.
+
 ## Context
 
 The app already sent OpenTelemetry traces to Jaeger, which kept them in memory. That showed

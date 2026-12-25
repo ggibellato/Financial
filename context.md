@@ -36,6 +36,10 @@ How the system is built: [docs/baseline](docs/baseline/README.md). How to run it
 
 The binding rules are in `CLAUDE.md` and `docs/rules/`.
 
+## Running it
+
+The installed app runs always on, in Docker, closed behind two proxies. How it works: [infra/production/README.md](infra/production/README.md). Why: [ADR-004](docs/decisions/ADR-004-closed-container.md). Still open, such as a backup and a login: [always-on-next-steps.md](docs/pending/always-on-next-steps.md).
+
 ## Observability
 
 What is measured today. The stack is described in [infra/observability/README.md](infra/observability/README.md), the app's settings in [README.md](README.md#observability), the reasons in [ADR-003](docs/decisions/ADR-003-observability-stack.md).

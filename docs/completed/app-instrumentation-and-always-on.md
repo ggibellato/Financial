@@ -1,8 +1,8 @@
 # Instrumenting the app with the four golden signals, and running it 24x7
 
-Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
+Written 2026-12-21 from a planning conversation.
 
-> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, is merged (1772) and runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below. **The app runs in a closed container since 2026-12-25 17:39, not as a Windows Service** (section 18, "Always-on").
+> **Status: finished on 2026-12-25.** The app is measured and runs always on, in a closed container. This file is the record of the options, the reasons and the measurements, and is not updated any more. What was decided: `docs/decisions/ADR-003-observability-stack.md` and `docs/decisions/ADR-004-closed-container.md`. What is still open: `docs/pending/always-on-next-steps.md`. Parts written before the end of 2026-12-25 still describe a Windows Service.
 
 **Decided by the user (2026-12-22)**
 
@@ -42,7 +42,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 
 **Sources read**
 
-- `docs/pending/personal-desktop-app-deploy.md` (the deploy note).
+- `docs/completed/personal-desktop-app-deploy.md` (the deploy note).
 - The course module `E:\dev\fullcycle-mba-ai\material-do-curso\disciplinas\DevOps e SRE com IA` (transcripts and the `app-api` sample). The AI parts are ignored on purpose: the app has no AI features.
 - Google SRE book, "Monitoring Distributed Systems": the four golden signals are latency, traffic, errors and saturation.
 
@@ -610,16 +610,7 @@ What a second app in this stack would need is in `infra/observability/README.md`
 - The first switch took about 45 seconds of downtime, seen by the health check. Data loads in about 1.5 seconds a file and a save uploads in 2.3 seconds, as before.
 - The app has no login: every device on the home network can open it.
 
-**Left**
-
-- A daily backup of the data files that the app cannot change.
-- A login at the way in.
-- Tailscale, to reach the app from the phone away from home.
-- Step 3 of the update ladder, two versions side by side, and the k3d lab.
-- After one or two weeks: choose Jaeger or Tempo and remove the other, with its button, data source and volume.
-- Review the SLO targets and the memory limit after two weeks of data. Decide then whether the price reads stay in the 300 ms objective: they wait for price websites, so each price check lowers it.
-- Review how alerts reach the user. They are only seen by opening Grafana, whose alert pages do not refresh. A Windows notification or a banner in the app would need no phone app and no password; neither is tested.
-- Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
+**Left:** see `docs/pending/always-on-next-steps.md`.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)
 
@@ -654,4 +645,4 @@ The main decisions about the observability stack, with the rejected options, are
 `context.md` has an "Observability" section since step 1, so a reader can tell what exists.
 
 - **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `infra/observability/README.md` describes the stack and how to change it, and `README.md` keeps the app's settings.
-- **When the plan is finished**, this file moves from `docs/pending/` to `docs/completed/`, as the record of the options and the reasons.
+- **The plan is finished**, so this file moved from `docs/pending/` to `docs/completed/`, as the record of the options and the reasons.
