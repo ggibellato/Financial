@@ -29,9 +29,9 @@ Options bound via `Configure<T>()`: `WatchlistOptions`, `DividendOptions` (Inves
 
 ## Logging
 
-**CONFIRMED — Serilog at the host level only**, in both `Financial.Api` and `Financial.App` (daily rolling file sink `logs/app-.log`, 14-day retention).
+**CONFIRMED — Serilog at the host level only**, in `Financial.Api` (daily files `app-<date>.log`, the last 14 kept, in the folder set by `LogFiles:Directory`, default `logs`). With `Observability:ExportLogs` on, the lines also go to the OpenTelemetry Collector with the trace ID of their request; see `README.md` §Observability and `observability/README.md`.
 
-**CONFIRMED — application-level logging is almost entirely absent.** Across every `.cs` file in both contexts' Domain/Application/Infrastructure projects, exactly **one** class uses `ILogger`: `Financial.CashFlow.Application/Services/CardStatementService.cs`. `Financial.Investment.Application` doesn't even reference `Microsoft.Extensions.Logging.Abstractions` (CashFlow.Application does). Serilog effectively only captures ASP.NET Core's own framework request logs plus this one service's output.
+**CONFIRMED — Application services log every public operation** through `ILogger`, beside the span they open (`docs/rules/implementation.md` §Public service methods must make failure observable). The Domain projects never log.
 
 ## Error handling
 

@@ -48,7 +48,7 @@ Dev config points `Investment:DataJsonFile`/`CashFlow:DataJsonFile` at `../../..
 - Copies launcher scripts from `scripts/deploy-templates/`.
 - Writes `deploy/deploy-info.txt` with the deployed branch/commit.
 
-The deployed app runs against `GoogleDrive` storage, fixed via the checked-in `appsettings.Production.json`. First run creates `scripts/deploy.local.json` from the tracked `.example.json` (git-ignored except the example) — must be edited to set `GoogleDriveCredentialsPath` before starting. Start it with `deploy/start-web.ps1`.
+The deployed app runs against `GoogleDrive` storage, fixed via the checked-in `appsettings.Production.json`. First run creates `scripts/deploy.local.json` from the tracked `.example.json` (git-ignored except the example) — must be edited to set `GoogleDriveCredentialsPath` before starting. `LogDirectory` in the same file moves the log files out of the release folder, where every deploy would delete them. Start it with `deploy/start-web.ps1`, which also turns on sending traces, metrics and logs to the stack described in `observability/README.md`.
 
 ## Import tooling — not part of the runtime
 

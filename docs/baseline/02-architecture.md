@@ -47,7 +47,7 @@ Both independently duplicate the identical five-call DI bootstrap sequence (`Add
 
 ## Cross-cutting concerns (summary — see [03-backend-dotnet.md](03-backend-dotnet.md) for detail)
 
-- **Logging** — Serilog configured at the host level in both `Financial.Api` and `Financial.App` (daily rolling file, 14-day retention). **OBSERVED — coverage is minimal**: across every Application/Infrastructure/Domain file in both contexts, exactly one class (`CashFlow.Application/Services/CardStatementService.cs`) actually uses `ILogger`.
+- **Logging** — Serilog configured at the host level in `Financial.Api` (daily rolling file, 14 files kept). The Application services of both contexts log each operation through `ILogger`. The lines can also be sent to an OpenTelemetry Collector; see [03-backend-dotnet.md](03-backend-dotnet.md).
 - **Error handling** — one custom middleware (`DomainExceptionMappingMiddleware`) in `Financial.Api`, asymmetric between contexts (CashFlow has custom domain exceptions mapped to specific HTTP statuses; Investment has none, relies on generic BCL exceptions). WPF has no centralized handler; errors surface via per-ViewModel `MessageBox.Show` callbacks.
 - **Configuration** — standard ASP.NET Core/Generic Host layering (`appsettings.json` → `appsettings.{Environment}.json` → env vars), fully separate `Investment:*`/`CashFlow:*` config sections per context.
 - **Authentication** — none, anywhere (see [01-system-overview.md](01-system-overview.md)).
