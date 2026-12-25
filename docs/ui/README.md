@@ -76,7 +76,7 @@ When guidance conflicts, use this order:
 | `accessibility.md` | WCAG-aligned Web accessibility requirements |
 | `react.md` | React implementation rules |
 | `review-checklist.md` | Required final review |
-| `current-state-audit.md` | Dated record of what was implemented (colors, spacing, components, accessibility) on both former front ends, used to ground decisions and scope the refactor |
+| `status-menu-button.md` | The status tag with a menu, for changing a status inside a grid row |
 | `decisions/` | Approved product-specific UX decisions, including the concrete component libraries (`ADR-004`) and brand/status colors (`ADR-005`) |
 
 ## Claude Code

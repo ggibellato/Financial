@@ -233,7 +233,6 @@ Integration, not a layer of their own.
 | AC-tracing tests: ids, tags, audit commands | `references/feature-traceability.md` |
 | Failure-case patterns per layer | `references/negative-path-testing.md` |
 | The Playwright E2E environment and local recipe | `references/e2e-environment.md` |
-| Test-count baseline per project, to compare against later | `references/test-baseline.md` |
 | Nightly mutation testing: what it measures, local runs, reading survivors | `references/mutation-testing.md` |
 
 ## 8. How to Use This Guide

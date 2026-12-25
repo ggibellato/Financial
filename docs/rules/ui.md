@@ -128,9 +128,7 @@ Do not call UI work complete until:
 - `.claude/agents/ui-reviewer.md` has reviewed the change.
 - React builds and relevant tests have run.
 - The affected view has actually been run and looked at in a browser (dev
-  server) — a clean build and green tests do not guarantee the UI renders correctly; see
-  `docs/ui/current-state-audit.md`'s pilot notes for a concrete case where
-  they didn't.
+  server) — a clean build and green tests do not guarantee the UI renders correctly.
 - React behavior has been checked against the UI standards.
 - User-facing API contract changes are reflected in the OpenAPI snapshot,
   `Financial.Web/src/api/types.ts`, and tests where relevant.

@@ -10,7 +10,7 @@ Neither front end has a Fluent component library installed today.
 
 - `Financial.Web` has no `@fluentui/*` package, or any other component
   library, in `package.json`. Every form, table, tree, and dialog is hand-built
-  HTML/CSS/React (see `docs/ui/current-state-audit.md`).
+  HTML/CSS/React (see `docs/completed/ui/current-state-audit.md`).
 - `Financial.App` has no Fluent WPF package. Every control is native
   `System.Windows.Controls`, styled globally in `App.xaml`. The only existing
   "Fluent-adjacent" element is incidental use of the Segoe MDL2 Assets icon

@@ -14,7 +14,7 @@ painted on nearly every primary button, active tab, tree/list selection
 highlight, and link across both `Financial.Web` and `Financial.App` is an
 un-tokenized blue, **`#007ACC`** (hover `#005FA3`), which recurs identically
 across dozens of component stylesheets and several WPF views/converters (see
-`docs/ui/current-state-audit.md`). It is already the documented, deliberate
+`docs/completed/ui/current-state-audit.md`). It is already the documented, deliberate
 selection-highlight color in multiple merged features (e.g. `docs/prd/P01`,
 `docs/prd/P03`, `docs/prd/P23`). This blue is close to Fluent 2's own default
 "communication blue" brand ramp (~`#0078D4`).
@@ -78,7 +78,7 @@ single canonical value for any status color on either platform today.
   replacing an untokenized, 15+-file-repeated hex literal with a real,
   themeable Fluent token.
 - Every hardcoded `#007acc` / `#005fa3` (Web) and `#007ACC` (WPF) occurrence
-  cataloged in `docs/ui/current-state-audit.md` is replaced by the shared
+  cataloged in `docs/completed/ui/current-state-audit.md` is replaced by the shared
   brand token as each page is migrated — not by a single global find/replace
   done outside a page's own refactor slice.
 - `Financial.App`'s named-brush status converters
