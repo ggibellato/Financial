@@ -32,6 +32,14 @@ services:
       - ./jaeger.yaml:/etc/jaeger.yaml:ro
       - jaeger-data:/tmp
 
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki.yaml"]
+    restart: unless-stopped
+    volumes:
+      - ./loki.yaml:/etc/loki.yaml:ro
+      - loki-data:/loki
+
   grafana:
     image: grafana/grafana:13.4.1
     restart: unless-stopped
@@ -47,4 +55,5 @@ services:
 volumes:
   prometheus-data:
   jaeger-data:
+  loki-data:
   grafana-data:

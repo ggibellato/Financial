@@ -19,9 +19,10 @@ else {
 
 $env:Observability__Enabled = 'true'
 $env:Observability__ExportMetrics = 'true'
+$env:Observability__ExportLogs = 'true'
 $env:OTEL_RESOURCE_ATTRIBUTES = 'deployment.environment.name=production'
 $env:ASPNETCORE_URLS = 'http://0.0.0.0:8080'
 Start-Process -FilePath $exePath -WorkingDirectory $webDir
-Remove-Item Env:\Observability__Enabled, Env:\Observability__ExportMetrics, Env:\OTEL_RESOURCE_ATTRIBUTES, Env:\ASPNETCORE_URLS
+Remove-Item Env:\Observability__Enabled, Env:\Observability__ExportMetrics, Env:\Observability__ExportLogs, Env:\OTEL_RESOURCE_ATTRIBUTES, Env:\ASPNETCORE_URLS
 Write-Host "Financial web app starting at http://localhost:8080 (also reachable on your LAN IP)"
 Write-Host "API docs (Swagger) at http://localhost:8080/swagger"
