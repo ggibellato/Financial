@@ -55,7 +55,7 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 **First run:** it creates `scripts/deploy.local.json` from the tracked example. Before starting the app, set the Google values ([google-setup.md](../google-setup.md#where-the-values-go)), and set `LogDirectory` to a folder outside `deploy/`: left blank, every deploy deletes the logs.
 
-**Start:** `deploy/start-web.ps1`, then open `http://localhost:8080` (it also answers on the local network). It turns on traces, metrics and logs and warns when the [observability stack](../../observability/README.md) is not running, but starts the app anyway. The deployed app stores its data on Google Drive. Swagger is at `/swagger` in every environment.
+**Start:** `deploy/start-web.ps1`, then open `http://localhost:8080` (it also answers on the local network). The port, the `production` label and the sending of traces, metrics and logs are set in `appsettings.Production.json`. The script warns when the [observability stack](../../observability/README.md) is not running, but starts the app anyway. The deployed app stores its data on Google Drive. Swagger is at `/swagger` in every environment.
 
 ## When a release changes the CashFlow data version
 

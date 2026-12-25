@@ -15,6 +15,7 @@ public sealed class ObservabilityOptions
     public bool Enabled { get; init; }
     public ObservabilityBackend Backend { get; init; } = ObservabilityBackend.Jaeger;
     public string Endpoint { get; init; } = "http://localhost:4317";
+    public bool ExportTraces { get; init; } = true;
     public bool ExportMetrics { get; init; }
     public bool ExportLogs { get; init; }
     public LangfuseOptions Langfuse { get; init; } = new();

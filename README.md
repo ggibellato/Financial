@@ -117,15 +117,18 @@ Off by default: a plain `dotnet run` sends nothing. The compose container and th
 | Key | Default | Meaning |
 |---|---|---|
 | `LogFiles:Directory` | `logs`, beside the app | Folder of the log files |
-| `Observability:Enabled` | `false` | Main switch |
+| `Observability:Enabled` | `false` | Main switch. Turning it on needs a restart |
 | `Observability:Backend` | `Jaeger` | `Jaeger` or `Langfuse`; anything else stops the app at startup |
 | `Observability:Endpoint` | `http://localhost:4317` | OTLP address (gRPC for Jaeger, HTTP path for Langfuse) |
+| `Observability:ExportTraces` | `true` | Sends traces. The request figures and most objectives are made from them, so they stop too |
 | `Observability:ExportMetrics` | `false` | Sends metrics every 15 seconds. The endpoint must be an OpenTelemetry Collector; with Langfuse the app does not start |
 | `Observability:ExportLogs` | `false` | Sends the log lines. Same condition |
 | `Observability:Langfuse:PublicKey`, `:SecretKey` | empty | Required with Langfuse; without them the app does not start |
 | `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers, while observability is on |
 | `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; out of range stops the app at startup. A larger body is left out, not cut |
 | `Observability:RequestCapture:AdditionalRedactedFields` | empty | More JSON fields to mask; ignores case, `_` and `-` |
+
+**Changing a setting while the app runs.** If the app started with `Observability:Enabled` on, a change to `Enabled` or to the three `Export…` settings in the deployed `appsettings.Production.json` applies within seconds of saving the file. The other settings in this table need a restart. Type only `true` or `false`: another value makes requests fail until it is corrected, and the app cannot start with it. The next deploy replaces the file.
 
 **What a trace may contain:**
 
