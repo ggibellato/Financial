@@ -17,6 +17,10 @@
 - Log lines are exported only with `Observability:ExportLogs=true`, under the same rules. That a line
   written during a request carries its trace id is proven through the host with a `traceparent`
   and a recording `BaseExporter<LogRecord>` (`LogExportTests`).
+- **Export switches** (`ExportSwitchTests`): traces, metrics and logs each turn off and on while the app
+  runs, by changing an in-memory configuration and calling `Reload()`. A trace already started is still
+  exported whole. Give each test its own `ActivitySource`: the "Financial" one is shared by every test
+  in the process.
 - **Unreachable collector** (negative path, Integration through the host): with
   `Observability:Enabled=true` and an endpoint nobody listens on (`http://localhost:4319`),
   every endpoint still returns 200 and span creation never throws

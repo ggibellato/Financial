@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
@@ -53,6 +54,7 @@ public static class ObservabilityServiceCollectionExtensions
         var openTelemetry = services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(serviceName))
             .WithTracing(tracing => tracing
+                .SetSampler(provider => SwitchableSampler.KeepingStartedTracesWhole(CurrentOptions(provider)))
                 .AddSource(OpenTelemetryTracer.ActivitySourceName)
                 .AddAspNetCoreInstrumentation(instrumentation =>
                 {
@@ -64,23 +66,22 @@ public static class ObservabilityServiceCollectionExtensions
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(exporter => ConfigureOtlpExporter(options, exporter)));
 
-        if (options.ExportMetrics)
+        if (options.Backend == ObservabilityBackend.Langfuse)
         {
-            openTelemetry.WithMetrics(metrics => metrics
-                .AddMeter(DotNetRuntimeMeterName, TelemetryMeterNames.Financial)
-                .AddOtlpExporter((exporter, reader) =>
-                {
-                    ConfigureOtlpExporter(options, exporter);
-                    reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = MetricExportIntervalMilliseconds;
-                }));
+            return services;
         }
 
-        if (options.ExportLogs)
-        {
-            openTelemetry.WithLogging(
-                logging => logging.AddOtlpExporter(exporter => ConfigureOtlpExporter(options, exporter)),
+        openTelemetry
+            .WithMetrics(metrics => metrics
+                .AddMeter(DotNetRuntimeMeterName, TelemetryMeterNames.Financial)
+                .AddReader(provider => new SwitchableMetricReader(
+                    new OtlpMetricExporter(CreateOtlpExporterOptions(options)),
+                    MetricExportIntervalMilliseconds,
+                    CurrentOptions(provider))))
+            .WithLogging(
+                logging => logging.AddProcessor(provider => new SwitchableLogProcessor(
+                    new OtlpLogExporter(CreateOtlpExporterOptions(options)), CurrentOptions(provider))),
                 logger => logger.IncludeFormattedMessage = true);
-        }
 
         return services;
     }
@@ -146,6 +147,16 @@ public static class ObservabilityServiceCollectionExtensions
                 activity.SetTag(tag, value.ToString());
             }
         }
+    }
+
+    private static IOptionsMonitor<ObservabilityOptions> CurrentOptions(IServiceProvider services) =>
+        services.GetRequiredService<IOptionsMonitor<ObservabilityOptions>>();
+
+    private static OtlpExporterOptions CreateOtlpExporterOptions(ObservabilityOptions options)
+    {
+        var exporter = new OtlpExporterOptions();
+        ConfigureOtlpExporter(options, exporter);
+        return exporter;
     }
 
     /// <summary>Jaeger takes plain OTLP/gRPC at the configured endpoint. Langfuse ingests

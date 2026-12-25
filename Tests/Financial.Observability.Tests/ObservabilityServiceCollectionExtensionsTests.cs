@@ -111,13 +111,27 @@ public class ObservabilityServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddObservability_WhenEnabled_ExportsTracesButNoMetricsOrLogsByDefault()
+    public void AddObservability_WhenEnabled_SendsOnlyTracesByDefault()
+    {
+        var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true"
+        });
+
+        var options = provider.GetRequiredService<IOptions<ObservabilityOptions>>().Value;
+
+        (options.ExportTraces, options.ExportMetrics, options.ExportLogs).Should().Be((true, false, false));
+    }
+
+    [Fact]
+    public void AddObservability_WithLangfuse_BuildsNoMetricsOrLogs()
     {
         var provider = BuildServiceProvider(new Dictionary<string, string?>
         {
             ["Observability:Enabled"] = "true",
-            ["Observability:Backend"] = "Jaeger",
-            ["Observability:Endpoint"] = "http://localhost:4317"
+            ["Observability:Backend"] = "Langfuse",
+            ["Observability:Langfuse:PublicKey"] = "pub-key",
+            ["Observability:Langfuse:SecretKey"] = "secret-key"
         });
 
         provider.GetService<TracerProvider>().Should().NotBeNull();
