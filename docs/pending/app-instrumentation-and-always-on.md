@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-24).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -13,7 +13,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | The desktop keeps sleeping. "Turn off sleep on the desktop" in the deploy note is a possibility, not a plan. | The user's choice. |
 | The idle-unload idea is judged by measurement. | Measured on 2026-12-22, see section 5. |
 | Start with the Middle stack and add one tool at a time until the Full stack is running. | To learn each tool on its own. |
-| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus, Jaeger and Grafana, which use Docker volumes (changed on 2026-12-22; Grafana on 2026-12-23). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
+| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus, Jaeger, Grafana and Loki, which use Docker volumes (changed on 2026-12-22; Grafana on 2026-12-23, Loki on 2026-12-24). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
 | Prometheus keeps 90 days of metrics. | About three 28-day SLO windows, so one can be compared with the one before. The default of 15 days does not cover one window. |
 | The Collector publishes and Prometheus reads every 15 seconds. | A request shows in the graphs within about half a minute. |
 | One stack serves production and dev, told apart by the standard label `deployment.environment.name` (`production`, `development`). Every SLO query filters on `production`. | Dev testing must not spend the production error budget. The standard name was preferred to the shorter `env`. The dev side is the compose test container on port 8081; `dotnet run` sends nothing. |
@@ -25,7 +25,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | The Collector's HTTP check calls `/api/v1/financial/health` every 15 seconds, for production only (changed from `/health` each minute on 2026-12-22). | No new tool; the result lands in Prometheus. An update takes about 25 seconds, so a check each minute would miss most of them. Plain `/health` answers 200 with the web page and does not reach the API. |
 | A failed save is counted from its span at step 1; the app adds "save failed" and "seconds since last good save" at step 4. The probe does not treat a failed save as down. | Common from spans first, specific from the app after. |
 | Only 5xx spends the error budget. 4xx gets its own graph. | A 400 for a wrong value is the app working; a rise in 4xx still points to a web app bug. |
-| The log folder moves to `E:\apps\financial\logs` as its own small change. | Every update deletes the logs today. |
+| The log folder moves to `E:\apps\financial\logs` as its own small change. | Every update deleted the logs. Done in step 5. |
 | The app starts at boot as the Windows Service. The tools start with Docker after login. | The app is reachable after any restart; a gap in the graphs until login is acceptable. |
 | Everything of the deployed app lives under `E:\apps\financial`, and the service account can reach nothing outside it. Other apps follow the same pattern. | Isolation per app. Section 15. |
 | One observability stack is shared by all apps, under `E:\apps\observability\<tool>`. Apps are told apart by their service name. The proxy is shared too, under `E:\apps\proxy`. | How it is done in practice; one Grafana for everything. |
@@ -36,6 +36,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | Grafana asks for a login. | The user's choice. |
 | Dashboards and alerts are files in the repo, and the files are in charge: the screen cannot save over them. | One source of truth; a new Grafana starts complete. |
 | Alerts stay inside Grafana. ntfy, Telegram and email were looked at and rejected. | No extra app on the phone and no password to store. |
+| The app sends its logs itself, over OTLP. The Collector reading the log files was the other option. | Each line carries its trace ID and its fields without extra work, and it is the path the traces and metrics already use. If the Collector is down those lines miss Loki, but the files keep them. |
 | All of this is for learning. | The app has one user on one machine and does not need it. |
 
 **Sources read**
@@ -321,10 +322,10 @@ Where each tool stores its data is in the table; the reasons are in the decision
 | 2 | Jaeger storage on disk, 7-day expiry | Docker volume `observability_jaeger-data` | Traces survive restarts | None |
 | 3 | Grafana | Docker volume `observability_grafana-data` | Dashboards, SLOs, error budget, alerts | None |
 | 4 | App metrics | n/a | Saturation and the implicit errors | Metrics in `AddObservability` |
-| 5 | Loki | `loki` | Logs searchable beside metrics, 7 days | Log export |
+| 5 | Loki | Docker volume `observability_loki-data` | Logs searchable beside metrics, 7 days | Log export |
 | 6 | Tempo in place of Jaeger | `tempo` | Full course stack | Trace address only |
 
-The log move from section 9 (a folder `E:\apps\financial\logs`) can happen at any point before step 5.
+The log move from section 9 (a folder `E:\apps\financial\logs`) was done together with step 5.
 
 **Beside the tools, in this order**
 
@@ -341,15 +342,15 @@ Data survives when it lives outside the container, in a folder or a Docker volum
 |---|---|---|---|---|
 | Metrics (Prometheus) | Yes | Yes | 90 days | In a Docker volume (done in step 1) |
 | Traces (Jaeger) | Yes | Yes | 7 days | In a Docker volume (done in step 2) |
-| App logs | n/a | Yes, after the log move | 14 daily files | Today every update deletes them |
+| App logs | n/a | Yes, with `LogDirectory` set | 14 daily files | `LogDirectory` in `scripts/deploy.local.json` (done in step 5) |
 | Dashboards and alerts (Grafana) | Yes | Yes | Until deleted | Files in the repo; the login and alert history are in a Docker volume (done in step 3) |
-| Logs in Loki (step 5) | Yes | Yes | 7 days | Retention set in Loki |
+| Logs (Loki) | Yes | Yes | 7 days | In a Docker volume (done in step 5) |
 
 **Limits**
 
 - While a tool restarts it collects nothing, so the graphs show a gap of some seconds.
 - A large version jump of a tool can change its data format. Going back to the old version then needs a copy of the folder taken before the update.
-- `docker compose down -v` deletes Docker volumes, so it deletes the metrics, the traces and Grafana's login. It does not delete folders on `E:`.
+- `docker compose down -v` deletes Docker volumes, so it deletes the metrics, the traces, the logs in Loki and Grafana's login. It does not delete folders on `E:`.
 - The Docker volumes are inside Docker's virtual disk on `C:`; Docker Desktop can move that whole disk (64 GB on 2026-12-22) to `E:`.
 
 ## 13. A migration without downtime (read-only handoff)
@@ -536,7 +537,7 @@ None blocks step 5.
 
 - **To watch: the start of the day.** On 2026-12-24 five checks in a row (1.25 minutes) failed just after the stack came back, probably because the app was not ready yet. Every day, that would use 35 minutes in 28 days, more than the whole budget. The Windows Service step is the place to fix it.
 
-**Step 4, built on 2026-12-24**
+**Step 4, merged and deployed on 2026-12-24**
 
 | Piece | Where |
 |---|---|
@@ -550,12 +551,30 @@ None blocks step 5.
 - "Seconds since last good save", planned at first, was replaced by the age of the oldest unsaved change: with nothing to save, the first grows for days while all is well.
 - After a failed save the app tries again only at the next change or when it closes, so a change could wait for days. That is why this alert is critical.
 - Both alerts were seen firing in a throwaway Grafana with lower limits, on the numbers of the test container. The 1 GiB limit is a first guess: normal is about 200 to 300 MiB.
-- Memory, CPU, unsaved changes and load time show `production` only after the deploy.
+- Checked in production after the deploy: memory about 176 MiB, CPU 0.01%, no change waiting.
+- The three data files load from Google Drive one after the other: 2.2, 1.5 and 1.3 seconds, about 5 of the 9 seconds of the start. Loading them at the same time could save almost 3 seconds.
+- That deploy failed 4 health checks, 1 minute of the budget. Most of it was the wait between the end of the deploy and running the start script.
 - Not built: a metric for a price that is stale after a fetch.
+
+**Step 5, built on 2026-12-25**
+
+| Piece | Where |
+|---|---|
+| Loki 3.7.11, 7 days of logs, no port open on the machine | `observability/docker-compose.yml`, `observability/loki.yaml` |
+| The app sends its log lines when `Observability:ExportLogs` is on | `Integrations/Observability`, `Program.cs` (`writeToProviders`), `start-web.ps1`, `docker-compose.yml` |
+| The Collector passes them to Loki, without the routine lines of `health` and `sync-status` | `observability/otel-collector.yaml` (`logs`, `filter/polling`) |
+| A button from a log line to its trace in Jaeger | `observability/grafana/datasources.yaml` (`derivedFields`) |
+| "Warnings and errors" panel | `golden-signals.json` |
+| The log folder is a setting, so an update no longer deletes the files | `LogFiles:Directory`, `LogDirectory` in `scripts/deploy.local.json` |
+
+- Why the filter: on 2026-12-24 about 9 in 10 lines of the live log were these two calls. Each health check writes 8 lines. Their warnings and errors are kept.
+- The compactor deletes old logs only with `retention_enabled: true`; without it the 7 days are ignored.
+- The text of a line has extra quotes in Loki (`"GET"`), because of how Serilog passes lines on. The files do not.
+- Tested with a dividend lookup of a ticker that does not exist: two warnings with the same trace ID, one with the cause (Google asked for a verification) and one with the result (404), and the button opened the trace.
 
 **Left**
 
-- After the deploy of step 4: check that the production numbers arrive, and read the load time from Google Drive.
+- After the deploy of step 5: check that `production` lines reach Loki and that the log files are in `E:\apps\financial\logs`.
 - Review the SLO targets and the memory limit after two weeks of data. Decide then whether the price reads stay in the 300 ms objective: they wait for price websites, so each price check lowers it.
 - Review how alerts reach the user. They are only seen by opening Grafana, whose alert pages do not refresh. A Windows notification or a banner in the app would need no phone app and no password; neither is tested.
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.

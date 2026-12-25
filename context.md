@@ -193,15 +193,16 @@ Dependencies should always point inward toward the domain. The Investment and Ca
 
 The running app is measured by the four golden signals (latency, traffic, errors, saturation). This section describes what exists today; commands and settings are in `README.md` §Observability.
 
-The app exports OpenTelemetry traces and a few metrics of its own. The stack in `observability/` turns them into dashboards and alerts:
+The app exports OpenTelemetry traces, a few metrics of its own and its log lines. The stack in `observability/` turns them into dashboards and alerts:
 
 | Part | What it does | Configuration |
 | --- | --- | --- |
-| App (`Integrations/Observability`) | Sends a trace per API request, and for the load of the data files at start-up; sends memory, CPU and the age of the oldest unsaved change; writes logs to `logs/app-*.log` | `Observability:*` settings |
+| App (`Integrations/Observability`) | Sends a trace per API request, and for the load of the data files at start-up; sends memory, CPU and the age of the oldest unsaved change; sends its log lines with the trace ID of their request, and also writes them to daily files | `Observability:*` and `LogFiles:Directory` settings |
 | OpenTelemetry Collector | Passes traces to Jaeger except the automatic `health` and `sync-status` calls, derives request counts and durations by route, checks the health of the deployed install every 15 seconds | `observability/otel-collector.yaml` |
 | Prometheus | Stores the metrics for 90 days | `observability/prometheus.yml` |
 | Jaeger | Shows single traces; keeps them on disk for 7 days | `observability/jaeger.yaml` |
-| Grafana | Shows the "Golden signals" and "SLOs" dashboards and runs the alerts | `observability/grafana/` |
+| Loki | Stores the log lines for 7 days, without the routine lines of `health` and `sync-status` | `observability/loki.yaml` |
+| Grafana | Shows the "Golden signals" and "SLOs" dashboards, searches the logs, opens the trace of a log line and runs the alerts | `observability/grafana/` |
 
 | Signal | Measured today |
 | --- | --- |
