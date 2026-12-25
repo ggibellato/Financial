@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is built. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -13,7 +13,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | The desktop keeps sleeping. "Turn off sleep on the desktop" in the deploy note is a possibility, not a plan. | The user's choice. |
 | The idle-unload idea is judged by measurement. | Measured on 2026-12-22, see section 5. |
 | Start with the Middle stack and add one tool at a time until the Full stack is running. | To learn each tool on its own. |
-| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus, Jaeger, Grafana and Loki, which use Docker volumes (changed on 2026-12-22; Grafana on 2026-12-23, Loki on 2026-12-24). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
+| Every tool keeps its data under `E:\apps\observability\<tool>`, except Prometheus, Jaeger, Grafana, Loki and Tempo, which use Docker volumes (changed on 2026-12-22; Grafana on 2026-12-23, Loki on 2026-12-24, Tempo on 2026-12-25). | Nothing is lost on a restart. Prometheus does not support a data folder on a Windows drive and could corrupt its history. Jaeger's database reserves its files at full size there: about 4 GB for two test traces, against 56 KB in a volume. Layout in section 15. |
 | Prometheus keeps 90 days of metrics. | About three 28-day SLO windows, so one can be compared with the one before. The default of 15 days does not cover one window. |
 | The Collector publishes and Prometheus reads every 15 seconds. | A request shows in the graphs within about half a minute. |
 | One stack serves production and dev, told apart by the standard label `deployment.environment.name` (`production`, `development`). Every SLO query filters on `production`. | Dev testing must not spend the production error budget. The standard name was preferred to the shorter `env`. The dev side is the compose test container on port 8081; `dotnet run` sends nothing. |
@@ -37,6 +37,7 @@ Written 2026-12-21 from a planning conversation. This file is self-contained, so
 | Dashboards and alerts are files in the repo, and the files are in charge: the screen cannot save over them. | One source of truth; a new Grafana starts complete. |
 | Alerts stay inside Grafana. ntfy, Telegram and email were looked at and rejected. | No extra app on the phone and no password to store. |
 | The app sends its logs itself, over OTLP. The Collector reading the log files was the other option. | Each line carries its trace ID and its fields without extra work, and it is the path the traces and metrics already use. If the Collector is down those lines miss Loki, but the files keep them. |
+| Tempo runs beside Jaeger first, on the same traces. Then one of them stays. | Both can be compared on real use, and nothing is lost if Jaeger is preferred. |
 | All of this is for learning. | The app has one user on one machine and does not need it. |
 
 **Sources read**
@@ -323,7 +324,7 @@ Where each tool stores its data is in the table; the reasons are in the decision
 | 3 | Grafana | Docker volume `observability_grafana-data` | Dashboards, SLOs, error budget, alerts | None |
 | 4 | App metrics | n/a | Saturation and the implicit errors | Metrics in `AddObservability` |
 | 5 | Loki | Docker volume `observability_loki-data` | Logs searchable beside metrics, 7 days | Log export |
-| 6 | Tempo in place of Jaeger | `tempo` | Full course stack | Trace address only |
+| 6 | Tempo, beside Jaeger first | Docker volume `observability_tempo-data` | Full course stack | None: the Collector sends each trace to both |
 
 The log move from section 9 (a folder `E:\apps\financial\logs`) was done together with step 5.
 
@@ -341,7 +342,7 @@ Data survives when it lives outside the container, in a folder or a Docker volum
 | Data | Survives a tool update | Survives an app update | Kept for | Condition |
 |---|---|---|---|---|
 | Metrics (Prometheus) | Yes | Yes | 90 days | In a Docker volume (done in step 1) |
-| Traces (Jaeger) | Yes | Yes | 7 days | In a Docker volume (done in step 2) |
+| Traces (Jaeger, Tempo) | Yes | Yes | 7 days | In Docker volumes (done in steps 2 and 6) |
 | App logs | n/a | Yes, with `LogDirectory` set | 14 daily files | `LogDirectory` in `scripts/deploy.local.json` (done in step 5) |
 | Dashboards and alerts (Grafana) | Yes | Yes | Until deleted | Files in the repo; the login and alert history are in a Docker volume (done in step 3) |
 | Logs (Loki) | Yes | Yes | 7 days | In a Docker volume (done in step 5) |
@@ -475,7 +476,7 @@ None blocks step 5.
 
 **Still not measured:** the load from Google Drive alone. The panel "Load time at start-up" on Golden signals shows it after the deploy of step 4.
 
-## 18. Progress of steps 1 to 4
+## 18. Progress of steps 1 to 6
 
 **Step 1, merged on 2026-12-22**
 
@@ -556,7 +557,7 @@ None blocks step 5.
 - That deploy failed 4 health checks, 1 minute of the budget. Most of it was the wait between the end of the deploy and running the start script.
 - Not built: a metric for a price that is stale after a fetch.
 
-**Step 5, built on 2026-12-25**
+**Step 5, merged and deployed on 2026-12-25**
 
 | Piece | Where |
 |---|---|
@@ -572,9 +573,38 @@ None blocks step 5.
 - The text of a line has extra quotes in Loki (`"GET"`), because of how Serilog passes lines on. The files do not.
 - Tested with a dividend lookup of a ticker that does not exist: two warnings with the same trace ID, one with the cause (Google asked for a verification) and one with the result (404), and the button opened the trace.
 
+- Checked in production after the deploy: lines reach Loki without the polling ones, and the log files are in `E:\apps\financial\logs`.
+
+**Step 6, built on 2026-12-25**
+
+| Piece | Where |
+|---|---|
+| Tempo 3.1.2, 7 days of traces, no port open on the machine | `observability/docker-compose.yml`, `observability/tempo.yaml` |
+| The Collector sends each trace to Jaeger and Tempo; the pipeline `traces/jaeger` is now `traces/storage` | `observability/otel-collector.yaml` |
+| Tempo in Grafana, "Related logs" on a trace and "Open in Tempo" on a log line | `observability/grafana/datasources.yaml` |
+
+- Checked on 22 real traces: both tools had exactly the same ones.
+- Tested in throwaway containers: the traces survive a forced stop of Tempo.
+
+| To compare | Jaeger | Tempo |
+|---|---|---|
+| Search | Service, operation, tags, duration | TraceQL, or Traces Drilldown without a query |
+| Own screen | Yes, `http://localhost:16686` | No, only in Grafana |
+| New trace shows in a search | At once | Up to a minute later |
+| From a trace to its logs | Possible in Grafana, not set up | Set up |
+| Memory on 2026-12-25 | 105 MiB, with 7 days of traces | 55 MiB, with a few minutes of traces |
+| Rough edges found | None | Traces Drilldown lists Prometheus names on the first visit; a reload fixes it |
+
+**What a second app in this stack would need**
+
+- Nothing in Loki, Tempo, Jaeger or Prometheus: they tell apps apart by service name.
+- Its own health check in the Collector.
+- `service_name=~".+"` in the query of "Related logs", which looks only at `Financial.Api` today. The "Warnings and errors" panel has the same limit.
+- A filter by app in the dashboards and alerts. They filter only on `production`, so the numbers of both apps would be mixed. A dashboard variable is the usual way.
+
 **Left**
 
-- After the deploy of step 5: check that `production` lines reach Loki and that the log files are in `E:\apps\financial\logs`.
+- After one or two weeks: choose Jaeger or Tempo and remove the other, with its button, data source and volume.
 - Review the SLO targets and the memory limit after two weeks of data. Decide then whether the price reads stay in the 300 ms objective: they wait for price websites, so each price check lowers it.
 - Review how alerts reach the user. They are only seen by opening Grafana, whose alert pages do not refresh. A Windows notification or a banner in the app would need no phone app and no password; neither is tested.
 - Optional: rename `otlp/jaeger` to `otlp_grpc/jaeger` in the Collector file. The old name works but the Collector logs it as deprecated.
