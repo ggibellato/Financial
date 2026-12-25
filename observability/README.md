@@ -20,14 +20,14 @@ flowchart LR
 
     app -- "traces, metrics, logs" --> collector
     collector -. "health check every 15 s" .-> app
-    prometheus -- "reads metrics every 15 s" --> collector
+    collector -- "metrics, every 15 s" --> prometheus
     collector -- traces --> jaeger
     collector -- "same traces" --> tempo
     collector -- logs --> loki
-    grafana -- queries --> prometheus
-    grafana -- queries --> jaeger
-    grafana -- queries --> tempo
-    grafana -- queries --> loki
+    prometheus --> grafana
+    jaeger --> grafana
+    tempo --> grafana
+    loki --> grafana
 ```
 
 The app knows only one address, the Collector's. The Collector decides where everything goes, so a tool can be added or replaced without changing the app.
