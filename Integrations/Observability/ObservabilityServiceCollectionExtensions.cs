@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Exporter;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -74,6 +75,13 @@ public static class ObservabilityServiceCollectionExtensions
                 }));
         }
 
+        if (options.ExportLogs)
+        {
+            openTelemetry.WithLogging(
+                logging => logging.AddOtlpExporter(exporter => ConfigureOtlpExporter(options, exporter)),
+                logger => logger.IncludeFormattedMessage = true);
+        }
+
         return services;
     }
 
@@ -96,11 +104,11 @@ public static class ObservabilityServiceCollectionExtensions
                         "switch Observability:Backend to 'Jaeger', or set Observability:Enabled to false.");
                 }
 
-                if (options.ExportMetrics)
+                if (options.ExportMetrics || options.ExportLogs)
                 {
                     throw new InvalidOperationException(
-                        "Observability:ExportMetrics is true but Observability:Backend is 'Langfuse', which accepts only traces. " +
-                        "Set Observability:ExportMetrics to false, or send to an OpenTelemetry Collector.");
+                        "Observability:ExportMetrics or Observability:ExportLogs is true but Observability:Backend is 'Langfuse', " +
+                        "which accepts only traces. Set both to false, or send to an OpenTelemetry Collector.");
                 }
 
                 break;
