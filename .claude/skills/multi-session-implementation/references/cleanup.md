@@ -1,6 +1,6 @@
 # Clean up after a merge
 
-The goal is a repo with only `main` and work still in progress, without losing anything and without breaking a session the user still wants.
+The goal: only `main` and work in progress remain, nothing is lost, and no session the user still wants is broken.
 
 ## Why worktrees refuse to go
 

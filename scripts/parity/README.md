@@ -2,10 +2,15 @@
 
 Checks that a change keeps every CashFlow figure the same on real data. It runs two builds of
 `Financial.Api` on two copies of the same `data-cashflow.json`, reads the same figures from both
-through the API and compares them exactly. Every P60 feature (accounts generalization) must end
-with **0 differences** on the latest copy of the live data.
+through the API and compares them exactly. It was built for P60 (accounts generalization), where every
+feature had to end with **0 differences** on the latest copy of the live data. Use it for any later change
+that must not alter a CashFlow figure.
 
-- **Before:** the git tag of the last P60 deploy, `p60-deployed-f13` (the version in use), on port 5291. Runs before that deploy used `p60-baseline`, the app before P60, or an earlier `p60-deployed-<feature>` tag. After each later deploy, the default moves to that deploy's tag (`p60-deployed-<feature>`).
+- **Before:** the git tag in `-BaselineTag`, on port 5291. The default, `p60-deployed-f13`, is the last
+  P60 deploy (the numbers in these tags are not in deploy order). Later deploys have no tag: to compare with a
+  newer version, create a tag on that commit and pass it. The baseline must be able to read the live file. The P60
+  tags are older than Savings accounts, so a file that has one needs a tag on a later commit (read from the code,
+  not tried).
 - **After:** the current working tree, including uncommitted changes, on port 5292. Its copy goes
   through the migration chain first.
 
@@ -13,9 +18,9 @@ with **0 differences** on the latest copy of the live data.
 
 - PowerShell 7.4 or later (`pwsh`), .NET 10 SDK and git on PATH.
 - Node 20+ and network access, only for `-KeepRunning`.
-- The latest live CashFlow file: download `data-cashflow.json.gz` from Google Drive and unzip it
-  to `data/data-cashflow.json` with `./scripts/gzip-data-file.ps1 -Expand` (`data/*` is gitignored). The script reads it and never writes to it. Run from a worktree, it
-  reads the main repo folder's `data/data-cashflow.json`.
+- The latest live CashFlow file: download `data-cashflow.json.gz` from Google Drive and unzip it to
+  `data/data-cashflow.json` (gitignored) with `./scripts/gzip-data-file.ps1 -Expand`. The script only reads it. From a
+  worktree, it reads the main repo folder's `data/data-cashflow.json`.
 
 ## Commands
 
@@ -34,10 +39,10 @@ with **0 differences** on the latest copy of the live data.
 | Option | Default | Notes |
 |--------|---------|-------|
 | `-LiveCopy` | `data/data-cashflow.json` | The input file, read only. The run prints its version, SHA-256 and save time, and works on a copy, `source.json`, in the work folder |
-| `-WorkFolder` | `All` and `Baseline` create `%TEMP%\financial-parity\<yyyyMMdd-HHmmss>`; the other steps use the newest folder there | Lets you rerun one step, e.g. `-Step After` then `-Step Compare` while fixing a difference. Several figures depend on the API's current date, so `-Step After` refuses a work folder whose Baseline ran on another day; rerun `-Step All` then. |
+| `-WorkFolder` | `All` and `Baseline` create `%TEMP%\financial-parity\<yyyyMMdd-HHmmss>`; the other steps use the newest folder there | Lets you rerun one step, for example `After` then `Compare`, while fixing a difference. `After` refuses a work folder whose `Baseline` ran on another day, because several figures depend on the current date: rerun `All` then. |
 | `-BeforePort`, `-AfterPort` | 5291, 5292 | 8080, a busy port and two equal ports are refused |
 | `-BaselineTag` | `p60-deployed-f13` | Must exist locally |
-| `-KeepRunning` | off | Also builds each version's web app into its API and leaves the API(s) running. Use it for the [screen checklist](screen-checklist.md); the script prints the URLs and the `Stop-Process` line. The baseline worktree always runs `npm ci` (about 5 minutes). The working tree reuses its existing `node_modules` and runs `npm ci` only when the folder is missing. Run it straight from a terminal: piping its output (e.g. `\| Select-Object`) keeps the pipe open until the APIs are stopped. |
+| `-KeepRunning` | off | Also builds each version's web app into its API and leaves the API(s) running, for the [screen checklist](screen-checklist.md). Prints the URLs and the `Stop-Process` line. `npm ci` always runs for the baseline (about 5 minutes), and for the working tree only when `node_modules` is missing. Run it straight from a terminal: piping its output keeps the pipe open until the APIs are stopped. |
 
 `Parity OK: 0 differences in <n> figures across <m> months` means exit 0. `Parity FAILED: <n>
 difference(s)` means exit 1, and the work folder is kept for inspection.
@@ -118,5 +123,5 @@ key segments; none do in the live data.
 ## Self-test
 
 `pwsh scripts/parity/Parity.test.ps1` covers the report builder, compare, figure map, month range,
-guards and the `Compare` step without building or starting anything. CI runs it in the `changes`
+guards and the `Compare` step without building or starting anything. CI runs it in the `ci-scripts`
 job.
