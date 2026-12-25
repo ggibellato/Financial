@@ -393,7 +393,7 @@ describe('AccountScreenPage on a Pots account', () => {
     renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10&tab=pots`)
 
     expect(await screen.findByText('Tesco')).toBeInTheDocument()
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Pots' })).not.toBeInTheDocument()
     expect(getPotsMock).not.toHaveBeenCalled()
   })
 })

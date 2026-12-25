@@ -173,6 +173,9 @@ states, stable row height and columns, and paging or virtualisation for large da
   another column key.
 - **No default sort:** a grid without such a column shows no sort arrow and keeps the server's order, such as Mensais by due
   day. The same goes for a fixed calendar that selects a month, such as the Tithe history.
+- **A grid loaded in batches as the user scrolls** (`AllAccountTransactionsGrid`) filters on the server, never on the loaded
+  rows, and takes its filter values from the server too. Its order is fixed: the header shows the sort but is not a
+  button. A failed batch or refresh keeps the rows and offers "Try again".
 - **Filters:** All transactions keeps its filters in the address (`useColumnFilterAddress`); other grids keep them in
   component state. A free-text column uses `TextFilterMenu` (contains, ignoring case).
 - **The Category filter** is a list of full paths. Ticking a category ticks its sub-levels, and "(direct)" stands for its

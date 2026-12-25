@@ -113,6 +113,16 @@ describe('useAccountScreen', () => {
     expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2026-08')
   })
 
+  it('shows the current month on All transactions, keeping the picked month and the tab for the next account', async () => {
+    const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2025-03&tab=all`)
+    await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
+
+    expect(getAccountMock).toHaveBeenCalledWith(BARCLAYS_ID, 2026, 10)
+    expect(sessionStorage.getItem('financial.cashflow.month')).toBe('2025-03')
+    act(() => result.current.screen.selectAccount(OTHER_ID))
+    expect(result.current.location.search).toBe('?month=2025-03&tab=all')
+  })
+
   it('replaces an invalid month with the current month in the URL', async () => {
     const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-13`)
 
@@ -184,7 +194,7 @@ describe('useAccountScreen', () => {
     const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10&tab=statements`)
     await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
 
-    expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Transactions', 'Statements'])
+    expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Transactions', 'All transactions', 'Statements'])
     expect(result.current.screen.tab).toBe('statements')
 
     act(() => result.current.screen.setMonthInputValue('2026-08'))
@@ -214,7 +224,7 @@ describe('useAccountScreen', () => {
       await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
 
       expect(result.current.screen.hasPots).toBe(true)
-      expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Pots', 'Transactions'])
+      expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Pots', 'Transactions', 'All transactions'])
       expect(result.current.screen.tab).toBe('pots')
 
       act(() => result.current.screen.setTab('transactions'))
@@ -248,13 +258,13 @@ describe('useAccountScreen', () => {
     })
   })
 
-  it('reports hasParticipants for a Settlement account, with no tabs', async () => {
+  it('reports hasParticipants for a Settlement account, with the two transaction tabs', async () => {
     getAccountsMock.mockResolvedValue([settlementAccount({ id: BARCLAYS_ID, name: 'Mãe' })])
     const { result } = renderAccountScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
     await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
 
     expect(result.current.screen.hasParticipants).toBe(true)
-    expect(result.current.screen.tabs).toEqual([])
+    expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Transactions', 'All transactions'])
   })
 
   it('drops the Statements tab of a card as soon as another account is selected, without its tab', async () => {
@@ -295,7 +305,7 @@ describe('useAccountScreen', () => {
     await waitFor(() => expect(result.current.screen.isLoading).toBe(false))
 
     expect(result.current.screen.hasPots).toBe(false)
-    expect(result.current.screen.tabs).toEqual([])
+    expect(result.current.screen.tabs.map((tab) => tab.label)).toEqual(['Transactions', 'All transactions'])
     expect(result.current.screen.tab).toBe('transactions')
   })
 

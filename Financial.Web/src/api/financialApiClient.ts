@@ -8,6 +8,8 @@ import type {
   AccountGroupSummaryDto,
   AccountTemplateGroupDto,
   AccountTransactionDto,
+  AccountTransactionPageDto,
+  AccountTransactionSearchDto,
   AccountStatementDto,
   RefundApplicationDto,
   RefundApplicationUpdateDto,
@@ -245,6 +247,7 @@ export interface FinancialApiClient {
   deleteAccount: (id: string) => Promise<void>
   getAccount: (id: string, year: number, month: number) => Promise<AccountDetailDto>
   getAccountTransactions: (id: string, year: number, month: number) => Promise<AccountTransactionDto[]>
+  searchAccountTransactions: (id: string, search: AccountTransactionSearchDto) => Promise<AccountTransactionPageDto>
   getAccountStatements: (id: string) => Promise<AccountStatementDto[]>
   getCardBreakdown: (id: string) => Promise<CardBreakdownDto>
   setStatementDueDate: (accountId: string, year: number, month: number, request: StatementDueDateUpdateDto) => Promise<void>
@@ -694,6 +697,8 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       request<AccountDetailDto>(`/accounts/${encodeURIComponent(id)}/${year}/${month}`),
     getAccountTransactions: (id, year, month) =>
       request<AccountTransactionDto[]>(`/accounts/${encodeURIComponent(id)}/transactions/${year}/${month}`),
+    searchAccountTransactions: (id, search) =>
+      request<AccountTransactionPageDto>(`/accounts/${encodeURIComponent(id)}/transactions/search`, { method: 'POST', body: JSON.stringify(search) }),
     getAccountStatements: (id) => request<AccountStatementDto[]>(`/accounts/${encodeURIComponent(id)}/statements`),
     getCardBreakdown: (id) => request<CardBreakdownDto>(`/accounts/${encodeURIComponent(id)}/breakdown`),
     setStatementDueDate: (accountId, year, month, requestBody) =>

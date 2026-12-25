@@ -25,7 +25,12 @@
   justify-content: flex-end;
 }
 
-.sortable-column-header__button:hover {
+.sortable-column-header__button--static {
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.sortable-column-header__button:not(.sortable-column-header__button--static):hover {
   background: var(--colorNeutralBackground1Hover);
 }
 

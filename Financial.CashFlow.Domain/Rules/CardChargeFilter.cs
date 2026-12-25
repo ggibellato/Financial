@@ -9,9 +9,11 @@ namespace Financial.CashFlow.Domain.Rules;
 
 public static class CardChargeFilter
 {
+    public static IEnumerable<Expense> ChargesFor(IEnumerable<Expense> expenses, Account card) =>
+        expenses.Where(expense => expense.CreditCard?.Id == card.Id && expense.InvoiceDate is not null);
+
     public static IEnumerable<Expense> ChargesFor(IEnumerable<Expense> expenses, Account card, int year, int month) =>
-        expenses.Where(expense => expense.CreditCard?.Id == card.Id
-            && expense.InvoiceDate is { } invoiceDate
+        ChargesFor(expenses, card).Where(expense => expense.InvoiceDate is { } invoiceDate
             && invoiceDate.Year == year
             && invoiceDate.Month == month);
 

@@ -84,12 +84,12 @@ describe('AccountScreenPage card screen', () => {
     getAccountTransactionsMock.mockResolvedValue(CARD_ROWS)
   })
 
-  it('shows no tabs on a bank', async () => {
+  it('shows no Statements tab on a bank', async () => {
     getAccountTransactionsMock.mockResolvedValue(TRANSACTIONS)
     renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10`)
 
     expect(await screen.findByText('Tesco')).toBeInTheDocument()
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Statements' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /^Date/ })).toBeInTheDocument()
   })
 

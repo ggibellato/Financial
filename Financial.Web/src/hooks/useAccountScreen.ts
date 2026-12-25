@@ -4,26 +4,33 @@ import { apiClient } from '../api/financialApiClient'
 import { isNotFound } from '../api/apiError'
 import type { AccountDetailDto, AccountDto, AccountTransactionDto } from '../api/types'
 import { rememberCashFlowMonth, rememberedOrCurrentCashFlowMonth } from '../utils/cashFlowMonth'
-import { formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
+import { currentYearMonth, formatMonthInputValue, parseMonthInputValue } from '../utils/formatters'
 import { useAsyncResource } from './useAsyncResource'
 
 export const ACCOUNT_LOAD_ERROR = 'Unable to load this account.'
 
-export type AccountScreenTab = 'transactions' | 'statements' | 'pots'
+export type AccountScreenTab = 'transactions' | 'all' | 'statements' | 'pots'
 
 export interface ScreenTab {
   value: AccountScreenTab
   label: string
 }
 
-const CARD_TABS: ScreenTab[] = [
+const ALL_TAB: AccountScreenTab = 'all'
+
+const TRANSACTION_TABS: ScreenTab[] = [
   { value: 'transactions', label: 'Transactions' },
+  { value: ALL_TAB, label: 'All transactions' },
+]
+
+const CARD_TABS: ScreenTab[] = [
+  ...TRANSACTION_TABS,
   { value: 'statements', label: 'Statements' },
 ]
 
 const POTS_TABS: ScreenTab[] = [
   { value: 'pots', label: 'Pots' },
-  { value: 'transactions', label: 'Transactions' },
+  ...TRANSACTION_TABS,
 ]
 
 const NO_TABS: ScreenTab[] = []
@@ -122,8 +129,9 @@ function isRouteAccount(data: AccountScreenData, routeAccountId: string): boolea
 }
 
 function tabsOf(data: AccountScreenData | null, hasPots: boolean): ScreenTab[] {
+  if (data === null) return NO_TABS
   if (hasPots) return POTS_TABS
-  return data?.account.hasStatements ? CARD_TABS : NO_TABS
+  return data.account.hasStatements ? CARD_TABS : TRANSACTION_TABS
 }
 
 export interface AccountScreen {
@@ -176,8 +184,10 @@ export function useAccountScreen(): AccountScreen {
   const navigate = useNavigate()
 
   const parsedMonth = parseMonthInputValue(searchParams.get('month') ?? '')
-  const { year, month } = parsedMonth ?? rememberedOrCurrentCashFlowMonth()
-  const monthInputValue = formatMonthInputValue(year, month)
+  const pickedMonth = parsedMonth ?? rememberedOrCurrentCashFlowMonth()
+  const monthInputValue = formatMonthInputValue(pickedMonth.year, pickedMonth.month)
+  const isAllTab = searchParams.get('tab') === ALL_TAB
+  const { year, month } = isAllTab ? currentYearMonth() : pickedMonth
   const isValidId = GUID_PATTERN.test(accountId)
   const hasValidMonth = parsedMonth !== null
 
@@ -185,7 +195,7 @@ export function useAccountScreen(): AccountScreen {
     if (!hasValidMonth) setSearchParams((params) => withParam(params, 'month', monthInputValue), { replace: true })
   }, [hasValidMonth, monthInputValue, setSearchParams])
 
-  useEffect(() => rememberCashFlowMonth(year, month), [year, month])
+  useEffect(() => rememberCashFlowMonth(pickedMonth.year, pickedMonth.month), [pickedMonth.year, pickedMonth.month])
 
   const resource = useAsyncResource<AccountScreenLoad>(
     () => (isValidId ? loadAccountScreen(accountId, year, month) : null),
@@ -220,8 +230,8 @@ export function useAccountScreen(): AccountScreen {
   )
 
   const selectAccount = useCallback(
-    (nextAccountId: string) => navigate(`/cashflow/accounts/${nextAccountId}?month=${monthInputValue}`),
-    [navigate, monthInputValue],
+    (nextAccountId: string) => navigate(`/cashflow/accounts/${nextAccountId}?month=${monthInputValue}${isAllTab ? `&tab=${ALL_TAB}` : ''}`),
+    [navigate, monthInputValue, isAllTab],
   )
 
   return {

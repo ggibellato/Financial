@@ -1,4 +1,4 @@
-import type { UseColumnFiltersResult } from '../../hooks/useColumnFilters'
+import type { ColumnFilterControls } from '../../hooks/useColumnFilters'
 import { categoryFilterOptions } from '../../utils/categoryFilterOptions'
 import { matchesCategoryQuery } from '../../utils/categoryTree'
 import ColumnFilterChecklist from './ColumnFilterChecklist'
@@ -7,14 +7,14 @@ import TextFilterMenu from './TextFilterMenu'
 
 export type ColumnFilterKind = 'values' | 'categories' | 'text'
 
-interface ColumnHeaderFilterProps<T> {
+interface ColumnHeaderFilterProps {
   columnKey: string
   label: string
   kind: ColumnFilterKind | undefined
-  filters: UseColumnFiltersResult<T>
+  filters: ColumnFilterControls
 }
 
-export default function ColumnHeaderFilter<T>({ columnKey, label, kind, filters }: ColumnHeaderFilterProps<T>) {
+export default function ColumnHeaderFilter({ columnKey, label, kind, filters }: ColumnHeaderFilterProps) {
   if (kind === 'text') {
     return (
       <TextFilterMenu

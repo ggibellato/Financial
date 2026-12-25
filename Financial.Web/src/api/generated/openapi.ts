@@ -1692,6 +1692,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/transactions/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["AccountTransactionSearchDTO"];
+                    "application/json": null | components["schemas"]["AccountTransactionSearchDTO"];
+                    "text/json": null | components["schemas"]["AccountTransactionSearchDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountTransactionPageDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/transactions/{year}/{month}": {
         parameters: {
             query?: never;
@@ -8292,10 +8353,26 @@ export interface components {
             /** Format: int32 */
             year: number;
         };
+        AccountTransactionPageDTO: {
+            availableCategoryPaths: string[];
+            availableTypes: string[];
+            /** Format: int32 */
+            matchingCount: number;
+            nextCursor: null | string;
+            /** Format: int32 */
+            totalCount: number;
+            transactions: components["schemas"]["AccountTransactionDTO"][];
+        };
         AccountTransactionRefundDTO: {
             /** Format: double */
             notApplied: number;
             status: string;
+        };
+        AccountTransactionSearchDTO: {
+            categoryPaths: null | string[];
+            cursor: null | string;
+            description: null | string;
+            types: null | string[];
         };
         AccountTransactionStatementDTO: {
             /** Format: uuid */

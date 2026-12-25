@@ -39,6 +39,20 @@ public sealed class AccountsController : ControllerBase
     public ActionResult<IReadOnlyList<AccountTransactionDTO>> GetTransactions(Guid id, int year, int month) =>
         Ok(_accountQueryService.GetTransactions(id, year, month));
 
+    [HttpPost("{id:guid}/transactions/search")]
+    [ProducesResponseType(typeof(AccountTransactionPageDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<AccountTransactionPageDTO> SearchTransactions(Guid id, [FromBody] AccountTransactionSearchDTO? search)
+    {
+        if (search is null)
+        {
+            return BadRequest();
+        }
+
+        return Ok(_accountQueryService.SearchTransactions(id, search));
+    }
+
     [HttpGet("transactions/{year:int}/{month:int}")]
     [ProducesResponseType(typeof(IReadOnlyList<MonthTransactionDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

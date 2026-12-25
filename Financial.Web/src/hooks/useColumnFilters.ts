@@ -32,6 +32,8 @@ export interface UseColumnFiltersResult<T> {
   filterSummary: FilterSummary
 }
 
+export type ColumnFilterControls = Omit<UseColumnFiltersResult<unknown>, 'filteredRows'>
+
 function hasUncheckedValue(selected: Set<string> | undefined, available: string[] = []): boolean {
   return selected !== undefined && available.some((value) => !selected.has(value))
 }

@@ -17,10 +17,10 @@ import {
 } from '@fluentui/react-components'
 import { CalendarArrowRightRegular, CheckmarkRegular, MoneyHandRegular, WarningRegular } from '@fluentui/react-icons'
 import type { AccountTransactionDto, AccountTransactionOperationDto, AccountTransactionRefundDto } from '../api/types'
-import { NO_FILTER_MATCH_MESSAGE, useColumnFilters } from '../hooks/useColumnFilters'
+import { NO_FILTER_MATCH_MESSAGE, useColumnFilters, type ColumnFilterControls, type FilterSummary } from '../hooks/useColumnFilters'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
 import { UNDECIDED_REFUND } from '../hooks/useRefundApplication'
-import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
+import { DATE_DESC_SORT, useSortableRows, type SortAccessor, type SortState } from '../hooks/useSortableRows'
 import { formatAmount, formatCurrency, formatN2, formatShortDateUtc, formatSignedN2 } from '../utils/formatters'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
 import { focusFilterTrigger } from './grid/columnFilterText'
@@ -240,9 +240,8 @@ function actionColumnClass(hasMove: boolean, hasFourthAction: boolean): string {
   return hasMove ? 'data-table__col--action data-table__col--action-triple' : 'data-table__col--action'
 }
 
-type AccountTransactionsGridProps = ColumnSelection & {
+export type TransactionColumnsAndActions = ColumnSelection & {
   accountId: string
-  transactions: AccountTransactionDto[]
   highlightedChargeId?: string | null
   showLinkedRow?: ShowLinkedRow | null
   isLoading?: boolean
@@ -262,9 +261,50 @@ type AccountTransactionsGridProps = ColumnSelection & {
   onDeleteOperation: (operation: AccountTransactionOperationDto, noun: PotOperationNoun) => void
 }
 
-export default function AccountTransactionsGrid({
+type AccountTransactionsGridProps = TransactionColumnsAndActions & { transactions: AccountTransactionDto[] }
+
+export default function AccountTransactionsGrid({ transactions, emptyMessage, ...table }: AccountTransactionsGridProps) {
+  const columns = columnsOf(table)
+  const accessors = Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
+  const accessorsOf = (...kinds: ColumnFilterKind[]) =>
+    Object.fromEntries(columns.filter(({ filter }) => filter && kinds.includes(filter)).map((column) => [column.key, filterTextOf(column.accessor)]))
+  const filters = useColumnFilters(transactions, accessorsOf('values', 'categories'), undefined, accessorsOf('text'))
+  const { sortedRows, sortState, requestSort } = useSortableRows(filters.filteredRows, accessors, DATE_DESC_SORT)
+
+  return (
+    <AccountTransactionsTable
+      {...table}
+      label="Transactions"
+      rows={sortedRows}
+      emptyMessage={transactions.length === 0 ? emptyMessage : NO_FILTER_MATCH_MESSAGE}
+      filters={filters}
+      rowCount={filters.filterSummary}
+      sortState={sortState}
+      onSort={requestSort}
+    />
+  )
+}
+
+type AccountTransactionsTableProps = Omit<TransactionColumnsAndActions, 'emptyMessage'> & ColumnSelection & {
+  emptyMessage: string | null
+  label: string
+  rows: AccountTransactionDto[]
+  filters: ColumnFilterControls
+  rowCount: FilterSummary
+  sortState: SortState | null
+  onSort?: (columnKey: string) => void
+  children?: ReactNode
+}
+
+export function AccountTransactionsTable({
   accountId,
-  transactions,
+  label,
+  rows,
+  filters,
+  rowCount,
+  sortState,
+  onSort,
+  children,
   highlightedChargeId = null,
   showLinkedRow = null,
   isLoading = false,
@@ -283,15 +323,9 @@ export default function AccountTransactionsGrid({
   onOpenOperation,
   onDeleteOperation,
   ...columnSelection
-}: AccountTransactionsGridProps) {
+}: AccountTransactionsTableProps) {
   const columns = columnsOf(columnSelection)
   const columnCount = columns.length + 1
-  const accessors = Object.fromEntries(columns.map((column) => [column.key, column.accessor]))
-  const accessorsOf = (...kinds: ColumnFilterKind[]) =>
-    Object.fromEntries(columns.filter(({ filter }) => filter && kinds.includes(filter)).map((column) => [column.key, filterTextOf(column.accessor)]))
-  const filters = useColumnFilters(transactions, accessorsOf('values', 'categories'), undefined, accessorsOf('text'))
-  const { filteredRows, isFiltered, clearFilters, filterSummary } = filters
-  const { sortedRows, sortState, requestSort } = useSortableRows(filteredRows, accessors, DATE_DESC_SORT)
   const tableRef = useRef<HTMLTableElement>(null)
   const highlightedRowRef = useRef<HTMLTableRowElement | null>(null)
   const shownChargeIdRef = useRef<string | null>(null)
@@ -300,10 +334,10 @@ export default function AccountTransactionsGrid({
     if (!showLinkedRow || highlightedChargeId === shownChargeIdRef.current || !highlightedRowRef.current) return
     shownChargeIdRef.current = highlightedChargeId
     showLinkedRow(highlightedRowRef.current)
-  }, [sortedRows, isLoading, highlightedChargeId, showLinkedRow])
+  }, [rows, isLoading, highlightedChargeId, showLinkedRow])
 
   const clearAllFilters = () => {
-    clearFilters()
+    filters.clearFilters()
     focusFilterTrigger(tableRef.current, DESCRIPTION_COLUMN.header)
   }
   const headerOf = (column: TransactionColumn) => (column.key === 'date' ? dateHeader : column.header)
@@ -385,10 +419,10 @@ export default function AccountTransactionsGrid({
 
   return (
     <div className="account-screen__grid">
-      <FilteredRowsNotice {...filterSummary} tableRef={tableRef} />
-      <ClearFiltersToolbar isFiltered={isFiltered} onClearFilters={clearAllFilters} rowCount={filterSummary} />
+      <FilteredRowsNotice {...rowCount} tableRef={tableRef} />
+      <ClearFiltersToolbar isFiltered={filters.isFiltered} onClearFilters={clearAllFilters} rowCount={rowCount.isFiltered ? rowCount : undefined} />
       <div className="account-screen__grid-scroll">
-        <Table ref={tableRef} tabIndex={-1} className="data-table data-table--shared-text" aria-label="Transactions">
+        <Table ref={tableRef} tabIndex={-1} className="data-table data-table--shared-text" aria-label={label}>
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
@@ -399,7 +433,7 @@ export default function AccountTransactionsGrid({
                   numeric={column.numeric}
                   className={column.className}
                   sortDirection={sortState?.columnKey === column.key ? sortState.direction : undefined}
-                  onSort={requestSort}
+                  onSort={onSort}
                 >
                   <ColumnHeaderFilter columnKey={column.key} label={headerOf(column)} kind={column.filter} filters={filters} />
                 </SortableColumnHeader>
@@ -418,14 +452,16 @@ export default function AccountTransactionsGrid({
                   </Skeleton>
                 </TableCell>
               </TableRow>
-            ) : sortedRows.length === 0 ? (
-              <TableRow>
-                <TableCell className="data-table__cell--message" colSpan={columnCount}>
-                  {transactions.length === 0 ? emptyMessage : NO_FILTER_MATCH_MESSAGE}
-                </TableCell>
-              </TableRow>
+            ) : rows.length === 0 ? (
+              emptyMessage && (
+                <TableRow>
+                  <TableCell className="data-table__cell--message" colSpan={columnCount}>
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              )
             ) : (
-              sortedRows.map((row) => {
+              rows.map((row) => {
                 const isHighlighted = row.id === highlightedChargeId
                 return (
                   <TableRow
@@ -450,6 +486,7 @@ export default function AccountTransactionsGrid({
             )}
           </TableBody>
         </Table>
+        {children}
       </div>
     </div>
   )
