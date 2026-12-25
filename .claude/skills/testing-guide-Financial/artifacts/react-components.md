@@ -14,7 +14,7 @@ pieces (`Sidebar`, `Breadcrumb`, `SplitPanel`, `SyncStatusBanner`, `PaymentDueBa
 
 - **Rendered semantics, by role/name**: `getByRole('alert')`, `getByRole('button', { name: 'Try again' })`,
   `getByRole('link', { name: 'Brokers' })`, `getByLabelText(/Due today.*urgent/)` — the
-  accessible name is the assertion (`docs/ui/accessibility.md`: icon-only controls have names,
+  accessible name is the assertion (`docs/ui/react.md` §Accessibility: icon-only controls have names,
   status is not colour alone).
 - **Each visual state** the component owns: nothing rendered when the data is null/empty
   (`no_banner_when_payments_is_empty_array`), loading, error with/without retry, saving
