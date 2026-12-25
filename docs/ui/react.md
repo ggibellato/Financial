@@ -2,6 +2,31 @@
 
 Component and hook names refer to `Financial.Web/src`.
 
+## Fluent documentation
+
+Before adding a Fluent component, or changing how one is used, read its current page. Do not rely on memory. The normal
+website cannot be read by a tool, but it has a plain-text copy with one page per component.
+
+1. Find the page; the names are not regular:
+
+   ```bash
+   curl -sL https://storybooks.fluentui.dev/react/llms.txt | grep '\[Components/' | grep -i dialog
+   ```
+
+2. Read the advice, accessibility notes and properties, which come before the examples:
+
+   ```bash
+   curl -sL https://storybooks.fluentui.dev/react/llms/components-dialog.txt | sed '/^## Examples/q'
+   ```
+
+3. For a behaviour the app does not have yet, also read the example that fits: some keyboard and accessibility details are
+   only there. List them with `grep -n '^### '`.
+
+- These rules win over Fluent's advice (`README.md` §Standards).
+- The page describes the newest version. When it differs from the installed package, the types in
+  `Financial.Web/node_modules/@fluentui/` are right.
+- If the site cannot be reached, use those types and say so in the report.
+
 ## Component system
 
 - Use the Fluent UI React version adopted in `decisions/ADR-004-fluent-component-library-adoption.md`. Reuse project
