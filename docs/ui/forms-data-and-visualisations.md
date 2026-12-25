@@ -36,7 +36,7 @@ Documented exceptions:
 
 ### Layout
 
-- Forms use a grid of 4 columns on wide layouts, 2 on medium and 1 on narrow (`react.md` §Layout).
+- By default, forms use a grid of 4 columns on wide layouts, 2 on medium and 1 on narrow (`react.md` §Layout).
 - Typical widths: date, type, quantity, price, amount and fees take 1 column; account, broker, category and investment
   1 or 2; descriptions 2 or more; notes the full width.
 - Do not make one very wide row, and do not force every field to the same width.
@@ -51,7 +51,8 @@ same place in both. Leave empty rows instead of moving them up.
 ### Remembered values
 
 A new form starts with the date and the choices (account, category, type) last used in this browser session, as long as the
-date fits the month on the screen. Amounts and free text always start empty. Use `utils/createFormDefaults.ts`.
+date fits the month on the screen. Amounts and free text are never remembered: they start empty, unless the form fills
+them from a balance, statement or bill. Use `utils/createFormDefaults.ts`.
 
 ### Field rules
 
@@ -64,8 +65,8 @@ logical tab order. A placeholder is not a label.
   shows its explanation as a visible `hint`.
 - **Read-only values** use `components/ReadOnlyInput`, never a `disabled` input, which keyboard and screen-reader users
   skip. An input that is locked only sometimes sets `readOnly` with the same `filled-darker` look.
-- **Fixed context**, such as the account a form was opened from, uses `components/LockedValue`. Use `ReadOnlyInput`
-  instead when the value belongs to the record being edited.
+- **Fixed context**, such as the account a form was opened from, uses `components/LockedValue`, never a `Field` around
+  static text. Use `ReadOnlyInput` instead when the value belongs to the record being edited.
 - **Money, amount, quantity and price** use `components/NumberField`, never `<Input type="number">`:
   - The user types freely, with a dot or a comma decimal. An ambiguous number, such as `1.234,56`, is not guessed.
   - It formats only when the field loses focus: 2 decimals by default, `QUANTITY_DECIMALS` for quantities. It never
@@ -118,7 +119,8 @@ A button that performs an action (creates, refreshes, moves, deletes, checks, su
   two. Do not write "+" as a text character.
 - **On the left**, directly above or beside what it acts on. Never pushed right with `space-between`, `flex-end` or
   `margin-left: auto`, page headers included.
-- **Standard size.** `size="small"` is only for icon buttons in grid rows. No own `font-size` or `padding`.
+- **Standard size.** `size="small"` is only for icon buttons, never for an action button with text. No own `font-size` or
+  `padding`.
 
 Exceptions:
 
@@ -147,7 +149,7 @@ The button, the form title and the confirm button name the same thing:
 
 - An action with its own verb keeps it: "Transfer to", "Settle", "Pay card statement", "Withdraw from pots". The form title
   uses the same words, and the confirm names the action ("Transfer", "Save settlement").
-- Never "Submit", "Confirm" or "OK".
+- A form's confirm button never says only "Submit", "Confirm" or "OK".
 - Check and fix all three together.
 
 Text rules:
@@ -166,8 +168,11 @@ states, stable row height and columns, and paging or virtualisation for large da
 
 - The first text column takes the remaining width; number and status columns stay compact. Leave no empty gap at the side.
 - **Sorting:** `useSortableRows` with `SortableColumnHeader`: unsorted, ascending, descending. Empty values come last.
-- **Default sort:** a grid with a date, month or year per row starts with the newest first (`defaultSort` with
-  `DATE_DESC_SORT`). A grid without one shows no sort arrow and keeps the server's order, such as Mensais by due day.
+- **Default sort:** a grid with a date, month or year per row starts with the newest first, even when that column is not the
+  main one, such as "First investment" in Portfolio holdings. Use `defaultSort` with `DATE_DESC_SORT`, or the same for
+  another column key.
+- **No default sort:** a grid without such a column shows no sort arrow and keeps the server's order, such as Mensais by due
+  day. The same goes for a fixed calendar that selects a month, such as the Tithe history.
 - **Filters:** All transactions keeps its filters in the address (`useColumnFilterAddress`); other grids keep them in
   component state. A free-text column uses `TextFilterMenu` (contains, ignoring case).
 - **The Category filter** is a list of full paths. Ticking a category ticks its sub-levels, and "(direct)" stands for its
@@ -189,6 +194,8 @@ Row actions share one **Actions** column at the right end, never on the left and
 | 1 to 3 | All as icons |
 | 4 or more | The 2 most used as icons, the rest in a "More actions (⋯)" menu named `More actions for {row}` |
 
+No grid needs that menu yet. Build it with Fluent's `Menu` parts, as `StatusMenuButton.tsx` does.
+
 Exceptions:
 
 - `CardStatementsTab.tsx` uses named text buttons in `.data-table__col--action-wide`.
@@ -206,14 +213,15 @@ An icon that only shows a state, such as a lock, is not an action and stays out 
 - No row has an empty Actions cell.
 - Both transaction grids take these decisions from `rowEdit` and `rowDeleteBlockedReason` in `accountActions.ts`.
 - `MonthTransactionsGrid.tsx` is the reference for a grid with rows of several screens: Edit opens the account screen with
-  the form open, and Delete happens in place. Its accessible names add the account and category, so the two sides of a
-  transfer differ.
+  the form open, a statement payment opens the card's Statements tab, and an income with no bank opens the Income tab.
+  Delete asks for confirmation and happens in place. Its accessible names add the account and category, so the two sides of
+  a transfer differ.
 
 **While a delete runs**, the other rows' Delete is blocked but focusable, with the tooltip "Another delete is in
 progress." (`grid/rowDeleteState`).
 
 **After a row disappears**, focus goes to the same control of the row that took its place, then to the previous row, then
-to the grid's heading or table. Pass the grid's region to `useRowFocusRecovery` and set `onFocus={recordRowFocus}` on it.
+to the grid's heading, table or "New" button. Pass the grid's region to `useRowFocusRecovery` and set `onFocus={recordRowFocus}` on it.
 The region covers only the grid.
 
 ### Row a link points to
@@ -240,7 +248,9 @@ A chart's period, display mode or grouping is one choice out of several. Use `co
   tell apart.
 - A missing value uses `components/MissingValue` or `orMissing(value, format)`, never a bare dash or an empty cell. Its
   label is "Not available" by default; say more when it is known ("None", "Ongoing", "Loading").
-- When a dash means something else and repeats, explain it once next to the grid with `components/DashLegend`.
+- When a dash means something else and repeats, explain it once next to the grid with `components/DashLegend`, only for the
+  dashes the grid is showing. Do not make each dash a focusable tooltip; that is for a status with its own detail, such as
+  a price badge.
 - Every table has an accessible name: `aria-labelledby` its heading, or an `aria-label`. `tablesAreNamed.test.ts` checks it.
 
 ### Totals
@@ -250,7 +260,8 @@ A chart's period, display mode or grouping is one choice out of several. Use `co
 - **What it covers:** say whether it is filtered, for the period or for everything. A total that ignores the filter names
   what it covers, "Total (all categories)", with `allItemsTotalLabel`. A total of filtered rows shows the row count.
 - **Markup:** total rows go in the grid's `<tfoot>`, outside sorting and filtering, and the first cell's card label is
-  "Total". A line below the grid is a `role="group"` named "Totals for {grid label}". Put row borders on the cells: a
+  "Total". A line below the grid is a `role="group"` named "Totals for {grid label}" (`totalsLabel` when the
+  label already says "totals"). Put row borders on the cells: a
   `<tr>` border is not drawn.
 - **Several columns with totals:** use `TotalsGrid`'s `columnTotals`: one footer row per currency, each total under its
   column.
@@ -286,8 +297,9 @@ an `aria-label` (`InvestmentTree.tsx`). With text beside it, mark it `aria-hidde
 ### Series color
 
 - One series is blue: `var(--colorBrandForeground1)`, never grey.
-- Series colours are theme variables, never hex, so they follow light and dark mode.
-- Buy and Sell use the success and danger variables. Credit types use `--credit-type-*`. Categories, such as the allocation
+- Series colours are theme variables, so they follow light and dark mode. The only hex values are the credit types'
+  `--credit-type-*` (`CreditsTab.css`), with a value for each mode.
+- Buy and Sell use the success and danger variables. Categories, such as the allocation
   pie, use `colorPalette*BorderActive` colours with at least 3:1 contrast in both themes.
 - `styles/charts.css` styles the shared parts: axes, grid, tooltip and legend.
 
@@ -331,7 +343,7 @@ In a stacked view there is no divider: the chart has a fixed height and the tab 
 |---|---|
 | Inline form | Short, repeated entry where the grid, chart or totals nearby matter |
 | Dialog | A focused decision, a confirmation, or short work that blocks the page |
-| Drawer | Details, filters or secondary editing that keep the page in view |
+| Drawer | Details, filters or secondary editing that keep the page in view, often for the selected row or tree item |
 | Page | Long or multi-stage work |
 
 ### "New X" create actions are inline forms, not popup dialogs
