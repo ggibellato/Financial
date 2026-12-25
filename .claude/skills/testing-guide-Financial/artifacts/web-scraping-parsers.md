@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Web Scraping Parsers (`Integrations/WebPageParser/*.cs`)
+# Web Scraping Parsers (`src/Integrations/WebPageParser/*.cs`)
 
 `GoogleFinance`, `StatusInvest`, `Redentia`, `TesouroTransparente` and `DadosMercadoDividend` fetch third-party pages with
 HtmlAgilityPack and pick values out with CSS selectors (`GoogleFinanceSelectors`). The pure

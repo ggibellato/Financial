@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# React Pages (`Financial.Web/src/pages/*Page.tsx`, `src/App.tsx`, `src/navigation/routes.tsx`)
+# React Pages (`src/Financial.Web/src/pages/*Page.tsx`, `src/App.tsx`, `src/navigation/routes.tsx`)
 
 A page composes real hooks, real components and the real `apiClient` module surface; the only
 thing replaced is the API itself. This is the SPA's Integration layer and where Web features'
@@ -41,7 +41,7 @@ AC-tracing tests draw their setup from.
 
 ## Setup pattern
 
-From `Financial.Web/src/pages/__tests__/MensaisPage.test.tsx`:
+From `src/Financial.Web/src/pages/__tests__/MensaisPage.test.tsx`:
 
 ```tsx
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -96,8 +96,8 @@ component's or hook's own rule that their Unit tests already prove (`../SKILL.md
 
 ## Examples from project
 
-- `Financial.Web/src/pages/__tests__/AccountScreenPage.*.test.tsx` — page tests; the richest state/tab matrix in the suite (account tabs, statements, pots), split by workflow so the files run in parallel. Their shared mocks, fixtures and helpers are in `src/test/accountScreenPageHarness.tsx`: import it first in the file (its `vi.mock` must register before `AccountScreenPage` loads) and call `beforeEach(resetAccountScreenMocks)`.
-- `Financial.Web/src/pages/__tests__/MensaisPage.test.tsx` — Integration; CRUD + status actions + UK expense prompt (P41).
-- `Financial.Web/src/pages/__tests__/CategoriesPage.test.tsx` — Integration; error state with retry on load failure.
-- `Financial.Web/src/__tests__/App.test.tsx` — Integration; shell, sidebar landmark, breadcrumb, storage cleanup.
-- `Financial.Web/src/pages/__tests__/RootRedirect.test.tsx` — Integration; default route.
+- `src/Financial.Web/src/pages/__tests__/AccountScreenPage.*.test.tsx` — page tests; the richest state/tab matrix in the suite (account tabs, statements, pots), split by workflow so the files run in parallel. Their shared mocks, fixtures and helpers are in `src/test/accountScreenPageHarness.tsx`: import it first in the file (its `vi.mock` must register before `AccountScreenPage` loads) and call `beforeEach(resetAccountScreenMocks)`.
+- `src/Financial.Web/src/pages/__tests__/MensaisPage.test.tsx` — Integration; CRUD + status actions + UK expense prompt (P41).
+- `src/Financial.Web/src/pages/__tests__/CategoriesPage.test.tsx` — Integration; error state with retry on load failure.
+- `src/Financial.Web/src/__tests__/App.test.tsx` — Integration; shell, sidebar landmark, breadcrumb, storage cleanup.
+- `src/Financial.Web/src/pages/__tests__/RootRedirect.test.tsx` — Integration; default route.

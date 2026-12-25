@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Integrations\Frankfurter\Frankfurter.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Frankfurter\Frankfurter.csproj" />
     <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 

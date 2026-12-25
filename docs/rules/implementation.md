@@ -95,7 +95,7 @@ Before adding a test class, check whether the setup you need already exists, and
 is in the `testing-guide-Financial` skill; this section is only about how the test class is wired. Other documents cite
 these items by number, so keep the numbers.
 
-1. **Shared doubles live in `Tests/Financial.TestUtilities`** (`StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `TestClock`, `TestDataPaths`, …). Do not write a local copy. Web DTO builders live in `Financial.Web/src/test/` (`account`, `broker`, `statement`, …): pass only the fields the test is about. Add a builder when a second test file needs the same DTO.
+1. **Shared doubles live in `Tests/Financial.TestUtilities`** (`StubCashFlowRepository`, `StubInvestmentRepository`, `RecordingTelemetryTracer`, `RecordingLogger<T>`, `TestClock`, `TestDataPaths`, …). Do not write a local copy. Web DTO builders live in `src/Financial.Web/src/test/` (`account`, `broker`, `statement`, …): pass only the fields the test is about. Add a builder when a second test file needs the same DTO.
 2. **API tests derive from `ApiEndpointTests`**, which owns the factory and exposes `Client` and `Services`. Never construct `ApiTestFactory` inside a test class.
 3. **Everywhere else, use the constructor plus `Create*` helpers, not a base class:**
 
@@ -168,7 +168,7 @@ a full suite locally adds no safety.
 
 | Side touched | Gate | Time (2026-12-19) |
 |---|---|---|
-| Web (`Financial.Web/`) | `npm run lint`, `npm run build` (includes `tsc -b`, so don't run that too), then `npx vitest run --maxWorkers=50%` | 22 s + 14 s + 4–4.5 min |
+| Web (`src/Financial.Web/`) | `npm run lint`, `npm run build` (includes `tsc -b`, so don't run that too), then `npx vitest run --maxWorkers=50%` | 22 s + 14 s + 4–4.5 min |
 | Backend (any .NET project) | `dotnet build`, then `dotnet test --no-build --filter "Category!=E2E&Category!=Live"` | 32 s + 90 s |
 | API shape | The OpenAPI snapshot steps in `CLAUDE.md`; the two gates above then check both copies | — |
 | Docs only | None | — |
@@ -188,7 +188,7 @@ Fill in this checklist and provide it before marking work complete. A change is 
 - [ ] No layer violations; the dependency direction is intact.
 - [ ] No business logic in Presentation, no infrastructure concerns in Domain.
 - [ ] Unit tests added; integration tests added where appropriate.
-- [ ] A new web component or page with its own logic is listed in `Financial.Web/stryker.components.config.json`, and a new hook has its own test in `src/hooks/__tests__` (`.claude/skills/testing-guide-Financial/references/mutation-testing.md`).
+- [ ] A new web component or page with its own logic is listed in `src/Financial.Web/stryker.components.config.json`, and a new hook has its own test in `src/hooks/__tests__` (`.claude/skills/testing-guide-Financial/references/mutation-testing.md`).
 - [ ] Existing tests still pass: the gate in §Checks to run passed once for each side touched.
 - [ ] New code documented where necessary (§Comments).
 - [ ] The change is a complete working vertical increment (implementation, configuration, tests and docs), not scaffolding or disconnected infrastructure.

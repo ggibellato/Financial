@@ -15,9 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Financial.CashFlow.Application\Financial.CashFlow.Application.csproj" />
-    <ProjectReference Include="..\..\Financial.Investment.Application\Financial.Investment.Application.csproj" />
-    <ProjectReference Include="..\..\Financial.Shared.Infrastructure\Financial.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Financial.CashFlow.Application\Financial.CashFlow.Application.csproj" />
+    <ProjectReference Include="..\..\src\Financial.Investment.Application\Financial.Investment.Application.csproj" />
+    <ProjectReference Include="..\..\src\Financial.Shared.Infrastructure\Financial.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

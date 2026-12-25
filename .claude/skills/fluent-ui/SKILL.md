@@ -14,7 +14,7 @@ Read `docs/rules/ui.md` in full, then do its "Required reading". Also look at:
 
 - the current screen, its shared components and the theme;
 - its validation, loading, error and saving patterns;
-- the API DTOs and `Financial.Web/src/api/types.ts` when visible data changes;
+- the API DTOs and `src/Financial.Web/src/api/types.ts` when visible data changes;
 - the existing tests;
 - the current Fluent page of each component you add or use differently: `docs/ui/react.md` §Fluent documentation has the
   commands.

@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Observability Integration (`Integrations/Observability/*.cs`, `Financial.Shared.Abstractions/Observability/*.cs`)
+# Observability Integration (`src/Integrations/Observability/*.cs`, `src/Financial.Shared.Abstractions/Observability/*.cs`)
 
 ## What to test
 

@@ -9,17 +9,17 @@ Each bounded context is split into Domain → Application → Infrastructure, an
 | `Financial.Shared.Abstractions` | none |
 | `Financial.{Investment,CashFlow}.Domain` | `Shared.Abstractions` |
 | `Financial.{Investment,CashFlow}.Application` | own Domain, `Shared.Abstractions` |
-| `Financial.Investment.Infrastructure` | own Application and Domain, `Integrations/WebPageParser` |
-| `Financial.CashFlow.Infrastructure` | own Application and Domain, `Integrations/GoogleCalendar` |
-| `Financial.Shared.Infrastructure` | `Shared.Abstractions`, `Integrations/Frankfurter` |
-| `Integrations/WebPageParser` | none |
-| `Integrations/Frankfurter`, `GoogleCore`, `Observability` | `Shared.Abstractions` |
-| `Integrations/GoogleDrive`, `GoogleCalendar` | `Shared.Abstractions`, `GoogleCore` |
-| `Integrations/GoogleSheets` | `GoogleCore` |
+| `Financial.Investment.Infrastructure` | own Application and Domain, `src/Integrations/WebPageParser` |
+| `Financial.CashFlow.Infrastructure` | own Application and Domain, `src/Integrations/GoogleCalendar` |
+| `Financial.Shared.Infrastructure` | `Shared.Abstractions`, `src/Integrations/Frankfurter` |
+| `src/Integrations/WebPageParser` | none |
+| `src/Integrations/Frankfurter`, `GoogleCore`, `Observability` | `Shared.Abstractions` |
+| `src/Integrations/GoogleDrive`, `GoogleCalendar` | `Shared.Abstractions`, `GoogleCore` |
+| `src/Integrations/GoogleSheets` | `GoogleCore` |
 | `Financial.Api` | both contexts' Application and Infrastructure, `Investment.Domain`, `Shared.Infrastructure`, `GoogleDrive`, `GoogleCalendar`, `Observability` |
 | `Financial.Web` | none: a separate npm project that uses only the HTTP API |
 
-Context Infrastructure and the integrations reach shared code only through `Financial.Shared.Abstractions`. Projects under `Tools/` are separate programs, not part of the running app.
+Context Infrastructure and the integrations reach shared code only through `Financial.Shared.Abstractions`. Projects under `src/Tools/` are separate programs, not part of the running app.
 
 ## Folders in each layer
 
@@ -35,7 +35,7 @@ Each context has one repository (`InvestmentJsonRepository`, `CashFlowJsonReposi
 
 ## Dependency injection
 
-`Financial.Api/Program.cs` is the only composition root of the app. Each layer registers itself with one extension method, called in this order:
+`src/Financial.Api/Program.cs` is the only composition root of the app. Each layer registers itself with one extension method, called in this order:
 
 ```
 AddObservability()                   // or a no-op tracer when off
@@ -69,7 +69,7 @@ Overdraft, duplicate-name and price-source problems also carry a `code` for the 
 ## Logging, tracing and time
 
 - **Logging** — Serilog, set up only in `Financial.Api`: one file per day, the last 14 kept, in `LogFiles:Directory`. Application services log their public operations through `ILogger`; `ReportingCurrencySettingService` and `XirrCalculationService` do not. Domain never logs.
-- **Tracing** — services open spans through `ITelemetryTracer`; `Integrations/Observability` exports them when turned on. Settings are in the [README](../../README.md#observability), the stack in [infra/observability/README.md](../../infra/observability/README.md).
+- **Tracing** — services open spans through `ITelemetryTracer`; `src/Integrations/Observability` exports them when turned on. Settings are in the [README](../../README.md#observability), the stack in [infra/observability/README.md](../../infra/observability/README.md).
 - **Time** — read only through an injected `TimeProvider`.
 
 ## Configuration

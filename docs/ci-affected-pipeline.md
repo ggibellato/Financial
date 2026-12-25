@@ -16,11 +16,11 @@ Every push to `main` runs the full pipeline, because `main` must always be deplo
 | Change in… | Paths | backend | web | web-e2e |
 |---|---|:-:|:-:|:-:|
 | Docs | `docs/`, `dev-util/`, `.claude/`, `.specify/`, `LICENSE`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.worktreeinclude` | – | – | – |
-| Contract (server) | `Financial.Api/`, `Tests/Financial.Api.Tests/` | ✔ | ✔ | ✔ |
-| Contract (DTOs) | `Financial.*.Application/DTOs/` | ✔ | ✔ | ✔ |
-| Contract (client) | `Financial.Web/src/api/` | – | ✔ | ✔ |
-| Web | `Financial.Web/` | – | ✔ | ✔ |
-| Backend core | `Financial.*.{Domain,Application,Infrastructure}/`, `Financial.Shared.*/`, `Integrations/`, `Tools/`, `Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
+| Contract (server) | `src/Financial.Api/`, `Tests/Financial.Api.Tests/` | ✔ | ✔ | ✔ |
+| Contract (DTOs) | `src/Financial.*.Application/DTOs/` | ✔ | ✔ | ✔ |
+| Contract (client) | `src/Financial.Web/src/api/` | – | ✔ | ✔ |
+| Web | `src/Financial.Web/` | – | ✔ | ✔ |
+| Backend core | `src/Financial.*.{Domain,Application,Infrastructure}/`, `src/Financial.Shared.*/`, `src/Integrations/`, `src/Tools/`, `Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
 | Other Markdown | `*.md` outside the source folders above (inside one, the folder's rule applies) | – | – | – |
 | Infra | `.github/`, `Dockerfile*`, `infra/`, `Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `data/` | ✔ | ✔ | ✔ |
 | Anything else | A path no rule knows, a missing base commit, a failed diff | ✔ | ✔ | ✔ |
@@ -61,7 +61,7 @@ rules against focused and disabled web tests, and the recommended Playwright rul
 - the baseline file, the job's entry or the branch figure is missing.
 
 `coverlet.runsettings` turns collection on for .NET, so passing `--settings` is enough, and lists what is excluded and why
-(test helpers, vendor wrappers, rarely used tools). `Financial.Web/vite.config.ts` lists the web exclusions. The colours in the
+(test helpers, vendor wrappers, rarely used tools). `src/Financial.Web/vite.config.ts` lists the web exclusions. The colours in the
 comment (green from 90%, yellow 85%, amber 80%, red below) are only a visual cue.
 
 **Exclusion guard (advisory).** The PR comment warns when a pull request adds a coverage exclusion.
@@ -128,7 +128,7 @@ To get the nightly's score, pass the project's `mutate` and `also-tested-by` val
 
 Reports go to `TestResults/stryker/`. For the web, run `npm run test:mutation` in `Financial.Web`, with `-- stryker.components.config.json`
 for the components. `scripts/mutation-test-value.ps1 -Report <report.json>` lists the surviving mutants of either
-(web reports: `Financial.Web/reports/mutation/` and `mutation-components/`, file `mutation-report.json`). How to read
+(web reports: `src/Financial.Web/reports/mutation/` and `mutation-components/`, file `mutation-report.json`). How to read
 survivors: `.claude/skills/testing-guide-Financial/references/mutation-testing.md`.
 
 ## Security scanning
@@ -168,7 +168,7 @@ does not see the Gitleaks and Trivy images in `security.yml`: update those by ha
 
 **Minimum package age.** New releases wait, so that a hijacked package has time to be noticed: 30 days for NuGet, npm and actions,
 7 for Docker images, whose patches often carry security fixes. Dependabot's security updates do not wait. `min-release-age` in
-`Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
+`src/Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
 later, which `.nvmrc` provides). Versions already in `package-lock.json` install whatever their age.
 
 - Do not delete `package-lock.json`: rebuilding it resolves every package again and can pick older versions.

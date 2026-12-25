@@ -111,7 +111,7 @@ Both forms carry the same id grammar, so one grep answers both directions.
   filename is redundant (decided 2026-09-07, after the first real example shipped it that way
   and then dropped the prefix):
   - `Tests/Financial.Api.Tests/Acceptance/{FeatureName}AcceptanceTests.cs`
-  - `Financial.Web/src/acceptance/{feature-slug}.test.tsx`
+  - `src/Financial.Web/src/acceptance/{feature-slug}.test.tsx`
 - An acceptance file may also hold the same feature's error-path tests (unknown id 404, month out
   of range 400, validation) when they need the feature's seeded data, untagged (decided
   2026-11-20). Only tagged tests count as traceability. An untagged test there must still not repeat
@@ -130,7 +130,7 @@ dotnet test Tests/Financial.Api.Tests --filter "AC~P45-F01" --list-tests
 # one exact criterion
 dotnet test Tests/Financial.Api.Tests --filter "AC=P45-F01-google-calendar-account-connection-01" --list-tests
 # web: list matching test titles without running them
-cd Financial.Web; npx vitest list -t "\[AC P49-F04"
+cd src/Financial.Web; npx vitest list -t "\[AC P49-F04"
 ```
 
 The first command lists the tests in `GoogleCalendarAccountConnectionAcceptanceTests.cs`. Most web criteria are tagged inline in
@@ -143,7 +143,7 @@ the title or trait; a title built at run time (``${AC('01')}``) is invisible to 
 listing of every AC-tracing test:**
 
 ```bash
-grep -rnE 'Trait\("AC", *"[^"]+"\)|\[AC [^]]+\]' Tests Financial.Web/src \
+grep -rnE 'Trait\("AC", *"[^"]+"\)|\[AC [^]]+\]' Tests src/Financial.Web/src \
   --include=*.cs --include=*.ts --include=*.tsx --exclude-dir=bin --exclude-dir=obj
 ```
 
@@ -156,7 +156,7 @@ Tests/Financial.Api.Tests/Acceptance/GoogleCalendarAccountConnectionAcceptanceTe
 A Web line, from the account screen's page test:
 
 ```
-Financial.Web/src/pages/__tests__/AccountScreenPage.depositsAndWithdrawals.test.tsx:  it('[AC P60-F10-linked-deposit-withdrawal-and-pots-screen-03] saves a deposit from t…
+src/Financial.Web/src/pages/__tests__/AccountScreenPage.depositsAndWithdrawals.test.tsx:  it('[AC P60-F10-linked-deposit-withdrawal-and-pots-screen-03] saves a deposit from t…
 ```
 
 ## An AC test proves the wired criterion, not the branches again
@@ -187,4 +187,4 @@ Google Calendar account connection) is the first AC-tracing suite - 6 tests, one
 criterion, `IExchangeRateProvider`'s external-provider role played here by a faked
 `ICalendarProvider` (`FakeCalendarProvider` in `Tests/Financial.TestUtilities`) while the real
 `ICalendarIntegrationService`/`ICalendarConnectionStore` graph runs through the host. The Web
-form is `Financial.Web/src/acceptance/reporting-currency-react.test.tsx` (P49-F04, `[AC …]` titles).
+form is `src/Financial.Web/src/acceptance/reporting-currency-react.test.tsx` (P49-F04, `[AC …]` titles).

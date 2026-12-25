@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Integrations\Observability\Observability.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\Observability\Observability.csproj" />
   </ItemGroup>
 
 </Project>

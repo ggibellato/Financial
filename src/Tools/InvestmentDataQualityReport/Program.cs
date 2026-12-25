@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 var dataFilePath = args.Length > 0
     ? args[0]
-    : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "data-investment.json"));
+    : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "data", "data-investment.json"));
 
 if (!File.Exists(dataFilePath))
 {

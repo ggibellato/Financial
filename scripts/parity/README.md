@@ -10,7 +10,7 @@ that must not alter a CashFlow figure.
   P60 deploy (the numbers in these tags are not in deploy order). Later deploys have no tag: to compare with a
   newer version, create a tag on that commit and pass it. The baseline must be able to read the live file. The P60
   tags are older than Savings accounts, so a file that has one needs a tag on a later commit (read from the code,
-  not tried).
+  not tried). Tags from before the projects moved into `src/` still work: the script finds the projects in either place.
 - **After:** the current working tree, including uncommitted changes, on port 5292. Its copy goes
   through the migration chain first.
 

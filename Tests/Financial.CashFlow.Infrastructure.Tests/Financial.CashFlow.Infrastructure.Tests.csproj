@@ -23,8 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Financial.CashFlow.Infrastructure\Financial.CashFlow.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Integrations\GoogleCalendar\GoogleCalendar.csproj" />
+    <ProjectReference Include="..\..\src\Financial.CashFlow.Infrastructure\Financial.CashFlow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\GoogleCalendar\GoogleCalendar.csproj" />
     <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 

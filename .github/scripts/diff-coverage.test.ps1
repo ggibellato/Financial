@@ -52,17 +52,17 @@ function Line([int]$number, [int]$hits, [string]$condition = '') {
 }
 
 $buildRoot = 'D:\a\r\r\'
-$apiFile = 'D:\a\r\r\Financial.Api\Controllers\Foo.cs'
+$apiFile = 'D:\a\r\r\src\Financial.Api\Controllers\Foo.cs'
 Invoke-Git init -q
-Write-Source 'Financial.Api/Controllers/Foo.cs' 5
-Write-Source 'Financial.Api/Other/Skip.txt' 3
+Write-Source 'src/Financial.Api/Controllers/Foo.cs' 5
+Write-Source 'src/Financial.Api/Other/Skip.txt' 3
 Write-Source 'Tests/Financial.Api.Tests/FooTests.cs' 3
 Invoke-Git add -A
 Invoke-Git commit -q -m base
 $base = (& git -C $repo rev-parse HEAD).Trim()
 
-Write-Source 'Financial.Api/Controllers/Foo.cs' 15
-Write-Source 'Financial.Api/Other/Skip.txt' 8
+Write-Source 'src/Financial.Api/Controllers/Foo.cs' 15
+Write-Source 'src/Financial.Api/Other/Skip.txt' 8
 Write-Source 'Tests/Financial.Api.Tests/FooTests.cs' 8
 Invoke-Git add -A
 Invoke-Git commit -q -m change
@@ -95,7 +95,7 @@ Remove-Item (Join-Path $work 'Cobertura.xml')
 $result = Invoke-Script $base
 Check 'missing report is not computed' ($result.Exit -eq 0 -and $result.Outputs -match 'diff-line=not computed') $result
 Write-Cobertura $buildRoot $apiFile $linesAllCovered
-Write-Source 'Financial.Api/Other/Skip.txt' 9
+Write-Source 'src/Financial.Api/Other/Skip.txt' 9
 Invoke-Git add -A
 Invoke-Git commit -q -m docs-only
 $docsBase = (& git -C $repo rev-parse HEAD~1).Trim()
@@ -121,16 +121,16 @@ foreach ($row in @(
     Check $row.Name ($result.Exit -eq $row.Exit -and $result.Outputs -match "diff-below=$($row.Below)") $result
 }
 
-Write-Source 'Financial.Web/src/utils/money.ts' 6
+Write-Source 'src/Financial.Web/src/utils/money.ts' 6
 Invoke-Git add -A
 Invoke-Git commit -q -m web
 $webBase = (& git -C $repo rev-parse HEAD~1).Trim()
 Write-Cobertura '' 'src/utils/money.ts' ((1..6 | ForEach-Object { Line $_ 2 }) -join '')
-$result = Invoke-Script $webBase 'Financial.Web/'
-Check 'web report paths gain the Financial.Web prefix' ($result.Outputs -match 'diff-line=100% \(6/6\)') $result
+$result = Invoke-Script $webBase 'src/Financial.Web/'
+Check 'web report paths gain the src/Financial.Web prefix' ($result.Outputs -match 'diff-line=100% \(6/6\)') $result
 
 $constSource = @('class Foo', '{', '    private const string A = "a";', '    public const int B = 2;', '    int c = 3;', '}')
-$constSource | Out-File -Encoding utf8 (Join-Path $repo 'Financial.Api/Controllers/Foo.cs')
+$constSource | Out-File -Encoding utf8 (Join-Path $repo 'src/Financial.Api/Controllers/Foo.cs')
 Invoke-Git add -A
 Invoke-Git commit -q -m const
 $constBase = (& git -C $repo rev-parse HEAD~1).Trim()

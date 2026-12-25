@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Application Services (`Financial.*.Application/Services/*Service.cs`)
+# Application Services (`src/Financial.*.Application/Services/*Service.cs`)
 
 ## What to test
 

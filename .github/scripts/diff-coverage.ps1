@@ -11,9 +11,9 @@ $ErrorActionPreference = 'Stop'
 $lineThreshold = 80
 $branchThreshold = 70
 $scope = @(
-    '^Financial\.[^/]+\.(Domain|Application)/',
-    '^Financial\.Api/',
-    '^Financial\.Web/src/(hooks|utils|components|pages)/'
+    '^src/Financial\.[^/]+\.(Domain|Application)/',
+    '^src/Financial\.Api/',
+    '^src/Financial\.Web/src/(hooks|utils|components|pages)/'
 )
 $sourceExtensions = '\.(cs|ts|tsx)$'
 $constDeclaration = '^\s*(?:(?:public|private|protected|internal)\s+)*const\s'

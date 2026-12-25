@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Web Utils, Context and Navigation (`Financial.Web/src/utils/*.ts`, `src/context/*.tsx`, `src/navigation/*.ts*`)
+# Web Utils, Context and Navigation (`src/Financial.Web/src/utils/*.ts`, `src/context/*.tsx`, `src/navigation/*.ts*`)
 
 ## What to test
 
@@ -47,7 +47,7 @@ describe('route and sidebar agreement', () => {
 })
 ```
 
-(Verbatim from `Financial.Web/src/navigation/__tests__/routes.test.tsx`.) For a context:
+(Verbatim from `src/Financial.Web/src/navigation/__tests__/routes.test.tsx`.) For a context:
 
 ```tsx
 function ModeDisplay({ testId = 'mode' }: { testId?: string }) {
@@ -68,7 +68,7 @@ then `render(<ColourModeProvider><ModeDisplay /></ColourModeProvider>)` and
 
 ## Examples from project
 
-- `Financial.Web/src/utils/__tests__/formatters.test.ts` — Unit; `Method_Scenario_Outcome`-style names.
-- `Financial.Web/src/utils/__tests__/periodFilter.test.ts`, `priceHistoryChartData.test.ts` — Unit.
-- `Financial.Web/src/context/__tests__/ColourModeContext.test.tsx`, `SelectedNodeContext.test.tsx` — Unit with probe components.
-- `Financial.Web/src/navigation/__tests__/routes.test.tsx` — Unit; sidebar ↔ router agreement.
+- `src/Financial.Web/src/utils/__tests__/formatters.test.ts` — Unit; `Method_Scenario_Outcome`-style names.
+- `src/Financial.Web/src/utils/__tests__/periodFilter.test.ts`, `priceHistoryChartData.test.ts` — Unit.
+- `src/Financial.Web/src/context/__tests__/ColourModeContext.test.tsx`, `SelectedNodeContext.test.tsx` — Unit with probe components.
+- `src/Financial.Web/src/navigation/__tests__/routes.test.tsx` — Unit; sidebar ↔ router agreement.

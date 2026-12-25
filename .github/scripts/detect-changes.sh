@@ -29,25 +29,25 @@ classify() {
       reasons+=("docs: $path") ;;
 
     # API surface the web SPA is compiled against (controllers, OpenAPI snapshot).
-    Financial.Api/*|Tests/Financial.Api.Tests/*)
+    src/Financial.Api/*|Tests/Financial.Api.Tests/*)
       backend=true; web=true; web_e2e=true
       reasons+=("contract: $path") ;;
 
     # Application DTOs are the wire format the web SPA is compiled against.
-    Financial.*.Application/DTOs/*)
+    src/Financial.*.Application/DTOs/*)
       backend=true; web=true; web_e2e=true
       reasons+=("contract+backend: $path") ;;
 
     # Hand-written TypeScript mirror of the contract: web E2E proves it still matches.
-    Financial.Web/src/api/*)
+    src/Financial.Web/src/api/*)
       web=true; web_e2e=true
       reasons+=("contract (web side): $path") ;;
 
-    Financial.Web/*)
+    src/Financial.Web/*)
       web=true; web_e2e=true
       reasons+=("web: $path") ;;
 
-    Financial.*.Domain/*|Financial.*.Application/*|Financial.*.Infrastructure/*|Financial.Shared.*/*|Integrations/*|Tools/*|Tests/*|coverlet.runsettings)
+    src/Financial.*.Domain/*|src/Financial.*.Application/*|src/Financial.*.Infrastructure/*|src/Financial.Shared.*/*|src/Integrations/*|src/Tools/*|Tests/*|coverlet.runsettings)
       backend=true; web_e2e=true
       reasons+=("backend: $path") ;;
 

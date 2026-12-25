@@ -38,13 +38,13 @@ The CashFlow example has one account of each template, to try every screen.
 **API** — `http://localhost:5190`, Swagger at `/swagger`:
 
 ```bash
-dotnet run --project Financial.Api
+dotnet run --project src/Financial.Api
 ```
 
-**Web app** — `http://localhost:5173`. First copy `Financial.Web/.env.example` to `Financial.Web/.env`:
+**Web app** — `http://localhost:5173`. First copy `src/Financial.Web/.env.example` to `src/Financial.Web/.env`:
 
 ```bash
-cd Financial.Web
+cd src/Financial.Web
 npm install
 npm run dev
 ```
@@ -64,7 +64,7 @@ docker compose -f infra/test/docker-compose.yml down
 dotnet build Financial.slnx
 dotnet test Financial.slnx
 
-cd Financial.Web
+cd src/Financial.Web
 npm run lint
 npm test
 npm run build

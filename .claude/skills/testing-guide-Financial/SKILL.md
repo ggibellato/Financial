@@ -102,7 +102,7 @@ NOT worth testing here:
 - **Raw Google SDK request plumbing beyond the fake-handler contract**, and live CSS selectors in a
   PR run (those are `Category=Live`).
 - **The same parser or rule re-asserted through every caller**, and variant repetition of one path.
-- **`Tools/ImportGoogleSpreadSheets`** (legacy one-off importer, out of scope by decision).
+- **`src/Tools/ImportGoogleSpreadSheets`** (legacy one-off importer, out of scope by decision).
 
 ### Test value is a review requirement
 
@@ -169,25 +169,25 @@ When creating or modifying an artifact, read the corresponding guide for the com
 
 | Artifact Type | Pattern | Test Layer(s) | Guide |
 |---|---|---|---|
-| Domain entities, value objects, rules | `Financial.*.Domain/{Entities,ValueObjects,Rules}/*.cs` | Unit | `artifacts/domain-entities-and-rules.md` |
-| Application services | `Financial.*.Application/Services/*Service.cs` | Unit + Integration | `artifacts/application-services.md` |
-| Parsers / validators | `Financial.*.Application/Validation/*.cs` | Unit | `artifacts/application-parsers-validators.md` |
-| JSON persistence & repositories | `*/Persistence/**`, `*/Repositories/**`, `Financial.Shared.Infrastructure/**` | Integration (+ Unit converters) | `artifacts/json-persistence-and-repositories.md` |
-| External HTTP services & fetchers | `Integrations/Frankfurter`, `Financial.Investment.Infrastructure/Services`, `Shared.Abstractions/Currencies` | Unit (fake transport) | `artifacts/external-http-services.md` |
-| Web scraping parsers | `Integrations/WebPageParser/*.cs` | Unit + Live | `artifacts/web-scraping-parsers.md` |
-| Google SDK wrappers | `Integrations/Google{Core,Drive,Sheets,Calendar}/*.cs` | Unit + Integration (DI) | `artifacts/google-sdk-wrappers.md` |
-| Observability | `Integrations/Observability`, `Shared.Abstractions/Observability` | Unit + Integration (host) | `artifacts/observability-integration.md` |
+| Domain entities, value objects, rules | `src/Financial.*.Domain/{Entities,ValueObjects,Rules}/*.cs` | Unit | `artifacts/domain-entities-and-rules.md` |
+| Application services | `src/Financial.*.Application/Services/*Service.cs` | Unit + Integration | `artifacts/application-services.md` |
+| Parsers / validators | `src/Financial.*.Application/Validation/*.cs` | Unit | `artifacts/application-parsers-validators.md` |
+| JSON persistence & repositories | `*/Persistence/**`, `*/Repositories/**`, `src/Financial.Shared.Infrastructure/**` | Integration (+ Unit converters) | `artifacts/json-persistence-and-repositories.md` |
+| External HTTP services & fetchers | `src/Integrations/Frankfurter`, `src/Financial.Investment.Infrastructure/Services`, `Shared.Abstractions/Currencies` | Unit (fake transport) | `artifacts/external-http-services.md` |
+| Web scraping parsers | `src/Integrations/WebPageParser/*.cs` | Unit + Live | `artifacts/web-scraping-parsers.md` |
+| Google SDK wrappers | `src/Integrations/Google{Core,Drive,Sheets,Calendar}/*.cs` | Unit + Integration (DI) | `artifacts/google-sdk-wrappers.md` |
+| Observability | `src/Integrations/Observability`, `Shared.Abstractions/Observability` | Unit + Integration (host) | `artifacts/observability-integration.md` |
 | DI modules | `*/DependencyInjection/*ServiceCollectionExtensions.cs`, `Program.cs` | Integration | `artifacts/dependency-injection-modules.md` |
-| Controllers, middleware, helpers | `Financial.Api/{Controllers,Middleware,Helpers}/*.cs` | Integration (host) | `artifacts/api-controllers-and-middleware.md` |
+| Controllers, middleware, helpers | `src/Financial.Api/{Controllers,Middleware,Helpers}/*.cs` | Integration (host) | `artifacts/api-controllers-and-middleware.md` |
 | API contract & generated types | `Contract/openapi-v1.snapshot.json`, `src/api/generated/openapi.ts` | Integration | `artifacts/api-contract-snapshot.md` |
 | Architecture rules | `Tests/Financial.Architecture.Tests/*Tests.cs` | Unit | `artifacts/architecture-rule-tests.md` |
 | Example & seed data | `data/*.example.json`, `Tests/**/TestData/*.test.json` | Integration | `artifacts/example-and-seed-data.md` |
-| Console tools | `Tools/{CashFlowSpreadsheetImport,InvestmentSpreadsheetImport,InvestmentDataQualityReport}` | Unit + Integration | `artifacts/console-tools.md` |
-| React hooks | `Financial.Web/src/hooks/use*.ts`, `map*ErrorToField.ts` | Unit | `artifacts/react-hooks.md` |
-| React components | `Financial.Web/src/components/**/*.tsx` | Unit | `artifacts/react-components.md` |
-| React pages | `Financial.Web/src/pages/*.tsx`, `src/App.tsx` | Page (frontend Integration) | `artifacts/react-pages.md` |
-| Web API client | `Financial.Web/src/api/{financialApiClient,apiError,config}.ts` | Unit | `artifacts/web-api-client.md` |
-| Web utils, context, navigation | `Financial.Web/src/{utils,context,navigation}/*` | Unit | `artifacts/web-utils-context-navigation.md` |
+| Console tools | `src/Tools/{CashFlowSpreadsheetImport,InvestmentSpreadsheetImport,InvestmentDataQualityReport}` | Unit + Integration | `artifacts/console-tools.md` |
+| React hooks | `src/Financial.Web/src/hooks/use*.ts`, `map*ErrorToField.ts` | Unit | `artifacts/react-hooks.md` |
+| React components | `src/Financial.Web/src/components/**/*.tsx` | Unit | `artifacts/react-components.md` |
+| React pages | `src/Financial.Web/src/pages/*.tsx`, `src/App.tsx` | Page (frontend Integration) | `artifacts/react-pages.md` |
+| Web API client | `src/Financial.Web/src/api/{financialApiClient,apiError,config}.ts` | Unit | `artifacts/web-api-client.md` |
+| Web utils, context, navigation | `src/Financial.Web/src/{utils,context,navigation}/*` | Unit | `artifacts/web-utils-context-navigation.md` |
 | Future types | — | — | `artifacts/future-types.md` |
 
 ## 5. Anti-patterns — Do NOT Do This
@@ -216,7 +216,7 @@ When creating or modifying an artifact, read the corresponding guide for the com
 
 Many guides call an in-process test through the real HTTP stack (`WebApplicationFactory`) "E2E".
 **Here it is Integration** — `Category=Integration`, one process, run by the `backend` CI job.
-**E2E** means the Playwright suite in `Financial.Web/tests/e2e`: the published `Financial.Api.dll`
+**E2E** means the Playwright suite in `src/Financial.Web/tests/e2e`: the published `Financial.Api.dll`
 serving the built SPA on seeded JSON, driven by Chromium in the `web-e2e` CI job. The HTTP-contract
 questions other guides put in "E2E" (status codes, validation wiring, response format) are answered
 here by host-based Integration tests. AC-tracing tests are an explicitly tagged subset of

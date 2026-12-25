@@ -1,34 +1,34 @@
 <Solution>
 	<Folder Name="/DDD/" />
 	<Folder Name="/DDD/Investment/">
-		<Project Path="Financial.Investment.Application/Financial.Investment.Application.csproj" />
-		<Project Path="Financial.Investment.Domain/Financial.Investment.Domain.csproj" />
-		<Project Path="Financial.Investment.Infrastructure/Financial.Investment.Infrastructure.csproj" />
+		<Project Path="src/Financial.Investment.Application/Financial.Investment.Application.csproj" />
+		<Project Path="src/Financial.Investment.Domain/Financial.Investment.Domain.csproj" />
+		<Project Path="src/Financial.Investment.Infrastructure/Financial.Investment.Infrastructure.csproj" />
 	</Folder>
 	<Folder Name="/DDD/CashFlow/">
-		<Project Path="Financial.CashFlow.Application/Financial.CashFlow.Application.csproj" />
-		<Project Path="Financial.CashFlow.Domain/Financial.CashFlow.Domain.csproj" />
-		<Project Path="Financial.CashFlow.Infrastructure/Financial.CashFlow.Infrastructure.csproj" />
+		<Project Path="src/Financial.CashFlow.Application/Financial.CashFlow.Application.csproj" />
+		<Project Path="src/Financial.CashFlow.Domain/Financial.CashFlow.Domain.csproj" />
+		<Project Path="src/Financial.CashFlow.Infrastructure/Financial.CashFlow.Infrastructure.csproj" />
 	</Folder>
 	<Folder Name="/DDD/Shared/">
-		<Project Path="Financial.Shared.Abstractions/Financial.Shared.Abstractions.csproj" />
-		<Project Path="Financial.Shared.Infrastructure/Financial.Shared.Infrastructure.csproj" />
+		<Project Path="src/Financial.Shared.Abstractions/Financial.Shared.Abstractions.csproj" />
+		<Project Path="src/Financial.Shared.Infrastructure/Financial.Shared.Infrastructure.csproj" />
 	</Folder>
 	<Folder Name="/Integrations/">
-		<Project Path="Integrations/GoogleCalendar/GoogleCalendar.csproj" />
-		<Project Path="Integrations/GoogleCore/GoogleCore.csproj" />
-		<Project Path="Integrations/GoogleDrive/GoogleDrive.csproj" />
-		<Project Path="Integrations/GoogleSheets/GoogleSheets.csproj" />
-		<Project Path="Integrations/Frankfurter/Frankfurter.csproj" />
-		<Project Path="Integrations/Observability/Observability.csproj" />
-		<Project Path="Integrations/WebPageParser/WebPageParser.csproj" />
+		<Project Path="src/Integrations/GoogleCalendar/GoogleCalendar.csproj" />
+		<Project Path="src/Integrations/GoogleCore/GoogleCore.csproj" />
+		<Project Path="src/Integrations/GoogleDrive/GoogleDrive.csproj" />
+		<Project Path="src/Integrations/GoogleSheets/GoogleSheets.csproj" />
+		<Project Path="src/Integrations/Frankfurter/Frankfurter.csproj" />
+		<Project Path="src/Integrations/Observability/Observability.csproj" />
+		<Project Path="src/Integrations/WebPageParser/WebPageParser.csproj" />
 	</Folder>
 	<Folder Name="/Tools/">
-		<Project Path="Tools/CashFlowSpreadsheetImport/CashFlowSpreadsheetImport.csproj" />
-		<Project Path="Tools/ImportGoogleSpreadSheets/ImportGoogleSpreadSheets.csproj" />
-		<Project Path="Tools/InvestmentBalanceHoldingMigration/InvestmentBalanceHoldingMigration.csproj" />
-		<Project Path="Tools/InvestmentDataQualityReport/InvestmentDataQualityReport.csproj" />
-		<Project Path="Tools/InvestmentSpreadsheetImport/InvestmentSpreadsheetImport.csproj" />
+		<Project Path="src/Tools/CashFlowSpreadsheetImport/CashFlowSpreadsheetImport.csproj" />
+		<Project Path="src/Tools/ImportGoogleSpreadSheets/ImportGoogleSpreadSheets.csproj" />
+		<Project Path="src/Tools/InvestmentBalanceHoldingMigration/InvestmentBalanceHoldingMigration.csproj" />
+		<Project Path="src/Tools/InvestmentDataQualityReport/InvestmentDataQualityReport.csproj" />
+		<Project Path="src/Tools/InvestmentSpreadsheetImport/InvestmentSpreadsheetImport.csproj" />
 	</Folder>
 	<Folder Name="/Tests/">
 		<Project Path="Tests/Financial.Investment.Application.Tests/Financial.Investment.Application.Tests.csproj" />
@@ -54,6 +54,6 @@
 		<Project Path="Tests/Financial.WebPageParser.Tests/Financial.WebPageParser.Tests.csproj" />
 	</Folder>
 	<Folder Name="/Presentation/">
-		<Project Path="Financial.Api/Financial.Api.csproj" />
+		<Project Path="src/Financial.Api/Financial.Api.csproj" />
 	</Folder>
 </Solution>

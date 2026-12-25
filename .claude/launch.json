@@ -7,7 +7,7 @@
       "runtimeArgs": [
         "run",
         "--project",
-        "Financial.Api",
+        "src/Financial.Api",
         "--launch-profile",
         "http"
       ],
@@ -18,7 +18,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "Financial.Web",
+        "src/Financial.Web",
         "run",
         "dev",
         "--",

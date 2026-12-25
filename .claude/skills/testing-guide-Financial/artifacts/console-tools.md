@@ -1,13 +1,13 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Console Tools (`Tools/CashFlowSpreadsheetImport/**/*.cs`, `Tools/InvestmentSpreadsheetImport/*.cs`, `Tools/InvestmentDataQualityReport/*.cs`)
+# Console Tools (`src/Tools/CashFlowSpreadsheetImport/**/*.cs`, `src/Tools/InvestmentSpreadsheetImport/*.cs`, `src/Tools/InvestmentDataQualityReport/*.cs`)
 
 `CashFlowSpreadsheetImport` is the one consolidated import + data-file-migration command
 (`import` from the workbook, `migrate` the JSON between data-file versions V1→V5).
 `InvestmentSpreadsheetImport` reads asset metadata from Google Sheets. `InvestmentDataQualityReport`
 formats the data-quality findings as text. All three are excluded from the coverage gate in
 `coverlet.runsettings`, but not from the requirement to be tested: they rewrite or describe the
-user's real data. `Tools/ImportGoogleSpreadSheets` (legacy importer) is out of scope by decision.
+user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out of scope by decision.
 
 ## What to test
 

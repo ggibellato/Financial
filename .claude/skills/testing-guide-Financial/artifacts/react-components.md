@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# React Components (`Financial.Web/src/components/**/*.tsx`)
+# React Components (`src/Financial.Web/src/components/**/*.tsx`)
 
 Forms (`ExpenseForm`, `TransferForm`, `PotDepositForm`, `PayCardStatementForm`, `*FormDialog`),
 grids (`AccountTransactionsGrid`, `MonthTransactionsGrid`, `IncomingGrid`, `CategoryTotalsGrid`,
@@ -60,7 +60,7 @@ pieces (`Sidebar`, `Breadcrumb`, `SplitPanel`, `SyncStatusBanner`, `PaymentDueBa
 
 ## Setup pattern
 
-From `Financial.Web/src/components/__tests__/PaymentDueBanner.test.tsx`:
+From `src/Financial.Web/src/components/__tests__/PaymentDueBanner.test.tsx`:
 
 ```tsx
 import { render, screen } from '@testing-library/react'
@@ -128,9 +128,9 @@ role/label; never `container.querySelector`.
 
 ## Examples from project
 
-- `Financial.Web/src/components/__tests__/PaymentDueBanner.test.tsx` — Unit; state matrix, urgency tiers by `aria-label`, keyboard close.
-- `Financial.Web/src/components/__tests__/TransferForm.test.tsx` — Unit; required markers, same-bank validation, backend error under the named field, saving state.
-- `Financial.Web/src/components/__tests__/ErrorState.test.tsx`, `LoadingState.test.tsx` — Unit; `role="alert"`, retry button presence.
-- `Financial.Web/src/components/__tests__/Sidebar.test.tsx` — Unit; `navigation` landmark name, collapse/expand buttons, links by name.
-- `Financial.Web/src/components/grid/__tests__/ColumnFilterMenu.test.tsx`, `SortableColumnHeader.test.tsx` — Unit; P37 grid controls.
-- `Financial.Web/src/components/__tests__/AccountTransactionsGrid.test.tsx`, `MonthTransactionsGrid.test.tsx` — Unit; per-currency amounts, category filters and their totals, ordering, statement-month dating.
+- `src/Financial.Web/src/components/__tests__/PaymentDueBanner.test.tsx` — Unit; state matrix, urgency tiers by `aria-label`, keyboard close.
+- `src/Financial.Web/src/components/__tests__/TransferForm.test.tsx` — Unit; required markers, same-bank validation, backend error under the named field, saving state.
+- `src/Financial.Web/src/components/__tests__/ErrorState.test.tsx`, `LoadingState.test.tsx` — Unit; `role="alert"`, retry button presence.
+- `src/Financial.Web/src/components/__tests__/Sidebar.test.tsx` — Unit; `navigation` landmark name, collapse/expand buttons, links by name.
+- `src/Financial.Web/src/components/grid/__tests__/ColumnFilterMenu.test.tsx`, `SortableColumnHeader.test.tsx` — Unit; P37 grid controls.
+- `src/Financial.Web/src/components/__tests__/AccountTransactionsGrid.test.tsx`, `MonthTransactionsGrid.test.tsx` — Unit; per-currency amounts, category filters and their totals, ordering, statement-month dating.

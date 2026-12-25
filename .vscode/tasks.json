@@ -7,7 +7,7 @@
 			"command": "dotnet",
 			"args": [
 				"build",
-				"Tools/ImportGoogleSpreadSheets/ImportGoogleSpreadSheets.sln"
+				"src/Tools/ImportGoogleSpreadSheets/ImportGoogleSpreadSheets.sln"
 			],
 			"isBackground": false,
 			"problemMatcher": [

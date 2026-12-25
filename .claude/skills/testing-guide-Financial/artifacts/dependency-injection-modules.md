@@ -1,6 +1,6 @@
 > Part of the `testing-guide-Financial` skill (see `../SKILL.md`).
 
-# Dependency-Injection Modules (`*/DependencyInjection/*ServiceCollectionExtensions.cs`, `Financial.Api/Program.cs`)
+# Dependency-Injection Modules (`*/DependencyInjection/*ServiceCollectionExtensions.cs`, `src/Financial.Api/Program.cs`)
 
 ## What to test
 

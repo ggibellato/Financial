@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Integrations\WebPageParser\WebPageParser.csproj" />
+    <ProjectReference Include="..\..\src\Integrations\WebPageParser\WebPageParser.csproj" />
     <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 

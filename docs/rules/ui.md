@@ -66,4 +66,4 @@ UI work is complete only when:
 - `.claude/agents/ui-reviewer.md` has reviewed the change;
 - the web app builds and the relevant tests have run;
 - the view was run and looked at in a browser. A clean build and green tests do not prove that it looks right;
-- visible API changes are in the OpenAPI snapshot, `Financial.Web/src/api/types.ts` and the tests.
+- visible API changes are in the OpenAPI snapshot, `src/Financial.Web/src/api/types.ts` and the tests.
