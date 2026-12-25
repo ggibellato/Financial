@@ -2,11 +2,35 @@
 
 The app runs closed: it sees four parts of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors.
 
+```mermaid
+flowchart TB
+    browser["Browser or phone<br/>http://localhost:8080"]
+    sites["Sites in allowed-sites.txt<br/>Google Drive, Calendar, prices, rates"]
+    others["Any other site,<br/>the home network"]
+
+    subgraph docker["Docker"]
+        subgraph outside["Network: outside"]
+            doorin["door-in<br/>Traefik, port 8080"]
+            doorout["door-out<br/>Squid, port 3128"]
+        end
+        subgraph inside["Network: inside (no way out)"]
+            app["app<br/>port 8080, not published"]
+        end
+    end
+
+    browser -- "1. port 8080" --> doorin
+    doorin -- "2. routes.yml: every address goes to http://app:8080" --> app
+    app -- "3. HTTPS_PROXY: http://door-out:3128" --> doorout
+    doorout -- "4. HTTPS" --> sites
+    doorout -. "refused and logged" .-x others
 ```
-browser ──8080──▶ door-in ──▶ app ──▶ door-out ──▶ the sites in allowed-sites.txt
-                               │
-                               └──▶ OpenTelemetry Collector
-```
+
+1. Docker publishes one port, 8080, and gives its requests to `door-in`.
+2. `door-in` passes them to the app. The answer goes back the same way.
+3. When the app needs a site, it asks `door-out`, because `HTTPS_PROXY` tells it to.
+4. `door-out` connects only to the sites on the list.
+
+Both doors are on the two networks, so they can reach the app. The app is only on `inside`, so it cannot go around them. Its telemetry uses a separate closed network; see the [observability README](../observability/README.md).
 
 | Container | Program | Does |
 |---|---|---|
@@ -26,4 +50,4 @@ browser ──8080──▶ door-in ──▶ app ──▶ door-out ──▶ t
 
 **To allow a new site,** for example for a new price source: add its exact address to `allowed-sites.txt`, then restart `door-out`.
 
-The app's settings are in `E:\apps\financial\config\appsettings.Production.json`. The log level and the switches for traces, metrics and logs apply without a restart; the next deploy replaces the file.
+The app's settings are in `E:\apps\financial\config\appsettings.Production.json`. The log level applies without a restart, and so do the [switches for traces, metrics and logs](../../README.md#observability).
