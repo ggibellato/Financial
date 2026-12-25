@@ -1,10 +1,8 @@
 # Personal app on the Windows 11 desktop: deployment and private remote access
 
-Written 2026-12-17 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
+Written 2026-12-17 from a planning conversation.
 
-> **Status.** This file is a plan. No step was run. Every command is **(unverified)** on the target machine.
-
-> **For the session that reads this file.** Ask the user for the values in Part A before any step. Ask before each step that needs an elevated PowerShell. Run the check at the end of each step and report the result.
+> **Status: replaced on 2026-12-25, never run.** The app runs in a closed container instead of a Windows Service (`docs/decisions/ADR-004-closed-container.md`). The Tailscale steps (B6) live on in `docs/pending/always-on-next-steps.md`.
 
 <details open>
 
