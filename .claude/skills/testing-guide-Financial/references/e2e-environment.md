@@ -40,10 +40,10 @@ to `main`. It `needs: changes` only and runs in parallel with `backend` and `web
 
 ## Running it locally
 
-Same steps as CI, on a port that is not the live Docker app's 8080 — check first:
+Same steps as CI, on a free port, never 8080 (the live install) or 8081 (the user's compose container):
 
 ```powershell
-netstat -ano | Select-String ":8080"          # must be empty, or pick another port
+netstat -ano | Select-String ":8083"          # must be empty, or pick another port
 cd Financial.Web; "API_BASE_URL=/api/v1/financial" | Set-Content .env; npm run build; cd ..
 dotnet publish Financial.Api/Financial.Api.csproj -c Release -o publish
 Copy-Item Financial.Web/dist/* publish/wwwroot -Recurse -Force
@@ -51,7 +51,7 @@ Copy-Item Tests/Financial.Api.Tests/TestData/data.test.json $env:TEMP/data.smoke
 Copy-Item Tests/Financial.Api.Tests/TestData/data-cashflow.test.json $env:TEMP/data-cashflow.smoke-test.json
 $env:Investment__Repository__Provider='LocalJson'; $env:Investment__DataJsonFile="$env:TEMP/data.smoke-test.json"
 $env:CashFlow__Repository__Provider='LocalJson';   $env:CashFlow__DataJsonFile="$env:TEMP/data-cashflow.smoke-test.json"
-$env:ASPNETCORE_URLS='http://localhost:8081'; $env:SMOKE_APP_URL='http://localhost:8081'
+$env:ASPNETCORE_URLS='http://localhost:8083'; $env:SMOKE_APP_URL='http://localhost:8083'
 Start-Process dotnet -ArgumentList 'Financial.Api.dll' -WorkingDirectory publish
 cd Financial.Web; npm run smoke-test
 ```

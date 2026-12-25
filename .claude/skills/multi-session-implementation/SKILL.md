@@ -118,7 +118,7 @@ If the implementer goes quiet (no report, no questions), look before waiting lon
 **5.6 Parallel features.** Offer this only for features that don't depend on each other and only when the user wants it. At most three at once, because more saturate the machine.
 - *Before starting:* everything they depend on is merged. Review them together with the user and write their specs in one docs PR, which saves the user a merge per feature. List the files more than one of them will change, give each its own data-file version if several need one, and agree a merge order. If two overlap heavily, recommend building those two one after the other.
 - *Each session* gets its own branch, ports and brief. Full test suites take turns: give every brief the same suite lock (for example `%TEMP%/<prd>-full-suite.lock`).
-- *Expect overlaps* in the PRD, `summary.md`, `context.md` and the generated API contract. After each merge, the next PR in the merge order has to be rebuilt on `origin/main`; leave the others until their turn, so none is rebuilt twice. Get the user's approval for that branch's force push, then ask its implementer (`references/implementer.md`, "Fix requests").
+- *Expect overlaps* in the PRD, `summary.md`, `docs/baseline/` and the generated API contract. After each merge, the next PR in the merge order has to be rebuilt on `origin/main`; leave the others until their turn, so none is rebuilt twice. Get the user's approval for that branch's force push, then ask its implementer (`references/implementer.md`, "Fix requests").
 - *Follow-up work* a session finds comes back to the controller in its report. If implementers open sessions of their own, those nest under them and complicate the clean-up.
 
 **Other ways to run a stage.**

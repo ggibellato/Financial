@@ -121,7 +121,7 @@ loosening an existing test to pass MUST treat that as a signal to re-examine the
 test, unless the test itself is demonstrably wrong.
 
 **Rationale**: matches the `CLAUDE.md` Definition of Done and the testing discipline already
-observed throughout the codebase (`docs/baseline/11-testing.md`). A no-mocking, hand-written-fake
+observed throughout the codebase (the `testing-guide-Financial` skill). A no-mocking, hand-written-fake
 convention is already established project-wide; introducing a mocking library would fragment that
 convention for no benefit.
 
@@ -133,7 +133,7 @@ UI disagree, surface the disagreement as a question for the user rather than sil
 source as authoritative. Classify claims about the system as CONFIRMED (backed by a PRD, an
 explicit test, or direct user confirmation), OBSERVED (present in code with no stated intent),
 INFERRED (a reasonable but unverified interpretation), or UNKNOWN — matching the convention
-already established in `docs/baseline/` and `docs/discovery-*.md`.
+already established in `docs/completed/discovery-*.md`.
 
 New features SHOULD be preceded by a PRD/spec (`docs/prd/P<NN>-...`) before implementation,
 following the vertical-slice-per-PR pattern already in use (Domain → Application →
@@ -145,7 +145,7 @@ batch-checked after the fact without verification.
 implementation (e.g. `context.md`'s stale WPF/CashFlow claim, found and corrected during initial
 discovery) and of PRD checklists never being marked despite the underlying feature shipping. This
 principle exists to keep the gap between what's documented and what's true from growing again,
-and to make the discovery work already done (`docs/baseline/`, `docs/discovery-*.md`) a living
+and to make the discovery work already done (`docs/baseline/`, `docs/completed/discovery-*.md`) a living
 reference rather than a one-time snapshot.
 
 ### VII. Incremental Vertical Delivery

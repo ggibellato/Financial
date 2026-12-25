@@ -1,162 +1,121 @@
 # Project
 
-Personal financial management tool consolidating investment transactions (Brazil + UK brokers) and household cash flow (income, expenses, bank/card balances, savings reserve, recurring bills). Single-user, self-hosted — not built to scale to multiple tenants. See `context.md` for full domain/feature context and `README.md` for setup, configuration, storage providers, and deploy tooling.
+Personal tool to follow investments (Brazil + UK brokers) and household cash flow. Single user, self-hosted.
+
+| Look in | For |
+|---|---|
+| `context.md` | What the app is for, service level objectives |
+| `docs/baseline/` | How the system is built today; business rules in `09-domain-investment.md` and `10-domain-cashflow.md` |
+| `README.md`, `docs/google-setup.md` | Running and configuring the app |
+| `docs/baseline/12-deployment.md` | Docker, deploy, data migrations, import tools |
+| `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
 
 ## Solution layout
 
-The solution (`Financial.slnx`) is organized as two DDD bounded contexts plus shared/presentation layers, each split into Domain → Application → Infrastructure. Project folders sit flat at the repo root (no `DDD/`/`Presentation/` grouping folders):
+Project folders sit flat at the repo root. `Financial.slnx` holds everything except `Financial.Web`.
 
 ```
 Financial.Investment.{Domain,Application,Infrastructure}   Investment bounded context
 Financial.CashFlow.{Domain,Application,Infrastructure}     CashFlow bounded context
-Financial.Shared.Abstractions                               Interfaces and basic types shared by both contexts (storage, currency, telemetry)
-Financial.Shared.Infrastructure                             JSON/Google Drive storage primitives shared by both contexts
-Financial.Api                                                ASP.NET Core, serves REST API + hosts the built SPA
-Financial.Web                                                React + TypeScript SPA, separate from the .slnx
-Integrations/       Frankfurter, GoogleCalendar, GoogleCore, GoogleDrive, GoogleSheets, Observability, WebPageParser (vendor SDKs, no bounded-context types)
-Tools/              CashFlowSpreadsheetImport, ImportGoogleSpreadSheets, InvestmentBalanceHoldingMigration, InvestmentDataQualityReport, InvestmentSpreadsheetImport
-Tests/              One test project per Domain/Application/Infrastructure/Presentation project
-observability/      Containers that collect and show traces, metrics and logs (configuration only); described in its README.md
+Financial.Shared.Abstractions      Interfaces and basic types shared by both (storage, currency, telemetry)
+Financial.Shared.Infrastructure    JSON and remote storage shared by both
+Financial.Api                      ASP.NET Core: REST API under /api/v1/financial, and the built SPA from wwwroot
+Financial.Web                      React + TypeScript SPA, the only front end; uses only the API
+Integrations/                      One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
+Tools/                             Import, migration and report programs, not deployed
+Tests/                             One test project per project, plus the architecture rules
+observability/                     Configuration of the containers that show traces, metrics and logs; keep its README.md in step with any change there
 ```
 
-Dependency direction is strict: Domain has no dependencies; Application depends on Domain; Infrastructure depends on Application; Presentation (Api) composes both bounded contexts' Application + Infrastructure. Each layer registers itself into DI via an `Add<Context><Layer>()` extension method (e.g. `AddFinancialCashFlowApplication`, `AddFinancialInfrastructure`) called from `Financial.Api/Program.cs`. The `.claude/agents/architecture-reviewer.md` agent enforces Clean Architecture/DDD/SOLID on every change — expect layer-violation pushback if a Domain or Application project reaches into Infrastructure.
+Each layer registers itself with an `Add<Context><Layer>()` extension method called from `Financial.Api/Program.cs`.
 
-`Financial.Api` both serves the JSON API under `/api/v1/financial` and hosts the compiled React SPA from `wwwroot` (`MapFallbackToFile("index.html")`), so in production there is a single deployed process. `Financial.Web` (React) is the only front end and talks to the backend solely through this API.
+## Data files
 
-## Persistence model
-
-Both bounded contexts read/write a single JSON document each (`data-investment.json` for Investment, `data-cashflow.json` for CashFlow), via `Financial.Shared.Infrastructure`; exchange rates are kept in a third file, `data-fx-rates.json`. Storage provider is `LocalJson` or `GoogleDriveJson` (any other value stops the app at startup), selected per file via config (`Investment:Repository:Provider` / `CashFlow:Repository:Provider` / `FxRates:Repository:Provider`). **The JSON file is loaded once at process startup** — after any migration or manual edit to the data file, the app/API process must be restarted (not just re-queried) for changes to take effect. Real data files (`data/data-investment.json`, `data/data-cashflow.json`) are gitignored; only `*.example.json` templates are tracked. Never run import/migration tools against the live data file — verify against a temp copy first.
+- `data-investment.json`, `data-cashflow.json` and `data-fx-rates.json`, stored as `LocalJson` or `GoogleDriveJson` per file (`<Section>:Repository:Provider`).
+- **Each file is loaded once, at startup.** After a migration or a manual edit, restart the API.
+- The real files in `data/` are ignored by git; only `*.example.json` is tracked.
+- **Never run import or migration tools against a live data file.** Work on a temp copy.
+- `dotnet run` uses `data/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at `data/data-cashflow.json`, the live copy parity reads.
+- Port 8080 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
 
 ## Common commands
 
-### .NET (API, Integrations, Tools, all tests)
+### .NET
 
 ```
-dotnet restore
 dotnet build --configuration Release
-dotnet test                                    # run all test projects
-dotnet test Tests/Financial.CashFlow.Domain.Tests   # run a single test project
-dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"  # single test
-dotnet test --filter "Category=Unit"           # by level: Unit | Integration | Live (Live hits real sites and never runs on a PR)
+dotnet test                                         # all test projects
+dotnet test Tests/Financial.CashFlow.Domain.Tests   # one project
+dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"
+dotnet test --filter "Category=Unit"                # Unit | Integration | Live (Live hits real sites, never on a PR)
+dotnet test --settings coverlet.runsettings --results-directory TestResults   # with coverage
+dotnet run --project Financial.Api                  # API only, http://localhost:5190
 ```
 
-Tests use **xUnit** + **FluentAssertions**.
+Tests use **xUnit** + **FluentAssertions**. CI fails when line coverage is below 90%, or when line or branch coverage drops more than 0.5 points below `coverage-baseline.json`. Refresh that file only with `.github/scripts/coverage-baseline.ps1`, never by hand.
 
-Coverage is collected on every CI run and gated: a job fails when line coverage is below 90% or when line or
-branch coverage drops more than 0.5 points below its entry in `coverage-baseline.json` (refreshed only with
-`.github/scripts/coverage-baseline.ps1`, never by hand). Reproduce locally with
-`dotnet test --settings coverlet.runsettings --results-directory TestResults`. Details (collector, exclusions,
-PR comment, ratchet): `docs/ci-affected-pipeline.md` §Safeguards.
-
-The public API's shape is pinned by `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json`
-(`OpenApiContractTests`); controllers return Application DTOs directly, so reshaping one is a wire-format change.
-`Financial.Web/src/api/types.ts` aliases the generated `src/api/generated/openapi.ts`. When an API change is
-intended, regenerate both and commit the result:
+**API contract.** Controllers return Application DTOs, so reshaping one changes the wire format. `openapi-v1.snapshot.json` pins it and `Financial.Web/src/api/generated/openapi.ts` is generated from it. After an intended API change, regenerate both and commit them:
 
 ```powershell
 $env:UPDATE_OPENAPI_SNAPSHOT=1; dotnet test Tests/Financial.Api.Tests; Remove-Item Env:\UPDATE_OPENAPI_SNAPSHOT
 cd Financial.Web; npm run generate-api-types
 ```
 
-The `Remove-Item` matters: left set, every later run silently rewrites the snapshot instead of checking it.
-Details (numeric schema transformer, freshness test, hand-written types, bash form):
-`.claude/skills/testing-guide-Financial/artifacts/api-contract-snapshot.md`.
+The `Remove-Item` matters: left set, every later run rewrites the snapshot instead of checking it. Details: `.claude/skills/testing-guide-Financial/artifacts/api-contract-snapshot.md`.
 
-Run the API locally (serves API only, expects the SPA dev server separately):
-```
-dotnet run --project Financial.Api
-```
-Dev config points `Investment:DataJsonFile` at `../../../../data/data-investment.json` and `CashFlow:DataJsonFile` at `../../../../data/dev/data-cashflow.json` (repo-root `data/`; never at `data/data-cashflow.json`, the live copy parity reads) and CORS allows `localhost:5173`/`5174`. Do not run against `.env` values or ports that overlap the live install (8080) or the compose test container (8081) — check `netstat` before smoke-testing locally.
-
-### Financial.Web (React + TypeScript + Vite)
+### Financial.Web
 
 ```
 cd Financial.Web
 npm install
-npm run dev            # Vite dev server on 5173, proxies /api to localhost:5190 (API_PROXY_TARGET in .env overrides it)
+npm run dev             # http://localhost:5173, sends /api to localhost:5190 (API_PROXY_TARGET in .env overrides it)
 npm run lint
-npm run build           # tsc -b && vite build — run this (not just vitest) to catch type errors
-npm test                 # vitest run
-npm run test:watch
-npm run test:coverage   # vitest run --coverage — the whole suite in one run; CI gets the same figures from three shards merged
-npm run smoke-test      # Playwright @smoke specs (needs SMOKE_APP_URL: a published app on the test data, see e2e-environment.md)
-npm run test:e2e        # every Playwright spec; add --headed, --ui or --debug to watch or step through one
-npm run generate-api-types  # regenerate src/api/generated/openapi.ts from the OpenAPI snapshot; commit the result
+npm run build           # tsc -b && vite build: run it, not only vitest, to catch type errors
+npm test                # vitest run; also test:watch and test:coverage
+npm run smoke-test      # Playwright @smoke specs; needs SMOKE_APP_URL (see the testing guide's e2e-environment.md)
+npm run test:e2e        # every Playwright spec; add --headed, --ui or --debug
 ```
 
-`API_BASE_URL` is read from `.env` (non-`VITE_`-prefixed, so it's explicitly wired into `vite.config.ts` via `define`) and must always be a relative path in Docker/production (`/api/v1/financial`) — never empty, or the SPA fallback route returns HTML instead of JSON for API calls.
+`API_BASE_URL` (in `.env`, wired in by `vite.config.ts`) must be a relative path in Docker and production (`/api/v1/financial`), never empty: otherwise API calls get HTML instead of JSON.
 
 ### Worktrees
 
-A worktree made by plain `git worktree add` has only tracked files: no `node_modules`, no `.env` files and no `data/` JSON,
-so web lint/test/build and running the app all fail there. Create and remove worktrees with the scripts instead (run from
-the repo folder):
+A plain `git worktree add` lacks `node_modules`, `.env` and the data files, so the web checks and the app fail there. Use the scripts, from the repo folder:
 
 ```powershell
 ./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>   # ../financial-wt-<topic> on <branch> off origin/main
 ./scripts/new-worktree.ps1 -Topic pr<n> -Branch review/pr<n> -StartPoint origin/<pr-branch>   # a runnable copy of an open PR
-E:/dev/scripts/delete-branches.ps1                           # after the PR merges and its session is closed: removes merged branches and their worktrees
-E:/dev/scripts/tidy-local.ps1                                # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
+E:/dev/scripts/delete-branches.ps1   # after the PR merges and its session is closed: removes merged branches and their worktrees
+E:/dev/scripts/tidy-local.ps1        # switches to main, pulls, then runs delete-branches.ps1 (-WhatIf to preview)
 ```
 
-`new-worktree.ps1` copies the gitignored local files listed in `.worktreeinclude` from the repo folder and runs `npm ci`
-(`-SkipNpmInstall` only for backend- or docs-only work). Worktrees Claude Code creates itself (`claude -w`, a subagent's
-`isolation: "worktree"`, desktop parallel sessions) copy the same `.worktreeinclude` files but do not run `npm ci`, so
-run it there before any web check. Add a new gitignored file the app needs to `.worktreeinclude` (gitignore syntax) so
-both routes pick it up. The data files are copies, so nothing the worktree's app saves
-reaches the repo folder's data. To browse or smoke-test from the worktree, run its own API and SPA with the two commands
-the script prints: they use ports that do not clash with the repo folder's 5190/5173 (defaults API 5191, SPA 5176;
-`-ApiPort`/`-WebPort` to change), and the script sets `API_PROXY_TARGET` in the worktree's `Financial.Web/.env` so its
-SPA talks to its own API.
-
-Windows can't delete a worktree folder while a session, dev server or terminal is open in it, even when the session is
-idle or the folder is empty. Close those first, then run `delete-branches.ps1`, which skips folders in use. Never empty or
-`git worktree remove` a folder whose session is still open. Steps:
-`.claude/skills/multi-session-implementation/references/cleanup.md`.
+- The script copies the ignored files listed in `.worktreeinclude` and runs `npm ci` (`-SkipNpmInstall` only for backend or docs work). Add any new ignored file the app needs to `.worktreeinclude`.
+- Worktrees Claude Code creates itself (`claude -w`, a subagent's `isolation: "worktree"`, desktop parallel sessions) copy those files too, but run `npm ci` there yourself before any web check.
+- The data files are copies: nothing saved in a worktree reaches the repo folder. Run its API and SPA with the two commands the script prints. They use their own ports (5191 and 5176; `-ApiPort`/`-WebPort` to change), and the script sets `API_PROXY_TARGET` in the worktree's `Financial.Web/.env` so its SPA talks to its own API.
+- Windows can't delete a folder while a session, dev server or terminal is open in it, even an idle one. Close those first, then run `delete-branches.ps1`, which skips folders in use. Never empty or `git worktree remove` a folder whose session is still open. Steps: `.claude/skills/multi-session-implementation/references/cleanup.md`.
 
 ### Docker
 
-```
-docker-compose up
-```
-Builds the React SPA and the API into a single image (`Dockerfile`), published on `http://localhost:8081` (this machine only) so the user can test a branch beside the deployed install on 8080; pass `--build` to run the current code. Volumes mount `./data` for the JSON files, so it saves to the user's `data/data-cashflow.json` and `data/data-investment.json`: it is the user's own test container, not one for automated checks. It sends traces, metrics and logs labelled `development` to the shared observability stack (`observability/README.md`; keep that file in step with any change in `observability/`). For local testing and browsing use `dotnet run --project Financial.Api` (Development, `data/dev/`) plus `npm run dev`.
-
-The `Dockerfile`'s base images are pinned to exact patch tags (`dotnet/sdk`, `dotnet/aspnet`, `node`) so rebuilds reuse them; see README §Build caching. CI builds with a floating `10.0.x` SDK and builds the image only for the Trivy scan, so bump those tags in the same change that needs a newer .NET or Node version.
+`docker compose up --build` starts the user's own test container on `http://localhost:8081`. It saves to the user's files in `data/`, so never use it for automated checks: use `dotnet run` and `npm run dev`. The `Dockerfile`'s base images are pinned: update their tags in the same change that needs a newer .NET or Node (`docs/baseline/12-deployment.md` §Build caching).
 
 ## CI
 
-`.github/workflows/build.yml` runs only the jobs a change can affect: a `changes` job classifies the
-diff with `.github/scripts/detect-changes.sh`, then `backend` (Windows, API build + all non-E2E, non-Live
-tests with coverage), `web-tests` (Ubuntu, the Vitest suite with coverage in three shards, lint in the
-first), `web` (merges the shards' coverage, gate, build) and `web-e2e` (publishes the full app
-against seeded test JSON and runs the Playwright smoke specs) run conditionally, while `ci-scripts`
-self-tests the CI scripts on every run. Docs-only changes run nothing else; unknown paths or a missing base commit run everything, and every push to `main` always runs the
-full pipeline. On pull requests `changes` also scans the added lines for test-hygiene violations
-(`.github/scripts/test-hygiene.sh`: wall-clock reads, fixed delays, skipped or focused tests; exempt a line with
-`// hygiene-allow: <reason>`). `ci-status` is the single required
-check and passes when every job succeeded or was skipped. Rules and extension steps are in
-`docs/ci-affected-pipeline.md`. A separate scheduled `nightly.yml` (never part of `ci-status`) runs mutation testing,
-the full E2E suites, the live verifications and an acceptance-criteria traceability report, and opens one
-`nightly-failure` issue when a blocking-class job fails; see the same document. PR titles are enforced as Conventional Commits
-(`feat|fix|docs|chore|refactor|test|perf|ci|build`) by `semantic-pr.yml`. `security.yml` (PRs, pushes to `main`, weekly)
-runs CodeQL, the NuGet/npm audits, Gitleaks over the full history and Trivy on the built image, failing on High/Critical
-with `security-status` as its single check; suppressions need a written reason (same document, §Security scanning).
+- A pull request runs only the jobs its changes can affect; a push to `main` runs everything. `ci-status` is the required check.
+- Added lines are scanned for wall-clock reads, fixed delays and skipped or focused tests. Exempt a line with `// hygiene-allow: <reason>`.
+- PR titles follow Conventional Commits: `feat|fix|docs|chore|refactor|test|perf|ci|build`.
+- `security.yml` fails on High or Critical findings; suppressing one needs a written reason.
+- Rules, nightly run and how to extend it: `docs/ci-affected-pipeline.md`.
 
 ## GIT Policy
 
-**Commit (conventional format):**
-```bash
-git commit -m "short description
-
-Detailed description if there are many files or changes"
-```
+Commit messages use the conventional format: a short description, and a longer one below when there are many files or changes.
 
 **Always:**
 - Branch per change; never commit to `main`.
 - "Commit" means a local commit. Push only when the user asks.
 - Before every push, small fixes and docs included, run `/code-review` and then `/simplify` with the Skill tool on the branch diff, and re-run the checks their fixes touch. A hand-made review replaces neither.
-- Work on a branch in the repo folder (`git fetch`, then `git switch -c <branch> origin/main`). Switching branches there for quick side work is fine as long as the two branches are not being worked on at the same time: check `git status` first and commit what belongs to the current branch before switching.
-- Use a worktree outside the repo (`./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`, see "Worktrees" above) only for parallel work, when another session or background agent is using the repo folder at the same time. Never switch branches in a checkout someone else is working in: check for other sessions there, not only `git status`. Remove it after its PR merges as described in "Worktrees" above.
+- Work on a branch in the repo folder (`git fetch`, then `git switch -c <branch> origin/main`). Switching there for quick side work is fine when the two branches are not worked on at the same time: check `git status` and commit what belongs to the current branch first.
+- Use a worktree outside the repo only for parallel work, when another session or background agent uses the repo folder at the same time. Never switch branches in a checkout someone else is working in: check for other sessions there, not only `git status`. Remove the worktree after its PR merges.
 - Run `git branch --show-current` before any merge, fast-forward or reset.
 - The user merges every PR (branch protection requires review). Wait for the user to confirm a merge before starting work that depends on it.
 
@@ -232,34 +191,16 @@ workflow.
 
 ## Code comments policy (strict, high priority)
 
-- Default rule: DO NOT ADD CODE COMMENTS.
-- Allowed comments ONLY when ALL of these are true:
-  - The comment explains a non-obvious WHY (hidden constraint, subtle invariant, workaround for a specific bug, behaviour that would surprise a reader).
-  - The reason cannot be made obvious by renaming, extracting a method, or improving types.
-- Forbidden comments:
-  - Any comment that restates what the code does or how it works.
-  - “Explain the logic” comments above or inside methods.
-  - TODO/FIXME that just describes the current task (use commits/PRs instead).
-- If logic needs explanation, refactor instead of commenting:
-  - Better names
-  - Smaller functions
-  - Clearer structure and types
-- When in doubt: NO COMMENT.
-- This rule applies to:
-  - All C#, TypeScript, SQL, config, and script files.
-  - Inline comments, block comments, and XML/doc comments.
-- Violating this rule will cause the code to be rejected in review. Comply strictly.
+**Default: do not add code comments.** It applies to every C#, TypeScript, SQL, config and script file, and to inline, block and XML/doc comments. Breaking it gets the code rejected in review.
+
+- A comment is allowed only when it explains a non-obvious WHY (a hidden constraint, a subtle invariant, a workaround for a specific bug, behaviour that would surprise a reader) **and** renaming, extracting a method or better types cannot make it obvious.
+- Never write a comment that says what the code does or how it works, or a TODO/FIXME that describes the current task. References to the task, fix or callers belong in the PR description.
+- If logic needs explaining, refactor: better names, smaller functions, clearer structure and types.
+- When in doubt: no comment.
 
 ## Writing code (anti-bloat)
 
-- Don’t add features, refactor, or introduce abstractions beyond what the task requires.
-- Default to writing no comments. Only add one when the WHY is non-obvious:
-  - a hidden constraint
-  - a subtle invariant
-  - a workaround for a specific bug
-  - behaviour that would surprise a reader
-- Don’t explain WHAT the code does. Well-named identifiers already do that.
-- Don’t reference the current task, fix, or callers in comments; those belong in the PR description.
+Don't add features, refactor or introduce abstractions beyond what the task requires.
 
 ## Rule files
 

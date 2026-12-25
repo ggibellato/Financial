@@ -1,223 +1,133 @@
-# Domain: Investment Bounded Context
+# Investment Rules
 
-See legend in [README.md](README.md). Covers business capabilities implemented in `Financial.Investment.Domain`/`.Application`/`.Infrastructure`. No cross-references to the CashFlow context exist anywhere in this code (verified).
+*(observed)* = what the code does, never recorded as a decision (see [README.md](README.md)). "Investment accounts" and "investment snapshots" are not here: they belong to [CashFlow](10-domain-cashflow.md).
 
-## Broker / Portfolio / Asset Hierarchy
+## Brokers, portfolios and assets
 
-**Purpose:** Containment model for holdings — `Broker` (e.g. Trading212, XPI) → `Portfolio`s → `Asset`s.
+`Investments` is the root, with separate **Active** and **Historic** broker collections and the reporting currency. A `Broker` has `Portfolio`s, a portfolio has `Asset`s, and an asset owns its transactions, credits, saved prices, realised gains and tax classifications.
 
-**Entities:**
-- `Investments` — aggregate root: separate `ActiveBrokers` and `HistoricBrokers` collections, reporting currency.
-- `Broker` — Name, Currency, CostBasisMethod, IncludeInTithe, optional legal name and CNPJ, Portfolios.
-- `Portfolio` — Name, optional `ArcaBucket`, Assets.
-- `Asset` — Name, ISIN, Exchange, Ticker, Country, LocalTypeCode, Class, ValuationMethod, IncomePolicy, optional Segment, PickSource and CNPJ; owns its Transactions, Credits, PriceSnapshots, RealisedGains and TaxClassifications.
+- Active and Historic are independent (P10). Only a fully closed asset can be archived to Historic; the broker's Historic record is created when missing.
+- An asset can move to another portfolio of the same broker, unless one with its name is there *(observed)*. Assets are never deleted.
+- A broker with portfolios, or a portfolio with assets, cannot be deleted *(observed)*.
+- The position state (`Long`, `Flat`, `Short`) is derived from the quantity, or from the money still invested for a balance holding.
+- Legal name and CNPJ apply only to BRL brokers, "Include in tithe" only to GBP brokers *(observed)*. "Include in tithe" is kept the same on a broker's Active and Historic records.
 
-**Rules:**
-- Asset classification derives from `(CountryCode, LocalTypeCode)` — **CONFIRMED** (`context.md`; test `AssetTests.Create_FiveArgOverload_ResolvesAssetClassFromCountryAndLocalTypeCode`).
-- Active and Historic are two independent top-level collections — **CONFIRMED** (P10 §4). Only a fully closed asset can be archived from Active to Historic. Archiving creates the broker's Historic record when it does not exist yet.
-- Position state (`Long`/`Flat`/`Short`) is derived from `Quantity`, or from the money still invested for a holding tracked by balance — **CONFIRMED**.
-- Assets can move between portfolios of the same broker, unless the destination already has an asset with that name — **OBSERVED**.
-- A broker with portfolios cannot be deleted, and neither can a portfolio with assets — **OBSERVED**.
-- A broker's legal name and CNPJ apply only to BRL brokers, "Include in tithe" only to GBP brokers — **OBSERVED**. See [10-domain-cashflow.md](10-domain-cashflow.md) §Tithe.
+*Code:* `NavigationService`, `BrokerService`, `PortfolioService`, `AssetAdminService`, `AssetMoveService`; `NavigationController`, `BrokersController`, `PortfoliosController`, `AssetsController`; `InvestmentTreePage.tsx`, `BrokersPage.tsx`, `PortfoliosPage.tsx`, `AssetsPage.tsx`.
 
-**Application services:** `NavigationService`, `BrokerService`, `PortfolioService`, `AssetAdminService`, `AssetMoveService`.
+## Asset classes
 
-**API:** `NavigationController`, `BrokersController`, `PortfoliosController`, `AssetsController`.
+The class comes from `CountryCode` (BR, US, UK) + `LocalTypeCode` (`GlobalAssetClassMappingTests`):
 
-**Web:** `InvestmentTree.tsx`, `InvestmentTreePage.tsx`, `ActiveInvestmentsPage.tsx`, `HistoricInvestmentsPage.tsx`, and the admin pages `BrokersPage.tsx`, `PortfoliosPage.tsx`, `AssetsPage.tsx`.
+| Class | Local types |
+|---|---|
+| Equity | BR Acoes; US/UK Stock |
+| RealEstate | BR FII; US/UK REIT |
+| ETF | BR/US/UK ETF |
+| Fund | BR Fund, Fundo; US/UK Fund |
+| Bond | BR/US/UK Bond; BR TesouroDireto; US T-Bill; UK ConventionalGilt |
+| PrivateCredit | BR CreditoImobiliario |
+| Cash | US/UK Cash |
+| Pension | BR Pensao; US/UK Pension |
+| Other | No mapping |
+| Cryptocurrency | No mapping: set directly on the asset. Crypto is held in its own broker (Coinbase) and priced in the broker's currency |
+| Unknown | Any unmapped or blank type; never an error. Upper and lower case do not matter *(observed)* |
 
-**Tests:** `InvestmentsTests`, `BrokerTests`, `PortfolioTests`, `AssetTests` (Domain); `NavigationServiceTests`, `BrokerServiceTests`, `PortfolioServiceTests`, `AssetAdminServiceTests`, `AssetMoveServiceTests` (Application).
+ISA is a UK tax wrapper (a type of account), not an asset class. Adding a class must not need large architectural changes.
 
----
+## Tracking by quantity or by balance (P69)
 
-## Tracking Mode: Quantity or Balance
+Some holdings have units and a price; others, such as a pension plan, have only a total. The mode comes from the asset's `ValuationMethod` and is the only authority for how a saved price is read: `ProviderValue` and `Manual` mean **Balance**, everything else **Quantity**. It is chosen in the asset form and locked once the holding has a transaction, credit or saved price, so its history is never read differently.
 
-**Purpose:** Some holdings have units and a price; others show only a total, such as a pension plan (P69).
+**A balance holding:**
 
-**Rules — CONFIRMED** (`context.md`, `ValuationRules`):
-- The mode derives from the asset's `ValuationMethod`: `ProviderValue` and `Manual` are tracked by balance, everything else by quantity.
-- The mode is locked once the holding has a transaction, credit or saved price.
-- A balance holding takes only Deposits and Withdrawals. Purchases, sales and credits are refused, and a quantity holding refuses Deposits and Withdrawals.
-- A balance holding's value on a date is its latest balance entry on or before that date, plus the money moved in or out since. No price is fetched for it, and its value is Stale after 35 days.
-- A withdrawal removes cost in proportion to the balance before it, and needs a deposit on or before its date.
+- Takes only **Deposits** (date, amount, fees) and **Withdrawals** (date, gross amount, tax withheld, balance just before). Purchases, sales and credits are refused. A quantity holding refuses deposits and withdrawals.
+- Records its value as dated **balance entries** (date, balance, optional note): its saved prices, with source "Provider valuation", in the "Balance history" tab. No price is ever fetched.
+- **Value on a date** = the latest entry on or before it + the money moved in or out since. It is Stale when that entry is more than 35 days old, and is shown as "Balance as of DD/MM/YYYY (N days ago)".
+- **Withdrawal (proportional cost):** cost removed = money invested before × amount ÷ balance before, rounded to cents. Gain = amount − cost removed; net of tax, also minus the tax withheld.
+- A withdrawal needs a deposit on or before its date. A full withdrawal closes the position. Adding or changing an earlier deposit or withdrawal recalculates the later withdrawals.
+- The withdrawal form fills in the balance before from the balance on its date, names the entry used, and shows the cost removed and the gain before saving.
 
-**Application services:** `HoldingValuationService`; `BalanceHoldingMigrationService` is used only by `Tools/InvestmentBalanceHoldingMigration`.
+**In reports it counts like any other holding:**
 
-**Web:** `BalanceTransactionsTab.tsx`, `BalanceTransactionForm.tsx`, `PriceHistoryTab.tsx`.
+- Invested = deposits and fees − the cost withdrawals removed. Current value = today's balance (0 once fully withdrawn). Unrealised gain, result % and XIRR follow from these.
+- Total withdrawn uses gross amounts. The Summary tab shows the gain gross and net of tax; portfolio, broker and dashboard totals use the net gain, as for share sales.
+- Quantity, average price and current price read "Not applicable" (in grids "—", read out as "Not applicable, tracked by balance"). The current value notes the deposits or withdrawals made since the latest entry.
+- With deposits but no balance entry it shows "No balance recorded" and is left out of value totals. Otherwise it counts in every portfolio, broker, dashboard, month-start and ARCA total.
 
-**Tests:** `ValuationRulesTests`, `BalanceHoldingTransactionsTests`, `BalanceFlowTransactionTests`, `ProportionalCostCalculatorTests`.
+*Code:* `ValuationRules`, `ProportionalCostCalculator`, `HoldingValuationService`; `BalanceTransactionsTab.tsx`, `BalanceTransactionForm.tsx`, `PriceHistoryTab.tsx`. `BalanceHoldingMigrationService` is used only by its [tool](12-deployment.md#investmentbalanceholdingmigration).
 
----
+## Transactions
 
-## Transaction Recording
+Types: Buy, Sell, Fee, Redemption, TransferIn, TransferOut, CapitalCall, ReturnOfCapital, Deposit, Withdrawal. `TransactionTypeEffects` says how each changes quantity and cash.
 
-**Purpose:** Records what happened to a holding; derives quantity, average cost and realised gain.
+- The average price is weighted, with fees, and changes only with types that add quantity. Selling does not change it.
+- Transactions are replayed **by date**; on the same date, additions come before reductions (`TransactionReplayOrderTests`).
+- A sale larger than the quantity held on its date is refused, and so is an edit or deletion that would leave a later sale uncovered (`SaleCoverageRuleTests`). Old data that breaks this appears in the data-quality report.
+- Quantity and unit price must be above zero for types that move quantity *(observed)*.
+- A new transaction in another currency than the reporting one stores the exchange rate of its date, when found *(observed)*.
+- A Brazilian fund priced by CVM can have the quotas of its purchases recalculated from the official value, only while it has no sales or income *(observed)*.
 
-**Entities:** `Transaction` (Id, Date, Type, Quantity, UnitPrice, Fees, Withheld, Currency, optional FX rate snapshot; Amount and BalanceBefore for balance holdings) and `Transactions` (owned collection with the running figures).
+*Code:* `TransactionService`, `FundQuotaRecalculationService`; `TransactionsController`; `TransactionsTab.tsx`, `LotAllocationPicker.tsx`, `QuotaRecalculationDialog.tsx`.
 
-**Types:** Buy, Sell, Fee, Redemption, TransferIn, TransferOut, CapitalCall, ReturnOfCapital, Deposit, Withdrawal. `TransactionTypeEffects` declares each type's effect on quantity and cash.
+## Realised gains and tax (P50, P51, P72, P73)
 
-**Rules:**
-- `AveragePrice` is a weighted average, fees included, updated by types that add quantity — **CONFIRMED** (test `TransactionsTests.Add_Buy_UpdatesAveragePriceAndQuantity`). Selling does not change it.
-- Transactions are replayed **by date**. On the same date, additions come before reductions — **CONFIRMED** (`TransactionReplayOrderTests`).
-- A sale larger than the quantity held on its date is refused. So is an edit or deletion that would leave a later sale uncovered — **CONFIRMED** (`SaleCoverageRuleTests`). Holdings already in the data that break this rule appear in the data-quality report.
-- Quantity and unit price must be greater than zero for types that move quantity — **OBSERVED**.
-- A new transaction in a currency other than the reporting currency stores the exchange rate of its date, when one is found — **OBSERVED**.
-- A Brazilian fund priced by CVM can have the quotas of its purchases recalculated from the official quota value, only while it has no sales or income — **OBSERVED**.
-
-**Application services:** `TransactionService` (`ITransactionService`/`ITransactionQueryService`), `FundQuotaRecalculationService`.
-
-**API:** `TransactionsController`.
-
-**Web:** `TransactionsTab.tsx`, `LotAllocationPicker.tsx`, `QuotaRecalculationDialog.tsx`, `useTransactions.ts`.
-
-**Tests:** `TransactionTests`, `TransactionsTests`, `TransactionTypeEffectsTests`, `SaleCoverageRuleTests` (Domain); `TransactionServiceMutationTests`, `TransactionServiceQueryTests` (Application); `FundQuotaRecalculationServiceTests` (Infrastructure tests).
-
----
-
-## Realised Gains and Tax
-
-**Purpose:** Keep a record of each realised gain and prepare figures for the Brazilian and UK tax returns (P50, P51, P72, P73).
-
-**Entities:** `RealisedGain` (with the lots consumed, proceeds, cost, tax year) and `TaxClassification` (jurisdiction, tax year, category and amounts of one gain or credit).
-
-**Rules:**
-- The cost basis method is set per broker: `AverageCost` (default), `FIFO` or `SpecificId`. `ProportionalCost` applies to balance holdings and cannot be selected — **OBSERVED**.
-- Records are never edited. A change regenerates the affected records and marks the old ones as superseded — **OBSERVED**.
-- Changing a broker's method regenerates all its assets, or none when one fails — **OBSERVED**.
-- Jurisdiction follows the currency: BRL is Brazil, any other currency is the UK. The Brazilian tax year is the calendar year; the UK tax year starts on 6 April — **CONFIRMED** (`TaxYearCalculatorTests`).
+- The cost basis method is set per broker: `AverageCost` (default), `FIFO` or `SpecificId`. `ProportionalCost` is only for balance holdings and cannot be chosen *(observed)*.
+- Records are never edited: a change writes new ones and marks the old ones as superseded *(observed)*. Changing a broker's method regenerates all its assets, or none when one fails *(observed)*.
+- BRL is taxed in Brazil, any other currency in the UK. The Brazilian tax year is the calendar year; the UK one starts on 6 April (`TaxYearCalculatorTests`).
 - Each credit type maps to one tax category: dividend, interest (JCP and coupon) or securities lending income.
-- The "Bens e Direitos" text is available only for Brazilian real-estate funds (FIIs), and uses the CVM files for the fund's name and administrator — **CONFIRMED** (P73).
-- The app calculates no tax due — **OBSERVED**.
+- There is a tax workbook per country and tax year. The "Bens e Direitos" text is only for Brazilian real-estate funds (FIIs) and takes the fund's name and administrator from the CVM files (P73).
+- The app does not calculate tax due *(observed)*.
 
-**Application services:** `TaxWorkbookService`, `BensEDireitosService`, `FundPositionService`.
+*Code:* `TaxWorkbookService`, `BensEDireitosService`, `FundPositionService`; `TaxWorkbookController`; `TaxPage.tsx`, `BensEDireitosDialog.tsx`, `RealisedGainsTab.tsx`.
 
-**API:** `TaxWorkbookController`, `AssetsController` (open lots), `BrokersController` (cost basis method).
+## Credits (income entered by hand)
 
-**Web:** `TaxPage.tsx`, `BensEDireitosDialog.tsx`, `RealisedGainsTab.tsx`.
+Types: `Dividend`, `SecuritiesLendingIncome`, `JCP`, `Coupon`.
 
-**Tests:** `RealisedGainCalculatorTests`, `RealisedGainRegeneratorTests`, `OpenLotTrackerTests`, `TaxClassificationCalculatorTests` (Domain); `TaxWorkbookServiceTests`, `BensEDireitosServiceTests` (Application).
+- Net amount = value − withheld − intermediation fee. The value cannot be zero *(observed)*.
+- `Asset.RealisedGainLoss` = gain from shares + the gross value of all credits; the figure without credits is kept apart *(observed)*.
+- A dividend is attributed to the shares it was earned on (`SharesForDividend`), or to the whole position on its date *(observed)*.
+- Like a transaction, a new credit in another currency than the reporting one stores the exchange rate of its date, when found *(observed)*.
 
----
+*Code:* `CreditService`, `DividendAttributionCalculator`; `CreditsController`; `CreditsTab.tsx`.
 
-## Credits (income, entered by hand)
+## Asset prices
 
-**Purpose:** Records income that is not a trade.
+Sources and fallbacks are in [08-integrations.md](08-integrations.md).
 
-**Entity:** `Credit` (Id, Date, Type, Value, Withheld, IntermediationFee, Currency, optional FX rate snapshot and SharesForDividend). Types: `Dividend`, `SecuritiesLendingIncome`, `JCP`, `Coupon`.
+- Looking up a current price saves it in the asset's history. A price entered by hand for today wins, and nothing is fetched *(observed)*.
+- When the lookup fails, the latest saved price is used *(observed)*.
+- Only prices entered by hand can be deleted.
+- A price is Stale when it is older than the previous weekday *(observed)*.
+- "Read assets current values" reads the price of every active asset that has a source, with a progress indicator; the others take a typed price. Nothing is saved until the user reviews the prices and saves. They are read one by one and saved together *(observed)*.
 
-**Rules:**
-- Net amount = value − withheld − intermediation fee — **CONFIRMED** (`CreditTests`).
-- `Asset.RealisedGainLoss` = realised gain from shares + the gross value of all credits. The figure without credits is kept separately — **OBSERVED**.
-- A dividend is attributed to the shares it was earned on (`SharesForDividend`), or to the whole position held on its date — **OBSERVED**.
-- Value must not be zero — **OBSERVED**.
+*Code:* `AssetPriceLookupService`, `AssetPriceHistoryService`, `PriceCheckService`, `AssetPriceService`; `AssetPricesController`, `PriceCheckController`; `PriceHistoryTab.tsx`, `CurrentValuesPage.tsx`.
 
-**Application services:** `CreditService` (`ICreditService`/`ICreditQueryService`), `CreditTypeParser`.
+## Dividend check
 
-**API:** `CreditsController`.
+Shows a ticker's dividend history, its maximum buy price and the discount against the live price. The tickers offered come from `Watchlist:Items`.
 
-**Web:** `CreditsTab.tsx`, `useCredits.ts`.
+- Average dividend = the last 5 years that had dividends, without the current year (P01).
+- Maximum buy price = average dividend ÷ **6%**. The 6% is a rule the product owner applies on purpose, not a placeholder.
+- With no average, the maximum price and the discount are empty, not zero *(observed)*.
 
-**Tests:** `CreditTests`, `DividendAttributionCalculatorTests`, `CreditServiceTests`, `CreditTypeParserTests`.
+*Code:* `DividendService`, `DividendValuationRules`; `DividendsController`, `WatchlistController`; `DividendCheckPage.tsx`.
 
----
+## Performance
 
-## Asset Prices
+Standard formulas *(observed)*:
 
-**Purpose:** Find the current price of each holding and keep a price history. Sources, dispatch and fallbacks are in [08-integrations.md](08-integrations.md).
+- **XIRR** uses a 365-day year. It is empty with fewer than two cash flows, with all flows on one date, or when no rate exists. It is computed only on the server and returned with the summary, holdings and dashboard, with no endpoint of its own.
+- **Result %**, with and without credits, is over the cost of the units held (open position) or over the total bought (closed). With no cost it is empty.
 
-**Entity:** `AssetPriceSnapshot` (Date, Price, Currency, Source, SourceReference, ValuationMethod, RetrievedAt).
+*Code:* `XirrCalculator`, `XirrCalculationService`, `PositionResultCalculator`, `AssetCashFlowBuilder`, `PortfolioXirrBuilder`.
 
-**Rules:**
-- A current-price lookup saves the price it fetched in the asset's history. A price entered by hand for today wins: nothing is fetched — **OBSERVED**.
-- When the lookup fails, the latest saved price is used instead, if there is one — **OBSERVED**.
-- Only prices entered by hand can be deleted — **CONFIRMED (business decision)**.
-- A price is Stale when it is older than the previous weekday — **OBSERVED**.
-- "Read assets current values" reads prices one by one without saving, then saves the reviewed ones in one save — **OBSERVED**.
+## Summaries, dashboard and data quality
 
-**Application services:** `AssetPriceLookupService`, `AssetPriceHistoryService`, `PriceCheckService`; `AssetPriceService` in Infrastructure.
+- The result with credits exists because the plain result understates assets that pay income (P02).
+- "Upcoming income" projects the next payment from the average gap in months between credits, with thresholds ≤1.5, ≤3.5 and ≤5.0 (business decision).
+- A portfolio can have an ARCA bucket: Shares, Real estate, Cash, Pension or Reserve fund. The reserve fund does not count toward ARCA (P68).
+- Portfolio, broker and dashboard totals can also be shown converted to one reporting currency (default GBP), which can be switched off (P49). The dashboard can use another currency or show only brokers of one currency.
+- The data-quality report lists, among others, sales larger than purchases, open holdings without a price or cost, stale values, unrecognised tax categories and unclassified holdings *(observed)*.
 
-**API:** `AssetPricesController`, `PriceCheckController`.
-
-**Web:** `PriceHistoryTab.tsx`, `usePriceHistory.ts`, `CurrentValuesPage.tsx`, `PriceCheckGrid.tsx`.
-
-**Tests:** `AssetPriceLookupServiceTests`, `AssetPriceHistoryServiceTests`, `PriceCheckServiceTests`, `FallbackFinanceServiceTests` and one test class per fetcher; `Financial.WebPageParser.Tests` for the scrapers. Tests against the real sites are marked `Live` and run nightly.
-
----
-
-## Dividend Check
-
-**Purpose:** Show the dividend history of a ticker and a maximum buy price from its past yield.
-
-**Rules:**
-- Average of the yearly totals of the last 5 years that had dividends, without the current year — **CONFIRMED** (P01: "Average Dividend: last 5 years").
-- `RequiredYield = 6%`, the denominator of `PriceMaxBuy = averageDividend / RequiredYield` — **CONFIRMED (business decision)**: a rule the product owner learned and applies deliberately, not a placeholder.
-- With no average dividend, the maximum price and the discount are empty, not zero — **OBSERVED**.
-
-**Application services:** `DividendService`, `DividendValuationRules` (Domain).
-
-**API:** `DividendsController`, `WatchlistController` (tickers from `Watchlist:Items`).
-
-**Web:** `DividendCheckPage.tsx`, `TickerCombobox.tsx`.
-
-**Tests:** `DividendServiceTests`, `DividendValuationRulesTests`.
-
----
-
-## Performance Analytics
-
-**Purpose:** Money-weighted return and simple results.
-
-**Rules (standard financial formulas — OBSERVED, not project-specific policy):**
-- `XirrCalculator` brackets the rate and then bisects it, with a 365-day year. It returns `null` with fewer than 2 cash flows, when all flows are on one date, or when no rate exists.
-- XIRR is computed only on the server, and returned inside the summary, holdings and dashboard responses. There is no separate endpoint.
-- `PositionResultCalculator` gives the result percentage with and without credits: over the cost of the units held for an open position, over the total bought for a closed one. With no cost, the result is empty.
-
-**Application services:** `XirrCalculationService`, `HoldingValuationService`, `AssetCashFlowBuilder`, `PortfolioXirrBuilder`.
-
-**Tests:** `XirrCalculatorTests`, `PositionResultCalculatorTests`, `XirrCalculationServiceTests`, `PortfolioXirrBuilderTests`.
-
----
-
-## Summaries, Dashboard and Data Quality
-
-**Purpose:** Totals at asset, portfolio and broker level, and an overview of everything.
-
-**Rules:**
-- The result with credits exists because the plain result understates income-producing assets — **CONFIRMED** (P02).
-- `CreditFrequencyAnalyzer.DetectFrequencyPerYear` infers how often an asset pays from the average gap in months between credits, with thresholds ≤1.5/≤3.5/≤5.0 — **CONFIRMED (business decision)**. "Upcoming income" uses it to project the next payment.
-- Portfolios can be given an ARCA bucket (Shares, Real estate, Cash, Pension, Reserve fund). The reserve fund does not count toward ARCA — **CONFIRMED** (P68).
-- Totals can also be shown in one reporting currency (default GBP), converted with exchange rates — **CONFIRMED** (P49). The dashboard can be shown in another currency or limited to brokers of one currency.
-- The data-quality report lists sales larger than purchases, open holdings without a price or a cost, stale values, unrecognised tax categories and unclassified holdings, among others — **OBSERVED**.
-
-**Application services:** `SummaryService`, `PortfolioAssetSummaryService`, `BrokerBreakdownService`, `PortfolioDashboardService`, `AllocationBreakdownService`, `UpcomingIncomeService`, `DataQualityReportService`, `ReportingCurrencySettingService`.
-
-**API:** `SummaryController`, `DashboardController`, `AllocationBreakdownController`, `UpcomingIncomeController`, `DataQualityReportController`, `ReportingCurrencyController`.
-
-**Web:** `DashboardPage.tsx`, `AssetSummaryTab.tsx`, `PortfolioSummaryTab.tsx`, `PortfolioHoldingsTab.tsx`, `BrokerHoldingsTab.tsx`, `BrokerBreakdownCharts.tsx`, `ArcaPanel.tsx`, `ReportingCurrencyPage.tsx`.
-
-**Tests:** `SummaryServiceTests`, `PortfolioAssetSummaryServiceTests`, `BrokerHoldingsTests`, `BrokerHoldingsArcaTests`, `PortfolioDashboardServiceTests`, `DataQualityReportServiceTests`, `UpcomingIncomeServiceTests`, `CreditFrequencyAnalyzerTests`.
-
----
-
-## Cryptocurrency Handling
-
-**Purpose:** A `GlobalAssetClass` of its own, priced by the broker's currency rather than by exchange.
-
-**Rule — CONFIRMED** (`context.md`): crypto is held in a dedicated broker (Coinbase). No `LocalTypeCode` mapping row exists for it; the class is set directly on the asset.
-
-**Tests:** `CryptocurrencyAssetPriceFetcherTests`, `GoogleFinanceCryptocurrencyUrlTests`.
-
----
-
-## Country/Local-Type → GlobalAssetClass Mapping
-
-**Purpose:** Turn per-country local asset types into one shared set of classes.
-
-**Rule — CONFIRMED** (`context.md`, `GlobalAssetClassMappingTests`): e.g. BR Acoes→Equity, BR FII→RealEstate, BR TesouroDireto→Bond, UK ConventionalGilt→Bond, BR CreditoImobiliario→PrivateCredit.
-
-An unmapped or blank `LocalTypeCode` resolves to `Unknown`, not to an error. Matching ignores case — **OBSERVED**.
-
-## Naming note (see also [10-domain-cashflow.md](10-domain-cashflow.md))
-
-"Investment account" and "investment snapshot" in the API and UI do **not** refer to this bounded context. They belong to CashFlow's quick-access funds (e.g. emergency funds), separate from the long-term holdings modelled here.
+*Code:* `SummaryService`, `PortfolioAssetSummaryService`, `BrokerBreakdownService`, `PortfolioDashboardService`, `AllocationBreakdownService`, `UpcomingIncomeService`, `CreditFrequencyAnalyzer`, `DataQualityReportService`, `ReportingCurrencySettingService`, each with its controller; `DashboardPage.tsx`, `ArcaPanel.tsx`, `ReportingCurrencyPage.tsx`.

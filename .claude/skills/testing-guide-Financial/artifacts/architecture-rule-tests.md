@@ -26,7 +26,7 @@ implemented by `ArchUnitArchitectureQuery`, the only file allowed to reference A
   and Tools reference only Abstractions (`SharedAbstractionsDependencyRuleTests`,
   `SharedInfrastructureDependencyRuleTests`, `SharedInfrastructureIsolationRuleTests`).
 - **Presentation and vendor isolation**: `PresentationDependencyRuleTests`,
-  `ObservabilityIsolationRuleTests` (only `Integrations/Observability` touches OpenTelemetry),
+  `ObservabilityIsolationRuleTests` (only the API host and `Integrations/Observability` use OpenTelemetry or Serilog),
   `FrankfurterIsolationRuleTests`.
 - **Layer placement**: controllers never use Infrastructure types (`ControllerDependencyRuleTests`);
   every repository implementation lives in an Infrastructure assembly (`RepositoryPlacementRuleTests`).
