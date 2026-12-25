@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation. This file is self-contained, so a session with no other context can continue from it.
 
-> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
+> **Status (2026-12-25).** Steps 1 and 2 of the order of growth (section 11) are merged (pull requests 1765 and 1766), and so is the polling filter (1767). Step 3, Grafana, is merged too (1768). Step 4, app metrics, is merged and deployed (1770). Step 5, Loki, is merged and deployed (1771). Step 6, Tempo, is merged (1772) and runs beside Jaeger until one is chosen. Section 18 says what is done and what is left. Everything else is still a plan. The decisions so far are below.
 
 **Decided by the user (2026-12-22)**
 
@@ -575,7 +575,7 @@ None blocks step 5.
 
 - Checked in production after the deploy: lines reach Loki without the polling ones, and the log files are in `E:\apps\financial\logs`.
 
-**Step 6, built on 2026-12-25**
+**Step 6, merged on 2026-12-25**
 
 | Piece | Where |
 |---|---|
@@ -595,12 +595,7 @@ None blocks step 5.
 | Memory on 2026-12-25 | 105 MiB, with 7 days of traces | 55 MiB, with a few minutes of traces |
 | Rough edges found | None | Traces Drilldown lists Prometheus names on the first visit; a reload fixes it |
 
-**What a second app in this stack would need**
-
-- Nothing in Loki, Tempo, Jaeger or Prometheus: they tell apps apart by service name.
-- Its own health check in the Collector.
-- `service_name=~".+"` in the query of "Related logs", which looks only at `Financial.Api` today. The "Warnings and errors" panel has the same limit.
-- A filter by app in the dashboards and alerts. They filter only on `production`, so the numbers of both apps would be mixed. A dashboard variable is the usual way.
+What a second app in this stack would need is in `observability/README.md` §Adding a second app.
 
 **Left**
 
@@ -639,5 +634,5 @@ avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_n
 
 `context.md` has an "Observability" section since step 1, so a reader can tell what exists.
 
-- **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `README.md` keeps the commands and settings.
+- **At the end of each step**, `context.md` gets what exists by then: the tools, what each one measures, the SLOs, and where the configuration is. It describes only what is running, never the plan. `observability/README.md` describes the stack and how to change it, and `README.md` keeps the app's settings.
 - **When the plan is finished**, this file moves from `docs/pending/` to `docs/completed/`, as the record of the options and the reasons.

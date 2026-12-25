@@ -202,75 +202,13 @@ Configuration (`appsettings.json` or `Observability__*` environment variables):
 
 ### Observability stack of the deployed install
 
-`observability/docker-compose.yml` runs six containers, reachable from this machine only. Start it once, from the repo folder; it then starts with Docker:
+Six containers in `observability/` collect the traces, metrics and logs and show them in Grafana (`http://localhost:3000`) as dashboards, alerts and searches. Start them once, from the repo folder; they then start with Docker:
 
 ```bash
 docker compose -f observability/docker-compose.yml up -d
 ```
 
-| Service | Address | Role |
-|---|---|---|
-| OpenTelemetry Collector | `127.0.0.1:4317` | Receives the app's traces, metrics and logs, passes the traces to Jaeger and Tempo and the logs to Loki, and derives request counts and durations from them. Also checks the health of the deployed install every 15 seconds (`observability/otel-collector.yaml`) |
-| Prometheus | `http://localhost:9090` | Reads the Collector's metrics every 15 seconds and keeps them for 90 days (`observability/prometheus.yml`) |
-| Jaeger | `http://localhost:16686` | Shows the traces and keeps them on disk for 7 days (`observability/jaeger.yaml`). The automatic `health` and `sync-status` calls are left out (`filter/polling` in `observability/otel-collector.yaml`); Prometheus still counts them |
-| Tempo | None; read it through Grafana | Gets the same traces as Jaeger and keeps them for 7 days (`observability/tempo.yaml`). Both run side by side until one is chosen |
-| Loki | None; read it through Grafana | Keeps the log lines for 7 days (`observability/loki.yaml`). Lines of the automatic `health` and `sync-status` calls, and of the Google Calendar sign-in callback (its address holds a one-time code), are left out unless they are warnings or errors; the log files keep them all |
-| Grafana | `http://localhost:3000` | Dashboards and alerts on the data of Prometheus, Jaeger, Tempo and Loki. Asks for a login; the first one is `admin` / `admin`, and it asks for a new password (`observability/grafana/`) |
-
-The metrics are in the Docker volume `observability_prometheus-data`, the traces in `observability_jaeger-data` and `observability_tempo-data`, the logs in `observability_loki-data` and Grafana's login and alert history in `observability_grafana-data`. All survive `docker compose down`, but `docker compose down -v` deletes them. The main metrics are `traces_span_metrics_calls_total`, `traces_span_metrics_duration_seconds_bucket`, `httpcheck_status`, `dotnet_process_memory_working_set_bytes`, `dotnet_process_cpu_time_seconds_total` and `financial_storage_unsaved_changes_age_seconds` (by `document`; always 0 with local storage, which saves at once).
-
-The deployed install and the test container share this stack. The standard attribute `deployment.environment.name`, set through `OTEL_RESOURCE_ATTRIBUTES`, tells them apart; in Prometheus it is the label `deployment_environment_name`:
-
-| App | Port | Label | Health check |
-|---|---|---|---|
-| Deployed install (`deploy/start-web.ps1`) | 8080 | `production` | Yes |
-| Test container (`docker compose up --build`) | 8081 | `development` | No |
-
-Filter on `production` when reading how the real app behaves. For example, the share of successful health checks over 28 days:
-
-```promql
-avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_name="production"}[28d]) * 100
-```
-
-The health check calls `/api/v1/financial/health`. Plain `/health` answers `200` with the web page even though it never reaches the API. After changing a file in `observability/`, except a dashboard, restart its container (for example `docker compose -f observability/docker-compose.yml restart otel-collector`).
-
-**Grafana**
-
-Everything in Grafana is loaded from files, so a new install starts with the same dashboards and alerts:
-
-| File in `observability/grafana/` | Holds | A change is picked up |
-|---|---|---|
-| `datasources.yaml` | The connections to Prometheus, Jaeger, Tempo and Loki, and the links between a log line and its trace | After a restart of Grafana |
-| `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors | Within 30 seconds |
-| `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive | Within 30 seconds |
-| `alerts.yaml` | The five alert rules below | After a restart of Grafana |
-
-The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts. To change a dashboard, edit it on the screen, export it as JSON with "share with another instance" off, and replace the file. To change an alert, edit `alerts.yaml` and restart `grafana` as above. To add one, create it on the screen in a group that is not in the file yet, export all rules as YAML and replace the file.
-
-| Alert | Fires when | Severity |
-|---|---|---|
-| App is down | The health check fails for 2 minutes, or its data is missing | critical |
-| App is failing | The app answered with a 5xx in the last 5 minutes | warning |
-| Half the error budget is spent | More than 13 of the 27 minutes of downtime allowed in 28 days are used | warning |
-| Changes are not being saved | A change has waited more than 5 minutes to reach Google Drive | critical |
-| Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
-
-Alerts are shown only inside Grafana (Alerting > Alert rules); their contact point, `empty`, sends nothing.
-
-To search the logs, open Explore, choose Loki and use its query language, LogQL. A line written during a request has the buttons "Open in Jaeger" and "Open in Tempo" in its details. For example, warnings and worse from the deployed install, and every line of one request:
-
-```logql
-{service_name="Financial.Api", deployment_environment_name="production"} | severity_number >= 13
-{service_name="Financial.Api"} | trace_id="<trace id>"
-```
-
-To search the traces, choose Tempo in Explore and use TraceQL. A trace has a button, "Related logs", for the way back to its log lines. A new trace can take up to a minute to show in a search. For example, slow requests of the deployed install:
-
-```traceql
-{ resource.deployment.environment.name = "production" && duration > 500ms }
-```
-
-Drilldown > Traces explores the same data without a query. If its attribute list is empty, or choosing an attribute gives "unknown identifier", reload the page: on the first visit it reads the names from Prometheus.
+[`observability/README.md`](observability/README.md) describes the tools, how to change them, the alerts, example queries and what a second app would need.
 
 ### Local backends (optional overlay)
 
