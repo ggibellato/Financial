@@ -4,48 +4,78 @@ See legend in [README.md](README.md).
 
 ## Style
 
-**CONFIRMED — Controller-based MVC**, not Minimal APIs (`AddControllers`/`MapControllers`). RESTful, resource-oriented (`/expenses`, `/assets/{broker}/{portfolio}/{asset}`, etc.), one controller per aggregate/use-case group. 28 controllers total, each importing exclusively either Investment or CashFlow Application types — no controller spans both contexts.
+**CONFIRMED — controller-based MVC**, not Minimal APIs. Resource-oriented routes, one controller per resource or use-case group. Controllers use relative routes (for example `[Route("expenses")]`), and `Program.cs` maps them all under one group: `/api/v{version}/financial`.
 
-Base path `/api/v1/financial` is applied via `app.MapGroup(ApiRoutePrefix).MapControllers()` at the pipeline level (`Program.cs`), not per-controller `[Route]` attributes — individual controllers use relative routes (e.g. `[Route("expenses")]`) that get prefixed at the group level.
+**CONFIRMED — versioned with `Asp.Versioning`.** The version is a URL segment. Only version 1 exists, so every address starts with `/api/v1/financial`. Responses report the supported versions.
 
-**INFERRED — versioning is cosmetic.** `ApiRoutePrefix` is a hardcoded string constant, not a real ASP.NET versioning scheme (no `Asp.Versioning` package, no v2 anywhere).
-
-## Composition order
-
-**CONFIRMED** — Investment DI is registered before CashFlow DI, consistently, matching `Financial.App`'s bootstrap order (see [03-backend-dotnet.md](03-backend-dotnet.md)).
+The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swagger`, in every environment.
 
 ## Controllers, grouped by bounded context
 
-**CONFIRMED**, by `using` statement inspection (each imports exclusively one context's Application namespace):
+**CONFIRMED**, by their `using` statements.
 
-**Investment:** `AssetsController`, `AssetPricesController`, `PriceCheckController`, `DividendsController`, `NavigationController`, `SummaryController`, `WatchlistController`, `XirrController`, `TransactionsController`, `AnnualSummaryController` *(NB: despite the name, this one is CashFlow — see below)*, `CreditsController`.
+**Investment**
 
-**CashFlow:** `ExpensesController`, `IncomesController`, `IncomeSourcesController`, `BanksController`, `TransfersController`, `ReserveController`, `ReserveBucketsController`, `MensaisController`, `InvestmentSnapshotsController`, `InvestmentAccountsController`, `CreditCardsController`, `CardStatementsController`, `ControleMaeController`, `CategoriesController`, `TitheController`.
+| Controller | Route | Covers |
+|---|---|---|
+| `NavigationController` | `navigation` | Broker → portfolio → asset tree, broker list |
+| `BrokersController`, `PortfoliosController`, `AssetsController` | `brokers`, `portfolios`, `assets` | Admin create/update, delete for brokers and portfolios, cost basis method, asset details, open lots, move, archive |
+| `TransactionsController` | `transactions` | Transaction create/update/delete, lists, withdrawal preview, quota recalculation, type effects |
+| `CreditsController` | `credits` | Income create/update/delete, lists by broker and portfolio |
+| `AssetPricesController` | `prices` | Current price, price on a date, monthly series, manual price entries |
+| `PriceCheckController` | `price-check` | Lists active assets, reads one price without saving it, saves the reviewed prices together |
+| `SummaryController` | `summary` | Broker and portfolio summaries, holdings, ARCA, breakdown |
+| `DashboardController`, `AllocationBreakdownController`, `UpcomingIncomeController`, `DataQualityReportController` | `dashboard`, `allocation-breakdown`, `upcoming-income`, `data-quality-report` | Dashboard panels |
+| `TaxWorkbookController` | `tax-workbook` | Tax year options, workbook, "Bens e Direitos" text |
+| `ReportingCurrencyController` | `reporting-currency` | Reporting currency setting |
+| `DividendsController`, `WatchlistController` | `dividends`, `watchlist` | Dividend history and summary, configured tickers |
 
-**Cross-cutting/infra:** `DiagnosticsController` (health + dev-only repo config), `SyncStatusController`.
+**CashFlow**
 
-> **Naming note (CONFIRMED):** `AnnualSummaryController`, `InvestmentSnapshotsController`, `InvestmentAccountsController`, and `TitheController` all read as Investment-domain features by name, but are **entirely CashFlow-owned** (verified by `using` statements). `InvestmentSnapshotsController`/`InvestmentAccountsController` cover CashFlow's "quick-access investments" concept (e.g. emergency funds), explicitly distinct from the Investment bounded context's own asset/price tracking — see [10-domain-cashflow.md](10-domain-cashflow.md). Anyone extending the API surface should route by bounded context ownership, not by controller name.
+| Controller | Route | Covers |
+|---|---|---|
+| `AccountsController`, `AccountGroupsController` | `accounts`, `accounts/groups` | Account CRUD, templates, month detail, transactions, statements, card breakdown, group totals |
+| `AccountTransfersController` | `accounts` | Transfers, card payments, card credit refunds |
+| `BalanceAdjustmentsController`, `ExternalPaymentsController`, `PotsController`, `SettlementController`, `StatementDueDatesController`, `StatementMinimumPaymentsController` | `accounts` | Records and settings that belong to one account |
+| `CardStatementsController` | `card-statements` | Mark/unmark paid, settle/unsettle pot withdrawals |
+| `ExpensesController`, `IncomesController` | `expenses`, `incomes` | Create/update/delete, move a charge to another statement, confirm a pending charge, refund application, month category totals |
+| `ReserveController` | `reserve/movements` | Update/delete of older single pot movements |
+| `CategoriesController`, `IncomeSourcesController`, `InvestmentAccountsController` | `categories`, `income-sources`, `investment-accounts` | Reference data CRUD |
+| `InvestmentSnapshotsController` | `investment-snapshots` | Month snapshots and suggested values |
+| `MensaisController`, `PaymentsDueController` | `mensais`, `payments-due` | Recurring bills, payments due soon |
+| `TitheController`, `AnnualSummaryController` | `tithe`, `annual-summary` | Tithe by month and year, tithe settings, yearly rollups |
+| `CalendarIntegrationController` | `integrations/calendar` | Calendar connection and card due-date sync |
+
+**Both contexts:** `DiagnosticsController` (`health`) and `SyncStatusController` (`sync-status`).
+
+> **Naming note (CONFIRMED):** `AnnualSummaryController`, `InvestmentSnapshotsController`, `InvestmentAccountsController` and `TitheController` belong to CashFlow, whatever their names suggest. CashFlow's "investment accounts" are quick-access funds, separate from the Investment context — see [10-domain-cashflow.md](10-domain-cashflow.md). Route new endpoints by context ownership, not by name.
 
 ## DTOs — no API-owned contract layer
 
-**CONFIRMED.** `Financial.Api/DTOs` contains only 4 types, all infrastructure/diagnostic concerns: `HealthStatusDTO`, `RepositoryConfigDTO`, `SyncStatusDTO`, `SyncStatusResponseDTO`. Every domain-facing controller returns **Application-layer DTOs directly** (`Financial.CashFlow.Application.DTOs.ExpenseDTO`, `Financial.Investment.Application.DTOs.AssetDetailsDTO`, etc.) — there is no separate API contract/mapping layer. Consequence: any Application DTO shape change is automatically a wire-format/breaking-API change, in both contexts equally.
+**CONFIRMED.** Controllers return Application-layer DTOs directly. `Financial.Api/DTOs` holds only the health and sync-status types. Changing an Application DTO therefore changes the wire format.
 
-## Middleware
+**CONFIRMED** — `Tests/Financial.Api.Tests/Contract/openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web client's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
 
-**CONFIRMED — one custom middleware.** `DomainExceptionMappingMiddleware` — see [03-backend-dotnet.md](03-backend-dotnet.md) for the exact exception→status mapping and the confirmed asymmetry (CashFlow-only exception types are mapped; Investment has none). Built-in `UseExceptionHandler()`/`AddProblemDetails()` is the fallback for everything else outside Development.
+## Middleware and static files
+
+**CONFIRMED** — `DomainExceptionMappingMiddleware` maps exceptions of both contexts to HTTP statuses; see [03-backend-dotnet.md](03-backend-dotnet.md). Everything else falls to `UseExceptionHandler()` and ProblemDetails, or to the developer exception page in Development. When observability and request capture are on, the masked JSON request body is also recorded on the request's trace.
+
+**CONFIRMED** — the API serves the SPA from `wwwroot`. Files under `/assets` are cached for a year, everything else is revalidated. JavaScript and CSS are compressed; API responses are not. An unknown `/api/...` address returns 404; any other unknown address returns `index.html`.
 
 ## Health / diagnostics
 
-**CONFIRMED.** `GET /health` → static `{Status: "ok"}`, always 200 — **liveness only**, no actual check of JSON-file readability or Google Drive reachability. `GET /config/repository` — Development-only (404 outside Development) — exposes **Investment** repository provider/paths only; CashFlow's equivalent settings are not exposed by this endpoint (**OBSERVED** asymmetry).
+**CONFIRMED.** `GET /api/v1/financial/health` answers 200 whenever the process is serving. The body gives, per context, the storage provider, the sync state, the last error and the last successful save, taken from what the repository already tracks rather than from a new storage read. No endpoint returns repository paths, on purpose.
+
+`GET /api/v1/financial/sync-status` returns both contexts' sync state. The SPA polls it every 15 seconds.
 
 ## Authentication / authorization
 
-**CONFIRMED — absent.** Zero `[Authorize]` attributes, no `AddAuthentication()`/`AddAuthorization()` calls anywhere in `Program.cs`. CORS origin allowlisting (`Cors:AllowedOrigins`, Development-only in config) is the sole access boundary.
+**CONFIRMED — absent.** No `[Authorize]` attribute and no authentication middleware. `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.
 
 ## Serialization
 
-**CONFIRMED — default System.Text.Json behavior via ASP.NET Core Controllers.** No explicit `JsonSerializerOptions`/naming-policy/enum-converter configuration found in `Program.cs`. **UNKNOWN** whether individual DTOs opt into per-property converters (e.g. string enums) — not exhaustively checked.
+**CONFIRMED** — default System.Text.Json behaviour for controllers, with no global options in `Program.cs`. **OBSERVED** — several Investment DTOs opt into string enums property by property (`JsonStringEnumConverter`); other DTOs carry enum names as plain strings. An OpenAPI schema transformer describes numbers as numbers only, not as "number or string".
 
 ## Consumers
 
-**CONFIRMED** — `Financial.Web` (relative `/api/v1/financial` fetch calls; CORS-allowlisted dev origins are `localhost:5173`/`5174`). **CONFIRMED not a consumer** — `Financial.App` (WPF); it hosts the same Application/Infrastructure code in-process instead (see [04-wpf-app.md](04-wpf-app.md)).
+**CONFIRMED** — `Financial.Web` is the only client in this repository.

@@ -1,41 +1,61 @@
 # Testing
 
-See legend in [README.md](README.md).
+See legend in [README.md](README.md). How to write tests is covered by the `testing-guide-Financial` skill; this file describes what exists.
 
 ## Stack
 
-**CONFIRMED — uniform across all 12 .NET test projects, no mocking framework anywhere.** xUnit + FluentAssertions + `coverlet.collector`. Zero Moq/NSubstitute references anywhere. Every collaborator that needs faking gets a hand-written fake, centralized in `Tests/Financial.TestUtilities`: `StubCashFlowRepository`/`StubInvestmentRepository` (full in-memory repository fakes, backed by real `List<T>`s, with `SaveChangesCallCount`/`ThrowOnNextSave` instrumentation), sync-status stubs, `FakeHttpMessageHandler`, `FakeTimeProvider`, `TestDataPaths`.
+**CONFIRMED** — every .NET test project uses xUnit, FluentAssertions 6 and `coverlet.collector`, at the same versions. There is no mocking framework. Collaborators are replaced by hand-written fakes, most of them shared in `Tests/Financial.TestUtilities`: `StubCashFlowRepository` and `StubInvestmentRepository` (in-memory repositories that count saves and can be told to throw), `FakeHttpMessageHandler`, `RecordingLogger`, `RecordingTelemetryTracer`, and calendar, CVM and exchange-rate fakes. Time is controlled through `TimeProvider`.
 
-**OBSERVED — one package-version outlier.** `Financial.Investment.Infrastructure.Tests.csproj` pins older xunit/coverlet/Test.Sdk versions than every sibling test project. Reason **UNKNOWN**.
+There is one test project per Domain, Application, Infrastructure and shared project and one for the API, plus projects for the integrations, the tools and the architecture rules.
+
+## Test levels
+
+**CONFIRMED** — every test class declares a `Category` trait, and `CategoryTraitCoverageTests` enforces it. The levels in use are `Unit`, `Integration` and `Live`. `Live` tests call real external sites: they never run on a pull request, only nightly or by hand.
 
 ## Architecture enforcement
 
-**CONFIRMED.** `Financial.Architecture.Tests` — plain reflection over `Assembly.GetReferencedAssemblies()` (not NetArchTest or a similar library), asserted with FluentAssertions. Checks only the **forbidden inward edges** per bounded context: Domain↛Application, Domain↛Infrastructure, Application↛Infrastructure. Does **not** check Presentation-layer boundaries (nothing mechanically prevents `Financial.App`/`Financial.Api` from reaching into the wrong project).
+**CONFIRMED** — `Financial.Architecture.Tests` checks compiled assemblies and source files, partly with ArchUnitNET (used only behind one adapter). It enforces, among others:
+
+- Domain ↛ Application, Application ↛ Infrastructure, and Domain without web, serializer or Infrastructure references.
+- No reference between the two bounded contexts.
+- Context Infrastructure and integrations reach shared code only through `Financial.Shared.Abstractions`.
+- `Financial.Api` references only an allowed list of projects, and controllers do not depend on Infrastructure.
+- Repository implementations live in Infrastructure.
+- Only the API host and `Integrations/Observability` use OpenTelemetry or Serilog.
+- Production code reads the time only through an injected `TimeProvider`.
+- Log lines carry only the operation, the error type and allowed identifiers.
+- Code does not look up records by a fixed name, and reads an account's template only in allowed places.
 
 ## Per-layer test style
 
-**CONFIRMED**, sampled across both contexts:
+**CONFIRMED**:
 
-- **Domain** — pure entity/invariant unit tests, no I/O, no test doubles.
-- **Application** — services tested against the hand-written stub repositories, asserting both return values and `SaveChangesCallCount`. Constructor null-guard tests are a consistent pattern.
-- **Infrastructure** — real temp-file I/O round-trips for JSON storage (`Path.GetTempPath()`); HTTP-dependent integrations (e.g. Frankfurter) use `FakeHttpMessageHandler`. **UNKNOWN** whether GoogleDrive-backed storage has any automated test coverage — not confirmed present or absent.
-- **API** — real in-memory integration tests via `WebApplicationFactory<Program>` (`Tests/Financial.Api.Tests`), booting the actual API against temp-file-backed JSON data (copies of `TestDataPaths.DataJsonFile`), ~30 files, one per resource group — full HTTP round-trips, not isolated controller unit tests.
-- **WPF (`Financial.Presentation.Tests`)** — references `Financial.App.csproj` directly; ~45+ files across Converters, Helpers, Input, `Navigation/NavTreeTests.cs`, and ViewModels for both contexts, including form-validation tests and at least one XAML binding test.
-- **Web** — Vitest + jsdom + React Testing Library, behavior-focused (queries by role/text, not snapshots); ~90% file-to-test ratio. Plus a genuine Playwright end-to-end smoke test (`Financial.Web/scripts/smoke-test.mjs`) run against a fully published build in CI.
+- **Domain** — entities, value objects and rules, without I/O.
+- **Application** — services against the stub repositories, checking results and saves.
+- **Infrastructure** — JSON round-trips through real temporary files. HTTP integrations use fake handlers. Google Drive is covered with fake clients: the client's own request contract, the remote storage (download, upload, gzip) and the debounced saves. No test calls the real Drive.
+- **API** — the real API in memory (`ApiTestFactory`, `WebApplicationFactory<Program>`) with full HTTP round-trips on temporary data files. `OpenApiContractTests` pins the API's shape.
+- **Web** — Vitest + jsdom + React Testing Library, by role and text.
+- **End to end** — Playwright specs in `Financial.Web/tests/e2e`, against a published app on seeded test data. The suite refuses to start when `SMOKE_APP_URL` is not set or the app is not on the test data.
 
-## Coverage tooling
+## Coverage and mutation testing
 
-**CONFIRMED, file exists and is well-formed — status in CI is unclear.** `coverlet.runsettings` configures the `XPlat code coverage` collector with one exclusion, `ExcludeByFile: **/obj/**/*.cs` (drops generated code, e.g. OpenAPI XmlComment generator output). **OBSERVED — `.github/workflows/build.yml`'s `dotnet test` step does not reference this file or collect/publish coverage at all.** Whether coverage is used locally/IDE-only, or not used at all, is **UNKNOWN**.
+**CONFIRMED** — CI collects coverage on every run that includes the backend or the web tests. `coverlet.runsettings` turns collection on for .NET and lists the exclusions (generated code, test utilities, one-off tools, the Google Sheets wrapper). A job fails when line coverage is below 90%, or when line or branch coverage is more than 0.5 points below `coverage-baseline.json`. Coverage of the changed lines is reported on the pull request but does not block.
+
+**CONFIRMED** — Stryker mutation testing runs nightly for the backend projects and the web code, with a minimum score per project. See `docs/ci-affected-pipeline.md`.
 
 ## Running tests
 
 ```
 dotnet test                                          # all .NET test projects
-dotnet test Tests/Financial.CashFlow.Domain.Tests     # one project
-dotnet test --filter "FullyQualifiedName~ExpenseTests.Should_Reject_Negative_Value"  # one test
+dotnet test Tests/Financial.CashFlow.Domain.Tests    # one project
+dotnet test --filter "Category=Unit"                 # one level
+dotnet test --filter "FullyQualifiedName~TransactionsTests.Add_Buy_UpdatesAveragePriceAndQuantity"  # one test
+dotnet test --settings coverlet.runsettings --results-directory TestResults          # with coverage
 
 cd Financial.Web
-npm test              # vitest run
+npm test                 # vitest run
 npm run test:watch
-npm run smoke-test    # Playwright, requires a running API + web server
+npm run test:coverage
+npm run smoke-test       # Playwright @smoke specs, needs SMOKE_APP_URL
+npm run test:e2e         # every Playwright spec, same requirement
 ```
