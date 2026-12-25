@@ -38,13 +38,13 @@ public class GoogleCalendarOAuthClientTests
         var url = client.BuildAuthorizationUrl(
             clientId: "client-123",
             redirectUri: "https://example.test/callback",
-            scope: "https://www.googleapis.com/auth/calendar",
+            scope: "https://www.googleapis.com/auth/calendar.app.created",
             state: "state-abc");
 
         url.Should().StartWith("https://accounts.google.com/o/oauth2/v2/auth?");
         url.Should().Contain("client_id=client-123");
         url.Should().Contain($"redirect_uri={Uri.EscapeDataString("https://example.test/callback")}");
-        url.Should().Contain($"scope={Uri.EscapeDataString("https://www.googleapis.com/auth/calendar")}");
+        url.Should().Contain($"scope={Uri.EscapeDataString("https://www.googleapis.com/auth/calendar.app.created")}");
         url.Should().Contain("state=state-abc");
         url.Should().Contain("response_type=code");
     }
@@ -58,6 +58,16 @@ public class GoogleCalendarOAuthClientTests
 
         url.Should().Contain("access_type=offline");
         url.Should().Contain("prompt=consent");
+    }
+
+    [Fact]
+    public void BuildAuthorizationUrl_DoesNotCarryOverPreviouslyGrantedScopes()
+    {
+        var client = CreateClient();
+
+        var url = client.BuildAuthorizationUrl("client-123", "https://example.test/callback", "scope", "state");
+
+        url.Should().NotContain("include_granted_scopes");
     }
 
     [Fact]

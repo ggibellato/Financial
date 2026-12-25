@@ -37,7 +37,7 @@ vi.mock('../../api/financialApiClient', () => ({
 const CONNECTED_STATUS = {
   connected: true,
   accountEmail: 'user@gmail.com',
-  calendarName: 'Financial - Credit Card Due Dates',
+  calendarName: 'Financial Calendar',
   calendarId: 'abc123@group.calendar.google.com',
   connectedAtUtc: '2026-09-01T10:00:00Z',
   disconnectReason: null,
@@ -88,7 +88,7 @@ describe('IntegrationsPage', () => {
     render(<IntegrationsPage />)
 
     expect(await screen.findByText('user@gmail.com')).toBeInTheDocument()
-    expect(screen.getByText('Financial - Credit Card Due Dates')).toBeInTheDocument()
+    expect(screen.getByText('Financial Calendar')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('BaAmex')).toBeInTheDocument())
     expect(screen.getByText('Nubank')).toBeInTheDocument()
   })

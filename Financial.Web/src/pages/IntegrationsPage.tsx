@@ -171,7 +171,7 @@ export default function IntegrationsPage() {
               <DialogContent>
                 <p>
                   The app will stop managing due-date events and revoke its access to your Google account. The
-                  &ldquo;{connection.status?.calendarName ?? 'Financial - Credit Card Due Dates'}&rdquo; calendar and its events
+                  &ldquo;{connection.status?.calendarName ?? 'Financial Calendar'}&rdquo; calendar and its events
                   will remain in your Google account.
                 </p>
               </DialogContent>

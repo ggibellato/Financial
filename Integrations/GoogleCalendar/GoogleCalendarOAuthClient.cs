@@ -42,8 +42,7 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
             ["scope"] = scope,
             ["state"] = state,
             ["access_type"] = "offline",
-            ["prompt"] = "consent",
-            ["include_granted_scopes"] = "true"
+            ["prompt"] = "consent"
         };
 
         var queryString = string.Join('&', query.Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"));
@@ -247,7 +246,7 @@ internal sealed class GoogleCalendarOAuthClient : IGoogleCalendarOAuthClient
         var initializer = new GoogleAuthorizationCodeFlow.Initializer
         {
             ClientSecrets = new ClientSecrets { ClientId = clientId, ClientSecret = clientSecret },
-            Scopes = new[] { CalendarService.Scope.Calendar }
+            Scopes = new[] { CalendarService.Scope.CalendarAppCreated, CalendarService.Scope.CalendarCalendarlistReadonly }
         };
         if (_sdkHttpClientFactory is not null)
         {
