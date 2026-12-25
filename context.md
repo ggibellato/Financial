@@ -191,7 +191,7 @@ Dependencies should always point inward toward the domain. The Investment and Ca
 
 ## Observability
 
-The running app is measured by the four golden signals (latency, traffic, errors, saturation). This section describes what exists today; commands and settings are in `README.md` §Observability.
+The running app is measured by the four golden signals (latency, traffic, errors, saturation). This section describes what exists today; the stack is described in `observability/README.md` and the app's settings in `README.md` §Observability.
 
 The app exports OpenTelemetry traces, a few metrics of its own and its log lines. The stack in `observability/` turns them into dashboards and alerts:
 
