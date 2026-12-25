@@ -438,7 +438,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (deployment_environment_name) (traces_span_metrics_duration_seconds_sum{span_name=\"JsonStorage.Load\"}) / sum by (deployment_environment_name) (traces_span_metrics_duration_seconds_count{span_name=\"JsonStorage.Load\"})",
+                        "expr": "sum by (deployment_environment_name) (last_over_time(traces_span_metrics_duration_seconds_sum{span_name=\"JsonStorage.Load\"}[30d])) / sum by (deployment_environment_name) (last_over_time(traces_span_metrics_duration_seconds_count{span_name=\"JsonStorage.Load\"}[30d]))",
                         "instant": true,
                         "legendFormat": "{{deployment_environment_name}}",
                         "range": false
@@ -456,7 +456,7 @@
           "description": "",
           "id": 12,
           "links": [],
-          "title": "Load time at start-up (average per file)",
+          "title": "Load time at start-up (average per file, 30 days)",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
