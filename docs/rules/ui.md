@@ -12,7 +12,7 @@ Before a design, plan, code or review of UI work, read:
 
 1. In full: `docs/ui/README.md`, `docs/ui/design-tokens.md`
 2. By section: `docs/ui/forms-data-and-visualisations.md`, `docs/ui/react.md`
-3. The relevant records in `docs/ui/decisions/`
+3. When you question or change a rule, its record in `docs/ui/decisions/`
 4. Before finishing: `docs/ui/review-checklist.md`
 
 To read by section:

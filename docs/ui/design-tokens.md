@@ -1,8 +1,8 @@
 # Design Values
 
 Colours come from the Fluent theme, as CSS variables such as `var(--colorNeutralForeground1)`. Do not repeat raw
-colours, font sizes, radii, shadows or z-index values in feature code. The brand and status colours are decided in
-`decisions/ADR-005-brand-and-status-colors.md`.
+colours, font sizes, radii, shadows or z-index values in feature code. `decisions/ADR-005-brand-and-status-colors.md`
+explains why.
 
 ## Spacing
 
@@ -49,10 +49,24 @@ Below 600px the navigation becomes a drawer and grids become stacked cards (`sty
 | Hovered background | `colorNeutralBackground1Hover` |
 | Borders | `colorNeutralStroke2`; stronger: `colorNeutralStroke1` |
 | Brand text and single-series charts | `colorBrandForeground1` |
-| Success, danger, warning and information | See ADR-005 |
 | Focus | `colorStrokeFocus2` |
 
-Pair a status colour with text, an icon or another sign that is not colour.
+The theme is Fluent's own `webLightTheme` and `webDarkTheme`, unchanged. Its blue is the brand colour.
+
+| Status text on a neutral surface | Variable |
+|---|---|
+| Success | `colorStatusSuccessForeground1` |
+| Danger | `colorStatusDangerForeground3`; Foreground1 is too weak on the dark background (4.16:1) |
+| Warning | `colorStatusWarningForeground3` |
+| Warning, in the "Pending" and "Check refund" tags of the transaction grids | `colorStatusWarningForeground1`, for contrast on a hovered row |
+| Information | Fluent's components: `MessageBar` with `intent="info"`, `Badge` with `color="informative"` |
+
+- Text on a status background, such as the sync error banner, uses that status's Background1, Border1 and Foreground1
+  together.
+- The app has only two sets of colour variables of its own: `--text` and `--bg` in `index.css`, for the page outside the
+  `FluentProvider`, and the credit types' `--credit-type-*` in `CreditsTab.css`, with a value for each mode.
+- Check a new colour for contrast (WCAG AA) in both themes, on hovered rows too.
+- Pair a status colour with text, an icon or another sign that is not colour.
 
 ## Surfaces
 
