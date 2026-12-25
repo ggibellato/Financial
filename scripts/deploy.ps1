@@ -36,11 +36,6 @@ function Assert-ReadyToDeploy {
     if (-not (Test-Path $keyPath)) {
         throw "$keyPath is missing. Set up the install folder first: docs/baseline/12-deployment.md."
     }
-    $oldInstall = Get-Process -Name 'Financial.Api' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -like "$repoRoot\deploy\*" }
-    if ($oldInstall) {
-        throw 'The app is also running from the old deploy folder. Stop it first: two copies would overwrite each other''s data.'
-    }
 }
 
 function Write-Settings($LocalSettings) {

@@ -612,7 +612,6 @@ What a second app in this stack would need is in `infra/observability/README.md`
 
 **Left**
 
-- Clean up the first design: the service `Financial`, the rule on `E:` (remove it before the service, with `icacls E:\ /remove:d "NT SERVICE\Financial"`), `AddWindowsService`, the old `deploy` folder and its check in the deploy script, and the old copies of the Google files.
 - A daily backup of the data files that the app cannot change.
 - A login at the way in.
 - Tailscale, to reach the app from the phone away from home.
