@@ -5,8 +5,8 @@
     "name": "adff78s",
     "namespace": "default",
     "uid": "9a6d59d4-5167-4e59-9dac-44f9a300d585",
-    "resourceVersion": "1798119485314004",
-    "generation": 25,
+    "resourceVersion": "1798119575318987",
+    "generation": 26,
     "creationTimestamp": "2026-12-23T12:43:43Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "1011465381617664"
@@ -15,11 +15,11 @@
       "grafana.app/createdBy": "user:bg8529io3fym8e",
       "grafana.app/managedBy": "classic-file-provisioning",
       "grafana.app/managerId": "observability",
-      "grafana.app/sourceChecksum": "cc78d8329326d31fbc6bac21edfd4d32",
+      "grafana.app/sourceChecksum": "ed0a947eb18e82201dab7b082988aae8",
       "grafana.app/sourcePath": "/etc/grafana/dashboards/golden-signals.json",
-      "grafana.app/sourceTimestamp": "1798119482000",
+      "grafana.app/sourceTimestamp": "1798119565000",
       "grafana.app/updatedBy": "access-policy:service",
-      "grafana.app/updatedTimestamp": "2026-12-24T13:38:05Z",
+      "grafana.app/updatedTimestamp": "2026-12-24T13:39:35Z",
       "grafana.app/folder": ""
     }
   },
@@ -500,6 +500,71 @@
                 "showPercentChange": false,
                 "textMode": "value_and_name",
                 "wideLayout": true
+              }
+            },
+            "version": "13.4.1"
+          }
+        }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "loki"
+                      },
+                      "group": "loki",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "direction": "backward",
+                        "editorMode": "code",
+                        "expr": "{service_name=\"Financial.Api\"} | severity_number >= 13 | line_format \"{{.deployment_environment_name}}: {{__line__}}\"",
+                        "queryType": "range"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 13,
+          "links": [],
+          "title": "Warnings and errors",
+          "vizConfig": {
+            "group": "logs",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "dedupStrategy": "none",
+                "enableInfiniteScrolling": false,
+                "enableLogDetails": true,
+                "prettifyLogMessage": true,
+                "showControls": false,
+                "showFieldSelector": false,
+                "showLevel": true,
+                "showLogAttributes": false,
+                "showTime": true,
+                "sortOrder": "Descending",
+                "timestampResolution": "ms",
+                "unwrappedColumns": false,
+                "wrapLogMessage": true
               }
             },
             "version": "13.4.1"
@@ -1629,6 +1694,19 @@
               "width": 6,
               "x": 18,
               "y": 25
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-13"
+              },
+              "height": 8,
+              "width": 24,
+              "x": 0,
+              "y": 32
             }
           }
         ]
