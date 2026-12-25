@@ -16,7 +16,7 @@ Financial.Web/dist/
 **/*.user
 
 # Docker files themselves
-docker-compose*.yml
+infra/
 Dockerfile*
 nginx.conf
 .dockerignore

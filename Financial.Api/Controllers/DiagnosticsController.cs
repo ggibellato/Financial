@@ -14,7 +14,7 @@ namespace Financial.Api.Controllers;
 /// <para>
 /// There is deliberately no endpoint returning repository paths. One existed, gated on
 /// ASPNETCORE_ENVIRONMENT: a guard one environment variable away from being off, and the repo's own
-/// docker-compose.yml runs Development, so starting the app that way published the real data-file
+/// infra/test/docker-compose.yml runs Development, so starting the app that way published the real data-file
 /// path on a port with no authentication in front of it. The only protection that does not depend
 /// on a runtime setting being right is not to serve the paths at all. Where an install stores its
 /// data is answerable from its own compose file and environment.

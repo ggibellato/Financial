@@ -47,7 +47,7 @@ Every increment leaves `main` deployable on its own:
 
 - It builds with `dotnet build` and `npm run build`.
 - The required automated tests pass.
-- It starts with the standard production configuration (`docker-compose up`), not a dev-only profile.
+- It starts from the image (`docker compose -f infra/test/docker-compose.yml up`), not only with `dotnet run`.
 - It needs no unfinished increment, local-only tool, dev container or unavailable external service to start.
 - Existing production functionality still works.
 - It introduces no known defect that blocks a deployment.

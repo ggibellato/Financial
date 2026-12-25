@@ -1,0 +1,15 @@
+# Containers
+
+Each folder is one group of containers, started and stopped by itself. The image of the app is built by the `Dockerfile` in the repo folder. Run every command from the repo folder.
+
+| Folder | What it runs | Address |
+|---|---|---|
+| `test/` | The user's test container, to try a branch beside the installed app. It saves to the files in `data/` | `http://localhost:8081` |
+| `test/docker-compose.langfuse.yml` | Adds Langfuse to the test container, for short tests | `http://localhost:3001` |
+| `observability/` | Traces, metrics, logs, dashboards and alerts; see its [README](observability/README.md) | `http://localhost:3000` |
+
+| Task | Command |
+|---|---|
+| Start the test container with the current code | `docker compose -f infra/test/docker-compose.yml up --build` |
+| Start the observability containers | `docker compose -f infra/observability/docker-compose.yml up -d` |
+| Stop a group | The same command with `down` in place of `up …`. Never add `-v` to the observability one: it deletes the history |

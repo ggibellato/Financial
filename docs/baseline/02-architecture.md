@@ -69,7 +69,7 @@ Overdraft, duplicate-name and price-source problems also carry a `code` for the 
 ## Logging, tracing and time
 
 - **Logging** — Serilog, set up only in `Financial.Api`: one file per day, the last 14 kept, in `LogFiles:Directory`. Application services log their public operations through `ILogger`; `ReportingCurrencySettingService` and `XirrCalculationService` do not. Domain never logs.
-- **Tracing** — services open spans through `ITelemetryTracer`; `Integrations/Observability` exports them when turned on. Settings are in the [README](../../README.md#observability), the stack in [observability/README.md](../../observability/README.md).
+- **Tracing** — services open spans through `ITelemetryTracer`; `Integrations/Observability` exports them when turned on. Settings are in the [README](../../README.md#observability), the stack in [infra/observability/README.md](../../infra/observability/README.md).
 - **Time** — read only through an injected `TimeProvider`.
 
 ## Configuration

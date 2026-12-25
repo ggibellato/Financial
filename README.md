@@ -11,7 +11,7 @@ A personal tool to follow investments in Brazil and the United Kingdom, and hous
 | Docker, deploy, data migrations, import tools | [12-deployment.md](docs/baseline/12-deployment.md) |
 | Google Drive and Google Calendar | [google-setup.md](docs/google-setup.md) |
 | CI, coverage and security scans | [ci-affected-pipeline.md](docs/ci-affected-pipeline.md) |
-| Traces, metrics, logs and alerts | [observability/README.md](observability/README.md) |
+| Traces, metrics, logs and alerts | [infra/observability/README.md](infra/observability/README.md) |
 | Rules for changing the code | [CLAUDE.md](CLAUDE.md) |
 
 ## Prerequisites
@@ -52,8 +52,8 @@ npm run dev
 **Both in one container** — `http://localhost:8081`, this machine only. It needs a `.env` file: copy `.env.example` to `.env` once.
 
 ```bash
-docker compose up --build   # always --build after a code change
-docker compose down
+docker compose -f infra/test/docker-compose.yml up --build   # always --build after a code change
+docker compose -f infra/test/docker-compose.yml down
 ```
 
 **Your own install** — `./scripts/deploy.ps1`; see [Local deploy](docs/baseline/12-deployment.md#local-deploy).
@@ -136,18 +136,12 @@ Off by default: a plain `dotnet run` sends nothing. The compose container and th
 - The request span also holds the JSON body, **amounts and descriptions included**. Credentials and account or card numbers are masked by field name; tokens and card numbers also by shape. Invalid JSON is left out.
 - Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded.
 
-### Temporary backends
+### Langfuse
 
-`docker-compose.observability.yml` starts one only when a profile is named. Nothing is kept when the containers stop.
+Langfuse is only for short local tests. It starts together with the test container, and nothing is kept when the containers stop. Open `http://localhost:3001` and log in with `local@financial.dev` / `financial-local`.
 
 ```bash
-# Jaeger, http://localhost:16686. Stop the observability stack first: same ports
-docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile jaeger up
-
-# Langfuse, http://localhost:3001, login local@financial.dev / financial-local
-OBSERVABILITY_BACKEND=Langfuse \
-OBSERVABILITY_ENDPOINT=http://langfuse-web:3000/api/public/otel/v1/traces \
-docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile langfuse up
+docker compose -f infra/test/docker-compose.yml -f infra/test/docker-compose.langfuse.yml up --build
 ```
 
 The design documents are in `docs/specs/001-application-observability/`.

@@ -24,7 +24,7 @@ Financial.Web                      React + TypeScript SPA, the only front end; u
 Integrations/                      One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
 Tools/                             Import, migration and report programs, not deployed
 Tests/                             One test project per project, plus the architecture rules
-observability/                     Configuration of the containers that show traces, metrics and logs; keep its README.md in step with any change there
+infra/                             Compose files: test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
 ```
 
 Each layer registers itself with an `Add<Context><Layer>()` extension method called from `Financial.Api/Program.cs`.
@@ -96,7 +96,7 @@ E:/dev/scripts/tidy-local.ps1        # switches to main, pulls, then runs delete
 
 ### Docker
 
-`docker compose up --build` starts the user's own test container on `http://localhost:8081`. It saves to the user's files in `data/`, so never use it for automated checks: use `dotnet run` and `npm run dev`. The `Dockerfile`'s base images are pinned: update their tags in the same change that needs a newer .NET or Node (`docs/baseline/12-deployment.md` §Build caching).
+`docker compose -f infra/test/docker-compose.yml up --build` starts the user's own test container on `http://localhost:8081`. It saves to the user's files in `data/`, so never use it for automated checks: use `dotnet run` and `npm run dev`. The `Dockerfile`'s base images are pinned: update their tags in the same change that needs a newer .NET or Node (`docs/baseline/12-deployment.md` §Build caching).
 
 ## CI
 
@@ -148,7 +148,7 @@ These bind at every stage — discovery, design, implementation, review. Everyth
 
 4. **Vertical slices only.** Every change ships as a complete working increment — implementation, configuration, tests and docs together. Never scaffolding, placeholders, or disconnected infrastructure.
 
-5. **`main` is always deployable.** After every merge it builds, passes the required tests, and starts under `docker-compose up` with existing functionality intact.
+5. **`main` is always deployable.** After every merge it builds, passes the required tests, and starts with `docker compose -f infra/test/docker-compose.yml up` with existing functionality intact.
 
 6. **Right-sized, not over-engineered.** Single-user, self-hosted, one install per person. Follow the standards; don't build for scale that will never arrive.
 

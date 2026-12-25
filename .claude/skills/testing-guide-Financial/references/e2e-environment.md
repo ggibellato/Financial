@@ -103,5 +103,5 @@ jsdom cannot make (Fluent's tabster focus is unreliable there), so it passes que
 ## Not the E2E environment
 
 - `ApiEndpointTests` / `WebApplicationFactory<Program>` — one process, Integration.
-- `docker-compose up` — the deployment shape, and a fine manual check after a merge, but CI
+- `docker compose -f infra/test/docker-compose.yml up` — the deployment shape, and a fine manual check after a merge, but CI
   does not run tests against it; the web-e2e job's published-process layout is equivalent.
