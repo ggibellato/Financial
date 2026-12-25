@@ -4,25 +4,28 @@ The app runs closed: it sees four parts of `E:\apps\financial`, cannot change it
 
 ```mermaid
 flowchart TB
-    browser["Browser or phone<br/>http://localhost:8080"]
-    sites["Sites in allowed-sites.txt<br/>Google Drive, Calendar, prices, rates"]
-    others["Any other site,<br/>the home network"]
+    browser["Your browser or phone"]
 
     subgraph docker["Docker"]
-        subgraph outside["Network: outside"]
-            doorin["door-in<br/>Traefik, port 8080"]
-            doorout["door-out<br/>Squid, port 3128"]
+        subgraph entry["On both networks: outside and inside"]
+            doorin["door-in (Traefik)<br/>follows routes.yml"]
         end
-        subgraph inside["Network: inside (no way out)"]
-            app["app<br/>port 8080, not published"]
+        subgraph closed["Only on the inside network: no way out"]
+            app["app<br/>no published port"]
+        end
+        subgraph exit["On both networks: inside and outside"]
+            doorout["door-out (Squid)<br/>checks allowed-sites.txt"]
         end
     end
 
-    browser -- "1. port 8080" --> doorin
-    doorin -- "2. routes.yml: every address goes to http://app:8080" --> app
-    app -- "3. HTTPS_PROXY: http://door-out:3128" --> doorout
+    sites["Google Drive and Calendar,<br/>prices, exchange rates"]
+    others["Any other site,<br/>the home network"]
+
+    browser -- "1. localhost:8080" --> doorin
+    doorin -- "2. app:8080" --> app
+    app -- "3. door-out:3128" --> doorout
     doorout -- "4. HTTPS" --> sites
-    doorout -. "refused and logged" .-x others
+    doorout -. "refused" .-x others
 ```
 
 1. Docker publishes one port, 8080, and gives its requests to `door-in`.
