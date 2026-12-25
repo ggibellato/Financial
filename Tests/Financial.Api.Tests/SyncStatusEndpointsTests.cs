@@ -33,7 +33,7 @@ public class SyncStatusEndpointsTests : ApiEndpointTests
     public async Task GetSyncStatus_WhenCashFlowRepositoryIsFailed_ReflectsFailedStateForCashFlowOnly()
     {
         var failedTimestamp = new DateTime(2026, 8, 13, 9, 12, 4, DateTimeKind.Utc);
-        var repository = new SyncStatusCashFlowRepositoryStub
+        var repository = new StubCashFlowRepository
         {
             StatusToReturn = new SyncStatus(SyncState.Failed, "Drive request failed with a transient status (503 ServiceUnavailable).", failedTimestamp)
         };

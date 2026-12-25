@@ -1,4 +1,5 @@
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 using Financial.Shared.Infrastructure.Persistence;
 
 namespace Financial.Investment.BalanceHoldingMigration;
@@ -17,6 +18,10 @@ public sealed class BackingUpJsonStorage : IJsonStorage
     }
 
     public string? BackupPath { get; private set; }
+
+    public SyncStatus GetStatus() => _inner.GetStatus();
+
+    public Task FlushAsync() => _inner.FlushAsync();
 
     public Task<string> ReadAsync() => _inner.ReadAsync();
 

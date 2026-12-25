@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Shared.Infrastructure.Persistence;
 
@@ -69,6 +70,10 @@ public sealed class RemoteJsonStorage : IJsonStorage
             throw;
         }
     });
+
+    public SyncStatus GetStatus() => SyncStatus.Idle;
+
+    public Task FlushAsync() => Task.CompletedTask;
 
     private string Decode(byte[] content)
     {

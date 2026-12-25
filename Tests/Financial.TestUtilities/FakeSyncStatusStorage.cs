@@ -3,9 +3,9 @@ using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.TestUtilities;
 
-public sealed class FakeSyncStatusStorage : IJsonStorage, ISyncStatusProvider
+public sealed class FakeSyncStatusStorage : IJsonStorage
 {
-    public SyncStatus Status { get; set; } = new(SyncState.Idle, null, null);
+    public SyncStatus Status { get; set; } = SyncStatus.Idle;
 
     public int FlushAsyncCallCount { get; private set; }
 

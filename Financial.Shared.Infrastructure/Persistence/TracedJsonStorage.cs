@@ -1,5 +1,6 @@
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Shared.Infrastructure.Persistence;
 
@@ -13,6 +14,10 @@ public sealed class TracedJsonStorage : IJsonStorage
         _inner = inner ?? throw new ArgumentNullException(nameof(inner));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
     }
+
+    public SyncStatus GetStatus() => _inner.GetStatus();
+
+    public Task FlushAsync() => _inner.FlushAsync();
 
     public async Task<string> ReadAsync()
     {

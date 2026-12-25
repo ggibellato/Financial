@@ -1,5 +1,4 @@
 using Financial.Api.DTOs;
-using Financial.Api.Helpers;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.Interfaces;
 using Financial.Shared.Abstractions.Sync;
@@ -31,8 +30,8 @@ public sealed class SyncStatusController : ControllerBase
     {
         return Ok(new SyncStatusResponseDTO
         {
-            CashFlow = ToDto(SyncStatusResolver.Resolve(_cashFlowRepository)),
-            Investment = ToDto(SyncStatusResolver.Resolve(_investmentRepository))
+            CashFlow = ToDto(_cashFlowRepository.GetStatus()),
+            Investment = ToDto(_investmentRepository.GetStatus())
         });
     }
 

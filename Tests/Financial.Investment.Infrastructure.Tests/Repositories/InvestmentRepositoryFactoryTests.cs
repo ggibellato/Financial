@@ -47,11 +47,11 @@ public class InvestmentRepositoryFactoryTests
         await repository.ApplyAndSaveAsync(() => true);
 
         remoteFileClient.UploadCallCount.Should().Be(0, "the write is only queued until the debounce window or a flush");
-        await ((ISyncStatusProvider)repository).FlushAsync();
+        await repository.FlushAsync();
 
         remoteFileClient.UploadCallCount.Should().Be(1);
-        ((ISyncStatusProvider)repository).GetStatus().State.Should().Be(SyncState.Idle);
-        ((ISyncStatusProvider)repository).GetStatus().LastSuccessfulSaveUtc.Should().NotBeNull();
+        repository.GetStatus().State.Should().Be(SyncState.Idle);
+        repository.GetStatus().LastSuccessfulSaveUtc.Should().NotBeNull();
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public class InvestmentRepositoryFactoryTests
 
         // Writing to A must never mark B as dirty/Pending - each Create() call produces a fully
         // independent DebouncedJsonStorage with no shared dirty flag, generation counter, or status.
-        ((ISyncStatusProvider)repositoryA).GetStatus().State.Should().Be(SyncState.Pending);
-        ((ISyncStatusProvider)repositoryB).GetStatus().State.Should().Be(SyncState.Idle);
+        repositoryA.GetStatus().State.Should().Be(SyncState.Pending);
+        repositoryB.GetStatus().State.Should().Be(SyncState.Idle);
     }
 
     private static string EmptyFile() => new InvestmentSerializerAdapter().Serialize(Investments.Create());

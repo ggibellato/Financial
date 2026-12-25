@@ -1,4 +1,5 @@
 using Financial.Shared.Abstractions.Persistence;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.TestUtilities;
 
@@ -13,6 +14,10 @@ public sealed class BlockingJsonStorage : IJsonStorage
     public Task<string> ReadAsync() => throw new NotSupportedException("These tests build the data directly.");
 
     public void ReleaseWrite() => _release.TrySetResult();
+
+    public SyncStatus GetStatus() => SyncStatus.Idle;
+
+    public Task FlushAsync() => Task.CompletedTask;
 
     public async Task WriteAsync(string json)
     {

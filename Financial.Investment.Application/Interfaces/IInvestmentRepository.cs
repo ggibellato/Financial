@@ -1,9 +1,10 @@
 using Financial.Investment.Application.Enums;
 using Financial.Investment.Domain.Entities;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.Investment.Application.Interfaces;
 
-public interface IInvestmentRepository
+public interface IInvestmentRepository : ISyncStatusProvider
 {
     IEnumerable<Asset> GetAssetsByBroker(string name, InvestmentScope scope = InvestmentScope.Active);
     IEnumerable<Asset> GetAssetsByBrokerPortfolio(string broker, string portfolio, InvestmentScope scope = InvestmentScope.Active);

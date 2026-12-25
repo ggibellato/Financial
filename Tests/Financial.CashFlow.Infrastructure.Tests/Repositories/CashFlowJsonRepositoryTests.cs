@@ -267,14 +267,14 @@ public class CashFlowJsonRepositoryTests
     }
 
     [Fact]
-    public void GetStatus_WhenStorageIsNotASyncStatusProvider_ReturnsIdleWithNoError()
+    public void GetStatus_WhenStorageWritesStraightThrough_ReturnsIdleWithNoError()
     {
         var path = Path.GetTempFileName();
         try
         {
             var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), new CashFlowSerializerAdapter());
 
-            var status = ((ISyncStatusProvider)repository).GetStatus();
+            var status = repository.GetStatus();
 
             status.Should().Be(new SyncStatus(SyncState.Idle, null, null));
         }
@@ -285,26 +285,26 @@ public class CashFlowJsonRepositoryTests
     }
 
     [Fact]
-    public void GetStatus_WhenStorageIsASyncStatusProvider_DelegatesToIt()
+    public void GetStatus_DelegatesToTheStorage()
     {
         var expectedStatus = new SyncStatus(SyncState.Failed, "Drive unreachable", null);
         var storage = new FakeSyncStatusStorage { Status = expectedStatus };
         var repository = new CashFlowJsonRepository(CashFlowData.Create(), storage, new CashFlowSerializerAdapter());
 
-        var status = ((ISyncStatusProvider)repository).GetStatus();
+        var status = repository.GetStatus();
 
         status.Should().Be(expectedStatus);
     }
 
     [Fact]
-    public async Task FlushAsync_WhenStorageIsNotASyncStatusProvider_CompletesWithoutError()
+    public async Task FlushAsync_WhenStorageWritesStraightThrough_CompletesWithoutError()
     {
         var path = Path.GetTempFileName();
         try
         {
             var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), new CashFlowSerializerAdapter());
 
-            var act = async () => await ((ISyncStatusProvider)repository).FlushAsync();
+            var act = async () => await repository.FlushAsync();
 
             await act.Should().NotThrowAsync();
         }
@@ -315,12 +315,12 @@ public class CashFlowJsonRepositoryTests
     }
 
     [Fact]
-    public async Task FlushAsync_WhenStorageIsASyncStatusProvider_DelegatesToIt()
+    public async Task FlushAsync_DelegatesToTheStorage()
     {
         var storage = new FakeSyncStatusStorage();
         var repository = new CashFlowJsonRepository(CashFlowData.Create(), storage, new CashFlowSerializerAdapter());
 
-        await ((ISyncStatusProvider)repository).FlushAsync();
+        await repository.FlushAsync();
 
         storage.FlushAsyncCallCount.Should().Be(1);
     }

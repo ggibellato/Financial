@@ -89,11 +89,8 @@ public class JsonStorageFactoryTests
             var storage = factory.CreateRemote(
                 credentialsPath, "Pessoais/Gleison/Financeiros", "Test:CredentialsPath", "TestProvider");
 
-            // DebouncedJsonStorage is the only IJsonStorage in this project that also implements
-            // ISyncStatusProvider - this is how CreateRemote's debounce-wrapping (vs CreateLocal's
-            // immediate storage) is observable through the IJsonStorage-typed return value.
-            var syncStatusProvider = storage.Should().BeAssignableTo<ISyncStatusProvider>().Which;
-            syncStatusProvider.GetStatus().State.Should().Be(SyncState.Idle);
+            storage.Should().BeOfType<DebouncedJsonStorage>();
+            storage.GetStatus().State.Should().Be(SyncState.Idle);
         }
         finally
         {
@@ -113,7 +110,7 @@ public class JsonStorageFactoryTests
                 credentialsPath, "Pessoais/Gleison/Financeiros", "Test:CredentialsPath", "TestProvider");
 
             await storage.WriteAsync("{\"written\":true}");
-            await ((ISyncStatusProvider)storage).FlushAsync();
+            await storage.FlushAsync();
 
             tracer.ShouldHaveSucceededSpan("JsonStorage.Save");
             tracer.ShouldHaveSucceededSpan("RemoteStorage.Upload");

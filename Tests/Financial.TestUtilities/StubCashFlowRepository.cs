@@ -3,6 +3,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.TestUtilities;
 
@@ -33,6 +34,8 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public List<TitheCarryForward> TitheCarryForwards { get; } = new();
     public DateOnly? TitheCarryForwardEffectiveFrom { get; set; }
     public DateOnly? TitheInvestmentIncomeIgnoredThrough { get; set; }
+
+    public SyncStatus StatusToReturn { get; set; } = SyncStatus.Idle;
 
     public int SaveChangesCallCount { get; private set; }
 
@@ -278,6 +281,10 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     /// <summary>Runs the mutation for real - the change lives in the delegate, so a stub that only
     /// counted would silently stop exercising it. Counts persisted writes, so a mutation that
     /// reports no change does not register as a save.</summary>
+    public SyncStatus GetStatus() => StatusToReturn;
+
+    public Task FlushAsync() => Task.CompletedTask;
+
     public Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
         if (!applyChanges())

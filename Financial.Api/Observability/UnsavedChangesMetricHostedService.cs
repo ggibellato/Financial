@@ -14,7 +14,7 @@ public sealed class UnsavedChangesMetricHostedService : IHostedService
 
     private readonly IMeterFactory _meterFactory;
     private readonly TimeProvider _timeProvider;
-    private readonly (string Document, object Storage)[] _storages;
+    private readonly (string Document, ISyncStatusProvider Storage)[] _storages;
 
     public UnsavedChangesMetricHostedService(
         IMeterFactory meterFactory,
@@ -48,7 +48,7 @@ public sealed class UnsavedChangesMetricHostedService : IHostedService
 
     private IEnumerable<Measurement<double>> MeasureUnsavedChanges() =>
         _storages.Select(entry => new Measurement<double>(
-            UnsavedAgeInSeconds(entry.Storage.GetStatusOrIdle()),
+            UnsavedAgeInSeconds(entry.Storage.GetStatus()),
             new KeyValuePair<string, object?>(DocumentLabel, entry.Document)));
 
     private double UnsavedAgeInSeconds(SyncStatus status) =>

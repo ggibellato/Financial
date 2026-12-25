@@ -1,9 +1,10 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.CashFlow.Application.Interfaces;
 
-public interface ICashFlowRepository
+public interface ICashFlowRepository : ISyncStatusProvider
 {
     IEnumerable<Expense> GetExpenses();
     void AddExpense(Expense expense);

@@ -68,7 +68,7 @@ public sealed class FxRateJsonStore : IFxRateStore
         }
     }
 
-    public SyncStatus GetStatus() => _storage.GetStatusOrIdle();
+    public SyncStatus GetStatus() => _storage.GetStatus();
 
-    public Task FlushAsync() => _storage.FlushIfSupportedAsync();
+    public Task FlushAsync() => _storage.FlushAsync();
 }

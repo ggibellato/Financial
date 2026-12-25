@@ -113,4 +113,4 @@ counter (`clock.TimersArmed`, `_inner.WrittenJson.Count`) before `clock.Advance(
 - `Tests/Financial.Shared.Infrastructure.Tests/Persistence/RemoteJsonStorageTests.cs` — Integration with the Drive client faked by delegates.
 - `Tests/Financial.CashFlow.Infrastructure.Tests/Persistence/ReferenceConverterTests.cs`, `CashFlowTypeInfoResolverTests.cs`, `CashFlowSerializerAdapterTests.cs` — Unit / Integration serializer contracts.
 - `Tests/Financial.Shared.Infrastructure.Tests/Persistence/FxRates/FxRateJsonStoreTests.cs`, `FxRateLoaderTests.cs`, `FxRateSerializerAdapterTests.cs`, `ExampleDataFileTests.cs` — the FX rate store.
-- `Tests/Financial.Shared.Infrastructure.Tests/Hosting/ShutdownFlushHostedServiceTests.cs` — Unit; flush called only for `ISyncStatusProvider` repositories.
+- `Tests/Financial.Shared.Infrastructure.Tests/Hosting/ShutdownFlushHostedServiceTests.cs` — Unit; stopping the host flushes the repository.

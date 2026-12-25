@@ -1,4 +1,5 @@
 using Financial.Investment.BalanceHoldingMigration;
+using Financial.Shared.Abstractions.Sync;
 using Financial.Shared.Infrastructure.Persistence;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -43,6 +44,18 @@ public sealed class BackingUpJsonStorageTests : IDisposable
         await _storage.WriteAsync("second");
 
         _directory.GetFiles("*.backup-migration-*").Should().ContainSingle().Which.FullName.Should().Be(_storage.BackupPath);
+    }
+
+    [Fact]
+    public async Task SyncStatusAndFlush_DelegateToTheWrappedStorage()
+    {
+        var inner = new FakeSyncStatusStorage { Status = new SyncStatus(SyncState.Pending, null, null) };
+        var storage = new BackingUpJsonStorage(inner, _dataPath, TestClock.At());
+
+        await storage.FlushAsync();
+
+        storage.GetStatus().Should().Be(inner.Status);
+        inner.FlushAsyncCallCount.Should().Be(1);
     }
 
     [Fact]
