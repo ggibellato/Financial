@@ -43,7 +43,7 @@ public class GoogleCalendarAccountConnectionAcceptanceTests : ApiEndpointTests
 
         status!.Connected.Should().BeTrue();
         status.AccountEmail.Should().Be("user@gmail.com");
-        status.CalendarName.Should().Be("Financial - Credit Card Due Dates");
+        status.CalendarName.Should().Be("Financial Calendar");
     }
 
     [Fact]

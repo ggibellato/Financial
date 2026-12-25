@@ -18,11 +18,14 @@ namespace Financial.CashFlow.Infrastructure.Services;
 /// </summary>
 public sealed class GoogleCalendarProviderAdapter : ICalendarProvider
 {
-    /// <summary>Calendar scope for the dedicated-calendar management this feature needs, plus
-    /// userinfo.email - required for <see cref="IGoogleCalendarOAuthClient.GetAccountEmailAsync"/>'s
-    /// call to Google's userinfo endpoint, which 401s without it even though the calendar scope
-    /// alone is enough for every other call this adapter makes.</summary>
-    private const string CalendarScope = "https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email";
+    /// <summary>The narrowest set Google accepts for the calls this adapter makes:
+    /// calendarlist.readonly is needed only by <see cref="IGoogleCalendarOAuthClient.FindCalendarIdByNameAsync"/>,
+    /// which app.created does not allow, and userinfo.email only by
+    /// <see cref="IGoogleCalendarOAuthClient.GetAccountEmailAsync"/>.</summary>
+    private const string RequestedScopes =
+        "https://www.googleapis.com/auth/calendar.app.created " +
+        "https://www.googleapis.com/auth/calendar.calendarlist.readonly " +
+        "https://www.googleapis.com/auth/userinfo.email";
 
     private readonly IGoogleCalendarOAuthClient _oAuthClient;
     private readonly GoogleCalendarSettingsOptions _settings;
@@ -34,7 +37,7 @@ public sealed class GoogleCalendarProviderAdapter : ICalendarProvider
     }
 
     public string BuildAuthorizationUrl(string state) =>
-        _oAuthClient.BuildAuthorizationUrl(RequireClientId(), RequireRedirectUri(), CalendarScope, state);
+        _oAuthClient.BuildAuthorizationUrl(RequireClientId(), RequireRedirectUri(), RequestedScopes, state);
 
     public async Task<CalendarTokenResult> ExchangeCodeForTokenAsync(string code, CancellationToken cancellationToken = default)
     {

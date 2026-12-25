@@ -5,5 +5,5 @@ namespace Financial.CashFlow.Application.Configuration;
 /// <c>CreditCardCalendarSyncService</c> (recreates it during self-healing).</summary>
 public static class CalendarDefaults
 {
-    public const string DedicatedCalendarName = "Financial - Credit Card Due Dates";
+    public const string DedicatedCalendarName = "Financial Calendar";
 }

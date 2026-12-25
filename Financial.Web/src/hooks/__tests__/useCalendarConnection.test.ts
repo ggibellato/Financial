@@ -31,7 +31,7 @@ const NOT_CONNECTED: CalendarConnectionStatusDto = {
 const CONNECTED: CalendarConnectionStatusDto = {
   connected: true,
   accountEmail: 'user@gmail.com',
-  calendarName: 'Financial - Credit Card Due Dates',
+  calendarName: 'Financial Calendar',
   calendarId: 'abc123@group.calendar.google.com',
   connectedAtUtc: '2026-09-01T10:00:00Z',
   disconnectReason: null,

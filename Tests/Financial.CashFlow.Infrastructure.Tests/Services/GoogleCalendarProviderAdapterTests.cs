@@ -29,7 +29,10 @@ public class GoogleCalendarProviderAdapterTests
 
         _oAuthClient.LastClientId.Should().Be("client-id");
         _oAuthClient.LastRedirectUri.Should().Be("https://example.test/callback");
-        _oAuthClient.LastScope.Should().Be("https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email");
+        _oAuthClient.LastScope.Should().Be(
+            "https://www.googleapis.com/auth/calendar.app.created " +
+            "https://www.googleapis.com/auth/calendar.calendarlist.readonly " +
+            "https://www.googleapis.com/auth/userinfo.email");
         _oAuthClient.LastState.Should().Be("state-value");
     }
 
@@ -157,10 +160,10 @@ public class GoogleCalendarProviderAdapterTests
         _oAuthClient.ExistingCalendarId = "existing-cal-1";
         var adapter = CreateAdapter();
 
-        var found = await adapter.FindCalendarByNameAsync("access-token", "Financial - Credit Card Due Dates");
+        var found = await adapter.FindCalendarByNameAsync("access-token", "Financial Calendar");
 
         found.Should().Be("existing-cal-1");
-        _oAuthClient.LastFindCalendarByNameCalendarName.Should().Be("Financial - Credit Card Due Dates");
+        _oAuthClient.LastFindCalendarByNameCalendarName.Should().Be("Financial Calendar");
     }
 
     [Fact]
@@ -168,7 +171,7 @@ public class GoogleCalendarProviderAdapterTests
     {
         var adapter = CreateAdapter();
 
-        var found = await adapter.FindCalendarByNameAsync("access-token", "Financial - Credit Card Due Dates");
+        var found = await adapter.FindCalendarByNameAsync("access-token", "Financial Calendar");
 
         found.Should().BeNull();
     }

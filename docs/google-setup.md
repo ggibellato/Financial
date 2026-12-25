@@ -65,9 +65,18 @@ Stop the app, download the plain files, gzip each one, upload the `.json.gz` fil
 
 While these are not set, the integration is off: trying to connect returns an error and the rest of the app is unaffected.
 
+**The app asks Google only for what it uses:** `calendar.app.created` (create its own calendar and manage the events there), `calendar.calendarlist.readonly` (read the list of calendars, to find its own again after a reconnect) and `userinfo.email`. It cannot read or change events in your other calendars. If the consent page shows checkboxes, tick them all.
+
+**A connection keeps the access it was given.** One made when the app still asked for the whole Google Calendar must be replaced:
+
+1. Disconnect in **Settings → Integrations**. Do not connect over the old connection: that deletes its calendar.
+2. In your [Google Account's third-party connections](https://myaccount.google.com/connections), check that the app is gone, and remove it if not.
+3. Connect again. The app creates a new calendar, "Financial Calendar", because the name changed at the same time. Sync the cards to fill it.
+4. Delete the old calendar, "Financial - Credit Card Due Dates", in Google Calendar. The app no longer uses it.
+
 What it does once connected:
 
-- Each active card with a due date and an amount to pay has one event on that date, from 10:00 to 11:00, with reminders one day and one hour before. When nothing is due, the event is removed. For a card with calculated due dates, it is the oldest closed statement still owing, or else the next to close; for typed due dates, the latest one. The events live in a calendar of their own, "Financial - Credit Card Due Dates".
+- Each active card with a due date and an amount to pay has one event on that date, from 10:00 to 11:00, with reminders one day and one hour before. When nothing is due, the event is removed. For a card with calculated due dates, it is the oldest closed statement still owing, or else the next to close; for typed due dates, the latest one. The events live in a calendar of their own, "Financial Calendar".
 - Any change to what the card owes or to its due dates updates the event in the background. It never blocks or fails the save.
 - API: `POST integrations/calendar/credit-cards/{id}/resync`, `POST integrations/calendar/resync-all` and `GET integrations/calendar/credit-cards/sync-status`.
 
