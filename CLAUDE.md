@@ -8,6 +8,7 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 | `docs/baseline/` | How the system is built today; business rules in `09-domain-investment.md` and `10-domain-cashflow.md` |
 | `README.md`, `docs/google-setup.md` | Running and configuring the app |
 | `docs/baseline/12-deployment.md` | Docker, deploy, data migrations, import tools |
+| `docs/technical/` | Design records: decisions (`adr/`), requirements and feature specs (`prd/`), specs from spec-driven development (`specs/`) |
 | `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
 
 ## Solution layout
@@ -160,7 +161,7 @@ components, user-facing API error/validation contracts, or a user-visible
 workflow.
 
 1. **One React front end.** `Financial.Web` (React) is the only front end
-   (ADR-002, `docs/decisions/ADR-002-remove-wpf-front-end.md`). Define,
+   (ADR-002, `docs/technical/adr/ADR-002-remove-wpf-front-end.md`). Define,
    validate, and improve every user workflow there; do not plan or build a
    second client.
 

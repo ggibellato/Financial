@@ -62,7 +62,7 @@ The four orphaned test folders corresponding to the removed migration tools (`Fi
 
 ## Documentation
 
-**CONFIRMED** — `context.md` (domain/feature narrative source of truth), `README.md` (setup/config), `docs/prd/P01`–`P33` (33 sequential PRD folders, one per shipped feature — evidence of an existing informal spec-driven history predating this SDD initiative), `docs/rules/` (design + implementation rules).
+**CONFIRMED** — `context.md` (domain/feature narrative source of truth), `README.md` (setup/config), `docs/technical/prd/P01`–`P33` (33 sequential PRD folders, one per shipped feature — evidence of an existing informal spec-driven history predating this SDD initiative), `docs/rules/` (design + implementation rules).
 
 ## SDD scaffolding already present
 

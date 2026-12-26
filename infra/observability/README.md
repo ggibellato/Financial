@@ -4,7 +4,7 @@ Six containers that collect what the app reports about itself and show it as das
 
 The app never depends on this stack: with the stack down, it starts and works normally.
 
-This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../../docs/decisions/ADR-003-observability-stack.md).
+This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../../docs/technical/adr/ADR-003-observability-stack.md).
 
 ## How the data flows
 

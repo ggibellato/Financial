@@ -14,8 +14,8 @@ Generate implementation-ready technical specifications based on the project's PR
 1. `spec.md` - Technical specification (7 sections)
 2. `plan.md` - Implementation plan (phases and steps)
 
-**Output location:** `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` and `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/plan.md`
-- The `<kebab-name>` is derived from the feature's name in the PRD Section 6 (lowercase, spaces → hyphens, special characters removed). Example: `F03. Video Upload` for PRD that leaves at `\docs\P02-video-management` → `docs/prd/P02-video-management/features/P02-F03-video-upload/`.
+**Output location:** `docs/technical/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` and `docs/technical/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/plan.md`
+- The `<kebab-name>` is derived from the feature's name in the PRD Section 6 (lowercase, spaces → hyphens, special characters removed). Example: `F03. Video Upload` for PRD that leaves at `\docs\P02-video-management` → `docs/technical/prd/P02-video-management/features/P02-F03-video-upload/`.
 
 ---
 
@@ -34,7 +34,7 @@ These are your own working steps, not the phases of the plan you write.
 
 Accept free-form input from the user. The user may reference the feature by ID (`F03`), by name (`Video Upload`), by path (`docs/PRD.md F03`), or any combination. Resolve the reference:
 
-- Locate the PRD from the user's reference, or look for `docs/prd/*/prd-*.md`, `docs/PRD.md` or `PRD.md`. If several could fit, ask the user which one.
+- Locate the PRD from the user's reference, or look for `docs/technical/prd/*/prd-*.md`, `docs/PRD.md` or `PRD.md`. If several could fit, ask the user which one.
 - Identify the target feature within the PRD by ID or name.
 - If the input is ambiguous (e.g., "upload" matches multiple features), confirm with the user before proceeding.
 - If the referenced feature does not exist in the PRD, list available features from Section 8 and ask the user to clarify.
@@ -201,7 +201,7 @@ PLAN document:
 - [ ] Format: **N. Component** - High-level paragraph (1-3 sentences)
 - [ ] Steps describe WHAT, not HOW (spec has details)
 
-**Save both files to `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` and `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/plan.md`.** Create the folder if it doesn't exist. Verify both files with the Read tool.
+**Save both files to `docs/technical/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` and `docs/technical/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/plan.md`.** Create the folder if it doesn't exist. Verify both files with the Read tool.
 
 ### Step 6: Output Result
 
@@ -242,7 +242,7 @@ All features in a single batch must belong to the same wave (per PRD Section 8).
 - If any feature name in the input is ambiguous (matches multiple features in the PRD, e.g., "upload" matches F03 and F11), list the candidates and ask the user which one BEFORE continuing.
 - If any feature ID or name does not exist in the PRD, reject with the list of available features.
 - Validate the same-wave rule.
-- For each target, check whether `docs/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` already exists. Mark such features as "already has spec".
+- For each target, check whether `docs/technical/prd/<PRD folder>/features/<pr-id>-<feature-id>-<kebab-name>/spec.md` already exists. Mark such features as "already has spec".
 
 **B.2: Greenfield and Foundation classification**
 
@@ -267,7 +267,7 @@ Batch plan for <input>:
 Mode: parallel (N sub-agents)   # or "sequential (Foundation detected)" when applicable
 Codebase state: Foundation complete   # or greenfield / Partial Foundation
 Auto-accept: all spec-writer recommendations will be applied
-Destination: docs/prd/P02-video-management/features/P02-F04-video-library/, docs/prd/P02-video-management/features/P02-F07-background-processing-pipeline/, docs/prd/P02-video-management/features/P02-F12-administration-panel/
+Destination: docs/technical/prd/P02-video-management/features/P02-F04-video-library/, docs/technical/prd/P02-video-management/features/P02-F07-background-processing-pipeline/, docs/technical/prd/P02-video-management/features/P02-F12-administration-panel/
 
 OK to proceed? (yes/no)
 ```
@@ -299,9 +299,9 @@ Wait for all sub-agents. Report consolidated result:
 
 ```
 Batch complete: 3/4 features generated successfully
-✓ F04 → docs/prd/P02-video-management/features/P02-F04-video-library/
-✓ F07 → docs/prd/P02-video-management/features/P02-F07-background-processing-pipeline/
-✓ F12 → docs/prd/P02-video-management/features/P02-F12-administration-panel/
+✓ F04 → docs/technical/prd/P02-video-management/features/P02-F04-video-library/
+✓ F07 → docs/technical/prd/P02-video-management/features/P02-F07-background-processing-pipeline/
+✓ F12 → docs/technical/prd/P02-video-management/features/P02-F12-administration-panel/
 ✗ F05 → failed: <reason>
 ```
 

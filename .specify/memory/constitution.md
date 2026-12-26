@@ -73,7 +73,7 @@ migrations, storage provider, or schema changes from ever forcing a change in th
 ### III. Single React Front End
 
 `Financial.Web` (React) is the only front end, for both bounded contexts (ADR-002,
-`docs/decisions/ADR-002-remove-wpf-front-end.md`). It reaches the backend only through
+`docs/technical/adr/ADR-002-remove-wpf-front-end.md`). It reaches the backend only through
 `Financial.Api`. A feature is not "done" until its workflow is usable in `Financial.Web`, and
 contributors MUST NOT add a second client without a new ADR.
 
@@ -135,7 +135,7 @@ explicit test, or direct user confirmation), OBSERVED (present in code with no s
 INFERRED (a reasonable but unverified interpretation), or UNKNOWN — matching the convention
 already established in `docs/completed/discovery-*.md`.
 
-New features SHOULD be preceded by a PRD/spec (`docs/prd/P<NN>-...`) before implementation,
+New features SHOULD be preceded by a PRD/spec (`docs/technical/prd/P<NN>-...`) before implementation,
 following the vertical-slice-per-PR pattern already in use (Domain → Application →
 Infrastructure → API → Web → tests, one PR per slice). Acceptance-criteria checkboxes in a
 PRD MUST be checked off as their corresponding work lands, not left permanently unchecked or

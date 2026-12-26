@@ -3,8 +3,8 @@
 Extra rules for features of the P60 PRD. Read with the role file you are following.
 
 **Paths:**
-- PRD: `docs/prd/P60-prd-cashflow-accounts-generalization/prd-cashflow-accounts-generalization.md`
-- Features: `docs/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name>/`
+- PRD: `docs/technical/prd/P60-prd-cashflow-accounts-generalization/prd-cashflow-accounts-generalization.md`
+- Features: `docs/technical/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name>/`
 - Design doc: `docs/pending/cashflow-accounts-generalization.md`
 - Branches: `feature/P60-F<NN>-<short-name>`; docs branches `docs/p60-f<nn>-prd-review` and `docs/p60-f<nn>-spec`
 

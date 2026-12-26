@@ -38,7 +38,7 @@ Classifications used throughout:
 
 ## 5–6. Desktop front end (removed)
 
-**CONFIRMED — there is no desktop front end.** ADR-002 (`docs/decisions/ADR-002-remove-wpf-front-end.md`) removed `Financial.App` and its test projects in P59. When this pass was first written, `Financial.App` was a second, independent in-process composition root over both bounded contexts, not an HTTP client of `Financial.Api`. `Financial.Web` is now the only front end.
+**CONFIRMED — there is no desktop front end.** ADR-002 (`docs/technical/adr/ADR-002-remove-wpf-front-end.md`) removed `Financial.App` and its test projects in P59. When this pass was first written, `Financial.App` was a second, independent in-process composition root over both bounded contexts, not an HTTP client of `Financial.Api`. `Financial.Web` is now the only front end.
 
 ## 7–9. Web architecture, React component structure, TypeScript structure
 

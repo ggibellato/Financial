@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. The WPF parts are superseded by `docs/decisions/ADR-002-remove-wpf-front-end.md`.
+Accepted. The WPF parts are superseded by `docs/technical/adr/ADR-002-remove-wpf-front-end.md`.
 The current rules are in `docs/ui/forms-data-and-visualisations.md`, "Forms".
 
 ## Context

@@ -8,6 +8,7 @@ A personal tool to follow investments in Brazil and the United Kingdom, and hous
 |---|---|
 | What the app is for, and what is measured | [context.md](context.md) |
 | How it is built and its business rules | [docs/baseline](docs/baseline/README.md) |
+| Design records: decisions (`adr/`), requirements and feature specs (`prd/`), specs from spec-driven development (`specs/`) | [docs/technical](docs/technical/) |
 | Docker, deploy, data migrations, import tools | [12-deployment.md](docs/baseline/12-deployment.md) |
 | Google Drive and Google Calendar | [google-setup.md](docs/google-setup.md) |
 | CI, coverage and security scans | [ci-affected-pipeline.md](docs/ci-affected-pipeline.md) |
@@ -144,7 +145,7 @@ Langfuse is only for short local tests. It starts together with the test contain
 docker compose -f infra/test/docker-compose.yml -f infra/test/docker-compose.langfuse.yml up --build
 ```
 
-The design documents are in `docs/specs/001-application-observability/`.
+The design documents are in `docs/technical/specs/001-application-observability/`.
 
 ## Security scanning
 

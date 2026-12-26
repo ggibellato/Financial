@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for `Financial.Web`. The WPF parts are superseded by `docs/decisions/ADR-002-remove-wpf-front-end.md`.
+Accepted for `Financial.Web`. The WPF parts are superseded by `docs/technical/adr/ADR-002-remove-wpf-front-end.md`.
 The current list of entities is in `docs/ui/forms-data-and-visualisations.md`.
 
 ## Context

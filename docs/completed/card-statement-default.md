@@ -28,7 +28,7 @@ Written before statements had due dates. On 2026-12-04 the user chose a third op
   | Five months later | 1 |
 
   So the user corrects the statement month by hand on most new charges.
-- The P25 PRD (`docs/prd/P25-prd-credit-card-invoice-dates/`) kept billing cycles out of scope on purpose. Its section 7 says `InvoiceDate` stays manually set with a simple default, not derived from a per-card cut-off rule.
+- The P25 PRD (`docs/technical/prd/P25-prd-credit-card-invoice-dates/`) kept billing cycles out of scope on purpose. Its section 7 says `InvoiceDate` stays manually set with a simple default, not derived from a per-card cut-off rule.
 
 ## Already shipped
 
