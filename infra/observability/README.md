@@ -77,7 +77,7 @@ docker compose -f infra/observability/docker-compose.yml restart otel-collector
 
 ## Production and development
 
-The deployed install and the test container share the stack. The standard attribute `deployment.environment.name`, set through `OTEL_RESOURCE_ATTRIBUTES`, tells them apart:
+The deployed install and the test container share the stack. The standard attribute `deployment.environment.name` tells them apart. The app fills it with .NET's environment name (`ASPNETCORE_ENVIRONMENT`) in lowercase. To give one run its own label, set `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=<label>`, which wins:
 
 | App | Port | Value | Health check |
 |---|---|---|---|

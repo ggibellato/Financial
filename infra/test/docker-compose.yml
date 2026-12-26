@@ -13,7 +13,6 @@ services:
       Observability__ExportMetrics: "true"
       Observability__ExportLogs: "true"
       Observability__Endpoint: http://host.docker.internal:4317
-      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development
       Investment__DataJsonFile: /app/data/data-investment.json
       Investment__Repository__Provider: LocalJson
       CashFlow__DataJsonFile: /app/data/data-cashflow.json

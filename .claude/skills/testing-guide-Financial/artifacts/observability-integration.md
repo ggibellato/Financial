@@ -4,7 +4,7 @@
 
 ## What to test
 
-- `AddObservability(configuration, serviceName:)` binds `ObservabilityOptions` with defaults
+- `AddObservability(configuration, serviceName:, environmentName:)` binds `ObservabilityOptions` with defaults
   (`Enabled=false`, `Backend=Jaeger`, `Endpoint=http://localhost:4317`) and with explicit
   values (`Langfuse` keys).
 - `ITelemetryTracer` resolves to the no-op when disabled and to `OpenTelemetryTracer` when

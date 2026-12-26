@@ -19,6 +19,7 @@ public static class ObservabilityServiceCollectionExtensions
     private const int MaxCapturedBodyBytes = 1024 * 1024;
     private const int MetricExportIntervalMilliseconds = 15_000;
     private const string DotNetRuntimeMeterName = "System.Runtime";
+    private const string EnvironmentNameAttribute = "deployment.environment.name";
 
     private static readonly (string Header, string Tag)[] SafeRequestHeaderTags =
     [
@@ -30,7 +31,8 @@ public static class ObservabilityServiceCollectionExtensions
     public static IServiceCollection AddObservability(
         this IServiceCollection services,
         IConfiguration configuration,
-        string serviceName)
+        string serviceName,
+        string environmentName)
     {
         var options = ObservabilityOptions.From(configuration);
         services.Configure<ObservabilityOptions>(configuration.GetSection(ObservabilityOptions.SectionName));
@@ -52,7 +54,10 @@ public static class ObservabilityServiceCollectionExtensions
         }
 
         var openTelemetry = services.AddOpenTelemetry()
-            .ConfigureResource(resource => resource.AddService(serviceName))
+            .ConfigureResource(resource => resource
+                .AddAttributes([new(EnvironmentNameAttribute, environmentName.ToLowerInvariant())])
+                .AddEnvironmentVariableDetector()
+                .AddService(serviceName))
             .WithTracing(tracing => tracing
                 .SetSampler(provider => SwitchableSampler.KeepingStartedTracesWhole(CurrentOptions(provider)))
                 .AddSource(OpenTelemetryTracer.ActivitySourceName)
