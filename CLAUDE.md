@@ -46,7 +46,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 - **Each file is loaded once, at startup.** After a migration or a manual edit, restart the API.
 - `data/` holds test data, not production. The user sometimes puts a copy of production there to check a migration, try out values or look into an issue. Git ignores its files, except `*.example.json`.
 - **Never run import or migration tools against live data or the files in `data/`.** Work on a temp copy.
-- `dotnet run` uses `data/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at `data/data-cashflow.json`, the copy parity reads.
+- `dotnet run` uses `data/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at `data/data-cashflow.json`, the file the parity script reads.
 - Port 8080 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
 
 ## Common commands
