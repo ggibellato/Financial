@@ -10,7 +10,19 @@
 
 The last column also applies to a file not found on Google Drive.
 
-Only `data/*.example.json` is tracked in git. In Development, CashFlow uses `data/dev/data-cashflow.json`, so local runs do not change `data/data-cashflow.json`; Investment uses `data/data-investment.json`, the real file.
+Only `data/*.example.json` is tracked in git.
+
+### Development copies
+
+`dotnet run` uses `data/dev/data-investment.json` and `data/dev/data-cashflow.json`, so local runs do not change the real files in `data/`. `scripts/new-worktree.ps1` copies both to a new worktree.
+
+Without `data/dev/data-investment.json` the API stops at startup with `Data file not found at '…\data\dev\data-investment.json'`. Create it, or refresh it later, from the repo folder with the API stopped:
+
+```powershell
+Copy-Item data/data-investment.json data/dev/data-investment.json
+```
+
+This only reads the real file. The copy is not kept up to date: it stays as it was, plus what local runs saved.
 
 ## Loading
 

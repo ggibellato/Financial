@@ -27,7 +27,8 @@ Copy the examples before the first run. The real files are ignored by git.
 
 | Copy | To | Note |
 |---|---|---|
-| `data/data-investment.example.json` | `data/data-investment.json` | Required |
+| `data/data-investment.example.json` | `data/dev/data-investment.json` | Used by `dotnet run`; required |
+| `data/data-investment.example.json` | `data/data-investment.json` | Used by the compose container; required |
 | `data/data-cashflow.example.json` | `data/dev/data-cashflow.json` | Used by `dotnet run` |
 | `data/data-cashflow.example.json` | `data/data-cashflow.json` | Used by the compose container |
 | `data/data-fx-rates.example.json` | `data/data-fx-rates.json` | Optional; without it the cache of exchange rates starts empty |

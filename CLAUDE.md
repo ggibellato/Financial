@@ -46,7 +46,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 - **Each file is loaded once, at startup.** After a migration or a manual edit, restart the API.
 - The real files in `data/` are ignored by git; only `*.example.json` is tracked.
 - **Never run import or migration tools against a live data file.** Work on a temp copy.
-- `dotnet run` uses `data/data-investment.json`, which is live data, and `data/dev/data-cashflow.json`. Before anything there can save investment data, set `Investment__DataJsonFile` to the full path of a copy. Never point it at `data/data-cashflow.json`, the live copy parity reads.
+- `dotnet run` uses the copies `data/dev/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at the files of the same name in `data/`, which are live data. If a copy is missing, see `docs/baseline/07-data-persistence.md` §Development copies.
 - Port 8080 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
 
 ## Common commands
