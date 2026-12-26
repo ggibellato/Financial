@@ -19,8 +19,8 @@ public class HoldingValuationServiceTests
 
     private static Asset MakeAsset(string name = "AAAA") => Asset.Create(name, "ISIN", "BVMF", name);
 
-    private HoldingValuationService CreateService(ITelemetryTracer? tracer = null) =>
-        new(new XirrCalculationService(TestClock.At()), tracer ?? new RecordingTelemetryTracer(), NullLogger<HoldingValuationService>.Instance, new FakeTimeProvider(Today));
+    private HoldingValuationService CreateService(ITelemetryTracer? tracer = null, DateTimeOffset? today = null) =>
+        new(new XirrCalculationService(TestClock.At(today)), tracer ?? new RecordingTelemetryTracer(), NullLogger<HoldingValuationService>.Instance, new FakeTimeProvider(today ?? Today));
 
     [Fact]
     public void GetValuation_ActiveWithNoRecordedPrice_ReportsMarketValueUnavailable()
@@ -111,6 +111,28 @@ public class HoldingValuationServiceTests
         result.PriceOnlyReturn.Should().NotBeNull();
         result.TotalReturn.Should().NotBeNull();
         result.TotalReturn.Should().BeGreaterThan(result.PriceOnlyReturn!.Value, "the total return series also carries the dividend the price-only series does not");
+    }
+
+    [Fact]
+    public void GetValuation_HoldingWithDividends_CountsThemOnceInTheTotalReturn()
+    {
+        var asset = MakeAsset("TASA4");
+        asset.AddTransaction(Transaction.Create(new DateTime(2023, 8, 30), Transaction.TransactionType.Buy, 100m, 15.33m, 6.15m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2023, 12, 1), Transaction.TransactionType.Buy, 100m, 14.36m, 3.691667m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2025, 5, 12), Transaction.TransactionType.Buy, 20m, 7.89m, 0m));
+        asset.AddCredit(Credit.Create(new DateTime(2024, 7, 17), Credit.CreditType.Dividend, 60.69m));
+        asset.AddCredit(Credit.Create(new DateTime(2025, 5, 20), Credit.CreditType.Dividend, 13.51m));
+        asset.AddCredit(Credit.Create(new DateTime(2025, 7, 20), Credit.CreditType.Dividend, 13.51m));
+        asset.AddCredit(Credit.Create(new DateTime(2025, 9, 23), Credit.CreditType.Dividend, 13.51m));
+        asset.AddCredit(Credit.Create(new DateTime(2026, 6, 15), Credit.CreditType.Dividend, 0.68m));
+        asset.SetPrice(new DateOnly(2026, 8, 20), 4.91m, isManual: false);
+        var service = CreateService(today: new DateTimeOffset(2026, 8, 20, 12, 0, 0, TimeSpan.Zero));
+
+        var result = service.GetValuation(asset, InvestmentScope.Active);
+
+        using var _ = new AssertionScope();
+        result.PriceOnlyReturn.Should().BeApproximately(-0.3221m, 0.0005m);
+        result.TotalReturn.Should().BeApproximately(-0.3094m, 0.0005m, "adding the dividends to the market value as well would give -28.65%");
     }
 
     [Fact]
