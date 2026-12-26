@@ -166,6 +166,15 @@ until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 Third-party actions are pinned to a commit and the scanner images to a digest. Dependabot keeps the action pins current, but
 does not see the Gitleaks and Trivy images in `security.yml`: update those by hand now and then, so the secret rules stay current.
 
+The images in `infra/` come in two PRs: Traefik and Squid (`infra/production`), and the observability tools. CI does not start
+these images, so start the stack and check it before merging. After the merge, the next deploy applies the production ones, and
+`docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts back only the app, not Traefik or
+Squid. Two things Dependabot does not cover:
+
+- Squid's tag (`7.2-26.04`) is rebuilt with fixes under the same name. Run
+  `docker compose -f infra/production/docker-compose.yml pull door-out` now and then, before a deploy.
+- The images in `infra/test/docker-compose.langfuse.yml`, used only for occasional local tests.
+
 **Minimum package age.** New releases wait, so that a hijacked package has time to be noticed: 30 days for NuGet, npm and actions,
 7 for Docker images, whose patches often carry security fixes. Dependabot's security updates do not wait. `min-release-age` in
 `src/Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
