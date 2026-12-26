@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountTransactionDto, ExpenseDto } from '../../api/types'
-import { act, fireEvent, screen, waitFor, within } from '../../test/renderWithFluent'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '../../test/renderWithFluent'
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { mockIntersectionObserver } from '../../test/mockIntersectionObserver'
 import { transactionPage } from '../../test/transactionPage'
@@ -71,6 +71,7 @@ describe('AccountScreenPage all transactions', () => {
     searchAccountTransactionsMock.mockResolvedValueOnce(FIRST_PAGE).mockResolvedValue(LAST_PAGE)
   })
   afterEach(() => {
+    cleanup()
     vi.unstubAllGlobals()
   })
 
