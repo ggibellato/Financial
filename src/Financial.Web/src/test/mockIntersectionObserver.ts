@@ -1,5 +1,5 @@
-import { act } from '@testing-library/react'
-import { vi } from 'vitest'
+import { act, waitFor } from '@testing-library/react'
+import { expect, vi } from 'vitest'
 
 export function mockIntersectionObserver() {
   const watching = new Map<Element, (isIntersecting: boolean) => void>()
@@ -18,9 +18,8 @@ export function mockIntersectionObserver() {
     }
   }
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
-  const flushPendingEffects = () => act(async () => {})
   const report = async (isIntersecting: boolean) => {
-    await flushPendingEffects()
+    await waitFor(() => expect(watching.size).toBeGreaterThan(0))
     await act(async () => [...watching.values()].forEach((notify) => notify(isIntersecting)))
   }
   return {
