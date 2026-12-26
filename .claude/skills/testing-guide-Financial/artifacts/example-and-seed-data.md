@@ -58,7 +58,7 @@ public class ExampleDataFileTests
 (Verbatim from the CashFlow `ExampleDataFileTests.cs`.) Tests that **mutate** seed data copy it
 first: `File.Copy(TestDataPaths.DataJsonFile, Path.Combine(Path.GetTempPath(), $"financial-api-{Guid.NewGuid():N}.json"), true)`
 as `ApiTestFactory.CreateTempDataFile` does — never write to the tracked file, and never point
-any test at `data/data-cashflow.json` or `data/data-investment.json` (live data).
+any test at `data/data-cashflow.json` or `data/data-investment.json` (the user's own test data).
 
 ## When to skip
 

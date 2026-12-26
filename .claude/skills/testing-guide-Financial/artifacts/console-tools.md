@@ -23,7 +23,7 @@ user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out 
   the file still needs, in order. Each step is tested from a literal fixture of the old shape
   (`V1DataFile`, `V2DataFile`, `V4DataFile`), never from the current serializer.
 - **Command-line safety** (`CommandLine/`): argument parsing rejects unknown/missing options;
-  `LiveDataFileGuard` refuses the live `data/data-cashflow.json` as input or output;
+  `LiveDataFileGuard` refuses `data/data-cashflow.json` as input or output;
   `ExistingOutputVersionGuard` refuses an existing output file whose stored version cannot be
   overwritten; `MigrateCommand` refuses the same input and output path and backs up an existing
   output before writing.
@@ -34,7 +34,7 @@ user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out 
 - **Sheets reader** (`GoogleSheetsAssetReader`): the range requested, a valid row → asset fields, a
   malformed row → reported and skipped.
 - Negative: empty workbook, empty data file, unknown bank/category, a backup target that exists, the
-  live data path.
+  refused `data/` path.
 
 ## Layer assignment
 
