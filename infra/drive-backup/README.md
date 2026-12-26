@@ -40,12 +40,14 @@ After a change to `backup.gs`, paste it into the project again. Nothing deploys 
 | Renamed, in the trash or not backed up | Find out who did it. If the file was replaced on purpose, run `setUp` again so the script follows the new file |
 | The folder is shared | Remove everyone else |
 
+If the folder was deleted for good, Google emails a failure and `setUp` alone does not repair it: in the project, open **Project Settings → Script properties**, delete `backupFolderId`, save, and run `setUp`. It creates a new folder.
+
 ## Restore a copy
 
 1. Stop the app: `docker compose -f infra/production/docker-compose.yml stop app`.
 2. **After an attack,** first delete the service account's key in Google Cloud and create a new one ([google-setup.md](../../docs/google-setup.md#google-drive)). Otherwise the data can be destroyed again.
-3. Download the last good copy and rename it to the original name, for example `data-cashflow.json.gz`.
-4. In Drive, right-click the original, **File information → Manage versions → Upload new version**. This keeps the file's ID and sharing. If the original is gone, upload the copy as a new file, share it with the service account as editor and run `setUp` again.
+3. Download the last good copy and rename it to the original name, for example `data-cashflow.json.gz`. If a release changed the version of that data file after the copy was made, migrate the copy first, or the app will not start ([12-deployment.md](../../docs/baseline/12-deployment.md#when-a-release-changes-the-cashflow-data-version)).
+4. Upload it as a new version of the original ([google-setup.md](../../docs/google-setup.md#edit-a-drive-file-by-hand), step 4). If the original is gone, upload the copy as a new file, share it with the service account as editor and run `setUp` again.
 5. Start the app: `docker compose -f infra/production/docker-compose.yml start app`. Check a few recent entries.
 
 ## Test a copy without touching the real data

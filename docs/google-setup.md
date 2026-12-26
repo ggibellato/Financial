@@ -45,7 +45,7 @@ Never put credentials in a tracked file.
    ```
 
    The script stops if the target file already exists.
-4. Upload the result in place of the original, keeping its name, and start the app.
+4. Give the result the name of the original. In Drive, right-click the original, **File information → Manage versions → Upload new version**, then start the app. Never delete the original and upload a new file: that loses its sharing and its ID, which the [daily backup](../infra/drive-backup/README.md) follows.
 
 ### Move from plain to gzipped files
 
