@@ -33,9 +33,8 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         using var span = StartSpan("GetSnapshotsForMonth");
         try
         {
-            var monthSnapshots = _repository.GetInvestmentSnapshots().Where(s => s.Year == year && s.Month == month).ToList();
             var result = AccountsInScope(year)
-                .Select(account => ToDto(account, year, month, monthSnapshots.FirstOrDefault(s => s.Account.Id == account.Id)?.Value ?? 0m))
+                .Select(account => ToDto(account, year, month, ValueOf(account, year, month)))
                 .ToList();
 
             span.MarkSuccess();
@@ -95,12 +94,6 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         using var span = StartSpan("GetSuggestionsForMonth");
         try
         {
-            var snapshotsByAccountId = GetSnapshotsForMonth(year, month).ToDictionary(s => s.AccountId);
-
-            var accounts = _repository.GetInvestmentAccounts()
-                .Where(a => snapshotsByAccountId.ContainsKey(a.Id))
-                .ToList();
-
             var monthLabel = new DateOnly(year, month, 1).ToString("MMM yyyy", CultureInfo.InvariantCulture);
             var potsAsOfDate = PotAsOfDateResolver.LastDayOfPriorMonth(year, month);
             var potsAsOfLabel = potsAsOfDate.ToString("MMM yyyy", CultureInfo.InvariantCulture);
@@ -109,9 +102,9 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
             var suggestions = new List<InvestmentSnapshotSuggestionDTO>();
             var notUpdated = new List<InvestmentSnapshotSuggestionSkippedDTO>();
 
-            foreach (var account in accounts)
+            foreach (var account in AccountsInScope(year))
             {
-                var snapshot = snapshotsByAccountId[account.Id];
+                var currentValue = ValueOf(account, year, month);
 
                 switch (account.Source)
                 {
@@ -134,7 +127,7 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                         {
                             AccountId = account.Id,
                             AccountName = account.Name,
-                            CurrentValue = snapshot.Value,
+                            CurrentValue = currentValue,
                             SuggestedValue = matchingExpenses.Sum(e => e.Value),
                             SourceDescription = $"{account.CreditCard!.Name} — {monthLabel} statement"
                         });
@@ -146,7 +139,7 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                         {
                             AccountId = account.Id,
                             AccountName = account.Name,
-                            CurrentValue = snapshot.Value,
+                            CurrentValue = currentValue,
                             SuggestedValue = AccountBalanceRule.Balance(potsAccount, potsAsOfDate, _repository.GetPotTransactions()),
                             SourceDescription = $"{potsAccount.Name} total — as of {potsAsOfLabel}"
                         });
@@ -158,7 +151,7 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                         {
                             AccountId = account.Id,
                             AccountName = account.Name,
-                            CurrentValue = snapshot.Value,
+                            CurrentValue = currentValue,
                             SuggestedValue = AccountBalanceRule.Balance(savingsAccount, potsAsOfDate, accountTransactions ??= AccountTransactionReader.Read(_repository)),
                             SourceDescription = $"{savingsAccount.Name} balance — as of {potsAsOfLabel}"
                         });
@@ -196,6 +189,9 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
 
     private InvestmentSnapshot? FindSnapshot(Guid accountId, int year, int month) =>
         _repository.GetInvestmentSnapshots().FirstOrDefault(s => s.Account.Id == accountId && s.Year == year && s.Month == month);
+
+    private decimal ValueOf(InvestmentAccount account, int year, int month) =>
+        FindSnapshot(account.Id, year, month)?.Value ?? 0m;
 
     private static InvestmentSnapshotDTO ToDto(InvestmentAccount account, int year, int month, decimal value) => new()
     {
