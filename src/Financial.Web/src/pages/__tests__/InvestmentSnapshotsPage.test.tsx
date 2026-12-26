@@ -4,22 +4,21 @@ import InvestmentSnapshotsPage from '../InvestmentSnapshotsPage'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { InvestmentSnapshotDto } from '../../api/types'
 
-const { getInvestmentSnapshotsMock, updateInvestmentSnapshotValueMock, getInvestmentSnapshotSuggestionsMock } = vi.hoisted(() => ({
+const { getInvestmentSnapshotsMock, saveInvestmentSnapshotValueMock, getInvestmentSnapshotSuggestionsMock } = vi.hoisted(() => ({
   getInvestmentSnapshotsMock: vi.fn<FinancialApiClient['getInvestmentSnapshots']>(),
-  updateInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['updateInvestmentSnapshotValue']>(),
+  saveInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['saveInvestmentSnapshotValue']>(),
   getInvestmentSnapshotSuggestionsMock: vi.fn<FinancialApiClient['getInvestmentSnapshotSuggestions']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getInvestmentSnapshots: getInvestmentSnapshotsMock,
-    updateInvestmentSnapshotValue: updateInvestmentSnapshotValueMock,
+    saveInvestmentSnapshotValue: saveInvestmentSnapshotValueMock,
     getInvestmentSnapshotSuggestions: getInvestmentSnapshotSuggestionsMock,
   } as Partial<FinancialApiClient>,
 }))
 
 const SNAPSHOTS: InvestmentSnapshotDto[] = Array.from({ length: 11 }, (_, i) => ({
-  id: `s${i}`,
   accountId: `a${i}`,
   accountName: `Account${i}`,
   isLiability: i === 1,
@@ -31,7 +30,7 @@ const SNAPSHOTS: InvestmentSnapshotDto[] = Array.from({ length: 11 }, (_, i) => 
 describe('InvestmentSnapshotsPage', () => {
   beforeEach(() => {
     getInvestmentSnapshotsMock.mockReset()
-    updateInvestmentSnapshotValueMock.mockReset()
+    saveInvestmentSnapshotValueMock.mockReset()
     getInvestmentSnapshotSuggestionsMock.mockReset()
     getInvestmentSnapshotsMock.mockResolvedValue(SNAPSHOTS)
     getInvestmentSnapshotSuggestionsMock.mockResolvedValue({ suggestions: [], notUpdated: [] })
@@ -69,7 +68,7 @@ describe('InvestmentSnapshotsPage', () => {
   })
 
   it('edits a row value and saves, updating the displayed row', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: 999 })
+    saveInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: 999 })
     render(<InvestmentSnapshotsPage />)
 
     await waitFor(() => expect(screen.getByText('Account0')).toBeInTheDocument())
@@ -77,14 +76,14 @@ describe('InvestmentSnapshotsPage', () => {
     expect(screen.getByRole('button', { name: 'Edit snapshot Account1 (liability)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit snapshot Account0' }))
 
-    expect(screen.getByText('Edit snapshot')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit snapshot – July 2026' })).toBeInTheDocument()
     const valueInput = screen.getByDisplayValue('0.00')
     fireEvent.change(valueInput, { target: { value: '999' } })
 
     getInvestmentSnapshotsMock.mockResolvedValue([{ ...SNAPSHOTS[0], value: 999 }, ...SNAPSHOTS.slice(1)])
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledWith('s0', { value: 999 }))
+    await waitFor(() => expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(2026, 7, 'a0', { value: 999 }))
     await waitFor(() => expect(screen.getByText('999.00')).toBeInTheDocument())
   })
 
@@ -98,6 +97,17 @@ describe('InvestmentSnapshotsPage', () => {
     expect(accountInput).toHaveValue('Account0')
     expect(accountInput).toHaveAttribute('readonly')
     expect(accountInput).toBeEnabled()
+  })
+
+  it('keeps naming the month being edited when another month is shown', async () => {
+    render(<InvestmentSnapshotsPage />)
+    await waitFor(() => expect(screen.getByText('Account0')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Edit snapshot Account0' }))
+
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-09' } })
+
+    await waitFor(() => expect(getInvestmentSnapshotsMock).toHaveBeenLastCalledWith(2026, 9))
+    expect(screen.getByRole('heading', { name: 'Edit snapshot – July 2026' })).toBeInTheDocument()
   })
 
   it('sorts rows by clicking the Value column header, keeping the totals row fixed as the last row', async () => {
@@ -131,14 +141,14 @@ describe('InvestmentSnapshotsPage', () => {
 
     const editButtons = screen.getAllByRole('button', { name: /^Edit snapshot\b/ })
     fireEvent.click(editButtons[0])
-    expect(screen.getByText('Edit snapshot')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit snapshot – July 2026' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Suggest values' }))
-    await waitFor(() => expect(screen.queryByText('Edit snapshot')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit snapshot – July 2026' })).not.toBeInTheDocument())
     expect(screen.getByText('No suggestions available for this month.')).toBeInTheDocument()
 
     fireEvent.click(editButtons[0])
     expect(screen.queryByText('No suggestions available for this month.')).not.toBeInTheDocument()
-    expect(screen.getByText('Edit snapshot')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit snapshot – July 2026' })).toBeInTheDocument()
   })
 })

@@ -58,6 +58,31 @@ public class YearScopedInvestmentAccountResolverTests
     }
 
     [Fact]
+    public void ResolveForYear_PastYear_AccountWithANonZeroValueTheDecemberBefore_IsIncluded()
+    {
+        var emptiedInJanuary = InvestmentAccount.Create("EverydaySaver", isActive: false, isLiability: false);
+        var snapshots = new[] { InvestmentSnapshot.Create(emptiedInJanuary, 2022, 12, 500m) };
+
+        var result = YearScopedInvestmentAccountResolver.ResolveForYear([emptiedInJanuary], snapshots, year: 2023, currentYear: 2026);
+
+        result.Should().ContainSingle().Which.Should().Be(emptiedInJanuary);
+    }
+
+    [Theory]
+    [InlineData(2022, 12, 0)]
+    [InlineData(2022, 11, 500)]
+    [InlineData(2021, 12, 500)]
+    public void ResolveForYear_PastYear_AccountThatEndedTheYearBeforeAtZeroOrUnrecorded_IsExcluded(int snapshotYear, int snapshotMonth, int value)
+    {
+        var account = InvestmentAccount.Create("EverydaySaver", isActive: true, isLiability: false);
+        var snapshots = new[] { InvestmentSnapshot.Create(account, snapshotYear, snapshotMonth, value) };
+
+        var result = YearScopedInvestmentAccountResolver.ResolveForYear([account], snapshots, year: 2023, currentYear: 2026);
+
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
     public void ResolveForYear_FutureYear_TreatedLikeCurrentYear()
     {
         var active = InvestmentAccount.Create("ChaseSave", isActive: true, isLiability: false);

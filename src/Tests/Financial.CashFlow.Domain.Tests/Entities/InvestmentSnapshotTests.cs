@@ -35,6 +35,16 @@ public class InvestmentSnapshotTests
         act.Should().Throw<ArgumentNullException>();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(13)]
+    public void Create_WithAMonthOutsideTheYear_Throws(int month)
+    {
+        var act = () => InvestmentSnapshot.Create(ChaseSave, 2026, month, 0m);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Month must be between 1 and 12.");
+    }
+
     [Fact]
     public void Update_ChangesValueWithoutChangingIdentityFields()
     {

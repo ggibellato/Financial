@@ -13,7 +13,7 @@ interface InvestmentSnapshotsState {
   isLoading: boolean
   error: string | null
   retryCount: number
-  editingId: string | null
+  editingSnapshot: InvestmentSnapshotDto | null
   editValue: string
   isSaving: boolean
   saveError: string | null
@@ -37,7 +37,7 @@ const INITIAL_STATE: InvestmentSnapshotsState = {
   isLoading: true,
   error: null,
   retryCount: 0,
-  editingId: null,
+  editingSnapshot: null,
   editValue: '',
   isSaving: false,
   saveError: null,
@@ -57,19 +57,19 @@ function reducer(state: InvestmentSnapshotsState, action: InvestmentSnapshotsAct
     case 'SHOW_EDIT_FORM':
       return {
         ...state,
-        editingId: action.payload.id,
+        editingSnapshot: action.payload,
         editValue: String(action.payload.value),
         saveError: null,
         saveErrorFields: {},
       }
     case 'CANCEL_EDIT':
-      return { ...state, editingId: null, editValue: '', saveError: null, saveErrorFields: {} }
+      return { ...state, editingSnapshot: null, editValue: '', saveError: null, saveErrorFields: {} }
     case 'SET_EDIT_VALUE':
       return { ...state, editValue: action.payload }
     case 'SAVE_START':
       return { ...state, isSaving: true, saveError: null, saveErrorFields: {} }
     case 'SAVE_SUCCESS':
-      return { ...state, isSaving: false, editingId: null, editValue: '' }
+      return { ...state, isSaving: false, editingSnapshot: null, editValue: '' }
     case 'SAVE_ERROR':
       return { ...state, isSaving: false, saveError: action.payload.message, saveErrorFields: action.payload.fields }
     default:
@@ -88,7 +88,7 @@ export interface InvestmentSnapshotsData {
   error: string | null
   retry: () => void
   refresh: () => void
-  editingId: string | null
+  editingSnapshot: InvestmentSnapshotDto | null
   editValue: string
   isSaving: boolean
   saveError: string | null
@@ -158,7 +158,7 @@ export function useInvestmentSnapshots(): InvestmentSnapshotsData {
   const cancelEdit = useCallback(() => dispatch({ type: 'CANCEL_EDIT' }), [])
 
   function saveEdit() {
-    if (!state.editingId) return
+    if (!state.editingSnapshot) return
 
     const value = parseValidatedNumber(state.editValue)
     if (value === null) {
@@ -174,8 +174,9 @@ export function useInvestmentSnapshots(): InvestmentSnapshotsData {
 
     dispatch({ type: 'SAVE_START' })
 
+    const { year, month, accountId } = state.editingSnapshot
     void apiClient
-      .updateInvestmentSnapshotValue(state.editingId, { value })
+      .saveInvestmentSnapshotValue(year, month, accountId, { value })
       .then(() => {
         dispatch({ type: 'SAVE_SUCCESS' })
         void refreshSilently()
@@ -199,7 +200,7 @@ export function useInvestmentSnapshots(): InvestmentSnapshotsData {
     error: state.error,
     retry,
     refresh: refreshSilently,
-    editingId: state.editingId,
+    editingSnapshot: state.editingSnapshot,
     editValue: state.editValue,
     isSaving: state.isSaving,
     saveError: state.saveError,

@@ -152,10 +152,7 @@ public class InvestmentAccountsEndpointsTests : ApiEndpointTests
     [Fact]
     public async Task DeleteInvestmentAccount_WithNonZeroSnapshot_ReturnsConflictWithMessage()
     {
-        var snapshotsResponse = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var snapshots = await snapshotsResponse.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var target = snapshots!.Single(s => s.AccountId == ChaseSaveId);
-        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{target.Id}", new InvestmentSnapshotValueUpdateDTO { Value = 500m });
+        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/2026/7/accounts/{ChaseSaveId}", new InvestmentSnapshotValueUpdateDTO { Value = 500m });
 
         var response = await Client.DeleteAsync($"/api/v1/financial/investment-accounts/{ChaseSaveId}");
 
@@ -167,9 +164,6 @@ public class InvestmentAccountsEndpointsTests : ApiEndpointTests
     [Fact]
     public async Task DeleteInvestmentAccount_WithOnlyZeroValueSnapshot_ReturnsOkAndRemovesIt()
     {
-        // Opening the Investment Snapshots page for the current month auto-creates a zero-valued
-        // snapshot per active account (see GetSnapshotsForMonthAsync) - that alone must not block
-        // deletion, only a genuinely recorded non-zero value should.
         var created = await Client.PostAsJsonAsync("/api/v1/financial/investment-accounts", new InvestmentAccountCreateDTO
         {
             Name = "Monzo Pot",
@@ -177,7 +171,7 @@ public class InvestmentAccountsEndpointsTests : ApiEndpointTests
             IsLiability = false
         });
         var account = await created.Content.ReadFromJsonAsync<InvestmentAccountDTO>();
-        await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
+        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/2026/7/accounts/{account!.Id}", new InvestmentSnapshotValueUpdateDTO { Value = 0m });
 
         var response = await Client.DeleteAsync($"/api/v1/financial/investment-accounts/{account!.Id}");
 
@@ -187,10 +181,7 @@ public class InvestmentAccountsEndpointsTests : ApiEndpointTests
     [Fact]
     public async Task GetInvestmentAccounts_HasNonZeroInvestmentSnapshot_ReflectsANonZeroSnapshotValue()
     {
-        var snapshotsResponse = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var snapshots = await snapshotsResponse.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var target = snapshots!.Single(s => s.AccountId == ChaseSaveId);
-        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{target.Id}", new InvestmentSnapshotValueUpdateDTO { Value = 500m });
+        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/2026/7/accounts/{ChaseSaveId}", new InvestmentSnapshotValueUpdateDTO { Value = 500m });
 
         var response = await Client.GetAsync("/api/v1/financial/investment-accounts");
 

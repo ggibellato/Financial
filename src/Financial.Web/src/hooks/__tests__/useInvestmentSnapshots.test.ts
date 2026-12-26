@@ -13,28 +13,28 @@ const NEXT_MONTH = 1
 const NEXT_MONTH_YEAR = 2027
 const NEXT_MONTH_INPUT = '2027-01'
 
-const { getInvestmentSnapshotsMock, updateInvestmentSnapshotValueMock } = vi.hoisted(() => ({
+const { getInvestmentSnapshotsMock, saveInvestmentSnapshotValueMock } = vi.hoisted(() => ({
   getInvestmentSnapshotsMock: vi.fn<FinancialApiClient['getInvestmentSnapshots']>(),
-  updateInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['updateInvestmentSnapshotValue']>(),
+  saveInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['saveInvestmentSnapshotValue']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getInvestmentSnapshots: getInvestmentSnapshotsMock,
-    updateInvestmentSnapshotValue: updateInvestmentSnapshotValueMock,
+    saveInvestmentSnapshotValue: saveInvestmentSnapshotValueMock,
   } as Partial<FinancialApiClient>,
 }))
 
 const SNAPSHOTS: InvestmentSnapshotDto[] = [
-  { id: 's1', accountId: 'a1', accountName: 'ChaseSave', isLiability: false, year: CURRENT_YEAR, month: CURRENT_MONTH, value: 1000 },
-  { id: 's2', accountId: 'a2', accountName: 'PlatinumVisa8003', isLiability: true, year: CURRENT_YEAR, month: CURRENT_MONTH, value: 250 },
+  { accountId: 'a1', accountName: 'ChaseSave', isLiability: false, year: CURRENT_YEAR, month: CURRENT_MONTH, value: 1000 },
+  { accountId: 'a2', accountName: 'PlatinumVisa8003', isLiability: true, year: CURRENT_YEAR, month: CURRENT_MONTH, value: 250 },
 ]
 
 describe('useInvestmentSnapshots', () => {
   beforeEach(() => {
     pinDate('2026-12-15T12:00:00Z')
     getInvestmentSnapshotsMock.mockReset()
-    updateInvestmentSnapshotValueMock.mockReset()
+    saveInvestmentSnapshotValueMock.mockReset()
     getInvestmentSnapshotsMock.mockResolvedValue(SNAPSHOTS)
   })
 
@@ -118,12 +118,12 @@ describe('useInvestmentSnapshots', () => {
   })
 
   it('reloads the month shown when a save started on another month finishes', async () => {
-    const nextMonthSnapshots: InvestmentSnapshotDto[] = [{ ...SNAPSHOTS[0], id: 'n1', year: NEXT_MONTH_YEAR, month: NEXT_MONTH, value: 1200 }]
+    const nextMonthSnapshots: InvestmentSnapshotDto[] = [{ ...SNAPSHOTS[0], year: NEXT_MONTH_YEAR, month: NEXT_MONTH, value: 1200 }]
     getInvestmentSnapshotsMock.mockImplementation((year, month) =>
       Promise.resolve(year === NEXT_MONTH_YEAR && month === NEXT_MONTH ? nextMonthSnapshots : SNAPSHOTS),
     )
     const pendingSave = deferred<InvestmentSnapshotDto>()
-    updateInvestmentSnapshotValueMock.mockReturnValue(pendingSave.promise)
+    saveInvestmentSnapshotValueMock.mockReturnValue(pendingSave.promise)
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.snapshots).toEqual(SNAPSHOTS))
     act(() => result.current.showEditForm(SNAPSHOTS[0]))
@@ -149,7 +149,7 @@ describe('useInvestmentSnapshots', () => {
   })
 
   it('saves an edit and re-fetches, leaving other snapshots untouched', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: 1500 })
+    saveInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: 1500 })
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
@@ -157,15 +157,30 @@ describe('useInvestmentSnapshots', () => {
     act(() => result.current.setEditValue('1500'))
     act(() => result.current.saveEdit())
 
-    await waitFor(() => expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledWith('s1', { value: 1500 }))
+    await waitFor(() => expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(CURRENT_YEAR, CURRENT_MONTH, 'a1', { value: 1500 }))
     await waitFor(() => expect(getInvestmentSnapshotsMock).toHaveBeenCalledTimes(2))
-    expect(result.current.editingId).toBeNull()
+    expect(result.current.editingSnapshot).toBeNull()
     expect(result.current.editValue).toBe('')
     expect(result.current.isSaving).toBe(false)
   })
 
+  it('saves to the month the edit was opened on when another month is shown', async () => {
+    saveInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: 1500 })
+    const { result } = renderHook(() => useInvestmentSnapshots())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    act(() => result.current.showEditForm(SNAPSHOTS[0]))
+    act(() => result.current.setEditValue('1500'))
+    act(() => result.current.setMonthInputValue(NEXT_MONTH_INPUT))
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    act(() => result.current.saveEdit())
+
+    await waitFor(() => expect(result.current.editingSnapshot).toBeNull())
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledExactlyOnceWith(CURRENT_YEAR, CURRENT_MONTH, 'a1', { value: 1500 })
+  })
+
   it('keeps the edit open and marked as saving while the value is sent', async () => {
-    updateInvestmentSnapshotValueMock.mockReturnValue(never())
+    saveInvestmentSnapshotValueMock.mockReturnValue(never())
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     act(() => result.current.showEditForm(SNAPSHOTS[0]))
@@ -174,11 +189,11 @@ describe('useInvestmentSnapshots', () => {
     act(() => result.current.saveEdit())
 
     expect(result.current.isSaving).toBe(true)
-    expect(result.current.editingId).toBe('s1')
+    expect(result.current.editingSnapshot).toEqual(SNAPSHOTS[0])
   })
 
   it('saves a negative value', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: -5 })
+    saveInvestmentSnapshotValueMock.mockResolvedValue({ ...SNAPSHOTS[0], value: -5 })
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
@@ -186,7 +201,7 @@ describe('useInvestmentSnapshots', () => {
     act(() => result.current.setEditValue('-5'))
     act(() => result.current.saveEdit())
 
-    await waitFor(() => expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledWith('s1', { value: -5 }))
+    await waitFor(() => expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(CURRENT_YEAR, CURRENT_MONTH, 'a1', { value: -5 }))
     expect(result.current.saveError).toBeNull()
   })
 
@@ -200,7 +215,7 @@ describe('useInvestmentSnapshots', () => {
 
     expect(result.current.saveError).toBe('Value must be a number.')
     expect(result.current.saveErrorFields).toEqual({ editValue: 'Value must be a number.' })
-    expect(updateInvestmentSnapshotValueMock).not.toHaveBeenCalled()
+    expect(saveInvestmentSnapshotValueMock).not.toHaveBeenCalled()
   })
 
   it('drops the edit and its messages on cancel', async () => {
@@ -212,14 +227,14 @@ describe('useInvestmentSnapshots', () => {
 
     act(() => result.current.cancelEdit())
 
-    expect(result.current.editingId).toBeNull()
+    expect(result.current.editingSnapshot).toBeNull()
     expect(result.current.editValue).toBe('')
     expect(result.current.saveError).toBeNull()
     expect(result.current.saveErrorFields).toEqual({})
   })
 
   it('surfaces a save error without crashing', async () => {
-    updateInvestmentSnapshotValueMock.mockRejectedValue(new Error('Snapshot not found'))
+    saveInvestmentSnapshotValueMock.mockRejectedValue(new Error('Snapshot not found'))
     const { result } = renderHook(() => useInvestmentSnapshots())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 

@@ -4,7 +4,7 @@ namespace Financial.CashFlow.Application.Interfaces;
 
 public interface IInvestmentSnapshotService
 {
-    Task<IReadOnlyList<InvestmentSnapshotDTO>> GetSnapshotsForMonthAsync(int year, int month);
-    Task<InvestmentSnapshotDTO> UpdateSnapshotValueAsync(Guid id, InvestmentSnapshotValueUpdateDTO request);
-    Task<InvestmentSnapshotSuggestionsDTO> GetSuggestionsForMonthAsync(int year, int month);
+    IReadOnlyList<InvestmentSnapshotDTO> GetSnapshotsForMonth(int year, int month);
+    Task<InvestmentSnapshotDTO> SaveSnapshotValueAsync(int year, int month, Guid accountId, InvestmentSnapshotValueUpdateDTO request);
+    InvestmentSnapshotSuggestionsDTO GetSuggestionsForMonth(int year, int month);
 }

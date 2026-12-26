@@ -5,7 +5,8 @@ import type { SuggestionRow } from '../../hooks/useSuggestedValues'
 import type { InvestmentSnapshotSuggestionSkippedDto } from '../../api/types'
 
 const ROW_ZERO_CURRENT: SuggestionRow = {
-  snapshotId: 's1',
+  year: 2026,
+  month: 8,
   accountId: 'a1',
   accountName: 'PlatinumVisa8003',
   currentValue: 0,
@@ -16,7 +17,8 @@ const ROW_ZERO_CURRENT: SuggestionRow = {
 }
 
 const ROW_NONZERO_CURRENT: SuggestionRow = {
-  snapshotId: 's2',
+  year: 2026,
+  month: 8,
   accountId: 'a2',
   accountName: 'ReservasPessoais',
   currentValue: 5400,

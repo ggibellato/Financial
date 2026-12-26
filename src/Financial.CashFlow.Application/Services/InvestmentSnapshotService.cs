@@ -28,42 +28,19 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<IReadOnlyList<InvestmentSnapshotDTO>> GetSnapshotsForMonthAsync(int year, int month)
+    public IReadOnlyList<InvestmentSnapshotDTO> GetSnapshotsForMonth(int year, int month)
     {
         using var span = StartSpan("GetSnapshotsForMonth");
         try
         {
-            var accounts = _repository.GetInvestmentAccounts().ToList();
-            var allSnapshots = _repository.GetInvestmentSnapshots().ToList();
-            var scopedAccounts = YearScopedInvestmentAccountResolver.ResolveForYear(accounts, allSnapshots, year, _timeProvider.GetLocalNow().Year);
-            var scopedIds = scopedAccounts.Select(a => a.Id).ToHashSet();
-
-            var existingSnapshots = allSnapshots
-                .Where(s => s.Year == year && s.Month == month && scopedIds.Contains(s.Account.Id))
+            var monthSnapshots = _repository.GetInvestmentSnapshots().Where(s => s.Year == year && s.Month == month).ToList();
+            var result = AccountsInScope(year)
+                .Select(account => ToDto(account, year, month, monthSnapshots.FirstOrDefault(s => s.Account.Id == account.Id)?.Value ?? 0m))
                 .ToList();
-
-            await _repository.ApplyAndSaveAsync(() =>
-            {
-                var created = false;
-                foreach (var account in scopedAccounts)
-                {
-                    if (existingSnapshots.Any(s => s.Account.Id == account.Id))
-                    {
-                        continue;
-                    }
-
-                    var snapshot = InvestmentSnapshot.Create(account, year, month, 0m);
-                    _repository.AddInvestmentSnapshot(snapshot);
-                    existingSnapshots.Add(snapshot);
-                    created = true;
-                }
-
-                return created;
-            }).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetSnapshotsForMonth");
-            return existingSnapshots.Select(ToDto).ToList();
+            return result;
         }
         catch (Exception ex)
         {
@@ -72,25 +49,39 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         }
     }
 
-    public async Task<InvestmentSnapshotDTO> UpdateSnapshotValueAsync(Guid id, InvestmentSnapshotValueUpdateDTO request)
+    public async Task<InvestmentSnapshotDTO> SaveSnapshotValueAsync(int year, int month, Guid accountId, InvestmentSnapshotValueUpdateDTO request)
     {
-        using var span = StartSpan("UpdateSnapshotValue");
-        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
+        using var span = StartSpan("SaveSnapshotValue");
         try
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var snapshot = _repository.GetInvestmentSnapshots().FirstOrThrow(s => s.Id == id, "Investment snapshot", id);
+            var account = _repository.GetInvestmentAccounts().FirstOrThrow(a => a.Id == accountId, "Investment account", accountId);
+            if (FindSnapshot(accountId, year, month) is null && AccountsInScope(year).All(a => a.Id != accountId))
+            {
+                throw new ArgumentException($"{account.Name} is not tracked in {year}.");
+            }
 
             await _repository.ApplyAndSaveAsync(() =>
             {
-                snapshot.Update(request.Value);
+                var snapshot = FindSnapshot(accountId, year, month);
+                if (snapshot is null)
+                {
+                    snapshot = InvestmentSnapshot.Create(account, year, month, request.Value);
+                    _repository.AddInvestmentSnapshot(snapshot);
+                }
+                else
+                {
+                    snapshot.Update(request.Value);
+                }
+
+                span.SetAttribute(TelemetryAttributeKeys.EntityId, snapshot.Id.ToString());
                 return true;
             }).ConfigureAwait(false);
 
             span.MarkSuccess();
-            _logger.LogInformation("{Operation} completed", "UpdateSnapshotValue");
-            return ToDto(snapshot);
+            _logger.LogInformation("{Operation} completed", "SaveSnapshotValue");
+            return ToDto(account, year, month, request.Value);
         }
         catch (Exception ex)
         {
@@ -99,13 +90,12 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         }
     }
 
-    public async Task<InvestmentSnapshotSuggestionsDTO> GetSuggestionsForMonthAsync(int year, int month)
+    public InvestmentSnapshotSuggestionsDTO GetSuggestionsForMonth(int year, int month)
     {
         using var span = StartSpan("GetSuggestionsForMonth");
         try
         {
-            var snapshotDtos = await GetSnapshotsForMonthAsync(year, month).ConfigureAwait(false);
-            var snapshotsByAccountId = snapshotDtos.ToDictionary(s => s.AccountId);
+            var snapshotsByAccountId = GetSnapshotsForMonth(year, month).ToDictionary(s => s.AccountId);
 
             var accounts = _repository.GetInvestmentAccounts()
                 .Where(a => snapshotsByAccountId.ContainsKey(a.Id))
@@ -142,7 +132,6 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
 
                         suggestions.Add(new InvestmentSnapshotSuggestionDTO
                         {
-                            SnapshotId = snapshot.Id,
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = snapshot.Value,
@@ -155,7 +144,6 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                         var potsAccount = account.PotsAccount!;
                         suggestions.Add(new InvestmentSnapshotSuggestionDTO
                         {
-                            SnapshotId = snapshot.Id,
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = snapshot.Value,
@@ -168,7 +156,6 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                         var savingsAccount = account.SavingsAccount!;
                         suggestions.Add(new InvestmentSnapshotSuggestionDTO
                         {
-                            SnapshotId = snapshot.Id,
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = snapshot.Value,
@@ -200,14 +187,23 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         return _tracer.StartServiceSpan("CashFlow", nameof(InvestmentSnapshotService), operationName, EntityType);
     }
 
-    private static InvestmentSnapshotDTO ToDto(InvestmentSnapshot snapshot) => new()
+    private IReadOnlyList<InvestmentAccount> AccountsInScope(int year) =>
+        YearScopedInvestmentAccountResolver.ResolveForYear(
+            _repository.GetInvestmentAccounts().ToList(),
+            _repository.GetInvestmentSnapshots().ToList(),
+            year,
+            _timeProvider.GetLocalNow().Year);
+
+    private InvestmentSnapshot? FindSnapshot(Guid accountId, int year, int month) =>
+        _repository.GetInvestmentSnapshots().FirstOrDefault(s => s.Account.Id == accountId && s.Year == year && s.Month == month);
+
+    private static InvestmentSnapshotDTO ToDto(InvestmentAccount account, int year, int month, decimal value) => new()
     {
-        Id = snapshot.Id,
-        AccountId = snapshot.Account.Id,
-        AccountName = snapshot.Account.Name,
-        IsLiability = snapshot.Account.IsLiability,
-        Year = snapshot.Year,
-        Month = snapshot.Month,
-        Value = snapshot.Value
+        AccountId = account.Id,
+        AccountName = account.Name,
+        IsLiability = account.IsLiability,
+        Year = year,
+        Month = month,
+        Value = value
     };
 }
