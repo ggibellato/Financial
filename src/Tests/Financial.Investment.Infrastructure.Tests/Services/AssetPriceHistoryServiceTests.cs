@@ -1,110 +1,68 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Services;
 using Financial.Investment.Domain.Entities;
-using Financial.Investment.Infrastructure.Persistence;
-using Financial.Shared.Infrastructure.Persistence;
 using Financial.Investment.Infrastructure.Repositories;
 using Financial.TestUtilities;
 using FluentAssertions;
-using System.IO;
-using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Financial.Investment.Infrastructure.Tests.Services;
 
 [Trait("Category", "Integration")]
-public class AssetPriceHistoryServiceTests
+public class AssetPriceHistoryServiceTests : IDisposable
 {
     private const string BrokerName = "XPI";
     private const string PortfolioName = "Default";
     private const string AssetName = "BCIA11";
     private const string NewAssetName = "NEWASSET";
+    private const string UnknownAssetName = "NoSuchAsset";
+
+    private static readonly DateOnly PriceDate = new(2026, 8, 15);
+
+    private readonly PersistedInvestmentFile _file = new();
+    private readonly InvestmentJsonRepository _repository;
+    private readonly RecordingTelemetryTracer _tracer = new();
+    private readonly AssetPriceHistoryService _service;
+
+    public AssetPriceHistoryServiceTests()
+    {
+        _repository = _file.OpenRepository();
+        var navigationService = new NavigationService(_repository, TestHoldingValuationService.Create(), _tracer, NullLogger<NavigationService>.Instance);
+        _service = new AssetPriceHistoryService(_repository, navigationService, TestClock.At(), _tracer, NullLogger<AssetPriceHistoryService>.Instance);
+    }
+
+    public void Dispose() => _file.Dispose();
 
     [Fact]
-    public async Task SetPriceAsync_NewDate_AddsManualEntryInTheGivenCurrency()
+    public async Task SetPriceAsync_NewDate_PersistsAManualEntryInTheGivenCurrency()
     {
-        var (service, tracer, tempFile) = CreateService();
-        try
-        {
-            var date = new DateOnly(2026, 8, 15);
+        var result = await _service.SetPriceAsync(NewPrice(1234.56m, currency: "GBP"));
 
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date,
-                Price = 1234.56m,
-                Currency = "GBP"
-            });
-
-            var entry = result!.PriceSnapshots.Should().ContainSingle(p => p.Date == date).Subject;
-            entry.Price.Should().Be(1234.56m);
-            entry.IsManual.Should().BeTrue();
-            entry.Currency.Should().Be("GBP");
-            tracer.ShouldHaveSucceededSpan("Investment.AssetPriceHistoryService.SetPrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        var persisted = PersistedPrices().Should().ContainSingle(p => p.Date == PriceDate).Subject;
+        persisted.Price.Should().Be(1234.56m);
+        persisted.IsManual.Should().BeTrue();
+        persisted.Currency.Should().Be("GBP");
+        result!.PriceSnapshots.Should().ContainSingle(p => p.Date == PriceDate).Which.Price.Should().Be(1234.56m);
+        _tracer.ShouldHaveSucceededSpan("Investment.AssetPriceHistoryService.SetPrice");
     }
 
     [Fact]
-    public async Task SetPriceAsync_ExistingDate_ReplacesEntry()
+    public async Task SetPriceAsync_ExistingDate_PersistsTheReplacement()
     {
-        var (service, _, tempFile) = CreateService();
-        try
-        {
-            var date = new DateOnly(2026, 8, 15);
-            await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date,
-                Price = 100m
-            });
+        await _service.SetPriceAsync(NewPrice(100m));
 
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date,
-                Price = 150m
-            });
+        await _service.SetPriceAsync(NewPrice(150m));
 
-            result!.PriceSnapshots.Should().ContainSingle(p => p.Date == date).Which.Price.Should().Be(150m);
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        PersistedPrices().Should().ContainSingle(p => p.Date == PriceDate).Which.Price.Should().Be(150m);
     }
 
     [Fact]
     public async Task SetPriceAsync_UnknownAsset_ReturnsNull()
     {
-        var (service, tracer, tempFile) = CreateService();
-        try
-        {
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = "NoSuchAsset",
-                Date = new DateOnly(2026, 8, 15),
-                Price = 100m
-            });
+        var result = await _service.SetPriceAsync(NewPrice(100m, UnknownAssetName));
 
-            result.Should().BeNull();
-            tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.SetPrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.SetPrice");
     }
 
     [Theory]
@@ -112,270 +70,129 @@ public class AssetPriceHistoryServiceTests
     [InlineData(100, 1, "Price date cannot be in the future.")]
     public async Task SetPriceAsync_InvalidPriceOrDate_ThrowsAndRecordsAFailedSpan(int price, int daysAfterToday, string message)
     {
-        var (service, tracer, tempFile) = CreateService();
-        try
-        {
-            Func<Task> act = () => service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = TestClock.Today.AddDays(daysAfterToday),
-                Price = price
-            });
+        var request = NewPrice(price);
+        request.Date = TestClock.Today.AddDays(daysAfterToday);
 
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage(message);
-            tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceHistoryService.SetPrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        Func<Task> act = () => _service.SetPriceAsync(request);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(message);
+        _tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceHistoryService.SetPrice");
     }
 
     [Fact]
-    public async Task DeletePriceAsync_ManualEntry_RemovesIt()
+    public async Task DeletePriceAsync_ManualEntry_RemovesItFromDisk()
     {
-        var (service, tracer, tempFile) = CreateService();
-        try
-        {
-            var date = new DateOnly(2026, 8, 15);
-            await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date,
-                Price = 100m
-            });
+        await _service.SetPriceAsync(NewPrice(100m));
 
-            var result = await service.DeletePriceAsync(new DeleteAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date
-            });
+        var result = await _service.DeletePriceAsync(PriceToDelete());
 
-            result!.PriceSnapshots.Should().NotContain(p => p.Date == date);
-            tracer.ShouldHaveSucceededSpan("Investment.AssetPriceHistoryService.DeletePrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        PersistedPrices().Should().NotContain(p => p.Date == PriceDate);
+        result!.PriceSnapshots.Should().NotContain(p => p.Date == PriceDate);
+        _tracer.ShouldHaveSucceededSpan("Investment.AssetPriceHistoryService.DeletePrice");
     }
 
     [Fact]
     public async Task DeletePriceAsync_NoEntryForDate_IsNoOpAndReturnsDetails()
     {
-        var (service, _, tempFile) = CreateService();
-        try
-        {
-            var result = await service.DeletePriceAsync(new DeleteAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = new DateOnly(2026, 8, 15)
-            });
+        var result = await _service.DeletePriceAsync(PriceToDelete());
 
-            result.Should().NotBeNull();
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        result.Should().NotBeNull();
     }
 
     [Fact]
-    public async Task DeletePriceAsync_AutomaticEntry_Throws()
+    public async Task DeletePriceAsync_AutomaticEntry_ThrowsAndKeepsItOnDisk()
     {
-        var (service, repository, tracer, tempFile) = CreateServiceWithRepository();
-        try
-        {
-            var date = new DateOnly(2026, 8, 15);
-            repository.GetAsset(BrokerName, PortfolioName, AssetName)!.SetPrice(date, 100m, isManual: false);
-            await repository.ApplyAndSaveAsync(() => true);
+        _repository.GetAsset(BrokerName, PortfolioName, AssetName)!.SetPrice(PriceDate, 100m, isManual: false);
+        await _repository.ApplyAndSaveAsync(() => true);
 
-            Func<Task> act = () => service.DeletePriceAsync(new DeleteAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = date
-            });
+        Func<Task> act = () => _service.DeletePriceAsync(PriceToDelete());
 
-            await act.Should().ThrowAsync<ArgumentException>()
-                .WithMessage("Automatic price entries can't be edited directly*");
-            tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceHistoryService.DeletePrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("Automatic price entries can't be edited directly*");
+        PersistedPrices().Should().ContainSingle(p => p.Date == PriceDate);
+        _tracer.ShouldHaveFailedSpan<ArgumentException>("Investment.AssetPriceHistoryService.DeletePrice");
     }
 
     [Fact]
     public async Task DeletePriceAsync_UnknownAsset_ReturnsNull()
     {
-        var (service, tracer, tempFile) = CreateService();
-        try
-        {
-            var result = await service.DeletePriceAsync(new DeleteAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = "NoSuchAsset",
-                Date = new DateOnly(2026, 8, 15)
-            });
+        var result = await _service.DeletePriceAsync(PriceToDelete(UnknownAssetName));
 
-            result.Should().BeNull();
-            tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.DeletePrice");
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        result.Should().BeNull();
+        _tracer.ShouldHaveRejectedSpan("Investment.AssetPriceHistoryService.DeletePrice");
     }
 
     [Fact]
-    public async Task SetPriceAsync_BlankNote_IsStoredAsNone()
+    public async Task SetPriceAsync_BlankNote_IsPersistedAsNone()
     {
-        var (service, repository, _, tempFile) = CreateServiceWithRepository();
-        try
-        {
-            repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.ProviderValue);
+        await SaveNewAssetAsync(ValuationMethod.ProviderValue);
+        var request = NewPrice(12000m, NewAssetName);
+        request.SourceReference = "   ";
 
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = NewAssetName,
-                Date = new DateOnly(2026, 8, 15),
-                Price = 12000m,
-                SourceReference = "   "
-            });
+        await _service.SetPriceAsync(request);
 
-            result!.PriceSnapshots.Single().SourceReference.Should().BeNull();
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        PersistedPrices(NewAssetName).Should().ContainSingle().Which.SourceReference.Should().BeNull();
     }
 
     [Fact]
     public async Task SetPriceAsync_BalanceWithThreeDecimals_IsRefusedAndNothingIsSaved()
     {
-        var (service, repository, _, tempFile) = CreateServiceWithRepository();
-        try
-        {
-            repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, ValuationMethod.ProviderValue);
+        await SaveNewAssetAsync(ValuationMethod.ProviderValue);
 
-            var act = () => service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = NewAssetName,
-                Date = new DateOnly(2026, 8, 15),
-                Price = 12000.555m
-            });
+        Func<Task> act = () => _service.SetPriceAsync(NewPrice(12000.555m, NewAssetName));
 
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage("Enter a balance with up to 2 decimals.");
-            (repository.GetAsset(BrokerName, PortfolioName, NewAssetName)?.PriceSnapshots).Should().BeNullOrEmpty();
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Enter a balance with up to 2 decimals.");
+        PersistedPrices(NewAssetName).Should().BeEmpty();
     }
 
     [Theory]
     [InlineData(ValuationMethod.ProviderValue)]
     [InlineData(ValuationMethod.Manual)]
-    public async Task SetPriceAsync_BalanceTrackedHolding_RecordsProviderValuationSource(ValuationMethod valuationMethod)
+    public async Task SetPriceAsync_BalanceTrackedHolding_PersistsADeletableProviderValuation(ValuationMethod valuationMethod)
     {
-        var (service, repository, _, tempFile) = CreateServiceWithRepository();
-        try
-        {
-            repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, valuationMethod);
+        await SaveNewAssetAsync(valuationMethod);
 
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = NewAssetName,
-                Date = new DateOnly(2026, 8, 15),
-                Price = 5000m
-            });
+        await _service.SetPriceAsync(NewPrice(5000m, NewAssetName));
 
-            result!.PriceSnapshots.Should().ContainSingle(p => p.Date == new DateOnly(2026, 8, 15) && p.Source == PriceSource.ProviderValuation && p.IsManual);
+        PersistedPrices(NewAssetName).Should().ContainSingle(p => p.Date == PriceDate && p.Source == PriceSource.ProviderValuation && p.IsManual);
 
-            var deleted = await service.DeletePriceAsync(new DeleteAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = NewAssetName,
-                Date = new DateOnly(2026, 8, 15)
-            });
+        await _service.DeletePriceAsync(PriceToDelete(NewAssetName));
 
-            deleted!.PriceSnapshots.Should().BeEmpty();
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        PersistedPrices(NewAssetName).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task SetPriceAsync_AssetLeftAtDefaultValuationMethod_RecordsManualSource()
+    public async Task SetPriceAsync_AssetLeftAtDefaultValuationMethod_PersistsManualSource()
     {
-        var (service, _, tempFile) = CreateService();
-        try
-        {
-            var result = await service.SetPriceAsync(new SetAssetPriceDTO
-            {
-                BrokerName = BrokerName,
-                PortfolioName = PortfolioName,
-                AssetName = AssetName,
-                Date = new DateOnly(2026, 8, 15),
-                Price = 100m
-            });
+        await _service.SetPriceAsync(NewPrice(100m));
 
-            result!.PriceSnapshots.Should().ContainSingle(p => p.Date == new DateOnly(2026, 8, 15) && p.Source == PriceSource.Manual && p.Currency == string.Empty);
-        }
-        finally
-        {
-            File.Delete(tempFile);
-        }
+        PersistedPrices().Should().ContainSingle(p => p.Date == PriceDate && p.Source == PriceSource.Manual && p.Currency == string.Empty);
     }
 
-    private static (AssetPriceHistoryService Service, RecordingTelemetryTracer Tracer, string TempFile) CreateService()
+    private static SetAssetPriceDTO NewPrice(decimal price, string assetName = AssetName, string? currency = null) => new()
     {
-        var (service, _, tracer, tempFile) = CreateServiceWithRepository();
-        return (service, tracer, tempFile);
+        BrokerName = BrokerName,
+        PortfolioName = PortfolioName,
+        AssetName = assetName,
+        Date = PriceDate,
+        Price = price,
+        Currency = currency
+    };
+
+    private static DeleteAssetPriceDTO PriceToDelete(string assetName = AssetName) => new()
+    {
+        BrokerName = BrokerName,
+        PortfolioName = PortfolioName,
+        AssetName = assetName,
+        Date = PriceDate
+    };
+
+    private async Task SaveNewAssetAsync(ValuationMethod valuationMethod)
+    {
+        _repository.GetInvestments().RegisterAsset(BrokerName, PortfolioName, NewAssetName, valuationMethod);
+        await _repository.ApplyAndSaveAsync(() => true);
     }
 
-    /// <summary>Loads a repository over a private copy of the test data file, so a test that mutates
-    /// it cannot affect any other.</summary>
-    private static (InvestmentJsonRepository Repository, RecordingTelemetryTracer Tracer, string TempFile) CreateRepositoryOverTempCopy()
-    {
-        var tempFile = Path.Combine(Path.GetTempPath(), $"data.test.{Guid.NewGuid():N}.json");
-        File.Copy(TestDataPaths.DataJsonFile, tempFile, true);
-
-        var storage = new LocalJsonStorage(tempFile);
-        var serializer = new InvestmentSerializerAdapter();
-        return (new InvestmentJsonRepository(InvestmentLoader.LoadSync(storage, serializer, TestClock.At()), storage, serializer),
-            new RecordingTelemetryTracer(), tempFile);
-    }
-
-    private static (AssetPriceHistoryService Service, InvestmentJsonRepository Repository, RecordingTelemetryTracer Tracer, string TempFile) CreateServiceWithRepository()
-    {
-        var (repository, tracer, tempFile) = CreateRepositoryOverTempCopy();
-        var navigationService = new NavigationService(repository, TestHoldingValuationService.Create(), tracer, NullLogger<NavigationService>.Instance);
-        var service = new AssetPriceHistoryService(repository, navigationService, TestClock.At(), tracer, NullLogger<AssetPriceHistoryService>.Instance);
-
-        return (service, repository, tracer, tempFile);
-    }
+    private IReadOnlyCollection<AssetPriceSnapshot> PersistedPrices(string assetName = AssetName) =>
+        _file.ReloadAsset(BrokerName, PortfolioName, assetName).PriceSnapshots;
 }
