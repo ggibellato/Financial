@@ -90,7 +90,7 @@ The API refuses to start on an older `data-cashflow.json`, and restarting never 
 2. Download `data-cashflow.json.gz` and keep the download as the backup.
 3. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
 4. `dotnet run --project src/Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`
-5. Zip the result: `./scripts/gzip-data-file.ps1 -Path <new>.json`. Upload it in place of `data-cashflow.json.gz`.
+5. Zip the result: `./scripts/gzip-data-file.ps1 -Path <new>.json`. Upload it as a new version of `data-cashflow.json.gz` ([google-setup.md](../google-setup.md#edit-a-drive-file-by-hand), step 4).
 6. Run `./scripts/deploy.ps1`, which also starts the app.
 
 **Local or compose:** stop the app, copy `data/data-cashflow.json` to another file (the backup), run `migrate --input <copy> --output <new>`, replace `data/data-cashflow.json` with `<new>` and start the app.
