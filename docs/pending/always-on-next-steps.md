@@ -8,7 +8,7 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 | # | Item | Why | When |
 |---|---|---|---|
-| 1 | [Daily backup](#1-daily-backup) | Nothing else brings the data back after a mistake or an attack | Next, when the user says so |
+| 1 | [Daily backup](#1-daily-backup) | Nothing else brings the data back after a mistake or an attack | **In progress:** set up and restore tested, first nightly run to be checked |
 | 2 | [Login in the app](#2-login-in-the-app) | Every device on the home network can open the app | Later |
 | 3 | [Phone away from home](#3-phone-away-from-home-tailscale) | The app can be opened only at home | Later. Decide it together with the login |
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
@@ -39,19 +39,13 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 **Why:** the app and its Google key can change the files on Drive. A bug, a wrong edit or an attack would be saved over the good data. Whether Google Drive keeps older versions of these files, and for how long, was not checked.
 
-**Proposed on 2026-12-25, not decided:**
+**Decided on 2026-12-26:** a Google Apps Script in the user's own account copies the files every night to a Drive folder the app's key cannot reach, and keeps them for 30 days. Warnings come by email, with no password stored. The script, its limits and every step: `infra/drive-backup/README.md`.
 
-| Part | Proposal |
-|---|---|
-| Runs | Once a day with Windows Task Scheduler, or at the next sign-in when the computer was off |
-| How | A script outside Docker downloads the files from Drive. It uses the same key but asks Google for the read-only permission, so it cannot damage the originals |
-| Keeps | 30 daily copies, then one a month for a year |
-| Checks | Each file opens, is not empty and is not suddenly much smaller. When something looks wrong, it keeps the older copies and says so |
+**Left:**
 
-**To decide:**
+1. On 2026-12-27, check that the nightly copies appeared, with a time between 03:00 and 04:00.
 
-1. **Where do the copies go?** `E:\bkp\financial` (recommended first: no work once set up) or that plus a second place, such as a USB disk. Only a second place survives a virus on this computer or its loss.
-2. **How does a failure reach the user?** A file nobody opens is not a warning. Item 5 has the same question.
+Done on 2026-12-26: set up in Google, first copies made, and one set restored into the local app. Its data matched the installed app.
 
 **Done when:** copies appear every day, a failure is noticed, and **one copy was restored for a test** into the local app, not only downloaded.
 
