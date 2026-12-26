@@ -351,9 +351,9 @@ graph TD
 ### F01. WPF CashFlow Foundation & Navigation Shell
 - [x] `Financial.App.csproj` references `Financial.CashFlow.Application` and `Financial.CashFlow.Infrastructure`
 - [x] All 12 CashFlow services resolve successfully from the DI container at app startup
-- [ ] MainWindow's top-level tab strip shows "Investments" and "Cash Flow" as two peer domain tabs, with the 4 former top-level Investment tabs now nested inside the "Investments" domain tab
-- [ ] The Cash Flow tab contains a nested tab strip with exactly 6 tabs in order: Monthly, Reserva, Mensais, Controle Mãe, Investment Snapshots, Annual Summary
-- [ ] Selecting the Cash Flow tab and its nested tabs does not affect the state or behavior of the Investments domain's nested tabs
+- [ ] ~~MainWindow's top-level tab strip shows "Investments" and "Cash Flow" as two peer domain tabs, with the 4 former top-level Investment tabs now nested inside the "Investments" domain tab~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~The Cash Flow tab contains a nested tab strip with exactly 6 tabs in order: Monthly, Reserva, Mensais, Controle Mãe, Investment Snapshots, Annual Summary~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~Selecting the Cash Flow tab and its nested tabs does not affect the state or behavior of the Investments domain's nested tabs~~ Retired with the WPF front end (ADR-002).
 - [x] `dotnet build` succeeds for `Financial.App` and `Financial.Presentation.Tests` with the new references
 
 ### F02. WPF Monthly View — Expenses & Income
@@ -404,7 +404,7 @@ graph TD
 - [x] Creating an entry in BRL converts and stores a matching GBP value (and vice versa) per the backend's FX lookup
 - [x] Editing an entry's BRL/GBP values directly saves correctly and the grid/totals reflect the change
 - [x] Deleting an entry removes it after confirmation and totals recompute
-- [ ] Changing the "From" date refetches and re-filters the grid and totals
+- [ ] ~~Changing the "From" date refetches and re-filters the grid and totals~~ Retired with the WPF front end (ADR-002).
 - [x] Missing/invalid fields on Create or Edit block submission with a visible error
 
 ### F07. WPF Investment Snapshots View
@@ -428,8 +428,8 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Reviewed against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
-documentation-hygiene pass. `docs/app-known-issues-backlog.md` recorded all five of this PRD's
+Reviewed against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
+documentation-hygiene pass. `docs/completed/app-known-issues-backlog.md` recorded all five of this PRD's
 unchecked criteria as "describing a top-level tab strip that no longer exists". Checking them one by
 one, **that is true of three of them, not five** — the other two are unrelated to navigation. The
 backlog entry should be corrected alongside this note.

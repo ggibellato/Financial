@@ -226,7 +226,7 @@ graph TD
 #### Verification note — 2026-08-21
 
 F02, F03 and the cross-feature criteria were back-verified against `main` @ `eeea9043` during the
-`docs/app-known-issues-backlog.md` §3 documentation-hygiene pass. Twelve of the thirteen are confirmed;
+`docs/completed/app-known-issues-backlog.md` §3 documentation-hygiene pass. Twelve of the thirteen are confirmed;
 the thirteenth was superseded by a later deliberate change and is left unticked on purpose.
 
 **F02 — Status Invest finance service**

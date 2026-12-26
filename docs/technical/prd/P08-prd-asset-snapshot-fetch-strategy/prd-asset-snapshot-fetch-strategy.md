@@ -218,7 +218,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
+Back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
 documentation-hygiene pass. The strategy-dispatch design this PRD introduced is fully in place;
 16 of the 21 criteria are confirmed. The other 5 describe behaviour that **later features
 deliberately replaced** — they are listed at the bottom and left unticked, because ticking them

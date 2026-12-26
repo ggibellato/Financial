@@ -310,7 +310,7 @@ graph TD
 #### Verification note — 2026-08-21
 
 F03 and the two WPF cross-feature criteria were back-verified against `main` @ `eeea9043` during the
-`docs/app-known-issues-backlog.md` §3 documentation-hygiene pass, and all 13 are confirmed. The
+`docs/completed/app-known-issues-backlog.md` §3 documentation-hygiene pass, and all 13 are confirmed. The
 original discovery pass reported F03 as "missing entirely"; that was a bad grep — it searched for the
 DTO field names and missed the `Display*`-prefixed WPF properties inside `Financial.App/Components/`.
 

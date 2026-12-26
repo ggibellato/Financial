@@ -267,7 +267,7 @@ graph TD
 - [ ] After running the spreadsheet import, the Bitcoin asset under Coinbase has `Class = Cryptocurrency`, `Ticker = "BTC"`, and blank `Exchange`/`ISIN`
 - [x] The imported Bitcoin asset is linked to the Coinbase broker and its existing "Cryptocurrency" portfolio
 - [x] Buy/sell transactions for Bitcoin under Coinbase import successfully through the existing generic transaction pipeline, unaffected by the classification change
-- [ ] If the Ticker cell is blank, import logs an error and does not create/update the Bitcoin asset
+- [ ] ~~If the Ticker cell is blank, import logs an error and does not create/update the Bitcoin asset~~ Retired 2026-12-26: never built, and `AssetTests.Create_BlankTicker_StillCreatesAssetWithEmptyTicker` pins the current behaviour.
 - [x] If the Coinbase broker is missing from `BrokerCurrencyMap`, import fails for that sheet with an error naming the broker
 
 ### F03. Cryptocurrency Price Fetch Strategy
@@ -294,7 +294,7 @@ graph TD
 
 ### F07. Current Values Portfolio Scope — WPF Desktop
 - [x] The Coinbase/Cryptocurrency portfolio appears on the WPF Current Values page
-- [ ] The Bitcoin asset's "Refresh" action successfully triggers the price fetch and displays a GBP price
+- [ ] ~~The Bitcoin asset's "Refresh" action successfully triggers the price fetch and displays a GBP price~~ Retired with the WPF front end (ADR-002).
 - [x] The existing scoped portfolios remain present and unaffected
 
 ### Cross-Feature Integration
@@ -306,7 +306,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
+Back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
 documentation-hygiene pass. 24 of the 29 criteria are confirmed. Of the remaining five, four need a
 live run (real spreadsheet, real network, real data file) and one was never actually built.
 

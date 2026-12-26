@@ -401,7 +401,7 @@ graph TD
 - [x] The Web batch request carries broker, portfolio, and asset name
 - [x] The WPF batch call routes through the price orchestration, not the fetcher directly
 - [x] A successful batch run records one automatic entry per priced asset
-- [ ] One asset's failure does not abort the run, and its error is listed
+- [x] One asset's failure does not abort the run, and its error is listed (ticked 2026-12-26: true in the web app; the WPF gap noted below was fixed in #553 and the WPF app has since been removed, ADR-002)
 - [x] Both batch loops process assets sequentially
 
 ### F08. Asset Class Fetcher Routing
@@ -431,7 +431,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
+Back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
 documentation-hygiene pass, after #517 closed the three genuine gaps. 53 of the 55 criteria are
 confirmed; the two exceptions are at the bottom, and **one of them is a live defect, not a
 documentation problem**.
@@ -539,4 +539,4 @@ that keys the record-on-fetch orchestration.
   single `MessageBox` instead of a per-asset error in `Results`. On a batch run this is the
   difference between "3 of 40 failed" and "37 of 40 silently never ran". *Fix:* move the
   `try`/`catch` inside the loop and add a failed entry to `Results`, mirroring the Web. This belongs
-  in `docs/app-known-issues-backlog.md` §2 as a confirmed defect, not in §3.
+  in `docs/completed/app-known-issues-backlog.md` §2 as a confirmed defect, not in §3.
