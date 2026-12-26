@@ -264,7 +264,7 @@ graph TD
 - [x] No other entries in `AssetClassifications.json` are modified
 
 ### F02. Cryptocurrency Spreadsheet Import
-- [ ] After running the spreadsheet import, the Bitcoin asset under Coinbase has `Class = Cryptocurrency`, `Ticker = "BTC"`, and blank `Exchange`/`ISIN`
+- [x] After running the spreadsheet import, the Bitcoin asset under Coinbase has `Class = Cryptocurrency`, `Ticker = "BTC"`, and blank `Exchange`/`ISIN` (ticked 2026-12-26: confirmed by the user against the live data)
 - [x] The imported Bitcoin asset is linked to the Coinbase broker and its existing "Cryptocurrency" portfolio
 - [x] Buy/sell transactions for Bitcoin under Coinbase import successfully through the existing generic transaction pipeline, unaffected by the classification change
 - [ ] ~~If the Ticker cell is blank, import logs an error and does not create/update the Bitcoin asset~~ Retired 2026-12-26: never built, and `AssetTests.Create_BlankTicker_StillCreatesAssetWithEmptyTicker` pins the current behaviour.
@@ -273,7 +273,7 @@ graph TD
 ### F03. Cryptocurrency Price Fetch Strategy
 - [x] Fetching the current price for the Bitcoin asset builds the URL `https://www.google.com/finance/beta/quote/BTC-GBP`
 - [x] Fetching the current price for a non-cryptocurrency asset continues to build the existing `{TICKER}:{EXCHANGE}` URL, unchanged
-- [ ] A successful fetch returns a current price value for Bitcoin in GBP
+- [x] A successful fetch returns a current price value for Bitcoin in GBP (ticked 2026-12-26: confirmed by the user against the live data)
 - [x] A network failure or unreachable beta page results in the same "price unavailable" failure state used for other asset types, without an unhandled exception
 - [x] Existing price-fetch tests for non-cryptocurrency assets continue to pass unmodified
 
@@ -289,7 +289,7 @@ graph TD
 
 ### F06. Current Values Portfolio Scope — Web Frontend
 - [x] The Coinbase/Cryptocurrency portfolio appears on the Web Current Values page
-- [ ] The Bitcoin asset's "Refresh" action successfully triggers the price fetch and displays a GBP price
+- [x] The Bitcoin asset's "Refresh" action successfully triggers the price fetch and displays a GBP price (ticked 2026-12-26: confirmed by the user against the live data)
 - [x] The existing scoped portfolios (e.g. XPI/Default, XPI/Acoes) remain present and unaffected
 
 ### F07. Current Values Portfolio Scope — WPF Desktop
