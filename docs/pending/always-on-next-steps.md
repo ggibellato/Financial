@@ -146,7 +146,6 @@ A release that changes the version of a data file cannot run side by side with t
 ## 7. Small things
 
 - **Updates of the pinned images.** Dependabot watches only the `Dockerfile`. Nobody watches Traefik, Squid and the six observability tools in `infra/`. Check whether Dependabot can follow compose files, or look at them by hand every few months.
-- **Collector:** rename `otlp/jaeger` to `otlp_grpc/jaeger`. The old name works, but the Collector logs it as deprecated. Not needed if Jaeger goes (item 4).
 - **The `production` label** repeats .NET's own environment name. The app could set it, and the setting could go from both the installed app and the test container.
 - **The three data files load one after the other** at start, about 1.5 seconds each. Loading them together would make every update shorter.
 - **A second app** in the same observability stack: what must change is in `infra/observability/README.md` §Adding a second app.

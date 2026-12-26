@@ -48,7 +48,7 @@ connectors:
       - name: deployment.environment.name
 
 exporters:
-  otlp/jaeger:
+  otlp_grpc/jaeger:
     endpoint: jaeger:4317
     tls:
       insecure: true
@@ -69,7 +69,7 @@ service:
     traces/storage:
       receivers: [otlp]
       processors: [filter/polling]
-      exporters: [otlp/jaeger, otlp_grpc/tempo]
+      exporters: [otlp_grpc/jaeger, otlp_grpc/tempo]
     metrics:
       receivers: [span_metrics]
       exporters: [prometheus]
