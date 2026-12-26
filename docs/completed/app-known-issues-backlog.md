@@ -5,7 +5,7 @@
 > - Two items remain and are in `docs/pending/backlog-leftovers.md`: the manual Bitcoin price check
 >   (P07) and a test for the TASA4 XIRR-with-credits figure (P34).
 > - §5's reserve-bucket ~100% rule is met by Pots (P60 F09); its cross-process item and every WPF item
->   went with the WPF front end (ADR-002); `useAsyncResource` is now used by most data hooks.
+>   went with the WPF front end (ADR-002); `useAsyncResource` now serves 17 hooks and `useCrudResource` 9.
 > - The text below is kept as written. Its paths predate the move of the source under `src/` and of
 >   the PRDs under `docs/technical/prd/`, and this file was not in git before this date.
 
