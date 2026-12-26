@@ -363,7 +363,7 @@ graph TD
 - [x] Reordering an unsorted series does not change the result
 
 ### F02. Credits Double-Count Correction
-- [ ] TASA4 reports XIRR w/ Credits -30.94% within 0.05 percentage points
+- [x] TASA4 reports XIRR w/ Credits -30.94% within 0.05 percentage points (ticked 2026-12-26: pinned by `HoldingValuationServiceTests.GetValuation_HoldingWithDividends_CountsThemOnceInTheTotalReturn`)
 - [x] The terminal value paired with a credits-bearing series equals quantity multiplied by current price, with no credits added
 - [x] The "Total Current + Credits" displayed figure is unchanged
 - [x] Historic-scope calculations, which use a terminal value of zero, are unchanged
