@@ -5,7 +5,7 @@
 The nightly mutates the production code; a job fails when its score drops below its break
 threshold, and that opens the `nightly-failure` issue. Fix a drop with the missing tests, not a
 lower break. What each entry mutates, the score formula, the thresholds and the local commands are
-in `docs/ci-affected-pipeline.md` §Nightly pipeline; `docs/mutation-review/` holds worked examples.
+in `docs/ci-affected-pipeline.md` §Nightly pipeline; `docs/completed/mutation-review/` holds worked examples.
 
 ## What a new file needs
 
