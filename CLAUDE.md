@@ -36,7 +36,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 **Changing live data is unacceptable.** Never add, change or remove anything in it, however small, unless the user asked for that exact change or gave permission for it first.
 
 - Live data is everything the installed app uses: the app on port 8080, its files on Google Drive and in `E:\apps\financial`, the "Financial Backups" folder on Drive, and `data/data-investment.json` and `data/data-cashflow.json`.
-- **Do not call the installed app's API without permission, not even with GET.** Some GETs save: `investment-snapshots/{year}/{month}` adds a zero row for each active account without one. The deploy script's `/health` check is the only exception.
+- **Do not call the installed app's API without permission, not even with GET.** Some GETs save. The deploy script's `/health` check is the only exception.
 - To test or compare, use a copy of the data and a local app on its own port. To compare with production, ask first, and say which addresses you will call and what the code behind each one saves.
 - If live data was changed by mistake, stop and tell the user at once: what changed, how, and how to undo it. Undo nothing without permission.
 
