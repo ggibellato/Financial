@@ -172,7 +172,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Section 9 was back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md`
+Section 9 was back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md`
 §3 documentation-hygiene pass. All eleven criteria are confirmed; evidence below.
 
 - **Shared rules exist exactly once** — `Financial.Web/src/styles/data-table.css`, imported once from

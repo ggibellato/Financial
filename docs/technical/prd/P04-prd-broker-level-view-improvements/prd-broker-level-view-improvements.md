@@ -579,7 +579,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
+Back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
 documentation-hygiene pass. 71 of the 73 criteria are confirmed. The two exceptions, and the three
 criteria whose *mechanism* changed even though their outcome held, are called out below — this PRD
 predates the Active/Historic `InvestmentScope` model, and that model absorbed several of its rules.

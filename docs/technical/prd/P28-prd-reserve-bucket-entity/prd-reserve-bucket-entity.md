@@ -371,7 +371,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Reviewed against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md` §3
+Reviewed against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md` §3
 documentation-hygiene pass.
 
 **Superseded, not unbuilt** — *"A backup of the data file is created before any write occurs."*
@@ -391,5 +391,9 @@ and it has since grown: it must also fire when a bucket is **added or modified**
 not exist yet — reserve buckets are read-only end to end (`ReserveBucket` has no mutators,
 `ICashFlowRepository` exposes only `GetReserveBuckets()`, `ReserveBucketsController` has a single
 `GET`), so bucket CRUD has to be built underneath it first. See
-`docs/app-known-issues-backlog.md` §2.3 for the scope, which spans all four layers and both front
+`docs/completed/app-known-issues-backlog.md` §2.3 for the scope, which spans all four layers and both front
 ends and is sized as its own PRD.
+
+**Update 2026-12-26 — met by Pots.** Reserve buckets became pots (P60 F09). Pots can be added, renamed
+and deactivated, and the active pots must total exactly 100% (`docs/baseline/10-domain-cashflow.md`),
+so the requirement above no longer waits for separate bucket CRUD.

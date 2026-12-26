@@ -139,14 +139,14 @@ graph TD
 ### F01. WPF DataGrid Visual Standardization
 - [x] Assets Current Prices, Portfolio Summary, Assets Transactions, Assets Credits, Dividend History, and By Year grids all use the same `FontFamily`, `FontSize`, and `FontWeight` for base row text
 - [x] All 6 grids render alternating row background striping using the same shared `RowStyle` resource (verified by identical `StaticResource` key usage)
-- [ ] All 6 grids use the same `ColumnHeaderStyle` (background, foreground, font weight, padding, border)
-- [ ] Every numeric/currency column across all 6 grids is right-aligned (`TextAlignment="Right"`) via the shared numeric-column style, including the Assets Current Prices grid's own Price column
+- [ ] ~~All 6 grids use the same `ColumnHeaderStyle` (background, foreground, font weight, padding, border)~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~Every numeric/currency column across all 6 grids is right-aligned (`TextAlignment="Right"`) via the shared numeric-column style, including the Assets Current Prices grid's own Price column~~ Retired with the WPF front end (ADR-002).
 - [x] The `Consolas` font override on the Portfolio Summary grid's numeric columns is removed; those columns use the same default font as the rest of the app
-- [ ] Profit/loss green-red coloring (% Profit, % Profit w/ Credits, XIRR, Total Invested) in the Portfolio Summary grid renders identically to before this change, with only font/zebra differing
-- [ ] Transaction-type coloring and the bold Total column in the Assets Transactions grid render identically to before this change
-- [ ] Selection highlighting (`LightYellow` background) behaves identically across all 6 grids
-- [ ] The shared row/header/cell/numeric styles exist exactly once, as keyed resources in `Financial.App/App.xaml`; no duplicated style blocks remain in `NavigationView.xaml`, `DividendCheckView.xaml`, or `AssetPriceView.xaml`
-- [ ] Existing sorting, row selection, and action-button (update/delete) behavior in Assets Transactions and Assets Credits grids is unaffected (regression check)
+- [ ] ~~Profit/loss green-red coloring (% Profit, % Profit w/ Credits, XIRR, Total Invested) in the Portfolio Summary grid renders identically to before this change, with only font/zebra differing~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~Transaction-type coloring and the bold Total column in the Assets Transactions grid render identically to before this change~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~Selection highlighting (`LightYellow` background) behaves identically across all 6 grids~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~The shared row/header/cell/numeric styles exist exactly once, as keyed resources in `Financial.App/App.xaml`; no duplicated style blocks remain in `NavigationView.xaml`, `DividendCheckView.xaml`, or `AssetPriceView.xaml`~~ Retired with the WPF front end (ADR-002).
+- [ ] ~~Existing sorting, row selection, and action-button (update/delete) behavior in Assets Transactions and Assets Credits grids is unaffected (regression check)~~ Retired with the WPF front end (ADR-002).
 
 ### Cross-Feature Integration
 - [x] N/A — this PRD has a single feature with no functional data dependencies on other features
@@ -155,7 +155,7 @@ graph TD
 
 #### Verification note — 2026-08-21
 
-Section 9 was back-verified against `main` @ `eeea9043` during the `docs/app-known-issues-backlog.md`
+Section 9 was back-verified against `main` @ `eeea9043` during the `docs/completed/app-known-issues-backlog.md`
 §3 documentation-hygiene pass. Every ticked box below has cited source evidence; the rest stay
 unticked deliberately, each with the reason.
 
