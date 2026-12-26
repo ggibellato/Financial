@@ -7,7 +7,8 @@ import { useLatestRequestGuard } from './useAsyncResource'
 export type SuggestionRowStatus = 'pending' | 'success' | 'error'
 
 export interface SuggestionRow {
-  snapshotId: string
+  year: number
+  month: number
   accountId: string
   accountName: string
   currentValue: number
@@ -39,7 +40,7 @@ type Action =
   | { type: 'FETCH_START' }
   | {
       type: 'FETCH_SUCCESS'
-      payload: { suggestions: InvestmentSnapshotSuggestionDto[]; notUpdated: InvestmentSnapshotSuggestionSkippedDto[] }
+      payload: { rows: SuggestionRow[]; notUpdated: InvestmentSnapshotSuggestionSkippedDto[] }
     }
   | { type: 'FETCH_ERROR'; payload: string }
   | { type: 'TOGGLE_INCLUDED'; payload: string }
@@ -57,9 +58,10 @@ const INITIAL_STATE: State = {
   applyProgress: null,
 }
 
-function toRow(dto: InvestmentSnapshotSuggestionDto): SuggestionRow {
+function toRow(dto: InvestmentSnapshotSuggestionDto, year: number, month: number): SuggestionRow {
   return {
-    snapshotId: dto.snapshotId,
+    year,
+    month,
     accountId: dto.accountId,
     accountName: dto.accountName,
     currentValue: dto.currentValue,
@@ -82,7 +84,7 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         phase: 'ready',
-        rows: action.payload.suggestions.map(toRow),
+        rows: action.payload.rows,
         notUpdated: action.payload.notUpdated,
       }
     case 'FETCH_ERROR':
@@ -148,7 +150,11 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
     return apiClient
       .getInvestmentSnapshotSuggestions(year, month)
       .then((result) => {
-        if (isLatest()) dispatch({ type: 'FETCH_SUCCESS', payload: result })
+        if (!isLatest()) return
+        dispatch({
+          type: 'FETCH_SUCCESS',
+          payload: { rows: result.suggestions.map((s) => toRow(s, year, month)), notUpdated: result.notUpdated },
+        })
       })
       .catch((err: unknown) => {
         if (isLatest()) dispatch({ type: 'FETCH_ERROR', payload: getErrorMessage(err, "Couldn't load suggestions") })
@@ -192,7 +198,7 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
 
         if (value !== null) {
           try {
-            await apiClient.updateInvestmentSnapshotValue(row.snapshotId, { value })
+            await apiClient.saveInvestmentSnapshotValue(row.year, row.month, row.accountId, { value })
             status = 'success'
           } catch {
             status = 'error'

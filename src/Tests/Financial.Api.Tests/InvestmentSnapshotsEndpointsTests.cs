@@ -2,83 +2,78 @@ using Financial.CashFlow.Application.DTOs;
 using FluentAssertions;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 
 namespace Financial.Api.Tests;
 
 [Trait("Category", "Integration")]
 public class InvestmentSnapshotsEndpointsTests : ApiEndpointTests
 {
-    [Fact]
-    public async Task GetSnapshotsForMonth_FirstCall_GeneratesElevenAccounts()
+    private const string Snapshots = $"{Api}/investment-snapshots";
+
+    [Theory]
+    [InlineData("2026/7")]
+    [InlineData("2026/7/suggestions")]
+    public async Task ReadingAMonth_LeavesTheSavedFileUntouched(string address)
     {
-        var response = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
+        var savedBefore = await SavedDataAfterAFirstSaveAsync();
+
+        var response = await Client.GetAsync($"{Snapshots}/{address}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var snapshots = await response.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
+        SavedCashFlowData().Should().Be(savedBefore);
+    }
+
+    [Fact]
+    public async Task GetSnapshotsForMonth_NothingRecorded_ListsTheElevenAccountsAtZero()
+    {
+        var snapshots = await SnapshotsAsync("2026/7");
+
         snapshots.Should().HaveCount(11);
         snapshots.Should().OnlyContain(s => s.Value == 0m);
-        snapshots!.Count(s => s.IsLiability).Should().Be(6);
+        snapshots.Count(s => s.IsLiability).Should().Be(6);
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonth_SecondCall_DoesNotDuplicateSnapshots()
+    public async Task SaveSnapshotValue_AccountWithoutASnapshot_WritesOnlyThatRowToDisk()
     {
-        await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
+        var accountId = await ChaseSaveIdAsync();
 
-        var response = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-
-        var snapshots = await response.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        snapshots.Should().HaveCount(11);
-    }
-
-    [Fact]
-    public async Task UpdateSnapshotValue_ExistingId_ReturnsOkAndUpdatesOnlyThatSnapshot()
-    {
-        var monthResponse = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var snapshots = await monthResponse.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var target = snapshots!.First(s => s.AccountName == "ChaseSave");
-
-        var response = await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{target.Id}", new InvestmentSnapshotValueUpdateDTO
-        {
-            Value = 500m
-        });
+        var response = await SaveAsync("2026/7", accountId, -10m);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var updated = await response.Content.ReadFromJsonAsync<InvestmentSnapshotDTO>();
-        updated!.Value.Should().Be(500m);
-
-        var refetch = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var refetched = await refetch.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        refetched!.Where(s => s.AccountName != "ChaseSave").Should().OnlyContain(s => s.Value == 0m);
+        (await response.Content.ReadFromJsonAsync<InvestmentSnapshotDTO>())!.Value.Should().Be(-10m);
+        SavedSnapshots().Should().Equal((accountId, 2026, 7, -10m));
+        (await SnapshotsAsync("2026/7")).Single(s => s.AccountId == accountId).Value.Should().Be(-10m);
     }
 
     [Fact]
-    public async Task UpdateSnapshotValue_NegativeValue_ReturnsOkAndSavesTheValue()
+    public async Task SaveSnapshotValue_Twice_KeepsOneRowOnDiskWithTheLastValue()
     {
-        var monthResponse = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var snapshots = await monthResponse.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var target = snapshots!.First(s => s.AccountName == "ChaseSave");
+        var accountId = await ChaseSaveIdAsync();
+        await SaveAsync("2026/7", accountId, 500m);
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{target.Id}", new InvestmentSnapshotValueUpdateDTO
-        {
-            Value = -10m
-        });
+        await SaveAsync("2026/7", accountId, 650m);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var refetch = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/7");
-        var refetched = await refetch.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        refetched!.Single(s => s.Id == target.Id).Value.Should().Be(-10m);
+        SavedSnapshots().Should().Equal((accountId, 2026, 7, 650m));
     }
 
     [Fact]
-    public async Task UpdateSnapshotValue_UnknownId_ReturnsNotFound()
+    public async Task SaveSnapshotValue_UnknownAccount_ReturnsNotFound()
     {
-        var response = await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{Guid.NewGuid()}", new InvestmentSnapshotValueUpdateDTO
-        {
-            Value = 10m
-        });
+        var response = await SaveAsync("2026/7", Guid.NewGuid(), 10m);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("2026/13", "Month must be between 1 and 12.")]
+    [InlineData("2020/7", "ChaseSave is not tracked in 2020.")]
+    public async Task SaveSnapshotValue_MonthThatCannotBeTracked_ReturnsBadRequest(string month, string detail)
+    {
+        var response = await SaveAsync(month, await ChaseSaveIdAsync(), 10m);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest, detail);
     }
 
     [Fact]
@@ -149,4 +144,26 @@ public class InvestmentSnapshotsEndpointsTests : ApiEndpointTests
         result.Suggestions.Should().NotContain(s => s.AccountId == chaseSave.Id);
         result.NotUpdated.Should().NotContain(s => s.AccountId == chaseSave.Id);
     }
+
+    private async Task<string> SavedDataAfterAFirstSaveAsync()
+    {
+        await SaveAsync("2026/6", await ChaseSaveIdAsync(), 100m);
+        return SavedCashFlowData();
+    }
+
+    private async Task<Guid> ChaseSaveIdAsync() =>
+        (await Client.GetFromJsonAsync<List<InvestmentAccountDTO>>($"{Api}/investment-accounts"))!.Single(a => a.Name == "ChaseSave").Id;
+
+    private async Task<List<InvestmentSnapshotDTO>> SnapshotsAsync(string month) =>
+        (await Client.GetFromJsonAsync<List<InvestmentSnapshotDTO>>($"{Snapshots}/{month}"))!;
+
+    private Task<HttpResponseMessage> SaveAsync(string month, Guid accountId, decimal value) =>
+        Client.PutAsJsonAsync($"{Snapshots}/{month}/accounts/{accountId}", new InvestmentSnapshotValueUpdateDTO { Value = value });
+
+    private IEnumerable<(Guid AccountId, int Year, int Month, decimal Value)> SavedSnapshots() =>
+        JsonNode.Parse(SavedCashFlowData())!["InvestmentSnapshots"]!.AsArray().Select(row => (
+            row!["InvestmentAccountId"]!.GetValue<Guid>(),
+            row["Year"]!.GetValue<int>(),
+            row["Month"]!.GetValue<int>(),
+            row["Value"]!.GetValue<decimal>()));
 }

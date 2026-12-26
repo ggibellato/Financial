@@ -223,7 +223,12 @@ export interface FinancialApiClient {
   deleteMensaisBill: (id: string) => Promise<void>
   resetMensaisToUnset: () => Promise<RecurringBillDto[]>
   getInvestmentSnapshots: (year: number, month: number) => Promise<InvestmentSnapshotDto[]>
-  updateInvestmentSnapshotValue: (id: string, request: InvestmentSnapshotValueUpdateDto) => Promise<InvestmentSnapshotDto>
+  saveInvestmentSnapshotValue: (
+    year: number,
+    month: number,
+    accountId: string,
+    request: InvestmentSnapshotValueUpdateDto,
+  ) => Promise<InvestmentSnapshotDto>
   getInvestmentSnapshotSuggestions: (year: number, month: number) => Promise<InvestmentSnapshotSuggestionsDto>
   getCategoryTotalsByMonth: (year: number, month: number) => Promise<CategoryTotalDto[]>
   getIncomeSources: () => Promise<IncomeSourceDto[]>
@@ -642,8 +647,8 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     resetMensaisToUnset: () => request<RecurringBillDto[]>('/mensais/reset', { method: 'POST' }),
     getInvestmentSnapshots: (year, month) =>
       request<InvestmentSnapshotDto[]>(`/investment-snapshots/${year}/${month}`),
-    updateInvestmentSnapshotValue: (id, requestBody) =>
-      request<InvestmentSnapshotDto>(`/investment-snapshots/${encodeURIComponent(id)}`, {
+    saveInvestmentSnapshotValue: (year, month, accountId, requestBody) =>
+      request<InvestmentSnapshotDto>(`/investment-snapshots/${year}/${month}/accounts/${encodeURIComponent(accountId)}`, {
         method: 'PUT',
         body: JSON.stringify(requestBody),
       }),

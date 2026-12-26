@@ -159,6 +159,16 @@ public class InvestmentAnnualResultServiceTests
     }
 
     [Fact]
+    public void GetInvestmentAnnualResultForYear_PastYear_AccountEmptiedAndNeverRecordedThatYear_StillLowersTheNetPosition()
+    {
+        _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(Account(_repository, "ChaseSave"), PastYear - 1, 12, 500m));
+
+        var result = _sut.GetInvestmentAnnualResultForYear(PastYear);
+
+        result.NetPosition.MonthlyDiffs[0].Should().Be(-500m);
+    }
+
+    [Fact]
     public void GetInvestmentAnnualResultForYear_NetPositionSubtractsLiabilitiesFromAssets()
     {
         _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(Account(_repository, "ChaseSave"), CurrentYear, 1, 1000m));

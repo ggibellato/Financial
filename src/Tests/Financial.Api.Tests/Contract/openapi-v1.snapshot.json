@@ -5881,10 +5881,6 @@
           "accountName": {
             "type": "string"
           },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
           "isLiability": {
             "type": "boolean"
           },
@@ -5902,7 +5898,6 @@
           }
         },
         "required": [
-          "id",
           "accountId",
           "accountName",
           "isLiability",
@@ -5925,10 +5920,6 @@
             "format": "double",
             "type": "number"
           },
-          "snapshotId": {
-            "format": "uuid",
-            "type": "string"
-          },
           "sourceDescription": {
             "type": "string"
           },
@@ -5938,7 +5929,6 @@
           }
         },
         "required": [
-          "snapshotId",
           "accountId",
           "accountName",
           "currentValue",
@@ -16029,13 +16019,82 @@
         ]
       }
     },
-    "/investment-snapshots/{id}": {
+    "/investment-snapshots/{year}/{month}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The year.",
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The month (1-12).",
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvestmentSnapshotDTO"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "200 OK with the matching snapshots."
+          }
+        },
+        "summary": "Lists the snapshot value of every investment account tracked in a given month, zero for an account with none recorded.",
+        "tags": [
+          "InvestmentSnapshots"
+        ]
+      }
+    },
+    "/investment-snapshots/{year}/{month}/accounts/{accountId}": {
       "put": {
         "parameters": [
           {
-            "description": "The snapshot\u0027s identifier.",
+            "description": "The year.",
             "in": "path",
-            "name": "id",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The month (1-12).",
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The investment account\u0027s identifier.",
+            "in": "path",
+            "name": "accountId",
             "required": true,
             "schema": {
               "format": "uuid",
@@ -16115,54 +16174,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "Updates the value recorded for an investment snapshot.",
-        "tags": [
-          "InvestmentSnapshots"
-        ]
-      }
-    },
-    "/investment-snapshots/{year}/{month}": {
-      "get": {
-        "parameters": [
-          {
-            "description": "The year.",
-            "in": "path",
-            "name": "year",
-            "required": true,
-            "schema": {
-              "format": "int32",
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "The month (1-12).",
-            "in": "path",
-            "name": "month",
-            "required": true,
-            "schema": {
-              "format": "int32",
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/InvestmentSnapshotDTO"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "200 OK with the matching snapshots."
-          }
-        },
-        "summary": "Lists investment account snapshots for a given month.",
+        "summary": "Records an investment account\u0027s value for a month, creating its snapshot when there is none.",
         "tags": [
           "InvestmentSnapshots"
         ]

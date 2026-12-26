@@ -16,6 +16,9 @@ public class InvestmentSnapshot
     {
         ArgumentNullException.ThrowIfNull(account);
 
+        if (month < 1 || month > 12)
+            throw new ArgumentException("Month must be between 1 and 12.");
+
         return new()
         {
             Id = Guid.NewGuid(),

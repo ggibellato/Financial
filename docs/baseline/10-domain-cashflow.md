@@ -195,8 +195,8 @@ An informal running debt with one other person: "Mãe" (the user's mother, BRL a
 
 Monthly values of named quick-access funds, such as savings, ISAs or an emergency fund, for net worth. Separate on purpose from the Investment context's holdings.
 
-- Reading a month creates a zero snapshot for every account in scope that has none (intentional).
-- In a **past** year an account is in scope when it has a snapshot that year, active or not. In the current or a later year, every active account is (`YearScopedInvestmentAccountResolverTests`).
+- Reading a month saves nothing: an account in scope with no snapshot shows zero. Its snapshot is created when a value is first saved, for that account only.
+- In a **past** year an account is in scope when it has a snapshot that year or a non-zero one the December before, active or not. In the current or a later year, every active account is (`YearScopedInvestmentAccountResolverTests`).
 - `IsLiability` accounts count as negative in the net position *(observed)*. A snapshot value may be negative.
 - A value can be suggested from a card's statement, or from a Pots or Savings account's balance at the end of the previous month. The user accepts it (P44, P64).
 - An account with a non-zero snapshot cannot be deleted.

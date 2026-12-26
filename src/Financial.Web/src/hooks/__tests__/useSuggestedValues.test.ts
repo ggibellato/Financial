@@ -5,22 +5,21 @@ import type { InvestmentSnapshotSuggestionsDto } from '../../api/types'
 import { deferred, never } from '../../test-utils/deferred'
 import { useSuggestedValues } from '../useSuggestedValues'
 
-const { getInvestmentSnapshotSuggestionsMock, updateInvestmentSnapshotValueMock } = vi.hoisted(() => ({
+const { getInvestmentSnapshotSuggestionsMock, saveInvestmentSnapshotValueMock } = vi.hoisted(() => ({
   getInvestmentSnapshotSuggestionsMock: vi.fn<FinancialApiClient['getInvestmentSnapshotSuggestions']>(),
-  updateInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['updateInvestmentSnapshotValue']>(),
+  saveInvestmentSnapshotValueMock: vi.fn<FinancialApiClient['saveInvestmentSnapshotValue']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getInvestmentSnapshotSuggestions: getInvestmentSnapshotSuggestionsMock,
-    updateInvestmentSnapshotValue: updateInvestmentSnapshotValueMock,
+    saveInvestmentSnapshotValue: saveInvestmentSnapshotValueMock,
   } as Partial<FinancialApiClient>,
 }))
 
 const SUGGESTIONS: InvestmentSnapshotSuggestionsDto = {
   suggestions: [
     {
-      snapshotId: 's1',
       accountId: 'a1',
       accountName: 'PlatinumVisa8003',
       currentValue: 0,
@@ -28,7 +27,6 @@ const SUGGESTIONS: InvestmentSnapshotSuggestionsDto = {
       sourceDescription: 'BarclaysPlatinumVisa8003 — Aug 2026 statement',
     },
     {
-      snapshotId: 's2',
       accountId: 'a2',
       accountName: 'ReservasPessoais',
       currentValue: 5400,
@@ -39,7 +37,7 @@ const SUGGESTIONS: InvestmentSnapshotSuggestionsDto = {
   notUpdated: [{ accountId: 'a3', accountName: 'ChaseMaster4023', reason: 'No statement for this month yet' }],
 }
 
-const SNAPSHOT = { id: 's1', accountId: 'a1', accountName: 'PlatinumVisa8003', isLiability: true, year: 2026, month: 8, value: 142.17 }
+const SNAPSHOT = { accountId: 'a1', accountName: 'PlatinumVisa8003', isLiability: true, year: 2026, month: 8, value: 142.17 }
 
 async function renderOpened(onApplied = vi.fn(), suggestions: InvestmentSnapshotSuggestionsDto = SUGGESTIONS) {
   getInvestmentSnapshotSuggestionsMock.mockResolvedValue(suggestions)
@@ -52,7 +50,7 @@ async function renderOpened(onApplied = vi.fn(), suggestions: InvestmentSnapshot
 describe('useSuggestedValues', () => {
   beforeEach(() => {
     getInvestmentSnapshotSuggestionsMock.mockReset()
-    updateInvestmentSnapshotValueMock.mockReset()
+    saveInvestmentSnapshotValueMock.mockReset()
     getInvestmentSnapshotSuggestionsMock.mockResolvedValue(SUGGESTIONS)
   })
 
@@ -83,7 +81,7 @@ describe('useSuggestedValues', () => {
   })
 
   it('applies only checked rows sequentially', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
+    saveInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
     const onApplied = vi.fn()
     const result = await renderOpened(onApplied)
 
@@ -91,8 +89,8 @@ describe('useSuggestedValues', () => {
       await result.current.apply()
     })
 
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledTimes(1)
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledWith('s1', { value: 142.17 })
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledTimes(1)
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(2026, 8, 'a1', { value: 142.17 })
     expect(onApplied).toHaveBeenCalledTimes(1)
   })
 
@@ -101,17 +99,17 @@ describe('useSuggestedValues', () => {
       ...SUGGESTIONS,
       suggestions: [
         ...SUGGESTIONS.suggestions,
-        { snapshotId: 's3', accountId: 'a3', accountName: 'Untouched', currentValue: 10, suggestedValue: 12, sourceDescription: 'x' },
+        { accountId: 'a3', accountName: 'Untouched', currentValue: 10, suggestedValue: 12, sourceDescription: 'x' },
       ],
     })
     act(() => result.current.toggleIncluded('a2'))
-    updateInvestmentSnapshotValueMock.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ ...SNAPSHOT, id: 's2', accountId: 'a2' })
+    saveInvestmentSnapshotValueMock.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ ...SNAPSHOT, accountId: 'a2' })
 
     await act(async () => {
       await result.current.apply()
     })
 
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledTimes(2)
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledTimes(2)
     expect(result.current.phase).toBe('completed')
     expect(result.current.failedRows.map((row) => row.accountId)).toEqual(['a1'])
     expect(result.current.succeededCount).toBe(1)
@@ -120,21 +118,21 @@ describe('useSuggestedValues', () => {
   it('retry failed resubmits prior values without refetching', async () => {
     const result = await renderOpened()
 
-    updateInvestmentSnapshotValueMock.mockRejectedValueOnce(new Error('boom'))
+    saveInvestmentSnapshotValueMock.mockRejectedValueOnce(new Error('boom'))
     await act(async () => {
       await result.current.apply()
     })
     expect(result.current.phase).toBe('completed')
     expect(getInvestmentSnapshotSuggestionsMock).toHaveBeenCalledTimes(1)
 
-    updateInvestmentSnapshotValueMock.mockResolvedValueOnce(SNAPSHOT)
+    saveInvestmentSnapshotValueMock.mockResolvedValueOnce(SNAPSHOT)
     await act(async () => {
       await result.current.retryFailed()
     })
 
     expect(getInvestmentSnapshotSuggestionsMock).toHaveBeenCalledTimes(1)
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledTimes(2)
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenLastCalledWith('s1', { value: 142.17 })
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledTimes(2)
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenLastCalledWith(2026, 8, 'a1', { value: 142.17 })
     expect(result.current.phase).toBe('closed')
   })
 
@@ -154,6 +152,20 @@ describe('useSuggestedValues', () => {
     await waitFor(() => expect(result.current.phase).toBe('ready'))
   })
 
+  it('applies to the month the suggestions were loaded for when another month is shown', async () => {
+    saveInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
+    const { result, rerender } = renderHook(({ month }) => useSuggestedValues(2026, month, vi.fn()), { initialProps: { month: 8 } })
+    act(() => result.current.open())
+    await waitFor(() => expect(result.current.phase).toBe('ready'))
+
+    rerender({ month: 9 })
+    await act(async () => {
+      await result.current.apply()
+    })
+
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledExactlyOnceWith(2026, 8, 'a1', { value: 142.17 })
+  })
+
   it('counts the rows that are ticked', async () => {
     const result = await renderOpened()
     const before = result.current.checkedCount
@@ -165,7 +177,7 @@ describe('useSuggestedValues', () => {
   })
 
   it('applies an edited value to its own row only', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
+    saveInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
     const result = await renderOpened()
 
     act(() => result.current.setValue('a1', '150'))
@@ -174,7 +186,7 @@ describe('useSuggestedValues', () => {
     await act(async () => {
       await result.current.apply()
     })
-    expect(updateInvestmentSnapshotValueMock).toHaveBeenCalledWith('s1', { value: 150 })
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(2026, 8, 'a1', { value: 150 })
   })
 
   it('marks a negative edited value as failed without sending it, and reports nothing applied', async () => {
@@ -186,13 +198,13 @@ describe('useSuggestedValues', () => {
       await result.current.apply()
     })
 
-    expect(updateInvestmentSnapshotValueMock).not.toHaveBeenCalled()
+    expect(saveInvestmentSnapshotValueMock).not.toHaveBeenCalled()
     expect(result.current.failedRows.map((row) => row.accountId)).toEqual(['a1'])
     expect(onApplied).not.toHaveBeenCalled()
   })
 
   it('shows which row is being applied out of how many', async () => {
-    updateInvestmentSnapshotValueMock.mockReturnValue(never())
+    saveInvestmentSnapshotValueMock.mockReturnValue(never())
     const result = await renderOpened()
 
     act(() => {
@@ -203,7 +215,7 @@ describe('useSuggestedValues', () => {
   })
 
   it('reports the applied values to the latest callback it was given', async () => {
-    updateInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
+    saveInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
     const first = vi.fn()
     const latest = vi.fn()
     const { result, rerender } = renderHook(({ onApplied }) => useSuggestedValues(2026, 8, onApplied), { initialProps: { onApplied: first } })

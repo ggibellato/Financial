@@ -12,7 +12,7 @@ import { useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { useFieldError } from '../hooks/useFieldError'
 import { useInvestmentSnapshots } from '../hooks/useInvestmentSnapshots'
 import { useSuggestedValues } from '../hooks/useSuggestedValues'
-import { formatN2, SAVING_LABEL } from '../utils/formatters'
+import { formatLongMonthYear, formatN2, SAVING_LABEL } from '../utils/formatters'
 import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import RowActionsCell from '../components/grid/RowActionsCell'
 import { generalErrorOf } from '../utils/fieldErrors'
@@ -62,7 +62,7 @@ export default function InvestmentSnapshotsPage() {
     error,
     retry,
     refresh,
-    editingId,
+    editingSnapshot,
     editValue,
     isSaving,
     saveError,
@@ -74,8 +74,6 @@ export default function InvestmentSnapshotsPage() {
   } = useInvestmentSnapshots()
 
   const suggestedValues = useSuggestedValues(year, month, refresh)
-  const isEditing = editingId !== null
-  const editingSnapshot = snapshots.find((snapshot) => snapshot.id === editingId)
   const styles = useFormPanelStyles()
   const fieldError = useFieldError(saveErrorFields)
 
@@ -129,15 +127,15 @@ export default function InvestmentSnapshotsPage() {
         />
       )}
 
-      {isEditing && (
+      {editingSnapshot && (
         <div className={styles.panel}>
           <Text as="h2" weight="semibold" size={400}>
-            Edit snapshot
+            Edit snapshot – {formatLongMonthYear(editingSnapshot.year, editingSnapshot.month)}
           </Text>
 
           <div className={styles.grid}>
             <Field label="Account">
-              <ReadOnlyInput value={editingSnapshot ? snapshotLabel(editingSnapshot) : ''} />
+              <ReadOnlyInput value={snapshotLabel(editingSnapshot)} />
             </Field>
             <NumberField
               label="Value"
@@ -192,7 +190,7 @@ export default function InvestmentSnapshotsPage() {
               </TableHeader>
               <TableBody>
                 {sortedSnapshots.map((snapshot) => (
-                  <SnapshotRow key={snapshot.id} snapshot={snapshot} onEdit={openEditForm} />
+                  <SnapshotRow key={snapshot.accountId} snapshot={snapshot} onEdit={openEditForm} />
                 ))}
               </TableBody>
               <tfoot>

@@ -178,14 +178,9 @@ public class AnnualSummaryEndpointsTests : ApiEndpointTests
     [Fact]
     public async Task GetInvestmentAnnualResult_ReturnsOkMatchingSeededSnapshots()
     {
-        var januarySnapshots = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/1");
-        var january = await januarySnapshots.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var chaseSaveJan = january!.First(s => s.AccountName == "ChaseSave");
-        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{chaseSaveJan.Id}", new InvestmentSnapshotValueUpdateDTO { Value = 1000m });
-        var februarySnapshots = await Client.GetAsync("/api/v1/financial/investment-snapshots/2026/2");
-        var february = await februarySnapshots.Content.ReadFromJsonAsync<List<InvestmentSnapshotDTO>>();
-        var chaseSaveFeb = february!.First(s => s.AccountName == "ChaseSave");
-        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/{chaseSaveFeb.Id}", new InvestmentSnapshotValueUpdateDTO { Value = 1200m });
+        var chaseSaveId = (await Client.GetFromJsonAsync<List<InvestmentAccountDTO>>("/api/v1/financial/investment-accounts"))!.Single(a => a.Name == "ChaseSave").Id;
+        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/2026/1/accounts/{chaseSaveId}", new InvestmentSnapshotValueUpdateDTO { Value = 1000m });
+        await Client.PutAsJsonAsync($"/api/v1/financial/investment-snapshots/2026/2/accounts/{chaseSaveId}", new InvestmentSnapshotValueUpdateDTO { Value = 1200m });
 
         var response = await Client.GetAsync("/api/v1/financial/annual-summary/2026/investment-annual-result");
 

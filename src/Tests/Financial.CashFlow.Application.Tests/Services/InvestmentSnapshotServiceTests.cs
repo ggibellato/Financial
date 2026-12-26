@@ -35,23 +35,24 @@ public class InvestmentSnapshotServiceTests
         new(repository ?? _repository, TestClock.At(), _tracer, Logger);
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_FirstCall_GeneratesExactlyElevenSnapshotsDefaultingToZero()
+    public void GetSnapshotsForMonth_NothingRecorded_ListsEveryActiveAccountAtZeroAndSavesNothing()
     {
-        var result = await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
+        var result = _sut.GetSnapshotsForMonth(CurrentYear, 7);
 
         using (new AssertionScope())
         {
             result.Should().HaveCount(11);
-            result.Should().OnlyContain(s => s.Value == 0m);
-            _repository.InvestmentSnapshots.Should().HaveCount(11);
+            result.Should().OnlyContain(s => s.Value == 0m && s.Year == CurrentYear && s.Month == 7);
+            _repository.InvestmentSnapshots.Should().BeEmpty();
+            _repository.SaveChangesCallCount.Should().Be(0);
             _tracer.ShouldHaveSucceededSpan("CashFlow.InvestmentSnapshotService.GetSnapshotsForMonth");
         }
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_MarksTheSixLiabilityAccountsCorrectly()
+    public void GetSnapshotsForMonth_MarksTheSixLiabilityAccountsCorrectly()
     {
-        var result = await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
+        var result = _sut.GetSnapshotsForMonth(CurrentYear, 7);
 
         using (new AssertionScope())
         {
@@ -63,27 +64,28 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_SecondCallSameMonth_DoesNotCreateDuplicates()
+    public void GetSnapshotsForMonth_SomeAccountsRecorded_KeepsTheAccountOrder()
     {
-        await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
-        var result = await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
+        var last = _repository.InvestmentAccounts[^1];
+        _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(last, CurrentYear, 7, 100m));
+
+        var result = _sut.GetSnapshotsForMonth(CurrentYear, 7);
 
         using (new AssertionScope())
         {
-            result.Should().HaveCount(11);
-            _repository.InvestmentSnapshots.Should().HaveCount(11);
-            _repository.SaveChangesCallCount.Should().Be(1);
+            result.Select(s => s.AccountId).Should().Equal(_repository.InvestmentAccounts.Select(a => a.Id));
+            result[^1].Value.Should().Be(100m);
         }
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_CurrentYear_HidesTheExistingSnapshotOfAnInactiveAccount()
+    public void GetSnapshotsForMonth_CurrentYear_HidesTheExistingSnapshotOfAnInactiveAccount()
     {
         var inactive = InvestmentAccount.Create("ClosedSaver", isActive: false, isLiability: false);
         _repository.InvestmentAccounts.Add(inactive);
         _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(inactive, CurrentYear, 7, 100m));
 
-        var result = await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
+        var result = _sut.GetSnapshotsForMonth(CurrentYear, 7);
 
         using (new AssertionScope())
         {
@@ -93,69 +95,97 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_PastYearWithNoExistingData_ReturnsEmptyNotAllAccounts()
+    public void GetSnapshotsForMonth_PastYearWithNoExistingData_ReturnsEmptyNotAllAccounts()
     {
-        var result = await _sut.GetSnapshotsForMonthAsync(PastYear, 7);
+        var result = _sut.GetSnapshotsForMonth(PastYear, 7);
 
         result.Should().BeEmpty();
         _repository.InvestmentSnapshots.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_PastYearWithSomeAccountsPresent_ReturnsOnlyThose()
+    public void GetSnapshotsForMonth_PastYearWithSomeAccountsPresent_ReturnsOnlyThose()
     {
         var chaseSave = _repository.InvestmentAccounts.First(a => a.Name == "ChaseSave");
         _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(chaseSave, PastYear, 7, 100m));
 
-        var result = await _sut.GetSnapshotsForMonthAsync(PastYear, 7);
+        var result = _sut.GetSnapshotsForMonth(PastYear, 7);
 
         result.Should().ContainSingle().Which.AccountName.Should().Be("ChaseSave");
     }
 
     [Fact]
-    public async Task UpdateSnapshotValueAsync_UpdatesOnlyTheTargetedSnapshot()
+    public async Task SaveSnapshotValueAsync_NoSnapshotYet_CreatesOneForThatAccountOnly()
     {
-        await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
-        await _sut.GetSnapshotsForMonthAsync(CurrentYear, 8);
-        var julySnapshot = _repository.InvestmentSnapshots.Single(s => s.Month == 7 && s.Account.Name == "ChaseSave");
-        var augustSnapshot = _repository.InvestmentSnapshots.Single(s => s.Month == 8 && s.Account.Name == "ChaseSave");
-        var otherAccountSnapshot = _repository.InvestmentSnapshots.Single(s => s.Month == 7 && s.Account.Name == "PlatinumVisa8003");
+        var chaseSave = _repository.InvestmentAccounts.Single(a => a.Name == "ChaseSave");
 
-        var result = await _sut.UpdateSnapshotValueAsync(julySnapshot.Id, new InvestmentSnapshotValueUpdateDTO { Value = 500m });
+        var result = await _sut.SaveSnapshotValueAsync(CurrentYear, 7, chaseSave.Id, new InvestmentSnapshotValueUpdateDTO { Value = 500m });
 
         using (new AssertionScope())
         {
             result.Value.Should().Be(500m);
-            augustSnapshot.Value.Should().Be(0m);
-            otherAccountSnapshot.Value.Should().Be(0m);
+            var created = _repository.InvestmentSnapshots.Should().ContainSingle().Subject;
+            (created.Account.Id, created.Year, created.Month, created.Value).Should().Be((chaseSave.Id, CurrentYear, 7, 500m));
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.InvestmentSnapshotService.SaveSnapshotValue").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(created.Id.ToString());
         }
     }
 
     [Fact]
-    public async Task UpdateSnapshotValueAsync_WithNegativeValue_SavesTheValue()
+    public async Task SaveSnapshotValueAsync_SnapshotExists_UpdatesItAndLeavesOtherMonthsAndAccounts()
     {
-        await _sut.GetSnapshotsForMonthAsync(CurrentYear, 7);
-        var snapshot = _repository.InvestmentSnapshots.Single(s => s.Month == 7 && s.Account.Name == "ChaseSave");
-        var savesBefore = _repository.SaveChangesCallCount;
+        var chaseSave = _repository.InvestmentAccounts.Single(a => a.Name == "ChaseSave");
+        var other = _repository.InvestmentAccounts.Single(a => a.Name == "PlatinumVisa8003");
+        var july = InvestmentSnapshot.Create(chaseSave, CurrentYear, 7, 1m);
+        var august = InvestmentSnapshot.Create(chaseSave, CurrentYear, 8, 2m);
+        var julyLastYear = InvestmentSnapshot.Create(chaseSave, CurrentYear - 1, 7, 3m);
+        var otherJuly = InvestmentSnapshot.Create(other, CurrentYear, 7, 4m);
+        _repository.InvestmentSnapshots.AddRange([otherJuly, julyLastYear, august, july]);
 
-        var result = await _sut.UpdateSnapshotValueAsync(snapshot.Id, new InvestmentSnapshotValueUpdateDTO { Value = -42.5m });
+        await _sut.SaveSnapshotValueAsync(CurrentYear, 7, chaseSave.Id, new InvestmentSnapshotValueUpdateDTO { Value = -42.5m });
 
         using (new AssertionScope())
         {
-            result.Value.Should().Be(-42.5m);
-            snapshot.Value.Should().Be(-42.5m);
-            _repository.SaveChangesCallCount.Should().Be(savesBefore + 1);
-            _tracer.ShouldHaveSucceededSpan("CashFlow.InvestmentSnapshotService.UpdateSnapshotValue").Attributes[TelemetryAttributeKeys.EntityId].Should().Be(snapshot.Id.ToString());
+            _repository.InvestmentSnapshots.Should().HaveCount(4);
+            july.Value.Should().Be(-42.5m);
+            august.Value.Should().Be(2m);
+            julyLastYear.Value.Should().Be(3m);
+            otherJuly.Value.Should().Be(4m);
         }
     }
 
     [Fact]
-    public async Task UpdateSnapshotValueAsync_WithUnknownId_ThrowsKeyNotFoundException()
+    public async Task SaveSnapshotValueAsync_UnknownAccount_ThrowsKeyNotFoundException()
     {
-        var act = async () => await _sut.UpdateSnapshotValueAsync(Guid.NewGuid(), new InvestmentSnapshotValueUpdateDTO { Value = 10m });
+        var act = async () => await _sut.SaveSnapshotValueAsync(CurrentYear, 7, Guid.NewGuid(), new InvestmentSnapshotValueUpdateDTO { Value = 10m });
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
-        _tracer.ShouldHaveFailedSpan<KeyNotFoundException>("CashFlow.InvestmentSnapshotService.UpdateSnapshotValue");
+        _tracer.ShouldHaveFailedSpan<KeyNotFoundException>("CashFlow.InvestmentSnapshotService.SaveSnapshotValue");
+    }
+
+    [Fact]
+    public async Task SaveSnapshotValueAsync_AccountNotTrackedThatYear_IsRefusedAndSavesNothing()
+    {
+        var chaseSave = _repository.InvestmentAccounts.Single(a => a.Name == "ChaseSave");
+
+        var act = async () => await _sut.SaveSnapshotValueAsync(PastYear, 7, chaseSave.Id, new InvestmentSnapshotValueUpdateDTO { Value = 10m });
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage($"ChaseSave is not tracked in {PastYear}.");
+        _repository.SaveChangesCallCount.Should().Be(0);
+        _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.InvestmentSnapshotService.SaveSnapshotValue");
+    }
+
+    [Fact]
+    public async Task SaveSnapshotValueAsync_InactiveAccountWithASnapshotThatMonth_UpdatesIt()
+    {
+        var inactive = InvestmentAccount.Create("ClosedSaver", isActive: false, isLiability: false);
+        var snapshot = InvestmentSnapshot.Create(inactive, CurrentYear, 7, 100m);
+        _repository.InvestmentAccounts.Add(inactive);
+        _repository.InvestmentSnapshots.Add(snapshot);
+
+        await _sut.SaveSnapshotValueAsync(CurrentYear, 7, inactive.Id, new InvestmentSnapshotValueUpdateDTO { Value = 0m });
+
+        snapshot.Value.Should().Be(0m);
     }
 
     private static StubCashFlowRepository CreateRepository()
@@ -165,7 +195,7 @@ public class InvestmentSnapshotServiceTests
         return repository;
     }
 
-    #region GetSuggestionsForMonthAsync
+    #region GetSuggestionsForMonth
 
     private static (StubCashFlowRepository Repository, InvestmentSnapshotService Service, Account Card, InvestmentAccount CreditCardAccount, InvestmentAccount ReserveAccount, InvestmentAccount NoneAccount) CreateSuggestionsFixture()
     {
@@ -195,11 +225,11 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_SourceNone_NeverAppearsInEitherList()
+    public void GetSuggestionsForMonth_SourceNone_NeverAppearsInEitherList()
     {
         var (_, service, _, _, _, noneAccount) = CreateSuggestionsFixture();
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         using (new AssertionScope())
         {
@@ -210,13 +240,13 @@ public class InvestmentSnapshotServiceTests
 
     [Fact]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-07")]
-    public async Task GetSuggestionsForMonth_CreditCardWithMatchingExpense_SuggestsSum()
+    public void GetSuggestionsForMonth_CreditCardWithMatchingExpense_SuggestsSum()
     {
         var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
         AddCharge(repository, new DateOnly(2026, 8, 5), 100m, card, new DateOnly(2026, 8, 1));
         AddCharge(repository, new DateOnly(2026, 8, 12), 42.17m, card, new DateOnly(2026, 8, 1));
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
         suggestion.SuggestedValue.Should().Be(142.17m);
@@ -225,25 +255,25 @@ public class InvestmentSnapshotServiceTests
 
     [Fact]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-07")]
-    public async Task GetSuggestionsForMonth_CreditCardWithSettledExpense_StillIncludesIt()
+    public void GetSuggestionsForMonth_CreditCardWithSettledExpense_StillIncludesIt()
     {
         var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
         var bank = TestAccounts.Bank("Barclays", roundUpEnabled: false);
         var expense = AddCharge(repository, new DateOnly(2026, 8, 5), 100m, card, new DateOnly(2026, 8, 1));
         expense.Settle(bank, new DateOnly(2026, 9, 1));
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
         suggestion.SuggestedValue.Should().Be(100m);
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_CreditCardWithNoMatchingExpense_AddsToNotUpdatedWithReason()
+    public void GetSuggestionsForMonth_CreditCardWithNoMatchingExpense_AddsToNotUpdatedWithReason()
     {
         var (_, service, _, creditCardAccount, _, _) = CreateSuggestionsFixture();
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         var skipped = result.NotUpdated.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
         skipped.Reason.Should().Be("No statement for this month yet");
@@ -251,7 +281,7 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_PotsAccountTotal_UsesLastDayOfPriorMonthAndNamesTheAccount()
+    public void GetSuggestionsForMonth_PotsAccountTotal_UsesLastDayOfPriorMonthAndNamesTheAccount()
     {
         var (repository, service, _, _, reserveAccount, _) = CreateSuggestionsFixture();
         var investimento = repository.ReservaPots.First(b => b.Name == "Investimento");
@@ -260,7 +290,7 @@ public class InvestmentSnapshotServiceTests
         repository.PotTransactions.Add(PotTransaction.Create(houseTreats, 50m, new DateOnly(2026, 7, 15), "Contribution"));
         repository.PotTransactions.Add(PotTransaction.Create(investimento, 30m, new DateOnly(2026, 8, 1), "Too late"));
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == reserveAccount.Id).Subject;
         using (new AssertionScope())
@@ -272,7 +302,7 @@ public class InvestmentSnapshotServiceTests
 
     [Fact]
     [Trait("AC", "P60-F09-pots-template-and-reserva-migration-03")]
-    public async Task GetSuggestionsForMonth_PotsAccountTotal_IsTheNamedAccountsBalanceAndIgnoresASecondPotsAccount()
+    public void GetSuggestionsForMonth_PotsAccountTotal_IsTheNamedAccountsBalanceAndIgnoresASecondPotsAccount()
     {
         var (repository, service, _, _, reserveAccount, _) = CreateSuggestionsFixture();
         var investimento = repository.ReservaPots.First(b => b.Name == "Investimento");
@@ -284,14 +314,14 @@ public class InvestmentSnapshotServiceTests
         repository.PotTransactions.Add(PotTransaction.Create(investimento, 120m, new DateOnly(2026, 7, 10), "Inactive pot still counts"));
         repository.PotTransactions.Add(PotTransaction.Create(flights, 900m, new DateOnly(2026, 7, 10), "Second Pots account"));
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         result.Suggestions.Should().ContainSingle(s => s.AccountId == reserveAccount.Id)
             .Which.SuggestedValue.Should().Be(120m);
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_PotsAccountTotal_NamesASecondPotsAccountAndUsesItsBalance()
+    public void GetSuggestionsForMonth_PotsAccountTotal_NamesASecondPotsAccountAndUsesItsBalance()
     {
         var repository = new StubCashFlowRepository(seedDefaultPots: true);
         var investimento = repository.ReservaPots.First(b => b.Name == "Investimento");
@@ -305,7 +335,7 @@ public class InvestmentSnapshotServiceTests
             "Holiday savings", isActive: true, isLiability: false, InvestmentAccountSource.PotsAccountTotal, potsAccount: holidays);
         repository.InvestmentAccounts.Add(holidaySavings);
 
-        var result = await CreateService(repository).GetSuggestionsForMonthAsync(2026, 8);
+        var result = CreateService(repository).GetSuggestionsForMonth(2026, 8);
 
         var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == holidaySavings.Id).Subject;
         using (new AssertionScope())
@@ -316,11 +346,11 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_PotsAccountTotal_NeverAddedToNotUpdated()
+    public void GetSuggestionsForMonth_PotsAccountTotal_NeverAddedToNotUpdated()
     {
         var (_, service, _, _, reserveAccount, _) = CreateSuggestionsFixture();
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
         result.NotUpdated.Should().NotContain(s => s.AccountId == reserveAccount.Id);
         result.Suggestions.Should().ContainSingle(s => s.AccountId == reserveAccount.Id)
@@ -328,35 +358,37 @@ public class InvestmentSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_ReturnsExistingSnapshotIdForEachSuggestion()
+    public void GetSuggestionsForMonth_ReportsTheRecordedValueAsCurrentAndSavesNothing()
     {
-        var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
-        AddCharge(repository, new DateOnly(2026, 8, 5), 100m, card, new DateOnly(2026, 8, 1));
+        var (repository, service, _, _, reserveAccount, _) = CreateSuggestionsFixture();
+        repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(reserveAccount, 2026, 8, 75m));
 
-        var result = await service.GetSuggestionsForMonthAsync(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, 8);
 
-        var expectedSnapshotId = repository.InvestmentSnapshots
-            .Single(s => s.Account.Id == creditCardAccount.Id && s.Year == 2026 && s.Month == 8).Id;
-        result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id)
-            .Which.SnapshotId.Should().Be(expectedSnapshotId);
+        using (new AssertionScope())
+        {
+            result.Suggestions.Should().ContainSingle(s => s.AccountId == reserveAccount.Id).Which.CurrentValue.Should().Be(75m);
+            repository.InvestmentSnapshots.Should().ContainSingle();
+            repository.SaveChangesCallCount.Should().Be(0);
+        }
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonth_UsesSameYearScopingAsSnapshotGrid()
+    public void GetSuggestionsForMonth_UsesSameYearScopingAsSnapshotGrid()
     {
         var (_, service, _, creditCardAccount, _, _) = CreateSuggestionsFixture();
         var pastYear = TestClock.Today.Year - 5;
 
-        var result = await service.GetSuggestionsForMonthAsync(pastYear, 8);
+        var result = service.GetSuggestionsForMonth(pastYear, 8);
 
         result.Suggestions.Should().NotContain(s => s.AccountId == creditCardAccount.Id);
         result.NotUpdated.Should().NotContain(s => s.AccountId == creditCardAccount.Id);
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonthAsync_RecordsSuccessfulSpan()
+    public void GetSuggestionsForMonth_RecordsSuccessfulSpan()
     {
-        await _sut.GetSuggestionsForMonthAsync(CurrentYear, 7);
+        _sut.GetSuggestionsForMonth(CurrentYear, 7);
 
         _tracer.ShouldHaveSucceededSpan("CashFlow.InvestmentSnapshotService.GetSuggestionsForMonth");
     }
@@ -364,24 +396,24 @@ public class InvestmentSnapshotServiceTests
     #endregion
 
     [Fact]
-    public async Task GetSnapshotsForMonthAsync_WhenRepositoryThrowsUnexpectedly_RecordsFailedSpanAndRethrows()
+    public void GetSnapshotsForMonth_WhenRepositoryThrowsUnexpectedly_RecordsFailedSpanAndRethrows()
     {
         _repository.ThrowOnNextRead = new InvalidOperationException("simulated failure");
 
-        var act = async () => await _sut.GetSnapshotsForMonthAsync(2026, 7);
+        var act = () => _sut.GetSnapshotsForMonth(2026, 7);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>();
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.InvestmentSnapshotService.GetSnapshotsForMonth");
     }
 
     [Fact]
-    public async Task GetSuggestionsForMonthAsync_WhenRepositoryThrowsUnexpectedly_RecordsFailedSpanAndRethrows()
+    public void GetSuggestionsForMonth_WhenRepositoryThrowsUnexpectedly_RecordsFailedSpanAndRethrows()
     {
         _repository.ThrowOnNextRead = new InvalidOperationException("simulated failure");
 
-        var act = async () => await _sut.GetSuggestionsForMonthAsync(2026, 7);
+        var act = () => _sut.GetSuggestionsForMonth(2026, 7);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        act.Should().Throw<InvalidOperationException>();
         _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.InvestmentSnapshotService.GetSuggestionsForMonth");
     }
 }

@@ -249,9 +249,8 @@ public class InvestmentAccountServiceTests
     [Fact]
     public async Task DeleteInvestmentAccountAsync_WithOnlyZeroValueSnapshots_RemovesAndSaves()
     {
-        // Zero-valued snapshots (e.g. import-generated placeholders for not-yet-happened months, or
-        // simply opening the Investment Snapshots page for the current month, which auto-creates one
-        // per active account) must not block deletion - only a genuinely recorded non-zero value should.
+        // Zero-valued snapshots (e.g. import-generated placeholders for not-yet-happened months)
+        // must not block deletion - only a genuinely recorded non-zero value should.
         var account = InvestmentAccount.Create("ChaseSave", isActive: true, isLiability: false);
         _repository.InvestmentAccounts.Add(account);
         _repository.InvestmentSnapshots.Add(InvestmentSnapshot.Create(account, 2026, 6, 0m));

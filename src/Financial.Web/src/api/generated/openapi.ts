@@ -5383,7 +5383,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/investment-snapshots/{id}": {
+    "/investment-snapshots/{year}/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the snapshot value of every investment account tracked in a given month, zero for an account with none recorded. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The year. */
+                    year: number;
+                    /** @description The month (1-12). */
+                    month: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with the matching snapshots. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvestmentSnapshotDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/investment-snapshots/{year}/{month}/accounts/{accountId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5391,14 +5432,18 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Updates the value recorded for an investment snapshot. */
+        /** Records an investment account's value for a month, creating its snapshot when there is none. */
         put: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description The snapshot's identifier. */
-                    id: string;
+                    /** @description The year. */
+                    year: number;
+                    /** @description The month (1-12). */
+                    month: number;
+                    /** @description The investment account's identifier. */
+                    accountId: string;
                 };
                 cookie?: never;
             };
@@ -5439,47 +5484,6 @@ export interface paths {
                 };
             };
         };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/investment-snapshots/{year}/{month}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lists investment account snapshots for a given month. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description The year. */
-                    year: number;
-                    /** @description The month (1-12). */
-                    month: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description 200 OK with the matching snapshots. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InvestmentSnapshotDTO"][];
-                    };
-                };
-            };
-        };
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9688,8 +9692,6 @@ export interface components {
             /** Format: uuid */
             accountId: string;
             accountName: string;
-            /** Format: uuid */
-            id: string;
             isLiability: boolean;
             /** Format: int32 */
             month: number;
@@ -9704,8 +9706,6 @@ export interface components {
             accountName: string;
             /** Format: double */
             currentValue: number;
-            /** Format: uuid */
-            snapshotId: string;
             sourceDescription: string;
             /** Format: double */
             suggestedValue: number;

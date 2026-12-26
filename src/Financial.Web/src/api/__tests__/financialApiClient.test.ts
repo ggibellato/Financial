@@ -940,7 +940,7 @@ describe('financialApiClient', () => {
 
   it('calls the investment snapshots endpoint for a given year/month', async () => {
     const responseBody: InvestmentSnapshotDto[] = [
-      { id: 's1', accountId: 'a1', accountName: 'ChaseSave', isLiability: false, year: 2026, month: 7, value: 1000 },
+      { accountId: 'a1', accountName: 'ChaseSave', isLiability: false, year: 2026, month: 7, value: 1000 },
     ]
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
@@ -953,7 +953,6 @@ describe('financialApiClient', () => {
   it('puts an investment snapshot value update', async () => {
     const requestBody: InvestmentSnapshotValueUpdateDto = { value: 1200 }
     const responseBody: InvestmentSnapshotDto = {
-      id: 's1',
       accountId: 'a1',
       accountName: 'ChaseSave',
       isLiability: false,
@@ -964,10 +963,10 @@ describe('financialApiClient', () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
     const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
 
-    await client.updateInvestmentSnapshotValue('s1', requestBody)
+    await client.saveInvestmentSnapshotValue(2026, 7, 'a1', requestBody)
 
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe(`${API_BASE_URL}/investment-snapshots/s1`)
+    expect(url).toBe(`${API_BASE_URL}/investment-snapshots/2026/7/accounts/a1`)
     expect(init?.method).toBe('PUT')
     expect(JSON.parse(init?.body as string)).toEqual(requestBody)
   })
