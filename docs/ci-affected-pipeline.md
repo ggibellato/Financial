@@ -159,6 +159,7 @@ until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 | Package | Why it waits |
 |---|---|
 | .NET images and .NET-versioned packages (`Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `Asp.Versioning.*`, `Serilog.AspNetCore`) | The projects target .NET 10; a major is a deliberate upgrade |
+| `Microsoft.OpenApi` | `Microsoft.AspNetCore.OpenApi` for .NET 10 needs a version below 3 |
 | TypeScript | `typescript-eslint` support |
 | jsdom | Some web tests fail on version 31 |
 | FluentAssertions | Version 8 has a commercial licence, so it will probably be replaced |
