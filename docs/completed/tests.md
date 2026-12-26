@@ -272,7 +272,7 @@ A gate exists. It measures line execution only and is verifiably merge-blocking 
 | P2 | Exclusion-change guard: a PR touching `coverlet.runsettings` `<Exclude>` or `vite.config.ts` `coverage.exclude` must carry a label | Hiding untested code | Config files | PR | Advisory | n/a | `detect-changes.sh`-style script | None | Advisory |
 | P2 | Test-hygiene script: new `DateTime.Now/Today/UtcNow` in `Tests/**` or in services with a `TimeProvider` ctor parameter; `Task.Delay`/`Thread.Sleep` in tests; `.only(`; new `Skip =` | Flakiness | Diff only | PR | Advisory → blocking on new violations | Zero new violations | grep script; `eslint-plugin-vitest` `no-focused-tests` | Seconds | Diff-only to avoid legacy noise |
 | P3 | Mutation testing (Stryker.NET) on `Financial.*.Domain` + selected Application services | Weak assertions | High-risk modules | Nightly / weekly | Report-only, then break threshold | Baseline to measure before enforcing | Candidate: Stryker.NET (not in repo) | Minutes to hours; keep off the PR path | Report → baseline → `--break-at` (suggested starting point: baseline − 5) |
-| P3 | AC-traceability report | Unverified PRD criteria | `Trait("AC", …)` vs `docs/prd/**` Section 9 | main / nightly | Advisory | n/a | Script | Seconds | Advisory only; tags alone are not proof |
+| P3 | AC-traceability report | Unverified PRD criteria | `Trait("AC", …)` vs `docs/technical/prd/**` Section 9 | main / nightly | Advisory | n/a | Script | Seconds | Advisory only; tags alone are not proof |
 | P3 | Lower the 90% line floor to a tripwire *after* the diff and ratchet gates are proven | Coverage gaming | Jobs | PR | Blocking | Keep 90 (discovered) until the replacement gates hold | existing | None | Last |
 
 ---

@@ -81,4 +81,4 @@ Overdraft, duplicate-name and price-source problems also carry a `code` for the 
 - Application DTOs are the wire format; there is no separate contract layer ([06-api.md](06-api.md)).
 - Every save rewrites the whole document.
 - One process is assumed to write each data file. Two processes do not coordinate: the last write wins.
-- Commands and queries are not split ([ADR-001](../decisions/ADR-001-cqrs-not-adopted.md)).
+- Commands and queries are not split ([ADR-001](../technical/adr/ADR-001-cqrs-not-adopted.md)).

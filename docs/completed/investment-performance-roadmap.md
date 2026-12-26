@@ -6,7 +6,7 @@ Research Brief*. Scope is **Investment only** — CashFlow is out of scope throu
 Status: assessment. Written 2026-09-08 against `main` @ `94757937`.
 
 **Revised 2026-09-10 against `main` @ `24bbf41d`.** Wave 0 has since been specified in full
-(`docs/specs/003-investment-calculation-core/`), and doing so meant checking this document's claims against
+(`docs/technical/specs/003-investment-calculation-core/`), and doing so meant checking this document's claims against
 the code and against `data/data-investment.json` rather than against memory. Twenty were wrong. The
 corrections are woven in below and marked **[corrected 2026-09-10]**; two new gaps (G13, G14) and one
 new decision (D7) were found in the process. Nothing in the verdict changes — the programme is still
@@ -18,32 +18,32 @@ counts and staleness ages change hourly because the application is running and f
 day this revision was written the data file gained five prices. Treat every count here as
 illustration, never as something to build a rule on.
 
-**Revised 2026-09-13.** Waves 0, 1 and 2 have since shipped in full — `docs/specs/003-investment-calculation-core/`
-(P46, 12 PRs, merged 2026-09-11), `docs/specs/004-transaction-income-vocabulary/` (P47, 2 PRs, merged
-2026-09-12) and `docs/specs/005-valuation-methods-provenance/` (P48, 5 PRs, merged 2026-09-12). §6 below
+**Revised 2026-09-13.** Waves 0, 1 and 2 have since shipped in full — `docs/technical/specs/003-investment-calculation-core/`
+(P46, 12 PRs, merged 2026-09-11), `docs/technical/specs/004-transaction-income-vocabulary/` (P47, 2 PRs, merged
+2026-09-12) and `docs/technical/specs/005-valuation-methods-provenance/` (P48, 5 PRs, merged 2026-09-12). §6 below
 records what each wave actually delivered against its plan; several gaps in §3 that motivated Wave 0
 and Wave 1 are now closed or narrowed and are marked inline.
 
 **Revised 2026-09-14.** Wave 3 has since shipped in full —
-`docs/prd/P49-prd-multi-currency-reporting-currency/` (P49, 16 PRs across F01–F05, merged 2026-09-13),
+`docs/technical/prd/P49-prd-multi-currency-reporting-currency/` (P49, 16 PRs across F01–F05, merged 2026-09-13),
 plus two same-day follow-ups outside the original feature table: a performance fix (#822, in-memory FX
 rate cache + a reporting-currency on/off toggle, prompted by live use surfacing slow navigation on
 brokers whose currency differs from the reporting currency) and a gap-closing cross-feature test (#823).
 G2 is closed; D3 is resolved. Wave 4 (P50 · Disposals and cost basis) is next.
 
 **Revised 2026-09-15 (Wave 4).** Wave 4 has since shipped in full —
-`docs/prd/P50-prd-disposals-and-cost-basis/` (P50, 15 PRs across F01–F05, merged 2026-09-14/15). G3's
+`docs/technical/prd/P50-prd-disposals-and-cost-basis/` (P50, 15 PRs across F01–F05, merged 2026-09-14/15). G3's
 remaining FIFO/specific-identification limitation and G4 (no disposal record) are both closed; D2 is
 confirmed. D7 (custody vs. domicile, previously deferred to P51) was also resolved during this
 revision — see §7 — closing G13. Wave 5 (P51 · Tax reporting support) is next.
 
 **Revised 2026-09-15 (Wave 5).** Wave 5 has since shipped in full —
-`docs/prd/P51-prd-tax-reporting-support/` (P51, 12 PRs across F01–F05, merged 2026-09-15). G5 (no tax
+`docs/technical/prd/P51-prd-tax-reporting-support/` (P51, 12 PRs across F01–F05, merged 2026-09-15). G5 (no tax
 domain at all) is closed; D1 (reporting support, never tax-due calculation) is confirmed as
 implemented. Wave 6 (P52 · Portfolio dashboard and data quality) is next.
 
 **Revised 2026-09-17 (Wave 6).** Wave 6 has since shipped in full —
-`docs/prd/P52-prd-portfolio-dashboard-and-data-quality/` (P52, 12 PRs across F01–F06, merged
+`docs/technical/prd/P52-prd-portfolio-dashboard-and-data-quality/` (P52, 12 PRs across F01–F06, merged
 2026-09-15/17). G7 is closed — income YTD, allocation by class/currency/country/broker, gross-vs-net
 portfolio return and data-quality warnings are all now on the dashboard, in both front ends. G11 is
 further narrowed: the report-only unclassified-holding tool P46-F07 shipped now has a visible home,
@@ -229,7 +229,7 @@ P46-F06 (#787/#788, User Story 5) added `MarketValue`, `HoldingCount`, `Unvalued
 `PriceOnlyReturn` and `TotalReturn` to `AggregatedSummaryDTO` at both portfolio and broker level, in
 both front ends — the first aggregate return figures the brief asked for.
 
-P52 (`docs/prd/P52-prd-portfolio-dashboard-and-data-quality/`, #853–#864) closed the rest: a single
+P52 (`docs/technical/prd/P52-prd-portfolio-dashboard-and-data-quality/`, #853–#864) closed the rest: a single
 dashboard aggregate (market value, invested, unrealised, realised, income YTD and lifetime, gross and
 net XIRR — F01), allocation by class/currency/country/broker (F02), data-quality warnings with
 click-through to the affected holding (F03) and upcoming income/coupon/maturity projections (F04), in
@@ -243,7 +243,7 @@ property-platform investments (Inco) have no honest representation**. `Transacti
 `quantity <= 0` and `unitPrice <= 0`, so a plain "I contributed £5,000" cannot be recorded without
 inventing units.
 
-P48 (`docs/specs/005-valuation-methods-provenance/`, #797–#801) added `Asset.ValuationMethod`
+P48 (`docs/technical/specs/005-valuation-methods-provenance/`, #797–#801) added `Asset.ValuationMethod`
 (market price / NAV / provider value / manual / bond quote) and `IncomePolicy`, drove fetcher
 routing from method rather than asset class alone, and added a provider-valued holding path that
 records a value directly with no quantity change — closing the gap for the two instrument types
@@ -498,7 +498,7 @@ Application → Infrastructure → API → React → WPF → tests. Next availab
 PRs, and the invested-amount and weight work need two each. The wave is still one PRD and still
 independently deployable; it is simply larger than the feature count suggests.
 
-Shipped as `docs/specs/003-investment-calculation-core` across 12 merged PRs, one per user story
+Shipped as `docs/technical/specs/003-investment-calculation-core` across 12 merged PRs, one per user story
 (spec.md's 7 user stories, P1–P7) plus two bugfixes found along the way: #781 (US1 — date-ordered
 replay, F01), #782 (US2 — reject oversell, part of F03), #783 (US3 — one meaning for `TotalInvested`,
 part of F03), #784 (US6 part 1 — `PortfolioWeight` made nullable as a compatibility boundary, part of
@@ -526,7 +526,7 @@ pass, `docs/ui/review-checklist.md`).
 **Deliverable:** net-of-tax return exists; every fee and withholding is an individually auditable
 dated event.
 
-Shipped as `docs/specs/004-transaction-income-vocabulary` across two merged PRs, smaller than the
+Shipped as `docs/technical/specs/004-transaction-income-vocabulary` across two merged PRs, smaller than the
 six-feature table implied because CI's `web` job (`openapiFreshness.test.ts`) enforces that generated
 TypeScript types never drift from the OpenAPI snapshot — a backend-only PR cannot be green on its own
 in this repo, so F01–F05 landed together: #794 (backend + `Financial.Web` — F01's 8-value
@@ -550,7 +550,7 @@ limitation) are folded into §3 above rather than tracked separately.
 | F04 | React: as-of, source, market status, stale-data warning |
 | F05 | WPF parity |
 
-Shipped as `docs/specs/005-valuation-methods-provenance` across five merged PRs: #797 (Foundational +
+Shipped as `docs/technical/specs/005-valuation-methods-provenance` across five merged PRs: #797 (Foundational +
 User Story 1 — F02's `ValuationMethod`/`IncomePolicy` plus F01/F03's widened snapshot and
 value-based recording), #798 (User Story 2 — F01/F04/F05's provenance and market-status display in
 both front ends), #799 (fix — automatic fetches now persist the real provider as `Source` instead
@@ -560,7 +560,7 @@ via a `PriceSourceToLabelConverter` mirroring `Financial.Web`'s `SOURCE_LABELS` 
 quickstart.md walkthrough and full UI-review-checklist pass required to close the feature). Setting
 `ValuationMethod`/`IncomePolicy` from either front end's Admin Asset form remains a follow-up — both
 DTOs carry the fields, but only the API sets them today (`docs/investment-performance-roadmap.md`
-does not track UI backlog items; see `docs/specs/005-valuation-methods-provenance/tasks.md` T074's note).
+does not track UI backlog items; see `docs/technical/specs/005-valuation-methods-provenance/tasks.md` T074's note).
 
 ### Wave 3 — P49 · Multi-currency and reporting currency **[delivered 2026-09-13]**
 
@@ -576,8 +576,8 @@ does not track UI backlog items; see `docs/specs/005-valuation-methods-provenanc
 
 **Deliverable:** an honest all-brokers total exists; every converted figure states its provenance and degrades visibly (`Partial`/`ReportingCurrencyUnavailable`) rather than silently.
 
-Unlike Waves 0–2, P49 used the `docs/prd/` spec-writer + implement-feature workflow rather than
-`docs/specs/00N-.../` — shipped as `docs/prd/P49-prd-multi-currency-reporting-currency/` across **16 PRs**
+Unlike Waves 0–2, P49 used the `docs/technical/prd/` spec-writer + implement-feature workflow rather than
+`docs/technical/specs/00N-.../` — shipped as `docs/technical/prd/P49-prd-multi-currency-reporting-currency/` across **16 PRs**
 for F01–F05 (#803–#821, several features split into 2–4 stacked PRs each to stay within the
 8-non-test-file limit), close to one PR per feature-stage rather than one per feature. Two same-day
 follow-ups outside the original table: #822 (in-memory FX rate cache + a reporting-currency on/off
@@ -602,8 +602,8 @@ AverageCost, FIFO or SpecificId can be selected per broker without ever rewritin
 later method change or backdated correction supersedes, never overwrites, and a full audit chain
 survives.
 
-Like Wave 3, P50 used the `docs/prd/` spec-writer + implement-feature workflow — shipped as
-`docs/prd/P50-prd-disposals-and-cost-basis/` across **15 PRs** for F01–F05 (#825–#840, skipping #836,
+Like Wave 3, P50 used the `docs/technical/prd/` spec-writer + implement-feature workflow — shipped as
+`docs/technical/prd/P50-prd-disposals-and-cost-basis/` across **15 PRs** for F01–F05 (#825–#840, skipping #836,
 an unrelated Docker fix), each feature split into 1–6 stacked PRs to stay within the 8-non-test-file
 limit: F01 in 2 (#825 the `CostBasisMethod` strategy, #827 a same-day refactor stripping descriptive
 comments the review checklist flagged), F02 in 2 (#826 the disposal record calculator, #828 its
@@ -630,8 +630,8 @@ capabilities, #840 a docs-only PR marking Section 9 acceptance criteria complete
 evidence references back to source records; tax rules are dated admin data, not code — and tax due
 itself is never computed, per D1.
 
-Like Waves 3–4, P51 used the `docs/prd/` spec-writer + implement-feature workflow — shipped as
-`docs/prd/P51-prd-tax-reporting-support/` across **12 PRs** for F01–F05 (#841–852): F01 in 2 (#841 the
+Like Waves 3–4, P51 used the `docs/technical/prd/` spec-writer + implement-feature workflow — shipped as
+`docs/technical/prd/P51-prd-tax-reporting-support/` across **12 PRs** for F01–F05 (#841–852): F01 in 2 (#841 the
 `TaxRule` domain entity, #842 its service and API), F02 in 3 (#843 the `TaxClassification` domain
 entity, #844 backfill plus an F01 delete-guard, #845 live disposal/credit classification), F03 in 1
 (#846, the tax-year workbook), F04 in 3 (#847 the tax profile on the asset detail view, #848 the tax
@@ -657,8 +657,8 @@ navigation to the affected holding, and upcoming income/coupon/maturity projecti
 side by side against the same backend and data, to render identically (allocation percentages
 byte-for-byte matching) between React and WPF.
 
-Like Waves 3–5, P52 used the `docs/prd/` spec-writer + implement-feature workflow — shipped as
-`docs/prd/P52-prd-portfolio-dashboard-and-data-quality/` across **12 PRs** for F01–F06 (#853–#864):
+Like Waves 3–5, P52 used the `docs/technical/prd/` spec-writer + implement-feature workflow — shipped as
+`docs/technical/prd/P52-prd-portfolio-dashboard-and-data-quality/` across **12 PRs** for F01–F06 (#853–#864):
 F01 in 1 (#853, the dashboard aggregate DTO and endpoint), F03 in 1 (#854, the data-quality-report
 endpoint — shipped ahead of F02 since both backend features were independent), F02 in 1 (#855, the
 allocation-breakdown endpoint), F04 in 1 (#856, the upcoming-income endpoint), F05 in 4 (#857 the
@@ -702,12 +702,12 @@ against any feature-count estimate going forward and expect the actual number on
 delivered.
 
 P46, P47, P48 and P49 all shipped (§6 above) — P46 fixed a real defect, removed the React/WPF calculation
-duplication, and produced the first portfolio-level return figure (`docs/specs/003-investment-calculation-core/spec.md`,
+duplication, and produced the first portfolio-level return figure (`docs/technical/specs/003-investment-calculation-core/spec.md`,
 74 functional requirements, 14 success criteria, 7 user stories); P47 widened the transaction/income
-vocabulary and added net-of-tax return (`docs/specs/004-transaction-income-vocabulary/`); P48 added
-valuation methods and price provenance (`docs/specs/005-valuation-methods-provenance/`); P49 added
+vocabulary and added net-of-tax return (`docs/technical/specs/004-transaction-income-vocabulary/`); P48 added
+valuation methods and price provenance (`docs/technical/specs/005-valuation-methods-provenance/`); P49 added
 multi-currency support and an honest all-brokers total
-(`docs/prd/P49-prd-multi-currency-reporting-currency/`). Read each spec/PRD, not this section, for the
+(`docs/technical/prd/P49-prd-multi-currency-reporting-currency/`). Read each spec/PRD, not this section, for the
 decisions taken during that work. Wave 4 (P50 · Disposals and cost basis) is next per the sequencing
 above.
 
@@ -718,7 +718,7 @@ waves so far: **52 PRs** (12 + 2 + 5 + 18 + 15).
 
 P46 through P50 have now all shipped (§6 above); P50 added persisted, immutable disposal records with
 a per-broker choice of cost-basis method (AverageCost / FIFO / SpecificId) and a supersede-never-rewrite
-recalculation policy (`docs/prd/P50-prd-disposals-and-cost-basis/`). D7 (custody vs. domicile) was also
+recalculation policy (`docs/technical/prd/P50-prd-disposals-and-cost-basis/`). D7 (custody vs. domicile) was also
 resolved during this revision, ahead of Wave 5's implementation — see §7 — closing G13.
 
 **[revised 2026-09-15]** P51 landed in **12** PRs against its five-feature table — close to P46's
@@ -728,7 +728,7 @@ the six delivered waves so far: **64 PRs** (12 + 2 + 5 + 18 + 15 + 12).
 P46 through P51 have now all shipped (§6 above); P51 closed G5 by classifying every disposal (P50) and
 qualifying income event (P47) into a dated, jurisdiction-tagged `TaxClassification` matched against
 admin-configured, dated `TaxRule`s, assembled into a per-jurisdiction, per-tax-year workbook with an
-honest calculation status (`docs/prd/P51-prd-tax-reporting-support/`) — scoped throughout to reporting
+honest calculation status (`docs/technical/prd/P51-prd-tax-reporting-support/`) — scoped throughout to reporting
 support, never tax-due computation, per D1. Wave 6 (P52 · Portfolio dashboard and data quality) is next
 per the sequencing above.
 
@@ -740,7 +740,7 @@ placeholder panel). Running total across the seven delivered waves so far: **76 
 
 P46 through P52 have now all shipped (§6 above); P52 closed G7 by giving the dashboard the aggregate
 figures, allocation breakdown, data-quality warnings and upcoming-income projections it was missing,
-in both React and WPF (`docs/prd/P52-prd-portfolio-dashboard-and-data-quality/`) — verified live,
+in both React and WPF (`docs/technical/prd/P52-prd-portfolio-dashboard-and-data-quality/`) — verified live,
 side by side against the same backend and data, to render identically between the two front ends. It
 also gave G11's report-only unclassified-holding tool (P46-F07) a visible home as dashboard
 warnings with click-through navigation. Wave 7 (P53 · Corporate actions) is next per the sequencing

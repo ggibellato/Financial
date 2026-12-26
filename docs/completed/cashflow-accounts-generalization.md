@@ -1,6 +1,6 @@
 # CashFlow accounts generalization — discussion summary
 
-Status: **implemented by P60 F01–F16** (PRD: `docs/prd/P60-prd-cashflow-accounts-generalization/`; F00, the WPF removal, came first). Where checking this design against the code and live data changed a statement, the PRD wins; those statements are corrected below and marked *(corrected by P60)*.
+Status: **implemented by P60 F01–F16** (PRD: `docs/technical/prd/P60-prd-cashflow-accounts-generalization/`; F00, the WPF removal, came first). Where checking this design against the code and live data changed a statement, the PRD wins; those statements are corrected below and marked *(corrected by P60)*.
 Scope: **CashFlow becomes account-centred, and the WPF front end is removed** from the whole application (F00, done 2026-10-16). Everything else raised during the discussion is listed under [Future features](#future-features-not-in-this-project). Discussion date: 2026-10-08 to 2026-10-15.
 
 Terminology: a **transaction** is anything that touched an account (expense, income, transfer, card charge, card payment, pot deposit or withdrawal, settlement entry). When one action writes transactions on several accounts, they are **linked transactions**.
@@ -196,7 +196,7 @@ Rules:
 
 **Decision (2026-10-13): the application stops supporting two front ends. `Financial.App` (WPF) is removed from the whole application** (CashFlow and Investment), and `Financial.Web` (React) becomes the only front end. Reason: the account-centred UI is a large UX redesign; building and keeping it at parity in two front ends would roughly double the UI work for a single-user tool.
 
-**Done (F00, 2026-10-16).** Recorded in `docs/decisions/ADR-002-remove-wpf-front-end.md` and delivered by PRD P59 (`docs/prd/P59-prd-remove-wpf-front-end/`):
+**Done (F00, 2026-10-16).** Recorded in `docs/technical/adr/ADR-002-remove-wpf-front-end.md` and delivered by PRD P59 (`docs/technical/prd/P59-prd-remove-wpf-front-end/`):
 
 - #1025: CI and nightly stop building and testing WPF; coverage tooling and baseline lose the `wpf` entry.
 - #1026: `Financial.App`, `Financial.Presentation.Tests` and `Financial.App.E2ETests` deleted; `scripts/deploy.ps1` publishes only the API and SPA, and `start-app.ps1` and `start-all.ps1` are gone (`start-web.ps1` is the launcher). The user signed off that every Investment and CashFlow workflow exists in React before the delete.

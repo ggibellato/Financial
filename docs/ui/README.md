@@ -1,7 +1,7 @@
 # UI and UX Standards
 
 The source of truth for user experience, visual design, accessibility and responsive behaviour of
-`Financial.Web` (React), the only front end (`docs/decisions/ADR-002-remove-wpf-front-end.md`). It also applies to API,
+`Financial.Web` (React), the only front end (`docs/technical/adr/ADR-002-remove-wpf-front-end.md`). It also applies to API,
 validation, formatting and calculation changes that the user can see.
 
 `docs/rules/ui.md` says how to work with these documents: what to read, and what to check before finishing.

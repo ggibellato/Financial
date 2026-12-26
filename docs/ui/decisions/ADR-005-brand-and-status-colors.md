@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for `Financial.Web`. The WPF parts are superseded by `docs/decisions/ADR-002-remove-wpf-front-end.md`.
+Accepted for `Financial.Web`. The WPF parts are superseded by `docs/technical/adr/ADR-002-remove-wpf-front-end.md`.
 The current rules are in `docs/ui/design-tokens.md`, "Colours".
 
 ## Context
@@ -16,8 +16,8 @@ highlight, and link across both `Financial.Web` and `Financial.App` is an
 un-tokenized blue, **`#007ACC`** (hover `#005FA3`), which recurs identically
 across dozens of component stylesheets and several WPF views/converters (see
 `docs/completed/ui/current-state-audit.md`). It is already the documented, deliberate
-selection-highlight color in multiple merged features (e.g. `docs/prd/P01`,
-`docs/prd/P03`, `docs/prd/P23`). This blue is close to Fluent 2's own default
+selection-highlight color in multiple merged features (e.g. `docs/technical/prd/P01`,
+`docs/technical/prd/P03`, `docs/technical/prd/P23`). This blue is close to Fluent 2's own default
 "communication blue" brand ramp (~`#0078D4`).
 
 Status colors (success/warning/danger/info) have two to three competing hex

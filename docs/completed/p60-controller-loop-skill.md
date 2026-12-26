@@ -10,8 +10,8 @@ This session is the **controller**. It reviews, writes documents, opens docs PRs
 **Inputs:** a feature ID (`F03`), optionally a stage (`F02 stage 2`), or an implementation report pasted back by the user.
 
 **Fixed paths:**
-- PRD: `docs/prd/P60-prd-cashflow-accounts-generalization/prd-cashflow-accounts-generalization.md`
-- Feature folder: `docs/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name>/`
+- PRD: `docs/technical/prd/P60-prd-cashflow-accounts-generalization/prd-cashflow-accounts-generalization.md`
+- Feature folder: `docs/technical/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name>/`
 - Design doc: `docs/pending/cashflow-accounts-generalization.md`
 - Parity toolkit: `scripts/parity/` (baseline tag `p60-baseline`)
 
@@ -84,7 +84,7 @@ Give the user the exact commands, one stage per session:
 git switch main && git pull --ff-only && git switch -c feature/P60-F<NN>-<short-name>
 ```
 ```
-/implement-feature docs/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name> only stage <N> (PR <A/B>). Strict no-comments policy. Keep the PR within 8 non-test code files and about 15 files in total (generated files excluded); review fixes outside the stage's files go to a follow-up PR; if the PR would exceed the limit, stop and propose a split instead of pushing. When the stage is done and verified, push the branch and open the PR: Conventional Commits title, a short review guide (files in reading order, one line each), the PRD Section 9 checklist in the body, then run gh pr checks. Do not merge. Run parity with `scripts/parity/Invoke-Parity.ps1 -Step All` (it reads data/data-cashflow.json, read only) and report the result with the SHA-256 check. Never run the app against data/data-cashflow.json; Development runs use data/dev/data-cashflow.json.
+/implement-feature docs/technical/prd/P60-prd-cashflow-accounts-generalization/features/P60-F<NN>-<kebab-name> only stage <N> (PR <A/B>). Strict no-comments policy. Keep the PR within 8 non-test code files and about 15 files in total (generated files excluded); review fixes outside the stage's files go to a follow-up PR; if the PR would exceed the limit, stop and propose a split instead of pushing. When the stage is done and verified, push the branch and open the PR: Conventional Commits title, a short review guide (files in reading order, one line each), the PRD Section 9 checklist in the body, then run gh pr checks. Do not merge. Run parity with `scripts/parity/Invoke-Parity.ps1 -Step All` (it reads data/data-cashflow.json, read only) and report the result with the SHA-256 check. Never run the app against data/data-cashflow.json; Development runs use data/dev/data-cashflow.json.
 ```
 
 Remind the user:

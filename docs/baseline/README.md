@@ -32,7 +32,7 @@ One figure crosses the boundary: the tithe counts investment income. CashFlow de
 
 ## What runs
 
-- **`Financial.Web`** — React single-page app, the only front end ([ADR-002](../decisions/ADR-002-remove-wpf-front-end.md)). It talks to the backend only over HTTP.
+- **`Financial.Web`** — React single-page app, the only front end ([ADR-002](../technical/adr/ADR-002-remove-wpf-front-end.md)). It talks to the backend only over HTTP.
 - **`Financial.Api`** — ASP.NET Core. Serves the API and, in production, the built web app from the same process and port.
 - **No database.** Three JSON files, loaded into memory at startup.
 - **No sign-in, by design.** Anyone who can reach the port can read and change everything. CORS only limits which websites a browser lets call the API.

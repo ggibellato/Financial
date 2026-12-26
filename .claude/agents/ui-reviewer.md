@@ -9,7 +9,7 @@ Read `docs/rules/ui.md` in full before reviewing — it is the single source of 
 
 Review the change against **every** applicable rule in those files, plus the UI/UX invariants in the root `CLAUDE.md` — not only the specific rule that motivated the change. Per `docs/rules/ui.md`'s "Scope of compliance": a request scoped to one rule (e.g. "fix the row-action position") only identifies which element to look at, not which rules apply to it. If reviewing one rule surfaces a violation of another documented rule on the same element, flag it too rather than letting it pass because it wasn't the trigger.
 
-Go through `docs/ui/review-checklist.md` item by item against the touched view(s)/component(s) — Workflow and financial clarity, Fluent and visual consistency, Forms, Data views, Responsive and adaptive behavior, and Accessibility — not just the sections that seem related to the diff. `Financial.Web` is the only front end (`docs/decisions/ADR-002-remove-wpf-front-end.md`), so do not ask for a WPF parity section.
+Go through `docs/ui/review-checklist.md` item by item against the touched view(s)/component(s) — Workflow and financial clarity, Fluent and visual consistency, Forms, Data views, Responsive and adaptive behavior, and Accessibility — not just the sections that seem related to the diff. `Financial.Web` is the only front end (`docs/technical/adr/ADR-002-remove-wpf-front-end.md`), so do not ask for a WPF parity section.
 
 Reject changes that violate a documented rule, citing the rule by name (and file:line for both the rule and the violation). Flag pre-existing violations on a touched element even if the current change didn't introduce them — do not treat "was already broken before this change" as a pass.
 

@@ -2,7 +2,7 @@
 
 Written 2026-12-17 from a planning conversation.
 
-> **Status: replaced on 2026-12-25, never run.** The app runs in a closed container instead of a Windows Service (`docs/decisions/ADR-004-closed-container.md`). The Tailscale steps (B6) live on in `docs/pending/always-on-next-steps.md`.
+> **Status: replaced on 2026-12-25, never run.** The app runs in a closed container instead of a Windows Service (`docs/technical/adr/ADR-004-closed-container.md`). The Tailscale steps (B6) live on in `docs/pending/always-on-next-steps.md`.
 
 <details open>
 

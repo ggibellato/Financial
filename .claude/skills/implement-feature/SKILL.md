@@ -17,7 +17,7 @@ Implement a feature from its `spec.md` and `plan.md` without stopping: write the
 
 ## Step 1: Resolve the input
 
-- **Feature folder:** the folder that holds `spec.md` and `plan.md`. For a file, use its parent folder. For an ID or name, search `docs/prd/*/features/` for a matching folder (for example `P75-F01-category-tree`), then the rest of `docs/`.
+- **Feature folder:** the folder that holds `spec.md` and `plan.md`. For a file, use its parent folder. For an ID or name, search `docs/technical/prd/*/features/` for a matching folder (for example `P75-F01-category-tree`), then the rest of `docs/`.
 - **PRD:** an explicit path if given. Otherwise the `prd-*.md` of the PRD folder that holds the feature, then `docs/PRD.md`, `PRD.md`, or any top-level `*.md` that reads like a product spec.
 - **Extra instructions:** any text that is not a path, ID or name.
 

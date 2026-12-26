@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation.
 
-> **Status: finished on 2026-12-25.** The app is measured and runs always on, in a closed container. This file is the record of the options, the reasons and the measurements, and is not updated any more. What was decided: `docs/decisions/ADR-003-observability-stack.md` and `docs/decisions/ADR-004-closed-container.md`. What is still open: `docs/pending/always-on-next-steps.md`. Parts written before the end of 2026-12-25 still describe a Windows Service.
+> **Status: finished on 2026-12-25.** The app is measured and runs always on, in a closed container. This file is the record of the options, the reasons and the measurements, and is not updated any more. What was decided: `docs/technical/adr/ADR-003-observability-stack.md` and `docs/technical/adr/ADR-004-closed-container.md`. What is still open: `docs/pending/always-on-next-steps.md`. Parts written before the end of 2026-12-25 still describe a Windows Service.
 
 **Decided by the user (2026-12-22)**
 
@@ -640,7 +640,7 @@ avg_over_time(httpcheck_status{http_status_class="2xx", deployment_environment_n
 
 ## 19. Where this ends up
 
-The main decisions about the observability stack, with the rejected options, are in `docs/decisions/ADR-003-observability-stack.md`.
+The main decisions about the observability stack, with the rejected options, are in `docs/technical/adr/ADR-003-observability-stack.md`.
 
 `context.md` has an "Observability" section since step 1, so a reader can tell what exists.
 

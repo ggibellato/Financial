@@ -21,7 +21,7 @@ check() {
 }
 
 # columns: backend web web_e2e
-check "docs/prd/x/prd.md"                                      "false false false"
+check "docs/technical/prd/x/prd.md"                            "false false false"
 check "README.md"                                              "false false false"
 check "CLAUDE.md"                                              "false false false"
 check ".claude/skills/testing-guide-Financial/SKILL.md"        "false false false"
