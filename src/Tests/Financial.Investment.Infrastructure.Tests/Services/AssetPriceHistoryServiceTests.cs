@@ -42,7 +42,9 @@ public class AssetPriceHistoryServiceTests : IDisposable
         persisted.Price.Should().Be(1234.56m);
         persisted.IsManual.Should().BeTrue();
         persisted.Currency.Should().Be("GBP");
-        result!.PriceSnapshots.Should().ContainSingle(p => p.Date == PriceDate).Which.Price.Should().Be(1234.56m);
+        var returned = result!.PriceSnapshots.Should().ContainSingle(p => p.Date == PriceDate).Subject;
+        returned.Price.Should().Be(1234.56m);
+        returned.Currency.Should().Be("GBP");
         _tracer.ShouldHaveSucceededSpan("Investment.AssetPriceHistoryService.SetPrice");
     }
 
