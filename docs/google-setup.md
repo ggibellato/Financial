@@ -31,6 +31,8 @@ Never put credentials in a tracked file.
 
 **A name ending in `.gz` is stored gzipped**, about a tenth of the size. Any other name is plain JSON. `appsettings.Production.json` uses `data-investment.json.gz`, `data-cashflow.json.gz` and `data-fx-rates.json.gz`. Every save replaces the whole file in one upload.
 
+**Daily copies** of these files are made by a script in your Google account, in a folder the app cannot reach: [infra/drive-backup](../infra/drive-backup/README.md).
+
 ### Edit a Drive file by hand
 
 1. Stop the app, so it can't save over your edit.

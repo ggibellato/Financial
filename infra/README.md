@@ -9,6 +9,8 @@ Each folder is one group of containers, started and stopped by itself. The image
 | `test/docker-compose.langfuse.yml` | Adds Langfuse to the test container, for short tests | `http://localhost:3001` |
 | `observability/` | Traces, metrics, logs, dashboards and alerts; see its [README](observability/README.md) | `http://localhost:3000` |
 
+`drive-backup/` is not a container: it is the script that copies the data files on Google Drive every night; see its [README](drive-backup/README.md).
+
 | Task | Command |
 |---|---|
 | Start the test container with the current code | `docker compose -f infra/test/docker-compose.yml up --build` |

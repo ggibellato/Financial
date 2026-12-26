@@ -104,6 +104,9 @@ jobs:
     - name: Self-test the parity toolkit
       run: pwsh scripts/parity/Parity.test.ps1
 
+    - name: Self-test the Drive backup script
+      run: node --test infra/drive-backup/backup.test.mjs
+
   backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
