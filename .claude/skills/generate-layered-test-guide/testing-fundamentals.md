@@ -36,7 +36,7 @@ consumer reading what a real producer wrote to a real queue. A test in a single 
 
 ## AC Traceability Is Mandatory
 
-Acceptance criteria (from `docs/technical/prd/`, `specs/` or tickets) get a mandatory, labeled **subset of Integration tests**, not a
+Acceptance criteria (from `docs/prd/`, `specs/` or tickets) get a mandatory, labeled **subset of Integration tests**, not a
 layer of their own:
 
 - **Every criterion has at least one Integration test that proves it**, wiring every class the feature uses, with only
