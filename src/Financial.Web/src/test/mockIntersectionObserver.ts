@@ -18,7 +18,11 @@ export function mockIntersectionObserver() {
     }
   }
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
-  const report = (isIntersecting: boolean) => act(async () => [...watching.values()].forEach((notify) => notify(isIntersecting)))
+  const flushPendingEffects = () => act(async () => {})
+  const report = async (isIntersecting: boolean) => {
+    await flushPendingEffects()
+    await act(async () => [...watching.values()].forEach((notify) => notify(isIntersecting)))
+  }
   return {
     scrollNearTheEnd: () => report(true),
     stayAwayFromTheEnd: () => report(false),
