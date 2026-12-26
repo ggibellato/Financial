@@ -10,7 +10,7 @@ Three criteria in the P07 PRD (`docs/technical/prd/P07-prd-cryptocurrency-asset-
 
 - F02: the Bitcoin asset under Coinbase has class Cryptocurrency, ticker `BTC`, and no exchange or ISIN.
 - F03: fetching its current price returns a value in GBP.
-- F06: on the Current Values page, Refresh on Bitcoin shows a GBP price.
+- F06: the price check on the "Read assets current values" page shows a GBP price for Bitcoin.
 
 Do it after the deploy that carries the Yahoo fallback for crypto prices (#1745). Then tick the three boxes in the PRD.
 
