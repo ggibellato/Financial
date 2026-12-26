@@ -5,14 +5,19 @@ namespace Financial.TestUtilities;
 
 public sealed class StubRemoteFileClient : IRemoteFileClient
 {
-    private readonly Func<string> _downloadContent;
+    private readonly Func<string, string> _downloadContent;
 
     public StubRemoteFileClient(Func<string> downloadContent)
+        : this(_ => downloadContent())
+    {
+    }
+
+    public StubRemoteFileClient(Func<string, string> downloadContent)
     {
         _downloadContent = downloadContent;
     }
 
-    public byte[] DownloadFileContent(string path) => Encoding.UTF8.GetBytes(_downloadContent());
+    public byte[] DownloadFileContent(string path) => Encoding.UTF8.GetBytes(_downloadContent(path));
 
     public void UploadFileContent(string path, byte[] content, string contentType) => throw new NotSupportedException();
 }

@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Financial.Api.Adapters;
+using Financial.Api.Hosting;
 using Financial.Api.Middleware;
 using Financial.Api.Observability;
 using Financial.CashFlow.Application.DependencyInjection;
@@ -114,6 +115,7 @@ builder.Services.AddFinancialCashFlowApplication();
 builder.Services.AddSingleton<IInvestmentIncomeReader, InvestmentIncomeReader>();
 builder.Services.AddFinancialCashFlowInfrastructure(configuration);
 builder.Services.AddFinancialFxRateInfrastructure(configuration);
+builder.Services.AddHostedService<DataFileLoadingHostedService>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<ICashFlowRepository>>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<IInvestmentRepository>>();
 builder.Services.AddHostedService<ShutdownFlushHostedService<IFxRateStore>>();
