@@ -34,7 +34,7 @@ user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out 
 - **Sheets reader** (`GoogleSheetsAssetReader`): the range requested, a valid row → asset fields, a
   malformed row → reported and skipped.
 - Negative: empty workbook, empty data file, unknown bank/category, a backup target that exists, the
-  refused `data/` path.
+  refused `data/data-cashflow.json` path.
 
 ## Layer assignment
 
