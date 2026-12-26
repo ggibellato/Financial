@@ -107,7 +107,7 @@ Reads the `Despesas.xlsx` workbook and writes a CashFlow data file.
 dotnet run --project src/Tools/CashFlowSpreadsheetImport -- <workbook.xlsx> --output <output.json> [--mensais-only]
 ```
 
-- An existing output file is backed up beside it first. The live `data/data-cashflow.json` is refused.
+- An existing output file is backed up beside it first. `data/data-cashflow.json` itself is refused.
 - A full import does not carry over transfers, balance adjustments, tithe carry-forwards or categories added by the user (intended). It prints how many of each the existing file holds. `--mensais-only` keeps the existing data.
 
 | Exit code | Meaning |
@@ -136,7 +136,7 @@ dotnet run --project src/Tools/InvestmentBalanceHoldingMigration -- --data <copy
 ```
 
 - **Without `--write` it is a dry run**: it prints the result and writes nothing. The invested amount and the current value must match before and after within 0.01, or nothing is written.
-- With `--write` it backs the file up and writes all named holdings or none. The live `data/data-investment.json` is refused.
+- With `--write` it backs the file up and writes all named holdings or none. `data/data-investment.json` itself is refused.
 - A holding with sales, other transaction types, tax withheld on a purchase, credits or realised gains is refused. One already tracked by balance is skipped.
 - A purchase dated after the latest price makes the current value differ: record a current balance in the app first.
 - A price entered after a later deposit is listed with both possible values: the units on its date, and the units on the day it was entered less the deposits in between. Choose one with `--quantity-at`. The choice applies to the whole run; to choose per holding, run the tool once for each on the same copy.

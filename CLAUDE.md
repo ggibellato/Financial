@@ -35,7 +35,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 
 **Changing live data is unacceptable.** Never add, change or remove anything in it, however small, unless the user asked for that exact change or gave permission for it first.
 
-- Live data is everything the installed app uses: the app on port 8080, its files on Google Drive and in `E:\apps\financial`, the "Financial Backups" folder on Drive, and `data/data-investment.json` and `data/data-cashflow.json`.
+- Live data is everything the installed app uses: the app on port 8080, its files on Google Drive and in `E:\apps\financial`, and the "Financial Backups" folder on Drive. The files in `data/` are test data.
 - **Do not call the installed app's API without permission, not even with GET.** Some GETs save. The deploy script's `/health` check is the only exception.
 - To test or compare, use a copy of the data and a local app on its own port. To compare with production, ask first, and say which addresses you will call and what the code behind each one saves.
 - If live data was changed by mistake, stop and tell the user at once: what changed, how, and how to undo it. Undo nothing without permission.
@@ -44,9 +44,9 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 
 - `data-investment.json`, `data-cashflow.json` and `data-fx-rates.json`, stored as `LocalJson` or `GoogleDriveJson` per file (`<Section>:Repository:Provider`).
 - **Each file is loaded once, at startup.** After a migration or a manual edit, restart the API.
-- The real files in `data/` are ignored by git; only `*.example.json` is tracked.
-- **Never run import or migration tools against a live data file.** Work on a temp copy.
-- `dotnet run` uses `data/data-investment.json`, which is live data, and `data/dev/data-cashflow.json`. Before anything there can save investment data, set `Investment__DataJsonFile` to the full path of a copy. Never point it at `data/data-cashflow.json`, the live copy parity reads.
+- `data/` holds test data, not production. The user sometimes puts a copy of production there to check a migration, try out values or look into an issue. Git ignores its files, except `*.example.json`.
+- **Never run import or migration tools against live data or the files in `data/`.** Work on a temp copy.
+- `dotnet run` uses `data/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at `data/data-cashflow.json`, the copy parity reads.
 - Port 8080 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
 
 ## Common commands
