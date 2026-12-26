@@ -1,5 +1,5 @@
 # Stage 1: Build React frontend
-FROM node:26.15.0-slim AS web-build
+FROM node:26.15.1-slim AS web-build
 WORKDIR /app
 COPY src/Financial.Web/package*.json .
 RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
