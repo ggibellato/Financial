@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace Financial.Observability.Tests;
@@ -310,6 +311,40 @@ public class ObservabilityServiceCollectionExtensionsTests
         act.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData(null, "production")]
+    [InlineData("team=home", "production")]
+    [InlineData("deployment.environment.name=experiment", "experiment")]
+    public void AddObservability_LabelsTelemetryWithTheEnvironment_UnlessOneIsSetByHand(
+        string? resourceAttributes, string expectedLabel)
+    {
+        using var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["OTEL_RESOURCE_ATTRIBUTES"] = resourceAttributes
+        });
+
+        var resource = provider.GetRequiredService<TracerProvider>().GetResource();
+
+        resource.Attributes.Should().ContainSingle(attribute => attribute.Key == "deployment.environment.name")
+            .Which.Value.Should().Be(expectedLabel);
+    }
+
+    [Fact]
+    public void AddObservability_KeepsTheAppsServiceName_WhenTheEnvironmentSetsAnother()
+    {
+        using var provider = BuildServiceProvider(new Dictionary<string, string?>
+        {
+            ["Observability:Enabled"] = "true",
+            ["OTEL_SERVICE_NAME"] = "Another.Service"
+        });
+
+        var resource = provider.GetRequiredService<TracerProvider>().GetResource();
+
+        resource.Attributes.Should().ContainSingle(attribute => attribute.Key == "service.name")
+            .Which.Value.Should().Be("Financial.Tests");
+    }
+
     private static ServiceProvider BuildServiceProvider(Dictionary<string, string?> settings) =>
         BuildServices(settings).BuildServiceProvider();
 
@@ -320,7 +355,8 @@ public class ObservabilityServiceCollectionExtensionsTests
             .Build();
 
         var services = new ServiceCollection();
-        services.AddObservability(configuration, serviceName: "Financial.Tests");
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddObservability(configuration, serviceName: "Financial.Tests", environmentName: "Production");
 
         return services;
     }

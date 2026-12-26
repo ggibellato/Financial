@@ -38,7 +38,7 @@ public sealed class ExportSwitchTests : IDisposable
             ["Observability:Endpoint"] = "http://localhost:4319"
         }).Build();
         _services = new ServiceCollection()
-            .AddObservability(_configuration, "Financial.Tests")
+            .AddObservability(_configuration, "Financial.Tests", "Testing")
             .ConfigureOpenTelemetryTracerProvider(tracing => tracing
                 .AddSource(_source.Name)
                 .AddProcessor(new SimpleActivityExportProcessor(_exportedTraces)))

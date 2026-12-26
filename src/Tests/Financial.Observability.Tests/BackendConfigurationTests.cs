@@ -137,7 +137,7 @@ public class BackendConfigurationTests
             .Build();
 
         var services = new ServiceCollection();
-        services.AddObservability(configuration, serviceName: "Financial.Tests");
+        services.AddObservability(configuration, serviceName: "Financial.Tests", environmentName: "Testing");
 
         return services.BuildServiceProvider();
     }

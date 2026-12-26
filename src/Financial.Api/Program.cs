@@ -104,7 +104,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.Configure<DividendOptions>(configuration.GetSection(DividendOptions.SectionName));
 builder.Services.Configure<WatchlistOptions>(configuration.GetSection(WatchlistOptions.SectionName));
-builder.Services.AddObservability(configuration, serviceName: "Financial.Api");
+builder.Services.AddObservability(configuration, serviceName: "Financial.Api", builder.Environment.EnvironmentName);
 builder.Services.AddFinancialApplication();
 builder.Services.AddGoogleDriveFileClient();
 builder.Services.AddGoogleCalendarOAuthClient();
