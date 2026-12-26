@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.ValueObjects;
 
 namespace Financial.CashFlow.Domain.Rules;
 
@@ -14,7 +15,7 @@ namespace Financial.CashFlow.Domain.Rules;
 /// </summary>
 public static class YearScopedInvestmentAccountResolver
 {
-    private const int December = 12;
+    private const int December = MonthlySeries.MonthsInYear;
 
     public static IReadOnlyList<InvestmentAccount> ResolveForYear(
         IReadOnlyCollection<InvestmentAccount> accounts,

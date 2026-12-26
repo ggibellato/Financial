@@ -3,12 +3,11 @@ import { apiClient } from '../api/financialApiClient'
 import type { InvestmentSnapshotSuggestionDto, InvestmentSnapshotSuggestionSkippedDto } from '../api/types'
 import { getErrorMessage, parseValidatedNumber } from '../utils/formatters'
 import { useLatestRequestGuard } from './useAsyncResource'
+import type { YearMonth } from './useMonthSelection'
 
 export type SuggestionRowStatus = 'pending' | 'success' | 'error'
 
 export interface SuggestionRow {
-  year: number
-  month: number
   accountId: string
   accountName: string
   currentValue: number
@@ -29,6 +28,7 @@ export interface ApplyProgress {
 interface State {
   phase: SuggestedValuesPhase
   fetchError: string | null
+  loadedMonth: YearMonth | null
   rows: SuggestionRow[]
   notUpdated: InvestmentSnapshotSuggestionSkippedDto[]
   applyProgress: ApplyProgress | null
@@ -40,7 +40,7 @@ type Action =
   | { type: 'FETCH_START' }
   | {
       type: 'FETCH_SUCCESS'
-      payload: { rows: SuggestionRow[]; notUpdated: InvestmentSnapshotSuggestionSkippedDto[] }
+      payload: { loadedMonth: YearMonth; suggestions: InvestmentSnapshotSuggestionDto[]; notUpdated: InvestmentSnapshotSuggestionSkippedDto[] }
     }
   | { type: 'FETCH_ERROR'; payload: string }
   | { type: 'TOGGLE_INCLUDED'; payload: string }
@@ -53,15 +53,14 @@ type Action =
 const INITIAL_STATE: State = {
   phase: 'closed',
   fetchError: null,
+  loadedMonth: null,
   rows: [],
   notUpdated: [],
   applyProgress: null,
 }
 
-function toRow(dto: InvestmentSnapshotSuggestionDto, year: number, month: number): SuggestionRow {
+function toRow(dto: InvestmentSnapshotSuggestionDto): SuggestionRow {
   return {
-    year,
-    month,
     accountId: dto.accountId,
     accountName: dto.accountName,
     currentValue: dto.currentValue,
@@ -84,7 +83,8 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         phase: 'ready',
-        rows: action.payload.rows,
+        loadedMonth: action.payload.loadedMonth,
+        rows: action.payload.suggestions.map(toRow),
         notUpdated: action.payload.notUpdated,
       }
     case 'FETCH_ERROR':
@@ -150,11 +150,7 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
     return apiClient
       .getInvestmentSnapshotSuggestions(year, month)
       .then((result) => {
-        if (!isLatest()) return
-        dispatch({
-          type: 'FETCH_SUCCESS',
-          payload: { rows: result.suggestions.map((s) => toRow(s, year, month)), notUpdated: result.notUpdated },
-        })
+        if (isLatest()) dispatch({ type: 'FETCH_SUCCESS', payload: { ...result, loadedMonth: { year, month } } })
       })
       .catch((err: unknown) => {
         if (isLatest()) dispatch({ type: 'FETCH_ERROR', payload: getErrorMessage(err, "Couldn't load suggestions") })
@@ -182,6 +178,8 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
 
   const applyRows = useCallback(
     async (rowsToApply: SuggestionRow[]) => {
+      if (!state.loadedMonth) return
+      const { year, month } = state.loadedMonth
       dispatch({ type: 'APPLY_START' })
       let anySucceeded = false
       let anyFailed = false
@@ -198,7 +196,7 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
 
         if (value !== null) {
           try {
-            await apiClient.saveInvestmentSnapshotValue(row.year, row.month, row.accountId, { value })
+            await apiClient.saveInvestmentSnapshotValue(year, month, row.accountId, { value })
             status = 'success'
           } catch {
             status = 'error'
@@ -220,7 +218,7 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
         dispatch({ type: 'CLOSE' })
       }
     },
-    [onApplied],
+    [onApplied, state.loadedMonth],
   )
 
   const apply = useCallback(() => applyRows(state.rows.filter((r) => r.included)), [state.rows, applyRows])
