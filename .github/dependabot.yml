@@ -18,6 +18,8 @@ updates:
         update-types: [ version-update:semver-major ]
       - dependency-name: 'Asp.Versioning.*'
         update-types: [ version-update:semver-major ]
+      - dependency-name: Microsoft.OpenApi
+        update-types: [ version-update:semver-major ]
       - dependency-name: Serilog.AspNetCore
         update-types: [ version-update:semver-major ]
       - dependency-name: FluentAssertions
