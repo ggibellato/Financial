@@ -8,7 +8,8 @@ namespace Financial.Api.Tests;
 [Trait("Category", "Integration")]
 public class DevelopmentDataFilesTests
 {
-    private static readonly string ApiProjectDirectory = Path.Combine(RepoRoot.Find(), "src", "Financial.Api");
+    private static readonly string RepositoryRoot = RepoRoot.Find();
+    private static readonly string ApiProjectDirectory = Path.Combine(RepositoryRoot, "src", "Financial.Api");
     private static readonly string ApiOutputDirectory = Path.Combine(ApiProjectDirectory, "bin", "Debug", "net10.0");
 
     [Theory]
@@ -22,6 +23,6 @@ public class DevelopmentDataFilesTests
 
         var opened = Path.Combine(ApiOutputDirectory, configuration[$"{section}:DataJsonFile"]!);
 
-        LiveDataFileGuard.IsSamePath(opened, Path.Combine(RepoRoot.Find(), developmentCopy)).Should().BeTrue();
+        LiveDataFileGuard.IsSamePath(opened, Path.Combine(RepositoryRoot, developmentCopy)).Should().BeTrue();
     }
 }

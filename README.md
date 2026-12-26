@@ -23,7 +23,7 @@ A personal tool to follow investments in Brazil and the United Kingdom, and hous
 
 ## Data files
 
-Copy the examples before the first run. The real files are ignored by git.
+Create the folder `data/dev`, then copy the examples before the first run. The real files are ignored by git.
 
 | Copy | To | Note |
 |---|---|---|

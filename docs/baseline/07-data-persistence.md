@@ -22,7 +22,7 @@ Without `data/dev/data-investment.json` the API stops at startup with `Data file
 Copy-Item data/data-investment.json data/dev/data-investment.json
 ```
 
-This only reads the real file. The copy is not kept up to date: it stays as it was, plus what local runs saved.
+The copy is not kept up to date with the real file.
 
 ## Loading
 
