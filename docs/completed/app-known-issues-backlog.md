@@ -2,8 +2,7 @@
 
 > **Closed and archived 2026-12-26.** Nothing here is open work. Every open or deferred item was
 > checked against `main` that day:
-> - Two items remain and are in `docs/pending/backlog-leftovers.md`: the manual Bitcoin price check
->   (P07) and a test for the TASA4 XIRR-with-credits figure (P34).
+> - Two items remain, in `docs/pending/backlog-leftovers.md`.
 > - §5's reserve-bucket ~100% rule is met by Pots (P60 F09); its cross-process item and every WPF item
 >   went with the WPF front end (ADR-002); `useAsyncResource` now serves 17 hooks and `useCrudResource` 9.
 > - The text below is kept as written. Its paths predate the move of the source under `src/` and of
