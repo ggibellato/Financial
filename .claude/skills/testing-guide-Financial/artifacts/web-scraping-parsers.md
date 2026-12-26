@@ -32,7 +32,8 @@ string/number parsing is split out (`GoogleFinanceParsing`, `TesouroDiretoSlug.D
 - **Live, not run on PRs**: the `*VerificationTests` classes (Google Finance, StatusInvest,
   Redentia, Tesouro Transparente) carry `[Trait("Category", "Live")]` and hit the live pages. The
   nightly `live` job runs them; run them yourself with `dotnet test src/Financial.slnx --filter Category=Live` when a
-  selector changes. Never add `Skip`.
+  selector changes. Never add `Skip`. The one exception is `StatusInvestVerificationTests`, which skips itself only
+  when the site answers 403, because it blocks GitHub's machines (`docs/ci-affected-pipeline.md`).
 - No E2E.
 
 ## Setup pattern
