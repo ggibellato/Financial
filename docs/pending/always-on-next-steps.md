@@ -145,5 +145,4 @@ A release that changes the version of a data file cannot run side by side with t
 
 ## 7. Small things
 
-- **The three data files load one after the other** at start, about 1.5 seconds each. Loading them together would make every update shorter.
 - **A second app** in the same observability stack: what must change is in `infra/observability/README.md` §Adding a second app.

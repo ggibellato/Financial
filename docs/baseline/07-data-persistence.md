@@ -14,7 +14,7 @@ Only `data/*.example.json` is tracked in git. In Development, CashFlow uses `dat
 
 ## Loading
 
-**Each file is read once, at startup, and kept in memory.** After a migration or a manual edit, restart the API.
+**Each file is read once, at startup, and kept in memory.** The three are read at the same time, and the app answers no request until all are loaded. If one cannot be loaded, the app does not start. After a migration or a manual edit, restart the API.
 
 Both main documents carry a `Version`:
 
