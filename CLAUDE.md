@@ -8,7 +8,7 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 | `docs/baseline/` | How the system is built today; business rules in `09-domain-investment.md` and `10-domain-cashflow.md` |
 | `README.md`, `docs/google-setup.md` | Running and configuring the app |
 | `docs/baseline/12-deployment.md` | Docker, deploy, data migrations, import tools |
-| `docs/technical/` | Design records: decisions (`adr/`), requirements and feature specs (`prd/`), specs from spec-driven development (`specs/`) |
+| `docs/technical/` | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`) |
 | `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
 
 ## Solution layout

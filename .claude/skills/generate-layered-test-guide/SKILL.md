@@ -122,7 +122,7 @@ Then perform the artifact inventory:
 
 Find where the criteria live, so that AC-tracing tests can cite something concrete.
 
-- Look for `docs/technical/prd/`, `docs/spec/`, `docs/technical/specs/`, `specs/`, feature-flag
+- Look for a `prd/`, `spec/` or `specs/` folder at the root or anywhere under `docs/`, feature-flag
   definitions, or any structured requirements folder. Read a couple of examples to
   see how acceptance criteria are numbered/labeled (e.g., "Section 9 AC checklist",
   Gherkin `Given/When/Then`, plain numbered lists).
@@ -488,7 +488,7 @@ corresponding guide for the complete recipe.
 
 | Artifact Type | Pattern | Layer(s) | Guide |
 |---|---|---|---|
-| Feature AC coverage | one PRD/spec per feature under `docs/technical/prd/` | Integration (AC-tracing) | `references/feature-traceability.md` |
+| Feature AC coverage | one PRD/spec per feature under `docs/prd/` | Integration (AC-tracing) | `references/feature-traceability.md` |
 | Entities | `*.entity.ts` | Integration | `artifacts/entities.md` |
 | Services | `*.service.ts` | Unit and/or Integration | `artifacts/services.md` |
 | Modules | `*.module.ts` | Integration (compilation/resolution) | `artifacts/modules.md` |
