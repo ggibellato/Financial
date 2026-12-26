@@ -11,6 +11,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Financial.Api.Tests;
 
+// Each download holds a thread until all three begin, so on a busy runner the parallel tests could starve it.
+[CollectionDefinition(nameof(DataFileLoadingTests), DisableParallelization = true)]
+[Collection(nameof(DataFileLoadingTests))]
 [Trait("Category", "Integration")]
 public class DataFileLoadingTests
 {
@@ -26,7 +29,7 @@ public class DataFileLoadingTests
         await using var factory = WithRemoteFiles(apiFactory, path =>
         {
             allDownloadsStarted.Signal();
-            if (!allDownloadsStarted.Wait(TimeSpan.FromSeconds(10)))
+            if (!allDownloadsStarted.Wait(TimeSpan.FromSeconds(30)))
                 throw new TimeoutException($"'{path}' was downloaded before the others started.");
             return ContentOf(path, apiFactory);
         });
