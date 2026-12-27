@@ -68,7 +68,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * sum(sum_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d])) / sum(count_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d]))",
+                        "expr": "100 * sum(sum_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d])) / sum(count_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d]))",
                         "instant": true,
                         "legendFormat": "__auto",
                         "range": false
@@ -156,7 +156,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "(sum(count_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d])) - sum(sum_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d]))) * 15 / 60",
+                        "expr": "(sum(count_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d])) - sum(sum_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d]))) * 15 / 60",
                         "instant": true,
                         "legendFormat": "__auto",
                         "range": false
@@ -248,7 +248,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * (1 - (sum(count_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d])) - sum(sum_over_time(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"}[28d]))) * 15 / 60 / 26.88)",
+                        "expr": "100 * (1 - (sum(count_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d])) - sum(sum_over_time(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"}[28d]))) * 15 / 60 / 26.88)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "Budget left",
@@ -371,7 +371,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * (1 - (sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_response_status_code=~\"5..\"}[28d])) or vector(0)) / sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\"}[28d])))",
+                        "expr": "100 * (1 - (sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_response_status_code=~\"5..\"}[28d])) or vector(0)) / sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\"}[28d])))",
                         "instant": true,
                         "legendFormat": "Not failed (target 99.5%)",
                         "range": false
@@ -459,7 +459,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\", le=\"0.3\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\"}[28d]))",
+                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\", le=\"0.3\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\"}[28d]))",
                         "instant": true,
                         "legendFormat": "Not failed (target 99.5%)",
                         "range": false
@@ -547,7 +547,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\", le=\"1.0\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\"}[28d]))",
+                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\", le=\"1.0\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method=\"GET\"}[28d]))",
                         "instant": true,
                         "legendFormat": "Not failed (target 99.5%)",
                         "range": false
@@ -635,7 +635,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method!=\"GET\", le=\"3.0\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"production\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method!=\"GET\"}[28d]))",
+                        "expr": "100 * sum(increase(traces_span_metrics_duration_seconds_bucket{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method!=\"GET\", le=\"3.0\"}[28d])) / sum(increase(traces_span_metrics_duration_seconds_count{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_route=~\".+\", http_route!~\".*/financial/(health|sync-status)\", http_request_method!=\"GET\"}[28d]))",
                         "instant": true,
                         "legendFormat": "Not failed (target 99.5%)",
                         "range": false
@@ -722,7 +722,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max(httpcheck_status{deployment_environment_name=\"production\", http_status_class=\"2xx\"})",
+                        "expr": "max(httpcheck_status{deployment_environment_name=\"$environment\", http_status_class=\"2xx\"})",
                         "instant": true,
                         "legendFormat": "__auto",
                         "range": false
@@ -825,7 +825,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * (1 - (sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_name=\"JsonStorage.Save\", status_code=\"STATUS_CODE_ERROR\"}[28d])) or vector(0)) / sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"production\", span_name=\"JsonStorage.Save\"}[28d])))",
+                        "expr": "100 * (1 - (sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_name=\"JsonStorage.Save\", status_code=\"STATUS_CODE_ERROR\"}[28d])) or vector(0)) / sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_name=\"JsonStorage.Save\"}[28d])))",
                         "instant": true,
                         "legendFormat": "__auto",
                         "range": false
@@ -1051,6 +1051,36 @@
       "to": "now"
     },
     "title": "SLOs",
-    "variables": []
+    "variables": [
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "production",
+            "value": "production"
+          },
+          "hide": "dontHide",
+          "includeAll": false,
+          "label": "Environment",
+          "multi": false,
+          "name": "environment",
+          "options": [
+            {
+              "selected": true,
+              "text": "production",
+              "value": "production"
+            },
+            {
+              "selected": false,
+              "text": "development",
+              "value": "development"
+            }
+          ],
+          "query": "production,development",
+          "skipUrlSync": false
+        }
+      }
+    ]
   }
 }

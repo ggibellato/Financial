@@ -84,7 +84,9 @@ The deployed install and the test container share the stack. The standard attrib
 | Deployed install (`infra/production`) | 8080 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
-Filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
+Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts always watch `production`. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
+
+Only the deployed install has a health check, so on `development` the SLOs panels that use it (app status, availability, downtime and error budget) show "No data".
 
 The health check calls `/api/v1/financial/health`. Plain `/health` answers `200` with the web page even though it never reaches the API.
 
@@ -164,7 +166,7 @@ The tools can serve several apps, because every trace, metric and log line carri
 | `otel-collector.yaml`, `filter/polling` | Matches only paths under `/financial/` | Routine calls of the new app fill the traces and the logs |
 | `grafana/datasources.yaml`, "Related logs" | `service_name="Financial.Api"` | The button finds no logs for the new app |
 | `golden-signals.json`, "Warnings and errors" | `service_name="Financial.Api"` | Warnings of the new app do not show |
-| Dashboards | Filter on `production` but not on the app; the routes left out and the shortened names expect `/financial/` | **The numbers of both apps are mixed, SLOs included, and nothing shows an error** |
+| Dashboards | Filter on the chosen environment but not on the app; the routes left out and the shortened names expect `/financial/` | **The numbers of both apps are mixed, SLOs included, and nothing shows an error** |
 | `grafana/alerts.yaml` | Filter on `production` but not on the app | An alert does not say which app it is about |
 
 **Steps**
