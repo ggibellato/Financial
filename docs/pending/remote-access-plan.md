@@ -52,14 +52,14 @@ flowchart LR
 
 ## Steps
 
-**Before step 5:** alerts must reach the user away from the computer. That is item 5 of [always-on-next-steps.md](always-on-next-steps.md), its own piece of work, best done first: it also serves the alerts that exist today. Steps 1 to 4 do not wait for it.
+**For step 5:** alerts already reach the user by email, through the script in [infra/alert-email](../../infra/alert-email/README.md). Its limit of 20 emails a day is shared by every alert.
 
 Each step ends with something checked. Steps 1 to 5 use test data and their own containers, never the installed app or ports 8080 and 8081.
 
 1. **Sign-in, local only.** Create the Google client and run oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register the future `ts.net` return address in the Google client as well: if Google refuses it, the design changes before anything else is built.
    *Check:* a container reaches that port through `host.docker.internal`, as the Collector's health check will have to. No sign-in, no data, on the page, API, Swagger and health addresses. Another Google account is refused. A save sent from another website fails, and so does a link from another website to each GET that changes something. If one gets through, fix it in the app before step 4.
 2. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
-   *Check:* the dashboards open with the viewer account, and the local links and "Related logs" still work. The admin password is not `admin`.
+   *Check:* the dashboards open with the viewer account, and the local links and "Related logs" still work. The admin password is not `admin`. Signed in as the viewer, open `/grafana/api/v1/provisioning/contact-points`: if it shows the address and the token of the alert script, decide as "Still open" says.
 3. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
 4. **Public, with test data.** Add the Tailscale container and turn on Funnel. Tag the machine or turn off its key expiry: otherwise access stops after 180 days. The join key is needed once: remove it afterwards.
@@ -84,6 +84,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 
 - **Google account:** turn on a passkey or two-step verification before step 4.
 - **Backup warning email:** never seen for real. Make one backup fail on purpose before step 4.
+- **The alert script's address and token inside Grafana:** today only this computer reaches Grafana; from step 2 a stolen sign-in also does. If the check of step 2 shows that the viewer account can read them, whoever steals that sign-in can stop the real alerts for a day, the new sign-in alert of step 5 included ([what a leak allows](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks)). Then the user accepts that, or gives the phone no Grafana account.
 
 To test, not assumed:
 

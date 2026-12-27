@@ -60,6 +60,8 @@ services:
       - ./grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
       - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
       - ./grafana/alerts.yaml:/etc/grafana/provisioning/alerting/alerts.yaml:ro
+      - ./grafana/contact-points.yaml:/etc/grafana/provisioning/alerting/contact-points.yaml:ro
+      - E:/apps/financial/alert-secrets:/etc/grafana/alert-secrets:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
 

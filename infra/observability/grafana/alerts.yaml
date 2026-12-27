@@ -58,7 +58,7 @@ groups:
             severity: critical
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: email
         - uid: cg88w4za5xgqoa
           title: Memory is too high
           condition: C
@@ -113,7 +113,7 @@ groups:
             severity: warning
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: email
     - orgId: 1
       name: slo
       folder: Financial
@@ -175,7 +175,7 @@ groups:
             severity: critical
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: email
         - uid: bg87y0ygda41sc
           title: App is failing
           condition: C
@@ -231,7 +231,7 @@ groups:
             severity: warning
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: email
         - uid: ag87yhzs3943kd
           title: Half the error budget is spent
           condition: C
@@ -287,4 +287,65 @@ groups:
             severity: warning
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: email
+            repeat_interval: 5d
+    - orgId: 1
+      name: heartbeat
+      folder: Financial
+      interval: 1m
+      rules:
+        - uid: alerts-are-working
+          title: Alerts are working
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: prometheus
+              model:
+                editorMode: code
+                expr: vector(1)
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: Alerting
+          execErrState: Alerting
+          annotations:
+            description: Nothing to do. This alert fires all the time on purpose, so that its email arrives about once a week. 9 days without it, with the computer in use, means that the alert emails are broken; test the contact point as infra/alert-email/README.md says.
+            summary: The weekly proof that alert emails still arrive
+          labels:
+            severity: info
+          isPaused: false
+          notification_settings:
+            receiver: email
+            repeat_interval: 1d

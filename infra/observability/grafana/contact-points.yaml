@@ -1,0 +1,14 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: email
+    receivers:
+      - uid: alert-email
+        type: webhook
+        settings:
+          url: $__file{/etc/grafana/alert-secrets/address.txt}
+          httpMethod: POST
+          payload:
+            template: '{{ coll.Dict "token" .Vars.token "status" .Status "name" .GroupLabels.alertname | data.ToJSON }}'
+            vars:
+              token: $__file{/etc/grafana/alert-secrets/token.txt}
