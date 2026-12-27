@@ -19,6 +19,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | The sign-in on this computer too (2026-12-27) | No path to the app's data skips it. A new sign-in needs the internet; one already made keeps working until it expires |
 | The Grafana viewer can read the alert script's address and token (2026-12-27, tested) | Whoever gets into Grafana can stop the alert emails for a day ([what a leak allows](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks)). Accepted: that person has passed the Google sign-in, or on this computer Grafana's own login |
 | Grafana (3000), Prometheus (9090) and Jaeger (16686) stay published to this computer (2026-12-27) | The user keeps their pages. A wrong Tailscale setting could publish one. Grafana would still ask for its login. Prometheus and Jaeger would show metrics and request traces with no login. None shows the data files. Accepted |
+| The installed app leaves port 8080 (2026-12-27) | Other web tools ask for 8080 first, so another service on this computer would collide with it. This is convenience, not protection. Below, "the app's port" is the one this computer publishes: 8080 today, and from step 7 the one the user chooses. Inside the container the app stays on 8080 |
 
 **The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
 
@@ -28,7 +29,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 flowchart LR
     phone["Phone browser"] -- HTTPS --> funnel["Tailscale container<br/>Funnel, port 443"]
     funnel --> signin["oauth2-proxy<br/>Google sign-in, one email"]
-    pc["This computer"] -- "localhost:8080" --> local["oauth2-proxy<br/>the same sign-in"]
+    pc["This computer"] -- "localhost, the app's port" --> local["oauth2-proxy<br/>the same sign-in"]
     signin -- signed in --> doorin["door-in (Traefik)"]
     local -- signed in --> doorin
     doorin --> app["app"]
@@ -38,7 +39,7 @@ flowchart LR
 
 **The sign-in stands in the path, not beside it.** Traefik could instead ask oauth2-proxy about each request (`ForwardAuth`), but that relies on forwarded headers, the subject of several past reports in both programs. In the path, a request has no way around it.
 
-**Two sign-in containers, one for each address.** Each address needs its own return address, and oauth2-proxy takes one. They differ only in that address and in their cookie secret. `door-in` no longer publishes port 8080, which belongs to the local sign-in. It publishes only the health port (rule 1).
+**Two sign-in containers, one for each address.** Each address needs its own return address, and oauth2-proxy takes one. They differ only in that address and in their cookie secret. `door-in` no longer publishes the app's port, which belongs to the local sign-in. It publishes only the health port (rule 1).
 
 **Grafana under `/grafana`** needs no sign-in of its own. On this computer, port 3000 still opens it too. Each sign-in container sends `/grafana` straight to Grafana (rule 11).
 
@@ -57,7 +58,7 @@ flowchart LR
 
    Whoever reads the cookie secret can forge a sign-in without Google, so the Tailscale container, the one the internet talks to first, must not see it.
 6. **A Google client of its own,** separate from the Calendar one, with the two return addresses.
-7. **Port 8080 only on this computer, and behind the sign-in.** The phone uses the public address at home too. This closes today's gap, where any device on the home network opens the app without a sign-in.
+7. **The app's port only on this computer, and behind the sign-in.** The phone uses the public address at home too. This closes today's gap, where any device on the home network opens the app without a sign-in.
 8. **Other websites must not be able to save through the user's sign-in:** the cookie is `Secure` and `HttpOnly`, and `cookie-samesite` is set to `lax` by hand, because oauth2-proxy sets nothing by default. `lax` still sends the cookie when another site links to a GET, so `door-in` refuses those too: on every route, public and local, it refuses a request under `/api` whose `Sec-Fetch-Site` header says `cross-site` or `same-site`. A browser sets that header on every request another website causes; a program that is not a browser sends none and still passes. So a GET that saves is no longer a hole. One exception: the calendar's return address, `/api/v1/financial/integrations/calendar/callback`, which Google's page opens and its own `state` value protects.
 9. **The public address is not a secret.** Every HTTPS certificate name is published in a public ledger, so scanners find the address within hours. Give the Tailscale machine a name that says nothing about its use. **This repository is public: never commit the allowed email or any key.** Keep the address out of tracked files too, so the repository does not point at the running app; this is tidiness, not protection.
 10. The new containers are closed like the others (ADR-004, point 2), with exact versions.
@@ -74,7 +75,7 @@ flowchart LR
     - Among the containers, Tailscale sees only the public oauth2-proxy. The ports this computer publishes are covered by rule 12.
     - Grafana shares no network with `door-in` or the app: it can reach the internet, and `door-in` answers anyone who reaches it. Prometheus, Jaeger, Loki and Tempo join none of the new networks.
     - One exception exists today and stays: the Collector shares `telemetry` with the app (ADR-004, point 4) and can reach the internet.
-12. **Nothing the installed app publishes gives data without the Google sign-in.** A container with internet access reaches every port this computer publishes, even one open to this computer only (tested by the second review), and Traefik's host names do not stop it: the caller chooses the name. So port 8080 is the local sign-in and the health port gives only health. The ports of `infra/observability` stay as today, by the user's decision above.
+12. **Nothing the installed app publishes gives data without the Google sign-in.** A container with internet access reaches every port this computer publishes, even one open to this computer only (tested by the second review), and Traefik's host names do not stop it: the caller chooses the name. So the app's port is the local sign-in and the health port gives only health. The ports of `infra/observability` stay as today, by the user's decision above.
 
 ## Steps
 
@@ -82,7 +83,7 @@ flowchart LR
 
 Each step ends with something checked. Steps 1 to 5 use test data and their own containers, never the installed app or ports 8080 and 8081.
 
-1. **Sign-in, local only.** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register the future `ts.net` return address in the Google client as well: if Google refuses it, the design changes before anything else is built.
+1. **Sign-in, local only.** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register in the Google client the future `ts.net` return address and the local one with the app's new port: if Google refuses it, the design changes before anything else is built.
    *Check:* no sign-in, no data, on the page, API and Swagger addresses. From a container with internet access, each port of this test reached through `host.docker.internal` gives the sign-in page or the health answer, nothing else. Another Google account is refused. A save sent from another website fails, and so does a link from another website to any address under `/api`, except the calendar's return address; the app's own pages still load and save. The settings file, the environment and the command of oauth2-proxy set nothing outside the list of rule 2. The app cannot read oauth2-proxy's secrets folder, and oauth2-proxy is not on `inside`. The browser keeps the `Secure` cookie on `http://localhost`.
 2. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
    *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
@@ -94,8 +95,12 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
 6. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
-7. **Installed app.** Move the design to `infra/production`, with its `README.md`: port 8080 moves from `door-in` to the local sign-in, and the Collector and `deploy.ps1` change to the health port. Move the app off port 8080 in the same change: it is the port other web tools ask for first, so another service on this computer would collide with it. This is for convenience, not protection. The user chooses the new port, and the health port takes the next number. Register the local return addresses with that port, for the sign-in and again for the calendar, and change the documents that name 8080, `CLAUDE.md` included. Ask the user before deploying.
-   *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it (its return address is `localhost` or must be registered again), and a change saved from the phone.
+7. **Installed app.** Move the design to `infra/production`, with its `README.md`. Ask the user before deploying.
+   - The local sign-in takes the app's port from `door-in`, on the number the user chose. The health port takes the next number, and the Collector and `deploy.ps1` change to it.
+   - Inside the container the app stays on 8080: the `Dockerfile`, `routes.yml`, the test container and CI rely on it.
+   - Register the calendar's return address again, with the new port.
+   - Search the repository for 8080 and change each place that means the published port, `CLAUDE.md` included.
+   *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone.
 8. **Documents.** An ADR for the public address; the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one.
 
 **Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer.
@@ -110,7 +115,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 ## Still open
 
 - **Google account:** turn on a passkey or two-step verification before step 4.
-- **The app's new port:** the user chooses it before step 7.
+- **The app's new port:** the user chooses it before step 1, which registers it with Google. Check that it and the next number are free: `netstat`, the ports this project already uses, and the ranges Windows keeps for itself.
 - **Backup warning email:** never seen for real. Make one backup fail on purpose before step 4.
 - **The test container (8081) and the development servers** have no sign-in, and `data/` sometimes holds a copy of production. A container with internet access probably reaches them like any other port. Suggested: stop the Tailscale container while such a copy is there. The user decides before step 7.
 
