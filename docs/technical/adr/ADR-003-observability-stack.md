@@ -16,6 +16,8 @@ proxy, updates without downtime) is a separate decision, still in the plan.
 Update, 2026-12-25: that decision is now `ADR-004-closed-container.md`. The files named here have moved:
 `observability/` to `infra/observability/`, and the plan to `docs/completed/`.
 
+Update, 2026-12-27: point 10 is replaced by `ADR-005-alert-emails.md`. Alerts are now emailed.
+
 ## Context
 
 The app already sent OpenTelemetry traces to Jaeger, which kept them in memory. That showed

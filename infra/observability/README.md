@@ -52,7 +52,7 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 
 ## Start, stop and change
 
-Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack once; after that it starts with Docker:
+Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** The containers read their settings from this folder, so a restart uses the files of the branch that is checked out. Start the stack once; after that it starts with Docker:
 
 ```powershell
 docker compose -f infra/observability/docker-compose.yml up -d

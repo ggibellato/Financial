@@ -14,6 +14,9 @@
   while `Program.cs` executes, so `ConfigureAppConfiguration` callbacks are too late — use
   `builder.UseSetting("Observability:Enabled", "true")` (`ObservabilityBackendUnreachableTests`).
   `ConfigureTestServices` overrides must be chained before the first `CreateClient()`.
+- **`UseEnvironment("Production")` loads the container's `/app/...` paths**, which on Windows become
+  folders on the drive (`E:\app\logs`). `ApiTestFactory` overrides the ones the tests write to: a new
+  writable path in `appsettings.Production.json` needs an override there too.
 - **One host per test class instance is the isolation model**: `ApiEndpointTests` builds a
   fresh `ApiTestFactory` and temp files per test (xUnit constructs a new instance per test).
   Building a second factory inside a test is fine (`await using var factory = new ApiTestFactory(...)`)
