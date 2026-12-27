@@ -16,9 +16,9 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | A sign-in lasts 7 days | The browser asks again after that |
 | Security updates: GitHub emails and a faster Dependabot | GitHub emails the user about releases and security reports of the public-facing programs, and Dependabot checks daily with no wait (step 6). How it runs today: `docs/ci-affected-pipeline.md` §Security scanning. The user still merges and deploys |
 | The phone can save, not only read | A flaw in the sign-in would let a stranger change data, not only see it. Accepted, because the nightly backup brings changed data back (first nightly run confirmed on 2026-12-27). Copies are kept 30 days, plus 30 in the trash ([infra/drive-backup](../../infra/drive-backup/README.md)): a small wrong change noticed later is lost |
-| The sign-in on this computer too (2026-12-27) | No path to the data skips it. A new sign-in needs the internet; one already made keeps working until it expires |
-| The Grafana viewer can read the alert script's address and token (2026-12-27, tested) | Whoever gets into Grafana can stop the alert emails for a day ([what a leak allows](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks)). Accepted: that person has passed the Google sign-in and can already open the app |
-| Grafana (3000), Prometheus (9090) and Jaeger (16686) stay published to this computer (2026-12-27) | The user keeps their pages. A wrong Tailscale setting could publish one of them: Grafana would show its login, the other two metrics and traces of requests with no login, none of them the data files. Accepted |
+| The sign-in on this computer too (2026-12-27) | No path to the app's data skips it. A new sign-in needs the internet; one already made keeps working until it expires |
+| The Grafana viewer can read the alert script's address and token (2026-12-27, tested) | Whoever gets into Grafana can stop the alert emails for a day ([what a leak allows](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks)). Accepted: that person has passed the Google sign-in, or on this computer Grafana's own login |
+| Grafana (3000), Prometheus (9090) and Jaeger (16686) stay published to this computer (2026-12-27) | The user keeps their pages. A wrong Tailscale setting could publish one. Grafana would still ask for its login. Prometheus and Jaeger would show metrics and request traces with no login. None shows the data files. Accepted |
 
 **The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
 
@@ -40,11 +40,11 @@ flowchart LR
 
 **Two sign-in containers, one for each address.** Each address needs its own return address, and oauth2-proxy takes one. They differ only in that address and in their cookie secret. `door-in` no longer publishes port 8080, which belongs to the local sign-in. It publishes only the health port (rule 1).
 
-**Grafana under `/grafana`** needs no address or sign-in of its own, on the phone or on this computer. Each sign-in container sends `/grafana` straight to Grafana (rule 11).
+**Grafana under `/grafana`** needs no sign-in of its own. On this computer, port 3000 still opens it too. Each sign-in container sends `/grafana` straight to Grafana (rule 11).
 
 ## Rules
 
-1. **Every address needs the sign-in, public and local,** Swagger included. One exception: the health address, which `door-in` serves alone on a port of its own, open to this computer only, for the Collector and the deploy script.
+1. **Every address of the app needs the sign-in, public and local,** Swagger included. One exception: the health address, which `door-in` serves alone on a port of its own, open to this computer only, for the Collector and the deploy script.
 2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header` and the log options of step 5. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
 3. **The latest oauth2-proxy, never older than 7.15.5.** One fix in the 7.15 line was incomplete and needed a second release. Leave `reverse-proxy` off and give the return address in `redirect-url`: the forwarded-header flaws then do not apply. If it must be on, set `trusted-proxy-ip`: by default it trusts every address.
 4. **Allow the exact email, from a file.** Never `email-domain=*`.
@@ -85,7 +85,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 1. **Sign-in, local only.** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register the future `ts.net` return address in the Google client as well: if Google refuses it, the design changes before anything else is built.
    *Check:* no sign-in, no data, on the page, API and Swagger addresses. From a container with internet access, each port of this test reached through `host.docker.internal` gives the sign-in page or the health answer, nothing else. Another Google account is refused. A save sent from another website fails, and so does a link from another website to any address under `/api`, except the calendar's return address; the app's own pages still load and save. The settings file, the environment and the command of oauth2-proxy set nothing outside the list of rule 2. The app cannot read oauth2-proxy's secrets folder, and oauth2-proxy is not on `inside`. The browser keeps the `Secure` cookie on `http://localhost`.
 2. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
-   *Check:* the dashboards open with the viewer account, and the local links and "Related logs" still work. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
+   *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
 3. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
 4. **Public, with test data.** Add the public oauth2-proxy and the Tailscale container, and turn on Funnel. Turn off the machine's key expiry: otherwise access stops after 180 days. Do not tag the machine instead: Funnel's default permission covers users, and a tagged machine belongs to none, so it would probably need a permission of its own (from Tailscale's documents, not tested). The join key is needed once: remove it afterwards. Until step 7 the installed app still answers on port 8080 with no sign-in, and the Tailscale container can reach it: stop that container as soon as the checks are done.
@@ -98,7 +98,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it (its return address is `localhost` or must be registered again), and a change saved from the phone.
 8. **Documents.** An ADR for the public address; the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one.
 
-**Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address shows data, public or on this computer.
+**Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer.
 
 ## If something goes wrong
 
