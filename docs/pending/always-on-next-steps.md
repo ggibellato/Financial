@@ -8,11 +8,9 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 | # | Item | Why | When |
 |---|---|---|---|
-| 1 | [Daily backup](#1-daily-backup) | Nothing else brings the data back after a mistake or an attack | **In progress:** set up and restore tested, first nightly run to be checked |
-| 2 | [Login in the app](#2-login-in-the-app) | Every device on the home network can open the app | Later |
-| 3 | [Phone away from home](#3-phone-away-from-home-tailscale) | The app can be opened only at home | Later. Decide it together with the login |
+| 2, 3 | [Remote access with a sign-in](#2-and-3-remote-access-with-a-sign-in) | Every device on the home network can open the app, and it can be opened only at home | **Planned:** first step not started |
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 5 | [Alerts that reach the user](#5-alerts-that-reach-the-user) | An alert is seen only by opening Grafana | Open, no decision |
+| 5 | [Alerts that reach the user](#5-alerts-that-reach-the-user) | An alert is seen only by opening Grafana | **Next.** Needed before step 5 of the remote access plan |
 | 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | Last |
 | 7 | [Small things](#7-small-things) | | Any time |
 
@@ -33,73 +31,11 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 ---
 
-## 1. Daily backup
+## 2 and 3. Remote access with a sign-in
 
-**Goal:** dated copies of the three data files, in a place the app cannot reach.
+**Goal:** use the app and Grafana from the phone, away from home, after signing in with Google.
 
-**Why:** the app and its Google key can change the files on Drive. A bug, a wrong edit or an attack would be saved over the good data. Whether Google Drive keeps older versions of these files, and for how long, was not checked.
-
-**Decided on 2026-12-26:** a Google Apps Script in the user's own account copies the files every night to a Drive folder the app's key cannot reach, and keeps them for 30 days. Warnings come by email, with no password stored. The script, its limits and every step: `infra/drive-backup/README.md`.
-
-**Left:**
-
-1. On 2026-12-27, check that the nightly copies appeared, with a time between 03:00 and 04:00.
-
-Done on 2026-12-26: set up in Google, first copies made, and one set restored into the local app. Its data matched the installed app.
-
-**Done when:** copies appear every day, a failure is noticed, and **one copy was restored for a test** into the local app, not only downloaded.
-
-## 2. Login in the app
-
-**Goal:** nobody uses the app without signing in. The user decided on 2026-12-25 that the login is **inside the app**, not at Traefik.
-
-**It needs a PRD first** (`prd-writer`): it changes the API, the web app and the tests.
-
-**Know this before choosing:** at home the phone opens `http://192.168.1.65:8080`, without HTTPS.
-
-| Option | On this computer | On the phone at home, today | With an HTTPS address (item 3) |
-|---|---|---|---|
-| **A. One password**, kept as a hash, with a sign-in cookie | Works | Works, but the password and the cookie travel unencrypted | Works |
-| **B. Sign in with Google**, only the user's account | Works | Does not work: Google accepts plain HTTP and raw IP addresses only for `localhost` | Works |
-| **C. Passkey** (fingerprint, face or Windows Hello) | Works | Does not work: browsers need HTTPS, except on `localhost` | Works |
-
-So the HTTPS address of item 3 decides which options are real. Deciding both together avoids building the login twice.
-
-**What must be thought through:**
-
-- **What stays open:** `/api/v1/financial/health` is called without a login by the Collector every 15 seconds and by the deploy script. It must keep answering, and it gives no data away. The web page itself must load to show the sign-in.
-- **The Google Calendar return address** (`integrations/calendar/callback`) is opened by a redirect from Google and must keep working.
-- **How long a sign-in lasts,** and how to end all sign-ins at once when a device is lost.
-- **Wrong passwords** (option A): slow down repeated tries and show them in the logs, never the password itself.
-- **Where the keys of the cookie live:** the container's files are read-only, so they belong in `state`. Otherwise every deploy signs everybody out.
-- **Requests sent by other websites:** with a cookie, saving must be protected against them (`SameSite`, or a token).
-- **Swagger** is open today in every environment.
-- **Tests:** `ApiEndpointTests`, the Playwright specs and the parity script call the API without a login. The test container and `dotnet run` need a simple way in.
-- **An ADR,** and the documents that say "no sign-in, by design": `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md`, and the CodeQL notes in `docs/ci-affected-pipeline.md`.
-
-**Done when:** a device without a sign-in sees only the sign-in page, every other API address answers 401, and the health check, the calendar and the deploy still work.
-
-## 3. Phone away from home (Tailscale)
-
-**Goal:** open the app from the phone anywhere, with nothing open to the internet.
-
-**How it would work:** Tailscale connects the user's own devices privately. `tailscale serve --bg 8080` gives the app an HTTPS address, `https://<computer>.<tailnet>.ts.net`, that only those devices can open. The request goes to `door-in`, like any other.
-
-**Fixed rule:** never `tailscale funnel` and never a port opened on the router. Both put the app on the internet.
-
-**To decide:** it needs the Tailscale app on the phone. On another subject (alerts) the user did not want an extra app there, so ask first.
-
-**Steps, not tested yet:**
-
-1. Install Tailscale on the computer and the phone, with the same account and two-step verification.
-2. In its admin page, turn on MagicDNS and HTTPS certificates, and turn off key expiry for the computer.
-3. On the computer, turn on "Run unattended" and run `tailscale serve --bg 8080`.
-4. Add the `ts.net` name to the rule in `infra/production/routes.yml`. Without it, `door-in` answers 404.
-5. Connecting the calendar from that address needs its return address registered with Google (`docs/google-setup.md`).
-
-**Limits:** the computer must be on, awake and signed in to Windows. The user keeps it sleeping when unused.
-
-**Done when:** with home Wi-Fi off, the phone opens the app and saves a change, and a device outside the user's network cannot.
+The user decided on 2026-12-26 to give the app a public address through Tailscale Funnel, with Google sign-in in front of it. Decisions, design, rules and steps: [remote-access-plan.md](remote-access-plan.md).
 
 ## 4. Review after two weeks
 
@@ -115,9 +51,19 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 **Rejected by the user:** an app on the phone (ntfy, Telegram) and anything that stores a password (email).
 
-**Ideas, not tested:** a Windows notification, or a banner in the app itself, like the one for payments due. The banner needs no new tool but cannot say that the app is down.
+**Needed by:** step 5 of [remote-access-plan.md](remote-access-plan.md), whose attack alerts must reach the phone. So the alert must arrive away from the computer.
 
-**Done when:** a failed save or a stopped app is noticed within minutes, without opening Grafana.
+**To test first:** a Google Apps Script in the user's own account that emails the user, as the backup's warnings do, with no password stored. Grafana calls the script's web address when an alert fires. To check:
+
+- The address works as a key: whoever knows it can send false alerts. It goes in a secrets file, never in the repository.
+- Grafana's container can reach Google.
+- Google's daily limit on emails from a script is enough when an alert repeats.
+
+**Not covered by it:** "the computer is off or asleep" cannot be reported from that computer. It needs something outside, and the computer sleeps by design for now.
+
+**Other ideas, not tested:** a Windows notification, or a banner in the app itself, like the one for payments due. Neither reaches the user away from the computer, and the banner cannot say that the app is down.
+
+**Done when:** a failed save or a stopped app is noticed within minutes on the phone, without opening Grafana.
 
 ## 6. Two versions side by side, then Kubernetes
 
