@@ -51,7 +51,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 **Rejected by the user:** an app on the phone (ntfy, Telegram) and anything that stores a password (email).
 
-**Needed by:** step 5 of [remote-access-plan.md](remote-access-plan.md), whose attack alerts must reach the phone. So the alert must arrive away from the computer.
+**Needed by:** step 5 of [remote-access-plan.md](remote-access-plan.md), whose attack alerts must reach the phone.
 
 **To test first:** a Google Apps Script in the user's own account that emails the user, as the backup's warnings do, with no password stored. Grafana calls the script's web address when an alert fires. To check:
 
