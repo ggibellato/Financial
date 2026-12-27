@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-27
 - Deciders: Gleison Gibellato da Silva
-- Related: `infra/alert-email/README.md` (how it works and how to set it up), `infra/observability/README.md` §Dashboards and alerts, `ADR-003-observability-stack.md` (point 10, which this replaces), `docs/pending/remote-access-plan.md` (which needs alerts that reach the phone)
+- Related: `infra/alert-email/README.md` (how it works and how to set it up), `infra/observability/README.md` §Dashboards and alerts, `ADR-003-observability-stack.md`, `docs/pending/remote-access-plan.md` (which needs alerts that reach the phone)
 
 ## Status
 

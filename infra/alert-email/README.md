@@ -7,9 +7,9 @@
 | What Grafana sends | The token, the name of the alert, and whether it started or ended. No amounts, account names or links |
 | Who gets the email | Only the owner of the script; the message cannot change it |
 | Daily limit | 20 emails. The last one says that no more come that day. Google allows 100 a day for the whole account, and the backup's warnings share them |
-| Wrong token, or the script fails | Nothing is sent. Google still answers with status 200, so Grafana does not show a problem. The reason is in the project, under **Executions**. If a permission is missing, run `askForPermissions` and publish a new version |
+| Wrong token, or the script fails | Nothing is sent. Google still answers with status 200, so Grafana does not show a problem. See [If the weekly email stops](#if-the-weekly-email-stops) |
 
-**Proof that it still works:** an email "Financial alerts are working" about once a week, from the alert "Alerts are working" ([Dashboards and alerts](../observability/README.md#dashboards-and-alerts)). If 9 days pass without it while the computer is in use, test the contact point as below, then read the error under **Executions** in the Google project.
+**Proof that it still works:** an email "Financial alerts are working" about once a week, from the alert "Alerts are working" ([Dashboards and alerts](../observability/README.md#dashboards-and-alerts)).
 
 **To test it at any time,** open Grafana, **Alerting → Contact points → email → Test**. An email arrives within a minute.
 
@@ -25,10 +25,20 @@
 6. Save both on the computer, one value in each file, outside the repository and outside the app's `secrets` folder. Grafana does not start without them:
    - `E:\apps\financial\alert-secrets\address.txt`
    - `E:\apps\financial\alert-secrets\token.txt`
+7. Start Grafana, or restart it if it is running ([commands](../observability/README.md#start-stop-and-change)), then send a test as above. This checks the address and the token.
 
 **The script knows the alert "Alerts are working" by its name.** Change that name in both places.
 
 **After a change to `alert.gs`,** paste it again, then **Deploy → Manage deployments → Edit → Version: New version**. A new deployment instead would change the address.
+
+## If the weekly email stops
+
+Wait until 9 days have passed with the computer in use. Then:
+
+1. Send a test from Grafana: **Alerting → Contact points → email → Test**.
+2. If the test arrives, the emails work: check under **Alerting → Alert rules** that "Alerts are working" is firing.
+3. If it does not, open the Google project and read the error under **Executions**. "Refused: wrong token" means that `token.txt` is not the script's token.
+4. If a permission is missing, run `askForPermissions`, tick every box and publish a new version.
 
 ## If the address or the token leaks
 

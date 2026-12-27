@@ -16,9 +16,9 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 ## Where things are today
 
 - The app runs in Docker behind two proxies: Traefik (`door-in`) and Squid (`door-out`). How it works and the daily commands: `infra/production/README.md`. Why: `docs/technical/adr/ADR-004-closed-container.md`.
-- Its files are in `E:\apps\financial`: `config`, `secrets`, `state`, `logs`. `alert-secrets` is there too, for Grafana only. The data is on Google Drive, in `data-investment.json.gz`, `data-cashflow.json.gz` and `data-fx-rates.json.gz`.
+- Its files are in `E:\apps\financial`; what each folder holds: `docs/baseline/12-deployment.md` §Install folder. The data is on Google Drive, in `data-investment.json.gz`, `data-cashflow.json.gz` and `data-fx-rates.json.gz`.
 - `scripts/deploy.ps1` builds, switches, checks `/health` and goes back to the previous version when the new one fails. An update costs about 15 to 45 seconds.
-- The tools that measure it: `infra/observability/README.md` and `docs/technical/adr/ADR-003-observability-stack.md`.
+- The tools that measure it: `infra/observability/README.md` and `docs/technical/adr/ADR-003-observability-stack.md`. Its alert emails: `infra/alert-email/README.md` and `docs/technical/adr/ADR-005-alert-emails.md`.
 - The full plan, with every option and measurement: `docs/completed/app-instrumentation-and-always-on.md`. "Plan §8" below means its section 8.
 
 ## How the user wants to work
