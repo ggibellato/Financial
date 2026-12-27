@@ -12,7 +12,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | Tailscale Funnel, in a Docker container | Free HTTPS address, no router port, home IP hidden. **This ends the rule "never `tailscale funnel`".** Opening a router port stays forbidden |
 | Google sign-in in front of the app | Replaces the decision of 2026-12-25 for a login inside the app |
 | Only the user's own Google account, and later a second one that can only read (2026-12-27) | One allowed email until step 9, then two. The addresses are private: never write them in a tracked file |
-| Nobody on the home network opens the app without the sign-in (2026-12-27) | Guests use the same Wi-Fi. The app's port answers this computer only, so a phone at home uses the public address like a phone away from home. Google gives no sign-in to an address inside the home network, so there is no third way in |
+| Nobody on the home network opens the app without the sign-in (2026-12-27) | Guests use the same Wi-Fi. A phone at home uses the public address (rule 7). Google gives no sign-in to an address inside the home network, so there is no third way in |
 | The computer keeps sleeping when unused, for now | Remote access fails while it sleeps, or before someone signs in to Windows. Accepted |
 | A sign-in lasts 7 days | The browser asks again after that |
 | Security updates: GitHub emails and a faster Dependabot | GitHub emails the user about releases and security reports of the public-facing programs, and Dependabot checks daily with no wait (step 6). How it runs today: `docs/ci-affected-pipeline.md` §Security scanning. The user still merges and deploys |
@@ -29,7 +29,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 ```mermaid
 flowchart LR
     phone["Phone browser<br/>away, or on the home Wi-Fi"] -- HTTPS --> funnel["Tailscale container<br/>Funnel, port 443"]
-    funnel --> signin["oauth2-proxy<br/>Google sign-in, one email"]
+    funnel --> signin["oauth2-proxy<br/>Google sign-in, allowed emails only"]
     pc["This computer"] -- "localhost, the app's port" --> local["oauth2-proxy<br/>the same sign-in"]
     signin -- signed in --> doorin["door-in (Traefik)"]
     local -- signed in --> doorin
@@ -47,7 +47,7 @@ flowchart LR
 ## Rules
 
 1. **Every address of the app needs the sign-in, public and local,** Swagger included. One exception: the health address, which `door-in` serves alone on a port of its own, open to this computer only, for the Collector and the deploy script.
-2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header` and the log options of step 5. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
+2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header`, the option that passes the signed-in email on to the app, and the log options of step 5. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
 3. **The latest oauth2-proxy, never older than 7.15.5.** One fix in the 7.15 line was incomplete and needed a second release. Leave `reverse-proxy` off and give the return address in `redirect-url`: the forwarded-header flaws then do not apply. If it must be on, set `trusted-proxy-ip`: by default it trusts every address.
 4. **Allow the exact emails, from a file.** Never `email-domain=*`.
 5. **One secrets folder per container, and none of them is `E:\apps\financial\secrets`,** because the app can read that folder. They sit beside it, as `alert-secrets` already does, and each container mounts only its own:
@@ -55,13 +55,13 @@ flowchart LR
    | Container | Its folder holds |
    |---|---|
    | Tailscale | The join key (removed after step 4) and the state folder, with the machine's key and the certificate's private key |
-   | Each oauth2-proxy | The Google client id and secret, its own cookie secret and the allowed email, mounted read-only |
+   | Each oauth2-proxy | The Google client id and secret, its own cookie secret and the allowed-emails file, mounted read-only |
 
    Whoever reads the cookie secret can forge a sign-in without Google, so the Tailscale container, the one the internet talks to first, must not see it.
 6. **A Google client of its own,** separate from the Calendar one, with the two return addresses.
 7. **The app's port only on this computer, and behind the sign-in.** The phone uses the public address at home too. This closes today's gap, where any device on the home network opens the app without a sign-in.
 8. **Other websites must not be able to save through the user's sign-in:** the cookie is `Secure` and `HttpOnly`, and `cookie-samesite` is set to `lax` by hand, because oauth2-proxy sets nothing by default. `lax` still sends the cookie when another site links to a GET, so `door-in` refuses those too: on every route, public and local, it refuses a request under `/api` whose `Sec-Fetch-Site` header says `cross-site` or `same-site`. A browser sets that header on every request another website causes; a program that is not a browser sends none and still passes. So a GET that saves is no longer a hole. One exception: the calendar's return address, `/api/v1/financial/integrations/calendar/callback`, which Google's page opens and its own `state` value protects.
-9. **The public address is not a secret.** Every HTTPS certificate name is published in a public ledger, so scanners find the address within hours. Give the Tailscale machine a name that says nothing about its use. **This repository is public: never commit the allowed email or any key.** Keep the address out of tracked files too, so the repository does not point at the running app; this is tidiness, not protection.
+9. **The public address is not a secret.** Every HTTPS certificate name is published in a public ledger, so scanners find the address within hours. Give the Tailscale machine a name that says nothing about its use. **This repository is public: never commit an allowed email or any key.** Keep the address out of tracked files too, so the repository does not point at the running app; this is tidiness, not protection.
 10. The new containers are closed like the others (ADR-004, point 2), with exact versions.
 11. **One network per hop.** A container joins only the networks of this table and of the files that exist today:
 
@@ -85,14 +85,14 @@ flowchart LR
 Each step ends with something checked. Steps 1 to 5 use test data and their own containers, never the installed app or ports 8080 and 8081.
 
 1. **Sign-in, local only.** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register in the Google client the future `ts.net` return address and the local one with the app's new port: if Google refuses it, the design changes before anything else is built.
-   *Check:* no sign-in, no data, on the page, API and Swagger addresses. From a container with internet access, each port of this test reached through `host.docker.internal` gives the sign-in page or the health answer, nothing else. Another Google account is refused. A save sent from another website fails, and so does a link from another website to any address under `/api`, except the calendar's return address; the app's own pages still load and save. The settings file, the environment and the command of oauth2-proxy set nothing outside the list of rule 2. The app cannot read oauth2-proxy's secrets folder, and oauth2-proxy is not on `inside`. The browser keeps the `Secure` cookie on `http://localhost`.
+   *Check:* no sign-in, no data, on the page, API and Swagger addresses. From a container with internet access, each port of this test reached through `host.docker.internal` gives the sign-in page or the health answer, nothing else. Another Google account is refused. A save sent from another website fails, and so does a link from another website to any address under `/api`, except the calendar's return address; the app's own pages still load and save. The settings file, the environment and the command of oauth2-proxy set nothing outside the list of rule 2. The app cannot read oauth2-proxy's secrets folder, and oauth2-proxy is not on `inside`. The browser keeps the `Secure` cookie on `http://localhost`. The app receives the signed-in email, and an email header sent by the browser is replaced, not passed on.
 2. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
    *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
 3. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
 4. **Public, with test data.** Add the public oauth2-proxy and the Tailscale container, and turn on Funnel. Turn off the machine's key expiry: otherwise access stops after 180 days. Do not tag the machine instead: Funnel's default permission covers users, and a tagged machine belongs to none, so it would probably need a permission of its own (from Tailscale's documents, not tested). The join key is needed once: remove it afterwards. Until step 7 the installed app still answers on port 8080 with no sign-in, and the Tailscale container can reach it: stop that container as soon as the checks are done.
    *Check:* from the phone on mobile data, repeat the sign-in, other-website and Grafana checks. The two oauth2-proxies differ only in address and cookie secret. Tailscale's settings name the public oauth2-proxy and nothing else. From inside its container, no oauth2-proxy secrets folder exists and only the public oauth2-proxy answers on its network. Test both ways to turn off public access: the command on this computer, and removing the machine in Tailscale's admin console from another browser.
-5. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request passed on to the app with no user name, and a new sign-in. Refused requests are counted, not alerted: scanners knock all day.
+5. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request passed on to the app with no user name, and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
 6. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
@@ -104,17 +104,19 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone.
 8. **Documents.** An ADR for the public address; the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one.
 9. **A second user who can only read.** The user's wife signs in with her own Google account. This needs a PRD first, because the app has no users or roles today. oauth2-proxy says who signed in; the app decides what that person may do.
-   - The app gets a list of emails and roles (`admin`, `viewer`) from an untracked file. An email that is not on it gets nothing.
-   - The API refuses a viewer every request that changes something, the GETs that save included. The PRD lists them.
+   - The app gets a list of emails and roles (`admin`, `viewer`) from an untracked file. An email that is not on it gets nothing. A request with no email at all gets only the health address: the health port and the Collector reach the app that way.
+   - Read only is a default, not a list. The API refuses a viewer every request that is not a GET, and the two GETs that connect the calendar. Where the app saves its files, a viewer's request saves nothing, so a GET that saves still answers her. The PRD confirms that each file is saved in one place.
    - The web app hides or turns off what a viewer cannot do.
-   - The app takes the email only from oauth2-proxy's header. `door-in` answers the two oauth2-proxies only, so nobody else can send that header. Passing it on is one more option on the list of rule 2.
-   - Her email joins the allowed-emails file only when all of this is live. Until then she has no access.
+   - The app takes the email only from oauth2-proxy's header (rule 2). `door-in` answers the two oauth2-proxies only, so nobody else can send it.
+   - Her email joins the allowed-emails file only when all of this is live.
    - She gets no Grafana account: `/grafana` shows her the login page and nothing more.
    - Her Google account needs a passkey or two-step verification too.
+   - Taking access away: remove her from the app's list and from the allowed-emails file. The app checks its list on every request, so her open sign-in then reaches only refusals. The PRD says how the app reads the list again without a deploy.
+   - Documents: the ADR and the texts of step 8 change from one user to two roles.
 
-   *Check:* signed in as the viewer, every page opens, no button saves, and a save sent by hand to each address of the API is refused. A third Google account is still refused. The new sign-in alert names who signed in.
+   *Check:* signed in as her, every page opens, no button saves, and a save sent by hand to each address of the API is refused. A third Google account is still refused. A request with no email gets health and nothing else. After her email is removed, her open sign-in stops working at once. The new sign-in alert names who signed in.
 
-**Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer.
+**Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer. Step 9 is done by its own check.
 
 ## If something goes wrong
 
@@ -122,6 +124,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 |---|---|
 | Anything looks wrong, or a serious flaw in Traefik, oauth2-proxy or Tailscale | Stop the Tailscale container until it is fixed: public access ends, and the app keeps working on this computer |
 | The sign-in fails on this computer | The data is untouched. Without internet: wait, a new sign-in needs Google. After an update of oauth2-proxy: go back to the version before it. Never open a route without the sign-in to get in |
+| The second user's phone lost, or her access must end | Take her access away as step 9 says |
 | Phone lost | Away from home: remove the machine in Tailscale's admin console, from any browser. Public access ends at once. At this computer: change the public oauth2-proxy's cookie secret and restart it, so every sign-in from the phone ends. Then remove the phone from the Google account. Changing the Google password does not end a sign-in |
 ## Still open
 
