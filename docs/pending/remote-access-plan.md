@@ -94,7 +94,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
 6. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
-7. **Installed app.** Move the design to `infra/production`, with its `README.md`: port 8080 moves from `door-in` to the local sign-in, and the Collector and `deploy.ps1` change to the health port. Ask the user before deploying.
+7. **Installed app.** Move the design to `infra/production`, with its `README.md`: port 8080 moves from `door-in` to the local sign-in, and the Collector and `deploy.ps1` change to the health port. Move the app off port 8080 in the same change: it is the port other web tools ask for first, so another service on this computer would collide with it. This is for convenience, not protection. The user chooses the new port, and the health port takes the next number. Register the local return addresses with that port, for the sign-in and again for the calendar, and change the documents that name 8080, `CLAUDE.md` included. Ask the user before deploying.
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it (its return address is `localhost` or must be registered again), and a change saved from the phone.
 8. **Documents.** An ADR for the public address; the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one.
 
@@ -110,6 +110,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 ## Still open
 
 - **Google account:** turn on a passkey or two-step verification before step 4.
+- **The app's new port:** the user chooses it before step 7.
 - **Backup warning email:** never seen for real. Make one backup fail on purpose before step 4.
 - **The test container (8081) and the development servers** have no sign-in, and `data/` sometimes holds a copy of production. A container with internet access probably reaches them like any other port. Suggested: stop the Tailscale container while such a copy is there. The user decides before step 7.
 
