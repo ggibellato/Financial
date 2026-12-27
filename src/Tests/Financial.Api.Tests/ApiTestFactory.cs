@@ -78,6 +78,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
             builder.UseWebRoot(_webRootPath);
         }
 
+        builder.UseSetting("LogFiles:Directory", "logs");
+
         builder.ConfigureAppConfiguration((context, config) =>
         {
             var settings = new Dictionary<string, string?>
