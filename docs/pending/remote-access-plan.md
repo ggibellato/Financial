@@ -11,7 +11,8 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | Nothing installed on the phone or on Windows, and no paid domain | No private network. The address is public, and the sign-in is the main protection |
 | Tailscale Funnel, in a Docker container | Free HTTPS address, no router port, home IP hidden. **This ends the rule "never `tailscale funnel`".** Opening a router port stays forbidden |
 | Google sign-in in front of the app | Replaces the decision of 2026-12-25 for a login inside the app |
-| Only the user's own Google account | One allowed email. The address is private: never write it in a tracked file |
+| Only the user's own Google account, and later a second one that can only read (2026-12-27) | One allowed email until step 9, then two. The addresses are private: never write them in a tracked file |
+| Nobody on the home network opens the app without the sign-in (2026-12-27) | Guests use the same Wi-Fi. The app's port answers this computer only, so a phone at home uses the public address like a phone away from home. Google gives no sign-in to an address inside the home network, so there is no third way in |
 | The computer keeps sleeping when unused, for now | Remote access fails while it sleeps, or before someone signs in to Windows. Accepted |
 | A sign-in lasts 7 days | The browser asks again after that |
 | Security updates: GitHub emails and a faster Dependabot | GitHub emails the user about releases and security reports of the public-facing programs, and Dependabot checks daily with no wait (step 6). How it runs today: `docs/ci-affected-pipeline.md` §Security scanning. The user still merges and deploys |
@@ -27,7 +28,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 
 ```mermaid
 flowchart LR
-    phone["Phone browser"] -- HTTPS --> funnel["Tailscale container<br/>Funnel, port 443"]
+    phone["Phone browser<br/>away, or on the home Wi-Fi"] -- HTTPS --> funnel["Tailscale container<br/>Funnel, port 443"]
     funnel --> signin["oauth2-proxy<br/>Google sign-in, one email"]
     pc["This computer"] -- "localhost, the app's port" --> local["oauth2-proxy<br/>the same sign-in"]
     signin -- signed in --> doorin["door-in (Traefik)"]
@@ -48,7 +49,7 @@ flowchart LR
 1. **Every address of the app needs the sign-in, public and local,** Swagger included. One exception: the health address, which `door-in` serves alone on a port of its own, open to this computer only, for the Collector and the deploy script.
 2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header` and the log options of step 5. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
 3. **The latest oauth2-proxy, never older than 7.15.5.** One fix in the 7.15 line was incomplete and needed a second release. Leave `reverse-proxy` off and give the return address in `redirect-url`: the forwarded-header flaws then do not apply. If it must be on, set `trusted-proxy-ip`: by default it trusts every address.
-4. **Allow the exact email, from a file.** Never `email-domain=*`.
+4. **Allow the exact emails, from a file.** Never `email-domain=*`.
 5. **One secrets folder per container, and none of them is `E:\apps\financial\secrets`,** because the app can read that folder. They sit beside it, as `alert-secrets` already does, and each container mounts only its own:
 
    | Container | Its folder holds |
@@ -102,6 +103,16 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    - Search the repository for 8080 and change each place that means the published port, `CLAUDE.md` included.
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone.
 8. **Documents.** An ADR for the public address; the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one.
+9. **A second user who can only read.** The user's wife signs in with her own Google account. This needs a PRD first, because the app has no users or roles today. oauth2-proxy says who signed in; the app decides what that person may do.
+   - The app gets a list of emails and roles (`admin`, `viewer`) from an untracked file. An email that is not on it gets nothing.
+   - The API refuses a viewer every request that changes something, the GETs that save included. The PRD lists them.
+   - The web app hides or turns off what a viewer cannot do.
+   - The app takes the email only from oauth2-proxy's header. `door-in` answers the two oauth2-proxies only, so nobody else can send that header. Passing it on is one more option on the list of rule 2.
+   - Her email joins the allowed-emails file only when all of this is live. Until then she has no access.
+   - She gets no Grafana account: `/grafana` shows her the login page and nothing more.
+   - Her Google account needs a passkey or two-step verification too.
+
+   *Check:* signed in as the viewer, every page opens, no button saves, and a save sent by hand to each address of the API is refused. A third Google account is still refused. The new sign-in alert names who signed in.
 
 **Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer.
 
@@ -136,6 +147,6 @@ To test, not assumed:
 
 The user will investigate this. The idea is to send a wake-up signal (Wake-on-LAN) over the internet. To find out: whether the router or another always-on device at home can send it without opening a router port, and whether this computer wakes from it. It wakes a sleeping computer; after a restart, someone must still sign in to Windows before Docker starts.
 
-## Later: roles
+## Later: more roles
 
-Google says who the user is; the app decides what they may do. A list of emails and roles (`admin`, `viewer`) in the app, checked by the API on every request. The app must accept the email only from oauth2-proxy, or do its own Google sign-in. Google Groups appear to need a paid Workspace account. This needs a PRD.
+Step 9 adds two roles from a file. Anything more (more people, rights per page, Google Groups, which appear to need a paid Workspace account) is a new decision.
