@@ -1,6 +1,6 @@
 # Alert emails
 
-`alert.gs` is a Google Apps Script that runs in the owner's Google account. Grafana calls its web address when an alert starts or ends, and the script emails the owner. No password is stored.
+`alert.gs` is a Google Apps Script that runs in the owner's Google account. Grafana calls its web address when an alert starts or ends, and the script emails the owner. No password is stored. Why it was built this way: [ADR-005](../../docs/technical/adr/ADR-005-alert-emails.md).
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 | Daily limit | 20 emails. The last one says that no more come that day. Google allows 100 a day for the whole account, and the backup's warnings share them |
 | Wrong token, or the script fails | Nothing is sent. Google still answers with status 200, so Grafana does not show a problem. The reason is in the project, under **Executions**. If a permission is missing, run `askForPermissions` and publish a new version |
 
-**Proof that it still works:** an email "Financial alerts are working" about once a week, from the alert "Alerts are working" ([Dashboards and alerts](../observability/README.md#dashboards-and-alerts)).
+**Proof that it still works:** an email "Financial alerts are working" about once a week, from the alert "Alerts are working" ([Dashboards and alerts](../observability/README.md#dashboards-and-alerts)). If 9 days pass without it while the computer is in use, test the contact point as below, then read the error under **Executions** in the Google project.
 
 **To test it at any time,** open Grafana, **Alerting → Contact points → email → Test**. An email arrives within a minute.
 

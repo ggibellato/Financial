@@ -70,6 +70,8 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 | `state` | `google-calendar-credentials.json` and the CVM price files | Read and write |
 | `logs` | Log files | Read and write |
 
+A fifth folder, `alert-secrets`, belongs to Grafana and the app cannot see it: [alert emails](../../infra/alert-email/README.md#set-it-up).
+
 ### First install
 
 ```powershell
