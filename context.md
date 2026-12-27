@@ -42,7 +42,7 @@ The installed app runs always on, in Docker, closed behind two proxies. How it w
 
 ## Observability
 
-What is measured today. The stack is described in [infra/observability/README.md](infra/observability/README.md), the app's settings in [README.md](README.md#observability), the reasons in [ADR-003](docs/technical/adr/ADR-003-observability-stack.md).
+What is measured today. The stack is described in [infra/observability/README.md](infra/observability/README.md), the app's settings in [README.md](README.md#observability), the reasons in [ADR-003](docs/technical/adr/ADR-003-observability-stack.md) and, for the alert emails, [ADR-005](docs/technical/adr/ADR-005-alert-emails.md).
 
 The app exports OpenTelemetry traces, a few metrics of its own and its log lines. The stack turns them into dashboards and alerts. One stack serves every environment: the label `deployment.environment.name` separates `production` (the deployed install) from `development` (the compose test container).
 

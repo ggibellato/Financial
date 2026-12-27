@@ -4,7 +4,7 @@ Six containers that collect what the app reports about itself and show it as das
 
 The app never depends on this stack: with the stack down, it starts and works normally.
 
-This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../../docs/technical/adr/ADR-003-observability-stack.md).
+This file covers the stack. The app's own settings (`Observability:*`, `LogFiles:Directory`) are in the [main README](../../README.md#observability). Why it was built this way, and what was rejected, is in [ADR-003](../../docs/technical/adr/ADR-003-observability-stack.md) and, for the alert emails, [ADR-005](../../docs/technical/adr/ADR-005-alert-emails.md).
 
 ## How the data flows
 
@@ -52,7 +52,7 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 
 ## Start, stop and change
 
-Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** The containers read their settings from this folder, so a restart uses the files of the branch that is checked out. Start the stack once; after that it starts with Docker:
+Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack once; after that it starts with Docker:
 
 ```powershell
 docker compose -f infra/observability/docker-compose.yml up -d
@@ -60,7 +60,7 @@ docker compose -f infra/observability/docker-compose.yml up -d
 
 The Collector also joins the network `telemetry`, through which the installed app reaches it. The deploy script creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`.
 
-After changing a configuration file, restart the container that reads it. The tools read their files only when they start:
+After changing a configuration file, restart the container that reads it. The tools read their files only when they start, and from this folder, so a restart uses the files of the branch that is checked out:
 
 ```powershell
 docker compose -f infra/observability/docker-compose.yml restart otel-collector
@@ -120,7 +120,7 @@ The files are in charge: Grafana does not save changes made on its screen to the
 | Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
 | Alerts are working | Always, on purpose (see below) | info |
 
-Each alert is emailed to the owner when it starts, about every 4 hours while it lasts, and when it ends. "Half the error budget is spent" repeats every 5 days instead, the longest Grafana allows: it can last for weeks with nothing to do. "Alerts are working" is emailed about once a week instead; **9 days without it, with the computer in use, mean that the emails are broken,** because Grafana cannot see when the script fails. Grafana sends it to the script every day, and again after the computer sleeps; the script decides when a week has passed, because Grafana cannot wait more than 5 days.
+Each alert is emailed to the owner when it starts, about every 4 hours while it lasts, and when it ends. "Half the error budget is spent" repeats every 5 days instead, the longest Grafana allows: it can last for weeks with nothing to do. "Alerts are working" is emailed about once a week instead; **9 days without it, with the computer in use, mean that the emails are broken** ([what to do](../alert-email/README.md#if-the-weekly-email-stops)), because Grafana cannot see when the script fails. Grafana sends it to the script every day, and again after the computer sleeps; the script decides when a week has passed, because Grafana cannot wait more than 5 days.
 
 ## Search
 
