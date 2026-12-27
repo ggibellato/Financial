@@ -52,7 +52,7 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 
 ## Start, stop and change
 
-Run these from the repo folder. Start the stack once; after that it starts with Docker:
+Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack once; after that it starts with Docker:
 
 ```powershell
 docker compose -f infra/observability/docker-compose.yml up -d
@@ -70,10 +70,12 @@ docker compose -f infra/observability/docker-compose.yml restart otel-collector
 |---|---|
 | `docker-compose.yml` | Run the `up -d` command again |
 | `otel-collector.yaml`, `prometheus.yml`, `jaeger.yaml`, `tempo.yaml`, `loki.yaml` | Restart that container |
-| `grafana/datasources.yaml`, `grafana/alerts.yaml` | Restart `grafana`, then refresh the page |
+| `grafana/datasources.yaml`, `grafana/alerts.yaml`, `grafana/contact-points.yaml`, or a file in `alert-secrets` | Restart `grafana`, then refresh the page |
 | `grafana/dashboards/*.json` | Nothing; Grafana reads them again within 30 seconds |
 
 **Data.** Each tool keeps its data in a Docker volume: `observability_prometheus-data`, `observability_jaeger-data`, `observability_tempo-data`, `observability_loki-data` and `observability_grafana-data` (the login and the alert history). All survive `docker compose down`, but `docker compose down -v` deletes them.
+
+**`observability_grafana-data` holds secrets:** Grafana keeps the address and the token of the [alert script](../alert-email/README.md) there in plain text. Never copy or share that volume; if a copy got out, follow [If the address or the token leaks](../alert-email/README.md#if-the-address-or-the-token-leaks).
 
 ## Production and development
 
@@ -100,7 +102,8 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards.yaml` | Where Grafana finds the dashboards |
 | `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors |
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive |
-| `alerts.yaml` | The five alert rules below |
+| `alerts.yaml` | The six alert rules below |
+| `contact-points.yaml` | Where alerts are sent: the contact point `email`, which calls the script in [infra/alert-email](../alert-email/README.md) |
 
 The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts.
 
@@ -115,8 +118,9 @@ The files are in charge: Grafana does not save changes made on its screen to the
 | Half the error budget is spent | More than 13 of the 27 minutes of downtime allowed in 28 days are used | warning |
 | Changes are not being saved | A change has waited more than 5 minutes to reach Google Drive | critical |
 | Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
+| Alerts are working | Always, on purpose (see below) | info |
 
-Alerts are shown only inside Grafana (Alerting > Alert rules); their contact point, `empty`, sends nothing.
+Each alert is emailed to the owner when it starts, about every 4 hours while it lasts, and when it ends. "Half the error budget is spent" repeats every 5 days instead, the longest Grafana allows: it can last for weeks with nothing to do. "Alerts are working" is emailed about once a week instead; **9 days without it, with the computer in use, mean that the emails are broken,** because Grafana cannot see when the script fails. Grafana sends it to the script every day, and again after the computer sleeps; the script decides when a week has passed, because Grafana cannot wait more than 5 days.
 
 ## Search
 

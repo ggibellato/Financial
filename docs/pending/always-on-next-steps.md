@@ -10,7 +10,6 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 |---|---|---|---|
 | 2, 3 | [Remote access with a sign-in](#2-and-3-remote-access-with-a-sign-in) | Every device on the home network can open the app, and it can be opened only at home | **Planned:** first step not started |
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 5 | [Alerts that reach the user](#5-alerts-that-reach-the-user) | An alert is seen only by opening Grafana | **Next.** Needed before step 5 of the remote access plan |
 | 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | Last |
 | 7 | [Small things](#7-small-things) | | Any time |
 
@@ -45,26 +44,6 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 - **Targets** (`context.md` §Observability). Compare them with the data. Decide whether price reads stay in "95% of reads under 300 ms": they wait for other websites, and one price check lowers the figure.
 - **Memory.** The app used about 230 MiB on 2026-12-25, and its container may use 1 GiB. Check the usual and highest use, then the limit and the memory alert.
 
-## 5. Alerts that reach the user
-
-**Problem:** the five alerts are visible only in Grafana, and its alert pages do not refresh by themselves.
-
-**Rejected by the user:** an app on the phone (ntfy, Telegram) and anything that stores a password (email).
-
-**Needed by:** step 5 of [remote-access-plan.md](remote-access-plan.md), whose attack alerts must reach the phone.
-
-**To test first:** a Google Apps Script in the user's own account that emails the user, as the backup's warnings do, with no password stored. Grafana calls the script's web address when an alert fires. To check:
-
-- The address works as a key: whoever knows it can send false alerts. It goes in a secrets file, never in the repository.
-- Grafana's container can reach Google.
-- Google's daily limit on emails from a script is enough when an alert repeats.
-
-**Not covered by it:** "the computer is off or asleep" cannot be reported from that computer. It needs something outside, and the computer sleeps by design for now.
-
-**Other ideas, not tested:** a Windows notification, or a banner in the app itself, like the one for payments due. Neither reaches the user away from the computer, and the banner cannot say that the app is down.
-
-**Done when:** a failed save or a stopped app is noticed within minutes on the phone, without opening Grafana.
-
 ## 6. Two versions side by side, then Kubernetes
 
 **Goal:** learn updates without downtime. Not needed for daily use.
@@ -85,4 +64,5 @@ A release that changes the version of a data file cannot run side by side with t
 
 ## 7. Small things
 
+- **Nothing reports that the computer is off or offline.** The alert script could expect a regular signal and email when it stops. Left out because the computer sleeps by design for now, and each sleep would look like a failure.
 - **A second app** in the same observability stack: what must change is in `infra/observability/README.md` §Adding a second app.

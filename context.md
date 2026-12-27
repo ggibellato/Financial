@@ -66,4 +66,4 @@ The app exports OpenTelemetry traces, a few metrics of its own and its log lines
 
 A save answers before the file reaches Google Drive, so failed saves are measured apart: the share of saves that reached it, and how long the oldest change has been waiting.
 
-**Five alerts** watch `production`: the app is down, the app is failing, half of the downtime budget is spent, changes are not being saved, and memory is too high. They are shown only in Grafana; nothing is sent.
+**Five alerts** watch `production`: the app is down, the app is failing, half of the downtime budget is spent, changes are not being saved, and memory is too high. Each is emailed to the owner when it starts and when it ends. A sixth fires all the time on purpose: its weekly email proves that the emails still arrive.

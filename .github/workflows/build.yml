@@ -107,6 +107,9 @@ jobs:
     - name: Self-test the Drive backup script
       run: node --test infra/drive-backup/backup.test.mjs
 
+    - name: Self-test the alert email script
+      run: node --test infra/alert-email/alert.test.mjs
+
   backend:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
