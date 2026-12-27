@@ -15,9 +15,9 @@ Written 2026-12-26, changed on 2026-12-27 after an independent security review. 
 | The computer keeps sleeping when unused, for now | Remote access fails while it sleeps, or before someone signs in to Windows. Accepted |
 | A sign-in lasts 7 days | The browser asks again after that |
 | Security updates: GitHub emails and a faster Dependabot | GitHub emails the user about releases and security reports of the public-facing programs, and Dependabot checks daily with no wait (step 6). How it runs today: `docs/ci-affected-pipeline.md` §Security scanning. The user still merges and deploys |
-| The phone can save, not only read | A flaw in the sign-in would let a stranger change data, not only see it. Accepted, because the nightly backup brings the data back (first nightly run confirmed on 2026-12-27) |
+| The phone can save, not only read | A flaw in the sign-in would let a stranger change data, not only see it. Accepted, because the nightly backup brings changed data back (first nightly run confirmed on 2026-12-27). Copies are kept 30 days, plus 30 in the trash ([infra/drive-backup](../../infra/drive-backup/README.md)): a small wrong change noticed later is lost |
 
-**The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely, and the backup limits the damage.
+**The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
 
 ## Proposed design
 
@@ -80,7 +80,7 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* the dashboards open with the viewer account, and the local links and "Related logs" still work. The admin password is not `admin`. From Grafana's container, no request gets app data, by either path of rule 12. Signed in as the viewer, open `/grafana/api/v1/provisioning/contact-points`: if it shows the address and the token of the alert script, decide as "Still open" says.
 3. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
-4. **Public, with test data.** Add the Tailscale container and turn on Funnel. Tag the machine or turn off its key expiry: otherwise access stops after 180 days. The join key is needed once: remove it afterwards.
+4. **Public, with test data.** Add the Tailscale container and turn on Funnel. Turn off the machine's key expiry: otherwise access stops after 180 days. Do not tag the machine instead: Funnel's default permission covers users, and a tagged machine belongs to none, so it would probably need a permission of its own (from Tailscale's documents, not tested). The join key is needed once: remove it afterwards.
    *Check:* from the phone on mobile data, repeat the browser checks of steps 1 to 3. From inside the Tailscale container, the oauth2-proxy secrets folder does not exist and only oauth2-proxy answers on the network. Test both ways to turn off public access: the command on this computer, and removing the machine in Tailscale's admin console from another browser.
 5. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request passed on to the app with no user name, and a new sign-in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
