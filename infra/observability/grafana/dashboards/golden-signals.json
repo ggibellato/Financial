@@ -526,7 +526,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "{service_name=\"Financial.Api\"} | deployment_environment_name=\"$environment\" | severity_number >= 13",
+                        "expr": "{service_name=\"Financial.Api\", deployment_environment_name=\"$environment\"} | severity_number >= 13",
                         "queryType": "range"
                       },
                       "version": "v0"
@@ -879,36 +879,6 @@
                   }
                 },
                 "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_response_status_code=~\"5..\"}[5m])) or vector(0)"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "red",
-                          "mode": "fixed"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "sum(increase(traces_span_metrics_calls_total{deployment_environment_name=\"$environment\", span_kind=\"SPAN_KIND_SERVER\", http_response_status_code=~\"4..\"}[5m])) or vector(0)"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "yellow",
-                          "mode": "fixed"
-                        }
-                      }
-                    ]
-                  },
                   {
                     "matcher": {
                       "id": "byName",
