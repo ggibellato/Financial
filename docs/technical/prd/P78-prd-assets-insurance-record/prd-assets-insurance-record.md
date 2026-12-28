@@ -210,22 +210,33 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - The line's link to a source, and the suggestion shape: suggested value, source description, or the reason there is none (used by F05)
 
 **Capabilities:**
-- A line can be linked to one source, modelled on an investment account's source (`InvestmentAccount.Source`, `linkedAccountSources.ts`). The link is optional. Here the source is a CashFlow account: a bank, Savings or Pots account. Cards can't be linked.
-- Three rules hold for any source, F05's brokers included:
-  - only a source in the line's currency can be linked;
-  - a linked line's currency can't be changed;
-  - when the source no longer exists, the line shows "Source no longer exists" and behaves as unlinked.
+- A line can be linked to one source. The link is optional. Here the source is a CashFlow account: a bank, Savings or Pots account. Cards and Settlement accounts can't be linked.
+- One rule holds for any source, F05's brokers included: the source must be in the line's currency. A line's currency can't change while it keeps a source in the old one; the currency and the link can change in the same save.
+- An inactive account can't be newly linked. A link that exists stays when its account is deactivated, and still gives a suggestion.
+- The user links each line by hand. Nothing matches or creates an account from a line's name or from the spreadsheet.
+- An account linked to a line can't be deleted, and its template and currency can't change, as for an account with transactions. So the source of an account link always exists.
+- The same protection covers a savings account linked to an investment account, which could be deleted until now and left a data file that didn't load.
 - When a record is created or opened, a linked line gets a suggestion: the account's balance in the line's currency at the end of the record date, by `AccountBalanceRule.Balance`, the rule the account screen and Investment snapshots use.
+- A record dated before the account's balance start date gets no suggestion, with the reason. An account with no start date set always gives one.
 - Investment snapshots are never read. The suggestion comes from the account itself.
 - A suggestion is never saved by itself. It becomes the line's value only when the user accepts it and saves the record.
 - API: the line gains an optional link; `GET asset-records/suggestions?date=` returns, per linked line, the suggested value and source description, or the reason there is none: the shape of `InvestmentSnapshotSuggestionsDTO` (a suggestions list and a list of lines skipped with a reason).
 
 **Experience:**
-- The line dialog (F01) gains "Suggest value from", listing "None" and the accounts in the line's currency.
-- On the record page (F02), a linked line shows under its input "Suggested: £1,234.56 — Chase balance on 1 Jan 2027" with a "Use" button. "Use all suggestions" fills every line that has one.
+- The line dialog (F01) gains "Suggest value from", listing "None" and the accounts in the line's currency. The field is hidden when there is nothing to link in that currency: every account that can be linked is in GBP today, so BRL lines have nothing until F05 adds brokers. Choosing a currency the source isn't in drops the link.
+- On the record page (F02), a linked line shows under its input "Suggested: £1,234.56 — Chase balance on 1 Jan 2027" with a "Use" button. "Use all suggestions" fills only the empty lines that have one; a line with a value keeps its own "Use" button.
+- A linked line without a suggestion shows the reason: "No suggestion: Chase's balance starts on 5 Nov 2026."
 - Using a suggestion fills the input and marks the record as changed. It doesn't save. A suggestion equal to what the input holds isn't shown.
 - Suggestions sit beside each input, not in the snapshots' `SuggestedValuesPanel`, because that panel saves line by line and a record has one Save.
+- Suggestions follow the date in the form. They are requested only for a complete date, and a late answer for another date is ignored.
 - A failed suggestions request shows "Suggestions couldn't be loaded." with Try again, and never blocks typing or saving.
+
+**Error Handling:**
+- A source in another currency (direct API call): refused with "Chase isn't in BRL."
+- A card or Settlement account (direct API call): refused with "Chase Card can't suggest a value."
+- An inactive account in a new link (direct API call): refused with "Chase is inactive."
+- Delete of a linked account: refused with "Chase has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead."
+- Template or currency change of a linked account: refused with "Template and currency can't change once the account has transactions or is linked."
 
 ### F05. Suggested Values from Investment Brokers
 
@@ -234,7 +245,8 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - F04: the line's link to a source, and the suggestion shape (suggested value, source description, or the reason there is none)
 
 **Capabilities:**
-- A line can be linked to one Investment broker instead of a CashFlow account, under F04's three rules.
+- A line can be linked to one Investment broker instead of a CashFlow account, under F04's currency rule.
+- When the broker no longer exists, the line shows "Source no longer exists" and behaves as unlinked. Brokers live in the Investment data file, so CashFlow can't stop one from being deleted, as it does for an account.
 - The link is to the broker's name, not to one of its records: a broker name can have an Active and a Historic record, and the link covers both, as "Include in tithe" does in P77.
 - The suggestion is the value of the broker's holdings on the record date: each asset as held on that date, at its last stored price on or before that date, summed in the broker's currency. Investment works it out with its existing rules, `Asset.GetPriceAsOf` and `ValuationRules.ValueOn`, which also cover assets tracked by balance; `HoldingValuationCalculator` doesn't fit, because it values today's quantity. The broker's Active and Historic records both count.
 - When any asset held on that date has no stored price on or before it, no value is suggested. The line shows "No suggestion: no price for <asset> on or before 1 Jan 2027."
@@ -242,7 +254,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - CashFlow declares the port in its Application layer and the model it returns in its own terms: broker name, currency, value on a date or the reason there is none. Investment exposes a query for a broker's value on a date. The adapter lives in `Financial.Api` and only translates, like the investment income reader of P77. `BoundedContextIsolationTests` keeps passing.
 
 **Experience:**
-- "Suggest value from" in the line dialog also lists the brokers in the line's currency, under a "Brokers" group heading.
+- "Suggest value from" in the line dialog also lists the brokers in the line's currency, under a "Brokers" group heading. The field then also shows for BRL lines.
 - On the record page the suggestion reads "Suggested: R$ 337,156.78 — XP Investimento holdings on 1 Jul 2026", with the same "Use" button.
 
 ### F06. Spreadsheet Import
@@ -288,16 +300,15 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### Stages and tests
 
-Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01, F02 and F03 are one PR each, over the limit, by the user's decision (2026-12-28).
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01, F02, F03 and F04 are one PR each, over the limit, by the user's decision (2026-12-28).
 
 | Feature | Stage | Proves |
 |---|---|---|
 | F01 | 1. Domain, service, storage, API and Asset lines page | Domain tests: name, section and currency rules, order and moves, deactivate, delete. Service and API tests; a data file without lines loads. Vitest: list, dialog, reorder, every state; UI review checklist |
 | F02 | 1. Domain, service, storage, API and Assets and insurance page | Domain tests: no value against zero, at least one value, negative allowed, frozen values, which lines a record shows, inactive lines, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests, one record per date included. Vitest: create, edit, delete, unsaved changes on leaving, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
 | F03 | 1. Rule, API and Annual summary tab | Domain tests for percentages: empty, zero or negative previous, fall to zero, none for the oldest record. Service and API tests: the year filter, F02's totals. Vitest: sections, totals, change columns, dash for no value, own loading and error, both empty states; UI review checklist |
-| F04 | 1. Link and suggestions API | Domain and service tests: currency match, currency locked while linked, balance on the date, missing source |
-| F04 | 2. Link field and suggestions on the page | Vitest: Use, Use all, a suggestion equal to the input hidden, failed request doesn't block saving |
-| F05 | 1. Investment query, port, adapter, suggestions API | Application tests: value on a date, Active and Historic, missing price. Service tests with a stub port; one API test through the real adapter; isolation test passing |
+| F04 | 1. Link, suggestions API, link field and suggestions on the page | Domain and service tests: which accounts can be linked, currency match, balance on the date, no suggestion before the balance start date, a linked account not deleted. Vitest: link field and when it is hidden, Use, Use all on empty lines only, a suggestion equal to the input hidden, late answer ignored, failed request doesn't block saving; UI review checklist |
+| F05 | 1. Investment query, port, adapter, suggestions API | Application tests: value on a date, Active and Historic, missing price, broker that no longer exists. Service tests with a stub port; one API test through the real adapter; isolation test passing |
 | F05 | 2. Brokers in the link field and on the page | Vitest: Brokers group, broker suggestion and its reasons |
 | F06 | 1. Import command, reporting totals with F02's rule | Tool tests over a small workbook: sections, the 2025-06-30 column, arithmetic cells, empty against zero, a different total, refusal on existing data, the rest of the data file unchanged; then the dry run on a copy of the data |
 
@@ -404,12 +415,15 @@ graph TD
 
 ### F04. Suggested Values from CashFlow Accounts
 
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account that holds its currency, and unlinked; a linked line's currency can't be changed.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account in its currency, and unlinked. Its currency can't change while it keeps a source in the old one. The field is hidden when there is nothing to link in the line's currency.
 - [ ] **P78-F04-suggested-values-from-cashflow-accounts-02** A linked line shows the account's balance at the end of the record date as a suggestion, with the source named.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" and "Use all suggestions" fill the inputs; requesting or using suggestions saves nothing until Save.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" fills its input and "Use all suggestions" fills only the empty ones; requesting or using suggestions saves nothing until Save.
 - [ ] **P78-F04-suggested-values-from-cashflow-accounts-04** A suggestion equal to what the input holds isn't shown.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-05** A line whose source no longer exists shows "Source no longer exists" and can still be typed and saved.
 - [ ] **P78-F04-suggested-values-from-cashflow-accounts-06** When the suggestions request fails, values can still be typed and saved.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-07** A record dated before the account's balance start date shows no suggestion and says when the balance starts.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-08** An account linked to an asset line, and a savings account linked to an investment account, can't be deleted, with a message that is true for a link; the data file still loads.
+
+Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06.
 
 ### F05. Suggested Values from Investment Brokers
 
@@ -418,6 +432,7 @@ graph TD
 - [ ] **P78-F05-suggested-values-from-investment-brokers-03** When a held asset has no price on or before the date, no value is suggested and the asset is named.
 - [ ] **P78-F05-suggested-values-from-investment-brokers-04** When the Investment data can't be read, broker lines show "Suggestion not available" and the record can still be saved.
 - [ ] **P78-F05-suggested-values-from-investment-brokers-05** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-06** A line whose broker no longer exists shows "Source no longer exists" and can still be typed and saved.
 
 ### F06. Spreadsheet Import
 
