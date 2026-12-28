@@ -48,7 +48,8 @@ function FigureCells({ columns, figures, missingAmount }: { columns: RecordColum
 }
 
 function LineRow({ line, section, columns }: { line: AssetComparisonLineDto; section: AssetSection; columns: RecordColumn[] }) {
-  const name = hasOneCurrency(section) ? line.name : inCurrency(line.name, line.currency)
+  const currencyMark = hasOneCurrency(section) ? '' : inCurrency('', line.currency)
+  const marks = inactiveMarked({ name: currencyMark, isActive: line.isActive })
   return (
     <TableRow>
       <DataTableCell label="Line" className="asset-records-tab__name-cell">
@@ -57,7 +58,8 @@ function LineRow({ line, section, columns }: { line: AssetComparisonLineDto; sec
           label={{ className: 'asset-records-tab__name-text' }}
           infoButton={line.note ? { info: line.note, inline: false } : undefined}
         >
-          <TruncatedText text={inactiveMarked({ name, isActive: line.isActive })} />
+          <TruncatedText text={line.name} />
+          {marks && <span className="asset-records-tab__name-marks">{marks}</span>}
         </InfoLabel>
       </DataTableCell>
       <FigureCells columns={columns} figures={line.figures} missingAmount="No value" />
