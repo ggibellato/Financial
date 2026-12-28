@@ -29,8 +29,8 @@ public class AssetLine
 
     internal void Update(string name, AssetSection section, Currency currency, string? note, bool isActive)
     {
-        var validName = ValidName(name);
-        var validNote = ValidNote(note);
+        var validName = TrimmedWithin(name, MaxNameLength, "Name") ?? throw new ArgumentException("Name is required.");
+        var validNote = TrimmedWithin(note, MaxNoteLength, "Note");
         EnsureCurrencyIsAllowed(section, currency);
 
         Name = validName;
@@ -40,30 +40,17 @@ public class AssetLine
         IsActive = isActive;
     }
 
-    private static string ValidName(string? name)
+    private static string? TrimmedWithin(string? text, int maxLength, string fieldName)
     {
-        var trimmed = name?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            throw new ArgumentException("Name is required.");
-        }
-
-        return trimmed.Length <= MaxNameLength
-            ? trimmed
-            : throw new ArgumentException($"Name can have at most {MaxNameLength} characters.");
-    }
-
-    private static string? ValidNote(string? note)
-    {
-        var trimmed = note?.Trim();
+        var trimmed = text?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
             return null;
         }
 
-        return trimmed.Length <= MaxNoteLength
+        return trimmed.Length <= maxLength
             ? trimmed
-            : throw new ArgumentException($"Note can have at most {MaxNoteLength} characters.");
+            : throw new ArgumentException($"{fieldName} can have at most {maxLength} characters.");
     }
 
     private static void EnsureCurrencyIsAllowed(AssetSection section, Currency currency)
