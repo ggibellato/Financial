@@ -64,7 +64,7 @@ export function useAnnualSummary(): AnnualSummaryData {
   const { data, isLoading, error, retry } = useAsyncResource<AnnualSummaryFigures>(
     () => fetchAnnualSummaryFigures(year),
     [year],
-    'Unable to load annual summary data.',
+    'Unable to load the reports.',
     { initialLoading: true, keepDataWhileLoading: true },
   )
 
