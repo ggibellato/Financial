@@ -1,0 +1,76 @@
+.asset-records-tab {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 var(--spacingHorizontalXS) var(--spacingVerticalXXL);
+}
+
+.asset-records-tab__name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.asset-records-tab__name-text {
+  min-width: 0;
+}
+
+.asset-records-tab__table tr {
+  background: var(--colorNeutralBackground1);
+}
+
+.asset-records-tab__table tbody th {
+  padding-block: 2px;
+}
+
+.asset-records-tab__section-row th,
+.asset-records-tab__total-row th,
+.asset-records-tab__total-row td {
+  font-weight: var(--fontWeightSemibold);
+}
+
+@media (min-width: 600px) {
+  .asset-records-tab__section-row th,
+  .asset-records-tab__total-row th,
+  .asset-records-tab__total-row td {
+    border-top: 1px solid var(--colorNeutralStroke1);
+  }
+
+  .asset-records-tab__table .asset-records-tab__name-cell {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 260px;
+    background: inherit;
+  }
+
+  .asset-records-tab__table thead .asset-records-tab__name-cell {
+    z-index: 2;
+  }
+
+  .asset-records-tab__table tbody th {
+    top: auto;
+  }
+
+  .asset-records-tab__table .asset-records-tab__section-cell {
+    position: static;
+    background: inherit;
+  }
+
+  /* A full-width cell can't stay in view while the table scrolls sideways, so its text is pinned instead. */
+  .asset-records-tab__section-name {
+    position: sticky;
+    left: 10px;
+  }
+}
+
+@media (max-width: 599px) {
+  .asset-records-tab {
+    overflow: visible;
+  }
+
+  .asset-records-tab__table tbody th {
+    display: block;
+    position: static;
+  }
+}

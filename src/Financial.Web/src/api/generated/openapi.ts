@@ -2404,6 +2404,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/annual-summary/{year}/asset-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the asset records dated in the given year or earlier, side by side. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The latest year to include. */
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with the records, newest first, and per line and totalled section the amount in each and its percentage change against the next older one. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordComparisonDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/annual-summary/{year}/category-totals": {
         parameters: {
             query?: never;
@@ -9110,6 +9149,21 @@ export interface components {
             /** Format: double */
             percentage: number;
         };
+        AssetComparisonLineDTO: {
+            /** Format: uuid */
+            assetLineId: string;
+            currency: string;
+            figures: components["schemas"]["AssetFigureDTO"][];
+            isActive: boolean;
+            name: string;
+            note?: null | string;
+            section: string;
+        };
+        AssetComparisonTotalDTO: {
+            currency: string;
+            figures: components["schemas"]["AssetFigureDTO"][];
+            section: string;
+        };
         AssetDetailsDTO: {
             /** Format: double */
             averagePrice?: null | number;
@@ -9171,6 +9225,12 @@ export interface components {
             /** Format: double */
             unrealisedGain?: null | number;
             valuationMethod?: components["schemas"]["ValuationMethod"];
+        };
+        AssetFigureDTO: {
+            /** Format: double */
+            amount: null | number;
+            /** Format: double */
+            changePercent: null | number;
         };
         AssetLineCreateDTO: {
             currency: string;
@@ -9265,6 +9325,12 @@ export interface components {
             source: components["schemas"]["PriceSource"];
             sourceReference: null | string;
             valuationMethod: components["schemas"]["ValuationMethod"];
+        };
+        AssetRecordComparisonDTO: {
+            hasLaterRecords: boolean;
+            lines: components["schemas"]["AssetComparisonLineDTO"][];
+            records: components["schemas"]["AssetRecordSummaryDTO"][];
+            totals: components["schemas"]["AssetComparisonTotalDTO"][];
         };
         AssetRecordDTO: {
             /** Format: date */

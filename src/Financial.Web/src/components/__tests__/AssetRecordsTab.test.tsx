@@ -1,0 +1,181 @@
+import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FinancialApiClient } from '../../api/financialApiClient'
+import { assetComparisonLine, assetFigure, assetRecordComparison } from '../../test/assetRecord'
+import { render, screen, waitFor, within } from '../../test/renderWithFluent'
+import AssetRecordsTab from '../AssetRecordsTab'
+
+const { getAssetRecordComparisonMock } = vi.hoisted(() => ({
+  getAssetRecordComparisonMock: vi.fn<FinancialApiClient['getAssetRecordComparison']>(),
+}))
+
+vi.mock('../../api/financialApiClient', () => ({
+  apiClient: { getAssetRecordComparison: getAssetRecordComparisonMock } as Partial<FinancialApiClient>,
+}))
+
+const NOTHING = assetFigure(null)
+
+const COMPARISON = assetRecordComparison({
+  records: [
+    { id: 'r3', date: '2027-01-01' },
+    { id: 'r2', date: '2026-07-01' },
+    { id: 'r1', date: '2026-01-01' },
+  ],
+  lines: [
+    assetComparisonLine({ assetLineId: 'flat', name: 'Flat', section: 'Brazil', currency: 'BRL', isActive: false, figures: [assetFigure(0, -100), assetFigure(1000), NOTHING] }),
+    assetComparisonLine({ assetLineId: 'chip', name: 'Chip', note: 'Two ISA accounts', figures: [assetFigure(1234.5, 12.3), assetFigure(1099.29, -5), assetFigure(1157.15)] }),
+    assetComparisonLine({ assetLineId: 'barclays', name: 'Barclays', figures: [NOTHING, NOTHING, NOTHING] }),
+    assetComparisonLine({ assetLineId: 'cover', name: 'Cover', section: 'LifeInsurance', figures: [assetFigure(328000), NOTHING, NOTHING] }),
+  ],
+  totals: [
+    { section: 'Brazil', currency: 'BRL', figures: [assetFigure(0, -100), assetFigure(1000), NOTHING] },
+    { section: 'UnitedKingdom', currency: 'GBP', figures: [assetFigure(1234.5, 12.3), assetFigure(1099.29, -5), assetFigure(1157.15)] },
+  ],
+})
+
+function renderTab() {
+  return render(<AssetRecordsTab year={2027} />, { wrapper: MemoryRouter })
+}
+
+async function renderLoadedTab(comparison = COMPARISON) {
+  getAssetRecordComparisonMock.mockResolvedValue(comparison)
+  renderTab()
+  return screen.findByRole('table', { name: 'Assets and insurance' })
+}
+
+const rowOf = (name: string | RegExp) => screen.getByText(name).closest('tr')!
+const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell')
+const isAmountRow = (row: HTMLElement) => within(row).queryAllByRole('cell').length > 0
+
+describe('AssetRecordsTab', () => {
+  beforeEach(() => {
+    getAssetRecordComparisonMock.mockReset()
+  })
+
+  it('shows one column per record, newest first, each with its change except the oldest', async () => {
+    await renderLoadedTab()
+
+    expect(screen.getAllByRole('columnheader').map((header) => header.getAttribute('aria-label') ?? header.textContent)).toEqual([
+      'Line',
+      '1 Jan 2027',
+      'Change, 1 Jan 2027',
+      '1 Jul 2026',
+      'Change, 1 Jul 2026',
+      '1 Jan 2026',
+    ])
+  })
+
+  it('shows only the value of the only record', async () => {
+    await renderLoadedTab(
+      assetRecordComparison({
+        records: [{ id: 'r1', date: '2026-01-01' }],
+        lines: [assetComparisonLine({ assetLineId: 'chip', name: 'Chip', figures: [assetFigure(1)] })],
+      }),
+    )
+
+    expect(screen.queryByRole('columnheader', { name: /Change/ })).not.toBeInTheDocument()
+    expect(cellsOf(rowOf('Chip'))).toHaveLength(2)
+  })
+
+  it('groups the lines by section in their order, with the currency and a total only for the totalled ones', async () => {
+    const table = await renderLoadedTab()
+
+    expect(within(table).getAllByRole('row').slice(1).map((row) => (isAmountRow(row) ? within(row).queryByRole('rowheader')?.textContent ?? row.querySelector('.truncated-text')?.textContent : row.textContent))).toEqual([
+      'Brazil (BRL)',
+      'Flat (inactive)',
+      'Total Brazil',
+      'United Kingdom (GBP)',
+      'Chip',
+      'Barclays',
+      'Total United Kingdom',
+      'Life insurance',
+      'Cover (GBP)',
+    ])
+  })
+
+  it('leaves out a section without lines', async () => {
+    await renderLoadedTab(assetRecordComparison({ ...COMPARISON, lines: COMPARISON.lines.filter((line) => line.section !== 'Brazil') }))
+
+    expect(screen.queryByText('Brazil (BRL)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Total Brazil')).not.toBeInTheDocument()
+  })
+
+  it('shows the amount and the change of a line and of a total under their record, right-aligned', async () => {
+    await renderLoadedTab()
+
+    const expected = ['1 Jan 2027:1,234.50', 'Change, 1 Jan 2027:12.3%', '1 Jul 2026:1,099.29', 'Change, 1 Jul 2026:-5.0%', '1 Jan 2026:1,157.15']
+    const chipFigures = cellsOf(rowOf('Chip')).slice(1)
+    const totalFigures = cellsOf(rowOf('Total United Kingdom'))
+    expect(chipFigures.map((cell) => cell.textContent)).toEqual(expected)
+    expect(totalFigures.map((cell) => cell.textContent)).toEqual(expected)
+    for (const cell of [...chipFigures, ...totalFigures, ...screen.getAllByRole('columnheader').slice(1)]) {
+      expect(cell).toHaveClass('data-table__col--numeric')
+    }
+  })
+
+  it('shows zero as an amount and a missing one as a named dash', async () => {
+    await renderLoadedTab()
+
+    const flat = cellsOf(rowOf('Flat (inactive)'))
+    const total = cellsOf(rowOf('Total Brazil'))
+    expect(flat[1]).toHaveTextContent('0.00')
+    expect(flat[2]).toHaveTextContent('-100.0%')
+    expect(within(flat[4]).getByRole('img', { name: 'Not available' })).toHaveTextContent('—')
+    expect(within(flat[5]).getByRole('img', { name: 'No value' })).toHaveTextContent('—')
+    expect(within(total[4]).getByRole('img', { name: 'No values' })).toHaveTextContent('—')
+  })
+
+  it("opens a line's note from the keyboard, and only where there is one", async () => {
+    const user = userEvent.setup()
+    await renderLoadedTab()
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(1)
+    expect(rowOf('Chip')).toContainElement(buttons[0])
+
+    buttons[0].focus()
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findByText('Two ISA accounts')).toBeInTheDocument()
+  })
+
+  it('can take the focus, so the arrow keys scroll it', async () => {
+    await renderLoadedTab()
+
+    expect(screen.getByRole('region', { name: 'Records of assets and insurance' })).toHaveAttribute('tabindex', '0')
+  })
+
+  it('shows that it is loading', () => {
+    getAssetRecordComparisonMock.mockReturnValue(new Promise(() => undefined))
+    renderTab()
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+  })
+
+  it('shows a load error and loads again on Try again', async () => {
+    const user = userEvent.setup()
+    getAssetRecordComparisonMock.mockRejectedValueOnce(new Error('Records down')).mockResolvedValue(COMPARISON)
+    renderTab()
+    expect(await screen.findByText('Records down')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(screen.getByText('Chip')).toBeInTheDocument())
+  })
+
+  it('links to the page that adds records when there are none at all', async () => {
+    getAssetRecordComparisonMock.mockResolvedValue(assetRecordComparison())
+    renderTab()
+
+    expect(await screen.findByText(/No records yet\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Assets and insurance' })).toHaveAttribute('href', '/cashflow/assets-and-insurance')
+  })
+
+  it('says so when every record is later than the year', async () => {
+    getAssetRecordComparisonMock.mockResolvedValue(assetRecordComparison({ hasLaterRecords: true }))
+    renderTab()
+
+    expect(await screen.findByText('There are no records up to this year.')).toBeInTheDocument()
+    expect(screen.queryByText(/No records yet/)).not.toBeInTheDocument()
+  })
+})

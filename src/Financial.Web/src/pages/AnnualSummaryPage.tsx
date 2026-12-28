@@ -3,6 +3,7 @@ import { Tab, Table, TableBody, TableCell, TableHeader, TableRow } from '@fluent
 import type { SelectTabData, SelectTabEvent } from '@fluentui/react-components'
 import PageTabList from '../components/PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
+import AssetRecordsTab from '../components/AssetRecordsTab'
 import CategoryNameCell from '../components/CategoryNameCell'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
@@ -49,12 +50,13 @@ function monthAccessors<T>(monthlyValuesOf: (row: T) => (number | null)[]): Reco
   return Object.fromEntries(MONTH_LABELS.map((_, i) => [`month-${i}`, (row: T) => monthlyValuesOf(row)[i]]))
 }
 
-type AnnualSummaryTabId = 'categoryTotals' | 'investments' | 'historicSummaryAverage'
+type AnnualSummaryTabId = 'categoryTotals' | 'investments' | 'historicSummaryAverage' | 'assetRecords'
 
 const TABS: { id: AnnualSummaryTabId; label: string }[] = [
   { id: 'categoryTotals', label: 'Category totals' },
   { id: 'investments', label: 'Investments' },
   { id: 'historicSummaryAverage', label: 'Historic summary average' },
+  { id: 'assetRecords', label: 'Assets and insurance' },
 ]
 
 function AnnualSummaryRow({
@@ -248,7 +250,9 @@ export default function AnnualSummaryPage() {
       </PageTabList>
 
       <div className="annual-summary-page__panel" {...tabPanel.panelProps}>
-        {isLoading ? (
+        {activeTab === 'assetRecords' ? (
+          <AssetRecordsTab year={year} />
+        ) : isLoading ? (
           <LoadingState />
         ) : error ? (
           <ErrorState message={error} onRetry={retry} />
