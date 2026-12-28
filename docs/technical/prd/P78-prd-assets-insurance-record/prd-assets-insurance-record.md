@@ -1,0 +1,426 @@
+# P78 Assets and Insurance Record
+
+## 1. Executive Summary
+
+A dated record of everything the user owns and of their life insurance cover, kept in CashFlow. It replaces the spreadsheet `bens.xlsx`, which the user fills in about every six months.
+
+It is for the single user of this self-hosted tool, who today opens each bank, broker and pension site twice a year and types the values into the spreadsheet.
+
+A record is a frozen picture: a date and one value per line (a property, a bank account, a broker, a pension, an insurance policy). Lines linked to a CashFlow account or an Investment broker get a suggested value, which the user accepts or replaces. A new tab in Annual summary shows every record side by side with section totals and percentage changes, as the spreadsheet does. A one-time tool imports the six existing records.
+
+## 2. Problem and Opportunity
+
+### The Problem
+
+**The record lives outside the app**
+- The app already knows many of the values (bank balances, Savings, Pots, broker holdings), and the user types them into a spreadsheet by hand.
+- The spreadsheet is a separate file to keep, back up and find.
+
+**Totals and percentages are spreadsheet formulas**
+- Every new record needs two new columns with copied formulas.
+- The four oldest records have no percentage per line, only for the total.
+- One total formula covers a shorter range than the others (rows 17 to 27 instead of 17 to 28).
+
+**Values are sums typed into a cell**
+- XP Investimento and Chip are each several amounts added by hand on 2026-07-01.
+
+### The Opportunity
+
+- **One place:** the record is stored with the CashFlow data and backed up with it.
+- **Less typing:** linked lines arrive with a suggested value.
+- **Computed, not copied:** totals and percentages are worked out by the page for every line and every record.
+
+## 3. Target Audience
+
+### Primary Users
+
+**The household finance owner**
+- Takes a record about twice a year, on a date of their choice.
+- Wants each saved record to stay exactly as saved, whatever changes later in the app.
+- Reads the records side by side to see how each line and each total moved.
+
+## 4. Objectives
+
+### Product Objectives
+
+1. **Replace** the spreadsheet: every line, value, note and record in `bens.xlsx` is in the app.
+2. **Freeze** each record: a saved value changes only when the user edits it.
+3. **Suggest** the value of every line linked to a source the app knows.
+4. **Show** all records side by side with totals and percentage changes.
+
+### Success Metrics
+
+| Metric | Target |
+|---|---|
+| Records, lines, values and notes of `bens.xlsx` present after the import | 6 records, 23 lines, all values and notes |
+| Section totals shown for the imported records that differ from the spreadsheet's | None |
+| Saved values that change without a user edit | None |
+| Linked lines with a suggestion, or a stated reason for none, when a record is created | All |
+| Spreadsheet opened for the 2027-01-01 record | Not at all |
+
+## 5. User Stories
+
+### F01. Asset Lines
+
+- As the user, I want to add a line with a name, section, currency and note, so the record covers a new asset or policy.
+- As the user, I want to rename, reorder and deactivate a line, so the list matches what I own today.
+- As the user, I want a deactivated line to keep its past values, so old records stay complete.
+- As the user, I want to be stopped from deleting a line that has values, so I don't lose history by accident.
+
+### F02. Asset Records
+
+- As the user, I want to create a record for a date and type one value per active line, so I have a picture of that day.
+- As the user, I want to leave a line empty, so "no value" is not shown as zero.
+- As the user, I want to edit or delete a saved record, so I can fix a mistake.
+- As the user, I want a saved record never to change by itself, so it stays a frozen picture.
+
+### F03. Records Tab in Annual Summary
+
+- As the user, I want to see every record as a column, with lines grouped by section, so I see what the spreadsheet shows.
+- As the user, I want the total of each totalled section per record, so I don't add them up.
+- As the user, I want the percentage change against the previous record for every line and total, so I see what moved.
+
+### F04. Suggested Values from CashFlow Accounts
+
+- As the user, I want to link a line to a CashFlow account, so its balance is suggested when I create a record.
+- As the user, I want to accept a suggestion or type another value, so the record holds what I decide.
+
+### F05. Suggested Values from Investment Brokers
+
+- As the user, I want to link a line to an Investment broker, so the value of its holdings on the record date is suggested.
+- As the user, I want to be told when a broker's value can't be suggested, so I know to type it.
+
+### F06. Spreadsheet Import
+
+- As the user, I want the six records of `bens.xlsx` imported once, so I don't retype them.
+- As the user, I want the import checked on a copy of the data first, so live data is never at risk.
+
+## 6. Functionalities
+
+### F01. Asset Lines
+
+**Provides:**
+- Asset lines: name, section, currency, note, position, active or not (used by F02, F03, F04, F06)
+
+**Capabilities:**
+- A line has a name (required, up to 100 characters, unique within its section), a section, a currency, an optional note (up to 500 characters), a position within its section and an active flag.
+- Three fixed sections:
+
+  | Section | Currency of its lines | Totalled |
+  |---|---|---|
+  | Brazil | BRL | Yes |
+  | United Kingdom | GBP | Yes |
+  | Life insurance | BRL or GBP, chosen per line | No |
+
+- In a totalled section the line's currency is the section's, so a total never mixes currencies. A life insurance line is the same kind of line as an asset; its value is the cover amount.
+- A line's section and currency can't be changed once it has a value in any record.
+- Deactivating a line keeps its values in past records and leaves it out of new ones. It can be reactivated.
+- A line with a value in any record can't be deleted. A line with no value can.
+- Lines are stored in the CashFlow data file. A file without them reads as an empty list, so no data migration is needed.
+- API under `asset-lines`: list, create, update, reorder, delete.
+
+**Experience:**
+- A page "Asset lines" under Administration → CashFlow, beside "Investment accounts", built like that page.
+- Lines are listed by section in their order, with name, currency, note and state. Inactive lines show a text badge, not colour alone.
+- Add and Edit open a dialog with name, section, currency (fixed and read-only for Brazil and United Kingdom) and note. Move up and Move down change the order and work from the keyboard.
+- Delete asks for confirmation. On a line with values, Delete is replaced by Deactivate, with a text saying why.
+- States: loading, load error with Try again, empty ("No lines yet. Add the first one."), validation next to the field, saving, save error keeping what was typed, saved, and a warning on closing a dialog with unsaved changes.
+
+**Error Handling:**
+- Name empty or already used in the section: "A line with this name already exists in this section."
+- Delete of a line with values (direct API call): refused with "This line has values in saved records. Deactivate it instead."
+- Section or currency change on a line with values: refused with "The section and currency can't change after a value was saved."
+- Save fails: the dialog stays open with the typed values and the server's message.
+
+### F02. Asset Records
+
+**Consumes:**
+- F01: asset lines (name, section, currency, position, active or not)
+
+**Provides:**
+- Asset records: date, and per line a value or no value (used by F03, F04, F05, F06)
+
+**Capabilities:**
+- A record has one date for all sections and, per line, a value or no value. No value is not zero: both are stored and shown differently.
+- Any date is allowed, past or future. There is at most one record per date. There is no six-month rule.
+- A value has two decimal places and may be zero. It may not be negative.
+- A record is frozen: nothing in CashFlow or Investment changes a saved value. Only the user's edit does.
+- A new record shows every active line. An existing record shows every line that has a value in it, active or not, plus every active line.
+- The user can edit a record's values, change its date (to a date with no record) and delete it.
+- Records are stored in the CashFlow data file. A file without them reads as an empty list.
+- API under `asset-records`: list of dates, read one, create, update, delete. Reading saves nothing.
+
+**Experience:**
+- A page "Assets and insurance" in the CashFlow section, after "Investment snapshots".
+- A record picker lists saved records newest first, with "New record". A new record asks for a date, defaulting to today.
+- Below, the lines are grouped by section, each with a right-aligned money input labelled with the line's name and currency, and the line's note as help text. Each totalled section shows a running total of what is typed.
+- One Save for the whole record. Nothing is saved before it.
+- Delete record asks for confirmation and names the date.
+- States: loading, load error with Try again, empty ("No records yet." with "New record"), no active lines (a link to Asset lines), validation next to the field, saving, save error keeping every typed value, saved, and a warning on leaving or switching record with unsaved changes.
+
+**Error Handling:**
+- A record already exists for the date: "There is already a record for 1 Jan 2027. Open it or choose another date."
+- A negative or non-numeric value: "Enter an amount of zero or more." next to the field; Save is refused.
+- Save fails: the page keeps every typed value and shows the server's message.
+- The record was deleted meanwhile: "This record no longer exists." with a way back to the list.
+
+### F03. Records Tab in Annual Summary
+
+**Consumes:**
+- F01: asset lines (name, section, currency, note, position)
+- F02: asset records (date, value or no value per line)
+
+**Capabilities:**
+- A fourth tab in Annual summary, "Assets and insurance", after "Historic summary average".
+- It shows every record, whatever year is selected on the page, one column per record, newest first.
+- Rows are the lines grouped by section, in their order. A line with no value in any record isn't shown unless it is active.
+- The server computes and never stores:
+  - the total of each totalled section per record: the sum of the section's values in that record, empty values left out;
+  - the percentage change against the previous record (the next older one), for every line and every total, in every record: value ÷ previous value − 1.
+- A percentage is empty when the line has no value in either record or when the previous value is zero. A line that goes from a value to zero shows −100%. Percentages have one decimal place.
+- Life insurance has no total row.
+- There is no total across sections.
+- API: `GET annual-summary/asset-records` returns sections, lines, record dates, values, totals and percentages.
+
+**Experience:**
+- A table with a sticky first column (line name) and, per record, a value column and a "Change" column. Money and percentages are right-aligned.
+- Each section has a heading row with its name and currency, and its total row at the end.
+- An empty value shows a dash, read by screen readers as "no value". A fall shows a minus sign, not colour alone.
+- A line's note shows as an info button with a tooltip that also opens from the keyboard.
+- The table scrolls sideways inside its own area when the records don't fit. On narrow screens it follows the dense-table rules in `docs/ui/`.
+- States: loading, load error with Try again, and empty ("No records yet." with a link to Assets and insurance). The tab is read-only.
+
+### F04. Suggested Values from CashFlow Accounts
+
+**Consumes:**
+- F01: asset lines (currency)
+- F02: asset records (date)
+
+**Provides:**
+- The line's link to a source, and the suggestion shape: suggested value, source description, or the reason there is none (used by F05)
+
+**Capabilities:**
+- A line can be linked to one CashFlow account: a bank, Savings or Pots account. A line has at most one link, and the link is optional.
+- Only an account that holds the line's currency can be linked.
+- When a record is created or opened, a linked line gets a suggestion: the account's balance in the line's currency at the end of the record date, by the same balance rule the account screen and Investment snapshots use.
+- Investment snapshots are never read. The suggestion comes from the account itself.
+- A suggestion is never saved by itself. It becomes the line's value only when the user accepts it and saves the record.
+- A suggestion that equals the saved value isn't shown.
+- When a linked account was deleted, the line shows "Source no longer exists" and behaves as unlinked.
+- API: the line gains an optional link; `GET asset-records/suggestions?date=` returns, per linked line, the suggested value and source description, or the reason there is none.
+
+**Experience:**
+- The line dialog (F01) gains "Suggest value from", listing "None" and the accounts in the line's currency.
+- On the record page (F02), a linked line shows under its input "Suggested: £1,234.56 — Chase balance on 1 Jan 2027" with a "Use" button. "Use all suggestions" fills every line that has one.
+- Using a suggestion fills the input and marks the record as changed. It doesn't save.
+- A failed suggestions request shows "Suggestions couldn't be loaded." with Try again, and never blocks typing or saving.
+
+### F05. Suggested Values from Investment Brokers
+
+**Consumes:**
+- F02: asset records (date)
+- F04: the line's link to a source, and the suggestion shape (suggested value, source description, or the reason there is none)
+
+**Capabilities:**
+- A line can be linked to one Investment broker instead of a CashFlow account. Only a broker in the line's currency can be linked.
+- The suggestion is the value of the broker's holdings on the record date: each asset as held on that date, at its last stored price on or before that date, summed in the broker's currency. The broker's Active and Historic records both count.
+- When any asset held on that date has no stored price on or before it, no value is suggested. The line shows "No suggestion: no price for <asset> on or before 1 Jan 2027."
+- When the Investment data can't be read, the broker lines show "Suggestion not available" and the rest of the page works.
+- CashFlow declares the port in its Application layer and the model it returns in its own terms: broker id, name, currency, value on a date or the reason there is none. Investment exposes a query for a broker's value on a date. The adapter lives in `Financial.Api` and only translates, like the investment income reader of P77. `BoundedContextIsolationTests` keeps passing.
+
+**Experience:**
+- "Suggest value from" in the line dialog also lists the brokers in the line's currency, under a "Brokers" group heading.
+- On the record page the suggestion reads "Suggested: R$ 337,156.78 — XP Investimento holdings on 1 Jul 2026", with the same "Use" button.
+
+### F06. Spreadsheet Import
+
+**Consumes:**
+- F01: asset lines (name, section, currency, note, position, active or not)
+- F02: asset records (date, value or no value per line)
+
+**Capabilities:**
+- A console tool in `src/Tools`, not deployed, that reads `bens.xlsx` and a CashFlow data file, and writes lines and records to that file. It reads the workbook with the library `CashFlowSpreadsheetImport` already uses.
+- Without `--write` it only reports what it would create.
+- It refuses to run when the data file already has any asset line or record.
+- Sections: "Brasil" → Brazil, "Reino Unido" → United Kingdom, "Seguros de Vida" → Life insurance.
+- Lines: all 23, with the spreadsheet's names, in the spreadsheet's order, with the note from column J. A life insurance line takes its currency from the "(R$)" or "(£)" in its name, which is then left out of the name.
+- Records: six, dated 2024-01-01, 2024-07-01, 2025-01-04, 2025-07-01, 2026-01-01 and 2026-07-01. The United Kingdom column dated 2025-06-30 belongs to the 2025-07-01 record.
+- Values:
+  - Section totals and percentages are not imported; the app computes them.
+  - A value cell that contains arithmetic (XP Investimento and Chip on 2026-07-01, FundApps on 2026-01-01 and 2025-07-01) is imported as its result. The separate amounts are not kept.
+  - An empty cell is imported as no value, not zero. A cell holding 0 is imported as zero.
+- After the import, "Apartamento Debora" (sold, 0 on 2026-07-01) and "FundApps" (cover ended) are inactive. Every other line is active, including the four that never had a value (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI).
+- Lines are imported unlinked. The user links them in the app.
+- The tool is first run on a temp copy of the data and its result compared with the spreadsheet. It runs on live data only with the user's permission, with the app stopped and restarted after, because the data file is loaded once at startup.
+
+**Experience:**
+- The dry run prints the lines per section, the record dates, the number of values per record and the total per totalled section per record, to compare with the spreadsheet by eye.
+- `--write` prints the same report and the path written.
+
+**Error Handling:**
+- Data file already has lines or records: stops with "This file already has asset lines or records. Nothing was written."
+- A section heading or date row isn't where expected: stops and names the cell; nothing is written.
+- A value cell that is neither empty nor a number: stops and names the cell; nothing is written.
+- The file is written only after every row was read without error.
+
+### Design checks (`docs/rules/design.md`)
+
+1. *Where it belongs:* CashFlow owns lines, records, totals and percentages, as it owns Investment snapshots. Investment only answers what a broker was worth on a date.
+2. *Layers and direction:* CashFlow.Domain (line, record, their rules, the total and percentage rule) ← CashFlow.Application (services, DTOs, the broker value port) ← CashFlow.Infrastructure (storage of the two new lists) and Api (controllers, the broker adapter) ← Web. Investment.Application gains one query (F05 only).
+3. *What keeps Domain clean:* storage stays behind the existing CashFlow repository interface. The broker value port is declared in CashFlow.Application and returns a CashFlow model, so neither Domain sees the other context.
+4. *SOLID:* single responsibility (the total and percentage rule is a Domain rule apart from storage and from the suggestion sources); dependency inversion at the broker port; open/closed in suggestions, where a broker source is added in F05 without changing how account suggestions or saving work.
+
+### Stages and tests
+
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit.
+
+| Feature | Stage | Proves |
+|---|---|---|
+| F01 | 1. Domain, service, storage, API | Domain tests: name, section and currency rules, delete and change refused with values. Service and API tests; a data file without lines loads |
+| F01 | 2. Asset lines page | Vitest: list, dialog, reorder, every state; UI review checklist |
+| F02 | 1. Domain, service, storage, API | Domain tests: one record per date, no value against zero, negative refused, frozen values, which lines a record shows. Service and API tests |
+| F02 | 2. Assets and insurance page | Vitest: create, edit, delete, unsaved changes, every state; UI review checklist |
+| F03 | 1. Rule and API | Domain tests for totals and percentages: empty, zero previous, fall to zero, empty values left out of a total |
+| F03 | 2. Annual summary tab | Vitest: sections, totals, change columns, dash for no value, empty state; UI review checklist |
+| F04 | 1. Link and suggestions API | Domain and service tests: currency match, balance on the date, deleted account, suggestion equal to the saved value |
+| F04 | 2. Link field and suggestions on the page | Vitest: Use, Use all, failed request doesn't block saving |
+| F05 | 1. Investment query | Application tests: value on a date, Active and Historic, missing price |
+| F05 | 2. Port, adapter, web | Service tests with a stub port; one API test through the real adapter; isolation test passing |
+| F06 | 1. Import tool | Tool tests over a small workbook: sections, the 2025-06-30 column, arithmetic cells, empty against zero, refusal on existing data; then the dry run on a copy of the data |
+
+## 7. Out of Scope
+
+**Investment snapshots**
+- Any change to Investment snapshots or investment accounts, and reading their values here.
+
+**Currencies**
+- Converting currencies, and a grand total across sections.
+
+**Lines and sections**
+- Adding, renaming or removing sections.
+- A line linked to more than one source, or to a card.
+- Keeping the separate amounts behind a value.
+
+**Records**
+- Reminders to take a record, and a fixed frequency.
+- Charts of the records.
+- A history of edits to a record.
+
+**Import**
+- Importing a spreadsheet from inside the app, or more than once.
+- The XE life insurance line (£82,000 × 4 = £328,000): the user adds it in the app with the 2027-01-01 record.
+
+## 8. Dependency Graph
+
+| # | Feature | Priority | Dependencies |
+|---|---------|----------|--------------|
+| F01 | Asset Lines | 1 | None |
+| F02 | Asset Records | 1 | F01 |
+| F03 | Records Tab in Annual Summary | 1 | F01, F02 |
+| F04 | Suggested Values from CashFlow Accounts | 2 | F01, F02 |
+| F05 | Suggested Values from Investment Brokers | 2 | F02, F04 |
+| F06 | Spreadsheet Import | 1 | F01, F02 |
+
+### Execution Waves
+
+Features within the same wave can be built in parallel. A wave starts only after every feature in earlier waves is complete.
+
+- **Wave 1**: F01
+- **Wave 2**: F02
+- **Wave 3**: F03, F06, F04
+- **Wave 4**: F05
+
+The import (F06) is run on live data after F03 ships, so the imported records can be checked against the spreadsheet on the new tab.
+
+### Priority levels
+
+- **1** = Essential — product does not work without it
+- **2** = Important — significant value addition
+- **3** = Desirable — incremental improvement
+
+```mermaid
+graph TD
+  F01[F01 Lines] --> F02[F02 Records]
+  F01 --> F03[F03 Summary tab]
+  F02 --> F03
+  F01 --> F04[F04 Account suggestions]
+  F02 --> F04
+  F01 --> F06[F06 Import]
+  F02 --> F06
+  F02 --> F05[F05 Broker suggestions]
+  F04 --> F05
+```
+
+## 9. Acceptance Criteria
+
+### F01. Asset Lines
+
+- [ ] **P78-F01-asset-lines-01** A line is created with a name, section, currency and optional note, and appears last in its section.
+- [ ] **P78-F01-asset-lines-02** A Brazil line is always BRL and a United Kingdom line always GBP; a Life insurance line is BRL or GBP as chosen.
+- [ ] **P78-F01-asset-lines-03** A second line with the same name in the same section is refused with its message.
+- [ ] **P78-F01-asset-lines-04** A line can be renamed, have its note changed, and be moved up and down within its section, with the keyboard alone.
+- [ ] **P78-F01-asset-lines-05** A line with a value in any record can't be deleted, and its section and currency can't be changed; a line with no value can be deleted after a confirmation.
+- [ ] **P78-F01-asset-lines-06** A deactivated line keeps its values in saved records, is left out of new records, and can be reactivated.
+- [ ] **P78-F01-asset-lines-07** A CashFlow data file with no asset lines loads and shows the empty state.
+- [ ] **P78-F01-asset-lines-08** The page shows its loading, load error, empty, validation, saving, save error and unsaved-changes states.
+
+### F02. Asset Records
+
+- [ ] **P78-F02-asset-records-01** A record is created for any date with a value or no value per active line.
+- [ ] **P78-F02-asset-records-02** A second record for the same date is refused with its message.
+- [ ] **P78-F02-asset-records-03** A line left empty is stored and shown as no value; a line set to 0 is stored and shown as 0.00.
+- [ ] **P78-F02-asset-records-04** A negative value is refused with its message.
+- [ ] **P78-F02-asset-records-05** After a record is saved, changing account balances, broker holdings or line details changes none of its values.
+- [ ] **P78-F02-asset-records-06** An existing record shows its inactive lines that have a value in it; a new record shows active lines only.
+- [ ] **P78-F02-asset-records-07** A record's values and date can be edited, and the record deleted after a confirmation that names its date.
+- [ ] **P78-F02-asset-records-08** Reading a record or the list saves nothing.
+- [ ] **P78-F02-asset-records-09** Leaving the page or switching record with unsaved changes asks first; a failed save keeps every typed value.
+
+### F03. Records Tab in Annual Summary
+
+- [ ] **P78-F03-records-tab-in-annual-summary-01** Annual summary has an "Assets and insurance" tab that shows every record as a column, newest first, whatever year is selected.
+- [ ] **P78-F03-records-tab-in-annual-summary-02** Lines are grouped under Brazil, United Kingdom and Life insurance, in their order.
+- [ ] **P78-F03-records-tab-in-annual-summary-03** Brazil and United Kingdom show a total per record equal to the sum of their values, empty values left out; Life insurance shows no total.
+- [ ] **P78-F03-records-tab-in-annual-summary-04** Every line and every total shows its percentage change against the previous record, in every record, as value ÷ previous value − 1.
+- [ ] **P78-F03-records-tab-in-annual-summary-05** The percentage is empty when either value is missing or the previous value is zero, and −100% when a value falls to zero.
+- [ ] **P78-F03-records-tab-in-annual-summary-06** Totals and percentages are not in the data file.
+- [ ] **P78-F03-records-tab-in-annual-summary-07** Money and percentages are right-aligned; no value shows a dash with an accessible name; a fall is marked by a minus sign.
+- [ ] **P78-F03-records-tab-in-annual-summary-08** The tab shows its loading, load error and empty states.
+
+### F04. Suggested Values from CashFlow Accounts
+
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account that holds its currency, and unlinked.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-02** A linked line shows the account's balance at the end of the record date as a suggestion, with the source named.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" and "Use all suggestions" fill the inputs and save nothing until Save.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-04** Requesting suggestions saves nothing.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-05** No investment snapshot value is read to make a suggestion.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-06** A line whose linked account was deleted shows "Source no longer exists" and can still be typed and saved.
+- [ ] **P78-F04-suggested-values-from-cashflow-accounts-07** When the suggestions request fails, values can still be typed and saved.
+
+### F05. Suggested Values from Investment Brokers
+
+- [ ] **P78-F05-suggested-values-from-investment-brokers-01** A line can be linked to one broker in its currency.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-02** The suggestion equals the sum of the broker's assets as held on the record date, at each asset's last stored price on or before that date, across its Active and Historic records.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-03** When a held asset has no price on or before the date, no value is suggested and the asset is named.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-04** When the Investment data can't be read, broker lines show "Suggestion not available" and the record can still be saved.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-05** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
+
+### F06. Spreadsheet Import
+
+- [ ] **P78-F06-spreadsheet-import-01** Without `--write` the tool changes no file and prints lines, record dates and section totals.
+- [ ] **P78-F06-spreadsheet-import-02** With `--write` on a copy of the data, the file has 23 lines in the spreadsheet's order with their notes, and six records with the listed dates.
+- [ ] **P78-F06-spreadsheet-import-03** The United Kingdom values dated 2025-06-30 are in the 2025-07-01 record.
+- [ ] **P78-F06-spreadsheet-import-04** XP Investimento is 337,156.78 and Chip 65,143.03 on 2026-07-01; FundApps is 265,500.00 on 2026-01-01 and 2025-07-01.
+- [ ] **P78-F06-spreadsheet-import-05** Empty cells are no value; Apartamento Debora on 2026-07-01 and Inco on 2024-01-01 are 0.00.
+- [ ] **P78-F06-spreadsheet-import-06** Apartamento Debora and FundApps are inactive; every other line is active.
+- [ ] **P78-F06-spreadsheet-import-07** The tool refuses a data file that already has asset lines or records, and writes nothing when any cell can't be read.
+- [ ] **P78-F06-spreadsheet-import-08** No total or percentage is written to the data file.
+
+### Cross-Feature Integration
+
+- [ ] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
+- [ ] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
+- [ ] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
+- [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
+- [ ] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
+- [ ] **P78-CF-cross-feature-06** After the import (F06), the imported lines can be renamed, linked and deactivated in Asset lines (F01), and the imported records edited (F02).
