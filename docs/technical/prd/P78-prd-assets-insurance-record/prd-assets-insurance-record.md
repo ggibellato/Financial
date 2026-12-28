@@ -415,13 +415,13 @@ graph TD
 
 ### F04. Suggested Values from CashFlow Accounts
 
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account in its currency, and unlinked. Its currency can't change while it keeps a source in the old one. The field is hidden when there is nothing to link in the line's currency.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-02** A linked line shows the account's balance at the end of the record date as a suggestion, with the source named.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" fills its input and "Use all suggestions" fills only the empty ones; requesting or using suggestions saves nothing until Save.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-04** A suggestion equal to what the input holds isn't shown.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-06** When the suggestions request fails, values can still be typed and saved.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-07** A record dated before the account's balance start date shows no suggestion and says when the balance starts.
-- [ ] **P78-F04-suggested-values-from-cashflow-accounts-08** An account linked to an asset line, and a savings account linked to an investment account, can't be deleted, with a message that is true for a link; the data file still loads.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account in its currency, and unlinked. Its currency can't change while it keeps a source in the old one. The field is hidden when there is nothing to link in the line's currency.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-02** A linked line shows the account's balance at the end of the record date as a suggestion, with the source named.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" fills its input and "Use all suggestions" fills only the empty ones; requesting or using suggestions saves nothing until Save.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-04** A suggestion equal to what the input holds isn't shown.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-06** When the suggestions request fails, values can still be typed and saved.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-07** A record dated before the account's balance start date shows no suggestion and says when the balance starts.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-08** An account linked to an asset line, and a savings account linked to an investment account, can't be deleted, with a message that is true for a link; the data file still loads.
 
 Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06.
 
@@ -450,7 +450,7 @@ Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06
 
 - [x] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
 - [x] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
-- [ ] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
+- [x] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
 - [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
 - [x] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
 - [ ] **P78-CF-cross-feature-06** After the import (F06), the imported lines can be renamed, linked and deactivated in Asset lines (F01), and the imported records edited (F02).
