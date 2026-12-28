@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using ClosedXML.Excel;
 using Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.CommandLine;
@@ -29,6 +30,12 @@ const string ResumoSheetPrefix = "Resumo";
 if (args.Length > 0 && args[0] == MigrateArguments.CommandName)
 {
     return MigrateCommand.Run(args[1..], AppContext.BaseDirectory, DataFileMigrator.CreateDefault(), Console.Out, Console.Error, TimeProvider.System);
+}
+
+if (args.Length > 0 && args[0] == ImportAssetsArguments.CommandName)
+{
+    Console.OutputEncoding = Encoding.UTF8;
+    return ImportAssetsCommand.Run(args[1..], AppContext.BaseDirectory, Console.Out, Console.Error, TimeProvider.System);
 }
 
 if (!ImportArguments.TryParse(args, out var arguments, out var refusal))
