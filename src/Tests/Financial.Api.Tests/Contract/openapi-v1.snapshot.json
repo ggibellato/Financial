@@ -2187,6 +2187,69 @@
         ],
         "type": "object"
       },
+      "AssetComparisonLineDTO": {
+        "properties": {
+          "assetLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/AssetFigureDTO"
+            },
+            "type": "array"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "section": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "assetLineId",
+          "name",
+          "section",
+          "currency",
+          "isActive",
+          "figures"
+        ],
+        "type": "object"
+      },
+      "AssetComparisonTotalDTO": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/AssetFigureDTO"
+            },
+            "type": "array"
+          },
+          "section": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "section",
+          "currency",
+          "figures"
+        ],
+        "type": "object"
+      },
       "AssetDetailsDTO": {
         "properties": {
           "averagePrice": {
@@ -2394,6 +2457,25 @@
           "portfolioName",
           "ticker"
         ],
+        "type": "object"
+      },
+      "AssetFigureDTO": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "changePercent": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
         "type": "object"
       },
       "AssetLineCreateDTO": {
@@ -2726,6 +2808,38 @@
             "$ref": "#/components/schemas/ValuationMethod"
           }
         },
+        "type": "object"
+      },
+      "AssetRecordComparisonDTO": {
+        "properties": {
+          "hasLaterRecords": {
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AssetComparisonLineDTO"
+            },
+            "type": "array"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRecordSummaryDTO"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/AssetComparisonTotalDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "records",
+          "lines",
+          "totals",
+          "hasLaterRecords"
+        ],
         "type": "object"
       },
       "AssetRecordDTO": {
@@ -12760,6 +12874,39 @@
         "summary": "",
         "tags": [
           "AllocationBreakdown"
+        ]
+      }
+    },
+    "/annual-summary/{year}/asset-records": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The latest year to include.",
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRecordComparisonDTO"
+                }
+              }
+            },
+            "description": "200 OK with the records, newest first, and per line and totalled section the amount in each and its percentage change against the next older one."
+          }
+        },
+        "summary": "Returns the asset records dated in the given year or earlier, side by side.",
+        "tags": [
+          "AnnualSummary"
         ]
       }
     },
