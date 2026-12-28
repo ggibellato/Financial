@@ -23,6 +23,7 @@ public static class CashFlowApplicationServiceCollectionExtensions
         services.AddSingleton<ICategorySummaryService, CategorySummaryService>();
         services.AddSingleton<IInvestmentAnnualResultService, InvestmentAnnualResultService>();
         services.AddSingleton<IHistoricAverageService, HistoricAverageService>();
+        services.AddSingleton<IAssetRecordComparisonService, AssetRecordComparisonService>();
         services.AddSingleton<IIncomeSourceService, IncomeSourceService>();
         services.AddSingleton<ICategoryService, CategoryService>();
         services.AddSingleton<IInvestmentAccountService, InvestmentAccountService>();
