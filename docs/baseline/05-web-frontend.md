@@ -28,12 +28,12 @@ TypeScript is `strict`, with `noUnusedLocals`, `noUnusedParameters`, `noFallthro
 
 ## Pages
 
-Routes are in `navigation/routes.tsx` and the sidebar in `navigation/navTree.ts`: two lists, kept in step by `routes.test.tsx`.
+Routes are in `navigation/routes.tsx` and the sidebar in `navigation/navTree.ts`: two lists, kept in step by `routes.test.tsx`. `main.tsx` puts them in React Router's data router, which `useLeaveGuard` needs to hold back a navigation. A page that throws is replaced by `PageCrash`, with the menu still there.
 
 | Category | Pages |
 |---|---|
 | Investments | Dashboard, Active investments, Historic investments, Shares dividend check, Read assets current values, Tax |
-| CashFlow | Accounts (with a screen per account), Annual summary, Mensais, Investment snapshots |
+| CashFlow | Accounts (with a screen per account), Annual summary, Mensais, Investment snapshots, Assets and insurance |
 | Admin | Investment: Assets, Brokers, Portfolios. CashFlow: Accounts, Asset lines, Categories, Income sources, Investment accounts, Recurring bills |
 | Settings | Appearance, Reporting currency, Tithe, Integrations |
 

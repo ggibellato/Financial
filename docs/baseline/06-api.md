@@ -36,6 +36,7 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 | `ReserveController` | `reserve/movements` | Update/delete of older single pot movements |
 | `AssetLinesController`, `CategoriesController`, `IncomeSourcesController`, `InvestmentAccountsController` | `asset-lines`, `categories`, `income-sources`, `investment-accounts` | Reference data CRUD; asset lines also move up and down |
 | `InvestmentSnapshotsController` | `investment-snapshots` | Month snapshots and suggested values |
+| `AssetRecordsController` | `asset-records` | Dated records of assets and insurance; `new` gives the lines of a new one |
 | `MensaisController`, `PaymentsDueController` | `mensais`, `payments-due` | Recurring bills, payments due soon |
 | `TitheController`, `AnnualSummaryController` | `tithe`, `annual-summary` | Tithe by month and year, tithe settings, yearly rollups |
 | `CalendarIntegrationController` | `integrations/calendar` | Calendar connection and card due-date sync |

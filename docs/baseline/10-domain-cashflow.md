@@ -205,15 +205,30 @@ Monthly values of named quick-access funds, such as savings, ISAs or an emergenc
 
 ## Asset lines (P78)
 
-The lines of the assets and insurance record: what is owned and which life insurance exists. The records with their values are not built yet.
+The lines of the assets and insurance record: what is owned and which life insurance exists.
 
 - Every line belongs to one of three fixed sections, which sets its currency: Brazil is BRL, United Kingdom is GBP, Life insurance is BRL or GBP. Any other pair is refused.
 - A name is unique within its section, whatever the case; the same name may be used in another section. Name up to 100 characters, note up to 500.
 - The order is the order of the stored list; there is no position field. A new line goes last. A move swaps the line with its nearest neighbour in the same section, and a move past the edge changes and saves nothing.
 - A line that changes section goes last in the new one.
+- A line with a value in any record can't be deleted, and its section and currency can't change. It can be renamed, moved and deactivated.
 - The data file has an `AssetLines` list only when there is at least one line.
 
 *Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`.
+
+## Asset records (P78)
+
+A dated picture of the assets and insurance: one date for all sections, and a value per line. Separate from Investment snapshots.
+
+- A record stores only the lines that have a value. A line that isn't there has no value, which is not the same as zero.
+- It needs at least one value and has at most one value per line. A value has at most two decimal places and may be negative.
+- At most one record per date. Any date is allowed, past or future.
+- A value points to its line and doesn't copy it: a renamed or moved line shows that way in old records too. Only the values are frozen.
+- A new record shows the active lines. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
+- Brazil and United Kingdom have a total, the sum of their values, computed and never stored. A section without values has no total. Life insurance has none.
+- The data file has an `AssetRecords` list only when there is at least one record.
+
+*Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `useAssetRecords.ts`.
 
 ## Annual summary
 
