@@ -1,3 +1,6 @@
 .asset-lines__section-title {
-  margin: 8px 0 0;
+  margin: 12px 0 0;
+  font-size: var(--fontSizeBase400);
+  line-height: var(--lineHeightBase400);
+  font-weight: var(--fontWeightSemibold);
 }

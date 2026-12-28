@@ -56,7 +56,7 @@ describe('useAssetLines', () => {
     const { result } = await renderLoaded()
 
     expect(result.current.assetLines).toEqual([CHIP, BARCLAYS])
-    expect(result.current.isMoving).toBe(false)
+    expect(result.current.runningMove).toBeNull()
     expect(result.current.actionError).toBeNull()
   })
 
@@ -100,7 +100,7 @@ describe('useAssetLines', () => {
       moving = result.current.moveAssetLine('l2', 'Up')
     })
     await waitFor(() => expect(getAssetLinesMock).toHaveBeenCalledTimes(2))
-    expect(result.current.isMoving).toBe(true)
+    expect(result.current.runningMove).toEqual({ id: 'l2', direction: 'Up' })
     expect(result.current.isLoading).toBe(false)
     await act(async () => {
       refresh.resolve([BARCLAYS, CHIP])
@@ -108,7 +108,7 @@ describe('useAssetLines', () => {
     })
 
     expect(moveAssetLineMock).toHaveBeenCalledWith('l2', { direction: 'Up' })
-    expect(result.current.isMoving).toBe(false)
+    expect(result.current.runningMove).toBeNull()
     expect(result.current.assetLines).toEqual([BARCLAYS, CHIP])
   })
 
@@ -124,7 +124,7 @@ describe('useAssetLines', () => {
     })
 
     expect(result.current.actionError).toBe(message)
-    expect(result.current.isMoving).toBe(false)
+    expect(result.current.runningMove).toBeNull()
     expect(result.current.assetLines).toEqual([CHIP, BARCLAYS])
     expect(getAssetLinesMock).toHaveBeenCalledTimes(1)
   })

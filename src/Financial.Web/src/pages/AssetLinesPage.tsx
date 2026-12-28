@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { Spinner, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import { ArrowDownRegular, ArrowUpRegular } from '@fluentui/react-icons'
 import type { AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import AdminEntityPage from '../components/AdminEntityPage'
@@ -13,7 +13,7 @@ import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import DataTableCell from '../components/grid/DataTableCell'
 import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
 import { rowDeleteState } from '../components/grid/rowDeleteState'
-import { useAssetLines, type MoveDirection } from '../hooks/useAssetLines'
+import { useAssetLines, type AssetLineMove, type MoveDirection } from '../hooks/useAssetLines'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { ASSET_SECTIONS, assetSection, type AssetSection } from '../utils/assetSections'
 import './AssetLinesPage.css'
@@ -22,21 +22,23 @@ const ACTIONS_COLUMN = 'data-table__col--action data-table__col--action-quadrupl
 const MOVE_RUNNING = 'A move is in progress.'
 
 interface MoveActionProps {
-  lineName: string
+  line: AssetLineDto
   direction: MoveDirection
   isAtEdge: boolean
-  isMoving: boolean
+  runningMove: AssetLineMove | null
   onMove: () => void
 }
 
-function MoveAction({ lineName, direction, isAtEdge, isMoving, onMove }: MoveActionProps) {
+function MoveAction({ line, direction, isAtEdge, runningMove, onMove }: MoveActionProps) {
   const isUp = direction === 'Up'
+  const isRunning = runningMove?.id === line.id && runningMove.direction === direction
+  const arrow = isUp ? <ArrowUpRegular /> : <ArrowDownRegular />
   const edgeReason = isUp ? 'Already first in its section.' : 'Already last in its section.'
-  const blockedReason = isMoving ? MOVE_RUNNING : isAtEdge ? edgeReason : undefined
+  const blockedReason = runningMove ? MOVE_RUNNING : isAtEdge ? edgeReason : undefined
   return (
     <IconAction
-      label={`Move ${lineName} ${isUp ? 'up' : 'down'}`}
-      icon={isUp ? <ArrowUpRegular /> : <ArrowDownRegular />}
+      label={`Move ${line.name} ${isUp ? 'up' : 'down'}`}
+      icon={isRunning ? <Spinner size="tiny" /> : arrow}
       blockedReason={blockedReason}
       disabledFocusable={blockedReason !== undefined}
       onClick={onMove}
@@ -47,14 +49,14 @@ function MoveAction({ lineName, direction, isAtEdge, isMoving, onMove }: MoveAct
 interface AssetSectionTableProps {
   section: AssetSection
   lines: AssetLineDto[]
-  isMoving: boolean
+  runningMove: AssetLineMove | null
   deletingId: string | null
   onMove: (line: AssetLineDto, direction: MoveDirection) => void
   onEdit: (line: AssetLineDto) => void
   onDelete: (line: AssetLineDto) => void
 }
 
-function AssetSectionTable({ section, lines, isMoving, deletingId, onMove, onEdit, onDelete }: AssetSectionTableProps) {
+function AssetSectionTable({ section, lines, runningMove, deletingId, onMove, onEdit, onDelete }: AssetSectionTableProps) {
   const headingId = useId()
   return (
     <>
@@ -67,7 +69,7 @@ function AssetSectionTable({ section, lines, isMoving, deletingId, onMove, onEdi
             <TableRow>
               <TableHeaderCell className="data-table__col--text">Name</TableHeaderCell>
               <TableHeaderCell>Currency</TableHeaderCell>
-              <TableHeaderCell className="data-table__col--text-long">Note</TableHeaderCell>
+              <TableHeaderCell className="data-table__col--text">Note</TableHeaderCell>
               <TableHeaderCell>Active</TableHeaderCell>
               <ActionsColumnHeader className={ACTIONS_COLUMN} />
             </TableRow>
@@ -77,7 +79,7 @@ function AssetSectionTable({ section, lines, isMoving, deletingId, onMove, onEdi
               <TableRow key={line.id}>
                 <DataTableCell label="Name" className="data-table__col--text"><TruncatedText text={line.name} /></DataTableCell>
                 <DataTableCell label="Currency">{line.currency}</DataTableCell>
-                <DataTableCell label="Note" className="data-table__col--text-long">
+                <DataTableCell label="Note" className="data-table__col--text">
                   {line.note ? <TruncatedText text={line.note} /> : <MissingValue label="None" />}
                 </DataTableCell>
                 <DataTableCell label="Active">{line.isActive ? 'Yes' : 'No'}</DataTableCell>
@@ -89,17 +91,17 @@ function AssetSectionTable({ section, lines, isMoving, deletingId, onMove, onEdi
                   onDelete={() => onDelete(line)}
                 >
                   <MoveAction
-                    lineName={line.name}
+                    line={line}
                     direction="Up"
                     isAtEdge={index === 0}
-                    isMoving={isMoving}
+                    runningMove={runningMove}
                     onMove={() => onMove(line, 'Up')}
                   />
                   <MoveAction
-                    lineName={line.name}
+                    line={line}
                     direction="Down"
                     isAtEdge={index === lines.length - 1}
-                    isMoving={isMoving}
+                    runningMove={runningMove}
                     onMove={() => onMove(line, 'Down')}
                   />
                 </RowActionsCell>
@@ -121,7 +123,7 @@ export default function AssetLinesPage() {
     createAssetLine,
     updateAssetLine,
     moveAssetLine,
-    isMoving,
+    runningMove,
     deleteAssetLine,
     deletingId,
     actionError,
@@ -129,7 +131,10 @@ export default function AssetLinesPage() {
   const [editingLine, setEditingLine] = useState<AssetLineDto | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [moveAnnouncement, setMoveAnnouncement] = useState('')
-  const deletion = usePendingDelete((line: AssetLineDto) => deleteAssetLine(line.id))
+  const deletion = usePendingDelete((line: AssetLineDto) => {
+    setMoveAnnouncement('')
+    deleteAssetLine(line.id)
+  })
 
   const closeFormDialog = () => {
     setEditingLine(null)
@@ -138,6 +143,7 @@ export default function AssetLinesPage() {
 
   const handleFormSubmit = async (values: AssetLineUpdateDto) => {
     const result = editingLine ? await updateAssetLine(editingLine.id, values) : await createAssetLine(values)
+    setMoveAnnouncement('')
     closeFormDialog()
     return result
   }
@@ -176,7 +182,11 @@ export default function AssetLinesPage() {
           {deletion.pendingRow && (
             <ConfirmDeleteDialog
               entityLabel="asset line"
-              message={<>&ldquo;{deletion.pendingRow.name}&rdquo; will be permanently removed.</>}
+              message={
+                <>
+                  &ldquo;{deletion.pendingRow.name}&rdquo; in {assetSection(deletion.pendingRow.section).label} will be permanently removed.
+                </>
+              }
               onConfirm={deletion.confirm}
               onCancel={deletion.cancel}
             />
@@ -189,7 +199,7 @@ export default function AssetLinesPage() {
           key={section.value}
           section={section}
           lines={linesOf(section.value)}
-          isMoving={isMoving}
+          runningMove={runningMove}
           deletingId={deletingId}
           onMove={(line, direction) => void handleMove(line, direction)}
           onEdit={setEditingLine}

@@ -1,10 +1,15 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import { deleteFailedMessage, getSaveErrorMessage } from '../utils/formatters'
 import { useCrudResource, usePendingOperation } from './useCrudResource'
 
 export type MoveDirection = 'Up' | 'Down'
+
+export interface AssetLineMove {
+  id: string
+  direction: MoveDirection
+}
 
 export interface AssetLinesData {
   assetLines: AssetLineDto[]
@@ -14,7 +19,7 @@ export interface AssetLinesData {
   createAssetLine: (request: AssetLineCreateDto) => Promise<AssetLineDto>
   updateAssetLine: (id: string, request: AssetLineUpdateDto) => Promise<AssetLineDto>
   moveAssetLine: (id: string, direction: MoveDirection) => Promise<boolean>
-  isMoving: boolean
+  runningMove: AssetLineMove | null
   deleteAssetLine: (id: string) => void
   deletingId: string | null
   actionError: string | null
@@ -31,6 +36,7 @@ export function useAssetLines(): AssetLinesData {
   })
   const { mutateAndRefresh, runPendingMutation } = resource
   const move = usePendingOperation()
+  const [moveDirection, setMoveDirection] = useState<MoveDirection>('Up')
   const { start: startMove, succeed: endMove, fail: failMove, clearError: clearMoveError } = move
 
   const save = useCallback(
@@ -52,6 +58,7 @@ export function useAssetLines(): AssetLinesData {
 
   const moveAssetLine = useCallback(
     async (id: string, direction: MoveDirection) => {
+      setMoveDirection(direction)
       startMove(id)
       try {
         await mutateAndRefresh(() => apiClient.moveAssetLine(id, { direction }))
@@ -81,7 +88,7 @@ export function useAssetLines(): AssetLinesData {
     createAssetLine,
     updateAssetLine,
     moveAssetLine,
-    isMoving: move.pendingId !== null,
+    runningMove: move.pendingId === null ? null : { id: move.pendingId, direction: moveDirection },
     deleteAssetLine,
     deletingId: resource.pendingId,
     actionError: move.pendingError ?? resource.pendingError,
