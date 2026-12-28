@@ -51,6 +51,7 @@ import type {
   IncomeSourceUpdateDto,
   IncomeUpdateDto,
   AssetLineCreateDto,
+  AssetRecordSaveDto,
   InvestmentAccountCreateDto,
   InvestmentAccountDto,
   InvestmentAccountUpdateDto,
@@ -114,6 +115,7 @@ const problemDetailsResponse = (detail: string) =>
     text: async () => JSON.stringify({ title: 'Dividend data not found', detail, status: 404 }),
   }) as Response
 
+const ASSET_RECORD_REQUEST: AssetRecordSaveDto = { date: '2026-07-01', values: [{ assetLineId: 'l1', value: 0 }] }
 const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true }
 
 describe('financialApiClient', () => {
@@ -1659,6 +1661,24 @@ describe('financialApiClient', () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe(`${API_BASE_URL}/asset-lines/l1`)
     expect(init?.method).toBe('DELETE')
+  })
+
+  it.each([
+    ['lists the records', undefined, '/asset-records', (client: FinancialApiClient) => client.getAssetRecords(), undefined],
+    ['gets a new record', undefined, '/asset-records/new', (client: FinancialApiClient) => client.getNewAssetRecord(), undefined],
+    ['gets a record', undefined, '/asset-records/r1', (client: FinancialApiClient) => client.getAssetRecord('r1'), undefined],
+    ['creates a record', 'POST', '/asset-records', (client: FinancialApiClient) => client.createAssetRecord(ASSET_RECORD_REQUEST), ASSET_RECORD_REQUEST],
+    ['updates a record', 'PUT', '/asset-records/r1', (client: FinancialApiClient) => client.updateAssetRecord('r1', ASSET_RECORD_REQUEST), ASSET_RECORD_REQUEST],
+    ['deletes a record', 'DELETE', '/asset-records/r1', (client: FinancialApiClient) => client.deleteAssetRecord('r1'), undefined],
+  ])('asset records: %s', async (_, method, path, call, body) => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({}))
+
+    await call(createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }))
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}${path}`)
+    expect(init?.method).toBe(method)
+    expect(init?.body && JSON.parse(init.body as string)).toEqual(body)
   })
 
   it('gets the default group summary by month', async () => {

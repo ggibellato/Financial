@@ -1,0 +1,16 @@
+.asset-records-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  gap: 16px;
+}
+
+.asset-records-page__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}

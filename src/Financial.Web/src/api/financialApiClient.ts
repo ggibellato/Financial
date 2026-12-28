@@ -70,6 +70,9 @@ import type {
   AssetLineDto,
   AssetLineMoveDto,
   AssetLineUpdateDto,
+  AssetRecordDto,
+  AssetRecordSaveDto,
+  AssetRecordSummaryDto,
   InvestmentAccountCreateDto,
   InvestmentAccountDto,
   InvestmentAccountUpdateDto,
@@ -252,6 +255,12 @@ export interface FinancialApiClient {
   updateAssetLine: (id: string, request: AssetLineUpdateDto) => Promise<AssetLineDto>
   moveAssetLine: (id: string, request: AssetLineMoveDto) => Promise<void>
   deleteAssetLine: (id: string) => Promise<void>
+  getAssetRecords: () => Promise<AssetRecordSummaryDto[]>
+  getNewAssetRecord: () => Promise<AssetRecordDto>
+  getAssetRecord: (id: string) => Promise<AssetRecordDto>
+  createAssetRecord: (request: AssetRecordSaveDto) => Promise<AssetRecordDto>
+  updateAssetRecord: (id: string, request: AssetRecordSaveDto) => Promise<AssetRecordDto>
+  deleteAssetRecord: (id: string) => Promise<void>
   getDefaultGroupSummary: (year: number, month: number) => Promise<AccountGroupSummaryDto>
   getAccountTemplateGroups: (year: number, month: number) => Promise<AccountTemplateGroupDto[]>
   getAccounts: () => Promise<AccountDto[]>
@@ -701,6 +710,14 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     moveAssetLine: (id, requestBody) =>
       requestVoid(`/asset-lines/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(requestBody) }),
     deleteAssetLine: (id) => requestVoid(`/asset-lines/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    getAssetRecords: () => request<AssetRecordSummaryDto[]>('/asset-records'),
+    getNewAssetRecord: () => request<AssetRecordDto>('/asset-records/new'),
+    getAssetRecord: (id) => request<AssetRecordDto>(`/asset-records/${encodeURIComponent(id)}`),
+    createAssetRecord: (requestBody) =>
+      request<AssetRecordDto>('/asset-records', { method: 'POST', body: JSON.stringify(requestBody) }),
+    updateAssetRecord: (id, requestBody) =>
+      request<AssetRecordDto>(`/asset-records/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(requestBody) }),
+    deleteAssetRecord: (id) => requestVoid(`/asset-records/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     getDefaultGroupSummary: (year, month) =>
       request<AccountGroupSummaryDto>(`/accounts/groups/default/summary/${year}/${month}`),
     getAccountTemplateGroups: (year, month) =>

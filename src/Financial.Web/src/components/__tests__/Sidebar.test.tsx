@@ -104,6 +104,7 @@ describe('Sidebar rail', () => {
       'Annual summary',
       'Mensais',
       'Investment snapshots',
+      'Assets and insurance',
     ])
 
     fireEvent.click(railButton('Admin'))

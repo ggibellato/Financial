@@ -60,6 +60,7 @@ export const NAV_TREE: NavCategory[] = [
       { id: 'annual-summary', label: 'Annual summary', route: '/cashflow/annual-summary' },
       { id: 'mensais', label: 'Mensais', route: '/cashflow/mensais' },
       { id: 'investment-snapshots', label: 'Investment snapshots', route: '/cashflow/investment-snapshots' },
+      { id: 'assets-and-insurance', label: 'Assets and insurance', route: '/cashflow/assets-and-insurance' },
     ],
   },
   {
