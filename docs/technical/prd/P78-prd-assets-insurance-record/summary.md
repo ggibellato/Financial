@@ -15,7 +15,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
   | 2 | F02 Asset records | Records with a value or no value per line; "Assets and insurance" page in CashFlow |
   | 3 | F03 Records tab in Annual summary | The records from the selected year back as columns, section totals, change per line and total |
   | 3 | F06 Spreadsheet import | One-time command for the six records of `bens.xlsx` |
-  | 3 | F04 Suggestions from CashFlow accounts | Link a line to a bank, Savings or Pots account |
+  | 3 | F04 Suggestions from CashFlow accounts | Link a line to a bank, Savings or Pots account; its balance on the record date is suggested |
   | 4 | F05 Suggestions from Investment brokers | Link a line to a broker, through a port CashFlow owns |
 
 ## What you need to decide
@@ -46,6 +46,9 @@ Nothing is open. Review the "By the AI" list below.
 - F02 page: opens on the newest record; a section with no value shows no total; the record stays open after Save; amounts in the app's form grid; a page that crashes shows a plain message with Reload.
 - F03 is one PR, back end and web together, over the 8 code file limit.
 - F03 review: the tab shows the records from the page's Year back, like Historic summary average; it loads its own data when it is opened, apart from the other tabs; the oldest record has no Change column.
+- F04 is one PR, back end and web together, with no file limit.
+- F04 review: the link field is hidden when there is nothing to link in the line's currency; an account linked to a line, and a savings account linked to an investment account, can't be deleted; no suggestion before the account's balance start date, with the reason; "Use all suggestions" fills only empty lines; you link each line by hand, nothing is matched by name.
+- F04 rules: a line's currency can change together with its link, as long as the source is in the line's currency; the "can't be deleted" and "can't change" messages on Accounts mention links as well as transactions.
 - F06 is a command in the existing `CashFlowSpreadsheetImport` tool, not a new tool, in one PR with no limit on its files.
 - F06 compares the 12 Brazil and United Kingdom totals with the workbook's total rows and writes nothing on a difference. Repeated spaces in names are collapsed.
 - F06 adds asset lines and records only. Nothing in the spreadsheet affects, or is matched to, any other entity, such as accounts or brokers.
@@ -73,9 +76,10 @@ Nothing is open. Review the "By the AI" list below.
 - An empty value is left out of a total. No percentage when a value is missing or the previous value is zero or negative.
 
 **Suggestions**
-- A line links to at most one source, and only one in its currency. Cards can't be linked. A linked line's currency can't change.
+- A line links to at most one source, and only one in its currency. Cards and Settlement accounts can't be linked.
 - Suggestions sit beside each input with a "Use" button, not in the panel Investment snapshots use, because a record has one Save.
 - An account suggestion is the balance at the end of the record date. Investment snapshots use the end of the previous month; this differs on purpose, because a record has an exact date.
+- "Source no longer exists" is only for brokers (F05), because a linked account can't be deleted.
 - A broker suggestion is each asset as held on the date, at its last stored price on or before it, over the broker's Active and Historic records. With a price missing, no value is suggested and the asset is named.
 - Lines are imported unlinked; you link them in the app.
 
@@ -85,7 +89,7 @@ Nothing is open. Review the "By the AI" list below.
 - The "(R$)" and "(£)" in the two insurance names set the currency and are left out of the name.
 
 **Slicing**
-- Eight stages, one PR each: one each for F01, F02 and F03, back end then web for F04 and F05, one for the import.
+- Seven stages, one PR each: one each for F01 to F04, back end then web for F05, one for the import.
 
 **Out of scope**
 - Currency conversion and a grand total, charts, reminders, an edit history, importing from inside the app.
