@@ -141,29 +141,34 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - Asset records: date, per line a value or no value, and the total per totalled section (used by F03, F04, F05, F06)
 
 **Capabilities:**
-- A record has one date for all sections and, per line, a value or no value. No value is not zero: both are stored and shown differently.
+- A record has one date for all sections and, per line, a value or no value. No value is not zero, and the two are shown differently. Only lines with a value are stored in the record: a line that isn't there has no value.
+- A record needs at least one value.
+- A record points to its lines; it doesn't copy their name, section or currency. Renaming or reordering a line shows in old records too. Only the values are frozen.
 - Any date is allowed, past or future. There is at most one record per date. There is no six-month rule.
 - A value has two decimal places and may be zero or negative, as an investment snapshot's value may.
 - The total of a totalled section in a record is the sum of the section's values in it, empty values left out. It is a Domain rule, computed and never stored, used by this page's check, the Annual summary tab (F03) and the import report (F06).
-- Once a line has a value in any record, it can't be deleted and its section and currency can't be changed. On the Asset lines page its Delete is replaced by Deactivate, with a text saying why (`rowDeleteState`).
+- Once a line has a value in any record, it can't be deleted and its section and currency can't be changed. On the Asset lines page its Delete opens a dialog that says why and offers Deactivate instead, as the Accounts page does for an account with transactions. Its section and currency are read-only in the edit dialog, with the reason.
 - A record is frozen: nothing in CashFlow or Investment changes a saved value. Only the user's edit does.
 - Deactivating a line keeps its values in past records and leaves it out of new ones.
-- A new record shows every active line. An existing record shows every line that has a value in it, active or not, plus every active line.
+- A new record shows every active line. An existing record shows every line that has a value in it, active or not, plus every active line. The value of an inactive line can be changed or cleared, but an inactive line can't be given a value in a record where it had none.
 - The user can edit a record's values, change its date (to a date with no record) and delete it.
 - Records are stored in the CashFlow data file. A file without them reads as an empty list.
-- API under `asset-records`: list of dates, read one, create, update, delete. Reading saves nothing.
+- API under `asset-records`: list of dates, the lines of a new record, read one, create, update, delete. Reading saves nothing.
 
 **Experience:**
 - A page "Assets and insurance" in the CashFlow section, after "Investment snapshots".
 - A record picker lists saved records newest first, with "New record". A new record asks for a date, defaulting to today.
-- Below, the lines are grouped by section, each with a right-aligned money input labelled with the line's name and currency, and the line's note as help text. Each totalled section shows the sum of what is typed, for checking only; the saved total comes from the rule above. Inputs are the shared `NumberField`.
+- Below, the lines are grouped by section, each with a right-aligned money input labelled with the line's name and currency. A line's note is behind an info button beside its name. Each totalled section shows the sum of what is typed, for checking only; the saved total comes from the rule above. Inputs are the shared `NumberField`.
 - One Save for the whole record. Nothing is saved before it.
 - Delete record asks for confirmation and names the date.
-- States: loading, load error with Try again, empty ("No records yet." with "New record"), no active lines (a link to Asset lines), validation next to the field, saving, save error keeping every typed value, saved, and a warning on leaving or switching record with unsaved changes.
+- States: loading, load error with Try again, empty ("No records yet." with "New record"), no active lines (a link to Asset lines), validation next to the field, saving, save error keeping every typed value, saved, and a warning on leaving the page, switching record, or closing or reloading the tab with unsaved changes. The app has no warning on leaving a page yet, so this one is new: it needs React Router's data router in `main.tsx`.
 
 **Error Handling:**
 - A record already exists for the date: "There is already a record for 1 Jan 2027. Open it or choose another date."
-- A non-numeric value: "Enter an amount." next to the field; Save is refused.
+- A non-numeric value: the shared "Enter a number, for example 1,234.56." next to the field; Save is refused.
+- A value with more than two decimal places: "Enter an amount with at most 2 decimal places." next to the field; Save is refused.
+- No line has a value: "Enter at least one value." Save is refused.
+- A value for an inactive line that had none in the record (direct API call): refused with "This line is inactive and has no value in this record."
 - Delete of a line with values (direct API call): refused with "This line has values in saved records. Deactivate it instead."
 - Section or currency change on a line with values: refused with "The section and currency can't change after a value was saved."
 - Save fails: the page keeps every typed value and shows the server's message.
@@ -277,13 +282,12 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### Stages and tests
 
-Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01 is one PR over the limit, by the user's decision (2026-12-28).
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01 and F02 are one PR each, over the limit, by the user's decision (2026-12-28).
 
 | Feature | Stage | Proves |
 |---|---|---|
 | F01 | 1. Domain, service, storage, API and Asset lines page | Domain tests: name, section and currency rules, order and moves, deactivate, delete. Service and API tests; a data file without lines loads. Vitest: list, dialog, reorder, every state; UI review checklist |
-| F02 | 1. Domain, service, storage, API | Domain tests: one record per date, no value against zero, negative allowed, frozen values, which lines a record shows, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests |
-| F02 | 2. Assets and insurance page | Vitest: create, edit, delete, unsaved changes, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
+| F02 | 1. Domain, service, storage, API and Assets and insurance page | Domain tests: no value against zero, at least one value, negative allowed, frozen values, which lines a record shows, inactive lines, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests, one record per date included. Vitest: create, edit, delete, unsaved changes on leaving, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
 | F03 | 1. Rule and API | Domain tests for percentages: empty, zero or negative previous, fall to zero; API test with F02's totals |
 | F03 | 2. Annual summary tab | Vitest: sections, totals, change columns, dash for no value, empty state; UI review checklist |
 | F04 | 1. Link and suggestions API | Domain and service tests: currency match, currency locked while linked, balance on the date, missing source |
@@ -372,14 +376,14 @@ graph TD
 
 - [ ] **P78-F02-asset-records-01** A record is created for any date with a value or no value per active line.
 - [ ] **P78-F02-asset-records-02** A second record for the same date is refused with its message.
-- [ ] **P78-F02-asset-records-03** A line left empty is stored and shown as no value; a line set to 0 is stored and shown as 0.00.
+- [ ] **P78-F02-asset-records-03** A line left empty has no value in the record and shows as empty; a line set to 0 is stored and shown as 0.00. A record with no value at all is refused with its message.
 - [ ] **P78-F02-asset-records-04** A negative value is saved and shown with a minus sign; a non-numeric value is refused with its message.
 - [ ] **P78-F02-asset-records-05** After a record is saved, changing account balances, broker holdings or line details changes none of its values.
-- [ ] **P78-F02-asset-records-06** A deactivated line keeps its values in saved records. An existing record shows its inactive lines that have a value in it; a new record shows active lines only.
+- [ ] **P78-F02-asset-records-06** A deactivated line keeps its values in saved records. An existing record shows its inactive lines that have a value in it; a new record shows active lines only. An inactive line can't be given a value in a record where it had none.
 - [ ] **P78-F02-asset-records-07** A record's values and date can be edited, and the record deleted after a confirmation that names its date.
 - [ ] **P78-F02-asset-records-08** Reading a record or the list saves nothing.
-- [ ] **P78-F02-asset-records-09** Leaving the page or switching record with unsaved changes asks first; a failed save keeps every typed value.
-- [ ] **P78-F02-asset-records-10** A line with a value in any record can't be deleted, and its section and currency can't be changed; the Asset lines page offers Deactivate in its place and says why.
+- [ ] **P78-F02-asset-records-09** Leaving the page, switching record, or closing or reloading the tab with unsaved changes asks first; a failed save keeps every typed value.
+- [ ] **P78-F02-asset-records-10** A line with a value in any record can't be deleted, and its section and currency can't be changed; on the Asset lines page Delete says why and offers Deactivate, and the edit dialog shows both as read-only with the reason.
 - [ ] **P78-F02-asset-records-11** A totalled section's total in a record equals the sum of its values, empty values left out, and is not in the data file.
 
 ### F03. Records Tab in Annual Summary

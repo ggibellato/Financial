@@ -41,6 +41,8 @@ Nothing is open. Review the "By the AI" list below.
 - F01 is one PR, back end and web together, over the 8 code file limit.
 - F01 review: the order of lines is the order of the stored list, with no position; the rules about values in records are in F02; an empty name and a duplicate name have their own messages; an "Active" column instead of a badge; no line is added in the live app before the import has run.
 - F01 page: an Active switch in the dialog; Life insurance starts at GBP; a line that changes section goes last; an empty section keeps its heading; the menu entry is after Accounts.
+- F02 is one PR, back end and web together, over the 8 code file limit.
+- F02 review: a record stores only the lines that have a value, and points to them instead of copying their name; it needs at least one value; an inactive line's existing value can be changed or cleared, but it gets no new one; Delete on a line with values offers Deactivate, as on Accounts; section and currency are then read-only in the dialog; notes are behind an info button; leaving the page with unsaved values asks first, which needs a different React Router type.
 
 ### By the AI (review these)
 
@@ -52,7 +54,7 @@ Nothing is open. Review the "By the AI" list below.
 - "FundApps can be removed" is read as: imported with its two values, then inactive.
 
 **Records**
-- No value and zero are different and both are kept.
+- No value and zero are different.
 - A value may be negative, as an investment snapshot's value may (your decision of 2026-10-30 for snapshots, applied here).
 - A record's date can be changed and a record can be deleted, each after the usual checks.
 - An existing record also shows inactive lines that have a value in it.
@@ -74,7 +76,7 @@ Nothing is open. Review the "By the AI" list below.
 - The "(R$)" and "(£)" in the two insurance names set the currency and are left out of the name.
 
 **Slicing**
-- Ten stages, one PR each: one for F01, back end then web for F02 to F05, one for the import tool.
+- Nine stages, one PR each: one each for F01 and F02, back end then web for F03 to F05, one for the import tool.
 
 **Out of scope**
 - Currency conversion and a grand total, charts, reminders, an edit history, importing from inside the app.
