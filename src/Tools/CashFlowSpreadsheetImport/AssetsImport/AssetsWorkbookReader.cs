@@ -16,6 +16,8 @@ public static partial class AssetsWorkbookReader
 
     private sealed record SheetLine(AssetLine Line, int Row);
 
+    private sealed record DateColumn(string Column, DateOnly Date);
+
     private sealed record SectionBlock(AssetSection Section, int DateRow, IReadOnlyList<SheetLine> Lines, int RowAfterLines);
 
     public static CashFlowData Read(IXLWorksheet sheet)
@@ -23,7 +25,7 @@ public static partial class AssetsWorkbookReader
         ArgumentNullException.ThrowIfNull(sheet);
 
         var blocks = ReadBlocks(sheet);
-        var dates = ReadRecordDates(sheet, blocks);
+        var dateColumns = ReadDateColumns(sheet, blocks);
 
         var assets = CashFlowData.Create();
         foreach (var sheetLine in blocks.SelectMany(block => block.Lines))
@@ -31,13 +33,12 @@ public static partial class AssetsWorkbookReader
             assets.AddAssetLine(sheetLine.Line);
         }
 
-        var records = AssetsSheetLayout.ValueColumns.Select((column, index) => ReadRecord(sheet, blocks, column, dates[index])).ToList();
-        EnsureTotalsMatch(sheet, blocks, records);
-
-        foreach (var record in records.OrderBy(record => record.Date))
+        foreach (var dateColumn in dateColumns.OrderBy(dateColumn => dateColumn.Date))
         {
-            assets.AddAssetRecord(record);
+            assets.AddAssetRecord(ReadRecord(sheet, blocks, dateColumn));
         }
+
+        EnsureTotalsMatch(sheet, blocks, dateColumns, assets.AssetRecords);
 
         DeactivateEndedLines(assets);
         return assets;
@@ -54,15 +55,14 @@ public static partial class AssetsWorkbookReader
             row = block.RowAfterLines;
         }
 
-        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
-        return NextNamedRow(sheet, row, lastRow) is { } unexpectedRow
+        return NextNamedRow(sheet, row) is { } unexpectedRow
             ? throw Refusal(NameCell(sheet, unexpectedRow), $"'{NameIn(sheet, unexpectedRow)}' is not part of any section")
             : blocks;
     }
 
     private static SectionBlock ReadBlock(IXLWorksheet sheet, AssetsSheetSection section, int fromRow)
     {
-        var headingRow = NextNamedRow(sheet, fromRow, sheet.LastRowUsed()?.RowNumber() ?? 0) ?? fromRow;
+        var headingRow = NextNamedRow(sheet, fromRow) ?? fromRow;
         var heading = NameIn(sheet, headingRow);
         if (!string.Equals(heading, section.Heading, StringComparison.OrdinalIgnoreCase))
         {
@@ -83,7 +83,21 @@ public static partial class AssetsWorkbookReader
             lines.Add(new SheetLine(line, row));
         }
 
+        if (!AssetSections.Totalled.Contains(section.Section))
+        {
+            EnsureHasNoValues(sheet, row);
+        }
+
         return new SectionBlock(section.Section, dateRow, lines, row);
+    }
+
+    private static void EnsureHasNoValues(IXLWorksheet sheet, int row)
+    {
+        var valueCell = AssetsSheetLayout.ValueColumns.Select(column => sheet.Cell(row, column)).FirstOrDefault(cell => !cell.Value.IsBlank);
+        if (valueCell is not null)
+        {
+            throw Refusal(valueCell, "this value has no line name");
+        }
     }
 
     private static AssetLine ReadLine(IXLWorksheet sheet, int row, AssetSection section)
@@ -108,18 +122,18 @@ public static partial class AssetsWorkbookReader
             : throw Refusal(cell, $"'{text}' must end with {AssetsSheetLayout.RealSuffix} or {AssetsSheetLayout.PoundSuffix}");
     }
 
-    private static List<DateOnly> ReadRecordDates(IXLWorksheet sheet, List<SectionBlock> blocks)
+    private static List<DateColumn> ReadDateColumns(IXLWorksheet sheet, List<SectionBlock> blocks)
     {
-        var dates = new List<DateOnly>();
+        var dateColumns = new List<DateColumn>();
         foreach (var column in AssetsSheetLayout.ValueColumns)
         {
             var date = RecordDateIn(sheet, blocks[0], column);
-            if (dates.Contains(date))
+            if (dateColumns.Any(existing => existing.Date == date))
             {
                 throw Refusal(sheet.Cell(blocks[0].DateRow, column), $"the date {Text(date)} is already in another column");
             }
 
-            dates.Add(date);
+            dateColumns.Add(new DateColumn(column, date));
             foreach (var block in blocks.Skip(1))
             {
                 var otherDate = RecordDateIn(sheet, block, column);
@@ -130,7 +144,7 @@ public static partial class AssetsWorkbookReader
             }
         }
 
-        return dates;
+        return dateColumns;
     }
 
     private static DateOnly RecordDateIn(IXLWorksheet sheet, SectionBlock block, string column)
@@ -141,8 +155,9 @@ public static partial class AssetsWorkbookReader
             : throw Refusal(cell, $"expected a date, found '{cell.GetString()}'");
     }
 
-    private static AssetRecord ReadRecord(IXLWorksheet sheet, List<SectionBlock> blocks, string column, DateOnly date)
+    private static AssetRecord ReadRecord(IXLWorksheet sheet, List<SectionBlock> blocks, DateColumn dateColumn)
     {
+        var (column, date) = dateColumn;
         var values = new List<AssetValue>();
         foreach (var (line, row) in blocks.SelectMany(block => block.Lines))
         {
@@ -161,11 +176,13 @@ public static partial class AssetsWorkbookReader
             ? MoneyRounding.ToCents((decimal)cell.Value.GetNumber())
             : throw Refusal(cell, $"'{cell.GetString()}' is not a number");
 
-    private static void EnsureTotalsMatch(IXLWorksheet sheet, List<SectionBlock> blocks, List<AssetRecord> records)
+    private static void EnsureTotalsMatch(
+        IXLWorksheet sheet, List<SectionBlock> blocks, List<DateColumn> dateColumns, IReadOnlyCollection<AssetRecord> records)
     {
         var differences = new List<string>();
-        foreach (var (record, column) in records.Zip(AssetsSheetLayout.ValueColumns))
+        foreach (var (column, date) in dateColumns)
         {
+            var record = records.Single(candidate => candidate.Date == date);
             foreach (var total in AssetSectionTotals.Of(record.Values))
             {
                 var cell = sheet.Cell(blocks.Single(block => block.Section == total.Section).RowAfterLines, column);
@@ -175,7 +192,7 @@ public static partial class AssetsWorkbookReader
                 {
                     differences.Add(string.Create(
                         CultureInfo.InvariantCulture,
-                        $"{AssetSections.DisplayName(total.Section)} on {Text(record.Date)}: the workbook's total is {workbookTotal:N2} (cell {cell.Address}), its lines add up to {linesTotal:N2}."));
+                        $"{AssetSections.DisplayName(total.Section)} on {Text(date)}: the workbook's total is {workbookTotal:N2} (cell {cell.Address}), its lines add up to {linesTotal:N2}."));
                 }
             }
         }
@@ -196,8 +213,9 @@ public static partial class AssetsWorkbookReader
         }
     }
 
-    private static int? NextNamedRow(IXLWorksheet sheet, int fromRow, int lastRow)
+    private static int? NextNamedRow(IXLWorksheet sheet, int fromRow)
     {
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
         for (var row = fromRow; row <= lastRow; row++)
         {
             if (NameIn(sheet, row).Length > 0)

@@ -35,7 +35,7 @@ if (args.Length > 0 && args[0] == MigrateArguments.CommandName)
 if (args.Length > 0 && args[0] == ImportAssetsArguments.CommandName)
 {
     Console.OutputEncoding = Encoding.UTF8;
-    return ImportAssetsCommand.Run(args[1..], AppContext.BaseDirectory, Console.Out, Console.Error, TimeProvider.System);
+    return await ImportAssetsCommand.RunAsync(args[1..], AppContext.BaseDirectory, Console.Out, Console.Error, TimeProvider.System);
 }
 
 if (!ImportArguments.TryParse(args, out var arguments, out var refusal))

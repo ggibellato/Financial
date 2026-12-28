@@ -6,7 +6,7 @@ namespace Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.Asse
 
 public static class AssetsDataFile
 {
-    public const string AlreadyImportedRefusal = "This file already has asset lines or records.";
+    private const string AlreadyImportedRefusal = "This file already has asset lines or records.";
 
     private static readonly CashFlowSerializerAdapter Serializer = new();
 

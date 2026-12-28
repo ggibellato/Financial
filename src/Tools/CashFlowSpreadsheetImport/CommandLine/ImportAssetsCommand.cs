@@ -9,11 +9,11 @@ namespace Financial.CashFlow.Infrastructure.Tools.CashFlowSpreadsheetImport.Comm
 
 public static class ImportAssetsCommand
 {
-    public const string LiveFileRefusal = "Refusing to change the live data file. Pass a copy.";
-    public const string NothingWritten = "Nothing was written.";
-    public const string DryRunNote = "Dry run: nothing was written. Run again with --write to save.";
+    private const string LiveFileRefusal = "Refusing to change the live data file. Pass a copy.";
+    private const string NothingWritten = "Nothing was written.";
+    private const string DryRunNote = "Dry run: nothing was written. Run again with --write to save.";
 
-    public static int Run(string[] args, string startDirectory, TextWriter output, TextWriter error, TimeProvider clock)
+    public static async Task<int> RunAsync(string[] args, string startDirectory, TextWriter output, TextWriter error, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
@@ -51,7 +51,7 @@ public static class ImportAssetsCommand
             return 0;
         }
 
-        return Write(arguments.DataPath, AssetsDataFile.WithAssets(json, assets), output, error, clock);
+        return await WriteAsync(arguments.DataPath, AssetsDataFile.WithAssets(json, assets), output, error, clock).ConfigureAwait(false);
     }
 
     private static string? RefusalFor(ImportAssetsArguments arguments, string startDirectory)
@@ -78,12 +78,12 @@ public static class ImportAssetsCommand
         return AssetsWorkbookReader.Read(workbook.Worksheet(1));
     }
 
-    private static int Write(string dataPath, string json, TextWriter output, TextWriter error, TimeProvider clock)
+    private static async Task<int> WriteAsync(string dataPath, string json, TextWriter output, TextWriter error, TimeProvider clock)
     {
         try
         {
             output.WriteLine($"Backed up {dataPath} to {MigrationBackup.Create(dataPath, clock)}.");
-            File.WriteAllText(dataPath, json);
+            await new LocalJsonStorage(Path.GetFullPath(dataPath)).WriteAsync(json).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
