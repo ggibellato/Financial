@@ -129,6 +129,30 @@ dotnet run --project src/Tools/CashFlowSpreadsheetImport -- <workbook.xlsx> --ou
 
 Nothing is written on any code other than 0.
 
+**`import-assets --workbook <bens.xlsx> --data <copy.json> [--write]`** adds the lines and dated records of the old assets spreadsheet to a CashFlow file, once (P78). It adds asset lines and asset records only: nothing is matched or linked to accounts or brokers, and the rest of the file stays as it was. The workbook is only read.
+
+- **Without `--write` it is a dry run**: it prints the lines per section and, for each record, its date, number of values and section totals.
+- With `--write` it prints the same report, backs the file up beside it and saves it. `data/data-cashflow.json` itself is refused, and so is a file that already has asset lines or records.
+- The Brazil and United Kingdom totals of every date must equal the workbook's own total rows. A difference, or a cell that can't be read, is named.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Written, or a clean dry run |
+| 1 | Refused, or a file could not be read or written |
+| 2 | Missing or invalid arguments |
+
+Nothing is written on any code other than 0, except when the write itself fails: the message says so, and the backup holds the original.
+
+Steps for the deployed install, whose file is on Google Drive. Add no asset line in the app before them:
+
+1. Deploy a version with asset lines and asset records (P78 F01 and F02) with `./scripts/deploy.ps1`.
+2. Stop the app (`docker compose -f infra/production/docker-compose.yml stop app`), so it can't save its copy over the imported one.
+3. Download `data-cashflow.json.gz` and keep the download as the backup.
+4. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
+5. `dotnet run --project src/Tools/CashFlowSpreadsheetImport -- import-assets --workbook <bens.xlsx> --data <copy>.json`. Compare the report with the spreadsheet, then run it again with `--write`.
+6. Delete `<copy>.json.gz`, because the script doesn't overwrite a file, then zip the result: `./scripts/gzip-data-file.ps1 -Path <copy>.json`. Upload it as a new version of `data-cashflow.json.gz` ([google-setup.md](../google-setup.md#edit-a-drive-file-by-hand), step 4).
+7. Start the app (`docker compose -f infra/production/docker-compose.yml start app`) and open **CashFlow → Assets and insurance**.
+
 ### InvestmentBalanceHoldingMigration
 
 Converts holdings recorded with invented units into holdings tracked by balance. Each Buy becomes a Deposit with the same id, date and amount. Each price becomes a balance entry (unit value × units held on its date), with the original unit value in its note.
