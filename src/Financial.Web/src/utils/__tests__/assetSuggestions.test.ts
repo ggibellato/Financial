@@ -35,8 +35,8 @@ describe('suggestionsForEmptyLines', () => {
   it('[AC P78-F04-suggested-values-from-cashflow-accounts-03] leaves out lines with a value and lines that are not in the record, in the order of the lines', () => {
     const elsewhere = { ...chipSuggestion(9), assetLineId: 'l9' }
 
-    expect(suggestionsForEmptyLines([CHIP, elsewhere, COVER], ['l2', 'l1'], { l1: ' ', l2: '' })).toEqual([COVER, CHIP])
-    expect(suggestionsForEmptyLines([CHIP, COVER], ['l1', 'l2'], { l1: '7', l2: '' })).toEqual([COVER])
+    expect(suggestionsForEmptyLines([CHIP, elsewhere, COVER], { l2: '', l1: ' ' })).toEqual([COVER, CHIP])
+    expect(suggestionsForEmptyLines([CHIP, COVER], { l1: '7', l2: '' })).toEqual([COVER])
   })
 })
 

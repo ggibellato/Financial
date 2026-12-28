@@ -1,12 +1,9 @@
 import type { AccountDto } from '../api/types'
-import { selectableBanks } from './selectableBanks'
+import { accountsWith } from './accountCapabilities'
 
 const SOURCE_CAPABILITIES = ['HasOpeningBalance', 'HasPots']
 
 export function assetLineSources(accounts: AccountDto[], currency: string, linkedId: string | undefined): AccountDto[] {
-  const sources = accounts.filter(
-    ({ capabilities, currencies }) =>
-      currencies.includes(currency) && SOURCE_CAPABILITIES.some((capability) => capabilities.includes(capability)),
-  )
-  return selectableBanks(sources, linkedId).sort((a, b) => a.name.localeCompare(b.name))
+  const inCurrency = accounts.filter(({ currencies }) => currencies.includes(currency))
+  return accountsWith(inCurrency, SOURCE_CAPABILITIES, linkedId)
 }

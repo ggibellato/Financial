@@ -34,8 +34,8 @@ export function assetRecordComparison(fields: Partial<AssetRecordComparisonDto> 
 
 export const NOTHING_SUGGESTED: AssetSuggestions = { suggestions: [], notSuggested: [], isLoading: false, hasFailed: false, retry: () => {} }
 
-export function chipSuggestion(suggestedValue: number, sourceDescription = 'Chase balance on 1 Jan 2027') {
-  return { assetLineId: 'l1', suggestedValue, sourceDescription }
+export function chipSuggestion(suggestedValue: number) {
+  return { assetLineId: 'l1', suggestedValue, sourceDescription: 'Chase balance on 1 Jan 2027' }
 }
 
 export const CHIP_LINE = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })

@@ -60,11 +60,7 @@ export default function AssetRecordForm({
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const amountInputs = useRef(new Map<string, HTMLInputElement | null>())
   const isNew = record.id === null
-  const forEmptyLines = suggestionsForEmptyLines(
-    suggestions.suggestions,
-    record.lines.map((line) => line.assetLineId),
-    values.amounts,
-  )
+  const forEmptyLines = suggestionsForEmptyLines(suggestions.suggestions, values.amounts)
 
   const fillIn = (used: AssetSuggestionDto[]) => {
     onAmountsChange(suggestedAmounts(used))
@@ -93,6 +89,7 @@ export default function AssetRecordForm({
             <Input type="date" value={values.date} onChange={(event) => onDateChange(event.target.value)} />
           </Field>
           <AssetSuggestionsBar
+            key={values.date}
             isLoading={suggestions.isLoading}
             hasFailed={suggestions.hasFailed}
             emptyLineCount={forEmptyLines.length}

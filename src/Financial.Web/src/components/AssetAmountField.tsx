@@ -13,7 +13,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalS,
   },
   fullWidth: { width: '100%' },
-  amount: { textAlign: 'right' },
+  amount: { width: '100%', minWidth: 0, textAlign: 'right' },
 })
 
 interface AssetAmountFieldProps {
@@ -41,7 +41,13 @@ function lineLabel(line: AssetRecordLineDto) {
 }
 
 function suggestionHint(currency: string, suggestion: AssetSuggestionDto | undefined, noSuggestionReason: string | undefined) {
-  if (suggestion) return `Suggested: ${formatCurrency(suggestion.suggestedValue, currency)} — ${suggestion.sourceDescription}`
+  if (suggestion) {
+    return (
+      <>
+        Suggested: <strong>{formatCurrency(suggestion.suggestedValue, currency)}</strong> — {suggestion.sourceDescription}
+      </>
+    )
+  }
   return noSuggestionReason && `No suggestion: ${noSuggestionReason}`
 }
 

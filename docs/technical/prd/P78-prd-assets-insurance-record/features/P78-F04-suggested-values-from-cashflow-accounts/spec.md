@@ -100,7 +100,7 @@ graph TD
 
 ### Record page
 
-- Under a linked line's input: "Suggested: £1,234.56 — Chase balance on 1 Jan 2027", tied to the input as its description, and a primary "Use" button named "Use the suggestion for Chip".
+- Under a linked line's input: "Suggested: **£1,234.56** — Chase balance on 1 Jan 2027", with only the amount in bold, tied to the input as its description, and a primary "Use" button named "Use the suggestion for Chip".
 - "Use" fills the input and puts the focus in it, because the button goes away.
 - A suggestion equal to what the input holds isn't shown.
 - "No suggestion: Chase's balance starts on 5 Nov 2026." stays whatever the input holds.
@@ -109,9 +109,9 @@ graph TD
 | State | Behaviour |
 |-------|-----------|
 | Loading | "Loading suggestions…" beside Date; typing and saving stay available |
-| Load error | "Suggestions couldn't be loaded." with Try again, beside Date; typing and saving stay available |
+| Load error | "Suggestions couldn't be loaded." with Try again, beside Date; typing and saving stay available. After Try again the focus goes to Date |
 | No complete date | No request and no suggestions |
-| Nothing linked | The form looks as it did in F02 |
+| Nothing linked | The request is still made, because the record doesn't say which lines are linked. Once it is answered the form looks as it did in F02 |
 | Date changed | The old suggestions go at once; a late answer for the old date is ignored |
 | Saving | The buttons are disabled with the fields |
 

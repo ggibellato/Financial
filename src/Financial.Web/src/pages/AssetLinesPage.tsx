@@ -192,8 +192,8 @@ export default function AssetLinesPage() {
     return result
   }
 
-  const deactivateLine = async ({ id, name, section, currency, note, sourceAccountId }: AssetLineDto) => {
-    await updateAssetLine(id, { name, section, currency, note, sourceAccountId, isActive: false })
+  const deactivateLine = async ({ id, hasValues: _, ...fields }: AssetLineDto) => {
+    await updateAssetLine(id, { ...fields, isActive: false })
     setMoveAnnouncement('')
     showSuccess('Asset line deactivated')
   }
