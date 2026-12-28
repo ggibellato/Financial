@@ -16,6 +16,12 @@ namespace Financial.CashFlow.Domain.Entities.Collections
             Items = Items.Add(item);
         }
 
+        internal void Swap(T first, T second)
+        {
+            var items = Items;
+            Items = items.SetItem(items.IndexOf(first), second).SetItem(items.IndexOf(second), first);
+        }
+
         public IEnumerator<T> GetEnumerator()
         {
             return ((IEnumerable<T>)Items).GetEnumerator();
