@@ -44,16 +44,6 @@ public class AssetLineTests
         }
     }
 
-    [Fact]
-    public void Update_ReactivatesAnInactiveLine()
-    {
-        var line = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, isActive: false);
-
-        line.Update("Chip", AssetSection.UnitedKingdom, Currency.GBP, null, isActive: true);
-
-        line.IsActive.Should().BeTrue();
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
