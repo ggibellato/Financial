@@ -60,13 +60,13 @@ graph TD
 
 ### Tab behaviour
 
-- **Columns:** the line's name, then for each record its amount and its change under one centred date ("1 Jan 2027"), then "Note" when any line has one. The oldest record has only its amount. A vertical bar separates the records. No header says "Change"; on a phone card the label does ("Change, 1 Jan 2027").
+- **Columns:** the line's name, then for each record its amount and its change under one centred date ("1 Jan 2027"), then "Note" when any line has one. The oldest record has only its amount. A vertical bar separates the records. No header shows "Change", but a screen reader hears "1 Jan 2027, amount and change"; on a phone card the label does ("Change, 1 Jan 2027").
 - **Sections:** each is a table of its own, with its title above it, its own header row and clear space before the next one. The columns line up across the tables. A section without lines is left out.
 - **Rows:** the section's lines in order, and "Total Brazil" or "Total United Kingdom" at the end.
 - **Currency:** in the title, "Brazil (BRL)". Life insurance has two currencies, so its lines carry theirs: "Cover (GBP)".
 - **Line name:** cut to one line with a tooltip; an inactive line is marked "(inactive)", as on the record form; the currency and that mark follow the name and are never cut.
-- **Note:** in the last column, on one line, so the user scrolls sideways to read it; past 130 characters it is cut with a tooltip. A phone card shows all of it.
-- **Values:** money with two decimals, changes with one and a percent sign, right-aligned. A fall has a minus sign and no colour. No value is a dash read as "No value", a section without values "No values". A change that shows as 0.0%, and one that can't be worked out, is left empty to keep the table clear; screen readers hear "No change" or "Not available", and a phone card leaves it out.
+- **Note:** in the last column, on one line and never cut, so the user scrolls sideways to read it. A phone card wraps it.
+- **Values:** money with two decimals, changes with one and a percent sign, right-aligned. A fall has a minus sign and no colour. No value is a dash read as "No value", a section without values "No values". A change that shows as 0.0%, and one that can't be worked out, is left empty to keep the table clear; screen readers hear "No change" or "Change not available", and a phone card leaves it out.
 - **Scrolling:** the tables scroll together in one area, which can take the focus so the arrow keys work. The titles and the name column stay in view sideways, and a table's header while its rows are. Under 600px each row is a card.
 
 | State | Behaviour |

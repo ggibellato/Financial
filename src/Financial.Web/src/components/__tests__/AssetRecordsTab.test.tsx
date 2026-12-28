@@ -66,8 +66,8 @@ describe('AssetRecordsTab', () => {
       const headers = within(tableOf(section)).getAllByRole<HTMLTableCellElement>('columnheader')
       expect(headers.map((header) => [header.textContent, header.colSpan])).toEqual([
         ['Line', 1],
-        ['1 Jan 2027', 2],
-        ['1 Jul 2026', 2],
+        ['1 Jan 2027, amount and change', 2],
+        ['1 Jul 2026, amount and change', 2],
         ['1 Jan 2026', 1],
         ['Note', 1],
       ])
@@ -160,7 +160,7 @@ describe('AssetRecordsTab', () => {
 
     expect(within(cellsOf(rowOf('Same'))[2]).getByText('No change')).toBeInTheDocument()
     expect(within(cellsOf(rowOf('Fell slightly'))[2]).getByText('No change')).toBeInTheDocument()
-    expect(within(cellsOf(rowOf('New'))[2]).getByText('Not available')).toBeInTheDocument()
+    expect(within(cellsOf(rowOf('New'))[2]).getByText('Change not available')).toBeInTheDocument()
     expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument()
   })
 
@@ -171,6 +171,16 @@ describe('AssetRecordsTab', () => {
     for (const section of SECTIONS) {
       expect(within(tableOf(section)).getAllByRole('columnheader').at(-1)).toHaveTextContent('Note')
     }
+  })
+
+  it.each([
+    ['Crypto', '62px'],
+    ['a', '60px'],
+    ['a'.repeat(500), '3520px'],
+  ])('makes the note column wide enough for the longest note', async (note, width) => {
+    await renderLoadedTab(assetRecordComparison({ ...COMPARISON, lines: COMPARISON.lines.map((line) => ({ ...line, note })) }))
+
+    expect(screen.getByRole('region').querySelector<HTMLElement>('.asset-records-tab__sections')?.style.getPropertyValue('--note-width')).toBe(width)
   })
 
   it('has no note column when no line has a note', async () => {
