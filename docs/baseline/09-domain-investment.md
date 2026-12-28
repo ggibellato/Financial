@@ -111,7 +111,7 @@ What chosen portfolios of a broker were worth on a date, over its Active and His
 - Each asset is valued at its latest saved price on or before the date. No price is fetched.
 - With a price missing, or saved in another currency, there is no value and the asset is named.
 
-*Code:* `ValuationRules.IsHeldOn`, `BrokerHoldingsQueryService`.
+*Code:* `ValuationRules.IsHeldOn`, `ValueOnDateCalculator`, `BrokerHoldingsQueryService`.
 
 ## Dividend check
 

@@ -1,19 +1,13 @@
 import { useState } from 'react'
 import type { AccountDto, AssetLineBrokerDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
-import { assetLineSources, brokerSources, type BrokerSource, type PortfolioChoice } from '../utils/assetLineSources'
-
-const BROKER_PREFIX = 'broker:'
-
-export interface SourceOption {
-  value: string
-  source: BrokerSource
-}
+import type { CheckboxOption } from '../components/CheckboxGroupField'
+import { assetLineSources, brokerSources, brokerSourceValue, type BrokerSource } from '../utils/assetLineSources'
 
 export interface AssetLineSource {
   accounts: AccountDto[]
-  brokers: SourceOption[]
+  brokers: BrokerSource[]
   selected: string
-  portfolios: PortfolioChoice[]
+  portfolios: CheckboxOption[]
   tickedPortfolios: string[]
   portfoliosMessage: string
   link: Pick<AssetLineUpdateDto, 'sourceAccountId' | 'sourceBroker'>
@@ -22,7 +16,7 @@ export interface AssetLineSource {
 }
 
 function savedChoice(line: AssetLineDto | null): string {
-  return line?.sourceBroker ? BROKER_PREFIX + line.sourceBroker.name : (line?.sourceAccountId ?? '')
+  return line?.sourceBroker ? brokerSourceValue(line.sourceBroker.name) : (line?.sourceAccountId ?? '')
 }
 
 export function useAssetLineSource(
@@ -36,15 +30,15 @@ export function useAssetLineSource(
 
   const accounts = assetLineSources(allAccounts, currency, line?.sourceAccountId ?? undefined)
   const linkedBroker = line?.currency === currency ? (line.sourceBroker ?? null) : null
-  const brokers = brokerSources(allBrokers, currency, linkedBroker).map((source) => ({ value: BROKER_PREFIX + source.name, source }))
+  const brokers = brokerSources(allBrokers, currency, linkedBroker)
   const account = accounts.find(({ id }) => id === chosen)
-  const broker = brokers.find(({ value }) => value === chosen)?.source
+  const broker = brokers.find(({ value }) => value === chosen)
   const portfolios = broker?.portfolios ?? []
   const tickedPortfolios = portfolios.map(({ value }) => value).filter((name) => ticked.includes(name))
 
   const choose = (value: string) => {
     setChosen(value)
-    setTicked(brokers.find((option) => option.value === value)?.source.portfolios.map((portfolio) => portfolio.value) ?? [])
+    setTicked(brokers.find((option) => option.value === value)?.portfolios.map((portfolio) => portfolio.value) ?? [])
   }
 
   const togglePortfolio = (name: string, isTicked: boolean) =>

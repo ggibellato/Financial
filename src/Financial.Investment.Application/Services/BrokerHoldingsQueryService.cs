@@ -1,6 +1,6 @@
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Application.Interfaces;
-using Financial.Investment.Domain.Entities;
+using Financial.Investment.Domain.Rules;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Microsoft.Extensions.Logging;
@@ -65,11 +65,9 @@ public sealed class BrokerHoldingsQueryService : IBrokerHoldingsQueryService
                     .Select(asset => (Portfolio: portfolio.Name, Asset: asset)))
                 .ToLookup(held => held.Portfolio, held => held.Asset);
             var chosen = heldByPortfolio.Where(portfolio => portfolioNames.Contains(portfolio.Key)).ToList();
-            var result = ValueOf(chosen.SelectMany(assets => assets), currency, date) with
-            {
-                ChosenPortfoliosHeld = chosen.Count,
-                PortfoliosHeld = heldByPortfolio.Count
-            };
+            var worth = ValueOnDateCalculator.Calculate(chosen.SelectMany(assets => assets), currency, date);
+            var result = new BrokerHoldingsOnDateDTO(
+                worth.Value, worth.OldestPriceDate, worth.AssetsWithoutPrice, chosen.Count, heldByPortfolio.Count);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetHoldingsOn");
@@ -81,34 +79,6 @@ public sealed class BrokerHoldingsQueryService : IBrokerHoldingsQueryService
             throw;
         }
     }
-
-    private static BrokerHoldingsOnDateDTO ValueOf(IEnumerable<Asset> assets, Currency currency, DateOnly date)
-    {
-        var value = 0m;
-        DateOnly? oldestPriceDate = null;
-        var withoutPrice = new List<string>();
-
-        foreach (var asset in assets)
-        {
-            if (PriceOn(asset, currency, date) is not { } price)
-            {
-                withoutPrice.Add(asset.Name);
-                continue;
-            }
-
-            value += asset.ValuationRules.ValueOn(asset, price, date);
-            oldestPriceDate = oldestPriceDate < price.Date ? oldestPriceDate : price.Date;
-        }
-
-        var isComplete = withoutPrice.Count == 0 && oldestPriceDate is not null;
-        return new BrokerHoldingsOnDateDTO(isComplete ? value : null, oldestPriceDate, withoutPrice, ChosenPortfoliosHeld: 0, PortfoliosHeld: 0);
-    }
-
-    private static AssetPriceSnapshot? PriceOn(Asset asset, Currency currency, DateOnly date) =>
-        asset.GetPriceAsOf(date) is { } price && IsIn(currency, price) ? price : null;
-
-    private static bool IsIn(Currency currency, AssetPriceSnapshot price) =>
-        string.IsNullOrEmpty(price.Currency) || string.Equals(price.Currency, currency.ToString(), StringComparison.OrdinalIgnoreCase);
 
     private ITelemetrySpan StartSpan(string operationName)
     {

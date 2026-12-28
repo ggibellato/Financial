@@ -69,7 +69,7 @@ public sealed class AssetSuggestionService : IAssetSuggestionService
 
     private Outcome HoldingsOn(DateOnly date, AssetLine line, BrokerPortfolios source, IReadOnlyList<InvestmentBroker> brokers)
     {
-        if (AssetSuggestionText.SourceMissing(source, line.Currency, brokers) is { } reason)
+        if (AssetSuggestionText.BrokenLink(source, line.Currency, BrokerLinkStatus.Of(source, line.Currency, brokers)) is { } reason)
         {
             return new Outcome(line, null, reason);
         }

@@ -12,37 +12,24 @@ internal static class SourceBrokerResolver
         IReadOnlyList<InvestmentBroker> brokers, AssetLineSourceBrokerDTO request, Currency currency, AssetLine? current)
     {
         var source = BrokerPortfolios.Create(request.Name, request.Portfolios);
-        var linked = current?.SourceBroker is { } saved && saved.Name == source.Name ? saved : null;
-        var offered = brokers.Where(broker => broker.Name == source.Name).ToList();
+        var status = BrokerLinkStatus.Of(source, currency, brokers);
+        var linked = current is not null && current.Currency == currency && current.SourceBroker?.Name == source.Name ? current.SourceBroker : null;
 
-        if (linked is null || current!.Currency != currency)
+        if (linked is null && !status.BrokerExists)
         {
-            EnsureBrokerIsIn(currency, source.Name, offered);
+            throw new ArgumentException($"Broker '{source.Name}' is not recognized.");
         }
 
-        EnsurePortfoliosExist(source, source.Portfolios.Except(linked?.Portfolios ?? []), offered.Find(broker => broker.Currency == currency));
-        return source;
-    }
-
-    private static void EnsureBrokerIsIn(Currency currency, string brokerName, IReadOnlyCollection<InvestmentBroker> offered)
-    {
-        if (offered.Count == 0)
+        if (linked is null && !status.IsInCurrency)
         {
-            throw new ArgumentException($"Broker '{brokerName}' is not recognized.");
+            throw new ArgumentException($"{source.Name} isn't in {currency}.");
         }
 
-        if (offered.All(broker => broker.Currency != currency))
-        {
-            throw new ArgumentException($"{brokerName} isn't in {currency}.");
-        }
-    }
-
-    private static void EnsurePortfoliosExist(BrokerPortfolios source, IEnumerable<string> newPortfolios, InvestmentBroker? broker)
-    {
-        var known = broker?.Portfolios.Select(portfolio => portfolio.Name) ?? [];
-        if (newPortfolios.Except(known).FirstOrDefault() is { } unknown)
+        if (status.MissingPortfolios.Except(linked?.Portfolios ?? []).ToList() is [var unknown, ..])
         {
             throw new ArgumentException($"{source.Name} has no portfolio '{unknown}'.");
         }
+
+        return source;
     }
 }

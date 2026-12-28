@@ -57,6 +57,7 @@ graph TD
 | File Path | New/Modified | Key Responsibilities |
 |-----------|--------------|---------------------|
 | `src/Financial.Investment.Domain/Rules/ValuationRules.cs` | Modified | `IsHeldOn` for both kinds of asset |
+| `src/Financial.Investment.Domain/Rules/ValueOnDateCalculator.cs` | New | The value of assets on a date, the oldest price used, and the assets without one |
 | `src/Financial.Investment.Application/DTOs/BrokerHoldingsOnDateDTOs.cs` | New | Brokers with currency and portfolios; the value on a date with what is needed for the reasons |
 | `src/Financial.Investment.Application/Interfaces/IBrokerHoldingsQueryService.cs`, `Services/BrokerHoldingsQueryService.cs` | New | The two queries, over Active and Historic records; saves nothing |
 | `src/Financial.Investment.Application/DependencyInjection/InvestmentApplicationServiceCollectionExtensions.cs` | Modified | Registration |
@@ -67,7 +68,7 @@ graph TD
 |-----------|--------------|---------------------|
 | `src/Financial.CashFlow.Domain/ValueObjects/BrokerPortfolios.cs` | New | Broker name and at least one portfolio name, no repeats |
 | `src/Financial.CashFlow.Domain/Entities/AssetLine.cs`, `CashFlowData.cs` | Modified | `SourceBroker`; one source per line |
-| `src/Financial.CashFlow.Application/Interfaces/IBrokerHoldingsReader.cs`, `Models/InvestmentBroker.cs`, `Models/BrokerHoldings.cs` | New | The port and its models |
+| `src/Financial.CashFlow.Application/Interfaces/IBrokerHoldingsReader.cs`, `Models/InvestmentBroker.cs`, `Models/BrokerHoldings.cs`, `Models/BrokerLinkStatus.cs` | New | The port, its models, and whether a link is still valid |
 | `src/Financial.CashFlow.Application/DTOs/AssetLineDTO.cs`, `AssetLineCreateDTO.cs`, `AssetLineUpdateDTO.cs` | Modified | `sourceBroker`, optional |
 | `src/Financial.CashFlow.Application/DTOs/AssetLineBrokerDTO.cs`, `AssetLineBrokerPortfolioDTO.cs`, `AssetLineSourceBrokerDTO.cs` | New | The list for the dialog; the link |
 | `src/Financial.CashFlow.Application/Services/AssetLineService.cs`, `Interfaces/IAssetLineService.cs` | Modified | Set and clear the link, check what is new in it, list the brokers |
@@ -173,7 +174,8 @@ Criteria are the PRD's `P78-F05-suggested-values-from-investment-brokers-NN`.
 | Test file | Level | Tests | Criteria |
 |---|---|---|---|
 | `Financial.Investment.Domain.Tests/Rules/ValuationRulesTests.cs` | Unit | `IsHeldOn`: before the purchase, on the day, after a full sale; balance asset before the deposit, after a full withdrawal that differs from the last entry, with an entry and no transactions | 02 |
-| `Financial.Investment.Application.Tests/Services/BrokerHoldingsQueryServiceTests.cs` | Unit | Only the chosen portfolios; Active and Historic together; units and balance assets; later transactions and prices left out; assets without a price named, one in another currency included; oldest price; portfolios that held something; records in another currency left out; nothing saved; failed span | 01, 02, 03, 07, 08, 09 |
+| `Financial.Investment.Domain.Tests/Rules/ValueOnDateCalculatorTests.cs` | Unit | The sum and the oldest price date; no assets; assets without a price, one in another currency included | 02, 03, 09 |
+| `Financial.Investment.Application.Tests/Services/BrokerHoldingsQueryServiceTests.cs` | Unit | Only the chosen portfolios; Active and Historic together; units and balance assets; later transactions and prices left out; an asset without a price; oldest price; portfolios that held something; records in another currency left out; nothing saved; failed span | 01, 02, 03, 07, 08, 09 |
 | `Financial.CashFlow.Domain.Tests/ValueObjects/BrokerPortfoliosTests.cs`, `Entities/AssetLineTests.cs` | Unit | No portfolio refused; repeats dropped; account and broker together refused; a refused update changes nothing | 01 |
 | `Financial.CashFlow.Application.Tests/Services/AssetLineServiceTests.cs` | Unit | Link created, returned, changed and removed; each refusal; a line with a missing broker or portfolio renamed and deactivated with its link kept; the broker list | 01, 06 |
 | `Financial.CashFlow.Application.Tests/Services/AssetSuggestionServiceTests.cs` | Unit | Value rounded to cents; the text with and without portfolios left out and old price, 7 and 8 days; every reason in section 5; account lines unchanged | 02, 03, 06 to 09 |

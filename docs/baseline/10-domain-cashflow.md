@@ -218,7 +218,7 @@ The lines of the assets and insurance record: what is owned and which life insur
 - The currency can change together with the link, never on its own while the source isn't in the new currency.
 - The data file has an `AssetLines` list only when there is at least one line. A linked line has a `SourceAccountId` or a `SourceBroker`.
 
-*Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `SourceBrokerResolver`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`, `AssetSourceFields.tsx`, `useAssetLineSource.ts`.
+*Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `SourceBrokerResolver`, `BrokerLinkStatus`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`, `AssetSourceFields.tsx`, `useAssetLineSource.ts`.
 
 ## Asset records (P78)
 

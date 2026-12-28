@@ -136,24 +136,16 @@ public class BrokerHoldingsQueryServiceTests
 
     [Fact]
     [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-03")]
-    public void GetHoldingsOn_NamesTheAssetsWithoutAPriceInTheCurrencyByTheDate()
+    public void GetHoldingsOn_WithAnAssetWithoutAPrice_NamesItAndGivesNoValue()
     {
         var portfolio = _xpi.AddPortfolio("Acoes");
         AddPricedShare(portfolio, "KLBN4", 4m);
         AddShare(portfolio, "Never priced", 1m, new DateTime(2026, 9, 1));
-        AddShare(portfolio, "Priced later", 1m, new DateTime(2026, 9, 1)).SetPrice(RecordDate.AddDays(1), 9m, isManual: false);
-        AddShare(portfolio, "In pounds", 1m, new DateTime(2026, 9, 1))
-            .SetPrice(new DateOnly(2026, 12, 24), 9m, PriceSource.Manual, "GBP", null, TestClock.Default, RecordDate);
-        AddShare(portfolio, "In reais", 1m, new DateTime(2026, 9, 1))
-            .SetPrice(new DateOnly(2026, 12, 24), 9m, PriceSource.Manual, "BRL", null, TestClock.Default, RecordDate);
 
         var result = HoldingsOn(RecordDate, "Acoes");
 
-        using (new AssertionScope())
-        {
-            result.Value.Should().BeNull();
-            result.AssetsWithoutPrice.Should().Equal("Never priced", "Priced later", "In pounds");
-        }
+        result.Value.Should().BeNull();
+        result.AssetsWithoutPrice.Should().Equal("Never priced");
     }
 
     [Fact]

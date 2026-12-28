@@ -376,7 +376,7 @@ public class AssetLineServiceTests
     [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-06")]
     public async Task UpdateAssetLineAsync_WhoseBrokerNoLongerExists_KeepsItsLinkWhileOtherFieldsChange()
     {
-        var line = AddBrokerLine("Old broker", "FII", "Acoes");
+        var line = _repository.AddBrokerLine("Old broker", "FII", "Acoes");
 
         var result = await _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("Old broker", "FII", "Acoes"), note: "Closed", isActive: false));
 
@@ -390,7 +390,7 @@ public class AssetLineServiceTests
     public async Task UpdateAssetLineAsync_WithAPortfolioThatNoLongerExists_ChecksOnlyTheOnesAdded()
     {
         _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "Acoes");
-        var line = AddBrokerLine("XPI", "Renamed");
+        var line = _repository.AddBrokerLine("XPI", "Renamed");
 
         var added = await _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("XPI", "Renamed", "Acoes")));
         var unknown = () => _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("XPI", "Renamed", "Fundo")));
@@ -419,13 +419,6 @@ public class AssetLineServiceTests
 
     private static AssetLineUpdateDTO BrazilRequest(AssetLineSourceBrokerDTO? sourceBroker, string? note = null, bool isActive = true) =>
         new() { Name = "XP", Section = "Brazil", Currency = "BRL", Note = note, IsActive = isActive, SourceBroker = sourceBroker };
-
-    private AssetLine AddBrokerLine(string broker, params string[] portfolios)
-    {
-        var line = AssetLine.Create("XP", AssetSection.Brazil, Currency.BRL, sourceBroker: BrokerPortfolios.Create(broker, portfolios));
-        _repository.AddAssetLine(line);
-        return line;
-    }
 
     private AssetLine AddLine(
         string name, AssetSection section = AssetSection.UnitedKingdom, Currency currency = Currency.GBP, string? note = null, bool isActive = true)
