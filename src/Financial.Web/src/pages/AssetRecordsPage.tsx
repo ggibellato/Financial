@@ -9,6 +9,7 @@ import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import { NEW_RECORD, useAssetRecords } from '../hooks/useAssetRecords'
+import { useAssetSuggestions } from '../hooks/useAssetSuggestions'
 import { useLeaveGuard } from '../hooks/useLeaveGuard'
 import { isFocusLost } from '../utils/focus'
 import { formatDayMonthYearUtc } from '../utils/formatters'
@@ -17,6 +18,7 @@ import './AssetRecordsPage.css'
 export default function AssetRecordsPage() {
   const model = useAssetRecords()
   const { records, record, values, selectedId, isSaving, deletion } = model
+  const suggestions = useAssetSuggestions(values?.date ?? '')
   const { confirmDiscard, isPromptOpen, keepEditing, discard, recordFocus } = useLeaveGuard(model.isDirty)
   const pickerRef = useRef<HTMLSelectElement>(null)
   const newRecordRef = useRef<HTMLButtonElement>(null)
@@ -55,10 +57,11 @@ export default function AssetRecordsPage() {
         record={record}
         values={values}
         errors={model.errors}
+        suggestions={suggestions}
         isSaving={isSaving}
         saveError={model.saveError}
         onDateChange={model.setDate}
-        onAmountChange={model.setAmount}
+        onAmountsChange={model.setAmounts}
         onSave={() => void model.save()}
         onCancel={() => confirmDiscard(cancel)}
         onDelete={() => deletion.request({ id: record.id!, date: record.date! })}

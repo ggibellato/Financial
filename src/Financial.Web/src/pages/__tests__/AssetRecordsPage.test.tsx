@@ -2,17 +2,18 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
+import { assetRecord, CHIP_LINE, chipSuggestion, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
 import { never } from '../../test-utils/deferred'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { findDialog } from '../../test-utils/findDialog'
 import AssetRecordsPage from '../AssetRecordsPage'
 
-const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
+const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, getAssetSuggestionsMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
   vi.hoisted(() => ({
     getAssetRecordsMock: vi.fn<FinancialApiClient['getAssetRecords']>(),
     getNewAssetRecordMock: vi.fn<FinancialApiClient['getNewAssetRecord']>(),
     getAssetRecordMock: vi.fn<FinancialApiClient['getAssetRecord']>(),
+    getAssetSuggestionsMock: vi.fn<FinancialApiClient['getAssetSuggestions']>(),
     createAssetRecordMock: vi.fn<FinancialApiClient['createAssetRecord']>(),
     updateAssetRecordMock: vi.fn<FinancialApiClient['updateAssetRecord']>(),
     deleteAssetRecordMock: vi.fn<FinancialApiClient['deleteAssetRecord']>(),
@@ -23,6 +24,7 @@ vi.mock('../../api/financialApiClient', () => ({
     getAssetRecords: getAssetRecordsMock,
     getNewAssetRecord: getNewAssetRecordMock,
     getAssetRecord: getAssetRecordMock,
+    getAssetSuggestions: getAssetSuggestionsMock,
     createAssetRecord: createAssetRecordMock,
     updateAssetRecord: updateAssetRecordMock,
     deleteAssetRecord: deleteAssetRecordMock,
@@ -35,7 +37,10 @@ function mockSavedRecords() {
   getNewAssetRecordMock.mockResolvedValue(NEW_ASSET_RECORD)
   getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY_RECORD : JULY_RECORD))
   deleteAssetRecordMock.mockResolvedValue(undefined)
+  getAssetSuggestionsMock.mockResolvedValue({ suggestions: [], notSuggested: [] })
 }
+
+const COVER_SUGGESTION = { assetLineId: 'l2', suggestedValue: 50, sourceDescription: 'Rainy day balance on 1 Jan 2027' }
 
 function renderPage() {
   const router = createMemoryRouter([
@@ -50,6 +55,8 @@ const chip = () => screen.findByRole('textbox', { name: 'Chip (GBP)', hidden: tr
 const typeInChip = async (value: string) => fireEvent.change(await chip(), { target: { value } })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
 const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
+const cover = () => screen.getByRole('textbox', { name: 'Cover (GBP)' })
+const CHIP_SUGGESTED = 'Suggested: £1,234.50 — Chase balance on 1 Jan 2027'
 const DISCARD = 'Discard unsaved changes?'
 
 describe('AssetRecordsPage', () => {
@@ -60,6 +67,70 @@ describe('AssetRecordsPage', () => {
 
     expect(await screen.findByRole('form', { name: 'Record for 1 Jan 2027' })).toBeInTheDocument()
     expect(Array.from(picker().options).map((option) => option.textContent)).toEqual(['1 Jan 2027', '1 Jul 2026'])
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-03] fills an input with Use and saves it only on Save', async () => {
+    getAssetSuggestionsMock.mockResolvedValue({ suggestions: [chipSuggestion(1234.5)], notSuggested: [] })
+    updateAssetRecordMock.mockResolvedValue({ ...JANUARY_RECORD, lines: [{ ...CHIP_LINE, value: 1234.5 }, COVER_LINE] })
+    renderPage()
+
+    await screen.findByText(CHIP_SUGGESTED)
+    click('Use the suggestion for Chip')
+
+    expect(await chip()).toHaveValue('1,234.50')
+    expect(await chip()).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Use the suggestion for Chip' })).not.toBeInTheDocument()
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+    click('Save')
+    await waitFor(() =>
+      expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 1234.5 }] }),
+    )
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-03] fills only the empty lines with Use all suggestions', async () => {
+    getAssetSuggestionsMock.mockResolvedValue({ suggestions: [chipSuggestion(1234.5), COVER_SUGGESTION], notSuggested: [] })
+    renderPage()
+
+    await screen.findByText(CHIP_SUGGESTED)
+    click('Use all suggestions')
+
+    expect(await chip()).toHaveValue('200.00')
+    expect(cover()).toHaveValue('50.00')
+    expect(cover()).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Use the suggestion for Chip' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Use all suggestions' })).not.toBeInTheDocument()
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-CF-cross-feature-03] suggests for the date in the form', async () => {
+    getAssetSuggestionsMock.mockImplementation((date) =>
+      Promise.resolve(
+        date === '2027-01-01'
+          ? { suggestions: [chipSuggestion(300)], notSuggested: [] }
+          : { suggestions: [], notSuggested: [{ assetLineId: 'l1', reason: "Chase's balance starts on 5 Nov 2026." }] },
+      ),
+    )
+    renderPage()
+    expect(await screen.findByText('Suggested: £300.00 — Chase balance on 1 Jan 2027')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2025-01-01' } })
+
+    expect(await screen.findByText("No suggestion: Chase's balance starts on 5 Nov 2026.")).toBeInTheDocument()
+    expect(screen.queryByText(/^Suggested:/)).not.toBeInTheDocument()
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-06] still saves typed values when the suggestions fail', async () => {
+    getAssetSuggestionsMock.mockRejectedValue(new Error('Down.'))
+    updateAssetRecordMock.mockResolvedValue(JANUARY_RECORD)
+    renderPage()
+    expect(await screen.findByText("Suggestions couldn't be loaded.")).toBeInTheDocument()
+
+    await typeInChip('7')
+    click('Save')
+
+    await waitFor(() =>
+      expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 7 }] }),
+    )
   })
 
   it('switches to the record picked', async () => {

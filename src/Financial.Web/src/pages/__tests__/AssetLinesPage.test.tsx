@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
+import { account } from '../../test/account'
 import { assetLine } from '../../test/assetLine'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { deferred, never } from '../../test-utils/deferred'
@@ -9,8 +10,9 @@ import { findErrorAlert } from '../../test-utils/errorAlert'
 import { findDialog } from '../../test-utils/findDialog'
 import AssetLinesPage from '../AssetLinesPage'
 
-const { getAssetLinesMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
+const { getAssetLinesMock, getAccountsMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
   getAssetLinesMock: vi.fn<FinancialApiClient['getAssetLines']>(),
+  getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
   createAssetLineMock: vi.fn<FinancialApiClient['createAssetLine']>(),
   updateAssetLineMock: vi.fn<FinancialApiClient['updateAssetLine']>(),
   moveAssetLineMock: vi.fn<FinancialApiClient['moveAssetLine']>(),
@@ -20,6 +22,7 @@ const { getAssetLinesMock, createAssetLineMock, updateAssetLineMock, moveAssetLi
 vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getAssetLines: getAssetLinesMock,
+    getAccounts: getAccountsMock,
     createAssetLine: createAssetLineMock,
     updateAssetLine: updateAssetLineMock,
     moveAssetLine: moveAssetLineMock,
@@ -43,6 +46,7 @@ describe('AssetLinesPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     getAssetLinesMock.mockResolvedValue(LINES)
+    getAccountsMock.mockResolvedValue([account({ id: 'a1', name: 'Chase' })])
     createAssetLineMock.mockResolvedValue(XE)
     updateAssetLineMock.mockResolvedValue(CHIP)
     moveAssetLineMock.mockResolvedValue(undefined)
@@ -85,7 +89,7 @@ describe('AssetLinesPage', () => {
     fireEvent.click(button('Add asset line'))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New asset line' })).not.toBeInTheDocument())
-    expect(createAssetLineMock).toHaveBeenCalledWith({ name: 'Apartamento', section: 'Brazil', currency: 'BRL', note: null, isActive: true })
+    expect(createAssetLineMock).toHaveBeenCalledWith({ name: 'Apartamento', section: 'Brazil', currency: 'BRL', sourceAccountId: null, note: null, isActive: true })
     expect(updateAssetLineMock).not.toHaveBeenCalled()
   })
 
@@ -201,7 +205,7 @@ describe('AssetLinesPage', () => {
   })
 
   it('[AC P78-F02-asset-records-10] says why a line with values stays and deactivates it instead', async () => {
-    const used = { ...CHIP, hasValues: true }
+    const used = { ...CHIP, hasValues: true, sourceAccountId: 'a1' }
     getAssetLinesMock.mockResolvedValue([used, BARCLAYS])
     render(<AssetLinesPage />)
     await ukTable()
@@ -214,7 +218,7 @@ describe('AssetLinesPage', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(updateAssetLineMock).toHaveBeenCalledWith('u1', {
-      name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', isActive: false,
+      name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', sourceAccountId: 'a1', isActive: false,
     })
     expect(deleteAssetLineMock).not.toHaveBeenCalled()
     expect(bodyRows(screen.getByRole('table', { name: 'United Kingdom', hidden: true }))[0][3]).toBe('Active:No')

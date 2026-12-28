@@ -74,6 +74,7 @@ import type {
   AssetRecordDto,
   AssetRecordSaveDto,
   AssetRecordSummaryDto,
+  AssetSuggestionsDto,
   InvestmentAccountCreateDto,
   InvestmentAccountDto,
   InvestmentAccountUpdateDto,
@@ -259,6 +260,7 @@ export interface FinancialApiClient {
   getAssetRecords: () => Promise<AssetRecordSummaryDto[]>
   getNewAssetRecord: () => Promise<AssetRecordDto>
   getAssetRecord: (id: string) => Promise<AssetRecordDto>
+  getAssetSuggestions: (date: string) => Promise<AssetSuggestionsDto>
   createAssetRecord: (request: AssetRecordSaveDto) => Promise<AssetRecordDto>
   updateAssetRecord: (id: string, request: AssetRecordSaveDto) => Promise<AssetRecordDto>
   deleteAssetRecord: (id: string) => Promise<void>
@@ -715,6 +717,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     getAssetRecords: () => request<AssetRecordSummaryDto[]>('/asset-records'),
     getNewAssetRecord: () => request<AssetRecordDto>('/asset-records/new'),
     getAssetRecord: (id) => request<AssetRecordDto>(`/asset-records/${encodeURIComponent(id)}`),
+    getAssetSuggestions: (date) => request<AssetSuggestionsDto>(`/asset-records/suggestions?date=${encodeURIComponent(date)}`),
     createAssetRecord: (requestBody) =>
       request<AssetRecordDto>('/asset-records', { method: 'POST', body: JSON.stringify(requestBody) }),
     updateAssetRecord: (id, requestBody) =>

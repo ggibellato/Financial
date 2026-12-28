@@ -135,6 +135,7 @@ export default function AdminAccountsPage() {
 
   const targetName = deleteTarget?.name ?? ''
   const canDeactivate = deleteTarget?.isActive === true
+  const deleteAdvice = canDeactivate ? 'Deactivate it instead.' : 'It is already inactive.'
 
   return (
     <AdminEntityPage
@@ -163,11 +164,7 @@ export default function AdminAccountsPage() {
           <ConfirmDialog
             open={isDeleteOpen && deleteTarget?.hasRecords === true}
             title={`Can't delete ${targetName}`}
-            message={
-              canDeactivate
-                ? `${targetName} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.`
-                : `${targetName} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. It is already inactive.`
-            }
+            message={`${targetName} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. ${deleteAdvice}`}
             confirmLabel={canDeactivate ? 'Deactivate' : undefined}
             cancelLabel={canDeactivate ? 'Cancel' : 'Close'}
             isBusy={isDeactivating}

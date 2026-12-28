@@ -1,22 +1,70 @@
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import { describe, expect, it, vi } from 'vitest'
 import type { AssetLineDto } from '../../api/types'
+import { account } from '../../test/account'
 import { assetLine } from '../../test/assetLine'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
 import { optionNames } from '../../test-utils/optionNames'
 import AssetLineFormDialog from '../AssetLineFormDialog'
 
+const CHASE = account({ id: 'a1', name: 'Chase' })
+const CLOSED = account({ id: 'a2', name: 'Closed', isActive: false })
+const LINKED_COVER = assetLine({ id: 'l1', name: 'Cover', section: 'LifeInsurance', sourceAccountId: 'a1' })
+
 function renderDialog(line: AssetLineDto | null = null, onSubmit = vi.fn().mockResolvedValue(undefined)) {
-  render(<AssetLineFormDialog assetLine={line} onCancel={vi.fn()} onSubmit={onSubmit} />)
+  render(<AssetLineFormDialog assetLine={line} accounts={[CHASE, CLOSED]} onCancel={vi.fn()} onSubmit={onSubmit} />)
   return onSubmit
 }
 
 const change = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const source = () => screen.queryByLabelText('Suggest value from')
 const currency = () => screen.getByLabelText(/^Currency/)
 const save = (label = 'Add asset line') => fireEvent.click(screen.getByRole('button', { name: label }))
 
 describe('AssetLineFormDialog', () => {
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-01] links a line to an account in its currency', async () => {
+    const onSubmit = renderDialog()
+
+    change(/^Name/, 'Chip')
+    change(/^Section/, 'UnitedKingdom')
+    expect(optionNames(source()!)).toEqual(['None', 'Chase'])
+    expect(source()).toHaveValue('')
+    change(/^Suggest value from/, 'a1')
+    save()
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'GBP', sourceAccountId: 'a1' })))
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-01] unlinks a line', async () => {
+    const onSubmit = renderDialog(LINKED_COVER)
+
+    expect(source()).toHaveValue('a1')
+    change(/^Suggest value from/, '')
+    save('Save')
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ sourceAccountId: null })))
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-01] hides the field and drops the link in a currency with nothing to link', async () => {
+    const onSubmit = renderDialog(LINKED_COVER)
+
+    change(/^Currency/, 'BRL')
+    expect(source()).not.toBeInTheDocument()
+    save('Save')
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currency: 'BRL', sourceAccountId: null })))
+  })
+
+  it('keeps the link to an account that is now inactive', async () => {
+    const onSubmit = renderDialog({ ...LINKED_COVER, sourceAccountId: 'a2' })
+
+    expect(optionNames(source()!)).toEqual(['None', 'Chase', 'Closed (inactive)'])
+    save('Save')
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ sourceAccountId: 'a2' })))
+  })
+
   it('[AC P78-F01-asset-lines-01] starts a new line in Brazil, active, and submits the trimmed values', async () => {
     const onSubmit = renderDialog()
 
@@ -28,7 +76,7 @@ describe('AssetLineFormDialog', () => {
     save()
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ name: 'XP', section: 'Brazil', currency: 'BRL', note: 'Two accounts', isActive: true }),
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'XP', section: 'Brazil', currency: 'BRL', sourceAccountId: null, note: 'Two accounts', isActive: true }),
     )
   })
 
@@ -58,7 +106,7 @@ describe('AssetLineFormDialog', () => {
     save()
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', note: null, isActive: true }),
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', sourceAccountId: null, note: null, isActive: true }),
     )
   })
 
@@ -74,7 +122,7 @@ describe('AssetLineFormDialog', () => {
     save('Save')
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', note: 'Family', isActive: true }),
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', sourceAccountId: null, note: 'Family', isActive: true }),
     )
   })
 
@@ -94,7 +142,7 @@ describe('AssetLineFormDialog', () => {
     change(/^Name/, 'Life cover')
     save('Save')
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ name: 'Life cover', section: 'LifeInsurance', currency: 'BRL', note: null, isActive: true }),
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Life cover', section: 'LifeInsurance', currency: 'BRL', sourceAccountId: null, note: null, isActive: true }),
     )
   })
 

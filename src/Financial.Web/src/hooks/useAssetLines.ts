@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
-import type { AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
+import type { AccountDto, AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import { deleteFailedMessage, getSaveErrorMessage } from '../utils/formatters'
 import { useCrudResource } from './useCrudResource'
 
@@ -13,6 +13,7 @@ export interface AssetLineMove {
 
 export interface AssetLinesData {
   assetLines: AssetLineDto[]
+  accounts: AccountDto[]
   isLoading: boolean
   error: string | null
   retry: () => void
@@ -25,12 +26,22 @@ export interface AssetLinesData {
   actionError: string | null
 }
 
-const NO_ASSET_LINES: AssetLineDto[] = []
+interface LoadedAssetLines {
+  assetLines: AssetLineDto[]
+  accounts: AccountDto[]
+}
+
+const NOTHING_LOADED: LoadedAssetLines = { assetLines: [], accounts: [] }
+
+async function loadAssetLines(): Promise<LoadedAssetLines> {
+  const [assetLines, accounts] = await Promise.all([apiClient.getAssetLines(), apiClient.getAccounts()])
+  return { assetLines, accounts }
+}
 
 export function useAssetLines(): AssetLinesData {
   const resource = useCrudResource({
-    load: () => apiClient.getAssetLines(),
-    initialData: NO_ASSET_LINES,
+    load: loadAssetLines,
+    initialData: NOTHING_LOADED,
     loadErrorMessage: 'Unable to load asset lines.',
     refreshMode: 'silent',
   })
@@ -81,7 +92,8 @@ export function useAssetLines(): AssetLinesData {
   )
 
   return {
-    assetLines: resource.data,
+    assetLines: resource.data.assetLines,
+    accounts: resource.data.accounts,
     isLoading: resource.isLoading,
     error: resource.error,
     retry: resource.retry,

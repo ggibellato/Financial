@@ -117,7 +117,7 @@ const problemDetailsResponse = (detail: string) =>
   }) as Response
 
 const ASSET_RECORD_REQUEST: AssetRecordSaveDto = { date: '2026-07-01', values: [{ assetLineId: 'l1', value: 0 }] }
-const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true }
+const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', sourceAccountId: null, note: null, isActive: true }
 
 describe('financialApiClient', () => {
   it('calls navigation tree endpoint', async () => {
@@ -1668,6 +1668,7 @@ describe('financialApiClient', () => {
     ['lists the records', undefined, '/asset-records', (client: FinancialApiClient) => client.getAssetRecords(), undefined],
     ['gets a new record', undefined, '/asset-records/new', (client: FinancialApiClient) => client.getNewAssetRecord(), undefined],
     ['gets a record', undefined, '/asset-records/r1', (client: FinancialApiClient) => client.getAssetRecord('r1'), undefined],
+    ['suggests values', undefined, '/asset-records/suggestions?date=2027-01-01', (client: FinancialApiClient) => client.getAssetSuggestions('2027-01-01'), undefined],
     ['creates a record', 'POST', '/asset-records', (client: FinancialApiClient) => client.createAssetRecord(ASSET_RECORD_REQUEST), ASSET_RECORD_REQUEST],
     ['updates a record', 'PUT', '/asset-records/r1', (client: FinancialApiClient) => client.updateAssetRecord('r1', ASSET_RECORD_REQUEST), ASSET_RECORD_REQUEST],
     ['deletes a record', 'DELETE', '/asset-records/r1', (client: FinancialApiClient) => client.deleteAssetRecord('r1'), undefined],

@@ -70,9 +70,9 @@ describe('useAssetRecords', () => {
   it('is changed only while what is typed differs from what was saved', async () => {
     const result = await renderLoaded()
 
-    act(() => result.current.setAmount('l1', '201'))
+    act(() => result.current.setAmounts({ l1: '201' }))
     expect(result.current.isDirty).toBe(true)
-    act(() => result.current.setAmount('l1', '200'))
+    act(() => result.current.setAmounts({ l1: '200' }))
     expect(result.current.isDirty).toBe(false)
     act(() => result.current.setDate('2027-01-02'))
     expect(result.current.isDirty).toBe(true)
@@ -98,7 +98,7 @@ describe('useAssetRecords', () => {
   it('shows errors only after Save, and sends nothing while there is one', async () => {
     const result = await renderLoaded()
 
-    act(() => result.current.setAmount('l1', 'abc'))
+    act(() => result.current.setAmounts({ l1: 'abc' }))
     expect(result.current.errors.amounts).toEqual({})
     await act(() => result.current.save())
 
@@ -128,7 +128,7 @@ describe('useAssetRecords', () => {
     await waitFor(() => expect(result.current.record).toEqual(NEW_ASSET_RECORD))
 
     act(() => result.current.setDate('2027-07-01'))
-    act(() => result.current.setAmount('l1', '1'))
+    act(() => result.current.setAmounts({ l1: '1' }))
     await act(() => result.current.save())
 
     expect(result.current.selectedId).toBe('r3')
@@ -142,7 +142,7 @@ describe('useAssetRecords', () => {
     updateAssetRecordMock.mockRejectedValue(failure)
     const result = await renderLoaded()
 
-    act(() => result.current.setAmount('l1', '999'))
+    act(() => result.current.setAmounts({ l1: '999' }))
     await act(() => result.current.save())
 
     expect(result.current.saveError).toBe(message)
@@ -153,12 +153,12 @@ describe('useAssetRecords', () => {
 
   it('says that a value is missing on Save only, not while the amount is typed again', async () => {
     const result = await renderLoaded()
-    act(() => result.current.setAmount('l1', ''))
+    act(() => result.current.setAmounts({ l1: '' }))
     await act(() => result.current.save())
     expect(result.current.errors.record).toBe('Enter at least one value.')
 
-    act(() => result.current.setAmount('l1', '5'))
-    act(() => result.current.setAmount('l1', ''))
+    act(() => result.current.setAmounts({ l1: '5' }))
+    act(() => result.current.setAmounts({ l1: '' }))
 
     expect(result.current.errors.record).toBeUndefined()
   })

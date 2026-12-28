@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Field, Input, Select, Switch, Textarea } from '@fluentui/react-components'
-import type { AssetLineDto, AssetLineUpdateDto } from '../api/types'
+import type { AccountDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import EntityFormDialog from './EntityFormDialog'
 import ReadOnlyInput from './ReadOnlyInput'
 import { useDialogSubmit } from '../hooks/useDialogSubmit'
 import { useDuplicateNameField } from '../hooks/useDuplicateNameField'
 import { useEntityForm } from '../hooks/useEntityForm'
+import { assetLineSources } from '../utils/assetLineSources'
 import { ASSET_SECTIONS, assetSection } from '../utils/assetSections'
+import { inactiveMarked } from '../utils/selectableBanks'
 
 const NAME_MAX_LENGTH = 100
 const NOTE_MAX_LENGTH = 500
@@ -14,6 +16,7 @@ const LOCKED_HINT = "Can't change: this line has values in saved records."
 
 interface AssetLineFormDialogProps {
   assetLine: AssetLineDto | null
+  accounts: AccountDto[]
   onCancel: () => void
   onSubmit: (values: AssetLineUpdateDto) => Promise<unknown>
 }
@@ -23,16 +26,19 @@ function nameProblem(name: string): string {
   return name.length > NAME_MAX_LENGTH ? `Name can have at most ${NAME_MAX_LENGTH} characters.` : ''
 }
 
-export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: AssetLineFormDialogProps) {
+export default function AssetLineFormDialog({ assetLine, accounts, onCancel, onSubmit }: AssetLineFormDialogProps) {
   const isEditing = assetLine !== null
   const isLocked = assetLine?.hasValues === true
   const [name, setName] = useState(assetLine?.name ?? '')
   const [section, setSection] = useState(() => assetSection(assetLine?.section ?? ASSET_SECTIONS[0].value))
   const [currency, setCurrency] = useState(assetLine?.currency ?? section.initialCurrency)
+  const [chosenSourceId, setChosenSourceId] = useState(assetLine?.sourceAccountId ?? '')
+  const sources = assetLineSources(accounts, currency, assetLine?.sourceAccountId ?? undefined)
+  const sourceAccountId = sources.some(({ id }) => id === chosenSourceId) ? chosenSourceId : ''
   const [note, setNote] = useState(assetLine?.note ?? '')
   const [isActive, setIsActive] = useState(assetLine?.isActive ?? true)
   const { isSaving, error, failure, submit } = useDialogSubmit('The asset line could not be saved.')
-  const form = useEntityForm({ name, section: section.value, currency, note, isActive })
+  const form = useEntityForm({ name, section: section.value, currency, sourceAccountId, note, isActive })
 
   const trimmedName = name.trim()
   const trimmedNote = note.trim()
@@ -50,7 +56,16 @@ export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: A
   const handleSubmit = () => {
     form.revealValidation()
     if (nameValidationMessage || noteValidationMessage) return
-    void submit(() => onSubmit({ name: trimmedName, section: section.value, currency, note: trimmedNote || null, isActive }))
+    void submit(() =>
+      onSubmit({
+        name: trimmedName,
+        section: section.value,
+        currency,
+        sourceAccountId: sourceAccountId || null,
+        note: trimmedNote || null,
+        isActive,
+      }),
+    )
   }
 
   return (
@@ -96,6 +111,19 @@ export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: A
       ) : (
         <Field label="Currency" hint={isLocked ? LOCKED_HINT : undefined}>
           <ReadOnlyInput value={currency} />
+        </Field>
+      )}
+
+      {sources.length > 0 && (
+        <Field label="Suggest value from">
+          <Select value={sourceAccountId} onChange={(e) => setChosenSourceId(e.target.value)}>
+            <option value="">None</option>
+            {sources.map((account) => (
+              <option key={account.id} value={account.id}>
+                {inactiveMarked(account)}
+              </option>
+            ))}
+          </Select>
         </Field>
       )}
 

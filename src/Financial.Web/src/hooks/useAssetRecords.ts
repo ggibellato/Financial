@@ -66,6 +66,12 @@ export function useAssetRecords() {
     setOpened({ target: next })
   }
 
+  const setAmounts = (amounts: Record<string, string>) => {
+    if (!values) return
+    setTyped({ ...values, amounts: { ...values.amounts, ...amounts } })
+    setLacksValue(false)
+  }
+
   const deletion = useConfirmedDelete(
     (deleted: AssetRecordSummaryDto) => apiClient.deleteAssetRecord(deleted.id),
     () => deleteFailedMessage('record'),
@@ -115,11 +121,7 @@ export function useAssetRecords() {
     setDate: (date: string) => {
       if (values) setTyped({ ...values, date })
     },
-    setAmount: (lineId: string, amount: string) => {
-      if (!values) return
-      setTyped({ ...values, amounts: { ...values.amounts, [lineId]: amount } })
-      setLacksValue(false)
-    },
+    setAmounts,
     open,
     cancel: () => (record?.id ? forgetTyped() : open(null)),
     save,

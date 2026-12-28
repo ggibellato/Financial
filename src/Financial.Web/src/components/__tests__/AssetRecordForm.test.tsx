@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import type { AssetRecordDto } from '../../api/types'
-import { assetRecord, assetRecordLine } from '../../test/assetRecord'
+import { assetRecord, assetRecordLine, NOTHING_SUGGESTED } from '../../test/assetRecord'
 import { assetRecordFormValues, type AssetRecordFormErrors } from '../../utils/assetRecordForm'
 import AssetRecordForm from '../AssetRecordForm'
 
@@ -15,8 +15,8 @@ const RECORD = assetRecord({
 })
 
 function renderForm(record: AssetRecordDto = RECORD, errors: AssetRecordFormErrors = { amounts: {} }, isSaving = false) {
-  const handlers = { onDateChange: vi.fn(), onAmountChange: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(), onDelete: vi.fn() }
-  render(<AssetRecordForm record={record} values={assetRecordFormValues(record)} errors={errors} isSaving={isSaving} saveError={null} {...handlers} />)
+  const handlers = { onDateChange: vi.fn(), onAmountsChange: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(), onDelete: vi.fn() }
+  render(<AssetRecordForm record={record} values={assetRecordFormValues(record)} errors={errors} suggestions={NOTHING_SUGGESTED} isSaving={isSaving} saveError={null} {...handlers} />)
   return handlers
 }
 
@@ -57,7 +57,7 @@ describe('AssetRecordForm', () => {
   })
 
   it('passes on what is typed', () => {
-    const { onDateChange, onAmountChange, onSave, onCancel, onDelete } = renderForm()
+    const { onDateChange, onAmountsChange, onSave, onCancel, onDelete } = renderForm()
 
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-07-02' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Chip (GBP)' }), { target: { value: '7' } })
@@ -66,7 +66,7 @@ describe('AssetRecordForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete record' }))
 
     expect(onDateChange).toHaveBeenCalledWith('2026-07-02')
-    expect(onAmountChange).toHaveBeenCalledWith('c', '7')
+    expect(onAmountsChange).toHaveBeenCalledWith({ c: '7' })
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onDelete).toHaveBeenCalledTimes(1)
