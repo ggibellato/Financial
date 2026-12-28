@@ -44,7 +44,7 @@ graph TD
 | Currency | `AssetLine` refuses a source that isn't in the line's currency, on every create and update | Lock the currency while linked | The request carries both, so one rule is enough |
 | Optional parameters | The source is the last, optional parameter of `AssetLine.Create`, `CashFlowData.UpdateAssetLine` and the repository | Required | F06 is built at the same time and creates unlinked lines |
 | A linked account | `AccountReferenceReader` reads asset lines, and the savings account of investment accounts | Load a missing account as "no link" | The existing check covers delete and the template and currency lock. The lock is right for a link: a bank turned into a card could not be a source |
-| The messages about it | One text that names transactions and links | The exact reason per account | True in every case, with no new API field |
+| The messages about it | One text that names transactions and links | The exact reason per account | True for every link, with no new API field. A Pots account whose pots were never used is still described this way, as before |
 | Suggestions | Their own service, `AssetSuggestionService` | A method on `AssetRecordService` | F05's broker port is added there, without touching how records are saved |
 | Before the start date | `Account.BalanceStartsAfter(date)` decides; the service gives the reason | A change to `AccountBalanceRule.Balance` | Other screens use that rule and must not change |
 | Rounding | A suggestion is rounded to cents | The raw balance | A record accepts at most two decimals, and not every transaction amount is checked for that |
