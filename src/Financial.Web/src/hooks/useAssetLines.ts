@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import { deleteFailedMessage, getSaveErrorMessage } from '../utils/formatters'
-import { useCrudResource, usePendingOperation } from './useCrudResource'
+import { useCrudResource } from './useCrudResource'
 
 export type MoveDirection = 'Up' | 'Down'
 
@@ -35,18 +35,17 @@ export function useAssetLines(): AssetLinesData {
     refreshMode: 'silent',
   })
   const { mutateAndRefresh, runPendingMutation } = resource
-  const move = usePendingOperation()
-  const [moveDirection, setMoveDirection] = useState<MoveDirection>('Up')
-  const { start: startMove, succeed: endMove, fail: failMove, clearError: clearMoveError } = move
+  const [runningMove, setRunningMove] = useState<AssetLineMove | null>(null)
+  const [moveError, setMoveError] = useState<string | null>(null)
 
   const save = useCallback(
     (mutation: () => Promise<AssetLineDto>) =>
       mutateAndRefresh(async () => {
         const line = await mutation()
-        clearMoveError()
+        setMoveError(null)
         return line
       }),
-    [mutateAndRefresh, clearMoveError],
+    [mutateAndRefresh],
   )
 
   const createAssetLine = useCallback((request: AssetLineCreateDto) => save(() => apiClient.createAssetLine(request)), [save])
@@ -58,26 +57,27 @@ export function useAssetLines(): AssetLinesData {
 
   const moveAssetLine = useCallback(
     async (id: string, direction: MoveDirection) => {
-      setMoveDirection(direction)
-      startMove(id)
+      setRunningMove({ id, direction })
+      setMoveError(null)
       try {
         await mutateAndRefresh(() => apiClient.moveAssetLine(id, { direction }))
-        endMove()
         return true
       } catch (err) {
-        failMove(getSaveErrorMessage(err, 'The asset line could not be moved. Try again.'))
+        setMoveError(getSaveErrorMessage(err, 'The asset line could not be moved. Try again.'))
         return false
+      } finally {
+        setRunningMove(null)
       }
     },
-    [mutateAndRefresh, startMove, endMove, failMove],
+    [mutateAndRefresh],
   )
 
   const deleteAssetLine = useCallback(
     (id: string) => {
-      clearMoveError()
+      setMoveError(null)
       runPendingMutation(id, () => apiClient.deleteAssetLine(id), deleteFailedMessage('asset line'))
     },
-    [runPendingMutation, clearMoveError],
+    [runPendingMutation],
   )
 
   return {
@@ -88,9 +88,9 @@ export function useAssetLines(): AssetLinesData {
     createAssetLine,
     updateAssetLine,
     moveAssetLine,
-    runningMove: move.pendingId === null ? null : { id: move.pendingId, direction: moveDirection },
+    runningMove,
     deleteAssetLine,
     deletingId: resource.pendingId,
-    actionError: move.pendingError ?? resource.pendingError,
+    actionError: moveError ?? resource.pendingError,
   }
 }
