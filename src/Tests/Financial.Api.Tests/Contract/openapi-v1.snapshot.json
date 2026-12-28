@@ -2430,6 +2430,9 @@
           "currency": {
             "type": "string"
           },
+          "hasValues": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -2455,7 +2458,8 @@
           "name",
           "section",
           "currency",
-          "isActive"
+          "isActive",
+          "hasValues"
         ],
         "type": "object"
       },
@@ -2722,6 +2726,157 @@
             "$ref": "#/components/schemas/ValuationMethod"
           }
         },
+        "type": "object"
+      },
+      "AssetRecordDTO": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRecordLineDTO"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSectionTotalDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines",
+          "totals"
+        ],
+        "type": "object"
+      },
+      "AssetRecordLineDTO": {
+        "properties": {
+          "assetLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "section": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "assetLineId",
+          "name",
+          "section",
+          "currency",
+          "isActive"
+        ],
+        "type": "object"
+      },
+      "AssetRecordSaveDTO": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRecordValueDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "values"
+        ],
+        "type": "object"
+      },
+      "AssetRecordSummaryDTO": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date"
+        ],
+        "type": "object"
+      },
+      "AssetRecordValueDTO": {
+        "properties": {
+          "assetLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetLineId",
+          "value"
+        ],
+        "type": "object"
+      },
+      "AssetSectionTotalDTO": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "total": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "section",
+          "currency"
+        ],
         "type": "object"
       },
       "BalanceAdjustmentCreateDTO": {
@@ -12838,9 +12993,19 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
-        "summary": "Deletes an asset line.",
+        "summary": "Deletes an asset line that has no value in any record.",
         "tags": [
           "AssetLines"
         ]
@@ -13028,6 +13193,302 @@
         "summary": "Moves an asset line one place up or down within its section.",
         "tags": [
           "AssetLines"
+        ]
+      }
+    },
+    "/asset-records": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetRecordSummaryDTO"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "200 OK with the records, newest first."
+          }
+        },
+        "summary": "Lists the date of every asset record.",
+        "tags": [
+          "AssetRecords"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRecordDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Creates an asset record.",
+        "tags": [
+          "AssetRecords"
+        ]
+      }
+    },
+    "/asset-records/new": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRecordDTO"
+                }
+              }
+            },
+            "description": "200 OK with a record without id or date: the active lines, with no value."
+          }
+        },
+        "summary": "Gets the lines of a new asset record. Saves nothing.",
+        "tags": [
+          "AssetRecords"
+        ]
+      }
+    },
+    "/asset-records/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "The record\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Deletes an asset record.",
+        "tags": [
+          "AssetRecords"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "The record\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRecordDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Gets an asset record.",
+        "tags": [
+          "AssetRecords"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "The record\u0027s identifier.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AssetRecordSaveDTO"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRecordDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Replaces an asset record\u0027s date and values.",
+        "tags": [
+          "AssetRecords"
         ]
       }
     },
@@ -19648,6 +20109,9 @@
     },
     {
       "name": "AssetPrices"
+    },
+    {
+      "name": "AssetRecords"
     },
     {
       "name": "Assets"

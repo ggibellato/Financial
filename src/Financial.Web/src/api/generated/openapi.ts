@@ -2667,7 +2667,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes an asset line. */
+        /** Deletes an asset line that has no value in any record. */
         delete: {
             parameters: {
                 query?: never;
@@ -2689,6 +2689,15 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2759,6 +2768,256 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the date of every asset record. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with the records, newest first. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordSummaryDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Creates an asset record. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["AssetRecordSaveDTO"];
+                    "application/json": null | components["schemas"]["AssetRecordSaveDTO"];
+                    "text/json": null | components["schemas"]["AssetRecordSaveDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-records/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets the lines of a new asset record. Saves nothing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with a record without id or date: the active lines, with no value. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets an asset record. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The record's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /** Replaces an asset record's date and values. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The record's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/*+json": null | components["schemas"]["AssetRecordSaveDTO"];
+                    "application/json": null | components["schemas"]["AssetRecordSaveDTO"];
+                    "text/json": null | components["schemas"]["AssetRecordSaveDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRecordDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Deletes an asset record. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The record's identifier. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8922,6 +9181,7 @@ export interface components {
         };
         AssetLineDTO: {
             currency: string;
+            hasValues: boolean;
             /** Format: uuid */
             id: string;
             isActive: boolean;
@@ -9005,6 +9265,48 @@ export interface components {
             source: components["schemas"]["PriceSource"];
             sourceReference: null | string;
             valuationMethod: components["schemas"]["ValuationMethod"];
+        };
+        AssetRecordDTO: {
+            /** Format: date */
+            date?: null | string;
+            /** Format: uuid */
+            id?: null | string;
+            lines: components["schemas"]["AssetRecordLineDTO"][];
+            totals: components["schemas"]["AssetSectionTotalDTO"][];
+        };
+        AssetRecordLineDTO: {
+            /** Format: uuid */
+            assetLineId: string;
+            currency: string;
+            isActive: boolean;
+            name: string;
+            note?: null | string;
+            section: string;
+            /** Format: double */
+            value?: null | number;
+        };
+        AssetRecordSaveDTO: {
+            /** Format: date */
+            date: string;
+            values: components["schemas"]["AssetRecordValueDTO"][];
+        };
+        AssetRecordSummaryDTO: {
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            id: string;
+        };
+        AssetRecordValueDTO: {
+            /** Format: uuid */
+            assetLineId: string;
+            /** Format: double */
+            value: number;
+        };
+        AssetSectionTotalDTO: {
+            currency: string;
+            section: string;
+            /** Format: double */
+            total?: null | number;
         };
         BalanceAdjustmentCreateDTO: {
             /** Format: date */

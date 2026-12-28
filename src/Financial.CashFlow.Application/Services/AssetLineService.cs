@@ -1,4 +1,5 @@
 using Financial.CashFlow.Application.DTOs;
+using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Validation;
 using Financial.CashFlow.Domain.Entities;
@@ -139,6 +140,11 @@ public sealed class AssetLineService : IAssetLineService
             await _repository.ApplyAndSaveAsync(() =>
             {
                 _ = FindLineOrThrow(id);
+                if (HasValues(id))
+                {
+                    throw new EntityInUseException("This line has values in saved records. Deactivate it instead.");
+                }
+
                 _repository.DeleteAssetLine(id);
                 return true;
             }).ConfigureAwait(false);
@@ -152,6 +158,8 @@ public sealed class AssetLineService : IAssetLineService
             throw;
         }
     }
+
+    private bool HasValues(Guid id) => _repository.GetAssetRecords().Any(record => record.HasValueFor(id));
 
     private AssetLine FindLineOrThrow(Guid id) =>
         _repository.GetAssetLines().FirstOrThrow(line => line.Id == id, "Asset line", id);
@@ -178,13 +186,14 @@ public sealed class AssetLineService : IAssetLineService
         return _tracer.StartServiceSpan("CashFlow", nameof(AssetLineService), operationName, EntityType);
     }
 
-    private static AssetLineDTO ToDto(AssetLine line) => new()
+    private AssetLineDTO ToDto(AssetLine line) => new()
     {
         Id = line.Id,
         Name = line.Name,
         Section = line.Section.ToString(),
         Currency = line.Currency.ToString(),
         Note = line.Note,
-        IsActive = line.IsActive
+        IsActive = line.IsActive,
+        HasValues = HasValues(line.Id)
     };
 }

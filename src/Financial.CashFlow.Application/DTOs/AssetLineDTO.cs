@@ -8,4 +8,5 @@ public sealed class AssetLineDTO
     public required string Currency { get; init; }
     public string? Note { get; init; }
     public required bool IsActive { get; init; }
+    public required bool HasValues { get; init; }
 }

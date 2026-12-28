@@ -85,12 +85,13 @@ public sealed class AssetLinesController : ControllerBase
         return Ok();
     }
 
-    /// <summary>Deletes an asset line.</summary>
+    /// <summary>Deletes an asset line that has no value in any record.</summary>
     /// <param name="id">The line's identifier.</param>
-    /// <returns>200 OK if deleted, or 404 Not Found if no such line exists.</returns>
+    /// <returns>200 OK if deleted, 404 Not Found if no such line exists, or 409 Conflict if it has values in saved records.</returns>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteAssetLine(Guid id)
     {
         await _assetLineService.DeleteAssetLineAsync(id);

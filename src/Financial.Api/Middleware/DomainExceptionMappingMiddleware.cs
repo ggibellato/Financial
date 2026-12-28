@@ -57,6 +57,7 @@ internal sealed class DomainExceptionMappingMiddleware
             or LinkedOperationConflictException
             or EntityInUseException
             or DuplicateNameException
+            or DuplicateRecordDateException
             or InvestmentRuleViolationException)
         {
             await HandleAsync(context, ex, StatusCodes.Status409Conflict);
