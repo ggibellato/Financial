@@ -3,6 +3,7 @@ using Financial.Investment.Domain.Rules;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using System.Globalization;
 using static Financial.TestUtilities.TestBalanceFlows;
 
 namespace Financial.Investment.Domain.Tests.Rules;
@@ -116,6 +117,49 @@ public class ValuationRulesTests
         {
             closedBefore.Should().BeTrue();
             ValuationRules.PerUnit.IsClosed(asset).Should().BeFalse();
+        }
+    }
+
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    [InlineData(9, true)]
+    [InlineData(10, false)]
+    public void PerUnit_IsHeldOn_FromThePurchaseUntilTheFullSale(int day, bool expected)
+    {
+        var asset = Asset.Create("HOLDING", "ISIN", "", "HOLDING");
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 5), Transaction.TransactionType.Buy, 4m, 20m, 0m));
+        asset.AddTransaction(Transaction.Create(new DateTime(2026, 1, 10), Transaction.TransactionType.Sell, 4m, 25m, 0m));
+
+        ValuationRules.PerUnit.IsHeldOn(asset, new DateOnly(2026, 1, day)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("2026-09-30", false)]
+    [InlineData("2026-10-01", true)]
+    [InlineData("2026-11-04", true)]
+    [InlineData("2026-11-05", false)]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-02")]
+    public void PositionTotal_IsHeldOn_UntilAFullWithdrawalThatDiffersFromTheLastEntry(string date, bool expected)
+    {
+        var asset = BalanceHolding();
+        asset.RecordTransaction(Deposit(new DateTime(2026, 10, 1), 10000m));
+        asset.RecordTransaction(Withdrawal(new DateTime(2026, 11, 5), 13050m, balanceBefore: 13050m));
+        asset.SetPrice(new DateOnly(2026, 11, 1), 12000m, isManual: true);
+
+        ValuationRules.PositionTotal.IsHeldOn(asset, DateOnly.Parse(date, CultureInfo.InvariantCulture)).Should().Be(expected);
+    }
+
+    [Fact]
+    public void PositionTotal_IsHeldOn_WithoutTransactions_OnceItHasABalanceEntry()
+    {
+        var asset = BalanceHolding();
+        asset.SetPrice(new DateOnly(2026, 11, 1), 12000m, isManual: true);
+
+        using (new AssertionScope())
+        {
+            ValuationRules.PositionTotal.IsHeldOn(asset, new DateOnly(2026, 10, 31)).Should().BeFalse();
+            ValuationRules.PositionTotal.IsHeldOn(asset, new DateOnly(2026, 11, 1)).Should().BeTrue();
         }
     }
 
