@@ -393,14 +393,14 @@ graph TD
 
 ### F03. Records Tab in Annual Summary
 
-- [ ] **P78-F03-records-tab-in-annual-summary-01** Annual summary has an "Assets and insurance" tab that shows each record from the selected year back as a column, newest first, that year included.
-- [ ] **P78-F03-records-tab-in-annual-summary-02** Lines are grouped under Brazil, United Kingdom and Life insurance, in their order.
-- [ ] **P78-F03-records-tab-in-annual-summary-03** Brazil and United Kingdom show F02's total per record; Life insurance shows no total.
-- [ ] **P78-F03-records-tab-in-annual-summary-04** Every line and every total shows its percentage change against the previous record, in every record but the oldest, as value ÷ previous value − 1. The oldest record has no Change column.
-- [ ] **P78-F03-records-tab-in-annual-summary-05** The percentage is empty when either value is missing or the previous value is zero or negative, and −100% when a value falls to zero.
-- [ ] **P78-F03-records-tab-in-annual-summary-06** Percentages are not in the data file.
-- [ ] **P78-F03-records-tab-in-annual-summary-07** Money and percentages are right-aligned; no value shows a dash with an accessible name; a fall is marked by a minus sign.
-- [ ] **P78-F03-records-tab-in-annual-summary-08** The tab shows its own loading, load error and empty states, with one message for no records at all and another for none up to the selected year, and requests the records only once it is opened.
+- [x] **P78-F03-records-tab-in-annual-summary-01** Annual summary has an "Assets and insurance" tab that shows each record from the selected year back as a column, newest first, that year included.
+- [x] **P78-F03-records-tab-in-annual-summary-02** Lines are grouped under Brazil, United Kingdom and Life insurance, in their order.
+- [x] **P78-F03-records-tab-in-annual-summary-03** Brazil and United Kingdom show F02's total per record; Life insurance shows no total.
+- [x] **P78-F03-records-tab-in-annual-summary-04** Every line and every total shows its percentage change against the previous record, in every record but the oldest, as value ÷ previous value − 1. The oldest record has no Change column.
+- [x] **P78-F03-records-tab-in-annual-summary-05** The percentage is empty when either value is missing or the previous value is zero or negative, and −100% when a value falls to zero.
+- [x] **P78-F03-records-tab-in-annual-summary-06** Percentages are not in the data file.
+- [x] **P78-F03-records-tab-in-annual-summary-07** Money and percentages are right-aligned; no value shows a dash with an accessible name; a fall is marked by a minus sign.
+- [x] **P78-F03-records-tab-in-annual-summary-08** The tab shows its own loading, load error and empty states, with one message for no records at all and another for none up to the selected year, and requests the records only once it is opened.
 
 ### F04. Suggested Values from CashFlow Accounts
 
@@ -434,7 +434,7 @@ graph TD
 ### Cross-Feature Integration
 
 - [x] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
-- [ ] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
+- [x] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
 - [ ] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
 - [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
 - [ ] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
