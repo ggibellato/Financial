@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
 import { never } from '../../test-utils/deferred'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { findDialog } from '../../test-utils/findDialog'
 import AssetRecordsPage from '../AssetRecordsPage'
 
 const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
@@ -48,8 +49,6 @@ function renderPage() {
 const chip = () => screen.findByRole('textbox', { name: 'Chip (GBP)', hidden: true })
 const typeInChip = async (value: string) => fireEvent.change(await chip(), { target: { value } })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
-const findDialog = async (title: string) =>
-  (await screen.findByText(title, { selector: 'h2' })).closest<HTMLElement>('[role="dialog"]')!
 const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
 const DISCARD = 'Discard unsaved changes?'
 

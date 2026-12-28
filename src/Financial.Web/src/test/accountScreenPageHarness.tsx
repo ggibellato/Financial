@@ -5,6 +5,7 @@ import type { FinancialApiClient } from '../api/financialApiClient'
 import type { AccountDetailDto, AccountDto, AccountStatementDto, AccountTransactionDto, CategoryDto, IncomeSourceDto, PayableStatementDto, PotOperationDto, PotsSummaryDto, RecurringBillDto, ReserveMovementDto } from '../api/types'
 import { WithAppToaster } from './withAppToaster'
 import { BrowserBackButton, LocationText } from './routerProbes'
+import { findDialog } from '../test-utils/findDialog'
 import { pinDate } from '../test-utils/pinDate'
 import AccountScreenPage from '../pages/AccountScreenPage'
 import { accountTransactionRow } from './accountTransactionRow'
@@ -14,6 +15,8 @@ import { recurringBill } from './recurringBill'
 import { account, accountDetail, cardAccount, potsAccount } from './account'
 import { UNTRACKED_STATEMENT_FIGURES } from './statement'
 import { category } from './category'
+
+export { findDialog }
 
 const {
   getAccountsMock,
@@ -335,17 +338,6 @@ export function renderScreen(entry: string, previousEntries: string[] = []) {
     </MemoryRouter>,
     { wrapper: WithAppToaster },
   )
-}
-
-// Under jsdom, Tabster can leave aria-hidden on a newly opened Fluent dialog, which empties its accessible name.
-export function findDialog(title: string): Promise<HTMLElement> {
-  return waitFor(() => {
-    const dialog = screen
-      .getAllByRole('dialog', { hidden: true })
-      .find((candidate) => candidate.querySelector('h2')?.textContent === title)
-    expect(dialog).toBeDefined()
-    return dialog as HTMLElement
-  })
 }
 
 export async function enabledButton(name: string | RegExp, container: HTMLElement = document.body) {
