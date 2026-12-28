@@ -240,5 +240,9 @@ Yearly category totals, income (gross, net, after tax), investment net position 
 - Investment averages and sums are not rounded *(observed)*.
 - **2017 uses 11 months for averages, on purpose:** the user moved to the UK that year and GBP tracking starts in February.
 - In the Category totals tab a category opens to its "(direct)" amount and the sub-levels used that year; in the Historic summary average tab, to the sub-levels used in any year shown. Both tabs share which categories are open.
+- The Assets and insurance tab (P78) shows the asset records from the selected year back, that year included, newest first. It loads its own data when it is opened.
+  - The change of a line or a section total is its amount ÷ the amount in the next older record − 1, as a percentage with one decimal, computed and never stored.
+  - There is no change for the oldest record, when either amount is missing, or when the older one is zero or negative.
+  - An inactive line shows only when it has a value in a shown record.
 
-*Code:* `CategorySummaryService`, `IncomeSummaryService`, `InvestmentAnnualResultService`, `HistoricAverageService`; `AnnualSummaryController`; `AnnualSummaryPage.tsx`.
+*Code:* `CategorySummaryService`, `IncomeSummaryService`, `InvestmentAnnualResultService`, `HistoricAverageService`, `AssetRecordComparisonService`, `AssetFigures`; `AnnualSummaryController`; `AnnualSummaryPage.tsx`, `AssetRecordsTab.tsx`.
