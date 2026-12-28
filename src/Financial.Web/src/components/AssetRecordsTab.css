@@ -5,6 +5,20 @@
   margin: 0 var(--spacingHorizontalXS) var(--spacingVerticalXXL);
 }
 
+.asset-records-tab__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalXXXL);
+}
+
+.asset-records-tab__title {
+  margin: 0 0 var(--spacingVerticalXS);
+  color: var(--colorNeutralForeground1);
+  font-size: var(--fontSizeBase400);
+  line-height: var(--lineHeightBase400);
+  font-weight: var(--fontWeightSemibold);
+}
+
 .asset-records-tab__name {
   display: flex;
   align-items: center;
@@ -25,55 +39,48 @@
   background: var(--colorNeutralBackground1);
 }
 
-.asset-records-tab__table tbody th {
-  position: static;
-  top: auto;
-  padding-block: 2px;
-  background: inherit;
-}
-
-.asset-records-tab__section-row th,
-.asset-records-tab__total-row th,
-.asset-records-tab__total-row td {
-  font-weight: var(--fontWeightSemibold);
-}
-
 @media (min-width: 600px) {
   .asset-records-tab {
+    --name-width: 260px;
+    --amount-width: 108px;
+    --change-width: 80px;
     scroll-padding-top: 56px;
   }
 
-  .asset-records-tab__section-row th,
-  .asset-records-tab__total-row th,
-  .asset-records-tab__total-row td {
-    border-top: 1px solid var(--colorNeutralStroke1);
+  .asset-records-tab__sections {
+    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width)));
+  }
+
+  .asset-records-tab__title {
+    position: sticky;
+    left: 0;
+    width: fit-content;
+  }
+
+  .asset-records-tab__table .asset-records-tab__amount-column {
+    box-sizing: border-box;
+    width: var(--amount-width);
+  }
+
+  .asset-records-tab__table .asset-records-tab__change-column {
+    box-sizing: border-box;
+    width: var(--change-width);
   }
 
   .asset-records-tab__table .asset-records-tab__name-cell {
     position: sticky;
     left: 0;
     z-index: 1;
-    max-width: 260px;
     background: inherit;
   }
 
   .asset-records-tab__table thead .asset-records-tab__name-cell {
     z-index: 2;
   }
-
-  /* A full-width cell can't stay in view while the table scrolls sideways, so its text is pinned instead. */
-  .asset-records-tab__section-name {
-    position: sticky;
-    left: 10px;
-  }
 }
 
 @media (max-width: 599px) {
   .asset-records-tab {
     overflow: visible;
-  }
-
-  .asset-records-tab__table tbody th {
-    display: block;
   }
 }

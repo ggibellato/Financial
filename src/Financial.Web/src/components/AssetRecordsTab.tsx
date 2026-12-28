@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useId, type CSSProperties } from 'react'
 import { InfoLabel, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import { Link } from 'react-router-dom'
 import type { AssetComparisonLineDto, AssetFigureDto, AssetRecordComparisonDto, AssetRecordSummaryDto } from '../api/types'
@@ -67,32 +67,50 @@ function LineRow({ line, section, columns }: { line: AssetComparisonLineDto; sec
   )
 }
 
-function SectionRows({ section, comparison, columns }: { section: AssetSection; comparison: AssetRecordComparisonDto; columns: RecordColumn[] }) {
+function SectionTable({ section, comparison, columns }: { section: AssetSection; comparison: AssetRecordComparisonDto; columns: RecordColumn[] }) {
+  const titleId = useId()
   const lines = comparison.lines.filter((line) => line.section === section.value)
   const total = comparison.totals.find((candidate) => candidate.section === section.value)
   if (lines.length === 0) return null
 
   return (
-    <TableBody>
-      <TableRow className="asset-records-tab__section-row">
-        <TableHeaderCell scope="rowgroup" colSpan={columns.length * 2}>
-          <span className="asset-records-tab__section-name">
-            {hasOneCurrency(section) ? inCurrency(section.label, section.currencies[0]) : section.label}
-          </span>
-        </TableHeaderCell>
-      </TableRow>
-      {lines.map((line) => (
-        <LineRow key={line.assetLineId} line={line} section={section} columns={columns} />
-      ))}
-      {total && (
-        <TableRow className="asset-records-tab__total-row">
-          <TableHeaderCell scope="row" className="asset-records-tab__name-cell">
-            Total {section.label}
-          </TableHeaderCell>
-          <FigureCells columns={columns} figures={total.figures} missingAmount="No values" />
-        </TableRow>
-      )}
-    </TableBody>
+    <section>
+      <h2 id={titleId} className="asset-records-tab__title">
+        {hasOneCurrency(section) ? inCurrency(section.label, section.currencies[0]) : section.label}
+      </h2>
+      <Table className="asset-records-tab__table data-table" aria-labelledby={titleId}>
+        <TableHeader>
+          <TableRow>
+            <TableHeaderCell className="asset-records-tab__name-cell">Line</TableHeaderCell>
+            {columns.map(({ id, date, changeLabel }) => (
+              <Fragment key={id}>
+                <TableHeaderCell className={`${NUMERIC} asset-records-tab__amount-column`}>{date}</TableHeaderCell>
+                {changeLabel && (
+                  <TableHeaderCell className={`${NUMERIC} asset-records-tab__change-column`} aria-label={changeLabel}>
+                    Change
+                  </TableHeaderCell>
+                )}
+              </Fragment>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {lines.map((line) => (
+            <LineRow key={line.assetLineId} line={line} section={section} columns={columns} />
+          ))}
+        </TableBody>
+        {total && (
+          <tfoot>
+            <TableRow>
+              <DataTableCell label="Total" className="asset-records-tab__name-cell">
+                Total {section.label}
+              </DataTableCell>
+              <FigureCells columns={columns} figures={total.figures} missingAmount="No values" />
+            </TableRow>
+          </tfoot>
+        )}
+      </Table>
+    </section>
   )
 }
 
@@ -115,26 +133,11 @@ export default function AssetRecordsTab({ year }: { year: number }) {
   const columns = toColumns(comparison.records)
   return (
     <div className="asset-records-tab" role="region" aria-label="Records of assets and insurance" tabIndex={0}>
-      <Table className="asset-records-tab__table data-table data-table--fit-content" aria-label="Assets and insurance">
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell className="asset-records-tab__name-cell">Line</TableHeaderCell>
-            {columns.map(({ id, date, changeLabel }) => (
-              <Fragment key={id}>
-                <TableHeaderCell className={NUMERIC}>{date}</TableHeaderCell>
-                {changeLabel && (
-                  <TableHeaderCell className={NUMERIC} aria-label={changeLabel}>
-                    Change
-                  </TableHeaderCell>
-                )}
-              </Fragment>
-            ))}
-          </TableRow>
-        </TableHeader>
+      <div className="asset-records-tab__sections" style={{ '--record-count': columns.length } as CSSProperties}>
         {ASSET_SECTIONS.map((section) => (
-          <SectionRows key={section.value} section={section} comparison={comparison} columns={columns} />
+          <SectionTable key={section.value} section={section} comparison={comparison} columns={columns} />
         ))}
-      </Table>
+      </div>
     </div>
   )
 }

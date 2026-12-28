@@ -192,11 +192,11 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - API: `GET annual-summary/{year}/asset-records` returns the record dates, lines, values, totals and percentages, and whether there are records after that year.
 
 **Experience:**
-- A table with a sticky first column (line name) and, per record, a value column and a "Change" column, except the oldest record, which has only its value. Money and percentages are right-aligned.
-- Each section has a heading row with its name and currency, and its total row at the end.
+- One table per section, with a sticky first column (line name) and, per record, a value column and a "Change" column, except the oldest record, which has only its value. Money and percentages are right-aligned.
+- Each section's name and currency are a title above its table, not a row in it, with clear space between the sections. Its total row is at the end. The columns line up across the tables.
 - An empty value shows a dash, read by screen readers as "no value" (the shared `MissingValue`). A fall shows a minus sign, not colour alone.
 - A line's note shows as an info button with a tooltip that also opens from the keyboard.
-- The table scrolls sideways inside its own area when the records don't fit. On narrow screens it follows the dense-table rules in `docs/ui/`.
+- The tables scroll sideways together inside their own area when the records don't fit. On narrow screens it follows the dense-table rules in `docs/ui/`.
 - States: loading, load error with Try again, and two empty states: "No records yet." with a link to Assets and insurance when there is no record at all, and "There are no records up to this year." when every record is later. The tab is read-only.
 - The tab loads its own data when it is opened. A failure in the other tabs' data doesn't hide it, and its own failure doesn't hide them.
 

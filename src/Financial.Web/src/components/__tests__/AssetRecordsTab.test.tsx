@@ -41,11 +41,17 @@ function renderTab() {
 async function renderLoadedTab(comparison = COMPARISON) {
   getAssetRecordComparisonMock.mockResolvedValue(comparison)
   renderTab()
-  return screen.findByRole('table', { name: 'Assets and insurance' })
+  await screen.findAllByRole('table')
 }
 
 const rowOf = (name: string | RegExp) => screen.getByText(name).closest('tr')!
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell')
+const tableOf = (section: string) => screen.getByRole('table', { name: section })
+const namesIn = (section: string) =>
+  within(tableOf(section))
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => cellsOf(row)[0].textContent?.replace(/^(Line|Total):/, ''))
 
 describe('AssetRecordsTab', () => {
   beforeEach(() => {
@@ -55,14 +61,17 @@ describe('AssetRecordsTab', () => {
   it('shows one column per record, newest first, each with its change except the oldest', async () => {
     await renderLoadedTab()
 
-    expect(screen.getAllByRole('columnheader').map((header) => header.getAttribute('aria-label') ?? header.textContent)).toEqual([
-      'Line',
-      '1 Jan 2027',
-      'Change, 1 Jan 2027',
-      '1 Jul 2026',
-      'Change, 1 Jul 2026',
-      '1 Jan 2026',
-    ])
+    for (const section of ['Brazil (BRL)', 'United Kingdom (GBP)', 'Life insurance']) {
+      const headers = within(tableOf(section)).getAllByRole('columnheader')
+      expect(headers.map((header) => header.getAttribute('aria-label') ?? header.textContent)).toEqual([
+        'Line',
+        '1 Jan 2027',
+        'Change, 1 Jan 2027',
+        '1 Jul 2026',
+        'Change, 1 Jul 2026',
+        '1 Jan 2026',
+      ])
+    }
   })
 
   it('shows only the value of the only record', async () => {
@@ -77,24 +86,13 @@ describe('AssetRecordsTab', () => {
     expect(cellsOf(rowOf('Chip'))).toHaveLength(2)
   })
 
-  it('groups the lines by section in their order, with the currency and a total only for the totalled ones', async () => {
-    const table = await renderLoadedTab()
+  it('shows each section as a titled table of its own, with its lines in order and a total only for the totalled ones', async () => {
+    await renderLoadedTab()
 
-    const names = within(table)
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) => row.querySelector('th, .asset-records-tab__name-text')?.textContent)
-    expect(names).toEqual([
-      'Brazil (BRL)',
-      'Flat (inactive)',
-      'Total Brazil',
-      'United Kingdom (GBP)',
-      'Chip',
-      'Barclays',
-      'Total United Kingdom',
-      'Life insurance',
-      'Cover (GBP)',
-    ])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual(['Brazil (BRL)', 'United Kingdom (GBP)', 'Life insurance'])
+    expect(namesIn('Brazil (BRL)')).toEqual(['Flat (inactive)', 'Total Brazil'])
+    expect(namesIn('United Kingdom (GBP)')).toEqual(['Chip', 'Barclays', 'Total United Kingdom'])
+    expect(namesIn('Life insurance')).toEqual(['Cover (GBP)'])
   })
 
   it('keeps the currency and the inactive mark out of the text that is cut short', async () => {
@@ -116,6 +114,7 @@ describe('AssetRecordsTab', () => {
   it('leaves out a section without lines', async () => {
     await renderLoadedTab(assetRecordComparison({ ...COMPARISON, lines: COMPARISON.lines.filter((line) => line.section !== 'Brazil') }))
 
+    expect(screen.queryByRole('table', { name: 'Brazil (BRL)' })).not.toBeInTheDocument()
     expect(screen.queryByText('Brazil (BRL)')).not.toBeInTheDocument()
     expect(screen.queryByText('Total Brazil')).not.toBeInTheDocument()
   })
@@ -125,10 +124,10 @@ describe('AssetRecordsTab', () => {
 
     const expected = ['1 Jan 2027:1,234.50', 'Change, 1 Jan 2027:12.3%', '1 Jul 2026:1,099.29', 'Change, 1 Jul 2026:-5.0%', '1 Jan 2026:1,157.15']
     const chipFigures = cellsOf(rowOf('Chip')).slice(1)
-    const totalFigures = cellsOf(rowOf('Total United Kingdom'))
+    const totalFigures = cellsOf(rowOf('Total United Kingdom')).slice(1)
     expect(chipFigures.map((cell) => cell.textContent)).toEqual(expected)
     expect(totalFigures.map((cell) => cell.textContent)).toEqual(expected)
-    for (const cell of [...chipFigures, ...totalFigures, ...screen.getAllByRole('columnheader').slice(1)]) {
+    for (const cell of [...chipFigures, ...totalFigures, ...within(tableOf('United Kingdom (GBP)')).getAllByRole('columnheader').slice(1)]) {
       expect(cell).toHaveClass('data-table__col--numeric')
     }
   })
@@ -142,7 +141,7 @@ describe('AssetRecordsTab', () => {
     expect(flat[2]).toHaveTextContent('-100.0%')
     expect(within(flat[4]).getByRole('img', { name: 'Not available' })).toHaveTextContent('—')
     expect(within(flat[5]).getByRole('img', { name: 'No value' })).toHaveTextContent('—')
-    expect(within(total[4]).getByRole('img', { name: 'No values' })).toHaveTextContent('—')
+    expect(within(total[5]).getByRole('img', { name: 'No values' })).toHaveTextContent('—')
   })
 
   it("opens a line's note from the keyboard, and only where there is one", async () => {
