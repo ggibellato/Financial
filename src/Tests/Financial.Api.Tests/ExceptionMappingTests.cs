@@ -20,6 +20,7 @@ public class ExceptionMappingTests(ThrowingApiHost host) : IClassFixture<Throwin
         (new LinkedOperationConflictException("linked operation"), HttpStatusCode.Conflict),
         (new EntityInUseException("in use"), HttpStatusCode.Conflict),
         (new DuplicateNameException("duplicate"), HttpStatusCode.Conflict),
+        (new DuplicateRecordDateException(new DateOnly(2027, 1, 1)), HttpStatusCode.Conflict),
         (new InvestmentRuleViolationException("rule"), HttpStatusCode.Conflict),
         (new InvestmentDuplicateNameException("duplicate"), HttpStatusCode.Conflict),
         (new UnsupportedAssetClassException("unsupported"), HttpStatusCode.UnprocessableEntity),
