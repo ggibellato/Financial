@@ -141,7 +141,7 @@ Nothing is written on any code other than 0.
 | 1 | Refused, or a file could not be read or written |
 | 2 | Missing or invalid arguments |
 
-Nothing is written on any code other than 0, except when the write itself fails: the message says so, and the backup holds the original.
+The data file is unchanged on any code other than 0.
 
 Steps for the deployed install, whose file is on Google Drive. Add no asset line in the app before them:
 
