@@ -439,15 +439,15 @@ Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06
 
 ### F05. Suggested Values from Investment Brokers
 
-- [ ] **P78-F05-suggested-values-from-investment-brokers-01** A line can be linked to one or more portfolios of one broker in its currency, by name, and unlinked; the link covers the portfolios with those names in the broker's Active and Historic records. The field also shows for BRL lines.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-02** The suggestion equals the sum of the chosen portfolios' assets as held on the record date, at each asset's last stored price on or before that date. A balance asset fully withdrawn by that date counts for nothing.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-03** When a held asset has no price on or before the date, no value is suggested and the asset is named.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-04** When the suggestions can't be loaded, the page shows "Suggestions couldn't be loaded." with Try again, and the record can still be saved.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-05** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-06** A line whose broker or portfolio no longer exists says so instead of a suggestion, can still be typed and saved, and keeps its link while its other fields are edited.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-07** A portfolio that isn't chosen, such as one created after the link, isn't in the value, and the suggestion says so when it held something on the date.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-08** When the chosen portfolios held nothing on the date, no value is suggested and the line says so.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-09** When the oldest price used is more than 7 days before the record date, the suggestion shows its date.
+- [x] **P78-F05-suggested-values-from-investment-brokers-01** A line can be linked to one or more portfolios of one broker in its currency, by name, and unlinked; the link covers the portfolios with those names in the broker's Active and Historic records. The field also shows for BRL lines.
+- [x] **P78-F05-suggested-values-from-investment-brokers-02** The suggestion equals the sum of the chosen portfolios' assets as held on the record date, at each asset's last stored price on or before that date. A balance asset fully withdrawn by that date counts for nothing.
+- [x] **P78-F05-suggested-values-from-investment-brokers-03** When a held asset has no price on or before the date, no value is suggested and the asset is named.
+- [x] **P78-F05-suggested-values-from-investment-brokers-04** When the suggestions can't be loaded, the page shows "Suggestions couldn't be loaded." with Try again, and the record can still be saved.
+- [x] **P78-F05-suggested-values-from-investment-brokers-05** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
+- [x] **P78-F05-suggested-values-from-investment-brokers-06** A line whose broker or portfolio no longer exists says so instead of a suggestion, can still be typed and saved, and keeps its link while its other fields are edited.
+- [x] **P78-F05-suggested-values-from-investment-brokers-07** A portfolio that isn't chosen, such as one created after the link, isn't in the value, and the suggestion says so when it held something on the date.
+- [x] **P78-F05-suggested-values-from-investment-brokers-08** When the chosen portfolios held nothing on the date, no value is suggested and the line says so.
+- [x] **P78-F05-suggested-values-from-investment-brokers-09** When the oldest price used is more than 7 days before the record date, the suggestion shows its date.
 
 ### F06. Spreadsheet Import
 
@@ -466,6 +466,6 @@ Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06
 - [x] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
 - [x] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
 - [x] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
-- [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
+- [x] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
 - [x] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
 - [x] **P78-CF-cross-feature-06** After the import (F06), the imported lines can be renamed, linked and deactivated in Asset lines (F01), and the imported records edited (F02).
