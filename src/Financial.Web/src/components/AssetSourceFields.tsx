@@ -41,7 +41,7 @@ export default function AssetSourceFields({ source, portfoliosMessage }: AssetSo
       {portfolios.length > 0 && (
         <CheckboxGroupField
           label="Portfolios"
-          hint="The suggestion adds up the ticked portfolios. Tick at least one."
+          hint="Tick at least one."
           options={portfolios}
           selected={source.tickedPortfolios}
           message={portfoliosMessage}
