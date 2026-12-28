@@ -1,4 +1,4 @@
-import type { AssetRecordDto, AssetRecordLineDto } from '../api/types'
+import type { AssetComparisonLineDto, AssetFigureDto, AssetRecordComparisonDto, AssetRecordDto, AssetRecordLineDto } from '../api/types'
 
 export function assetRecordLine(fields: Pick<AssetRecordLineDto, 'assetLineId' | 'name'> & Partial<AssetRecordLineDto>): AssetRecordLineDto {
   return { section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true, value: null, ...fields }
@@ -15,6 +15,20 @@ export function assetRecord(fields: Partial<AssetRecordDto> = {}): AssetRecordDt
     ],
     ...fields,
   }
+}
+
+export function assetFigure(amount: number | null, changePercent: number | null = null): AssetFigureDto {
+  return { amount, changePercent }
+}
+
+export function assetComparisonLine(
+  fields: Pick<AssetComparisonLineDto, 'assetLineId' | 'name' | 'figures'> & Partial<AssetComparisonLineDto>,
+): AssetComparisonLineDto {
+  return { section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true, ...fields }
+}
+
+export function assetRecordComparison(fields: Partial<AssetRecordComparisonDto> = {}): AssetRecordComparisonDto {
+  return { records: [], lines: [], totals: [], hasLaterRecords: false, ...fields }
 }
 
 export const CHIP_LINE = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })

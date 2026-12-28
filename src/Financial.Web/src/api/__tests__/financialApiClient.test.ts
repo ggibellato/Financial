@@ -86,6 +86,7 @@ import type {
 import { accountTransactionRow } from '../../test/accountTransactionRow'
 import { account, accountDetail, accountGroupMember } from '../../test/account'
 import { cardBreakdown } from '../../test/cardBreakdown'
+import { assetRecordComparison } from '../../test/assetRecord'
 import { bensEDireitosRequest } from '../../test/bensEDireitos'
 import { broker } from '../../test/broker'
 import { category, categoryTotal } from '../../test/category'
@@ -2502,6 +2503,17 @@ describe('financialApiClient', () => {
     await client.getHistoricSummaryAverageFromYear(2026)
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/annual-summary/2026/historic-summary-averages`)
+  })
+
+  it('gets the asset records up to a year', async () => {
+    const responseBody = assetRecordComparison()
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(responseBody))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    const comparison = await client.getAssetRecordComparison(2026)
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/annual-summary/2026/asset-records`)
+    expect(comparison).toEqual(responseBody)
   })
 
   it('puts the reporting-currency enabled setting', async () => {

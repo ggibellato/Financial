@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { assetComparisonLine, assetFigure, assetRecordComparison } from '../../test/assetRecord'
 import { categoryAnnualTotal, historicAverage } from '../../test/category'
 import { mockMatchMedia } from '../../test/mockMatchMedia'
 import { pinDate } from '../../test-utils/pinDate'
@@ -11,10 +12,12 @@ const {
   getCategoryTotalsAnnualForYearMock,
   getInvestmentAnnualResultForYearMock,
   getHistoricSummaryAverageFromYearMock,
+  getAssetRecordComparisonMock,
 } = vi.hoisted(() => ({
   getCategoryTotalsAnnualForYearMock: vi.fn<FinancialApiClient['getCategoryTotalsAnnualForYear']>(),
   getInvestmentAnnualResultForYearMock: vi.fn<FinancialApiClient['getInvestmentAnnualResultForYear']>(),
   getHistoricSummaryAverageFromYearMock: vi.fn<FinancialApiClient['getHistoricSummaryAverageFromYear']>(),
+  getAssetRecordComparisonMock: vi.fn<FinancialApiClient['getAssetRecordComparison']>(),
 }))
 
 vi.mock('../../api/financialApiClient', () => ({
@@ -22,6 +25,7 @@ vi.mock('../../api/financialApiClient', () => ({
     getCategoryTotalsAnnualForYear: getCategoryTotalsAnnualForYearMock,
     getInvestmentAnnualResultForYear: getInvestmentAnnualResultForYearMock,
     getHistoricSummaryAverageFromYear: getHistoricSummaryAverageFromYearMock,
+    getAssetRecordComparison: getAssetRecordComparisonMock,
   } as Partial<FinancialApiClient>,
 }))
 
@@ -110,6 +114,7 @@ describe('AnnualSummaryPage', () => {
     getCategoryTotalsAnnualForYearMock.mockReset()
     getInvestmentAnnualResultForYearMock.mockReset()
     getHistoricSummaryAverageFromYearMock.mockReset()
+    getAssetRecordComparisonMock.mockReset()
     getCategoryTotalsAnnualForYearMock.mockResolvedValue(CATEGORY_TOTALS_ANNUAL)
     getInvestmentAnnualResultForYearMock.mockResolvedValue(INVESTMENT_ANNUAL_RESULT)
     getHistoricSummaryAverageFromYearMock.mockResolvedValue(HISTORIC_SUMMARY_AVERAGE)
@@ -1048,6 +1053,64 @@ describe('AnnualSummaryPage', () => {
     const table = await screen.findByRole('table', { name: 'Historic summary average' })
     expect(within(table).getByText('There are no averages up to this year.')).toBeInTheDocument()
     expect(table.querySelector('tfoot')).toBeNull()
+  })
+
+  describe('the Assets and insurance tab', () => {
+    const COMPARISON = assetRecordComparison({
+      records: [{ id: 'r1', date: '2026-01-01' }],
+      lines: [assetComparisonLine({ assetLineId: 'l1', name: 'Chip', figures: [assetFigure(100)] })],
+    })
+
+    beforeEach(() => {
+      getAssetRecordComparisonMock.mockResolvedValue(COMPARISON)
+    })
+
+    it('comes last, and requests the records of the selected year only once it is opened', async () => {
+      render(<AnnualSummaryPage />)
+      await screen.findByText('Mercado')
+      const tab = screen.getByRole('tab', { name: 'Assets and insurance' })
+      expect(screen.getAllByRole('tab').at(-1)).toBe(tab)
+      expect(getAssetRecordComparisonMock).not.toHaveBeenCalled()
+
+      fireEvent.click(tab)
+
+      const panel = await screen.findByRole('tabpanel', { name: 'Assets and insurance' })
+      expect(await within(panel).findByText('Chip')).toBeInTheDocument()
+      expect(getAssetRecordComparisonMock.mock.calls).toEqual([[2026]])
+    })
+
+    it('follows the Year box', async () => {
+      render(<AnnualSummaryPage />)
+      fireEvent.click(screen.getByRole('tab', { name: 'Assets and insurance' }))
+      await screen.findByText('Chip')
+
+      fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2024' } })
+
+      await waitFor(() => expect(getAssetRecordComparisonMock).toHaveBeenLastCalledWith(2024))
+    })
+
+    it('is shown when the data of the other tabs fails to load', async () => {
+      getCategoryTotalsAnnualForYearMock.mockRejectedValue(new Error('Network down'))
+      render(<AnnualSummaryPage />)
+      await screen.findByText('Network down')
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Assets and insurance' }))
+
+      expect(await screen.findByText('Chip')).toBeInTheDocument()
+      expect(screen.queryByText('Network down')).not.toBeInTheDocument()
+    })
+
+    it('leaves the other tabs working when its own data fails to load', async () => {
+      getAssetRecordComparisonMock.mockRejectedValue(new Error('Records down'))
+      render(<AnnualSummaryPage />)
+      fireEvent.click(screen.getByRole('tab', { name: 'Assets and insurance' }))
+      await screen.findByText('Records down')
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Category totals' }))
+
+      expect(await screen.findByText('Mercado')).toBeInTheDocument()
+      expect(screen.queryByText('Records down')).not.toBeInTheDocument()
+    })
   })
 
   describe('in the stacked narrow layout, where the header row is clipped', () => {

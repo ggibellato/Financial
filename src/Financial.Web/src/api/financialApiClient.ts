@@ -70,6 +70,7 @@ import type {
   AssetLineDto,
   AssetLineMoveDto,
   AssetLineUpdateDto,
+  AssetRecordComparisonDto,
   AssetRecordDto,
   AssetRecordSaveDto,
   AssetRecordSummaryDto,
@@ -334,6 +335,7 @@ export interface FinancialApiClient {
   getCategoryTotalsAnnualForYear: (year: number) => Promise<CategoryTotalsAnnualDto>
   getInvestmentAnnualResultForYear: (year: number) => Promise<InvestmentAnnualResultDto>
   getHistoricSummaryAverageFromYear: (year: number) => Promise<CategoryAnnualAverageDto[]>
+  getAssetRecordComparison: (year: number) => Promise<AssetRecordComparisonDto>
   getSyncStatus: () => Promise<SyncStatusResponseDto>
   getPaymentsDue: () => Promise<PaymentDueDto[]>
   getCalendarStatus: () => Promise<CalendarConnectionStatusDto>
@@ -906,6 +908,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       request<InvestmentAnnualResultDto>(`/annual-summary/${year}/investment-annual-result`),
     getHistoricSummaryAverageFromYear: (year) =>
       request<CategoryAnnualAverageDto[]>(`/annual-summary/${year}/historic-summary-averages`),
+    getAssetRecordComparison: (year) => request<AssetRecordComparisonDto>(`/annual-summary/${year}/asset-records`),
     getSyncStatus: () => request<SyncStatusResponseDto>('/sync-status'),
     getPaymentsDue: () => request<PaymentDueDto[]>('/payments-due'),
     getCalendarStatus: () => request<CalendarConnectionStatusDto>('/integrations/calendar/status'),
