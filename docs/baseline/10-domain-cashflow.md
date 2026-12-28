@@ -213,10 +213,12 @@ The lines of the assets and insurance record: what is owned and which life insur
 - A line that changes section goes last in the new one.
 - A line with a value in any record can't be deleted, and its section and currency can't change. It can be renamed, moved and deactivated.
 - A line can be linked to one bank, Savings or Pots account in its currency, whose balance is then suggested in a record. Cards and Settlement accounts can't be linked, and an inactive account only stays where it already was. The user links by hand; nothing is matched by name.
-- The currency can change together with the link, never on its own while the account isn't in the new currency.
-- The data file has an `AssetLines` list only when there is at least one line. A linked line has a `SourceAccountId`.
+- Instead of an account, a line can be linked to one or more portfolios of one Investment broker in its currency (`BrokerPortfolios`), by name. A name covers the broker's Active and Historic records. A portfolio created later isn't included until it is ticked. A line has at most one source.
+- Brokers live in the other data file, so nothing stops one from being renamed or deleted. The line then keeps its link and says why it has no suggestion. Only what is new in a link is checked on save.
+- The currency can change together with the link, never on its own while the source isn't in the new currency.
+- The data file has an `AssetLines` list only when there is at least one line. A linked line has a `SourceAccountId` or a `SourceBroker`.
 
-*Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`.
+*Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `SourceBrokerResolver`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`, `AssetSourceFields.tsx`, `useAssetLineSource.ts`.
 
 ## Asset records (P78)
 
@@ -229,11 +231,12 @@ A dated picture of the assets and insurance: one date for all sections, and a va
 - A new record shows the active lines. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
 - Brazil and United Kingdom have a total, the sum of their values, computed and never stored. A section without values has no total. Life insurance has none.
 - A linked line gets a suggestion: its account's balance at the end of the record's date (`AccountBalanceRule`). Before the account's balance start date there is none, and the page says why. Investment snapshots are never read.
+- A line linked to a broker gets the value of its portfolios on the record's date, as [Investment works it out](09-domain-investment.md#value-of-a-broker-on-a-date-p78). The text names the oldest price used when it is more than 7 days before that date, and says "4 of 5 portfolios" when an unticked one also held something. There is none, with the reason, when the broker or a portfolio no longer exists, the broker isn't in the line's currency, nothing was held, or an asset has no price.
 - A suggestion is only shown. It becomes a value when the user takes it and saves. "Use all suggestions" fills only empty lines.
 - The data file has an `AssetRecords` list only when there is at least one record.
 - The records of the old spreadsheet are added once by the `import-assets` command ([12-deployment.md](12-deployment.md#cashflowspreadsheetimport)).
 
-*Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetSuggestionService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `AssetAmountField.tsx`, `AssetSuggestionsBar.tsx`, `useAssetRecords.ts`, `useAssetSuggestions.ts`.
+*Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetSuggestionService`, `AssetSuggestionText`, `IBrokerHoldingsReader`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `AssetAmountField.tsx`, `AssetSuggestionsBar.tsx`, `useAssetRecords.ts`, `useAssetSuggestions.ts`.
 
 ## Annual summary
 

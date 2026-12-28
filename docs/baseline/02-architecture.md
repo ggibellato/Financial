@@ -48,7 +48,7 @@ AddFinancialCashFlowInfrastructure()
 AddFinancialFxRateInfrastructure()   // Shared.Infrastructure
 ```
 
-`Program.cs` also registers what no context may reference: the storage factory, the `InvestmentIncomeReader` adapter, one shutdown flush per data file and the unsaved-changes metric. It binds `WatchlistOptions` and `DividendOptions`; each layer loads its other options itself. Services and repositories are singletons, because the data lives in memory for the whole process.
+`Program.cs` also registers what no context may reference: the storage factory, the `InvestmentIncomeReader` and `BrokerHoldingsReader` adapters, one shutdown flush per data file and the unsaved-changes metric. It binds `WatchlistOptions` and `DividendOptions`; each layer loads its other options itself. Services and repositories are singletons, because the data lives in memory for the whole process.
 
 ## Errors
 

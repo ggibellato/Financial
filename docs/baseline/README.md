@@ -26,7 +26,7 @@ A personal financial tool for one household: single user, self-hosted, not built
 
 These are two independent bounded contexts. Neither references the other, and each has its own projects, data file and storage settings (`BoundedContextIsolationTests`).
 
-One figure crosses the boundary: the tithe counts investment income. CashFlow declares the port `IInvestmentIncomeReader`, and `Financial.Api` implements it over Investment's `ICreditQueryService`. Nothing is copied between the data files.
+Two figures cross the boundary: the tithe counts investment income, and an asset line can take its suggested value from a broker's portfolios. CashFlow declares the ports `IInvestmentIncomeReader` and `IBrokerHoldingsReader`, and `Financial.Api` implements them over Investment's `ICreditQueryService` and `IBrokerHoldingsQueryService`. Nothing is copied between the data files.
 
 **Same words, different things:** "investment account" and "investment snapshot" belong to CashFlow (quick-access funds), not to Investment. A CashFlow "Bank" and an Investment "Broker" are unrelated, even with the same institution's name.
 
