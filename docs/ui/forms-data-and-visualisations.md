@@ -205,6 +205,8 @@ Exceptions:
 - `CardStatementsTab.tsx` uses named text buttons in `.data-table__col--action-wide`.
 - In `AccountTransactionsGrid.tsx`, a pending charge shows Confirm, Move, Edit and Delete, and a refund on a card that
   tracks part payments shows Apply refund, Move, Edit and Delete. All four are icons.
+- `AssetLinesPage.tsx` shows Move up, Move down, Edit and Delete, all as icons, because a line is moved several places by
+  pressing the same button again.
 
 An icon that only shows a state, such as a lock, is not an action and stays out of this column.
 
@@ -358,7 +360,7 @@ the reference: the form opens between the action bar and the grid.
 Confirmations, such as deleting, may use a dialog.
 
 **Exception — admin entities:** Broker, Category, Income source, Investment account, Portfolio, Recurring bill, Pots
-(Manage pots), Asset and Account use a dialog (`decisions/ADR-006-admin-crud-modal-dialogs.md`). Do not extend the list
+(Manage pots), Asset, Asset line and Account use a dialog (`decisions/ADR-006-admin-crud-modal-dialogs.md`). Do not extend the list
 without a documented reason.
 
 ### Transaction workspace default

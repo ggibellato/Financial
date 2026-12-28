@@ -203,6 +203,18 @@ Monthly values of named quick-access funds, such as savings, ISAs or an emergenc
 
 *Code:* `InvestmentSnapshotService`, `InvestmentAccountService`, each with its controller; `InvestmentSnapshotsPage.tsx`, `SuggestedValuesPanel.tsx`, `InvestmentAccountsPage.tsx`.
 
+## Asset lines (P78)
+
+The lines of the assets and insurance record: what is owned and which life insurance exists. The records with their values are not built yet.
+
+- Every line belongs to one of three fixed sections, which sets its currency: Brazil is BRL, United Kingdom is GBP, Life insurance is BRL or GBP. Any other pair is refused.
+- A name is unique within its section, whatever the case; the same name may be used in another section. Name up to 100 characters, note up to 500.
+- The order is the order of the stored list; there is no position field. A new line goes last. A move swaps the line with its nearest neighbour in the same section, and a move past the edge changes and saves nothing.
+- A line that changes section goes last in the new one.
+- The data file has an `AssetLines` list only when there is at least one line.
+
+*Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`.
+
 ## Annual summary
 
 Yearly category totals, income (gross, net, after tax), investment net position and averages over the years, computed on the server (P19).
