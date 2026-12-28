@@ -88,6 +88,8 @@ logical tab order. A placeholder is not a label.
 - Destructive actions are clearly separate.
 - While saving, show progress on the button and prevent a second submit.
 - A failed save keeps the values. Ask before discarding only when there are unsaved changes.
+- A page with one long form (`AssetRecordsPage`) also asks before the user leaves it: `useLeaveGuard` holds back the move to
+  another page and turns on the browser's warning on closing or reloading the tab.
 - After a save, update the grids, totals and charts that depend on it.
 - Success messages appear at the top centre of the window (the one `Toaster` in `App.tsx`).
 - Save, Cancel and Confirm have no icon. Icons are for Add, Edit and Delete.
