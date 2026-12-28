@@ -5,6 +5,7 @@ import type { AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import AdminEntityPage from '../components/AdminEntityPage'
 import AssetLineFormDialog from '../components/AssetLineFormDialog'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import MissingValue from '../components/MissingValue'
 import StatusAnnouncement from '../components/StatusAnnouncement'
@@ -16,6 +17,7 @@ import { rowDeleteState } from '../components/grid/rowDeleteState'
 import { useAssetLines, type AssetLineMove, type MoveDirection } from '../hooks/useAssetLines'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { ASSET_SECTIONS, assetSection, type AssetSection } from '../utils/assetSections'
+import { getSaveErrorMessage } from '../utils/formatters'
 import './AssetLinesPage.css'
 
 const ACTIONS_COLUMN = 'data-table__col--action data-table__col--action-quadruple'
@@ -114,6 +116,45 @@ function AssetSectionTable({ section, lines, runningMove, deletingId, onMove, on
   )
 }
 
+interface LineWithValuesDialogProps {
+  line: AssetLineDto
+  onDeactivate: () => Promise<unknown>
+  onClose: () => void
+}
+
+function LineWithValuesDialog({ line, onDeactivate, onClose }: LineWithValuesDialogProps) {
+  const [isDeactivating, setIsDeactivating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const canDeactivate = line.isActive
+  const advice = canDeactivate ? 'Deactivate it instead.' : 'It is already inactive.'
+
+  const deactivate = async () => {
+    setIsDeactivating(true)
+    setError(null)
+    try {
+      await onDeactivate()
+      onClose()
+    } catch (err: unknown) {
+      setError(getSaveErrorMessage(err, 'The asset line could not be deactivated. Try again.'))
+      setIsDeactivating(false)
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      open
+      title={`Can't delete ${line.name}`}
+      message={`${line.name} in ${assetSection(line.section).label} has values in saved records and cannot be deleted. ${advice}`}
+      confirmLabel={canDeactivate ? 'Deactivate' : undefined}
+      cancelLabel={canDeactivate ? 'Cancel' : 'Close'}
+      isBusy={isDeactivating}
+      error={error}
+      onConfirm={() => void deactivate()}
+      onCancel={onClose}
+    />
+  )
+}
+
 export default function AssetLinesPage() {
   const {
     assetLines,
@@ -148,6 +189,12 @@ export default function AssetLinesPage() {
     return result
   }
 
+  const deactivatePendingLine = async () => {
+    const { id, name, section, currency, note } = deletion.pendingRow!
+    await updateAssetLine(id, { name, section, currency, note, isActive: false })
+    setMoveAnnouncement('')
+  }
+
   const linesOf = (section: string) => assetLines.filter((line) => line.section === section)
 
   const handleMove = async (line: AssetLineDto, direction: MoveDirection) => {
@@ -179,7 +226,10 @@ export default function AssetLinesPage() {
           {(isCreating || editingLine) && (
             <AssetLineFormDialog assetLine={editingLine} onCancel={closeFormDialog} onSubmit={handleFormSubmit} />
           )}
-          {deletion.pendingRow && (
+          {deletion.pendingRow?.hasValues && (
+            <LineWithValuesDialog line={deletion.pendingRow} onDeactivate={deactivatePendingLine} onClose={deletion.cancel} />
+          )}
+          {deletion.pendingRow && !deletion.pendingRow.hasValues && (
             <ConfirmDeleteDialog
               entityLabel="asset line"
               message={

@@ -78,6 +78,26 @@ describe('AssetLineFormDialog', () => {
     )
   })
 
+  it('[AC P78-F02-asset-records-10] locks the section and currency of a line with values, with the reason', async () => {
+    const onSubmit = renderDialog(assetLine({ id: 'l1', name: 'Cover', section: 'LifeInsurance', currency: 'BRL', hasValues: true }))
+
+    for (const [label, value] of [
+      [/^Section/, 'Life insurance'],
+      [/^Currency/, 'BRL'],
+    ] as const) {
+      const field = screen.getByLabelText(label)
+      expect(field).toHaveValue(value)
+      expect(field).toHaveAttribute('readonly')
+      expect(field).toHaveAccessibleDescription("Can't change: this line has values in saved records.")
+    }
+
+    change(/^Name/, 'Life cover')
+    save('Save')
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Life cover', section: 'LifeInsurance', currency: 'BRL', note: null, isActive: true }),
+    )
+  })
+
   it.each([
     [/^Name/, 100, 'Name can have at most 100 characters.'],
     [/^Note/, 500, 'Note can have at most 500 characters.'],
