@@ -48,7 +48,7 @@ graph TD
 | Total of a section with no value | None, not zero | Zero | "Nothing recorded" and "worth nothing" stay different, as for a line |
 | Lock on a line with values | `AssetLine` refuses a section or currency change when told it has values, as `Account.EnsureSetupCanChange` does; `CashFlowData` tells it | Check in the service only | F06 and any later writer are covered too |
 | Leaving the page | `createBrowserRouter` in `main.tsx` and `useBlocker`, plus the browser's own warning on closing or reloading | Warn only when switching record | `useBlocker` works only in a data router. Every page then runs on it, so the whole web suite and the end-to-end tests must pass |
-| A page that crashes | A plain "Something went wrong" page with a Reload button as the root route's error element | React Router's default error page | The data router catches render errors, which today leave a blank page; its default page is written for developers |
+| A page that crashes | "Something went wrong" with a Reload button, as the error element of a route inside `App` that holds every page, so the menu and theme stay | React Router's default error page | The data router catches render errors, which today leave a blank page; its default page is written for developers |
 
 ## 4. Component Overview
 
@@ -92,7 +92,7 @@ graph TD
 
 | File Path | New/Modified | Key Responsibilities |
 |-----------|--------------|---------------------|
-| `main.tsx` | Modified | The same routes in a data router, with the error page |
+| `main.tsx` | Modified | The same routes in a data router, under a route with the error page |
 | `hooks/useLeaveGuard.ts` | New | While there are unsaved changes: blocks a move to another page and offers it to the discard dialog, and turns on the browser's warning |
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | Six calls and the types |
 | `utils/assetRecordForm.ts` | New | Typed text to values and back, the messages per field, and the sum of a section's typed values |
@@ -245,4 +245,4 @@ Each test class follows `docs/rules/implementation.md` §Tests and the testing g
 2. A section with no value at all shows no total, not 0.00.
 3. After Save, the record stays open.
 4. The inputs are in the app's form grid, up to four in a row, not one per row.
-5. A page that crashes shows "Something went wrong" with a Reload button. Today it is blank.
+5. A page that crashes shows "Something went wrong" with a Reload button, with the menu still there. Today it is blank.
