@@ -382,7 +382,7 @@ describe('AccountFormDialog', () => {
     expect(screen.getByLabelText(/Template/)).toHaveAttribute('readonly')
     expect(screen.getByLabelText(/Template/)).not.toBeRequired()
     expect(screen.getByLabelText(/Currency/)).toHaveAttribute('readonly')
-    expect(screen.getAllByText("Can't change once the account has transactions.")).toHaveLength(2)
+    expect(screen.getAllByText("Can't change once the account has transactions or is linked.")).toHaveLength(2)
     expect(screen.getByText("Changing it changes this account's past balances.")).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Active' })).toBeChecked()
   })
@@ -1144,7 +1144,7 @@ describe('AccountFormDialog', () => {
       expect(screen.getByLabelText(/Currencies/)).toHaveValue('BRL, GBP')
       expect(screen.getByLabelText(/Currencies/)).toHaveAttribute('readonly')
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-      expect(screen.getAllByText("Can't change once the account has transactions.")).toHaveLength(2)
+      expect(screen.getAllByText("Can't change once the account has transactions or is linked.")).toHaveLength(2)
       expect(screen.getByLabelText(/Other participant/)).not.toHaveAttribute('readonly')
     })
 

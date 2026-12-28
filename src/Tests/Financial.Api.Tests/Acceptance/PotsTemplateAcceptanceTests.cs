@@ -262,7 +262,7 @@ public class PotsTemplateAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-            problem!.Detail.Should().Be("Reserva has transactions and cannot be deleted. Deactivate it instead.");
+            problem!.Detail.Should().Be("Reserva has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             accounts!.Should().ContainSingle(account => account.Name == "Reserva").Which.HasRecords.Should().BeTrue();
         }
     }

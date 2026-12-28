@@ -257,7 +257,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<ArgumentException>())
-                .WithMessage("Template and currency can't change once the account has transactions.");
+                .WithMessage("Template and currency can't change once the account has transactions or is linked.");
             _barclays.Currency.Should().Be(Currency.GBP);
             _repository.SaveChangesCallCount.Should().Be(0);
             _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AccountAdminService.UpdateAccount");
@@ -462,7 +462,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Barclays has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Barclays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(_barclays);
             _repository.SaveChangesCallCount.Should().Be(0);
         }
@@ -481,9 +481,27 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Holidays has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Holidays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(holidays);
             _tracer.ShouldHaveFailedSpan<EntityInUseException>("CashFlow.AccountAdminService.DeleteAccount");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-08")]
+    public async Task DeleteAsync_SavingsAccountNamedByAnInvestmentAccount_ThrowsEntityInUseAndKeepsIt()
+    {
+        var rainyDay = TestAccounts.Savings("Rainy day");
+        _repository.Accounts.Add(rainyDay);
+        _repository.InvestmentAccounts.Add(InvestmentAccount.Create(
+            "Rainy day savings", isActive: true, isLiability: false, InvestmentAccountSource.SavingsAccountBalance, savingsAccount: rainyDay));
+
+        var act = () => _sut.DeleteAsync(rainyDay.Id);
+
+        using (new AssertionScope())
+        {
+            await act.Should().ThrowAsync<EntityInUseException>();
+            _repository.Accounts.Should().Contain(rainyDay);
         }
     }
 
@@ -499,7 +517,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Holidays has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Holidays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(holidays);
         }
     }
@@ -519,7 +537,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Holidays has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Holidays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(holidays);
         }
     }
@@ -1348,7 +1366,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             await act.Should().ThrowAsync<EntityInUseException>()
-                .WithMessage("BA Amex has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("BA Amex has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(card);
             _calendarSyncTrigger.TriggeredCreditCardIds.Should().BeEmpty();
             _tracer.ShouldHaveFailedSpan<EntityInUseException>("CashFlow.AccountAdminService.DeleteAccount");
@@ -1402,7 +1420,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Reserva has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Reserva has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(reserva);
             _repository.SaveChangesCallCount.Should().Be(0);
         }
@@ -1419,7 +1437,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<ArgumentException>())
-                .WithMessage("Template and currency can't change once the account has transactions.");
+                .WithMessage("Template and currency can't change once the account has transactions or is linked.");
             reserva.Template.Should().Be(AccountTemplate.Pots);
             reserva.Pots.Should().ContainSingle();
             _repository.SaveChangesCallCount.Should().Be(0);
@@ -1662,7 +1680,7 @@ public class AccountAdminServiceTests
 
         using (new AssertionScope())
         {
-            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage("Template and currency can't change once the account has transactions.");
+            (await act.Should().ThrowAsync<ArgumentException>()).WithMessage("Template and currency can't change once the account has transactions or is linked.");
             mae.Currencies.Should().Equal(Currency.BRL, Currency.GBP);
             _repository.SaveChangesCallCount.Should().Be(0);
         }
@@ -1693,7 +1711,7 @@ public class AccountAdminServiceTests
         using (new AssertionScope())
         {
             (await act.Should().ThrowAsync<EntityInUseException>())
-                .WithMessage("Mãe has transactions and cannot be deleted. Deactivate it instead.");
+                .WithMessage("Mãe has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             _repository.Accounts.Should().Contain(mae);
             _repository.SaveChangesCallCount.Should().Be(0);
         }

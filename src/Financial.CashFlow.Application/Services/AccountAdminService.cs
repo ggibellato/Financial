@@ -214,7 +214,7 @@ public sealed class AccountAdminService : IAccountAdminService
 
             if (AccountReferenceReader.IsReferenced(_repository, id))
             {
-                throw new EntityInUseException($"{account.Name} has transactions and cannot be deleted. Deactivate it instead.");
+                throw new EntityInUseException($"{account.Name} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             }
 
             await _repository.ApplyAndSaveAsync(() =>

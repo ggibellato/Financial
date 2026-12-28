@@ -203,7 +203,7 @@ public class AdminAccountsAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            problem!.Detail.Should().Be("Template and currency can't change once the account has transactions.");
+            problem!.Detail.Should().Be("Template and currency can't change once the account has transactions or is linked.");
             accounts.Should().ContainSingle(account => account.Name == "Barclays").Which.Currency.Should().Be("GBP");
         }
     }
@@ -219,7 +219,7 @@ public class AdminAccountsAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-            problem!.Detail.Should().Be("Barclays has transactions and cannot be deleted. Deactivate it instead.");
+            problem!.Detail.Should().Be("Barclays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             accounts.Should().ContainSingle(account => account.Name == "Barclays").Which.HasRecords.Should().BeTrue();
         }
     }

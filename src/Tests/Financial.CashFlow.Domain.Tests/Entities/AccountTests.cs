@@ -671,7 +671,7 @@ public class AccountTests
 
         using (new AssertionScope())
         {
-            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions.");
+            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions or is linked.");
             account.Template.Should().Be(AccountTemplate.Bank);
             account.OpeningBalance.Should().Be(OpeningBalance.Create(100m, new DateOnly(2026, 7, 1)));
         }
@@ -687,7 +687,7 @@ public class AccountTests
 
         using (new AssertionScope())
         {
-            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions.");
+            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions or is linked.");
             account.Currencies.Should().Equal(Currency.GBP);
         }
     }
@@ -802,7 +802,7 @@ public class AccountTests
 
         using (new AssertionScope())
         {
-            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions.");
+            act.Should().Throw<ArgumentException>().WithMessage("Template and currency can't change once the account has transactions or is linked.");
             account.Template.Should().Be(AccountTemplate.Bank);
         }
     }

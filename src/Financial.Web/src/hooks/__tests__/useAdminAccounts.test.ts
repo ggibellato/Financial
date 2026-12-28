@@ -220,7 +220,7 @@ describe('useAdminAccounts', () => {
   })
 
   it('reports a failed delete as the delete error without refreshing the list', async () => {
-    deleteAccountMock.mockRejectedValue(new Error('Barclays has transactions and cannot be deleted. Deactivate it instead.'))
+    deleteAccountMock.mockRejectedValue(new Error('Barclays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.'))
     const { result } = renderHook(() => useAdminAccounts())
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
@@ -230,7 +230,7 @@ describe('useAdminAccounts', () => {
 
     await waitFor(() => expect(result.current.deleteError).not.toBeNull())
     expect(onDeleted).not.toHaveBeenCalled()
-    expect(result.current.deleteError).toBe('Barclays has transactions and cannot be deleted. Deactivate it instead.')
+    expect(result.current.deleteError).toBe('Barclays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.')
     expect(result.current.deletingId).toBeNull()
     expect(getAccountsMock).toHaveBeenCalledTimes(1)
   })

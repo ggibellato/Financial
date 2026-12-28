@@ -325,7 +325,7 @@ describe('AdminAccountsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Barclays' }))
     const dialog = await findDialog("Can't delete Barclays")
-    expect(dialog).toHaveTextContent('Barclays has transactions and cannot be deleted. Deactivate it instead.')
+    expect(dialog).toHaveTextContent('Barclays has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.')
     expect(within(dialog).queryByRole('button', { name: 'Delete', hidden: true })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate', hidden: true }))
 
@@ -352,7 +352,7 @@ describe('AdminAccountsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Chase' }))
     const dialog = await findDialog("Can't delete Chase")
-    expect(dialog).toHaveTextContent('Chase has transactions and cannot be deleted. It is already inactive.')
+    expect(dialog).toHaveTextContent('Chase has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. It is already inactive.')
 
     expect(within(dialog).queryByRole('button', { name: 'Deactivate', hidden: true })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close', hidden: true }))
@@ -373,16 +373,16 @@ describe('AdminAccountsPage', () => {
   })
 
   it('shows a refused delete on the page and moves focus to it', async () => {
-    deleteAccountMock.mockRejectedValue(new ApiError('Monzo has transactions and cannot be deleted. Deactivate it instead.', 409))
+    deleteAccountMock.mockRejectedValue(new ApiError('Monzo has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.', 409))
     renderPage()
     await screen.findByRole('table', { name: 'Accounts' })
 
     await confirmDelete('Monzo', 'account')
 
-    expect(await screen.findByText('Monzo has transactions and cannot be deleted. Deactivate it instead.')).toBeInTheDocument()
+    expect(await screen.findByText('Monzo has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.')).toBeInTheDocument()
     expect(screen.queryByText('Account deleted')).not.toBeInTheDocument()
     const alert = getErrorAlert({ hidden: true })
-    expect(alert).toHaveTextContent('Monzo has transactions and cannot be deleted.')
+    expect(alert).toHaveTextContent('Monzo has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted.')
     await waitFor(() => expect(alert).toHaveFocus())
   })
 

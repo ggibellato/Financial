@@ -255,9 +255,9 @@ public class SettlementTemplateAcceptanceTests : ApiEndpointTests
         {
             mae.HasRecords.Should().BeTrue();
             deleted.StatusCode.Should().Be(HttpStatusCode.Conflict);
-            deleteProblem!.Detail.Should().Be("Mãe has transactions and cannot be deleted. Deactivate it instead.");
+            deleteProblem!.Detail.Should().Be("Mãe has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             edited.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            editProblem!.Detail.Should().Be("Template and currency can't change once the account has transactions.");
+            editProblem!.Detail.Should().Be("Template and currency can't change once the account has transactions or is linked.");
         }
     }
 
