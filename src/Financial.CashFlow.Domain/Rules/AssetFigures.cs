@@ -16,8 +16,7 @@ public static class AssetFigures
             .ToList();
 
     private static decimal? ChangePercent(decimal? amount, decimal? previous) =>
-        previous > 0 ? RoundedPercent(amount / previous - 1) : null;
-
-    private static decimal? RoundedPercent(decimal? fraction) =>
-        fraction is { } change ? Math.Round(change * 100, ChangeDecimalPlaces, MidpointRounding.AwayFromZero) : null;
+        amount is { } current && previous is { } older && older > 0
+            ? Math.Round((current / older - 1) * 100, ChangeDecimalPlaces, MidpointRounding.AwayFromZero)
+            : null;
 }
