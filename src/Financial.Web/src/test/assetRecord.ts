@@ -1,4 +1,5 @@
 import type { AssetComparisonLineDto, AssetFigureDto, AssetRecordComparisonDto, AssetRecordDto, AssetRecordLineDto } from '../api/types'
+import type { AssetSuggestions } from '../hooks/useAssetSuggestions'
 
 export function assetRecordLine(fields: Pick<AssetRecordLineDto, 'assetLineId' | 'name'> & Partial<AssetRecordLineDto>): AssetRecordLineDto {
   return { section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true, value: null, ...fields }
@@ -29,6 +30,12 @@ export function assetComparisonLine(
 
 export function assetRecordComparison(fields: Partial<AssetRecordComparisonDto> = {}): AssetRecordComparisonDto {
   return { records: [], lines: [], totals: [], hasLaterRecords: false, ...fields }
+}
+
+export const NOTHING_SUGGESTED: AssetSuggestions = { suggestions: [], notSuggested: [], isLoading: false, hasFailed: false, retry: () => {} }
+
+export function chipSuggestion(suggestedValue: number, sourceDescription = 'Chase balance on 1 Jan 2027') {
+  return { assetLineId: 'l1', suggestedValue, sourceDescription }
 }
 
 export const CHIP_LINE = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })

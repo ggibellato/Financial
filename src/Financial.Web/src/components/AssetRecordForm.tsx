@@ -1,18 +1,20 @@
 import { useId, useRef } from 'react'
-import { Button, Field, InfoLabel, Input, makeStyles, Text, tokens, type LabelProps } from '@fluentui/react-components'
+import { Button, Field, Input, makeStyles, Text, tokens } from '@fluentui/react-components'
 import { DeleteRegular } from '@fluentui/react-icons'
-import type { AssetRecordDto, AssetRecordLineDto } from '../api/types'
+import type { AssetRecordDto, AssetSuggestionDto } from '../api/types'
+import type { AssetSuggestions } from '../hooks/useAssetSuggestions'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
 import { typedTotal, type AssetRecordFormErrors, type AssetRecordFormValues } from '../utils/assetRecordForm'
 import { ASSET_SECTIONS } from '../utils/assetSections'
-import { formatCurrency, formatDayMonthYearUtc, inCurrency } from '../utils/formatters'
+import { suggestedAmounts, suggestionsForEmptyLines, suggestionToShow } from '../utils/assetSuggestions'
+import { formatCurrency, formatDayMonthYearUtc } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
-import { inactiveMarked } from '../utils/selectableBanks'
 import ActionErrorAlert from './ActionErrorAlert'
+import AssetAmountField from './AssetAmountField'
+import AssetSuggestionsBar from './AssetSuggestionsBar'
 import FieldErrorSummary from './FieldErrorSummary'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
-import NumberField from './NumberField'
 
 const useStyles = makeStyles({
   section: {
@@ -22,43 +24,31 @@ const useStyles = makeStyles({
     marginTop: tokens.spacingVerticalM,
   },
   sectionTitle: { margin: 0 },
-  amount: { textAlign: 'right' },
 })
 
 interface AssetRecordFormProps {
   record: AssetRecordDto
   values: AssetRecordFormValues
   errors: AssetRecordFormErrors
+  suggestions: AssetSuggestions
   isSaving: boolean
   saveError: string | null
   onDateChange: (date: string) => void
-  onAmountChange: (lineId: string, amount: string) => void
+  onAmountsChange: (amounts: Record<string, string>) => void
   onSave: () => void
   onCancel: () => void
   onDelete: () => void
-}
-
-function lineLabel(line: AssetRecordLineDto) {
-  const text = inactiveMarked({ name: inCurrency(line.name, line.currency), isActive: line.isActive })
-  const { note } = line
-  if (!note) return text
-  return {
-    children: (_: unknown, props: LabelProps) => (
-      <InfoLabel {...props} info={note}>
-        {text}
-      </InfoLabel>
-    ),
-  }
 }
 
 export default function AssetRecordForm({
   record,
   values,
   errors,
+  suggestions,
   isSaving,
   saveError,
   onDateChange,
-  onAmountChange,
+  onAmountsChange,
   onSave,
   onCancel,
   onDelete,
@@ -68,7 +58,18 @@ export default function AssetRecordForm({
   const titleId = useId()
   const formRef = useRef<HTMLFormElement | null>(null)
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
+  const amountInputs = useRef(new Map<string, HTMLInputElement | null>())
   const isNew = record.id === null
+  const forEmptyLines = suggestionsForEmptyLines(
+    suggestions.suggestions,
+    record.lines.map((line) => line.assetLineId),
+    values.amounts,
+  )
+
+  const fillIn = (used: AssetSuggestionDto[]) => {
+    onAmountsChange(suggestedAmounts(used))
+    amountInputs.current.get(used[0].assetLineId)?.focus()
+  }
 
   return (
     <form
@@ -91,6 +92,13 @@ export default function AssetRecordForm({
           <Field label="Date" required validationState={errors.date ? 'error' : 'none'} validationMessage={errors.date}>
             <Input type="date" value={values.date} onChange={(event) => onDateChange(event.target.value)} />
           </Field>
+          <AssetSuggestionsBar
+            isLoading={suggestions.isLoading}
+            hasFailed={suggestions.hasFailed}
+            emptyLineCount={forEmptyLines.length}
+            onRetry={suggestions.retry}
+            onUseAll={() => fillIn(forEmptyLines)}
+          />
         </div>
         {ASSET_SECTIONS.map((section) => {
           const lines = record.lines.filter((line) => line.section === section.value)
@@ -103,15 +111,18 @@ export default function AssetRecordForm({
               </Text>
               <div className={panel.grid}>
                 {lines.map((line) => (
-                  <NumberField
+                  <AssetAmountField
                     key={line.assetLineId}
-                    label={lineLabel(line)}
-                    input={{ className: styles.amount }}
-                    inputMode="text"
-                    value={values.amounts[line.assetLineId]}
-                    onValueChange={(amount) => onAmountChange(line.assetLineId, amount)}
-                    validationState={errors.amounts[line.assetLineId] ? 'error' : 'none'}
-                    validationMessage={errors.amounts[line.assetLineId]}
+                    line={line}
+                    amount={values.amounts[line.assetLineId]}
+                    error={errors.amounts[line.assetLineId]}
+                    suggestion={suggestionToShow(suggestions.suggestions, line.assetLineId, values.amounts[line.assetLineId])}
+                    noSuggestionReason={suggestions.notSuggested.find(({ assetLineId }) => assetLineId === line.assetLineId)?.reason}
+                    inputRef={(input) => {
+                      amountInputs.current.set(line.assetLineId, input)
+                    }}
+                    onAmountChange={(amount) => onAmountsChange({ [line.assetLineId]: amount })}
+                    onUseSuggestion={(suggestion) => fillIn([suggestion])}
                   />
                 ))}
               </div>

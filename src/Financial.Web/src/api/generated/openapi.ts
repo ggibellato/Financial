@@ -2928,6 +2928,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asset-records/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggests the value on a date of every line linked to an account. Saves nothing. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The record's date. */
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetSuggestionsDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/asset-records/{id}": {
         parameters: {
             query?: never;
@@ -9238,6 +9286,8 @@ export interface components {
             name: string;
             note?: null | string;
             section: string;
+            /** Format: uuid */
+            sourceAccountId?: null | string;
         };
         AssetLineDTO: {
             currency: string;
@@ -9248,6 +9298,8 @@ export interface components {
             name: string;
             note?: null | string;
             section: string;
+            /** Format: uuid */
+            sourceAccountId?: null | string;
         };
         AssetLineMoveDTO: {
             direction: string;
@@ -9258,6 +9310,8 @@ export interface components {
             name: string;
             note?: null | string;
             section: string;
+            /** Format: uuid */
+            sourceAccountId?: null | string;
         };
         AssetNodeDTO: {
             /** Format: double */
@@ -9373,6 +9427,22 @@ export interface components {
             section: string;
             /** Format: double */
             total?: null | number;
+        };
+        AssetSuggestionDTO: {
+            /** Format: uuid */
+            assetLineId: string;
+            sourceDescription: string;
+            /** Format: double */
+            suggestedValue: number;
+        };
+        AssetSuggestionSkippedDTO: {
+            /** Format: uuid */
+            assetLineId: string;
+            reason: string;
+        };
+        AssetSuggestionsDTO: {
+            notSuggested: components["schemas"]["AssetSuggestionSkippedDTO"][];
+            suggestions: components["schemas"]["AssetSuggestionDTO"][];
         };
         BalanceAdjustmentCreateDTO: {
             /** Format: date */
