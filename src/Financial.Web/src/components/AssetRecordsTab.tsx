@@ -73,7 +73,7 @@ function SectionRows({ section, comparison, columns }: { section: AssetSection; 
   return (
     <TableBody>
       <TableRow className="asset-records-tab__section-row">
-        <TableHeaderCell scope="rowgroup" colSpan={columns.length * 2} className="asset-records-tab__section-cell">
+        <TableHeaderCell scope="rowgroup" colSpan={columns.length * 2}>
           <span className="asset-records-tab__section-name">
             {hasOneCurrency(section) ? inCurrency(section.label, section.currencies[0]) : section.label}
           </span>

@@ -20,7 +20,10 @@
 }
 
 .asset-records-tab__table tbody th {
+  position: static;
+  top: auto;
   padding-block: 2px;
+  background: inherit;
 }
 
 .asset-records-tab__section-row th,
@@ -30,6 +33,10 @@
 }
 
 @media (min-width: 600px) {
+  .asset-records-tab {
+    scroll-padding-top: 56px;
+  }
+
   .asset-records-tab__section-row th,
   .asset-records-tab__total-row th,
   .asset-records-tab__total-row td {
@@ -48,15 +55,6 @@
     z-index: 2;
   }
 
-  .asset-records-tab__table tbody th {
-    top: auto;
-  }
-
-  .asset-records-tab__table .asset-records-tab__section-cell {
-    position: static;
-    background: inherit;
-  }
-
   /* A full-width cell can't stay in view while the table scrolls sideways, so its text is pinned instead. */
   .asset-records-tab__section-name {
     position: sticky;
@@ -71,6 +69,5 @@
 
   .asset-records-tab__table tbody th {
     display: block;
-    position: static;
   }
 }

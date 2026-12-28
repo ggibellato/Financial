@@ -46,7 +46,6 @@ async function renderLoadedTab(comparison = COMPARISON) {
 
 const rowOf = (name: string | RegExp) => screen.getByText(name).closest('tr')!
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell')
-const isAmountRow = (row: HTMLElement) => within(row).queryAllByRole('cell').length > 0
 
 describe('AssetRecordsTab', () => {
   beforeEach(() => {
@@ -81,7 +80,11 @@ describe('AssetRecordsTab', () => {
   it('groups the lines by section in their order, with the currency and a total only for the totalled ones', async () => {
     const table = await renderLoadedTab()
 
-    expect(within(table).getAllByRole('row').slice(1).map((row) => (isAmountRow(row) ? within(row).queryByRole('rowheader')?.textContent ?? row.querySelector('.truncated-text')?.textContent : row.textContent))).toEqual([
+    const names = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelector('th, .truncated-text')?.textContent)
+    expect(names).toEqual([
       'Brazil (BRL)',
       'Flat (inactive)',
       'Total Brazil',
