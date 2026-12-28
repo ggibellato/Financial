@@ -101,7 +101,7 @@ describe('Sidebar rail', () => {
     fireEvent.click(railButton('CashFlow'))
     expect(within(flyout()!).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Accounts',
-      'Annual summary',
+      'Reports',
       'Mensais',
       'Investment snapshots',
       'Assets and insurance',

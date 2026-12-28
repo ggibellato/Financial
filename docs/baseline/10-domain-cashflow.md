@@ -235,7 +235,9 @@ A dated picture of the assets and insurance: one date for all sections, and a va
 
 *Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetSuggestionService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `AssetAmountField.tsx`, `AssetSuggestionsBar.tsx`, `useAssetRecords.ts`, `useAssetSuggestions.ts`.
 
-## Annual summary
+## Reports
+
+The Reports page. The code, its address (`/cashflow/annual-summary`) and the API keep its first name, annual summary.
 
 Yearly category totals, income (gross, net, after tax), investment net position and averages over the years, computed on the server (P19).
 

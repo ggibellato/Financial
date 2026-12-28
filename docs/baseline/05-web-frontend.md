@@ -33,7 +33,7 @@ Routes are in `navigation/routes.tsx` and the sidebar in `navigation/navTree.ts`
 | Category | Pages |
 |---|---|
 | Investments | Dashboard, Active investments, Historic investments, Shares dividend check, Read assets current values, Tax |
-| CashFlow | Accounts (with a screen per account), Annual summary, Mensais, Investment snapshots, Assets and insurance |
+| CashFlow | Accounts (with a screen per account), Reports, Mensais, Investment snapshots, Assets and insurance |
 | Admin | Investment: Assets, Brokers, Portfolios. CashFlow: Accounts, Asset lines, Categories, Income sources, Investment accounts, Recurring bills |
 | Settings | Appearance, Reporting currency, Tithe, Integrations |
 
