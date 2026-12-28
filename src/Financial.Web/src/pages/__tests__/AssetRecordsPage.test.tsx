@@ -165,6 +165,51 @@ describe('AssetRecordsPage', () => {
     expect(await chip()).toHaveValue(value)
   })
 
+  it('puts the focus back in the field on Keep editing, when the link that was used is gone', async () => {
+    const router = renderPage()
+    const field = await chip()
+    field.focus()
+    await typeInChip('999')
+    field.blur()
+
+    await act(() => router.navigate('/other'))
+    await findDialog(DISCARD)
+    click('Keep editing')
+
+    await waitFor(() => expect(field).toHaveFocus())
+  })
+
+  it('moves the focus to the picker when a new record is cancelled or a record deleted', async () => {
+    renderPage()
+    await chip()
+    click('New record')
+    await screen.findByRole('form', { name: 'New record' })
+    screen.getByRole('button', { name: 'Cancel' }).focus()
+    click('Cancel')
+    await screen.findByRole('form', { name: 'Record for 1 Jan 2027' })
+    await waitFor(() => expect(picker()).toHaveFocus())
+
+    screen.getByRole('button', { name: 'Delete record' }).focus()
+    click('Delete record')
+    fireEvent.click(within(await findDialog('Delete record')).getByRole('button', { name: 'Delete', hidden: true }))
+    await screen.findByRole('form', { name: 'Record for 1 Jul 2026', hidden: true })
+    await waitFor(() => expect(picker()).toHaveFocus())
+  })
+
+  it('moves the focus to New record when no record is left', async () => {
+    getAssetRecordsMock.mockResolvedValue([])
+    renderPage()
+    await screen.findByText('No records yet.')
+    click('New record')
+    await screen.findByRole('form', { name: 'New record' })
+    screen.getByRole('button', { name: 'Cancel' }).focus()
+
+    click('Cancel')
+
+    await screen.findByText('No records yet.')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New record' })).toHaveFocus())
+  })
+
   it('shows a refused save and keeps every value', async () => {
     updateAssetRecordMock.mockRejectedValue(new Error('This line is inactive and has no value in this record.'))
     renderPage()
@@ -203,6 +248,7 @@ describe('AssetRecordsPage', () => {
     renderPage()
     expect(screen.getByText(/Loading/)).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
+    expect(screen.getByRole('button', { name: 'New record' })).toBeDisabled()
 
     click('Try again')
 

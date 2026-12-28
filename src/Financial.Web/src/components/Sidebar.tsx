@@ -171,7 +171,7 @@ function MobileNav({ mobileOpen, onMobileOpenChange }: SidebarProps) {
                   <CategoryIcon />
                   {category.label}
                 </span>
-                <NavCategoryLinks category={category} />
+                <NavCategoryLinks category={category} onNavigate={() => onMobileOpenChange(false)} />
               </div>
             )
           })}

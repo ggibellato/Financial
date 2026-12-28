@@ -48,6 +48,7 @@ export function useAssetRecords() {
   const [showsErrors, setShowsErrors] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [lacksValue, setLacksValue] = useState(false)
 
   const savedValues = record && assetRecordFormValues(record)
   const values = typed ?? savedValues
@@ -57,6 +58,7 @@ export function useAssetRecords() {
     setTyped(null)
     setShowsErrors(false)
     setSaveError(null)
+    setLacksValue(false)
   }
 
   const open = (next: string | null) => {
@@ -78,6 +80,7 @@ export function useAssetRecords() {
     if (!record || !values || isSaving) return
     setShowsErrors(true)
     setSaveError(null)
+    setLacksValue(errors.record !== undefined)
     if (hasAssetRecordErrors(errors)) return
 
     setIsSaving(true)
@@ -101,16 +104,23 @@ export function useAssetRecords() {
     record,
     selectedId: record ? (record.id ?? NEW_RECORD) : (target ?? ''),
     isEmpty: isListLoaded && target === null,
-    isLoading: list.isLoading || (target !== null && record === null && opening.error === null),
+    isListLoaded,
+    isLoading: list.isLoading || (isListLoaded && target !== null && record === null && opening.error === null),
     error: list.error ?? opening.error,
     retry: list.error ? list.retry : opening.retry,
     values,
-    errors: showsErrors ? errors : NO_ERRORS,
+    errors: showsErrors ? { ...errors, record: lacksValue ? errors.record : undefined } : NO_ERRORS,
     isDirty: JSON.stringify(values) !== JSON.stringify(savedValues),
     isSaving,
     saveError,
-    setDate: (date: string) => values && setTyped({ ...values, date }),
-    setAmount: (lineId: string, amount: string) => values && setTyped({ ...values, amounts: { ...values.amounts, [lineId]: amount } }),
+    setDate: (date: string) => {
+      if (values) setTyped({ ...values, date })
+    },
+    setAmount: (lineId: string, amount: string) => {
+      if (!values) return
+      setTyped({ ...values, amounts: { ...values.amounts, [lineId]: amount } })
+      setLacksValue(false)
+    },
     open,
     cancel: () => (record?.id ? forgetTyped() : open(null)),
     save,

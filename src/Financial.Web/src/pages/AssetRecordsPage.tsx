@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Button, Field, Select } from '@fluentui/react-components'
 import { AddRegular } from '@fluentui/react-icons'
 import { Link } from 'react-router-dom'
@@ -9,13 +10,44 @@ import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import { NEW_RECORD, useAssetRecords } from '../hooks/useAssetRecords'
 import { useLeaveGuard } from '../hooks/useLeaveGuard'
+import { isFocusLost } from '../utils/focus'
 import { formatDayMonthYearUtc } from '../utils/formatters'
 import './AssetRecordsPage.css'
 
 export default function AssetRecordsPage() {
   const model = useAssetRecords()
   const { records, record, values, selectedId, isSaving, deletion } = model
-  const { confirmDiscard, isPromptOpen, keepEditing, discard } = useLeaveGuard(model.isDirty)
+  const { confirmDiscard, isPromptOpen, isLeaving, keepEditing, discard } = useLeaveGuard(model.isDirty)
+  const pickerRef = useRef<HTMLSelectElement>(null)
+  const newRecordRef = useRef<HTMLButtonElement>(null)
+  const lastFieldRef = useRef<HTMLElement | null>(null)
+  const focusAfterRender = useRef<'field' | 'picker' | null>(null)
+
+  useEffect(() => {
+    if (focusAfterRender.current === 'field') {
+      lastFieldRef.current?.focus()
+      focusAfterRender.current = null
+    } else if (focusAfterRender.current === 'picker' && !model.isLoading && isFocusLost()) {
+      const target = pickerRef.current ?? newRecordRef.current
+      target?.focus()
+      focusAfterRender.current = null
+    }
+  })
+
+  const cancel = () => {
+    if (record?.id === null) focusAfterRender.current = 'picker'
+    model.cancel()
+  }
+
+  const keepEditingField = () => {
+    if (isLeaving) focusAfterRender.current = 'field'
+    keepEditing()
+  }
+
+  const confirmDelete = () => {
+    focusAfterRender.current = 'picker'
+    deletion.confirm()
+  }
 
   const content = () => {
     if (model.isLoading) return <LoadingState />
@@ -38,7 +70,7 @@ export default function AssetRecordsPage() {
         onDateChange={model.setDate}
         onAmountChange={model.setAmount}
         onSave={() => void model.save()}
-        onCancel={() => confirmDiscard(model.cancel)}
+        onCancel={() => confirmDiscard(cancel)}
         onDelete={() => deletion.request({ id: record.id!, date: record.date! })}
       />
     )
@@ -49,7 +81,7 @@ export default function AssetRecordsPage() {
       <div className="asset-records-page__picker">
         {records.length > 0 && (
           <Field label="Record">
-            <Select value={selectedId} disabled={isSaving} onChange={(_, { value }) => confirmDiscard(() => model.open(value))}>
+            <Select ref={pickerRef} value={selectedId} disabled={isSaving} onChange={(_, { value }) => confirmDiscard(() => model.open(value))}>
               {selectedId === NEW_RECORD && <option value={NEW_RECORD}>New record</option>}
               {records.map(({ id, date }) => (
                 <option key={id} value={id}>
@@ -59,21 +91,33 @@ export default function AssetRecordsPage() {
             </Select>
           </Field>
         )}
-        <Button appearance="primary" icon={<AddRegular />} disabled={isSaving} onClick={() => confirmDiscard(() => model.open(NEW_RECORD))}>
+        <Button
+          ref={newRecordRef}
+          appearance="primary"
+          icon={<AddRegular />}
+          disabled={isSaving || !model.isListLoaded}
+          onClick={() => confirmDiscard(() => model.open(NEW_RECORD))}
+        >
           New record
         </Button>
       </div>
 
-      {content()}
+      <div
+        onFocus={(event) => {
+          lastFieldRef.current = event.target
+        }}
+      >
+        {content()}
+      </div>
 
-      <DiscardChangesDialog open={isPromptOpen} onKeepEditing={keepEditing} onDiscard={discard} />
+      <DiscardChangesDialog open={isPromptOpen} onKeepEditing={keepEditingField} onDiscard={discard} />
       <ConfirmDeleteDialog
         open={deletion.isOpen}
         entityLabel="record"
         message={deletion.target && `The record for ${formatDayMonthYearUtc(deletion.target.date)} will be permanently removed.`}
         isBusy={deletion.isDeleting}
         error={deletion.error}
-        onConfirm={deletion.confirm}
+        onConfirm={confirmDelete}
         onCancel={deletion.cancel}
       />
     </div>
