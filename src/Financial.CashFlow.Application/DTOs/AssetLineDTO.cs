@@ -9,5 +9,6 @@ public sealed class AssetLineDTO
     public string? Note { get; init; }
     public required bool IsActive { get; init; }
     public Guid? SourceAccountId { get; init; }
+    public AssetLineSourceBrokerDTO? SourceBroker { get; init; }
     public required bool HasValues { get; init; }
 }

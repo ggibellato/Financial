@@ -2,6 +2,7 @@ using Financial.CashFlow.Domain.Entities.Collections;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using System;
 using System.Collections.Generic;
@@ -139,11 +140,18 @@ public class CashFlowData
     public void RemoveAssetLine(Guid id) => _assetLines.RemoveById(id);
 
     public void UpdateAssetLine(
-        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null)
+        Guid id,
+        string name,
+        AssetSection section,
+        Currency currency,
+        string? note,
+        bool isActive,
+        Account? sourceAccount = null,
+        BrokerPortfolios? sourceBroker = null)
     {
         var line = _assetLines.First(candidate => candidate.Id == id);
         var changesSection = line.Section != section;
-        line.Update(name, section, currency, note, isActive, AssetRecordLines.HasValue(_assetRecords, id), sourceAccount);
+        line.Update(name, section, currency, note, isActive, AssetRecordLines.HasValue(_assetRecords, id), sourceAccount, sourceBroker);
 
         if (changesSection)
         {

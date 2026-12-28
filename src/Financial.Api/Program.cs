@@ -113,6 +113,7 @@ builder.Services.AddSingleton<IJsonStorageFactory, JsonStorageFactory>();
 builder.Services.AddFinancialInfrastructure(configuration);
 builder.Services.AddFinancialCashFlowApplication();
 builder.Services.AddSingleton<IInvestmentIncomeReader, InvestmentIncomeReader>();
+builder.Services.AddSingleton<IBrokerHoldingsReader, BrokerHoldingsReader>();
 builder.Services.AddFinancialCashFlowInfrastructure(configuration);
 builder.Services.AddFinancialFxRateInfrastructure(configuration);
 builder.Services.AddHostedService<DataFileLoadingHostedService>();

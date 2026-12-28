@@ -30,6 +30,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         typeof(BalanceAdjustment),
         typeof(ExternalPayment),
         typeof(AssetLine),
+        typeof(BrokerPortfolios),
         typeof(AssetRecord),
         typeof(AssetValue),
         typeof(TitheCarryForward)
@@ -85,7 +86,8 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount)),
         (typeof(Category), nameof(Category.Parent)),
         (typeof(AssetLine), nameof(AssetLine.Note)),
-        (typeof(AssetLine), nameof(AssetLine.SourceAccount))
+        (typeof(AssetLine), nameof(AssetLine.SourceAccount)),
+        (typeof(AssetLine), nameof(AssetLine.SourceBroker))
     ];
 
     // A category's parent may come later in the same list, so CashFlowDataConverter applies it in a second pass.
