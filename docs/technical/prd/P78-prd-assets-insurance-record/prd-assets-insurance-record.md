@@ -63,9 +63,8 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 ### F01. Asset Lines
 
 - As the user, I want to add a line with a name, section, currency and note, so the record covers a new asset or policy.
-- As the user, I want to rename, reorder and deactivate a line, so the list matches what I own today.
-- As the user, I want a deactivated line to keep its past values, so old records stay complete.
-- As the user, I want to be stopped from deleting a line that has values, so I don't lose history by accident.
+- As the user, I want to rename, reorder, deactivate and reactivate a line, so the list matches what I own today.
+- As the user, I want to delete a line I added by mistake, so the list holds only real lines.
 
 ### F02. Asset Records
 
@@ -73,6 +72,8 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - As the user, I want to leave a line empty, so "no value" is not shown as zero.
 - As the user, I want to edit or delete a saved record, so I can fix a mistake.
 - As the user, I want a saved record never to change by itself, so it stays a frozen picture.
+- As the user, I want a deactivated line to keep its past values, so old records stay complete.
+- As the user, I want to be stopped from deleting a line that has values, so I don't lose history by accident.
 
 ### F03. Records Tab in Annual Summary
 
@@ -100,10 +101,11 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 ### F01. Asset Lines
 
 **Provides:**
-- Asset lines: name, section, currency, note, position, active or not (used by F02, F03, F04, F06)
+- Asset lines: name, section, currency, note, order, active or not (used by F02, F03, F04, F06)
 
 **Capabilities:**
-- A line has a name (required, up to 100 characters, unique within its section), a section, a currency, an optional note (up to 500 characters), a position within its section and an active flag.
+- A line has a name (required, up to 100 characters, unique within its section), a section, a currency, an optional note (up to 500 characters) and an active flag. Names are compared without regard to case.
+- The order of the lines is the order of the stored list; no position is stored. A new line goes last in its section, and so does a line moved to another section. Move up and Move down swap a line with its neighbour in the same section.
 - Three fixed sections:
 
   | Section | Currency of its lines | Totalled |
@@ -113,26 +115,27 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
   | Life insurance | BRL or GBP, chosen per line | No |
 
 - In a totalled section the line's currency is the section's, so a total never mixes currencies. A life insurance line is the same kind of line as an asset; its value is the cover amount.
-- Deactivating a line keeps its values in past records and leaves it out of new ones. It can be reactivated.
+- A line can be deactivated and reactivated. F02 defines what an inactive line means for records.
 - A line can be deleted after a confirmation. F02 adds the rules for a line that has values.
 - Lines are stored in the CashFlow data file. A file without them reads as an empty list, so no data migration is needed.
 - API under `asset-lines`: list, create, update, reorder, delete.
 
 **Experience:**
-- A page "Asset lines" under Admin → CashFlow, beside "Investment accounts", built like that page from the same shared parts: `AdminEntityPage`, `EntityFormDialog` with `DiscardChangesDialog`, `ConfirmDeleteDialog`, `inactiveMarked`, `LoadingState`, `ErrorState` and `ActionErrorAlert`.
-- Lines are listed by section in their order, with name, currency, note and state. Inactive lines show a text badge, not colour alone.
+- A page "Asset lines" under Admin → CashFlow, beside "Investment accounts", built like that page from the same shared parts: `AdminEntityPage`, `EntityFormDialog` with `DiscardChangesDialog`, `ConfirmDeleteDialog`, `RowActionsCell`, `LoadingState`, `ErrorState` and `ActionErrorAlert`.
+- Lines are listed by section in their order, with name, currency, note and an "Active" column of Yes or No, as on the Investment accounts page.
 - Add and Edit open a dialog with name, section, currency (fixed and read-only for Brazil and United Kingdom) and note. Move up and Move down change the order and work from the keyboard; the app has no reorder control yet, so this one is new.
 - Delete asks for confirmation.
 - States: loading, load error with Try again, empty ("No lines yet. Add the first one."), validation next to the field, saving, save error keeping what was typed, saved, and a warning on closing a dialog with unsaved changes.
 
 **Error Handling:**
-- Name empty or already used in the section: "A line with this name already exists in this section."
+- Name empty: "Name is required." next to the field.
+- Name already used in the section: the app's shared duplicate-name message next to the field, for example: An asset line named "Chip" already exists under United Kingdom.
 - Save fails: the dialog stays open with the typed values and the server's message.
 
 ### F02. Asset Records
 
 **Consumes:**
-- F01: asset lines (name, section, currency, note, position, active or not)
+- F01: asset lines (name, section, currency, note, order, active or not)
 
 **Provides:**
 - Asset records: date, per line a value or no value, and the total per totalled section (used by F03, F04, F05, F06)
@@ -144,6 +147,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - The total of a totalled section in a record is the sum of the section's values in it, empty values left out. It is a Domain rule, computed and never stored, used by this page's check, the Annual summary tab (F03) and the import report (F06).
 - Once a line has a value in any record, it can't be deleted and its section and currency can't be changed. On the Asset lines page its Delete is replaced by Deactivate, with a text saying why (`rowDeleteState`).
 - A record is frozen: nothing in CashFlow or Investment changes a saved value. Only the user's edit does.
+- Deactivating a line keeps its values in past records and leaves it out of new ones.
 - A new record shows every active line. An existing record shows every line that has a value in it, active or not, plus every active line.
 - The user can edit a record's values, change its date (to a date with no record) and delete it.
 - Records are stored in the CashFlow data file. A file without them reads as an empty list.
@@ -167,7 +171,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 ### F03. Records Tab in Annual Summary
 
 **Consumes:**
-- F01: asset lines (name, section, currency, note, position)
+- F01: asset lines (name, section, currency, note, order)
 - F02: asset records (date, value or no value per line, total per totalled section)
 
 **Capabilities:**
@@ -242,7 +246,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 **Capabilities:**
 - A console tool in `src/Tools`, not deployed, that reads `bens.xlsx` and a CashFlow data file, and writes lines and records to that file. It reads the workbook with the library `CashFlowSpreadsheetImport` already uses.
 - Without `--write` it only reports what it would create.
-- It refuses to run when the data file already has any asset line or record.
+- It refuses to run when the data file already has any asset line or record, so nothing is imported twice. No line is added in the live app before the import has run there.
 - Sections: "Brasil" → Brazil, "Reino Unido" → United Kingdom, "Seguros de Vida" → Life insurance.
 - Lines: all 23, with the spreadsheet's names, in the spreadsheet's order, with the note from column J. A life insurance line takes its currency from the "(R$)" or "(£)" in its name, which is then left out of the name.
 - Records: six, dated 2024-01-01, 2024-07-01, 2025-01-04, 2025-07-01, 2026-01-01 and 2026-07-01. The United Kingdom column dated 2025-06-30 belongs to the 2025-07-01 record.
@@ -273,12 +277,11 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### Stages and tests
 
-Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit.
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01 is one PR over the limit, by the user's decision (2026-12-28).
 
 | Feature | Stage | Proves |
 |---|---|---|
-| F01 | 1. Domain, service, storage, API | Domain tests: name, section and currency rules, deactivate, delete. Service and API tests; a data file without lines loads |
-| F01 | 2. Asset lines page | Vitest: list, dialog, reorder, every state; UI review checklist |
+| F01 | 1. Domain, service, storage, API and Asset lines page | Domain tests: name, section and currency rules, order and moves, deactivate, delete. Service and API tests; a data file without lines loads. Vitest: list, dialog, reorder, every state; UI review checklist |
 | F02 | 1. Domain, service, storage, API | Domain tests: one record per date, no value against zero, negative allowed, frozen values, which lines a record shows, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests |
 | F02 | 2. Assets and insurance page | Vitest: create, edit, delete, unsaved changes, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
 | F03 | 1. Rule and API | Domain tests for percentages: empty, zero or negative previous, fall to zero; API test with F02's totals |
@@ -358,10 +361,10 @@ graph TD
 
 - [ ] **P78-F01-asset-lines-01** A line is created with a name, section, currency and optional note, and appears last in its section.
 - [ ] **P78-F01-asset-lines-02** A Brazil line is always BRL and a United Kingdom line always GBP; a Life insurance line is BRL or GBP as chosen.
-- [ ] **P78-F01-asset-lines-03** A second line with the same name in the same section is refused with its message.
+- [ ] **P78-F01-asset-lines-03** A second line with the same name in the same section, whatever the case, is refused with its message; an empty name is refused with "Name is required."
 - [ ] **P78-F01-asset-lines-04** A line can be renamed, have its note changed, and be moved up and down within its section, with the keyboard alone.
 - [ ] **P78-F01-asset-lines-05** A line can be deleted after a confirmation.
-- [ ] **P78-F01-asset-lines-06** A deactivated line keeps its values in saved records, is left out of new records, and can be reactivated.
+- [ ] **P78-F01-asset-lines-06** A line can be deactivated and reactivated, and its state shows in the Active column.
 - [ ] **P78-F01-asset-lines-07** A CashFlow data file with no asset lines loads and shows the empty state.
 - [ ] **P78-F01-asset-lines-08** The page shows every state listed under F01's Experience.
 
@@ -372,7 +375,7 @@ graph TD
 - [ ] **P78-F02-asset-records-03** A line left empty is stored and shown as no value; a line set to 0 is stored and shown as 0.00.
 - [ ] **P78-F02-asset-records-04** A negative value is saved and shown with a minus sign; a non-numeric value is refused with its message.
 - [ ] **P78-F02-asset-records-05** After a record is saved, changing account balances, broker holdings or line details changes none of its values.
-- [ ] **P78-F02-asset-records-06** An existing record shows its inactive lines that have a value in it; a new record shows active lines only.
+- [ ] **P78-F02-asset-records-06** A deactivated line keeps its values in saved records. An existing record shows its inactive lines that have a value in it; a new record shows active lines only.
 - [ ] **P78-F02-asset-records-07** A record's values and date can be edited, and the record deleted after a confirmation that names its date.
 - [ ] **P78-F02-asset-records-08** Reading a record or the list saves nothing.
 - [ ] **P78-F02-asset-records-09** Leaving the page or switching record with unsaved changes asks first; a failed save keeps every typed value.
