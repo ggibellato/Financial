@@ -89,7 +89,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### F05. Suggested Values from Investment Brokers
 
-- As the user, I want to link a line to an Investment broker, so the value of its holdings on the record date is suggested.
+- As the user, I want to link a line to portfolios of an Investment broker, so the value of what they hold on the record date is suggested.
 - As the user, I want to be told when a broker's value can't be suggested, so I know to type it.
 
 ### F06. Spreadsheet Import
@@ -245,17 +245,30 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - F04: the line's link to a source, and the suggestion shape (suggested value, source description, or the reason there is none)
 
 **Capabilities:**
-- A line can be linked to one Investment broker instead of a CashFlow account, under F04's currency rule.
-- When the broker no longer exists, the line shows "Source no longer exists" and behaves as unlinked. Brokers live in the Investment data file, so CashFlow can't stop one from being deleted, as it does for an account.
-- The link is to the broker's name, not to one of its records: a broker name can have an Active and a Historic record, and the link covers both, as "Include in tithe" does in P77.
-- The suggestion is the value of the broker's holdings on the record date: each asset as held on that date, at its last stored price on or before that date, summed in the broker's currency. Investment works it out with its existing rules, `Asset.GetPriceAsOf` and `ValuationRules.ValueOn`, which also cover assets tracked by balance; `HoldingValuationCalculator` doesn't fit, because it values today's quantity. The broker's Active and Historic records both count.
-- When any asset held on that date has no stored price on or before it, no value is suggested. The line shows "No suggestion: no price for <asset> on or before 1 Jan 2027."
-- When the Investment data can't be read, the broker lines show "Suggestion not available" and the rest of the page works.
-- CashFlow declares the port in its Application layer and the model it returns in its own terms: broker name, currency, value on a date or the reason there is none. Investment exposes a query for a broker's value on a date. The adapter lives in `Financial.Api` and only translates, like the investment income reader of P77. `BoundedContextIsolationTests` keeps passing.
+- A line can be linked to one or more portfolios of one Investment broker instead of a CashFlow account, under F04's currency rule. There is no separate link to a whole broker: choosing all its portfolios does that. Two lines can so share a broker, such as an ordinary account and an ISA.
+- A portfolio created later isn't part of the link until the user chooses it. The suggestion says when portfolios that held something were left out.
+- Brokers and portfolios live in the Investment data file, so CashFlow can't stop one from being renamed or deleted, as it does for an account. The line then gets no suggestion, with the reason ("XPI no longer exists.", "XPI's portfolio Renda Fixa no longer exists."). It keeps its link, and every other field can still be changed, until the user links it again.
+- The link is to the names of the broker and its portfolios, not to one record: a broker name can have an Active and a Historic record, and the link covers the portfolios with those names in both.
+- A broker's currency can change after a line was linked to it. Only the broker's records in the line's currency count; when there is none, the reason is "XPI isn't in BRL."
+- The suggestion is the value of the chosen portfolios on the record date: each asset as held on that date, at its last stored price on or before that date, summed in the broker's currency. Investment works it out with its existing rules, `Asset.GetPriceAsOf` and `ValuationRules.ValueOn`, which also cover assets tracked by balance, and a new rule for whether an asset was still held on a date: `ValueOn` can leave a remainder for a balance asset that was fully withdrawn. `HoldingValuationCalculator` doesn't fit, because it values today's quantity.
+- No price is fetched. When the oldest price used is more than 7 days before the record date, the suggestion names its date.
+- When nothing was held on that date, no value is suggested and the line says so. A 0 would hide a renamed or emptied broker.
+- Money at the broker that isn't invested isn't in the app, so it isn't part of the suggestion.
+- When any asset held on that date has no stored price on or before it, no value is suggested. The line shows "No suggestion: no price for <asset> on or before 1 Jan 2027."; with more than one, it names the first and counts the others.
+- Both data files are loaded when the app starts, and it doesn't start without one of them. A failure while suggesting is therefore covered by F04's "Suggestions couldn't be loaded." with Try again.
+- CashFlow declares the port in its Application layer and the models it returns in its own terms: the brokers with their currency and portfolios, and what chosen portfolios were worth on a date. Investment exposes a query for both. The adapter lives in `Financial.Api` and only translates, like the investment income reader of P77. `BoundedContextIsolationTests` keeps passing.
 
 **Experience:**
 - "Suggest value from" in the line dialog also lists the brokers in the line's currency, under a "Brokers" group heading. The field then also shows for BRL lines.
-- On the record page the suggestion reads "Suggested: R$ 337,156.78 — XP Investimento holdings on 1 Jul 2026", with the same "Use" button.
+- Choosing a broker shows its portfolios as checkboxes, all ticked. At least one must stay ticked. A linked broker or portfolio that no longer exists stays in the list, marked "(no longer exists)".
+- On the record page the suggestion reads "Suggested: R$ 12,345.67 — XPI holdings (4 of 5 portfolios) on 1 Jan 2027, oldest price 17 Dec 2026", with the same "Use" button. The parts about portfolios and prices show only when they apply.
+
+**Error Handling:**
+- A broker that doesn't exist in a new link (direct API call): refused with "Broker 'X' is not recognized."
+- A portfolio the broker doesn't have in a new link (direct API call): refused with "XPI has no portfolio 'X'."
+- A broker in another currency (direct API call): refused with "XPI isn't in GBP."
+- No portfolio chosen: refused with "Choose at least one portfolio."
+- An account and a broker together (direct API call): refused with "A line can have only one source."
 
 ### F06. Spreadsheet Import
 
@@ -300,7 +313,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### Stages and tests
 
-Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01, F02, F03 and F04 are one PR each, over the limit, by the user's decision (2026-12-28).
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01 to F05 are one PR each, over the limit, by the user's decision (2026-12-28).
 
 | Feature | Stage | Proves |
 |---|---|---|
@@ -308,8 +321,7 @@ Each stage is one PR within the 8 code file limit and leaves `main` deployable. 
 | F02 | 1. Domain, service, storage, API and Assets and insurance page | Domain tests: no value against zero, at least one value, negative allowed, frozen values, which lines a record shows, inactive lines, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests, one record per date included. Vitest: create, edit, delete, unsaved changes on leaving, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
 | F03 | 1. Rule, API and Annual summary tab | Domain tests for percentages: empty, zero or negative previous, fall to zero, none for the oldest record. Service and API tests: the year filter, F02's totals. Vitest: sections, totals, change columns, dash for no value, own loading and error, both empty states; UI review checklist |
 | F04 | 1. Link, suggestions API, link field and suggestions on the page | Domain and service tests: which accounts can be linked, currency match, balance on the date, no suggestion before the balance start date, a linked account not deleted. Vitest: link field and when it is hidden, Use, Use all on empty lines only, a suggestion equal to the input hidden, late answer ignored, failed request doesn't block saving; UI review checklist |
-| F05 | 1. Investment query, port, adapter, suggestions API | Application tests: value on a date, Active and Historic, missing price, broker that no longer exists. Service tests with a stub port; one API test through the real adapter; isolation test passing |
-| F05 | 2. Brokers in the link field and on the page | Vitest: Brokers group, broker suggestion and its reasons |
+| F05 | 1. Investment query, port, adapter, link, suggestions API, link field and page | Domain tests: whether an asset was held on a date and its value then, balance assets included; one source per line. Application tests: chosen portfolios, Active and Historic, nothing held, missing price, oldest price, broker or portfolio that no longer exists, currency. Service tests with a stub port; one API test through the real adapter; isolation test passing. Vitest: Brokers group, portfolio checkboxes, broker suggestion and its reasons; UI review checklist |
 | F06 | 1. Import command, reporting totals with F02's rule | Tool tests over a small workbook: sections, the 2025-06-30 column, arithmetic cells, empty against zero, a different total, refusal on existing data, the rest of the data file unchanged; then the dry run on a copy of the data |
 
 ## 7. Out of Scope
@@ -427,12 +439,15 @@ Criterion 05 moved to F05 as P78-F05-suggested-values-from-investment-brokers-06
 
 ### F05. Suggested Values from Investment Brokers
 
-- [ ] **P78-F05-suggested-values-from-investment-brokers-01** A line can be linked to one broker in its currency, by the broker's name; the link covers the broker's Active and Historic records.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-02** The suggestion equals the sum of the broker's assets as held on the record date, at each asset's last stored price on or before that date, across its Active and Historic records.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-01** A line can be linked to one or more portfolios of one broker in its currency, by name, and unlinked; the link covers the portfolios with those names in the broker's Active and Historic records. The field also shows for BRL lines.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-02** The suggestion equals the sum of the chosen portfolios' assets as held on the record date, at each asset's last stored price on or before that date. A balance asset fully withdrawn by that date counts for nothing.
 - [ ] **P78-F05-suggested-values-from-investment-brokers-03** When a held asset has no price on or before the date, no value is suggested and the asset is named.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-04** When the Investment data can't be read, broker lines show "Suggestion not available" and the record can still be saved.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-04** When the suggestions can't be loaded, the page shows "Suggestions couldn't be loaded." with Try again, and the record can still be saved.
 - [ ] **P78-F05-suggested-values-from-investment-brokers-05** `BoundedContextIsolationTests` passes; the adapter is in `Financial.Api`.
-- [ ] **P78-F05-suggested-values-from-investment-brokers-06** A line whose broker no longer exists shows "Source no longer exists" and can still be typed and saved.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-06** A line whose broker or portfolio no longer exists says so instead of a suggestion, can still be typed and saved, and keeps its link while its other fields are edited.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-07** A portfolio that isn't chosen, such as one created after the link, isn't in the value, and the suggestion says so when it held something on the date.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-08** When the chosen portfolios held nothing on the date, no value is suggested and the line says so.
+- [ ] **P78-F05-suggested-values-from-investment-brokers-09** When the oldest price used is more than 7 days before the record date, the suggestion shows its date.
 
 ### F06. Spreadsheet Import
 
