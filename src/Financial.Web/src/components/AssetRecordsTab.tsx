@@ -128,7 +128,9 @@ function SectionTable({ section, comparison, columns, hasNotes }: SectionTablePr
         </colgroup>
         <TableHeader>
           <TableRow>
-            <TableHeaderCell className="asset-records-tab__name-cell">Line</TableHeaderCell>
+            <TableHeaderCell className="asset-records-tab__name-cell">
+              <span className={hidden.visuallyHidden}>Line</span>
+            </TableHeaderCell>
             {columns.map(({ id, date, changeLabel }) => (
               <TableHeaderCell key={id} colSpan={changeLabel ? 2 : 1} className={mergeClasses('asset-records-tab__date', GROUP_END)}>
                 {date}

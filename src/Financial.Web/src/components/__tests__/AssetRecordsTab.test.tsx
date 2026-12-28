@@ -71,6 +71,7 @@ describe('AssetRecordsTab', () => {
         ['1 Jan 2026', 1],
         ['Note', 1],
       ])
+      expect(within(headers[0]).getByText('Line')).toHaveStyle({ position: 'absolute', width: '1px' })
     }
   })
 

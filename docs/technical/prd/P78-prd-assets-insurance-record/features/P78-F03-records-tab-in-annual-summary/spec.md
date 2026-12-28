@@ -60,7 +60,7 @@ graph TD
 
 ### Tab behaviour
 
-- **Columns:** the line's name, then for each record its amount and its change under one centred date ("1 Jan 2027"), then "Note" when any line has one. The oldest record has only its amount. A vertical bar separates the records. No header shows "Change", but a screen reader hears "1 Jan 2027, amount and change"; on a phone card the label does ("Change, 1 Jan 2027").
+- **Columns:** the line's name, whose header "Line" only a screen reader hears, then for each record its amount and its change under one centred date ("1 Jan 2027"), then "Note" when any line has one. The oldest record has only its amount. A vertical bar separates the records. No header shows "Change", but a screen reader hears "1 Jan 2027, amount and change"; on a phone card the label does ("Change, 1 Jan 2027").
 - **Sections:** each is a table of its own, with its title above it, its own header row and clear space before the next one. The columns line up across the tables. A section without lines is left out.
 - **Rows:** the section's lines in order, and "Total Brazil" or "Total United Kingdom" at the end.
 - **Currency:** in the title, "Brazil (BRL)". Life insurance has two currencies, so its lines carry theirs: "Cover (GBP)".
