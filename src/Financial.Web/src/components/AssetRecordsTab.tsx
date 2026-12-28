@@ -17,7 +17,7 @@ import './AssetRecordsTab.css'
 
 const NUMERIC = 'data-table__col--numeric'
 const GROUP_END = 'asset-records-tab__group-end'
-const BLANK = 'asset-records-tab__blank'
+const BLANK = 'data-table__cell--no-total'
 const NO_CHANGE = formatPercent1(0)
 const MIN_NOTE_WIDTH = 60
 const NOTE_CHARACTER_WIDTH = 7
@@ -64,7 +64,7 @@ function FigureCells({ columns, figures, missingAmount }: { columns: RecordColum
   ))
 }
 
-function NoteCell({ note = null }: { note?: string | null }) {
+function NoteCell({ note }: { note?: string | null }) {
   return (
     <DataTableCell label="Note" className={note ? 'asset-records-tab__note' : BLANK}>
       {note}

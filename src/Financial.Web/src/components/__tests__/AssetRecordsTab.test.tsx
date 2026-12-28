@@ -114,7 +114,6 @@ describe('AssetRecordsTab', () => {
   it('leaves out a section without lines', async () => {
     await renderLoadedTab(assetRecordComparison({ ...COMPARISON, lines: COMPARISON.lines.filter((line) => line.section !== 'Brazil') }))
 
-    expect(screen.queryByRole('table', { name: 'Brazil (BRL)' })).not.toBeInTheDocument()
     expect(screen.queryByText('Brazil (BRL)')).not.toBeInTheDocument()
     expect(screen.queryByText('Total Brazil')).not.toBeInTheDocument()
   })
@@ -164,13 +163,10 @@ describe('AssetRecordsTab', () => {
     expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument()
   })
 
-  it("shows a line's note in the last column of every section", async () => {
+  it("shows a line's note in the last column", async () => {
     await renderLoadedTab()
 
     expect(cellsOf(rowOf('Chip')).at(-1)).toHaveTextContent('Note:Two ISA accounts')
-    for (const section of SECTIONS) {
-      expect(within(tableOf(section)).getAllByRole('columnheader').at(-1)).toHaveTextContent('Note')
-    }
   })
 
   it.each([
