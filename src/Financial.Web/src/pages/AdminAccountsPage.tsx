@@ -165,8 +165,8 @@ export default function AdminAccountsPage() {
             title={`Can't delete ${targetName}`}
             message={
               canDeactivate
-                ? `${targetName} has transactions and cannot be deleted. Deactivate it instead.`
-                : `${targetName} has transactions and cannot be deleted. It is already inactive.`
+                ? `${targetName} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.`
+                : `${targetName} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. It is already inactive.`
             }
             confirmLabel={canDeactivate ? 'Deactivate' : undefined}
             cancelLabel={canDeactivate ? 'Cancel' : 'Close'}

@@ -39,7 +39,7 @@ import NumberField from './NumberField'
 const UNSET_START_DATE = '0001-01-01'
 const NAME_MAX_LENGTH = 60
 const OTHER_PARTICIPANT_MAX_LENGTH = 60
-const LOCKED_HINT = "Can't change once the account has transactions."
+const LOCKED_HINT = "Can't change once the account has transactions or is linked."
 const CURRENCIES_HINT = 'Tick at least one.'
 const CATEGORY_REQUIRED = "Choose the category for this account's bank expenses."
 const CATEGORY_INFO = "When money moves between a bank and this account, the bank's entry is recorded in this category."

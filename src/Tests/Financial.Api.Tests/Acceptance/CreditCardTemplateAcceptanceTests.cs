@@ -129,9 +129,9 @@ public class CreditCardTemplateAcceptanceTests : ApiEndpointTests
 
         using (new AssertionScope())
         {
-            await ShouldBeProblemAsync(charged, HttpStatusCode.Conflict, "BA Amex has transactions and cannot be deleted. Deactivate it instead.");
-            await ShouldBeProblemAsync(linked, HttpStatusCode.Conflict, "Linked has transactions and cannot be deleted. Deactivate it instead.");
-            await ShouldBeProblemAsync(chargedOnly, HttpStatusCode.Conflict, "Platinum Visa 8003 has transactions and cannot be deleted. Deactivate it instead.");
+            await ShouldBeProblemAsync(charged, HttpStatusCode.Conflict, "BA Amex has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
+            await ShouldBeProblemAsync(linked, HttpStatusCode.Conflict, "Linked has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
+            await ShouldBeProblemAsync(chargedOnly, HttpStatusCode.Conflict, "Platinum Visa 8003 has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
             unused.StatusCode.Should().Be(HttpStatusCode.NoContent);
             (await CardsAsync()).Select(card => card.Name).Should().Equal("BA Amex", "Linked", "Platinum Visa 8003");
         }

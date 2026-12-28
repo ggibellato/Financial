@@ -22,7 +22,7 @@ public class Account
     public const string ZeroPercentOffersOnCardsOnlyMessage = "Only credit cards can track 0% offers.";
     public const string PendingChargesOnCardsOnlyMessage = "Only credit cards can track pending charges.";
     public const string MinimumPaymentOnTrackedCardsOnlyMessage = "Only a card that tracks part payments has a minimum payment rule.";
-    private const string SetupLockedMessage = "Template and currency can't change once the account has transactions.";
+    private const string SetupLockedMessage = "Template and currency can't change once the account has transactions or is linked.";
 
     private IReadOnlySet<Capability>? _capabilitiesOverride;
     private IReadOnlyList<Pot> _pots = [];
