@@ -8,7 +8,6 @@ using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Financial.CashFlow.Application.Tests.Services;
 
@@ -17,13 +16,15 @@ public class AssetLineServiceTests
 {
     private readonly StubCashFlowRepository _repository;
     private readonly RecordingTelemetryTracer _tracer;
+    private readonly RecordingLogger<AssetLineService> _logger;
     private readonly AssetLineService _sut;
 
     public AssetLineServiceTests()
     {
         _repository = new StubCashFlowRepository();
         _tracer = new RecordingTelemetryTracer();
-        _sut = new AssetLineService(_repository, _tracer, NullLogger<AssetLineService>.Instance);
+        _logger = new RecordingLogger<AssetLineService>();
+        _sut = new AssetLineService(_repository, _tracer, _logger);
     }
 
     [Fact]
@@ -91,6 +92,7 @@ public class AssetLineServiceTests
             .WithMessage($"An asset line named \"{name.Trim()}\" already exists under United Kingdom.");
         _repository.SaveChangesCallCount.Should().Be(0);
         _tracer.ShouldHaveFailedSpan<DuplicateNameException>("CashFlow.AssetLineService.CreateAssetLine");
+        _logger.Entries.Select(entry => entry.Message).Should().Equal("CreateAssetLine started");
     }
 
     [Fact]
