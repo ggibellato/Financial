@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Financial.Investment.Domain.Entities;
 
 namespace Financial.Investment.Domain.Rules;
@@ -30,6 +31,8 @@ public abstract class ValuationRules
 
     public abstract bool IsClosed(Asset asset);
 
+    public abstract bool IsHeldOn(Asset asset, DateOnly date);
+
     public abstract decimal? NetFlowsAfter(Asset asset, AssetPriceSnapshot price);
 
     public abstract MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate);
@@ -56,6 +59,8 @@ public abstract class ValuationRules
         public override decimal ValueNow(Asset asset, AssetPriceSnapshot price) => asset.Quantity * price.Price;
 
         public override bool IsClosed(Asset asset) => asset.PositionType == PositionType.Flat;
+
+        public override bool IsHeldOn(Asset asset, DateOnly date) => asset.QuantityHeldOn(date) != 0m;
 
         public override decimal? NetFlowsAfter(Asset asset, AssetPriceSnapshot price) => null;
 
@@ -85,6 +90,14 @@ public abstract class ValuationRules
             IsClosed(asset) ? null : BalanceFlowCalculator.NetBetween(asset.BalanceFlows, price.Date, DateOnly.MaxValue);
 
         public override bool IsClosed(Asset asset) => asset.Transactions.Count > 0 && asset.PositionType == PositionType.Flat;
+
+        public override bool IsHeldOn(Asset asset, DateOnly date)
+        {
+            var transactions = asset.Transactions.Where(transaction => transaction.IsOnOrBefore(date)).ToList();
+            return transactions.Count > 0
+                ? ProportionalCostCalculator.Replay(transactions).Invested != 0m
+                : asset.GetPriceAsOf(date) is not null;
+        }
 
         public override MarketStatus StatusOn(DateOnly asOfDate, DateOnly valuationDate) =>
             valuationDate.DayNumber - asOfDate.DayNumber > BalanceStaleAfterDays ? MarketStatus.Stale : MarketStatus.Current;
