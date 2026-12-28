@@ -61,7 +61,7 @@ graph TD
 ### Tab behaviour
 
 - **Columns:** the line's name, then for each record its date ("1 Jan 2027") and "Change". The oldest record has only its date. The header of a change column is named "Change, 1 Jan 2027" for screen readers, and so is its label on a phone card.
-- **Rows:** per section, a heading row, its lines in order, and "Total" at the end for Brazil and United Kingdom. A section without lines is left out.
+- **Rows:** per section, a heading row, its lines in order, and "Total Brazil" or "Total United Kingdom" at the end. A section without lines is left out.
 - **Currency:** in the heading, "Brazil (BRL)". Life insurance has two currencies, so its lines carry theirs: "Cover (GBP)".
 - **Line name:** cut to one line with a tooltip; an inactive line is marked "(inactive)", as on the record form; a note is behind an info button that opens with a click or from the keyboard.
 - **Values:** money with two decimals, changes with one and a percent sign, right-aligned. A fall has a minus sign and no colour. No value is a dash read as "No value", a section without values "No values", a change that can't be worked out "Not available".
