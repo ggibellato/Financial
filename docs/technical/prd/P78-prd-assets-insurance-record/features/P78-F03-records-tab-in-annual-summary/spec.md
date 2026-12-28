@@ -125,7 +125,7 @@ Criteria are the PRD's `P78-F03-records-tab-in-annual-summary-NN`.
 
 **Not a named test:** the UI review checklist on the tab at desktop and phone widths, light and dark, and one run of the local app on a copy of the data: a record saved on the Assets and insurance page appears on the tab (CF-02).
 
-**Cross-feature criteria** that name F03: CF-02 is proved here. CF-05 waits for the import (F06).
+**Cross-feature criteria** that name F03: CF-02 is proved here. CF-05 is a recorded check, not a named test: the real workbook imported into a copy of the data, and the tab compared with its total rows.
 
 ## Assumptions to review
 

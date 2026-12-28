@@ -437,5 +437,5 @@ graph TD
 - [x] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
 - [ ] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
 - [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
-- [ ] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
+- [x] **P78-CF-cross-feature-05** After the import (F06) on a copy of the data, the Annual summary tab (F03) shows for each record the same Brazil and United Kingdom totals as the spreadsheet: 415,369.78 and 310,705.12 on 2026-07-01.
 - [ ] **P78-CF-cross-feature-06** After the import (F06), the imported lines can be renamed, linked and deactivated in Asset lines (F01), and the imported records edited (F02).
