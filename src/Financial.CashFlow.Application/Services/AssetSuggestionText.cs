@@ -26,22 +26,13 @@ internal static class AssetSuggestionText
         return $"{source.Name} holdings{portfolios} on {Written(date)}{oldestPrice}";
     }
 
-    internal static string? SourceMissing(BrokerPortfolios source, Currency currency, IReadOnlyList<InvestmentBroker> brokers)
+    internal static string? BrokenLink(BrokerPortfolios source, Currency currency, BrokerLinkStatus status) => status switch
     {
-        var named = brokers.Where(broker => broker.Name == source.Name).ToList();
-        if (named.Count == 0)
-        {
-            return $"{source.Name} no longer exists.";
-        }
-
-        if (named.Find(broker => broker.Currency == currency) is not { } inCurrency)
-        {
-            return $"{source.Name} isn't in {currency}.";
-        }
-
-        var missing = source.Portfolios.Except(inCurrency.Portfolios.Select(portfolio => portfolio.Name)).FirstOrDefault();
-        return missing is null ? null : $"{source.Name}'s portfolio {missing} no longer exists.";
-    }
+        { BrokerExists: false } => $"{source.Name} no longer exists.",
+        { IsInCurrency: false } => $"{source.Name} isn't in {currency}.",
+        { MissingPortfolios: [var missing, ..] } => $"{source.Name}'s portfolio {missing} no longer exists.",
+        _ => null
+    };
 
     internal static string NoValue(BrokerPortfolios source, BrokerHoldings holdings, DateOnly date)
     {

@@ -28,7 +28,7 @@ export default function AssetSourceFields({ source, portfoliosMessage }: AssetSo
           )}
           {brokers.length > 0 && (
             <optgroup label="Brokers">
-              {brokers.map(({ value, source: { label } }) => (
+              {brokers.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
                 </option>

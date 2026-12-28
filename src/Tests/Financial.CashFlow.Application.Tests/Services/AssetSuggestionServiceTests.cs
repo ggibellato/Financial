@@ -4,7 +4,6 @@ using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
-using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -134,7 +133,7 @@ public class AssetSuggestionServiceTests
     {
         _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII", "Acoes");
         _brokerHoldingsReader.Holdings = new BrokerHoldings(12345.675m, new DateOnly(2026, 12, 25), [], 2, 2);
-        var line = AddBrokerLine("XPI", "FII", "Acoes");
+        var line = _repository.AddBrokerLine("XPI", "FII", "Acoes");
 
         var result = _sut.GetSuggestions(RecordDate);
 
@@ -159,7 +158,7 @@ public class AssetSuggestionServiceTests
     {
         _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII");
         _brokerHoldingsReader.Holdings = new BrokerHoldings(10m, DateOnly.Parse(oldestPrice, CultureInfo.InvariantCulture), [], chosen, held);
-        AddBrokerLine("XPI", "FII");
+        _repository.AddBrokerLine("XPI", "FII");
 
         _sut.GetSuggestions(RecordDate).Suggestions.Should().ContainSingle().Which.SourceDescription.Should().Be(description);
     }
@@ -173,7 +172,7 @@ public class AssetSuggestionServiceTests
     {
         _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII");
         _brokerHoldingsReader.AddBroker("Trading 212", Currency.GBP, "ETF");
-        var line = AddBrokerLine(broker, portfolio);
+        var line = _repository.AddBrokerLine(broker, portfolio);
 
         var result = _sut.GetSuggestions(RecordDate);
 
@@ -194,19 +193,12 @@ public class AssetSuggestionServiceTests
     {
         _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII");
         _brokerHoldingsReader.Holdings = new BrokerHoldings(null, null, withoutPrice, withoutPrice.Length > 0 ? 1 : 0, portfoliosHeld);
-        AddBrokerLine("XPI", "FII");
+        _repository.AddBrokerLine("XPI", "FII");
 
         var result = _sut.GetSuggestions(RecordDate);
 
         result.Suggestions.Should().BeEmpty();
         result.NotSuggested.Should().ContainSingle().Which.Reason.Should().Be(reason);
-    }
-
-    private AssetLine AddBrokerLine(string broker, params string[] portfolios)
-    {
-        var line = AssetLine.Create("XP", AssetSection.Brazil, Currency.BRL, sourceBroker: BrokerPortfolios.Create(broker, portfolios));
-        _repository.AddAssetLine(line);
-        return line;
     }
 
     private Account AddAccount(Account account)
