@@ -17,6 +17,7 @@ public sealed class ReferenceResolutionContext
     public Dictionary<Guid, Pot> Pots { get; } = new();
     public Dictionary<Guid, Category> Categories { get; } = new();
     public Dictionary<Guid, Income> Incomes { get; } = new();
+    public Dictionary<Guid, AssetLine> AssetLines { get; } = new();
     public List<(Account Account, MoneyDestination? RoundUp, MoneyDestination? Cashback)> PendingDestinations { get; } = [];
     public List<(Category Category, Guid ParentId)> PendingCategoryParents { get; } = [];
 

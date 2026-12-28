@@ -111,6 +111,10 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
     public bool MoveAssetLine(Guid id, MoveDirection direction) => _data.MoveAssetLine(id, direction);
     public void DeleteAssetLine(Guid id) => _data.RemoveAssetLine(id);
 
+    public IEnumerable<AssetRecord> GetAssetRecords() => _data.AssetRecords;
+    public void AddAssetRecord(AssetRecord record) => _data.AddAssetRecord(record);
+    public void DeleteAssetRecord(Guid id) => _data.RemoveAssetRecord(id);
+
     public async Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
         ArgumentNullException.ThrowIfNull(applyChanges);

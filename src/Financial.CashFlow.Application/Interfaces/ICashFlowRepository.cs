@@ -78,6 +78,10 @@ public interface ICashFlowRepository : ISyncStatusProvider
     bool MoveAssetLine(Guid id, MoveDirection direction);
     void DeleteAssetLine(Guid id);
 
+    IEnumerable<AssetRecord> GetAssetRecords();
+    void AddAssetRecord(AssetRecord record);
+    void DeleteAssetRecord(Guid id);
+
     /// <summary>
     /// Runs <paramref name="applyChanges"/> with exclusive access to the in-memory data, then
     /// persists the whole document when it reports a change.

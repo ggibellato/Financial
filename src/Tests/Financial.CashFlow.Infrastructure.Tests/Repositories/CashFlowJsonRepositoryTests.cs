@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.CashFlow.Infrastructure.Persistence;
 using Financial.CashFlow.Infrastructure.Repositories;
 using Financial.Shared.Infrastructure.Persistence;
@@ -299,6 +300,38 @@ public class CashFlowJsonRepositoryTests
                 reloaded[0].Note.Should().Be("Two accounts");
                 reloaded[0].IsActive.Should().BeFalse();
             }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task AssetRecords_AddedAndDeleted_SurviveAReloadWithTheirValues()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"cashflow-repo-{Guid.NewGuid()}.json");
+        var serializer = new CashFlowSerializerAdapter();
+        var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), serializer);
+        var chip = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP);
+        var kept = AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(chip, 65143.03m)]);
+        var deleted = AssetRecord.Create(new DateOnly(2026, 1, 1), [AssetValue.Create(chip, 1m)]);
+        try
+        {
+            await repository.ApplyAndSaveAsync(() =>
+            {
+                repository.AddAssetLine(chip);
+                repository.AddAssetRecord(kept);
+                repository.AddAssetRecord(deleted);
+                repository.DeleteAssetRecord(deleted.Id);
+                return true;
+            });
+
+            var reloaded = CashFlowJsonRepository.Load(new LocalJsonStorage(path), serializer);
+
+            var record = reloaded.GetAssetRecords().Should().ContainSingle().Subject;
+            record.Date.Should().Be(kept.Date);
+            record.ValueOf(chip.Id).Should().Be(65143.03m);
         }
         finally
         {
