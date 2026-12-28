@@ -419,15 +419,15 @@ graph TD
 
 ### F06. Spreadsheet Import
 
-- [ ] **P78-F06-spreadsheet-import-01** Without `--write` the command changes no file and prints lines, record dates and section totals.
-- [ ] **P78-F06-spreadsheet-import-02** With `--write` on a copy of the data, the file has 23 lines in the spreadsheet's order with their notes and single spaces in their names, and six records with the listed dates. The file as it was is backed up beside it.
-- [ ] **P78-F06-spreadsheet-import-03** The United Kingdom values dated 2025-06-30 are in the 2025-07-01 record.
-- [ ] **P78-F06-spreadsheet-import-04** XP Investimento is 337,156.78 and Chip 65,143.03 on 2026-07-01; FundApps is 265,500.00 on 2026-01-01 and 2025-07-01.
-- [ ] **P78-F06-spreadsheet-import-05** Empty cells are no value; Apartamento Debora on 2026-07-01 and Inco on 2024-01-01 are 0.00.
-- [ ] **P78-F06-spreadsheet-import-06** Apartamento Debora and FundApps are inactive; every other line is active.
-- [ ] **P78-F06-spreadsheet-import-07** The command refuses a data file that already has asset lines or records, and writes nothing when any cell can't be read.
-- [ ] **P78-F06-spreadsheet-import-08** When a Brazil or United Kingdom total differs from the workbook's total row, the command names the date and section and writes nothing.
-- [ ] **P78-F06-spreadsheet-import-09** After `--write`, everything in the data file other than asset lines and asset records is as it was, and no imported line refers to another entity.
+- [x] **P78-F06-spreadsheet-import-01** Without `--write` the command changes no file and prints lines, record dates and section totals.
+- [x] **P78-F06-spreadsheet-import-02** With `--write` on a copy of the data, the file has 23 lines in the spreadsheet's order with their notes and single spaces in their names, and six records with the listed dates. The file as it was is backed up beside it.
+- [x] **P78-F06-spreadsheet-import-03** The United Kingdom values dated 2025-06-30 are in the 2025-07-01 record.
+- [x] **P78-F06-spreadsheet-import-04** XP Investimento is 337,156.78 and Chip 65,143.03 on 2026-07-01; FundApps is 265,500.00 on 2026-01-01 and 2025-07-01.
+- [x] **P78-F06-spreadsheet-import-05** Empty cells are no value; Apartamento Debora on 2026-07-01 and Inco on 2024-01-01 are 0.00.
+- [x] **P78-F06-spreadsheet-import-06** Apartamento Debora and FundApps are inactive; every other line is active.
+- [x] **P78-F06-spreadsheet-import-07** The command refuses a data file that already has asset lines or records, and writes nothing when any cell can't be read.
+- [x] **P78-F06-spreadsheet-import-08** When a Brazil or United Kingdom total differs from the workbook's total row, the command names the date and section and writes nothing.
+- [x] **P78-F06-spreadsheet-import-09** After `--write`, everything in the data file other than asset lines and asset records is as it was, and no imported line refers to another entity.
 
 ### Cross-Feature Integration
 
