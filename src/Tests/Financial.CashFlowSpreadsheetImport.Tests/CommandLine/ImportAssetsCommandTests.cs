@@ -78,9 +78,9 @@ public sealed class ImportAssetsCommandTests : IDisposable
 
     [Fact]
     [Trait("AC", "P78-F06-spreadsheet-import-01")]
-    public void Run_WithoutWrite_PrintsTheReportAndChangesNoFile()
+    public async Task Run_WithoutWrite_PrintsTheReportAndChangesNoFile()
     {
-        var exitCode = Run();
+        var exitCode = await RunAsync();
 
         using (new AssertionScope())
         {
@@ -93,9 +93,9 @@ public sealed class ImportAssetsCommandTests : IDisposable
 
     [Fact]
     [Trait("AC", "P78-F06-spreadsheet-import-02")]
-    public void Run_WithWrite_BacksUpAndSavesTheLinesAndRecords()
+    public async Task Run_WithWrite_BacksUpAndSavesTheLinesAndRecords()
     {
-        var exitCode = Run("--write");
+        var exitCode = await RunAsync("--write");
 
         var saved = new CashFlowSerializerAdapter().Deserialize(File.ReadAllText(_dataPath));
         var backup = Directory.GetFiles(_copies, "copy.backup-migration-*").Should().ContainSingle().Which;
@@ -116,9 +116,9 @@ public sealed class ImportAssetsCommandTests : IDisposable
 
     [Fact]
     [Trait("AC", "P78-F06-spreadsheet-import-09")]
-    public void Run_WithWrite_LeavesEverythingElseAsItWasAndLinksNothing()
+    public async Task Run_WithWrite_LeavesEverythingElseAsItWasAndLinksNothing()
     {
-        Run("--write");
+        await RunAsync("--write");
 
         var saved = JsonNode.Parse(File.ReadAllText(_dataPath))!.AsObject();
         var lines = saved["AssetLines"]!.AsArray();
@@ -136,12 +136,12 @@ public sealed class ImportAssetsCommandTests : IDisposable
 
     [Fact]
     [Trait("AC", "P78-F06-spreadsheet-import-07")]
-    public void Run_SecondTime_IsRefused()
+    public async Task Run_SecondTime_IsRefused()
     {
-        Run("--write");
+        await RunAsync("--write");
         var afterFirstRun = File.ReadAllText(_dataPath);
 
-        var exitCode = Run("--write");
+        var exitCode = await RunAsync("--write");
 
         using (new AssertionScope())
         {
@@ -157,11 +157,11 @@ public sealed class ImportAssetsCommandTests : IDisposable
     [Trait("AC", "P78-F06-spreadsheet-import-08")]
     [InlineData("B5", "sixty", "Cell B5: 'sixty' is not a number. Nothing was written.")]
     [InlineData("B6", 61.5, "Brazil on 2026-07-01: the workbook's total is 61.50 (cell B6), its lines add up to 60.50. Nothing was written.")]
-    public void Run_WorkbookThatCannotBeImported_IsRefusedAndWritesNothing(string address, object content, string expected)
+    public async Task Run_WorkbookThatCannotBeImported_IsRefusedAndWritesNothing(string address, object content, string expected)
     {
         SaveWorkbook(address, content);
 
-        var exitCode = Run("--write");
+        var exitCode = await RunAsync("--write");
 
         using (new AssertionScope())
         {
@@ -173,11 +173,11 @@ public sealed class ImportAssetsCommandTests : IDisposable
     }
 
     [Fact]
-    public void Run_FileThatIsNotAWorkbook_IsRefused()
+    public async Task Run_FileThatIsNotAWorkbook_IsRefused()
     {
         File.WriteAllText(_workbookPath, "not a workbook");
 
-        var exitCode = Run("--write");
+        var exitCode = await RunAsync("--write");
 
         using (new AssertionScope())
         {
@@ -188,12 +188,12 @@ public sealed class ImportAssetsCommandTests : IDisposable
     }
 
     [Fact]
-    public void Run_OlderDataVersion_AsksForTheMigrateCommand()
+    public async Task Run_OlderDataVersion_AsksForTheMigrateCommand()
     {
         const string older = """{ "Version": 4 }""";
         File.WriteAllText(_dataPath, older);
 
-        var exitCode = Run("--write");
+        var exitCode = await RunAsync("--write");
 
         using (new AssertionScope())
         {
@@ -205,11 +205,11 @@ public sealed class ImportAssetsCommandTests : IDisposable
     }
 
     [Fact]
-    public void Run_LiveDataFile_IsRefused()
+    public async Task Run_LiveDataFile_IsRefused()
     {
         File.WriteAllText(_livePath, DataJson);
 
-        var exitCode = RunWith("--workbook", _workbookPath, "--data", _livePath, "--write");
+        var exitCode = await RunWithAsync("--workbook", _workbookPath, "--data", _livePath, "--write");
 
         using (new AssertionScope())
         {
@@ -221,14 +221,14 @@ public sealed class ImportAssetsCommandTests : IDisposable
     }
 
     [Fact]
-    public void Run_MissingFile_IsNamed()
+    public async Task Run_MissingFile_IsNamed()
     {
         var missing = Path.Combine(_copies, "missing");
 
         var exitCodes = new[]
         {
-            RunWith("--workbook", missing, "--data", _dataPath),
-            RunWith("--workbook", _workbookPath, "--data", missing)
+            await RunWithAsync("--workbook", missing, "--data", _dataPath),
+            await RunWithAsync("--workbook", _workbookPath, "--data", missing)
         };
 
         using (new AssertionScope())
@@ -241,9 +241,9 @@ public sealed class ImportAssetsCommandTests : IDisposable
     }
 
     [Fact]
-    public void Run_BadArguments_PrintsTheUsageAndExits2()
+    public async Task Run_BadArguments_PrintsTheUsageAndExits2()
     {
-        var exitCode = RunWith("--write");
+        var exitCode = await RunWithAsync("--write");
 
         using (new AssertionScope())
         {
@@ -269,10 +269,10 @@ public sealed class ImportAssetsCommandTests : IDisposable
         Directory.GetFiles(_copies).Should().ContainSingle();
     }
 
-    private int Run(params string[] extra) => RunWith(["--workbook", _workbookPath, "--data", _dataPath, .. extra]);
+    private Task<int> RunAsync(params string[] extra) => RunWithAsync(["--workbook", _workbookPath, "--data", _dataPath, .. extra]);
 
-    private int RunWith(params string[] args) =>
-        ImportAssetsCommand.Run(args, _toolDirectory, _output, _error, TestClock.At());
+    private Task<int> RunWithAsync(params string[] args) =>
+        ImportAssetsCommand.RunAsync(args, _toolDirectory, _output, _error, TestClock.At());
 
     private static string[] Lines(StringWriter writer) => writer.ToString().TrimEnd().ReplaceLineEndings("\n").Split('\n');
 }

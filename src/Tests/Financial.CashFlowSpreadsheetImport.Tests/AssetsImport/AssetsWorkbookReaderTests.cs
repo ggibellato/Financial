@@ -131,6 +131,15 @@ public sealed class AssetsWorkbookReaderTests : IDisposable
         ReadingTheSheet().Should().Throw<InvalidDataException>().WithMessage(expected);
     }
 
+    [Fact]
+    [Trait("AC", "P78-F06-spreadsheet-import-07")]
+    public void Read_LifeInsuranceValueWithoutALineName_RefusesAndNamesTheCell()
+    {
+        _sheet.Cell("D18").Value = 100.0;
+
+        ReadingTheSheet().Should().Throw<InvalidDataException>().WithMessage("Cell D18: this value has no line name.");
+    }
+
     [Theory]
     [Trait("AC", "P78-F06-spreadsheet-import-07")]
     [InlineData("F9", "2025-06-29", "Cell F9: expected the date 2025-07-01, found 2025-06-29.")]
