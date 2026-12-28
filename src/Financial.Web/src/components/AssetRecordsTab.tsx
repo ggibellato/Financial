@@ -12,7 +12,6 @@ import EmptyState from './EmptyState'
 import ErrorState from './ErrorState'
 import DataTableCell from './grid/DataTableCell'
 import LoadingState from './LoadingState'
-import { NOT_AVAILABLE } from './MissingValue'
 import TruncatedText from './TruncatedText'
 import './AssetRecordsTab.css'
 
@@ -20,7 +19,9 @@ const NUMERIC = 'data-table__col--numeric'
 const GROUP_END = 'asset-records-tab__group-end'
 const BLANK = 'asset-records-tab__blank'
 const NO_CHANGE = formatPercent1(0)
-const MAX_NOTE_WIDTH = 130
+const MIN_NOTE_WIDTH = 60
+const NOTE_CHARACTER_WIDTH = 7
+const CELL_PADDING = 20
 
 interface RecordColumn {
   id: string
@@ -36,6 +37,10 @@ function toColumns(records: AssetRecordSummaryDto[]): RecordColumn[] {
   })
 }
 
+function noteColumnWidth(longestNote: number): number {
+  return Math.max(longestNote * NOTE_CHARACTER_WIDTH + CELL_PADDING, MIN_NOTE_WIDTH)
+}
+
 const hasOneCurrency = (section: AssetSection) => section.currencies.length === 1
 
 function ChangeCell({ label, percent }: { label: string; percent: number | null }) {
@@ -43,7 +48,7 @@ function ChangeCell({ label, percent }: { label: string; percent: number | null 
   const isBlank = percent === null || formatPercent1(Math.abs(percent)) === NO_CHANGE
   return (
     <DataTableCell label={label} className={mergeClasses(NUMERIC, GROUP_END, isBlank && BLANK)}>
-      {isBlank ? <span className={hidden.visuallyHidden}>{percent === null ? NOT_AVAILABLE : 'No change'}</span> : formatPercent1(percent)}
+      {isBlank ? <span className={hidden.visuallyHidden}>{percent === null ? 'Change not available' : 'No change'}</span> : formatPercent1(percent)}
     </DataTableCell>
   )
 }
@@ -61,8 +66,8 @@ function FigureCells({ columns, figures, missingAmount }: { columns: RecordColum
 
 function NoteCell({ note = null }: { note?: string | null }) {
   return (
-    <DataTableCell label="Note" className={note ? undefined : BLANK}>
-      <TruncatedText text={note} className="asset-records-tab__note" />
+    <DataTableCell label="Note" className={note ? 'asset-records-tab__note' : BLANK}>
+      {note}
     </DataTableCell>
   )
 }
@@ -100,6 +105,7 @@ interface SectionTableProps {
 
 function SectionTable({ section, comparison, columns, hasNotes }: SectionTableProps) {
   const titleId = useId()
+  const hidden = useVisuallyHiddenStyles()
   const lines = comparison.lines.filter((line) => line.section === section.value)
   const total = comparison.totals.find((candidate) => candidate.section === section.value)
   if (lines.length === 0) return null
@@ -126,6 +132,7 @@ function SectionTable({ section, comparison, columns, hasNotes }: SectionTablePr
             {columns.map(({ id, date, changeLabel }) => (
               <TableHeaderCell key={id} colSpan={changeLabel ? 2 : 1} className={mergeClasses('asset-records-tab__date', GROUP_END)}>
                 {date}
+                {changeLabel && <span className={hidden.visuallyHidden}>, amount and change</span>}
               </TableHeaderCell>
             ))}
             {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
@@ -170,12 +177,13 @@ export default function AssetRecordsTab({ year }: { year: number }) {
 
   const columns = toColumns(comparison.records)
   const longestNote = Math.max(...comparison.lines.map((line) => line.note?.length ?? 0))
-  const widths = { '--record-count': columns.length, '--note-length': Math.min(longestNote, MAX_NOTE_WIDTH) } as CSSProperties
+  const hasNotes = longestNote > 0
+  const widths = { '--record-count': columns.length, '--note-width': hasNotes ? `${noteColumnWidth(longestNote)}px` : '0px' } as CSSProperties
   return (
     <div className="asset-records-tab" role="region" aria-label="Records of assets and insurance" tabIndex={0}>
       <div className="asset-records-tab__sections" style={widths}>
         {ASSET_SECTIONS.map((section) => (
-          <SectionTable key={section.value} section={section} comparison={comparison} columns={columns} hasNotes={longestNote > 0} />
+          <SectionTable key={section.value} section={section} comparison={comparison} columns={columns} hasNotes={hasNotes} />
         ))}
       </div>
     </div>

@@ -39,14 +39,14 @@
 
 @media (min-width: 600px) {
   .asset-records-tab {
-    --name-width: 300px;
+    --name-width: 200px;
     --amount-width: 108px;
     --change-width: 80px;
     scroll-padding-top: 56px;
   }
 
   .asset-records-tab__sections {
-    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width) + var(--note-length) * 7px));
+    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width) + var(--note-width)));
   }
 
   .asset-records-tab__title {
@@ -88,6 +88,12 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .asset-records-tab {
+    --name-width: 300px;
+  }
+}
+
 @media (max-width: 599px) {
   .asset-records-tab {
     overflow: visible;
@@ -98,7 +104,6 @@
   }
 
   .asset-records-tab__table .asset-records-tab__note {
-    white-space: normal;
     text-align: left;
   }
 }
