@@ -112,6 +112,29 @@ describe('AssetLinesPage', () => {
     expect(moveAssetLineMock).toHaveBeenCalledWith('u1', { direction: 'Down' })
   })
 
+  it('drops the message about a move once a line is deleted', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+    fireEvent.click(button('Move Chip down'))
+    await screen.findByText(/Chip moved down/)
+
+    await confirmDelete('Chip', 'asset line')
+
+    await waitFor(() => expect(screen.queryByText(/Chip moved down/)).not.toBeInTheDocument())
+  })
+
+  it('drops the message about a move once a line is saved', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+    fireEvent.click(button('Move Chip down'))
+    await screen.findByText(/Chip moved down/)
+
+    fireEvent.click(button('Edit Chip'))
+    fireEvent.click(button('Save'))
+
+    await waitFor(() => expect(screen.queryByText(/Chip moved down/)).not.toBeInTheDocument())
+  })
+
   it('blocks a move past the edge of the section, with the reason', async () => {
     render(<AssetLinesPage />)
     await ukTable()
@@ -132,18 +155,21 @@ describe('AssetLinesPage', () => {
     expect(moveAssetLineMock).not.toHaveBeenCalled()
   })
 
-  it('blocks every other move while one runs', async () => {
+  it('shows progress on the pressed button and blocks every move while one runs', async () => {
     const moving = deferred<void>()
     moveAssetLineMock.mockReturnValue(moving.promise)
     render(<AssetLinesPage />)
     await ukTable()
 
     fireEvent.click(button('Move XE up'))
+    expect(within(button('Move XE up')).getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1)
     expect(button('Move Barclays up')).toHaveAccessibleDescription('A move is in progress.')
     fireEvent.click(button('Move Barclays up'))
     moving.resolve()
 
     await waitFor(() => expect(button('Move Barclays up')).not.toHaveAttribute('aria-disabled'))
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(moveAssetLineMock).toHaveBeenCalledTimes(1)
   })
 
@@ -162,7 +188,7 @@ describe('AssetLinesPage', () => {
   it('[AC P78-F01-asset-lines-05] deletes a line only after the confirmation', async () => {
     render(<AssetLinesPage />)
     const dialog = await requestDelete('Chip', 'asset line')
-    expect(dialog).toHaveTextContent('“Chip” will be permanently removed.')
+    expect(dialog).toHaveTextContent('“Chip” in United Kingdom will be permanently removed.')
     expect(deleteAssetLineMock).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
     getAssetLinesMock.mockResolvedValue([XP, BARCLAYS, XE])
