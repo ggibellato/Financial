@@ -88,7 +88,7 @@ graph TD
 |-----------|--------------|---------------------|
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | Five calls and the types |
 | `utils/assetSections.ts` | New | Section labels, order and allowed currencies for the page and dialog |
-| `hooks/useAssetLines.ts` | New | `useCrudResource` with silent refresh; create, update and delete; move uses `usePendingOperation` and `getSaveErrorMessage`, because the resource's own pending mutation words its errors as deletes |
+| `hooks/useAssetLines.ts` | New | `useCrudResource` with silent refresh; create, update and delete; move keeps its own running state and error, worded with `getSaveErrorMessage`, because the resource's own pending mutation words its errors as deletes |
 | `components/AssetLineFormDialog.tsx` | New | Name, Section, Currency, Note, Active |
 | `pages/AssetLinesPage.tsx`, `AssetLinesPage.css` | New | Section tables, row actions, delete confirmation, status message; the space above a section heading |
 | `navigation/lazyPages.tsx`, `routes.tsx`, `navTree.ts` | Modified | `/admin/cashflow/asset-lines`, "Asset lines", between Accounts and Categories |
