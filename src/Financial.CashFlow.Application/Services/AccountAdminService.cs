@@ -212,13 +212,14 @@ public sealed class AccountAdminService : IAccountAdminService
             var account = FindAccountOrThrow(id);
             account.EnsureStillReceivesRoutedMoney(_repository.GetAccounts(), staysActive: false, staysSavings: false, staysRoundUpOnly: false);
 
-            if (AccountReferenceReader.IsReferenced(_repository, id))
-            {
-                throw new EntityInUseException($"{account.Name} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
-            }
-
             await _repository.ApplyAndSaveAsync(() =>
             {
+                if (AccountReferenceReader.IsReferenced(_repository, id))
+                {
+                    throw new EntityInUseException(
+                        $"{account.Name} has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
+                }
+
                 _repository.DeleteAccount(id);
                 return true;
             }).ConfigureAwait(false);
