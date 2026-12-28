@@ -1,0 +1,153 @@
+using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Enums;
+using Financial.Shared.Abstractions.Currencies;
+using FluentAssertions;
+using FluentAssertions.Execution;
+
+namespace Financial.CashFlow.Domain.Tests;
+
+[Trait("Category", "Unit")]
+public class AssetLineTests
+{
+    [Fact]
+    public void Create_KeepsTheTrimmedFieldsAndAssignsAnId()
+    {
+        var line = AssetLine.Create("  Chip ", AssetSection.UnitedKingdom, Currency.GBP, " Two ISA accounts ");
+
+        using (new AssertionScope())
+        {
+            line.Id.Should().NotBeEmpty();
+            line.Name.Should().Be("Chip");
+            line.Section.Should().Be(AssetSection.UnitedKingdom);
+            line.Currency.Should().Be(Currency.GBP);
+            line.Note.Should().Be("Two ISA accounts");
+            line.IsActive.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void Update_ChangesEveryFieldAndKeepsTheId()
+    {
+        var line = CreateChip();
+        var id = line.Id;
+
+        line.Update(" Cover ", AssetSection.LifeInsurance, Currency.BRL, " Family ", isActive: false);
+
+        using (new AssertionScope())
+        {
+            line.Id.Should().Be(id);
+            line.Name.Should().Be("Cover");
+            line.Section.Should().Be(AssetSection.LifeInsurance);
+            line.Currency.Should().Be(Currency.BRL);
+            line.Note.Should().Be("Family");
+            line.IsActive.Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void Update_ReactivatesAnInactiveLine()
+    {
+        var line = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, isActive: false);
+
+        line.Update("Chip", AssetSection.UnitedKingdom, Currency.GBP, null, isActive: true);
+
+        line.IsActive.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithoutAName_Throws(string? name)
+    {
+        var act = () => AssetLine.Create(name!, AssetSection.Brazil, Currency.BRL);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Name is required.");
+    }
+
+    [Fact]
+    public void Create_WithNameAndNoteAtTheirLimits_IsAccepted()
+    {
+        var line = AssetLine.Create(new string('n', 100), AssetSection.Brazil, Currency.BRL, new string('o', 500));
+
+        line.Name.Should().HaveLength(100);
+        line.Note.Should().HaveLength(500);
+    }
+
+    [Fact]
+    public void Create_WithNameOverTheLimit_Throws()
+    {
+        var act = () => AssetLine.Create(new string('n', 101), AssetSection.Brazil, Currency.BRL);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Name can have at most 100 characters.");
+    }
+
+    [Fact]
+    public void Create_WithNoteOverTheLimit_Throws()
+    {
+        var act = () => AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, new string('o', 501));
+
+        act.Should().Throw<ArgumentException>().WithMessage("Note can have at most 500 characters.");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithABlankNote_StoresNone(string? note)
+    {
+        AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, note).Note.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(AssetSection.Brazil, Currency.BRL)]
+    [InlineData(AssetSection.UnitedKingdom, Currency.GBP)]
+    [InlineData(AssetSection.LifeInsurance, Currency.BRL)]
+    [InlineData(AssetSection.LifeInsurance, Currency.GBP)]
+    public void Create_WithACurrencyOfItsSection_IsAccepted(AssetSection section, Currency currency)
+    {
+        AssetLine.Create("Line", section, currency).Currency.Should().Be(currency);
+    }
+
+    [Theory]
+    [InlineData(AssetSection.Brazil, Currency.GBP, "A line in Brazil must be in BRL.")]
+    [InlineData(AssetSection.UnitedKingdom, Currency.BRL, "A line in United Kingdom must be in GBP.")]
+    [InlineData(AssetSection.LifeInsurance, Currency.USD, "A line in Life insurance must be in BRL or GBP.")]
+    public void Create_WithACurrencyOutsideItsSection_Throws(AssetSection section, Currency currency, string message)
+    {
+        var act = () => AssetLine.Create("Line", section, currency);
+
+        act.Should().Throw<ArgumentException>().WithMessage(message);
+    }
+
+    [Fact]
+    public void Create_WithAnUndefinedSection_Throws()
+    {
+        var act = () => AssetLine.Create("Line", (AssetSection)99, Currency.GBP);
+
+        act.Should().Throw<ArgumentException>().WithMessage("Asset section '99' is not defined.");
+    }
+
+    [Theory]
+    [InlineData("", Currency.GBP, null)]
+    [InlineData("Renamed", Currency.BRL, null)]
+    [InlineData("Renamed", Currency.GBP, 501)]
+    public void Update_WhenRefused_ChangesNothing(string name, Currency currency, int? noteLength)
+    {
+        var line = CreateChip();
+        var note = noteLength is { } length ? new string('o', length) : null;
+
+        var act = () => line.Update(name, AssetSection.UnitedKingdom, currency, note, isActive: false);
+
+        using (new AssertionScope())
+        {
+            act.Should().Throw<ArgumentException>();
+            line.Name.Should().Be("Chip");
+            line.Currency.Should().Be(Currency.GBP);
+            line.Note.Should().Be("Two ISA accounts");
+            line.IsActive.Should().BeTrue();
+        }
+    }
+
+    private static AssetLine CreateChip() => AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, "Two ISA accounts");
+}

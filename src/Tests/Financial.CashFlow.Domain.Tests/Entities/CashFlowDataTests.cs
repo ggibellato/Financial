@@ -60,6 +60,7 @@ public class CashFlowDataTests
         Wiring("Incomes", CreateIncome, (d, i) => d.AddIncome(i), (d, id) => d.RemoveIncome(id), d => d.Incomes, i => i.Id),
         Wiring("Transfers", CreateTransfer, (d, i) => d.AddTransfer(i), (d, id) => d.RemoveTransfer(id), d => d.Transfers, i => i.Id),
         Wiring("BalanceAdjustments", CreateBalanceAdjustment, (d, i) => d.AddBalanceAdjustment(i), (d, id) => d.RemoveBalanceAdjustment(id), d => d.BalanceAdjustments, i => i.Id),
+        Wiring("AssetLines", () => UnitedKingdomLine("Chip"), (d, i) => d.AddAssetLine(i), (d, id) => d.RemoveAssetLine(id), d => d.AssetLines, i => i.Id),
         Wiring("TitheCarryForwards", () => TitheCarryForward.Create(2026, 8, false), (d, i) => d.AddTitheCarryForward(i), null, d => d.TitheCarryForwards, _ => Guid.Empty),
     ];
 
@@ -157,6 +158,67 @@ public class CashFlowDataTests
 
         _sut.BalanceAdjustments.Should().ContainSingle().Which.Id.Should().NotBe(unknown.Id);
     }
+
+    [Theory]
+    [InlineData(MoveDirection.Up, new[] { "XP", "XE", "Life cover", "Chip", "Barclays" })]
+    [InlineData(MoveDirection.Down, new[] { "XP", "Chip", "Life cover", "Barclays", "XE" })]
+    public void MoveAssetLine_SwapsWithTheNeighbourInItsSectionAndLeavesTheOthersInPlace(MoveDirection direction, string[] expected)
+    {
+        AddMixedAssetLines();
+
+        var moved = _sut.MoveAssetLine(AssetLineIdOf("XE"), direction);
+
+        moved.Should().BeTrue();
+        _sut.AssetLines.Select(line => line.Name).Should().Equal(expected);
+    }
+
+    [Theory]
+    [InlineData("Chip", MoveDirection.Up)]
+    [InlineData("Barclays", MoveDirection.Down)]
+    public void MoveAssetLine_AtTheEdgeOfItsSection_ChangesNothing(string name, MoveDirection direction)
+    {
+        AddMixedAssetLines();
+
+        var moved = _sut.MoveAssetLine(AssetLineIdOf(name), direction);
+
+        moved.Should().BeFalse();
+        _sut.AssetLines.Select(line => line.Name).Should().Equal("XP", "Chip", "Life cover", "XE", "Barclays");
+    }
+
+    [Fact]
+    public void UpdateAssetLine_WithinItsSection_KeepsItsPlace()
+    {
+        AddMixedAssetLines();
+
+        _sut.UpdateAssetLine(AssetLineIdOf("Chip"), "Chip ISA", AssetSection.UnitedKingdom, Currency.GBP, "Two accounts", isActive: false);
+
+        _sut.AssetLines.Select(line => line.Name).Should().Equal("XP", "Chip ISA", "Life cover", "XE", "Barclays");
+    }
+
+    [Fact]
+    public void UpdateAssetLine_ToAnotherSection_PutsItLast()
+    {
+        AddMixedAssetLines();
+        var id = AssetLineIdOf("Chip");
+
+        _sut.UpdateAssetLine(id, "Chip", AssetSection.LifeInsurance, Currency.GBP, null, isActive: true);
+
+        _sut.AssetLines.Select(line => line.Name).Should().Equal("XP", "Life cover", "XE", "Barclays", "Chip");
+        _sut.AssetLines.Last().Should().Match<AssetLine>(line => line.Id == id && line.Section == AssetSection.LifeInsurance);
+    }
+
+    private void AddMixedAssetLines()
+    {
+        _sut.AddAssetLine(AssetLine.Create("XP", AssetSection.Brazil, Currency.BRL));
+        _sut.AddAssetLine(UnitedKingdomLine("Chip"));
+        _sut.AddAssetLine(AssetLine.Create("Life cover", AssetSection.LifeInsurance, Currency.GBP));
+        _sut.AddAssetLine(UnitedKingdomLine("XE"));
+        _sut.AddAssetLine(UnitedKingdomLine("Barclays"));
+    }
+
+    private Guid AssetLineIdOf(string name) => _sut.AssetLines.Single(line => line.Name == name).Id;
+
+    private static AssetLine UnitedKingdomLine(string name) => AssetLine.Create(name, AssetSection.UnitedKingdom, Currency.GBP);
 
     private static Income CreateIncome() =>
         Income.Create(new DateOnly(2026, 7, 1), Lottery, null, 10m, Chase);
