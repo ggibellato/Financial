@@ -29,6 +29,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         typeof(Transfer),
         typeof(BalanceAdjustment),
         typeof(ExternalPayment),
+        typeof(AssetLine),
         typeof(TitheCarryForward)
     };
 
@@ -78,7 +79,8 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(PotTransaction), nameof(PotTransaction.OperationId)),
         (typeof(RecurringBill), nameof(RecurringBill.LastPaidCategoryId)),
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount)),
-        (typeof(Category), nameof(Category.Parent))
+        (typeof(Category), nameof(Category.Parent)),
+        (typeof(AssetLine), nameof(AssetLine.Note))
     ];
 
     // A category's parent may come later in the same list, so CashFlowDataConverter applies it in a second pass.

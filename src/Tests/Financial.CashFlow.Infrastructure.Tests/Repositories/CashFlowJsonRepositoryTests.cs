@@ -1,8 +1,10 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Infrastructure.Persistence;
 using Financial.CashFlow.Infrastructure.Repositories;
 using Financial.Shared.Infrastructure.Persistence;
+using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Sync;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -259,6 +261,44 @@ public class CashFlowJsonRepositoryTests
             var reloaded = serializer.Deserialize(await new LocalJsonStorage(path).ReadAsync());
             reloaded.InvestmentAccounts.Select(a => a.Name).Should().BeEquivalentTo("ChaseSave", "Trading212");
             repository.GetInvestmentAccounts().Select(a => a.Name).Should().BeEquivalentTo("ChaseSave", "Trading212");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task AssetLines_AddedChangedMovedAndDeleted_SurviveAReloadInOrder()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"cashflow-repo-{Guid.NewGuid()}.json");
+        var serializer = new CashFlowSerializerAdapter();
+        var repository = new CashFlowJsonRepository(CashFlowData.Create(), new LocalJsonStorage(path), serializer);
+        var lines = new[] { "Chip", "Barclays", "Car", "XE" }
+            .Select(name => AssetLine.Create(name, AssetSection.UnitedKingdom, Currency.GBP))
+            .ToArray();
+        try
+        {
+            await repository.ApplyAndSaveAsync(() =>
+            {
+                foreach (var line in lines)
+                {
+                    repository.AddAssetLine(line);
+                }
+
+                repository.UpdateAssetLine(lines[0].Id, "Chip ISA", AssetSection.UnitedKingdom, Currency.GBP, "Two accounts", isActive: false);
+                repository.DeleteAssetLine(lines[2].Id);
+                return repository.MoveAssetLine(lines[3].Id, MoveDirection.Up);
+            });
+
+            var reloaded = CashFlowJsonRepository.Load(new LocalJsonStorage(path), serializer).GetAssetLines().ToList();
+
+            using (new AssertionScope())
+            {
+                reloaded.Select(line => line.Name).Should().Equal("Chip ISA", "XE", "Barclays");
+                reloaded[0].Note.Should().Be("Two accounts");
+                reloaded[0].IsActive.Should().BeFalse();
+            }
         }
         finally
         {
