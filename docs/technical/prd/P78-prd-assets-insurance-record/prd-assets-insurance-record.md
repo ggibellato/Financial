@@ -374,17 +374,17 @@ graph TD
 
 ### F02. Asset Records
 
-- [ ] **P78-F02-asset-records-01** A record is created for any date with a value or no value per active line.
-- [ ] **P78-F02-asset-records-02** A second record for the same date is refused with its message.
-- [ ] **P78-F02-asset-records-03** A line left empty has no value in the record and shows as empty; a line set to 0 is stored and shown as 0.00. A record with no value at all is refused with its message.
-- [ ] **P78-F02-asset-records-04** A negative value is saved and shown with a minus sign; a non-numeric value is refused with its message.
-- [ ] **P78-F02-asset-records-05** After a record is saved, changing account balances, broker holdings or line details changes none of its values.
-- [ ] **P78-F02-asset-records-06** A deactivated line keeps its values in saved records. An existing record shows its inactive lines that have a value in it; a new record shows active lines only. An inactive line can't be given a value in a record where it had none.
-- [ ] **P78-F02-asset-records-07** A record's values and date can be edited, and the record deleted after a confirmation that names its date.
-- [ ] **P78-F02-asset-records-08** Reading a record or the list saves nothing.
-- [ ] **P78-F02-asset-records-09** Leaving the page, switching record, or closing or reloading the tab with unsaved changes asks first; a failed save keeps every typed value.
-- [ ] **P78-F02-asset-records-10** A line with a value in any record can't be deleted, and its section and currency can't be changed; on the Asset lines page Delete says why and offers Deactivate, and the edit dialog shows both as read-only with the reason.
-- [ ] **P78-F02-asset-records-11** A totalled section's total in a record equals the sum of its values, empty values left out, and is not in the data file.
+- [x] **P78-F02-asset-records-01** A record is created for any date with a value or no value per active line.
+- [x] **P78-F02-asset-records-02** A second record for the same date is refused with its message.
+- [x] **P78-F02-asset-records-03** A line left empty has no value in the record and shows as empty; a line set to 0 is stored and shown as 0.00. A record with no value at all is refused with its message.
+- [x] **P78-F02-asset-records-04** A negative value is saved and shown with a minus sign; a non-numeric value is refused with its message.
+- [x] **P78-F02-asset-records-05** After a record is saved, changing account balances, broker holdings or line details changes none of its values.
+- [x] **P78-F02-asset-records-06** A deactivated line keeps its values in saved records. An existing record shows its inactive lines that have a value in it; a new record shows active lines only. An inactive line can't be given a value in a record where it had none.
+- [x] **P78-F02-asset-records-07** A record's values and date can be edited, and the record deleted after a confirmation that names its date.
+- [x] **P78-F02-asset-records-08** Reading a record or the list saves nothing.
+- [x] **P78-F02-asset-records-09** Leaving the page, switching record, or closing or reloading the tab with unsaved changes asks first; a failed save keeps every typed value.
+- [x] **P78-F02-asset-records-10** A line with a value in any record can't be deleted, and its section and currency can't be changed; on the Asset lines page Delete says why and offers Deactivate, and the edit dialog shows both as read-only with the reason.
+- [x] **P78-F02-asset-records-11** A totalled section's total in a record equals the sum of its values, empty values left out, and is not in the data file.
 
 ### F03. Records Tab in Annual Summary
 
@@ -426,7 +426,7 @@ graph TD
 
 ### Cross-Feature Integration
 
-- [ ] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
+- [x] **P78-CF-cross-feature-01** A line added in Asset lines (F01) appears in a new record (F02) in its section and order.
 - [ ] **P78-CF-cross-feature-02** A record saved on the Assets and insurance page (F02) appears as a column on the Annual summary tab (F03) with its totals and changes.
 - [ ] **P78-CF-cross-feature-03** A line linked to a CashFlow account (F04) shows that account's balance on the date of the record being edited (F02).
 - [ ] **P78-CF-cross-feature-04** A line linked to a broker (F05) shows its suggestion in the same place and with the same "Use" button as an account suggestion (F04), for the date of the record (F02).
