@@ -2640,6 +2640,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asset-lines/brokers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the Investment brokers a line can take its suggested value from, with their portfolios. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 200 OK with one entry per broker name and currency. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLineBrokerDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/asset-lines/{id}": {
         parameters: {
             query?: never;
@@ -9280,6 +9316,15 @@ export interface components {
             /** Format: double */
             changePercent: null | number;
         };
+        AssetLineBrokerDTO: {
+            currency: string;
+            name: string;
+            portfolios: components["schemas"]["AssetLineBrokerPortfolioDTO"][];
+        };
+        AssetLineBrokerPortfolioDTO: {
+            isHistoric: boolean;
+            name: string;
+        };
         AssetLineCreateDTO: {
             currency: string;
             isActive: boolean;
@@ -9288,6 +9333,7 @@ export interface components {
             section: string;
             /** Format: uuid */
             sourceAccountId?: null | string;
+            sourceBroker?: null | components["schemas"]["AssetLineSourceBrokerDTO"];
         };
         AssetLineDTO: {
             currency: string;
@@ -9300,9 +9346,14 @@ export interface components {
             section: string;
             /** Format: uuid */
             sourceAccountId?: null | string;
+            sourceBroker?: null | components["schemas"]["AssetLineSourceBrokerDTO"];
         };
         AssetLineMoveDTO: {
             direction: string;
+        };
+        AssetLineSourceBrokerDTO: {
+            name: string;
+            portfolios: string[];
         };
         AssetLineUpdateDTO: {
             currency: string;
@@ -9312,6 +9363,7 @@ export interface components {
             section: string;
             /** Format: uuid */
             sourceAccountId?: null | string;
+            sourceBroker?: null | components["schemas"]["AssetLineSourceBrokerDTO"];
         };
         AssetNodeDTO: {
             /** Format: double */

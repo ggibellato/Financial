@@ -48,6 +48,8 @@ public abstract class ApiEndpointTests : IAsyncLifetime
 
     protected string SavedCashFlowData() => _factory.ReadCashFlowData();
 
+    protected string SavedInvestmentData() => _factory.ReadInvestmentData();
+
     protected async Task SavePriceAsync(DateOnly date, decimal price, string assetName = "BCIA11")
     {
         var response = await Client.PutAsJsonAsync($"{Api}/prices", new SetAssetPriceDTO
