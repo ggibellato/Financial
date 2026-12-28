@@ -119,7 +119,7 @@ function AssetSectionTable({ section, lines, runningMove, deletingId, onMove, on
 
 interface LineWithValuesDialogProps {
   line: AssetLineDto
-  onDeactivate: () => Promise<unknown>
+  onDeactivate: (line: AssetLineDto) => Promise<unknown>
   onClose: () => void
 }
 
@@ -133,7 +133,7 @@ function LineWithValuesDialog({ line, onDeactivate, onClose }: LineWithValuesDia
     setIsDeactivating(true)
     setError(null)
     try {
-      await onDeactivate()
+      await onDeactivate(line)
       onClose()
     } catch (err: unknown) {
       setError(getSaveErrorMessage(err, 'The asset line could not be deactivated. Try again.'))
@@ -191,8 +191,7 @@ export default function AssetLinesPage() {
     return result
   }
 
-  const deactivatePendingLine = async () => {
-    const { id, name, section, currency, note } = deletion.pendingRow!
+  const deactivateLine = async ({ id, name, section, currency, note }: AssetLineDto) => {
     await updateAssetLine(id, { name, section, currency, note, isActive: false })
     setMoveAnnouncement('')
     showSuccess('Asset line deactivated')
@@ -230,7 +229,7 @@ export default function AssetLinesPage() {
             <AssetLineFormDialog assetLine={editingLine} onCancel={closeFormDialog} onSubmit={handleFormSubmit} />
           )}
           {deletion.pendingRow?.hasValues && (
-            <LineWithValuesDialog line={deletion.pendingRow} onDeactivate={deactivatePendingLine} onClose={deletion.cancel} />
+            <LineWithValuesDialog line={deletion.pendingRow} onDeactivate={deactivateLine} onClose={deletion.cancel} />
           )}
           {deletion.pendingRow && !deletion.pendingRow.hasValues && (
             <ConfirmDeleteDialog

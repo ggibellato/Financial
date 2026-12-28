@@ -2,7 +2,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import { assetRecord, assetRecordLine } from '../../test/assetRecord'
+import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
 import { never } from '../../test-utils/deferred'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import AssetRecordsPage from '../AssetRecordsPage'
@@ -28,17 +28,11 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-const CHIP = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })
-const COVER = assetRecordLine({ assetLineId: 'l2', name: 'Cover', section: 'LifeInsurance' })
-const JANUARY = assetRecord({ id: 'r2', date: '2027-01-01', lines: [{ ...CHIP, value: 200 }, COVER] })
-const JULY = assetRecord({ id: 'r1', date: '2026-07-01', lines: [{ ...CHIP, value: 100 }, COVER] })
-const NEW = assetRecord({ id: null, date: null, lines: [CHIP, COVER] })
-
 function mockSavedRecords() {
   vi.resetAllMocks()
-  getAssetRecordsMock.mockResolvedValue([{ id: 'r2', date: '2027-01-01' }, { id: 'r1', date: '2026-07-01' }])
-  getNewAssetRecordMock.mockResolvedValue(NEW)
-  getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY : JULY))
+  getAssetRecordsMock.mockResolvedValue(RECORD_SUMMARIES)
+  getNewAssetRecordMock.mockResolvedValue(NEW_ASSET_RECORD)
+  getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY_RECORD : JULY_RECORD))
   deleteAssetRecordMock.mockResolvedValue(undefined)
 }
 
@@ -79,7 +73,7 @@ describe('AssetRecordsPage', () => {
   })
 
   it('[AC P78-F02-asset-records-01] adds a record with the values typed and keeps it open', async () => {
-    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2025-07-01', lines: [{ ...CHIP, value: 0 }, COVER] }))
+    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2025-07-01', lines: [{ ...CHIP_LINE, value: 0 }, COVER_LINE] }))
     renderPage()
     await chip()
 
@@ -117,7 +111,7 @@ describe('AssetRecordsPage', () => {
   })
 
   it('[AC P78-F02-asset-records-07] saves a change, and deletes after a confirmation that names the date', async () => {
-    updateAssetRecordMock.mockResolvedValue({ ...JANUARY, lines: [{ ...CHIP, value: 5 }, COVER] })
+    updateAssetRecordMock.mockResolvedValue({ ...JANUARY_RECORD, lines: [{ ...CHIP_LINE, value: 5 }, COVER_LINE] })
     renderPage()
     await typeInChip('5')
     click('Save')
@@ -140,6 +134,7 @@ describe('AssetRecordsPage', () => {
     await act(() => router.navigate('/other'))
     await findDialog(DISCARD)
     click('Keep editing')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: DISCARD, hidden: true })).not.toBeInTheDocument())
     expect(await chip()).toHaveValue('999')
 
     await act(() => router.navigate('/other'))
