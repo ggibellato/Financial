@@ -359,14 +359,14 @@ graph TD
 
 ### F01. Asset Lines
 
-- [ ] **P78-F01-asset-lines-01** A line is created with a name, section, currency and optional note, and appears last in its section.
-- [ ] **P78-F01-asset-lines-02** A Brazil line is always BRL and a United Kingdom line always GBP; a Life insurance line is BRL or GBP as chosen.
-- [ ] **P78-F01-asset-lines-03** A second line with the same name in the same section, whatever the case, is refused with its message; an empty name is refused with "Name is required."
-- [ ] **P78-F01-asset-lines-04** A line can be renamed, have its note changed, and be moved up and down within its section, with the keyboard alone.
-- [ ] **P78-F01-asset-lines-05** A line can be deleted after a confirmation.
-- [ ] **P78-F01-asset-lines-06** A line can be deactivated and reactivated, and its state shows in the Active column.
-- [ ] **P78-F01-asset-lines-07** A CashFlow data file with no asset lines loads and shows the empty state.
-- [ ] **P78-F01-asset-lines-08** The page shows every state listed under F01's Experience.
+- [x] **P78-F01-asset-lines-01** A line is created with a name, section, currency and optional note, and appears last in its section.
+- [x] **P78-F01-asset-lines-02** A Brazil line is always BRL and a United Kingdom line always GBP; a Life insurance line is BRL or GBP as chosen.
+- [x] **P78-F01-asset-lines-03** A second line with the same name in the same section, whatever the case, is refused with its message; an empty name is refused with "Name is required."
+- [x] **P78-F01-asset-lines-04** A line can be renamed, have its note changed, and be moved up and down within its section, with the keyboard alone.
+- [x] **P78-F01-asset-lines-05** A line can be deleted after a confirmation.
+- [x] **P78-F01-asset-lines-06** A line can be deactivated and reactivated, and its state shows in the Active column.
+- [x] **P78-F01-asset-lines-07** A CashFlow data file with no asset lines loads and shows the empty state.
+- [x] **P78-F01-asset-lines-08** The page shows every state listed under F01's Experience.
 
 ### F02. Asset Records
 
