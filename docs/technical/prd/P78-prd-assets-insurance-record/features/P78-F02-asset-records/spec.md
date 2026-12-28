@@ -239,9 +239,7 @@ Each test class follows `docs/rules/implementation.md` §Tests and the testing g
 
 **Cross-feature criteria** that name F02: CF-01 is proved here. CF-02 is proved by F03, CF-03 by F04, CF-04 by F05, CF-06 by F06.
 
-## Choices to check
-
-Made while writing the spec, for the user to confirm:
+## Choices confirmed by the user (2026-12-28)
 
 1. The page opens on the newest record.
 2. A section with no value at all shows no total, not 0.00.

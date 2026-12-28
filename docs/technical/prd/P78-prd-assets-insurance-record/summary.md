@@ -43,6 +43,7 @@ Nothing is open. Review the "By the AI" list below.
 - F01 page: an Active switch in the dialog; Life insurance starts at GBP; a line that changes section goes last; an empty section keeps its heading; the menu entry is after Accounts.
 - F02 is one PR, back end and web together, over the 8 code file limit.
 - F02 review: a record stores only the lines that have a value, and points to them instead of copying their name; it needs at least one value; an inactive line's existing value can be changed or cleared, but it gets no new one; Delete on a line with values offers Deactivate, as on Accounts; section and currency are then read-only in the dialog; notes are behind an info button; leaving the page with unsaved values asks first, which needs a different React Router type.
+- F02 page: opens on the newest record; a section with no value shows no total; the record stays open after Save; amounts in the app's form grid; a page that crashes shows a plain message with Reload.
 
 ### By the AI (review these)
 
