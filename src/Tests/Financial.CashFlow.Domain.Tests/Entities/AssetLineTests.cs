@@ -31,7 +31,7 @@ public class AssetLineTests
         var line = CreateChip();
         var id = line.Id;
 
-        line.Update(" Cover ", AssetSection.LifeInsurance, Currency.BRL, " Family ", isActive: false);
+        line.Update(" Cover ", AssetSection.LifeInsurance, Currency.BRL, " Family ", isActive: false, hasValues: false);
 
         using (new AssertionScope())
         {
@@ -127,7 +127,7 @@ public class AssetLineTests
         var line = CreateChip();
         var note = noteLength is { } length ? new string('o', length) : null;
 
-        var act = () => line.Update(name, AssetSection.UnitedKingdom, currency, note, isActive: false);
+        var act = () => line.Update(name, AssetSection.UnitedKingdom, currency, note, isActive: false, hasValues: false);
 
         using (new AssertionScope())
         {
@@ -137,6 +137,30 @@ public class AssetLineTests
             line.Note.Should().Be("Two ISA accounts");
             line.IsActive.Should().BeTrue();
         }
+    }
+
+    [Theory]
+    [InlineData(AssetSection.UnitedKingdom, Currency.GBP)]
+    [InlineData(AssetSection.LifeInsurance, Currency.BRL)]
+    public void Update_WithValues_RefusesAnotherSectionOrCurrency(AssetSection section, Currency currency)
+    {
+        var cover = AssetLine.Create("Cover", AssetSection.LifeInsurance, Currency.GBP);
+
+        var act = () => cover.Update("Renamed", section, currency, null, isActive: true, hasValues: true);
+
+        act.Should().Throw<ArgumentException>().WithMessage("The section and currency can't change after a value was saved.");
+        cover.Name.Should().Be("Cover");
+    }
+
+    [Fact]
+    public void Update_WithValues_StillChangesTheOtherFields()
+    {
+        var chip = CreateChip();
+
+        chip.Update("Chip ISA", AssetSection.UnitedKingdom, Currency.GBP, null, isActive: false, hasValues: true);
+
+        chip.Name.Should().Be("Chip ISA");
+        chip.IsActive.Should().BeFalse();
     }
 
     private static AssetLine CreateChip() => AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, "Two ISA accounts");

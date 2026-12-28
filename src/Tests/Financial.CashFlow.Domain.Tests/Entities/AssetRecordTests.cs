@@ -102,5 +102,5 @@ public class AssetRecordTests
 
     private static AssetLine InactiveLine() => AssetLine.Create("FundApps", AssetSection.LifeInsurance, Currency.GBP, isActive: false);
 
-    private static void Deactivate(AssetLine line) => line.Update(line.Name, line.Section, line.Currency, line.Note, isActive: false);
+    private static void Deactivate(AssetLine line) => line.Update(line.Name, line.Section, line.Currency, line.Note, isActive: false, hasValues: false);
 }
