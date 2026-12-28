@@ -39,11 +39,11 @@ graph TD
 
 | Decision | Chosen Approach | Alternative Considered | Trade-off |
 |----------|----------------|----------------------|-----------|
-| Order | The stored list's order. `AssetLineOrder`, a Domain rule, returns the reordered list; the repository replaces its list with it | A position number per line | Nothing to renumber or keep consistent; a move rewrites the list, about 25 items |
-| Reorder API | `POST asset-lines/{id}/move` with a direction | Send the whole ordered list of ids | One small request per click; no stale list can overwrite a newer one |
+| Order | The stored list's order. `CashFlowData` moves a line by swapping it with the neighbour that `AssetLineOrder` finds | A position number per line; a repository "set order" that takes any list | Nothing to renumber, and no operation that could drop or repeat a line |
+| Reorder API | `POST asset-lines/{id}/move` with a direction | Send the whole ordered list of ids | One small request and one save per click; no stale list can overwrite a newer one. Taking a line many places takes many clicks |
 | Move past the edge | Nothing changes, nothing is saved, 200 OK | 400 | A double click at the top isn't an error; the page disables the button there anyway |
-| Section and currency | The section owns its currency: BRL for Brazil, GBP for United Kingdom, BRL or GBP for Life insurance. The entity refuses any other pair | Ignore the sent currency in a fixed section | A wrong pair is reported, not silently corrected |
-| Changing section | Allowed; the line goes last in its new section | Refuse it | F02 restricts it once values exist |
+| Section and currency | The section owns its currency: BRL for Brazil, GBP for United Kingdom, BRL or GBP for Life insurance. The entity refuses any other pair. The web keeps its own copy of the pairs for the dialog | Ignore the sent currency in a fixed section; an endpoint for the pairs | A wrong pair is reported, not silently corrected; three fixed sections don't justify an endpoint |
+| Changing section | Allowed; `CashFlowData` updates the line and re-adds it last in the same operation | Refuse it | F02 restricts it once values exist |
 | Storage | `AssetLines` is written only when there is at least one line, as `ExternalPayments` is | Always write it | Existing files stay byte for byte the same until the first line is added |
 | Page layout | One heading and one table per section; a section with no line shows "No lines in this section." | One table with group rows | Each table has its own name for screen readers and the shared focus recovery already handles several tables |
 | After a move | The list refreshes silently, focus stays on the line's button, and a status message says the new place | Reload with the loading state | The table never disappears, so several moves in a row work from the keyboard |
@@ -56,11 +56,11 @@ graph TD
 |-----------|--------------|---------------------|
 | `Enums/AssetSection.cs` | New | `Brazil`, `UnitedKingdom`, `LifeInsurance`, in display order |
 | `Enums/MoveDirection.cs` | New | `Up`, `Down` |
-| `Rules/AssetSections.cs` | New | Per section: display name and allowed currencies. One place, used by the entity, the service's duplicate message and later the totals (F02) |
-| `Rules/AssetLineOrder.cs` | New | Move a line up or down past its nearest neighbour of the same section, or to the end; reports when nothing changes |
-| `Entities/AssetLine.cs` | New | `Create` and `Update`: name required, at most 100 characters; note optional, at most 500, blank stored as none; currency allowed in the section. Limits are public constants |
-| `Entities/Collections/ItemCollection.cs` | Modified | Replace all items |
-| `Entities/CashFlowData.cs` | Modified | The `AssetLines` collection: add, remove, replace the order |
+| `Rules/AssetSections.cs` | New | Per section: display name and allowed currencies, in the shape of `AccountTemplates`. Used by the entity, the service's duplicate message and later the totals (F02) |
+| `Rules/AssetLineOrder.cs` | New | `Of`: the lines by section in display order, each section in its stored order, as `CategoryTreeOrder.Of` does for categories (used here, and by F02 and F03). The nearest line of the same section above or below a line, or none at the edge |
+| `Entities/AssetLine.cs` | New | `Create` and `Update` trim the name and note, store a blank note as none, and enforce the limits and pairs of section 5. Limits are public constants |
+| `Entities/Collections/IdCollection.cs` | Modified | Swap two items by id |
+| `Entities/CashFlowData.cs` | Modified | The `AssetLines` collection: add, remove, update (last when the section changed), and move, which says whether anything changed |
 
 **Application** (`src/Financial.CashFlow.Application/`)
 
@@ -68,8 +68,8 @@ graph TD
 |-----------|--------------|---------------------|
 | `DTOs/AssetLineDTO.cs`, `AssetLineCreateDTO.cs`, `AssetLineUpdateDTO.cs`, `AssetLineMoveDTO.cs` | New | Wire shapes in section 5 |
 | `Interfaces/IAssetLineService.cs` | New | List, create, update, move, delete |
-| `Services/AssetLineService.cs` | New | Trims the name, checks it is unique in the section (`EnsureNameIsUnique` with the section's display name as the parent), parses section, currency and direction with the shared `EnumParser`, saves through `ApplyAndSaveAsync`, with the standard span and log shape |
-| `Interfaces/ICashFlowRepository.cs` | Modified | Get, add, delete, set order |
+| `Services/AssetLineService.cs` | New | Checks the trimmed name is unique in the section (`EnsureNameIsUnique` with the section's display name as the parent), parses section, currency and direction with `EnumParser.TryParseDefinedName`, which refuses numbers (`TryParseEnum` accepts them), saves through `ApplyAndSaveAsync`, with the standard span and log shape |
+| `Interfaces/ICashFlowRepository.cs` | Modified | Get, add, update, delete, move |
 | `DependencyInjection/CashFlowApplicationServiceCollectionExtensions.cs` | Modified | Registration |
 
 **Infrastructure** (`src/Financial.CashFlow.Infrastructure/`)
@@ -78,7 +78,7 @@ graph TD
 |-----------|--------------|---------------------|
 | `Persistence/CashFlowTypeInfoResolver.cs` | Modified | `AssetLine` as a managed type; note left out when there is none |
 | `Persistence/CashFlowDataConverter.cs` | Modified | Read `AssetLines` (missing means empty); write it only when not empty |
-| `Repositories/CashFlowJsonRepository.cs` | Modified | The four repository members |
+| `Repositories/CashFlowJsonRepository.cs` | Modified | The five repository members |
 
 **API** (`src/Financial.Api/`): `Controllers/AssetLinesController.cs`, new, with the XML comments the OpenAPI document needs.
 
@@ -88,20 +88,22 @@ graph TD
 |-----------|--------------|---------------------|
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | Five calls and the types |
 | `utils/assetSections.ts` | New | Section labels, order and allowed currencies for the page and dialog |
-| `hooks/useAssetLines.ts` | New | `useCrudResource` with silent refresh; create, update, delete, and move with its own pending line and error message |
+| `hooks/useAssetLines.ts` | New | `useCrudResource` with silent refresh; create, update and delete; move uses `usePendingOperation` and `getSaveErrorMessage`, because the resource's own pending mutation words its errors as deletes |
 | `components/AssetLineFormDialog.tsx` | New | Name, Section, Currency, Note, Active |
 | `pages/AssetLinesPage.tsx` | New | Section tables, row actions, delete confirmation, status message |
 | `navigation/lazyPages.tsx`, `routes.tsx`, `navTree.ts` | Modified | `/admin/cashflow/asset-lines`, "Asset lines", between Accounts and Categories |
 
 About 28 non-test code files, generated files not counted.
 
-**Other files:** `src/Financial.Web/stryker.components.config.json` (page and dialog), `StubCashFlowRepository`, the OpenAPI snapshot and `openapi.ts` (generated), `docs/baseline/05-web-frontend.md`, `06-api.md` and `10-domain-cashflow.md`.
+**Other files:** `src/Financial.Web/stryker.components.config.json` (page and dialog), `StubCashFlowRepository` (its lines are held by a `CashFlowData`, so the order rules aren't copied), the OpenAPI snapshot and `openapi.ts` (generated), `docs/baseline/05-web-frontend.md`, `06-api.md` and `10-domain-cashflow.md`.
 
 ### Page behaviour
 
+Built like `InvestmentAccountsPage` and `InvestmentAccountFormDialog`, with the same hooks and shared parts. What differs:
+
 - **Columns:** Name, Currency, Note, Active (Yes or No), actions. No note shows the shared `MissingValue`. Long names and notes use `TruncatedText`.
-- **Row actions:** Move up, Move down, Edit, Delete, each named with the line, for example "Move Chip up". Move up on the first line of a section and Move down on the last stay focusable but disabled, with a reason in the tooltip. While a move runs, the other move buttons are disabled the same way.
-- **After a move:** the status message is, for example, "Chip moved up. Now 2 of 12 in United Kingdom."
+- **Row actions:** Move up, Move down, Edit, Delete, each named with the line, for example "Move Chip up". The move buttons are `IconAction`s passed to `RowActionsCell`. Move up on the first line of a section and Move down on the last stay focusable but disabled, with a reason in the tooltip. While a move runs, the other move buttons are disabled the same way.
+- **After a move:** a message for screen readers (`StatusAnnouncement`; the new place is visible in the table), for example, "Chip moved up. Now 2 of 12 in United Kingdom."
 - **Dialog:** Section is a select and starts at Brazil. In Brazil and United Kingdom, Currency is shown read-only. In Life insurance it is a select of BRL and GBP, starting at GBP. Active starts on.
 - **Changing section to a fixed one** sets its currency.
 
@@ -125,7 +127,7 @@ Base path `/api/v1/financial`. `section` is `Brazil`, `UnitedKingdom` or `LifeIn
 | `GET asset-lines` | none | 200, all lines, sections in display order and lines in their order | none |
 | `POST asset-lines` | create | 200, the line | 400, 409 |
 | `PUT asset-lines/{id}` | update | 200, the line | 400, 404, 409 |
-| `POST asset-lines/{id}/move` | move | 200, all lines in the new order | 400, 404 |
+| `POST asset-lines/{id}/move` | move | 200, no body; the page reads the list again, as after every change | 400, 404 |
 | `DELETE asset-lines/{id}` | none | 200 | 404 |
 
 **Create and update request**
@@ -173,7 +175,7 @@ A new list in the CashFlow data file, written after `ExternalPayments` and only 
 ```
 
 - `Note` is left out when there is none.
-- The list order is the display order within each section. Lines of different sections may be mixed in the list.
+- Lines of different sections may be mixed in the list.
 - A file without `AssetLines` loads as an empty list. No data-file version change.
 - **Going back to an older version:** the older app ignores `AssetLines` when it loads and drops it on its next save.
 
@@ -183,14 +185,14 @@ Each test class follows `docs/rules/implementation.md` §Tests and the testing g
 
 | Test file | Level | Tests | Criteria |
 |---|---|---|---|
-| `Financial.CashFlow.Domain.Tests/Entities/AssetLineTests.cs` | Unit | Create and update keep the fields; blank name, name of 101 and note of 501 refused, 100 and 500 accepted; blank note becomes none; Brazil only BRL, United Kingdom only GBP, Life insurance BRL and GBP but not USD; deactivate and reactivate | 01, 02, 03, 06 |
-| `Financial.CashFlow.Domain.Tests/Rules/AssetLineOrderTests.cs` | Unit | Up and down swap with the nearest line of the same section when other sections lie between; first up and last down change nothing; other sections keep their order; move to the end | 01, 04 |
-| `Financial.CashFlow.Domain.Tests/Entities/CashFlowDataTests.cs` | Unit | Add, remove and replace the order of lines | 01, 05 |
-| `Financial.CashFlow.Application.Tests/Services/AssetLineServiceTests.cs` | Unit | List by section in order; a new line is last; name trimmed; duplicate refused whatever the case, allowed in another section, own name allowed on update; changing section puts the line last; move saves, a move past the edge doesn't; unknown id, section, currency and direction; delete; failed span on error | 01 to 06 |
+| `Financial.CashFlow.Domain.Tests/Entities/AssetLineTests.cs` | Unit | Create and update keep the fields; blank name, name and note trimmed; name of 101 and note of 501 refused, 100 and 500 accepted; blank note becomes none; Brazil only BRL, United Kingdom only GBP, Life insurance BRL and GBP but not USD; deactivate and reactivate | 01, 02, 03, 06 |
+| `Financial.CashFlow.Domain.Tests/Rules/AssetLineOrderTests.cs` | Unit | The neighbour above and below, also when other sections lie between; none at the edges; `Of` groups by section and keeps the stored order | 01, 04 |
+| `Financial.CashFlow.Domain.Tests/Entities/CashFlowDataTests.cs` | Unit | Add and remove; a move swaps two lines, leaves the others in place and changes nothing at the edge; an update that changes section puts the line last, any other update keeps its place | 01, 04, 05 |
+| `Financial.CashFlow.Application.Tests/Services/AssetLineServiceTests.cs` | Unit | List by section in order; a new line is last; duplicate refused whatever the case or spaces around it, allowed in another section, own name allowed on update; changing section puts the line last; move saves, a move past the edge doesn't; unknown id, section, currency and direction, a number such as "7" included; delete; failed span on error | 01 to 06 |
 | `Financial.CashFlow.Infrastructure.Tests/Persistence/CashFlowSerializerAdapterTests.cs` | Unit | Lines round-trip in order, with and without a note; a file without the list loads empty; no list written when there is no line | 07 |
 | `Financial.CashFlow.Infrastructure.Tests/Persistence/CashFlowTypeInfoResolverTests.cs` | Unit | `AssetLine` is managed | 07 |
 | `Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs` | Integration | Add, reorder and delete survive a reload from the same file | 01, 04, 05 |
-| `Financial.Api.Tests/AssetLinesEndpointsTests.cs` | Integration | Each endpoint's success and error statuses, the duplicate-name code, and the messages of section 5 | 01 to 07 |
+| `Financial.Api.Tests/AssetLinesEndpointsTests.cs` | Integration | One case per endpoint and status, the duplicate-name code, and one 400 whose message reaches the body; the exact messages are proved in the unit tests | 01 to 07 |
 | `Financial.Api.Tests` contract test | Integration | The regenerated OpenAPI snapshot | |
 | `src/api/__tests__/financialApiClient.test.ts` | Web | The five calls: path, method, body | |
 | `src/hooks/__tests__/useAssetLines.test.ts` | Web | Load, create, update, delete, move; a failed move keeps the list and gives its message; silent refresh | 04, 08 |
@@ -205,7 +207,7 @@ Each test class follows `docs/rules/implementation.md` §Tests and the testing g
 
 ## Assumptions to check
 
-The PRD doesn't say these; they were chosen here:
+Chosen while writing the spec, for the user to confirm:
 
 1. The dialog has an Active switch. It is how a line is deactivated and reactivated, as on Investment accounts.
 2. Life insurance starts at GBP in the dialog.
