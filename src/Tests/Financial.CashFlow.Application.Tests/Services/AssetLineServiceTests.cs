@@ -3,6 +3,7 @@ using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.TestUtilities;
@@ -42,7 +43,7 @@ public class AssetLineServiceTests
             result.Select(line => line.Name).Should().Equal("XP", "Chip", "Barclays", "Cover");
             result[3].Should().BeEquivalentTo(new AssetLineDTO
             {
-                Id = cover.Id, Name = "Cover", Section = "LifeInsurance", Currency = "BRL", Note = "Family", IsActive = false
+                Id = cover.Id, Name = "Cover", Section = "LifeInsurance", Currency = "BRL", Note = "Family", IsActive = false, HasValues = false
             });
             _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.GetAssetLines");
         }
@@ -133,7 +134,7 @@ public class AssetLineServiceTests
         {
             result.Should().BeEquivalentTo(new AssetLineDTO
             {
-                Id = chip.Id, Name = "CHIP", Section = "UnitedKingdom", Currency = "GBP", Note = "Two accounts", IsActive = false
+                Id = chip.Id, Name = "CHIP", Section = "UnitedKingdom", Currency = "GBP", Note = "Two accounts", IsActive = false, HasValues = false
             });
             _repository.AssetLines.Select(line => line.Name).Should().Equal("CHIP", "Barclays");
             _repository.SaveChangesCallCount.Should().Be(1);
@@ -251,6 +252,25 @@ public class AssetLineServiceTests
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
         _tracer.ShouldHaveFailedSpan<KeyNotFoundException>("CashFlow.AssetLineService.DeleteAssetLine");
+    }
+
+    [Fact]
+    public async Task DeleteAssetLineAsync_WithAValueInARecord_IsRefusedUntilTheRecordIsGone()
+    {
+        var chip = AddLine("Chip");
+        AddLine("Barclays");
+        var record = AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(chip, 0m)]);
+        _repository.AddAssetRecord(record);
+
+        var act = async () => await _sut.DeleteAssetLineAsync(chip.Id);
+
+        await act.Should().ThrowAsync<EntityInUseException>().WithMessage("This line has values in saved records. Deactivate it instead.");
+        _tracer.ShouldHaveFailedSpan<EntityInUseException>("CashFlow.AssetLineService.DeleteAssetLine");
+        _sut.GetAssetLines().Select(line => line.HasValues).Should().Equal(true, false);
+
+        _repository.DeleteAssetRecord(record.Id);
+        await _sut.DeleteAssetLineAsync(chip.Id);
+        _repository.AssetLines.Should().ContainSingle();
     }
 
     private AssetLine AddLine(

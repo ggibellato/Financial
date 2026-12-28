@@ -52,6 +52,11 @@ public static class CashFlowReferenceResolver
             : throw new ArgumentException($"{label} '{accountId}' is not recognized.");
     }
 
+    public static AssetLine ResolveAssetLine(IEnumerable<AssetLine> lines, Guid lineId) =>
+        EntityIdResolver.TryResolve(lineId, lines, l => l.Id, out var line)
+            ? line
+            : throw new ArgumentException($"Asset line '{lineId}' is not recognized.");
+
     public static Account ResolveAccount(IEnumerable<Account> accounts, Guid accountId) =>
         EntityIdResolver.TryResolve(accountId, accounts, a => a.Id, out var account)
             ? account

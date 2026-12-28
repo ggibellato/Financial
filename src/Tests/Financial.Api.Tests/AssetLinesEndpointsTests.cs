@@ -33,7 +33,7 @@ public class AssetLinesEndpointsTests : ApiEndpointTests
             lines.Select(line => line.Name).Should().Equal("Chip", "XE", "Cover");
             lines[1].Should().BeEquivalentTo(new AssetLineDTO
             {
-                Id = created.Id, Name = "XE", Section = "UnitedKingdom", Currency = "GBP", Note = "Four times salary", IsActive = true
+                Id = created.Id, Name = "XE", Section = "UnitedKingdom", Currency = "GBP", Note = "Four times salary", IsActive = true, HasValues = false
             });
         }
     }
