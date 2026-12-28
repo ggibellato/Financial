@@ -4,6 +4,7 @@ import CurrentValuesPage from '../CurrentValuesPage'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { PriceCheckAssetDto, PriceCheckQuoteDto } from '../../api/types'
 import { deferred, never } from '../../test-utils/deferred'
+import { findDialog } from '../../test-utils/findDialog'
 import { formatDateTime } from '../../utils/formatters'
 
 const { getAssetsMock, getQuoteMock, saveMock } = vi.hoisted(() => ({
@@ -58,7 +59,7 @@ async function renderChecked(assets: PriceCheckAssetDto[], quotes: Record<string
 
 async function confirmSave() {
   fireEvent.click(saveButton())
-  const dialog = await screen.findByRole('dialog')
+  const dialog = await findDialog('Save prices')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save prices', hidden: true }))
 }
 
@@ -140,7 +141,7 @@ describe('CurrentValuesPage', () => {
 
     saveButton().focus()
     fireEvent.click(saveButton())
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await findDialog('Save prices')
     expect(dialog).toHaveTextContent('Save 3 prices (1 manual, 1 skipped)?')
     expect(saveMock).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save prices', hidden: true }))
@@ -157,7 +158,7 @@ describe('CurrentValuesPage', () => {
     await renderChecked([asset('BCIA11')], { BCIA11: quote() })
 
     fireEvent.click(saveButton())
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel', hidden: true }))
+    fireEvent.click(within(await findDialog('Save prices')).getByRole('button', { name: 'Cancel', hidden: true }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(saveMock).not.toHaveBeenCalled()

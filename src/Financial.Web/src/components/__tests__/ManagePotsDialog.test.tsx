@@ -6,6 +6,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { PotBalanceDto } from '../../api/types'
 import ManagePotsDialog from '../ManagePotsDialog'
 import { never } from '../../test-utils/deferred'
+import { findDialog } from '../../test-utils/findDialog'
 
 const { updatePotsMock } = vi.hoisted(() => ({
   updatePotsMock: vi.fn<FinancialApiClient['updatePots']>(),
@@ -243,13 +244,7 @@ describe('ManagePotsDialog', () => {
 
     await user.click(button('Cancel'))
 
-    const prompt = await waitFor(() => {
-      const found = screen
-        .getAllByRole('dialog', { hidden: true })
-        .find((candidate) => candidate.querySelector('h2')?.textContent === 'Discard unsaved changes?')
-      expect(found).toBeDefined()
-      return found as HTMLElement
-    })
+    const prompt = await findDialog('Discard unsaved changes?')
     expect(onClose).not.toHaveBeenCalled()
 
     await user.click(within(prompt).getByText('Keep editing', { selector: 'button' }))

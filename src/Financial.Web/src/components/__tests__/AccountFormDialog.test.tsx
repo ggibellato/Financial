@@ -9,6 +9,7 @@ import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { pinDate } from '../../test-utils/pinDate'
 import { category } from '../../test/category'
 import { categoryCombobox, chooseCategory, comboboxOptionNames } from '../../test-utils/categoryCombobox'
+import { findDialog } from '../../test-utils/findDialog'
 
 const BANK: AccountTemplateDto = {
   name: 'Bank',
@@ -478,7 +479,7 @@ describe('AccountFormDialog', () => {
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Monzo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing', hidden: true }))
     expect(onCancel).not.toHaveBeenCalled()
     expect(screen.getByLabelText(/Name/)).toHaveValue('Monzo')
@@ -494,7 +495,7 @@ describe('AccountFormDialog', () => {
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Monzo' } })
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'New account' }), { key: 'Escape' })
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     expect(onCancel).not.toHaveBeenCalled()
   })
 
@@ -604,7 +605,7 @@ describe('AccountFormDialog', () => {
       fireEvent.change(closingDay(), { target: { value: '6' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
       expect(onCancel).not.toHaveBeenCalled()
     })
   })
@@ -666,7 +667,7 @@ describe('AccountFormDialog', () => {
       fireEvent.click(pendingSwitch())
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
       expect(onCancel).not.toHaveBeenCalled()
     })
   })
@@ -868,7 +869,7 @@ describe('AccountFormDialog', () => {
         fireEvent.change(percentage()!, { target: { value: '3' } })
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-        expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+        expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
         expect(onCancel).not.toHaveBeenCalled()
       })
     })
@@ -961,7 +962,7 @@ describe('AccountFormDialog', () => {
       fireEvent.change(offerMonths()!, { target: { value: '5' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
       expect(onCancel).not.toHaveBeenCalled()
     })
   })
@@ -1171,7 +1172,7 @@ describe('AccountFormDialog', () => {
 
       fireEvent.click(currencyBox('GBP'))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-      expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+      expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Keep editing', hidden: true }))
 
       fireEvent.click(screen.getByRole('checkbox', { name: 'GBP', hidden: true }))

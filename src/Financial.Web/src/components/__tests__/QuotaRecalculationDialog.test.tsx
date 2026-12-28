@@ -6,6 +6,7 @@ import type { AssetDetailsDto } from '../../api/types'
 import { deferred } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { OPENING_SERIES, RECALCULATION_TODAY, recalculableFund } from '../../test-utils/cvmFund'
+import { findDialog } from '../../test-utils/findDialog'
 import QuotaRecalculationDialog from '../QuotaRecalculationDialog'
 
 const { getPriceSeriesMock, recalculateQuotasMock } = vi.hoisted(() => ({
@@ -208,7 +209,7 @@ describe('QuotaRecalculationDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const prompt = await findDialog('Discard unsaved changes?')
     expect(onCancel).not.toHaveBeenCalled()
     fireEvent.click(within(prompt).getByRole('button', { name: 'Discard', hidden: true }))
     await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1))

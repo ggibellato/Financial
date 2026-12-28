@@ -18,6 +18,7 @@ import { formatAmount } from '../../utils/formatters'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { deferred, never } from '../../test-utils/deferred'
 import { OPENING_SERIES, RECALCULATION_TODAY, recalculableFund } from '../../test-utils/cvmFund'
+import { findDialog, queryDialog } from '../../test-utils/findDialog'
 import { WithAppToaster } from '../../test/withAppToaster'
 
 vi.mock('recharts', () => ({
@@ -801,7 +802,7 @@ describe('TransactionsTab', () => {
     const blocked = await screen.findByRole('button', { name: `Delete ${SELL_NAME}`, hidden: true })
     await waitFor(() => expect(blocked).toHaveAttribute('aria-disabled', 'true'))
     fireEvent.click(blocked)
-    expect(screen.queryByRole('dialog', { name: /^Delete/, hidden: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
 
     expect(blocked).toHaveAccessibleDescription('Another delete is in progress.')
     expect(deleteTransactionMock).toHaveBeenCalledOnce()
@@ -1084,7 +1085,7 @@ describe('TransactionsTab', () => {
     fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '10' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const dialog = await findDialog('Discard unsaved changes?')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
     expect(screen.getByLabelText(/^Quantity/)).toHaveValue('10')
 
@@ -1101,7 +1102,7 @@ describe('TransactionsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'New transaction' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Edit transaction', hidden: true })).toBeInTheDocument()
   })
 
@@ -1113,8 +1114,8 @@ describe('TransactionsTab', () => {
 
     fireEvent.click(rowButton(`Delete ${BUY_NAME}`))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Delete transaction', hidden: true })).not.toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
+    expect(queryDialog('Delete transaction')).not.toBeInTheDocument()
   })
 })
 
@@ -1373,7 +1374,7 @@ describe('TransactionsTab recalculate quotas', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Recalculate quotas' }))
 
     expect(await screen.findByText('Quotas recalculated for 2 purchases')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: ACTION })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(within(screen.getByRole('table', { name: 'Transactions' })).getByText('80.00000000')).toBeInTheDocument()
   })
 })

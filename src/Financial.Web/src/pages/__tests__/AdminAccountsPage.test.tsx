@@ -9,6 +9,7 @@ import AdminAccountsPage from '../AdminAccountsPage'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { category } from '../../test/category'
 import { chooseCategory } from '../../test-utils/categoryCombobox'
+import { findDialog } from '../../test-utils/findDialog'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
   () => ({
@@ -166,7 +167,7 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New account' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(trigger).toHaveFocus()
   })
 
@@ -185,7 +186,7 @@ describe('AdminAccountsPage', () => {
     expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ templateName: 'Bank', name: 'Starling', currency: 'GBP' }))
     expect(createAccountMock.mock.calls[0][0]).not.toHaveProperty('isActive')
     expect(rowOf('Starling')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'New account' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
   })
 
   it('[AC P60-F09-pots-template-and-reserva-migration-06] creates a second Pots account with its category through New account', async () => {
@@ -298,7 +299,7 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
     expect(await screen.findByText('An account named "Barclays" already exists.')).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: 'New account' })).toBeInTheDocument()
+    expect(await findDialog('New account')).toBeInTheDocument()
   })
 
   it('[AC P60-F06-admin-accounts-page-03] edits an account with records with template and currency read-only, then toasts', async () => {
@@ -322,9 +323,9 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Barclays' }))
-    const dialog = await screen.findByRole('dialog', { name: "Can't delete Barclays" })
+    const dialog = await findDialog("Can't delete Barclays")
     expect(dialog).toHaveTextContent('Barclays has transactions and cannot be deleted. Deactivate it instead.')
-    expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Delete', hidden: true })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate', hidden: true }))
 
     expect(await screen.findByText('Account deactivated')).toBeInTheDocument()
@@ -338,10 +339,10 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Barclays' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate', hidden: true }))
 
     expect(await screen.findByText('Server unavailable')).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: "Can't delete Barclays" })).toBeInTheDocument()
+    expect(await findDialog("Can't delete Barclays")).toBeInTheDocument()
   })
 
   it('shows only Close for an inactive account with records', async () => {
@@ -349,12 +350,12 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Chase' }))
-    const dialog = await screen.findByRole('dialog', { name: "Can't delete Chase" })
+    const dialog = await findDialog("Can't delete Chase")
     expect(dialog).toHaveTextContent('Chase has transactions and cannot be deleted. It is already inactive.')
 
-    expect(within(dialog).queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Deactivate', hidden: true })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close', hidden: true }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: "Can't delete Chase" })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
   })
 
   it('[AC P60-F06-admin-accounts-page-04] deletes an unused account after confirmation and toasts', async () => {
@@ -364,7 +365,7 @@ describe('AdminAccountsPage', () => {
     getAccountsMock.mockResolvedValue([BARCLAYS, CHASE])
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
+    const dialog = await findDialog('Delete account')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
 
     expect(await screen.findByText('Account deleted')).toBeInTheDocument()
@@ -378,7 +379,7 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete', hidden: true }))
+    fireEvent.click(within(await findDialog('Delete account')).getByRole('button', { name: 'Delete', hidden: true }))
 
     expect(await screen.findByText('Monzo has transactions and cannot be deleted. Deactivate it instead.')).toBeInTheDocument()
     expect(screen.queryByText('Account deleted')).not.toBeInTheDocument()
@@ -401,7 +402,7 @@ describe('AdminAccountsPage', () => {
     const deleteMonzo = screen.getByRole('button', { name: 'Delete Monzo' })
     deleteMonzo.focus()
     fireEvent.click(deleteMonzo)
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete account' })).getByRole('button', { name: 'Delete', hidden: true }))
+    fireEvent.click(within(await findDialog('Delete account')).getByRole('button', { name: 'Delete', hidden: true }))
 
     await waitFor(() => expect(screen.getByRole(role, { name, hidden: true })).toHaveFocus())
   })

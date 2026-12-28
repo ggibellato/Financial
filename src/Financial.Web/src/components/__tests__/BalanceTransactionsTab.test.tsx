@@ -7,6 +7,7 @@ import { requestDelete } from '../../test-utils/confirmDelete'
 import { deferred, never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
+import { findDialog, queryDialog } from '../../test-utils/findDialog'
 import { WithAppToaster } from '../../test/withAppToaster'
 import BalanceTransactionsTab from '../BalanceTransactionsTab'
 import { formatAmount } from '../../utils/formatters'
@@ -428,7 +429,7 @@ describe('BalanceTransactionsTab', () => {
     fireEvent.change(amountInput(), { target: { value: '100' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
   })
 
   it('asks before deleting a withdrawal with the recalculation warning, then deletes it', async () => {
@@ -457,8 +458,8 @@ describe('BalanceTransactionsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete withdrawal 05/11/2026 3,000.00', hidden: true }))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Delete withdrawal', hidden: true })).not.toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
+    expect(queryDialog('Delete withdrawal')).not.toBeInTheDocument()
   })
 
   it('shows the delete refusal under the grid', async () => {

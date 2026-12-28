@@ -12,6 +12,7 @@ import CardStatementsTab from '../CardStatementsTab'
 import type { MinimumPaymentRule } from '../statementColumns'
 import { findErrorAlert, getErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
+import { findDialog } from '../../test-utils/findDialog'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
 const { getAccountStatementsMock, getAccountsMock, setStatementDueDateMock, setStatementMinimumPaymentMock } = vi.hoisted(() => ({
@@ -616,7 +617,7 @@ describe('CardStatementsTab', () => {
   it('disables the unmark dialog’s buttons while it unmarks', async () => {
     renderTab({ unmark: { statement: SEPTEMBER, isBusy: true, error: null } })
 
-    const dialog = (await screen.findByText('Unmark September 2026 as paid? The payment will be deleted.')).closest('[role="dialog"]') as HTMLElement
+    const dialog = await findDialog('Unmark statement')
     expect(within(dialog).getByText('Unmark', { selector: 'button' })).toHaveAttribute('aria-disabled', 'true')
     expect(within(dialog).getByText('Cancel', { selector: 'button' })).toBeDisabled()
   })

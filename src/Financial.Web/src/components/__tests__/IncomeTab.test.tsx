@@ -10,6 +10,7 @@ import { mockMatchMedia } from '../../test/mockMatchMedia'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { never } from '../../test-utils/deferred'
 import { pinDate } from '../../test-utils/pinDate'
+import { findDialog } from '../../test-utils/findDialog'
 import IncomeTab from '../IncomeTab'
 
 const { getIncomesByMonthMock, getIncomeSourcesMock, getAccountsMock, createIncomeMock, updateIncomeMock, deleteIncomeMock } = vi.hoisted(() => ({
@@ -114,7 +115,7 @@ function filterTo(label: string, value: string) {
 }
 
 function discardPrompt() {
-  return screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+  return findDialog('Discard unsaved changes?')
 }
 
 async function openNewIncome() {
@@ -412,7 +413,7 @@ describe('IncomeTab', () => {
 
     await confirmDelete('income 15/10/2026 DividendoJuros, XP dividends', 'income')
 
-    const dialog = await screen.findByRole('dialog', { name: 'Delete income', hidden: true })
+    const dialog = await findDialog('Delete income')
     expect(await within(dialog).findByText('Server unavailable.')).toBeInTheDocument()
     expect(getIncomesByMonthMock).toHaveBeenCalledOnce()
   })
@@ -453,12 +454,12 @@ describe('IncomeTab', () => {
 
     await confirmDelete('income 15/10/2026 DividendoJuros, XP dividends', 'income')
 
-    expect(await screen.findByRole('button', { name: 'Deleting income 15/10/2026 DividendoJuros, XP dividends' })).not.toHaveAccessibleDescription(
+    expect(await screen.findByRole('button', { name: 'Deleting income 15/10/2026 DividendoJuros, XP dividends', hidden: true })).not.toHaveAccessibleDescription(
       'Another delete is in progress.',
     )
-    expect(screen.getByRole('button', { name: 'Edit income 28/10/2026 Gleison' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete income 28/10/2026 Gleison' })).toHaveAccessibleDescription('Another delete is in progress.')
-    expect(screen.getByRole('button', { name: 'Edit income 28/10/2026 Gleison' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Edit income 28/10/2026 Gleison', hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete income 28/10/2026 Gleison', hidden: true })).toHaveAccessibleDescription('Another delete is in progress.')
+    expect(screen.getByRole('button', { name: 'Edit income 28/10/2026 Gleison', hidden: true })).toBeDisabled()
   })
 
   it('[AC P61-F02-income-tab-and-bankless-income-09] blocks Delete with a reason and disables Edit while a save is in flight', async () => {
@@ -503,7 +504,7 @@ describe('IncomeTab', () => {
     setField(form, 'Net value', '12')
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
     fireEvent.click(await within(await discardPrompt()).findByRole('button', { name: 'Keep editing', hidden: true }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(field(form, 'Net value')).toHaveValue('12')
 
     setField(form, 'Net value', '')

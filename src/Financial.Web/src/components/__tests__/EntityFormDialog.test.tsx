@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import EntityFormDialog from '../EntityFormDialog'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { findDialog, queryDialog } from '../../test-utils/findDialog'
 
 interface RenderOptions {
   error?: string | null
@@ -229,11 +230,11 @@ describe('EntityFormDialog', () => {
 
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'New bank' }), { key: 'Escape' })
 
-    const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const prompt = await findDialog('Discard unsaved changes?')
     fireEvent.click(within(prompt).getByRole('button', { name: 'Keep editing', hidden: true }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument())
+    await waitFor(() => expect(queryDialog('Discard unsaved changes?')).not.toBeInTheDocument())
     expect(onCancel).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog', { name: 'New bank', hidden: true })).toBeInTheDocument()
+    expect(await findDialog('New bank')).toBeInTheDocument()
   })
 
   it('moves focus to the first invalid field after a Save the dialog rejects', async () => {

@@ -6,6 +6,7 @@ import AssetFormDialog from '../AssetFormDialog'
 import type { AssetAdminDto, BrokerDto, PortfolioDto } from '../../api/types'
 import { duplicateNameRejection, expectDuplicateUnderName, saveFromTheSaveButton } from '../../test-utils/duplicateName'
 import { optionNames } from '../../test-utils/optionNames'
+import { findDialog } from '../../test-utils/findDialog'
 import { broker } from '../../test/broker'
 
 const ACTIVE_BROKERS: BrokerDto[] = [
@@ -322,7 +323,7 @@ describe('AssetFormDialog', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Balance' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     expect(onCancel).not.toHaveBeenCalled()
   })
 

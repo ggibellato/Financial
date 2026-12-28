@@ -15,6 +15,7 @@ import { optionNames } from '../../test-utils/optionNames'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 import { category } from '../../test/category'
 import { categoryCombobox, chooseCategory, comboboxOptionNames } from '../../test-utils/categoryCombobox'
+import { findDialog } from '../../test-utils/findDialog'
 
 const { createPotWithdrawalMock, updatePotWithdrawalMock, getPotsMock, getAccountStatementsMock } = vi.hoisted(() => ({
   createPotWithdrawalMock: vi.fn<FinancialApiClient['createPotWithdrawal']>(),
@@ -186,13 +187,6 @@ function overdraftError(balance = 25.85) {
   })
 }
 
-const findDialog = () =>
-  waitFor(() => {
-    const dialog = screen.getAllByRole('dialog', { hidden: true }).find((candidate) => candidate.querySelector('h2')?.textContent === 'Pot goes below zero')
-    expect(dialog).toBeDefined()
-    return dialog as HTMLElement
-  })
-
 beforeEach(() => {
   pinDate('2026-10-15T12:00:00+01:00')
   createPotWithdrawalMock.mockReset().mockResolvedValue(OPERATION)
@@ -334,7 +328,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
 
     save()
 
-    expect(await findDialog()).toHaveTextContent('This takes Ariana below zero. Continue?')
+    expect(await findDialog('Pot goes below zero')).toHaveTextContent('This takes Ariana below zero. Continue?')
   })
 
   it('[AC P60-F10-linked-deposit-withdrawal-and-pots-screen-06] asks on an overdraft and resends confirmed on Continue', async () => {
@@ -346,7 +340,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
 
     save()
 
-    const dialog = await findDialog()
+    const dialog = await findDialog('Pot goes below zero')
     expect(dialog).toHaveTextContent('This takes Ariana below zero (−£12.40). Continue?')
     expect(onSaved).not.toHaveBeenCalled()
 
@@ -365,7 +359,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
     fillWithdrawal()
     save()
 
-    fireEvent.click(within(await findDialog()).getByText('Cancel', { selector: 'button' }))
+    fireEvent.click(within(await findDialog('Pot goes below zero')).getByText('Cancel', { selector: 'button' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(createPotWithdrawalMock).toHaveBeenCalledOnce()
@@ -382,7 +376,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
     await user.click(screen.getByLabelText(/^Description/))
     await user.keyboard('{Enter}')
 
-    fireEvent.click(within(await findDialog()).getByText('Cancel', { selector: 'button' }))
+    fireEvent.click(within(await findDialog('Pot goes below zero')).getByText('Cancel', { selector: 'button' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add withdrawal' })).toHaveFocus())
@@ -395,7 +389,7 @@ describe('PotWithdrawalForm from the Pots account', () => {
     fillWithdrawal()
     save()
 
-    fireEvent.click(within(await findDialog()).getByText('Continue', { selector: 'button' }))
+    fireEvent.click(within(await findDialog('Pot goes below zero')).getByText('Continue', { selector: 'button' }))
 
     const alert = await findErrorAlert()
     expect(alert).toHaveTextContent('Barclays is inactive.')
