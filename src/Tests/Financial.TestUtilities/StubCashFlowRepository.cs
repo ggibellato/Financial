@@ -3,6 +3,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Sync;
 
@@ -278,8 +279,15 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public IEnumerable<AssetLine> GetAssetLines() => CheckThrow(AssetLines);
     public void AddAssetLine(AssetLine line) => _assetData.AddAssetLine(line);
     public void UpdateAssetLine(
-        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null) =>
-        _assetData.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount);
+        Guid id,
+        string name,
+        AssetSection section,
+        Currency currency,
+        string? note,
+        bool isActive,
+        Account? sourceAccount = null,
+        BrokerPortfolios? sourceBroker = null) =>
+        _assetData.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount, sourceBroker);
     public bool MoveAssetLine(Guid id, MoveDirection direction) => _assetData.MoveAssetLine(id, direction);
     public void DeleteAssetLine(Guid id) => _assetData.RemoveAssetLine(id);
 

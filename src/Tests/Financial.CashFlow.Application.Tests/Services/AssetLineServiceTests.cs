@@ -1,5 +1,6 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Exceptions;
+using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Application.Services;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
@@ -16,6 +17,7 @@ namespace Financial.CashFlow.Application.Tests.Services;
 public class AssetLineServiceTests
 {
     private readonly StubCashFlowRepository _repository;
+    private readonly StubBrokerHoldingsReader _brokerHoldingsReader;
     private readonly RecordingTelemetryTracer _tracer;
     private readonly RecordingLogger<AssetLineService> _logger;
     private readonly AssetLineService _sut;
@@ -23,9 +25,10 @@ public class AssetLineServiceTests
     public AssetLineServiceTests()
     {
         _repository = new StubCashFlowRepository();
+        _brokerHoldingsReader = new StubBrokerHoldingsReader();
         _tracer = new RecordingTelemetryTracer();
         _logger = new RecordingLogger<AssetLineService>();
-        _sut = new AssetLineService(_repository, _tracer, _logger);
+        _sut = new AssetLineService(_repository, _brokerHoldingsReader, _tracer, _logger);
     }
 
     [Fact]
@@ -300,6 +303,128 @@ public class AssetLineServiceTests
 
         (await act.Should().ThrowAsync<ArgumentException>()).WithMessage($"Source account '{unknown}' is not recognized.");
         _repository.AssetLines.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-01")]
+    public void GetBrokers_ReturnsEachBrokerWithItsPortfolios()
+    {
+        _brokerHoldingsReader.Brokers.Add(new InvestmentBroker("XPI", Currency.BRL, [new("FII", IsHistoric: false), new("Fundo", IsHistoric: true)]));
+
+        var result = _sut.GetBrokers();
+
+        result.Should().ContainSingle().Which.Should().BeEquivalentTo(new AssetLineBrokerDTO
+        {
+            Name = "XPI",
+            Currency = "BRL",
+            Portfolios = [new() { Name = "FII", IsHistoric = false }, new() { Name = "Fundo", IsHistoric = true }]
+        });
+        _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.GetBrokers");
+    }
+
+    [Fact]
+    public void GetBrokers_WhenTheReadFails_RecordsTheFailedSpan()
+    {
+        _brokerHoldingsReader.ThrowOnGetBrokers = new InvalidOperationException("Simulated read failure.");
+
+        var act = () => _sut.GetBrokers();
+
+        act.Should().Throw<InvalidOperationException>();
+        _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.AssetLineService.GetBrokers");
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-01")]
+    public async Task CreateAndUpdateAssetLineAsync_SetChangeAndRemoveTheSourceBroker()
+    {
+        _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII", "Acoes");
+
+        var created = await _sut.CreateAssetLineAsync(new AssetLineCreateDTO
+        {
+            Name = "XP", Section = "Brazil", Currency = "BRL", IsActive = true, SourceBroker = SourceBroker("XPI", "FII", "Acoes")
+        });
+        var changed = await _sut.UpdateAssetLineAsync(created.Id, BrazilRequest(SourceBroker("XPI", "Acoes")));
+        var removed = await _sut.UpdateAssetLineAsync(created.Id, BrazilRequest(null));
+
+        using (new AssertionScope())
+        {
+            created.SourceBroker.Should().BeEquivalentTo(SourceBroker("XPI", "FII", "Acoes"));
+            changed.SourceBroker.Should().BeEquivalentTo(SourceBroker("XPI", "Acoes"));
+            removed.SourceBroker.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData("Nubank", "FII", "Broker 'Nubank' is not recognized.")]
+    [InlineData("Trading 212", "ETF", "Trading 212 isn't in BRL.")]
+    [InlineData("XPI", "Fundo", "XPI has no portfolio 'Fundo'.")]
+    [InlineData("XPI", null, "Choose at least one portfolio.")]
+    public async Task UpdateAssetLineAsync_WithABrokerThatCannotBeLinked_IsRefused(string broker, string? portfolio, string message)
+    {
+        _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII");
+        _brokerHoldingsReader.AddBroker("Trading 212", Currency.GBP, "ETF");
+        var line = AddLine("XP", AssetSection.Brazil, Currency.BRL);
+
+        var act = () => _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker(broker, portfolio is null ? [] : [portfolio])));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(message);
+        line.SourceBroker.Should().BeNull();
+        _repository.SaveChangesCallCount.Should().Be(0);
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-06")]
+    public async Task UpdateAssetLineAsync_WhoseBrokerNoLongerExists_KeepsItsLinkWhileOtherFieldsChange()
+    {
+        var line = AddBrokerLine("Old broker", "FII", "Acoes");
+
+        var result = await _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("Old broker", "FII", "Acoes"), note: "Closed", isActive: false));
+
+        result.Note.Should().Be("Closed");
+        result.IsActive.Should().BeFalse();
+        result.SourceBroker.Should().BeEquivalentTo(SourceBroker("Old broker", "FII", "Acoes"));
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-06")]
+    public async Task UpdateAssetLineAsync_WithAPortfolioThatNoLongerExists_ChecksOnlyTheOnesAdded()
+    {
+        _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "Acoes");
+        var line = AddBrokerLine("XPI", "Renamed");
+
+        var added = await _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("XPI", "Renamed", "Acoes")));
+        var unknown = () => _sut.UpdateAssetLineAsync(line.Id, BrazilRequest(SourceBroker("XPI", "Renamed", "Fundo")));
+
+        added.SourceBroker!.Portfolios.Should().Equal("Renamed", "Acoes");
+        await unknown.Should().ThrowAsync<ArgumentException>().WithMessage("XPI has no portfolio 'Fundo'.");
+    }
+
+    [Fact]
+    public async Task UpdateAssetLineAsync_ToACurrencyItsBrokerIsNotIn_IsRefused()
+    {
+        _brokerHoldingsReader.AddBroker("XPI", Currency.BRL, "FII");
+        var line = AssetLine.Create("Cover", AssetSection.LifeInsurance, Currency.BRL, sourceBroker: BrokerPortfolios.Create("XPI", ["FII"]));
+        _repository.AddAssetLine(line);
+
+        var act = () => _sut.UpdateAssetLineAsync(line.Id, new AssetLineUpdateDTO
+        {
+            Name = "Cover", Section = "LifeInsurance", Currency = "GBP", IsActive = true, SourceBroker = SourceBroker("XPI", "FII")
+        });
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("XPI isn't in GBP.");
+        line.Currency.Should().Be(Currency.BRL);
+    }
+
+    private static AssetLineSourceBrokerDTO SourceBroker(string name, params string[] portfolios) => new() { Name = name, Portfolios = portfolios };
+
+    private static AssetLineUpdateDTO BrazilRequest(AssetLineSourceBrokerDTO? sourceBroker, string? note = null, bool isActive = true) =>
+        new() { Name = "XP", Section = "Brazil", Currency = "BRL", Note = note, IsActive = isActive, SourceBroker = sourceBroker };
+
+    private AssetLine AddBrokerLine(string broker, params string[] portfolios)
+    {
+        var line = AssetLine.Create("XP", AssetSection.Brazil, Currency.BRL, sourceBroker: BrokerPortfolios.Create(broker, portfolios));
+        _repository.AddAssetLine(line);
+        return line;
     }
 
     private AssetLine AddLine(

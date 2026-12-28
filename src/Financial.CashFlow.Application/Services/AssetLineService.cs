@@ -1,10 +1,12 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Exceptions;
 using Financial.CashFlow.Application.Interfaces;
+using Financial.CashFlow.Application.Models;
 using Financial.CashFlow.Application.Validation;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Observability;
 using Financial.Shared.Abstractions.Validation;
@@ -17,12 +19,15 @@ public sealed class AssetLineService : IAssetLineService
     private const string EntityType = "AssetLine";
 
     private readonly ICashFlowRepository _repository;
+    private readonly IBrokerHoldingsReader _brokerHoldingsReader;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<AssetLineService> _logger;
 
-    public AssetLineService(ICashFlowRepository repository, ITelemetryTracer tracer, ILogger<AssetLineService> logger)
+    public AssetLineService(
+        ICashFlowRepository repository, IBrokerHoldingsReader brokerHoldingsReader, ITelemetryTracer tracer, ILogger<AssetLineService> logger)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _brokerHoldingsReader = brokerHoldingsReader ?? throw new ArgumentNullException(nameof(brokerHoldingsReader));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -45,6 +50,24 @@ public sealed class AssetLineService : IAssetLineService
         }
     }
 
+    public IReadOnlyList<AssetLineBrokerDTO> GetBrokers()
+    {
+        using var span = StartSpan("GetBrokers");
+        try
+        {
+            var result = _brokerHoldingsReader.GetBrokers().Select(ToDto).ToList();
+
+            span.MarkSuccess();
+            _logger.LogInformation("{Operation} completed", "GetBrokers");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span.MarkFailed(ex);
+            throw;
+        }
+    }
+
     public async Task<AssetLineDTO> CreateAssetLineAsync(AssetLineCreateDTO request)
     {
         using var span = StartSpan("CreateAssetLine");
@@ -58,7 +81,14 @@ public sealed class AssetLineService : IAssetLineService
             AssetLine? line = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
-                line = AssetLine.Create(request.Name, section, currency, request.Note, request.IsActive, SourceAccountOf(request.SourceAccountId));
+                line = AssetLine.Create(
+                    request.Name,
+                    section,
+                    currency,
+                    request.Note,
+                    request.IsActive,
+                    SourceAccountOf(request.SourceAccountId),
+                    SourceBrokerOf(request.SourceBroker, currency, current: null));
                 EnsureNameIsUniqueInSection(line.Name, line.Section, excludingId: null);
                 _repository.AddAssetLine(line);
                 return true;
@@ -93,7 +123,14 @@ public sealed class AssetLineService : IAssetLineService
                 line = FindLineOrThrow(id);
                 EnsureNameIsUniqueInSection(request.Name, section, excludingId: id);
                 _repository.UpdateAssetLine(
-                    id, request.Name, section, currency, request.Note, request.IsActive, SourceAccountOf(request.SourceAccountId));
+                    id,
+                    request.Name,
+                    section,
+                    currency,
+                    request.Note,
+                    request.IsActive,
+                    SourceAccountOf(request.SourceAccountId),
+                    SourceBrokerOf(request.SourceBroker, currency, line));
                 return true;
             }).ConfigureAwait(false);
 
@@ -166,6 +203,9 @@ public sealed class AssetLineService : IAssetLineService
 
     private Account? SourceAccountOf(Guid? id) => CashFlowReferenceResolver.ResolveSourceAccount(_repository.GetAccounts(), id);
 
+    private BrokerPortfolios? SourceBrokerOf(AssetLineSourceBrokerDTO? request, Currency currency, AssetLine? current) =>
+        request is null ? null : SourceBrokerResolver.Resolve(_brokerHoldingsReader.GetBrokers(), request, currency, current);
+
     private AssetLine FindLineOrThrow(Guid id) =>
         _repository.GetAssetLines().FirstOrThrow(line => line.Id == id, "Asset line", id);
 
@@ -200,6 +240,16 @@ public sealed class AssetLineService : IAssetLineService
         Note = line.Note,
         IsActive = line.IsActive,
         SourceAccountId = line.SourceAccount?.Id,
+        SourceBroker = line.SourceBroker is { } broker ? new AssetLineSourceBrokerDTO { Name = broker.Name, Portfolios = broker.Portfolios } : null,
         HasValues = HasValues(line.Id)
+    };
+
+    private static AssetLineBrokerDTO ToDto(InvestmentBroker broker) => new()
+    {
+        Name = broker.Name,
+        Currency = broker.Currency.ToString(),
+        Portfolios = broker.Portfolios
+            .Select(portfolio => new AssetLineBrokerPortfolioDTO { Name = portfolio.Name, IsHistoric = portfolio.IsHistoric })
+            .ToList()
     };
 }

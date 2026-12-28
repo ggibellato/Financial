@@ -3,6 +3,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Infrastructure.Persistence;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Persistence;
 using Financial.Shared.Abstractions.Sync;
@@ -107,8 +108,15 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
     public IEnumerable<AssetLine> GetAssetLines() => _data.AssetLines;
     public void AddAssetLine(AssetLine line) => _data.AddAssetLine(line);
     public void UpdateAssetLine(
-        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null) =>
-        _data.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount);
+        Guid id,
+        string name,
+        AssetSection section,
+        Currency currency,
+        string? note,
+        bool isActive,
+        Account? sourceAccount = null,
+        BrokerPortfolios? sourceBroker = null) =>
+        _data.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount, sourceBroker);
     public bool MoveAssetLine(Guid id, MoveDirection direction) => _data.MoveAssetLine(id, direction);
     public void DeleteAssetLine(Guid id) => _data.RemoveAssetLine(id);
 

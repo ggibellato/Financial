@@ -185,6 +185,27 @@ public class CashFlowDataConverterTests
     }
 
     [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-01")]
+    public void LoadAndSave_FileWithAnAssetLineLinkedToABroker_IsByteIdentical()
+    {
+        var file = V5File.Replace(
+            "\"BalanceAdjustments\":[],",
+            "\"BalanceAdjustments\":[],\"AssetLines\":["
+            + "{\"Id\":\"" + PaymentId + "\",\"Name\":\"XP\",\"Section\":\"Brazil\",\"Currency\":\"BRL\",\"IsActive\":true,\"SourceBroker\":{\"Name\":\"XPI\",\"Portfolios\":[\"FII\",\"Acoes\"]}},"
+            + "{\"Id\":\"" + OperationId + "\",\"Name\":\"Flat\",\"Section\":\"Brazil\",\"Currency\":\"BRL\",\"IsActive\":true}],");
+
+        var data = _serializer.Deserialize(file);
+
+        using (new AssertionScope())
+        {
+            data.AssetLines.First().SourceBroker!.Name.Should().Be("XPI");
+            data.AssetLines.First().SourceBroker!.Portfolios.Should().Equal("FII", "Acoes");
+            data.AssetLines.Last().SourceBroker.Should().BeNull();
+            _serializer.Serialize(data).Should().Be(file);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P67-F01-pay-in-out-08")]
     public void LoadAndSave_FileWithAPayIn_KeepsItAndIsByteIdentical()
     {

@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Sync;
 
@@ -75,7 +76,14 @@ public interface ICashFlowRepository : ISyncStatusProvider
     IEnumerable<AssetLine> GetAssetLines();
     void AddAssetLine(AssetLine line);
     void UpdateAssetLine(
-        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null);
+        Guid id,
+        string name,
+        AssetSection section,
+        Currency currency,
+        string? note,
+        bool isActive,
+        Account? sourceAccount = null,
+        BrokerPortfolios? sourceBroker = null);
     bool MoveAssetLine(Guid id, MoveDirection direction);
     void DeleteAssetLine(Guid id);
 

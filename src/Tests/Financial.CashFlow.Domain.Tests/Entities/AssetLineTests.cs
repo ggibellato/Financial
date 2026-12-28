@@ -1,5 +1,6 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -232,6 +233,34 @@ public class AssetLineTests
 
         newLink.Should().Throw<ArgumentException>().WithMessage("Chase is inactive.");
         chip.SourceAccount.Should().BeSameAs(chase);
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-01")]
+    public void SourceBroker_IsLinkedAndUnlinked()
+    {
+        var xpi = BrokerPortfolios.Create("XPI", ["FII"]);
+        var line = AssetLine.Create("XP", AssetSection.Brazil, Currency.BRL, sourceBroker: xpi);
+        var linked = line.SourceBroker;
+
+        LinkTo(line, null);
+
+        linked.Should().BeSameAs(xpi);
+        line.SourceBroker.Should().BeNull();
+    }
+
+    [Fact]
+    public void Update_WithAnAccountAndABroker_IsRefusedAndChangesNothing()
+    {
+        var chase = TestAccounts.Bank("Chase");
+        var chip = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, sourceAccount: chase);
+
+        var act = () => chip.Update(
+            "Renamed", chip.Section, chip.Currency, null, isActive: true, hasValues: false, chase, BrokerPortfolios.Create("FreeTrade", ["ETF"]));
+
+        act.Should().Throw<ArgumentException>().WithMessage("A line can have only one source.");
+        chip.Name.Should().Be("Chip");
+        chip.SourceBroker.Should().BeNull();
     }
 
     private static void LinkTo(AssetLine line, Account? account) =>

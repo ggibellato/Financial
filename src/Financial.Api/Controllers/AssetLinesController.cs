@@ -28,8 +28,18 @@ public sealed class AssetLinesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Lists the Investment brokers a line can take its suggested value from, with their portfolios.</summary>
+    /// <returns>200 OK with one entry per broker name and currency.</returns>
+    [HttpGet("brokers")]
+    [ProducesResponseType(typeof(IReadOnlyList<AssetLineBrokerDTO>), StatusCodes.Status200OK)]
+    public ActionResult<IReadOnlyList<AssetLineBrokerDTO>> GetBrokers()
+    {
+        var result = _assetLineService.GetBrokers();
+        return Ok(result);
+    }
+
     /// <summary>Creates an asset line, last in its section.</summary>
-    /// <param name="request">The line's name, section, currency, note and active flag.</param>
+    /// <param name="request">The line's name, section, currency, note, active flag and source of its suggested value.</param>
     /// <returns>200 OK with the created line, 400 Bad Request if the request is invalid, or 409 Conflict if the section already has a line with that name.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(AssetLineDTO), StatusCodes.Status200OK)]
