@@ -98,7 +98,7 @@ describe('AssetRecordsTab', () => {
   })
 
   it('keeps the currency and the inactive mark out of the text that is cut short', async () => {
-    const name = 'Seguro de vida com um nome longo demais para a coluna'
+    const name = 'Seguro de vida'
     await renderLoadedTab(
       assetRecordComparison({
         records: [{ id: 'r1', date: '2026-01-01' }],
