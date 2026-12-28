@@ -29,6 +29,7 @@
   white-space: pre;
 }
 
+/* Fluent's Table collapses borders, and a collapsed border doesn't move with a sticky cell. */
 .asset-records-tab__table.data-table {
   border-collapse: separate;
 }
@@ -97,10 +98,6 @@
 @media (max-width: 599px) {
   .asset-records-tab {
     overflow: visible;
-  }
-
-  .asset-records-tab__table .asset-records-tab__blank {
-    display: none;
   }
 
   .asset-records-tab__table .asset-records-tab__note {
