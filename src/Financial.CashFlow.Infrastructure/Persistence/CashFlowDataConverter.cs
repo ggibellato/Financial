@@ -9,6 +9,7 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
 {
     private const string ExternalPaymentsProperty = "ExternalPayments";
     private const string AssetLinesProperty = "AssetLines";
+    private const string AssetRecordsProperty = "AssetRecords";
     private const string TitheInvestmentIncomeIgnoredThroughProperty = "TitheInvestmentIncomeIgnoredThrough";
 
     private static readonly JsonSerializerOptions UnresolvedOptions = CashFlowElementOptions.Create(context: null);
@@ -71,7 +72,12 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
             EnsureLoadedPaymentHasDirection(payment);
             data.AddExternalPayment(payment);
         }
-        foreach (var line in DeserializeCollection<AssetLine>(root, AssetLinesProperty, resolvedOptions)) data.AddAssetLine(line);
+        foreach (var line in DeserializeCollection<AssetLine>(root, AssetLinesProperty, resolvedOptions))
+        {
+            context.AssetLines[line.Id] = line;
+            data.AddAssetLine(line);
+        }
+        foreach (var record in DeserializeCollection<AssetRecord>(root, AssetRecordsProperty, resolvedOptions)) data.AddAssetRecord(record);
         foreach (var decision in DeserializeCollection<TitheCarryForward>(root, "TitheCarryForwards", resolvedOptions)) data.AddTitheCarryForward(decision);
 
         if (root.TryGetProperty("TitheCarryForwardEffectiveFrom", out var effectiveFromElement)
@@ -115,6 +121,11 @@ public sealed class CashFlowDataConverter : JsonConverter<CashFlowData>
         if (value.AssetLines.Count > 0)
         {
             WriteCollection(writer, AssetLinesProperty, value.AssetLines, elementOptions);
+        }
+
+        if (value.AssetRecords.Count > 0)
+        {
+            WriteCollection(writer, AssetRecordsProperty, value.AssetRecords, elementOptions);
         }
 
         WriteCollection(writer, "TitheCarryForwards", value.TitheCarryForwards, elementOptions);

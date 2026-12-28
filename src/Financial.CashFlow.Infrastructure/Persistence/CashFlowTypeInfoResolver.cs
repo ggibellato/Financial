@@ -30,6 +30,8 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         typeof(BalanceAdjustment),
         typeof(ExternalPayment),
         typeof(AssetLine),
+        typeof(AssetRecord),
+        typeof(AssetValue),
         typeof(TitheCarryForward)
     };
 
@@ -61,6 +63,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         [(typeof(IncomeSource), nameof(IncomeSource.PotsAccount))] = ("PotsAccountId", false),
         [(typeof(Income), nameof(Income.PotsAccount))] = ("PotsAccountId", false),
         [(typeof(Category), nameof(Category.Parent))] = ("ParentId", false),
+        [(typeof(AssetValue), nameof(AssetValue.Line))] = ("AssetLineId", true),
     };
 
     private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesOmittedWhenNull =
@@ -171,6 +174,9 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
 
         if (propertyType == typeof(Category))
             return new CategoryReferenceConverter(_context?.Categories);
+
+        if (propertyType == typeof(AssetLine))
+            return new AssetLineReferenceConverter(_context?.AssetLines);
 
         if (propertyType == typeof(Income))
             return new IncomeReferenceConverter(_context?.Incomes);

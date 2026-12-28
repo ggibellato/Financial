@@ -32,8 +32,9 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public List<Transfer> Transfers { get; } = new();
     public List<BalanceAdjustment> BalanceAdjustments { get; } = new();
     public List<ExternalPayment> ExternalPayments { get; } = new();
-    private readonly CashFlowData _assetLineData = CashFlowData.Create();
-    public IReadOnlyCollection<AssetLine> AssetLines => _assetLineData.AssetLines;
+    private readonly CashFlowData _assetData = CashFlowData.Create();
+    public IReadOnlyCollection<AssetLine> AssetLines => _assetData.AssetLines;
+    public IReadOnlyCollection<AssetRecord> AssetRecords => _assetData.AssetRecords;
     public List<TitheCarryForward> TitheCarryForwards { get; } = new();
     public DateOnly? TitheCarryForwardEffectiveFrom { get; set; }
     public DateOnly? TitheInvestmentIncomeIgnoredThrough { get; set; }
@@ -275,11 +276,15 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public void DeleteExternalPayment(Guid id) => ExternalPayments.RemoveAll(p => p.Id == id);
 
     public IEnumerable<AssetLine> GetAssetLines() => CheckThrow(AssetLines);
-    public void AddAssetLine(AssetLine line) => _assetLineData.AddAssetLine(line);
+    public void AddAssetLine(AssetLine line) => _assetData.AddAssetLine(line);
     public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive) =>
-        _assetLineData.UpdateAssetLine(id, name, section, currency, note, isActive);
-    public bool MoveAssetLine(Guid id, MoveDirection direction) => _assetLineData.MoveAssetLine(id, direction);
-    public void DeleteAssetLine(Guid id) => _assetLineData.RemoveAssetLine(id);
+        _assetData.UpdateAssetLine(id, name, section, currency, note, isActive);
+    public bool MoveAssetLine(Guid id, MoveDirection direction) => _assetData.MoveAssetLine(id, direction);
+    public void DeleteAssetLine(Guid id) => _assetData.RemoveAssetLine(id);
+
+    public IEnumerable<AssetRecord> GetAssetRecords() => CheckThrow(AssetRecords);
+    public void AddAssetRecord(AssetRecord record) => _assetData.AddAssetRecord(record);
+    public void DeleteAssetRecord(Guid id) => _assetData.RemoveAssetRecord(id);
 
     public IEnumerable<TitheCarryForward> GetTitheCarryForwards() => TitheCarryForwards;
     public void AddTitheCarryForward(TitheCarryForward decision) => TitheCarryForwards.Add(decision);

@@ -100,6 +100,49 @@ public class CashFlowDataConverterTests
         _serializer.Serialize(data).Should().NotContain("AssetLines");
     }
 
+    private static string WithAssetRecord(string values) => V5File.Replace(
+        "\"BalanceAdjustments\":[],",
+        "\"BalanceAdjustments\":[],\"AssetLines\":["
+        + "{\"Id\":\"" + PaymentId + "\",\"Name\":\"Chip\",\"Section\":\"UnitedKingdom\",\"Currency\":\"GBP\",\"IsActive\":true},"
+        + "{\"Id\":\"" + OperationId + "\",\"Name\":\"Sold flat\",\"Section\":\"Brazil\",\"Currency\":\"BRL\",\"IsActive\":false}],"
+        + "\"AssetRecords\":[{\"Id\":\"" + MaeId + "\",\"Date\":\"2026-07-01\",\"Values\":[" + values + "]}],");
+
+    [Fact]
+    [Trait("AC", "P78-F02-asset-records-11")]
+    public void LoadAndSave_FileWithAssetRecords_PointsToTheLinesAndIsByteIdentical()
+    {
+        var file = WithAssetRecord(
+            "{\"AssetLineId\":\"" + OperationId + "\",\"Value\":0},{\"AssetLineId\":\"" + PaymentId + "\",\"Value\":-10.5}");
+
+        var data = _serializer.Deserialize(file);
+
+        using (new AssertionScope())
+        {
+            var record = data.AssetRecords.Should().ContainSingle().Subject;
+            record.Date.Should().Be(new DateOnly(2026, 7, 1));
+            record.Values.Select(value => value.Line).Should().Equal(data.AssetLines.Reverse());
+            record.Values.Select(value => value.Value).Should().Equal(0m, -10.5m);
+            _serializer.Serialize(data).Should().Be(file);
+        }
+    }
+
+    [Fact]
+    public void Load_AssetRecordWithAnUnknownLine_IsRefused()
+    {
+        var act = () => _serializer.Deserialize(WithAssetRecord("{\"AssetLineId\":\"" + BarclaysId + "\",\"Value\":1}"));
+
+        act.Should().Throw<JsonException>().WithMessage($"AssetLine '{BarclaysId}' referenced but not found*");
+    }
+
+    [Fact]
+    public void LoadAndSave_FileWithoutAssetRecords_LoadsNoneAndWritesNoKey()
+    {
+        var data = _serializer.Deserialize(V5File);
+
+        data.AssetRecords.Should().BeEmpty();
+        _serializer.Serialize(data).Should().NotContain("AssetRecords");
+    }
+
     [Fact]
     public void LoadAndSave_FileWithAssetLines_KeepsTheirOrderAndIsByteIdentical()
     {
