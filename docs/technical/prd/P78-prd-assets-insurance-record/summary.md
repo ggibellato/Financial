@@ -20,7 +20,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 
 ## What you need to decide
 
-1. **Lines that never had a value** (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI). Recommended: import them as active lines, so they stay in new records as in the spreadsheet. The other choice is to leave them out.
+Nothing is open. Review the "By the AI" list below.
 
 ## Decisions already taken
 
@@ -37,6 +37,9 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 - Apartamento Debora was sold: its values are imported as they are (the AI adds: the line is then made inactive).
 - FundApps can be removed; the XE line (£82,000 × 4) is added by hand with the 2027-01-01 record.
 - The view is a new tab in Annual summary; the data is entered on a page like Investment snapshots.
+- The four lines that never had a value (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI) are imported, as active lines.
+- F01 is one PR, back end and web together, over the 8 code file limit.
+- F01 review: the order of lines is the order of the stored list, with no position; the rules about values in records are in F02; an empty name and a duplicate name have their own messages; an "Active" column instead of a badge; no line is added in the live app before the import has run.
 
 ### By the AI (review these)
 
@@ -70,7 +73,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 - The "(R$)" and "(£)" in the two insurance names set the currency and are left out of the name.
 
 **Slicing**
-- Eleven stages, one PR each: back end then web for F01 to F05, one for the import tool.
+- Ten stages, one PR each: one for F01, back end then web for F02 to F05, one for the import tool.
 
 **Out of scope**
 - Currency conversion and a grand total, charts, reminders, an edit history, importing from inside the app.
