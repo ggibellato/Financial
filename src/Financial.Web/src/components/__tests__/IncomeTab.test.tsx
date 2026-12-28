@@ -114,10 +114,6 @@ function filterTo(label: string, value: string) {
   fireEvent.click(screen.getByRole('checkbox', { name: value }))
 }
 
-function discardPrompt() {
-  return findDialog('Discard unsaved changes?')
-}
-
 async function openNewIncome() {
   await grid()
   fireEvent.click(screen.getByRole('button', { name: 'New income' }))
@@ -503,7 +499,7 @@ describe('IncomeTab', () => {
     const form = await openNewIncome()
     setField(form, 'Net value', '12')
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(await within(await discardPrompt()).findByRole('button', { name: 'Keep editing', hidden: true }))
+    fireEvent.click(await within(await findDialog('Discard unsaved changes?')).findByRole('button', { name: 'Keep editing', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(field(form, 'Net value')).toHaveValue('12')
 
@@ -519,7 +515,7 @@ describe('IncomeTab', () => {
     setField(form, 'Net value', '12')
     fireEvent.click(screen.getByRole('button', { name: 'Edit income 28/10/2026 Gleison' }))
 
-    fireEvent.click(await within(await discardPrompt()).findByRole('button', { name: 'Discard', hidden: true }))
+    fireEvent.click(await within(await findDialog('Discard unsaved changes?')).findByRole('button', { name: 'Discard', hidden: true }))
 
     expect(await screen.findByRole('form', { name: 'Edit income' })).toBeInTheDocument()
   })

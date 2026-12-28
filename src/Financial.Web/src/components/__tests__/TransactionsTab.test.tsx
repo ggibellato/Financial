@@ -1369,7 +1369,7 @@ describe('TransactionsTab recalculate quotas', () => {
     await renderFundTab(recalculableFund())
 
     fireEvent.click(screen.getByRole('button', { name: ACTION }))
-    const dialog = await screen.findByRole('dialog', { name: ACTION })
+    const dialog = await findDialog(ACTION)
     await within(dialog).findByRole('table', { name: 'Purchases to recalculate' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Recalculate quotas' }))
 

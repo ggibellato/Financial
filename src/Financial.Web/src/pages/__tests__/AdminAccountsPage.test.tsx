@@ -9,7 +9,8 @@ import AdminAccountsPage from '../AdminAccountsPage'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { category } from '../../test/category'
 import { chooseCategory } from '../../test-utils/categoryCombobox'
-import { findDialog } from '../../test-utils/findDialog'
+import { confirmDelete } from '../../test-utils/confirmDelete'
+import { findDialog, queryDialog } from '../../test-utils/findDialog'
 
 const { getAccountsMock, getAccountTemplatesMock, getCategoriesMock, createAccountMock, updateAccountMock, deleteAccountMock } = vi.hoisted(
   () => ({
@@ -299,7 +300,7 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }))
 
     expect(await screen.findByText('An account named "Barclays" already exists.')).toBeInTheDocument()
-    expect(await findDialog('New account')).toBeInTheDocument()
+    expect(queryDialog('New account')).toBeInTheDocument()
   })
 
   it('[AC P60-F06-admin-accounts-page-03] edits an account with records with template and currency read-only, then toasts', async () => {
@@ -342,7 +343,7 @@ describe('AdminAccountsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate', hidden: true }))
 
     expect(await screen.findByText('Server unavailable')).toBeInTheDocument()
-    expect(await findDialog("Can't delete Barclays")).toBeInTheDocument()
+    expect(queryDialog("Can't delete Barclays")).toBeInTheDocument()
   })
 
   it('shows only Close for an inactive account with records', async () => {
@@ -364,9 +365,7 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
     getAccountsMock.mockResolvedValue([BARCLAYS, CHASE])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
-    const dialog = await findDialog('Delete account')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
+    await confirmDelete('Monzo', 'account')
 
     expect(await screen.findByText('Account deleted')).toBeInTheDocument()
     expect(deleteAccountMock).toHaveBeenCalledWith('a3')
@@ -378,8 +377,7 @@ describe('AdminAccountsPage', () => {
     renderPage()
     await screen.findByRole('table', { name: 'Accounts' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Monzo' }))
-    fireEvent.click(within(await findDialog('Delete account')).getByRole('button', { name: 'Delete', hidden: true }))
+    await confirmDelete('Monzo', 'account')
 
     expect(await screen.findByText('Monzo has transactions and cannot be deleted. Deactivate it instead.')).toBeInTheDocument()
     expect(screen.queryByText('Account deleted')).not.toBeInTheDocument()
@@ -399,10 +397,7 @@ describe('AdminAccountsPage', () => {
     await screen.findByRole('table', { name: 'Accounts' })
     getAccountsMock.mockResolvedValue([...after])
 
-    const deleteMonzo = screen.getByRole('button', { name: 'Delete Monzo' })
-    deleteMonzo.focus()
-    fireEvent.click(deleteMonzo)
-    fireEvent.click(within(await findDialog('Delete account')).getByRole('button', { name: 'Delete', hidden: true }))
+    await confirmDelete('Monzo', 'account')
 
     await waitFor(() => expect(screen.getByRole(role, { name, hidden: true })).toHaveFocus())
   })
