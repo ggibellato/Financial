@@ -56,6 +56,8 @@ A new form starts with the date and the choices (account, category, type) last u
 date fits the month on the screen. Amounts and free text are never remembered: they start empty, unless the form fills
 them from a balance, statement or bill. Use `utils/createFormDefaults.ts`.
 
+Exception: a new asset record (`AssetRecordForm`) always starts with today, because its date is rarely used twice.
+
 ### Field rules
 
 Every field has a visible label, a suitable control and width, an accessible name, a clear validation behaviour and a

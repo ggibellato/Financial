@@ -58,11 +58,11 @@ graph TD
 |-----------|--------------|---------------------|
 | `ValueObjects/AssetValue.cs` | New | A line and its amount; refuses more than two decimal places with `MoneyRounding.ToCents`, as `ExternalPayment` does; zero and negative allowed |
 | `Entities/AssetRecord.cs` | New | `Create` and `Update` with a date and values: at least one value, one value per line, no new value on an inactive line. Says whether it has a value for a line |
-| `Rules/AssetRecordLines.cs` | New | The lines to show, in `AssetLineOrder.Of`, given all lines and a set of records: active lines, plus lines with a value in any of them. A new record passes none, a saved one itself, F03 all of them |
+| `Rules/AssetRecordLines.cs` | New | Whether a line has a value in any of a set of records. The lines to show, in `AssetLineOrder.Of`, given all lines and a set of records: active lines, plus lines with a value in any of them. A new record passes none, a saved one itself, F03 all of them |
 | `Rules/AssetSectionTotals.cs` | New | Per totalled section: the sum of a record's values, or none when it has no value there |
 | `Rules/AssetSections.cs` | Modified | Whether a section is totalled |
 | `Entities/AssetLine.cs` | Modified | Refuses a section or currency change when the line has values |
-| `Entities/CashFlowData.cs` | Modified | The `AssetRecords` collection: add and remove; whether a line has a value in any record |
+| `Entities/CashFlowData.cs` | Modified | The `AssetRecords` collection: add and remove. Tells a line whether it has values when it is updated |
 
 **Application** (`src/Financial.CashFlow.Application/`)
 
@@ -94,7 +94,7 @@ graph TD
 | File Path | New/Modified | Key Responsibilities |
 |-----------|--------------|---------------------|
 | `main.tsx` | Modified | The same routes in a data router, under a route with the error page |
-| `components/PageCrash.tsx` | New | "Something went wrong" with Reload; still usable without the theme |
+| `components/PageCrash.tsx` | New | "Something went wrong" with Reload, and the menu as another way out when it is there; still usable without the theme |
 | `hooks/useLeaveGuard.ts` | New | Wraps `useDiscardPrompt`, so the page has one set of dialog state: adds `useBlocker` for a move to another page and `useBeforeUnload` for the browser's warning |
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | Six calls and the types |
 | `utils/assetRecordForm.ts` | New | Typed text to values and back, the messages per field, and the sum of a section's typed values, from `parseNumberInput`, `hasAtMostTwoDecimals` and `sumPence` |
@@ -102,10 +102,12 @@ graph TD
 | `components/AssetRecordForm.tsx` | New | Date, sections with their inputs and totals, Save and Cancel |
 | `pages/AssetRecordsPage.tsx`, `AssetRecordsPage.css` | New | Picker, New record, Delete record, dialogs and page states |
 | `navigation/lazyPages.tsx`, `routes.tsx`, `navTree.ts` | Modified | `/cashflow/assets-and-insurance`, "Assets and insurance", after Investment snapshots |
+| `utils/fieldErrors.ts` | Modified | The summary names the field when its message would be repeated in a section |
+| `components/Sidebar.tsx` | Modified | The phone menu closes on every link, also when the move is held back |
 | `pages/AssetLinesPage.tsx` | Modified | The "Can't delete" dialog that offers Deactivate, on the shared `ConfirmDialog` |
 | `components/AssetLineFormDialog.tsx` | Modified | Section and Currency read-only, with the reason, when the line has values |
 
-About 43 non-test code files, generated files not counted.
+About 45 non-test code files, generated files not counted.
 
 **Other files:** `stryker.components.config.json` (form and page), `StubCashFlowRepository` (records held by the same `CashFlowData` as the lines), `src/test/assetLine.ts` and a new `assetRecord.ts` builder, the OpenAPI snapshot and `openapi.ts` (generated), `docs/baseline/05-web-frontend.md`, `06-api.md` and `10-domain-cashflow.md`, and `docs/ui/forms-data-and-visualisations.md` (unsaved changes on a page).
 
@@ -118,21 +120,22 @@ About 43 non-test code files, generated files not counted.
 - **After Save** the record stays open and a success message appears at the top. A new record is selected in the picker.
 - **Cancel** puts back what was saved, or closes a new record and opens the newest one. It asks first when something was typed.
 - **Delete record** is apart from Save, only on a saved record, and asks: "The record for 1 Jan 2027 will be permanently removed." Then the newest record opens.
-- **Unsaved changes:** switching record, New record, Cancel and leaving the page all use `DiscardChangesDialog`. Closing or reloading the tab uses the browser's own message.
+- **Focus:** Keep editing puts it back in the field last used when the menu link is gone. After Delete, or Cancel on a new record, it goes to the picker, or to New record when no record is left.
+- **Unsaved changes:** switching record, New record, Cancel and leaving the page all use `DiscardChangesDialog`. Closing or reloading the tab uses the browser's own message. A move held back while a save runs goes on once the save succeeds.
 
 | State | Behaviour |
 |-------|-----------|
-| Loading, load error | `LoadingState`, then `ErrorState` with Try again, for the list and for a record |
+| Loading, load error | `LoadingState`, then `ErrorState` with Try again, for the list and for a record. New record is disabled until the list is there |
 | Empty | "No records yet." with New record |
 | No active lines | New record shows "There are no active lines." with a link to Asset lines |
-| Validation | Next to each field on Save, with the summary at the top when there are several (`useFieldErrorSummary`). "Enter at least one value." above the inputs |
+| Validation | Next to each field on Save, with the summary at the top when there are several (`useFieldErrorSummary`). "Enter at least one value." above the inputs, on Save only, so it never takes the focus while an amount is typed again |
 | Date already used | Next to Date, checked against the list before sending; the server's message covers a list that is out of date |
 | Saving | Fields disabled, progress on the button, no second save |
 | Save or delete error | The server's message; every typed value is kept |
 
 ### Asset lines page
 
-- Delete on a line with values opens "Can't delete Chip": "Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.", with Deactivate and Cancel. For an inactive line the last sentence is "It is already inactive.", with Close only. It repeats the Accounts page's pattern, which is written inline there.
+- Delete on a line with values opens "Can't delete Chip": "Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.", with Deactivate and Cancel. For an inactive line the last sentence is "It is already inactive.", with Close only. It repeats the Accounts page's pattern, which is written inline there, with "Asset line deactivated" after it.
 - In the edit dialog of a line with values, Section and Currency are `ReadOnlyInput`s with the hint "Can't change: this line has values in saved records."
 
 ## 5. API Contracts
