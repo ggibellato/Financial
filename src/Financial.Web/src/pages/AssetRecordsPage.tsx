@@ -17,42 +17,32 @@ import './AssetRecordsPage.css'
 export default function AssetRecordsPage() {
   const model = useAssetRecords()
   const { records, record, values, selectedId, isSaving, deletion } = model
-  const { confirmDiscard, isPromptOpen, isLeaving, keepEditing, discard } = useLeaveGuard(model.isDirty)
+  const { confirmDiscard, isPromptOpen, keepEditing, discard, recordFocus } = useLeaveGuard(model.isDirty)
   const pickerRef = useRef<HTMLSelectElement>(null)
   const newRecordRef = useRef<HTMLButtonElement>(null)
-  const lastFieldRef = useRef<HTMLElement | null>(null)
-  const focusAfterRender = useRef<'field' | 'picker' | null>(null)
+  const focusesPicker = useRef(false)
 
   useEffect(() => {
-    if (focusAfterRender.current === 'field') {
-      lastFieldRef.current?.focus()
-      focusAfterRender.current = null
-    } else if (focusAfterRender.current === 'picker' && !model.isLoading && isFocusLost()) {
-      const target = pickerRef.current ?? newRecordRef.current
-      target?.focus()
-      focusAfterRender.current = null
-    }
+    if (!focusesPicker.current || model.isLoading || !isFocusLost()) return
+    focusesPicker.current = false
+    const target = pickerRef.current ?? newRecordRef.current
+    target?.focus()
   })
 
   const cancel = () => {
-    if (record?.id === null) focusAfterRender.current = 'picker'
+    if (record?.id === null) focusesPicker.current = true
     model.cancel()
   }
 
-  const keepEditingField = () => {
-    if (isLeaving) focusAfterRender.current = 'field'
-    keepEditing()
-  }
-
   const confirmDelete = () => {
-    focusAfterRender.current = 'picker'
+    focusesPicker.current = true
     deletion.confirm()
   }
 
   const content = () => {
     if (model.isLoading) return <LoadingState />
     if (model.error) return <ErrorState message={model.error} onRetry={model.retry} />
-    if (!record || !values) return model.isEmpty ? <EmptyState>No records yet.</EmptyState> : null
+    if (!record || !values) return <EmptyState>No records yet.</EmptyState>
     if (record.lines.length === 0) {
       return (
         <EmptyState>
@@ -102,15 +92,9 @@ export default function AssetRecordsPage() {
         </Button>
       </div>
 
-      <div
-        onFocus={(event) => {
-          lastFieldRef.current = event.target
-        }}
-      >
-        {content()}
-      </div>
+      <div onFocus={recordFocus}>{content()}</div>
 
-      <DiscardChangesDialog open={isPromptOpen} onKeepEditing={keepEditingField} onDiscard={discard} />
+      <DiscardChangesDialog open={isPromptOpen} onKeepEditing={keepEditing} onDiscard={discard} />
       <ConfirmDeleteDialog
         open={deletion.isOpen}
         entityLabel="record"

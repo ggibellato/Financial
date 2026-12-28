@@ -103,7 +103,6 @@ export function useAssetRecords() {
     records,
     record,
     selectedId: record ? (record.id ?? NEW_RECORD) : (target ?? ''),
-    isEmpty: isListLoaded && target === null,
     isListLoaded,
     isLoading: list.isLoading || (isListLoaded && target !== null && record === null && opening.error === null),
     error: list.error ?? opening.error,

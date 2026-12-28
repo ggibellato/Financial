@@ -9,6 +9,7 @@ function GuardedPage({ isDirty, onSwitch }: { isDirty: boolean; onSwitch: () => 
   return (
     <>
       <p>Form</p>
+      <input aria-label="Amount" onFocus={guard.recordFocus} />
       <button onClick={() => guard.confirmDiscard(onSwitch)}>Switch</button>
       {guard.isPromptOpen && (
         <>
@@ -35,12 +36,15 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 describe('useLeaveGuard', () => {
   it('holds back a move to another page until the changes are discarded', async () => {
     const { router } = renderGuard(true)
+    screen.getByLabelText('Amount').focus()
+    screen.getByRole('button', { name: 'Switch' }).focus()
 
     await act(() => router.navigate('/other'))
     expect(screen.getByText('Form')).toBeInTheDocument()
 
     click('Keep editing')
     expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Amount')).toHaveFocus()
     expect(screen.getByText('Form')).toBeInTheDocument()
 
     await act(() => router.navigate('/other'))

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetRecordDto } from '../../api/types'
-import { assetRecord, assetRecordLine } from '../../test/assetRecord'
+import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
 import { deferred } from '../../test-utils/deferred'
 import { useAssetRecords } from '../useAssetRecords'
 
@@ -27,24 +27,18 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-const CHIP = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })
-const COVER = assetRecordLine({ assetLineId: 'l2', name: 'Cover', section: 'LifeInsurance' })
-const JANUARY = assetRecord({ id: 'r2', date: '2027-01-01', lines: [{ ...CHIP, value: 200 }, COVER] })
-const JULY = assetRecord({ id: 'r1', date: '2026-07-01', lines: [{ ...CHIP, value: 100 }, COVER] })
-const NEW = assetRecord({ id: null, date: null, lines: [CHIP, COVER] })
-
 function mockSavedRecords() {
   vi.resetAllMocks()
-  getAssetRecordsMock.mockResolvedValue([{ id: 'r2', date: '2027-01-01' }, { id: 'r1', date: '2026-07-01' }])
-  getNewAssetRecordMock.mockResolvedValue(NEW)
-  getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY : JULY))
+  getAssetRecordsMock.mockResolvedValue(RECORD_SUMMARIES)
+  getNewAssetRecordMock.mockResolvedValue(NEW_ASSET_RECORD)
+  getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY_RECORD : JULY_RECORD))
   deleteAssetRecordMock.mockResolvedValue(undefined)
 }
 
 async function renderLoaded() {
-  const view = renderHook(() => useAssetRecords())
-  await waitFor(() => expect(view.result.current.isLoading).toBe(false))
-  return view.result
+  const { result } = renderHook(() => useAssetRecords())
+  await waitFor(() => expect(result.current.isLoading).toBe(false))
+  return result
 }
 
 describe('useAssetRecords', () => {
@@ -62,15 +56,15 @@ describe('useAssetRecords', () => {
   it('is empty without records, and a new record can be opened and closed', async () => {
     getAssetRecordsMock.mockResolvedValue([])
     const result = await renderLoaded()
-    expect(result.current.isEmpty).toBe(true)
+    expect(result.current.record).toBeNull()
 
     act(() => result.current.open('new'))
-    await waitFor(() => expect(result.current.record).toEqual(NEW))
+    await waitFor(() => expect(result.current.record).toEqual(NEW_ASSET_RECORD))
     expect(result.current.selectedId).toBe('new')
-    expect(result.current.isEmpty).toBe(false)
 
     act(() => result.current.cancel())
-    await waitFor(() => expect(result.current.isEmpty).toBe(true))
+    await waitFor(() => expect(result.current.record).toBeNull())
+    expect(result.current.isLoading).toBe(false)
   })
 
   it('is changed only while what is typed differs from what was saved', async () => {
@@ -95,10 +89,10 @@ describe('useAssetRecords', () => {
 
     act(() => result.current.open('r1'))
     act(() => result.current.open('r2'))
-    await waitFor(() => expect(result.current.record).toEqual(JANUARY))
-    await act(async () => july.resolve(JULY))
+    await waitFor(() => expect(result.current.record).toEqual(JANUARY_RECORD))
+    await act(async () => july.resolve(JULY_RECORD))
 
-    expect(result.current.record).toEqual(JANUARY)
+    expect(result.current.record).toEqual(JANUARY_RECORD)
   })
 
   it('shows errors only after Save, and sends nothing while there is one', async () => {
@@ -113,7 +107,7 @@ describe('useAssetRecords', () => {
   })
 
   it('keeps the record open after a new date, without reading it again', async () => {
-    const saved = { ...JANUARY, date: '2026-01-01' }
+    const saved = { ...JANUARY_RECORD, date: '2026-01-01' }
     updateAssetRecordMock.mockResolvedValue(saved)
     const result = await renderLoaded()
 
@@ -128,10 +122,10 @@ describe('useAssetRecords', () => {
   })
 
   it('selects a record that was just created', async () => {
-    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2027-07-01', lines: [{ ...CHIP, value: 1 }, COVER] }))
+    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2027-07-01', lines: [{ ...CHIP_LINE, value: 1 }, COVER_LINE] }))
     const result = await renderLoaded()
     act(() => result.current.open('new'))
-    await waitFor(() => expect(result.current.record).toEqual(NEW))
+    await waitFor(() => expect(result.current.record).toEqual(NEW_ASSET_RECORD))
 
     act(() => result.current.setDate('2027-07-01'))
     act(() => result.current.setAmount('l1', '1'))
@@ -186,7 +180,7 @@ describe('useAssetRecords', () => {
     act(() => result.current.deletion.request({ id: 'r2', date: '2027-01-01' }))
     act(() => result.current.deletion.confirm())
 
-    await waitFor(() => expect(result.current.record).toEqual(JULY))
+    await waitFor(() => expect(result.current.record).toEqual(JULY_RECORD))
     expect(deleteAssetRecordMock).toHaveBeenCalledWith('r2')
     expect(result.current.records.map(({ id }) => id)).toEqual(['r1'])
   })
@@ -201,7 +195,7 @@ describe('useAssetRecords', () => {
 
     act(() => result.current.retry())
 
-    await waitFor(() => expect(result.current.record).toEqual(JANUARY))
+    await waitFor(() => expect(result.current.record).toEqual(JANUARY_RECORD))
     expect(result.current.error).toBeNull()
   })
 })
