@@ -117,7 +117,7 @@ const problemDetailsResponse = (detail: string) =>
   }) as Response
 
 const ASSET_RECORD_REQUEST: AssetRecordSaveDto = { date: '2026-07-01', values: [{ assetLineId: 'l1', value: 0 }] }
-const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', sourceAccountId: null, note: null, isActive: true }
+const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', sourceAccountId: null, sourceBroker: null, note: null, isActive: true }
 
 describe('financialApiClient', () => {
   it('calls navigation tree endpoint', async () => {
@@ -1636,6 +1636,14 @@ describe('financialApiClient', () => {
     await client.getAssetLines()
 
     expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/asset-lines`)
+  })
+
+  it('gets the brokers an asset line can link to', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse([]))
+
+    await createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }).getAssetLineBrokers()
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/asset-lines/brokers`)
   })
 
   it.each([

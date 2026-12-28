@@ -120,7 +120,26 @@ describe('AssetRecordsPage', () => {
     expect(screen.queryByText(/^Suggested:/)).not.toBeInTheDocument()
   })
 
-  it('[AC P78-F04-suggested-values-from-cashflow-accounts-06] still saves typed values when the suggestions fail', async () => {
+  it('[AC P78-CF-cross-feature-04] suggests a broker\'s value for the date in the form, with the same Use button', async () => {
+    getAssetSuggestionsMock.mockImplementation((date) =>
+      Promise.resolve(
+        date === '2027-01-01'
+          ? { suggestions: [{ assetLineId: 'l1', suggestedValue: 300, sourceDescription: 'FreeTrade holdings on 1 Jan 2027' }], notSuggested: [] }
+          : { suggestions: [], notSuggested: [{ assetLineId: 'l1', reason: 'FreeTrade no longer exists.' }] },
+      ),
+    )
+    renderPage()
+    await screen.findByText(/FreeTrade holdings on 1 Jan 2027/)
+    expect(await chip()).toHaveAccessibleDescription('Suggested: £300.00 — FreeTrade holdings on 1 Jan 2027')
+    click('Use the suggestion for Chip')
+    expect(await chip()).toHaveValue('300.00')
+
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2025-01-01' } })
+
+    expect(await screen.findByText('No suggestion: FreeTrade no longer exists.')).toBeInTheDocument()
+  })
+
+  it('[AC P78-F04-suggested-values-from-cashflow-accounts-06] [AC P78-F05-suggested-values-from-investment-brokers-04] still saves typed values when the suggestions fail', async () => {
     getAssetSuggestionsMock.mockRejectedValue(new Error('Down.'))
     updateAssetRecordMock.mockResolvedValue(JANUARY_RECORD)
     renderPage()

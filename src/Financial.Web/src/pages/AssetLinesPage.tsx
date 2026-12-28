@@ -160,6 +160,7 @@ export default function AssetLinesPage() {
   const {
     assetLines,
     accounts,
+    brokers,
     isLoading,
     error,
     retry,
@@ -192,8 +193,8 @@ export default function AssetLinesPage() {
     return result
   }
 
-  const deactivateLine = async ({ id, name, section, currency, note, sourceAccountId }: AssetLineDto) => {
-    await updateAssetLine(id, { name, section, currency, note, sourceAccountId, isActive: false })
+  const deactivateLine = async ({ id, name, section, currency, note, sourceAccountId, sourceBroker }: AssetLineDto) => {
+    await updateAssetLine(id, { name, section, currency, note, sourceAccountId, sourceBroker, isActive: false })
     setMoveAnnouncement('')
     showSuccess('Asset line deactivated')
   }
@@ -227,7 +228,13 @@ export default function AssetLinesPage() {
       dialogs={
         <>
           {(isCreating || editingLine) && (
-            <AssetLineFormDialog assetLine={editingLine} accounts={accounts} onCancel={closeFormDialog} onSubmit={handleFormSubmit} />
+            <AssetLineFormDialog
+              assetLine={editingLine}
+              accounts={accounts}
+              brokers={brokers}
+              onCancel={closeFormDialog}
+              onSubmit={handleFormSubmit}
+            />
           )}
           {deletion.pendingRow?.hasValues && (
             <LineWithValuesDialog line={deletion.pendingRow} onDeactivate={deactivateLine} onClose={deletion.cancel} />

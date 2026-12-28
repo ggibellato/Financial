@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetLineCreateDto } from '../../api/types'
 import { account } from '../../test/account'
-import { assetLine } from '../../test/assetLine'
+import { assetLine, assetLineBroker } from '../../test/assetLine'
 import { deferred } from '../../test-utils/deferred'
 import { useAssetLines } from '../useAssetLines'
 
-const { getAssetLinesMock, getAccountsMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
+const { getAssetLinesMock, getAccountsMock, getAssetLineBrokersMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
   getAssetLinesMock: vi.fn<FinancialApiClient['getAssetLines']>(),
   getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
+  getAssetLineBrokersMock: vi.fn<FinancialApiClient['getAssetLineBrokers']>(),
   createAssetLineMock: vi.fn<FinancialApiClient['createAssetLine']>(),
   updateAssetLineMock: vi.fn<FinancialApiClient['updateAssetLine']>(),
   moveAssetLineMock: vi.fn<FinancialApiClient['moveAssetLine']>(),
@@ -20,6 +21,7 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getAssetLines: getAssetLinesMock,
     getAccounts: getAccountsMock,
+    getAssetLineBrokers: getAssetLineBrokersMock,
     createAssetLine: createAssetLineMock,
     updateAssetLine: updateAssetLineMock,
     moveAssetLine: moveAssetLineMock,
@@ -30,7 +32,7 @@ vi.mock('../../api/financialApiClient', () => ({
 const CHIP = assetLine({ id: 'l1', name: 'Chip' })
 const CHASE = account({ id: 'a1', name: 'Chase' })
 const BARCLAYS = assetLine({ id: 'l2', name: 'Barclays' })
-const REQUEST: AssetLineCreateDto = { name: 'XE', section: 'UnitedKingdom', currency: 'GBP', sourceAccountId: null, note: null, isActive: true }
+const REQUEST: AssetLineCreateDto = { name: 'XE', section: 'UnitedKingdom', currency: 'GBP', sourceAccountId: null, sourceBroker: null, note: null, isActive: true }
 
 async function renderLoaded() {
   const view = renderHook(() => useAssetLines())
@@ -51,6 +53,7 @@ describe('useAssetLines', () => {
     vi.resetAllMocks()
     getAssetLinesMock.mockResolvedValue([CHIP, BARCLAYS])
     getAccountsMock.mockResolvedValue([CHASE])
+    getAssetLineBrokersMock.mockResolvedValue([assetLineBroker('XPI', 'BRL', ['FII'])])
     createAssetLineMock.mockResolvedValue(assetLine({ id: 'l3', name: 'XE' }))
     updateAssetLineMock.mockResolvedValue(CHIP)
     moveAssetLineMock.mockResolvedValue(undefined)
@@ -65,11 +68,20 @@ describe('useAssetLines', () => {
     expect(result.current.assetLines).toEqual([])
   })
 
-  it('loads the lines and the accounts they can be linked to', async () => {
+  it('fails as a whole when the brokers could not be loaded', async () => {
+    getAssetLineBrokersMock.mockRejectedValue(new Error('Brokers are down.'))
+    const { result } = await renderLoaded()
+
+    expect(result.current.error).toBe('Brokers are down.')
+    expect(result.current.brokers).toEqual([])
+  })
+
+  it('loads the lines with the accounts and brokers they can be linked to', async () => {
     const { result } = await renderLoaded()
 
     expect(result.current.assetLines).toEqual([CHIP, BARCLAYS])
     expect(result.current.accounts).toEqual([CHASE])
+    expect(result.current.brokers).toEqual([assetLineBroker('XPI', 'BRL', ['FII'])])
     expect(result.current.runningMove).toBeNull()
     expect(result.current.actionError).toBeNull()
   })

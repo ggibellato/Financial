@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
-import type { AccountDto, AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
+import type { AccountDto, AssetLineBrokerDto, AssetLineCreateDto, AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import { deleteFailedMessage, getSaveErrorMessage } from '../utils/formatters'
 import { useCrudResource } from './useCrudResource'
 
@@ -14,6 +14,7 @@ export interface AssetLineMove {
 export interface AssetLinesData {
   assetLines: AssetLineDto[]
   accounts: AccountDto[]
+  brokers: AssetLineBrokerDto[]
   isLoading: boolean
   error: string | null
   retry: () => void
@@ -29,13 +30,18 @@ export interface AssetLinesData {
 interface LoadedAssetLines {
   assetLines: AssetLineDto[]
   accounts: AccountDto[]
+  brokers: AssetLineBrokerDto[]
 }
 
-const NOTHING_LOADED: LoadedAssetLines = { assetLines: [], accounts: [] }
+const NOTHING_LOADED: LoadedAssetLines = { assetLines: [], accounts: [], brokers: [] }
 
 async function loadAssetLines(): Promise<LoadedAssetLines> {
-  const [assetLines, accounts] = await Promise.all([apiClient.getAssetLines(), apiClient.getAccounts()])
-  return { assetLines, accounts }
+  const [assetLines, accounts, brokers] = await Promise.all([
+    apiClient.getAssetLines(),
+    apiClient.getAccounts(),
+    apiClient.getAssetLineBrokers(),
+  ])
+  return { assetLines, accounts, brokers }
 }
 
 export function useAssetLines(): AssetLinesData {
@@ -94,6 +100,7 @@ export function useAssetLines(): AssetLinesData {
   return {
     assetLines: resource.data.assetLines,
     accounts: resource.data.accounts,
+    brokers: resource.data.brokers,
     isLoading: resource.isLoading,
     error: resource.error,
     retry: resource.retry,

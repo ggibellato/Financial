@@ -13,6 +13,7 @@
     "src/components/AllAccountTransactionsGrid.tsx",
     "src/components/AssetAmountField.tsx",
     "src/components/AssetLineFormDialog.tsx",
+    "src/components/AssetSourceFields.tsx",
     "src/components/AssetRecordForm.tsx",
     "src/components/AssetRecordsTab.tsx",
     "src/components/AssetSuggestionsBar.tsx",

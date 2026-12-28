@@ -66,6 +66,7 @@ import type {
   IncomeSourceCreateDto,
   IncomeSourceDto,
   IncomeSourceUpdateDto,
+  AssetLineBrokerDto,
   AssetLineCreateDto,
   AssetLineDto,
   AssetLineMoveDto,
@@ -253,6 +254,7 @@ export interface FinancialApiClient {
   updateInvestmentAccount: (id: string, request: InvestmentAccountUpdateDto) => Promise<InvestmentAccountDto>
   deleteInvestmentAccount: (id: string) => Promise<void>
   getAssetLines: () => Promise<AssetLineDto[]>
+  getAssetLineBrokers: () => Promise<AssetLineBrokerDto[]>
   createAssetLine: (request: AssetLineCreateDto) => Promise<AssetLineDto>
   updateAssetLine: (id: string, request: AssetLineUpdateDto) => Promise<AssetLineDto>
   moveAssetLine: (id: string, request: AssetLineMoveDto) => Promise<void>
@@ -707,6 +709,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       }),
     deleteInvestmentAccount: (id) => requestVoid(`/investment-accounts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     getAssetLines: () => request<AssetLineDto[]>('/asset-lines'),
+    getAssetLineBrokers: () => request<AssetLineBrokerDto[]>('/asset-lines/brokers'),
     createAssetLine: (requestBody) =>
       request<AssetLineDto>('/asset-lines', { method: 'POST', body: JSON.stringify(requestBody) }),
     updateAssetLine: (id, requestBody) =>

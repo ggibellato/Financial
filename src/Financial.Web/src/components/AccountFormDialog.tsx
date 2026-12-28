@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { Checkbox, Field, FieldContextProvider, InfoLabel, Input, makeStyles, Select, Switch, Text, tokens } from '@fluentui/react-components'
+import { Field, InfoLabel, Input, makeStyles, Select, Switch, Text, tokens } from '@fluentui/react-components'
 import type { LabelProps } from '@fluentui/react-components'
 import type { AccountDto, AccountTemplateDto, AccountUpdateDto, CategoryDto } from '../api/types'
 import CategoryCombobox from './CategoryCombobox'
+import CheckboxGroupField from './CheckboxGroupField'
 import EntityFormDialog from './EntityFormDialog'
 import ReadOnlyInput from './ReadOnlyInput'
 import SavingsTermsFields from './SavingsTermsFields'
@@ -322,9 +323,6 @@ export default function AccountFormDialog({ account, templates, categories, acco
   const [valuesWhenPendingOffRefused, setValuesWhenPendingOffRefused] = useState<FormValues | null>(null)
   const isPendingOffRefused = valuesWhenPendingOffRefused === values
   const { isSaving, error, failure, submit } = useDialogSubmit("The account couldn't be saved. Try again.")
-  const currenciesLabelId = useId()
-  const currenciesHintId = useId()
-  const currenciesMessageId = useId()
   const statementHeadingId = useId()
   const offerMinimumMessageId = useId()
   const offerMonthsMessageId = useId()
@@ -498,36 +496,20 @@ export default function AccountFormDialog({ account, templates, categories, acco
       </Field>
 
       {isMultiCurrency ? (
-        <Field
-          label={{ children: 'Currencies', id: currenciesLabelId, htmlFor: undefined }}
-          required={!isLocked}
-          hint={isLocked ? LOCKED_HINT : { children: CURRENCIES_HINT, id: currenciesHintId }}
-          validationState={fieldState('currencies')}
-          validationMessage={fieldMessage('currencies') && { children: fieldMessage('currencies'), id: currenciesMessageId }}
-        >
-          {isLocked ? (
-            <ReadOnlyInput value={values.currencies.join(', ')} aria-labelledby={currenciesLabelId} />
-          ) : (
-            <FieldContextProvider value={undefined}>
-              <div
-                role="group"
-                aria-labelledby={currenciesLabelId}
-                aria-describedby={fieldMessage('currencies') ? `${currenciesMessageId} ${currenciesHintId}` : currenciesHintId}
-              >
-                {currencies.map((currency, index) => (
-                  <Checkbox
-                    key={currency}
-                    aria-invalid={index === 0 && fieldMessage('currencies') ? true : undefined}
-                    aria-describedby={index === 0 && fieldMessage('currencies') ? currenciesMessageId : undefined}
-                    label={currency}
-                    checked={values.currencies.includes(currency)}
-                    onChange={(_, data) => toggleCurrency(currency, data.checked === true)}
-                  />
-                ))}
-              </div>
-            </FieldContextProvider>
-          )}
-        </Field>
+        isLocked ? (
+          <Field label="Currencies" hint={LOCKED_HINT}>
+            <ReadOnlyInput value={values.currencies.join(', ')} />
+          </Field>
+        ) : (
+          <CheckboxGroupField
+            label="Currencies"
+            hint={CURRENCIES_HINT}
+            options={currencies.map((currency) => ({ value: currency, label: currency }))}
+            selected={values.currencies}
+            message={fieldMessage('currencies')}
+            onToggle={toggleCurrency}
+          />
+        )
       ) : (
         <Field
           label="Currency"
