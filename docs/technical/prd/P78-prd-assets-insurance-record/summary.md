@@ -1,0 +1,75 @@
+# P78 Assets and Insurance Record: summary
+
+Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
+
+## What matters
+
+- **The idea.** A dated record of what you own and of your life insurance cover, kept in CashFlow, replacing `bens.xlsx`. A record is a frozen picture: a date and one value per line.
+- **Separate from Investment snapshots.** It never reads a snapshot. Linked lines get a suggestion from the source itself: a CashFlow account's balance or a broker's holdings on the record date.
+- **Totals and percentages are computed, never stored or imported.**
+- **Six features:**
+
+  | Wave | Feature | What it adds |
+  |---|---|---|
+  | 1 | F01 Asset lines | Lines with section, currency and note; "Asset lines" page under Administration → CashFlow |
+  | 2 | F02 Asset records | Records with a value or no value per line; "Assets and insurance" page in CashFlow |
+  | 3 | F03 Records tab in Annual summary | Every record as a column, section totals, change per line and total |
+  | 3 | F06 Spreadsheet import | One-time tool for the six records of `bens.xlsx` |
+  | 3 | F04 Suggestions from CashFlow accounts | Link a line to a bank, Savings or Pots account |
+  | 4 | F05 Suggestions from Investment brokers | Link a line to a broker, through a port CashFlow owns |
+
+## What you need to decide
+
+1. **Lines that never had a value** (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI). Recommended: import them as active lines, so they stay in new records as in the spreadsheet. The other choice is to leave them out.
+2. **Negative values.** Recommended: refuse them, since the spreadsheet has none. Say so if a line can be a debt, such as a mortgage.
+
+## Decisions already taken
+
+### By you (2026-12-28)
+
+- The feature belongs to CashFlow and replaces the spreadsheet.
+- A record is a frozen picture; values from CashFlow or Investment are only suggestions.
+- Kept separate from Investment snapshots; suggestions come from the same sources, such as an account balance, not from a snapshot.
+- Broker values reach CashFlow through a shared interface, as investment income reaches the tithe.
+- Any date, at most one record per date, no six-month rule.
+- One date per record: the United Kingdom column dated 2025-06-30 goes into the 2025-07-01 record.
+- Insurance lines are ordinary lines in a section that is not totalled; the value is the cover amount.
+- Totals and percentages are part of the Annual summary page and are computed there.
+- Apartamento Debora was sold: its values are imported as they are.
+- FundApps can be removed; the XE line (£82,000 × 4) is added by hand with the 2027-01-01 record.
+- The view is a new tab in Annual summary; the data is entered on a page like Investment snapshots.
+
+### By the AI (review these)
+
+**Lines and sections**
+- Three fixed sections: Brazil (BRL), United Kingdom (GBP), Life insurance (BRL or GBP per line). Sections can't be added in this version.
+- A line's section and currency can't change once it has a value.
+- Line names are unique within a section; name up to 100 characters, note up to 500.
+- Lines are managed on their own page under Administration → CashFlow, beside Investment accounts.
+- "FundApps can be removed" is read as: imported with its two values, then inactive. Apartamento Debora is also made inactive after the import.
+
+**Records**
+- No value and zero are different and both are kept.
+- A record's date can be changed and a record can be deleted, each after the usual checks.
+- An existing record also shows inactive lines that have a value in it.
+
+**View**
+- The tab shows every record, whatever year is selected, newest first.
+- The percentage is shown for every line in every record, not only the two newest as in the spreadsheet; one decimal place.
+- An empty value is left out of a total. No percentage when a value is missing or the previous value is zero.
+
+**Suggestions**
+- A line links to at most one source, and only one in its currency. Cards can't be linked.
+- An account suggestion is the balance at the end of the record date. Investment snapshots use the end of the previous month; this differs on purpose, because a record has an exact date.
+- A broker suggestion is each asset as held on the date, at its last stored price on or before it, over the broker's Active and Historic records. With a price missing, no value is suggested and the asset is named.
+- Lines are imported unlinked; you link them in the app.
+
+**Import**
+- The tool refuses a data file that already has lines or records, and only reports unless run with `--write`.
+- The "(R$)" and "(£)" in the two insurance names set the currency and are left out of the name.
+
+**Slicing**
+- Eleven stages, one PR each: back end then web for F01 to F05, one for the import tool.
+
+**Out of scope**
+- Currency conversion and a grand total, charts, reminders, an edit history, importing from inside the app.
