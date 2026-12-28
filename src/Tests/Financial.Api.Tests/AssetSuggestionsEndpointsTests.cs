@@ -1,5 +1,6 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Infrastructure.Persistence;
+using Financial.Investment.Application.DTOs;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using System.Net;
@@ -75,6 +76,61 @@ public class AssetSuggestionsEndpointsTests : ApiEndpointTests
         new CashFlowSerializerAdapter().Deserialize(SavedCashFlowData()).AssetLines
             .Should().ContainSingle().Which.SourceAccount!.Name.Should().Be("Monzo");
     }
+
+    [Fact]
+    [Trait("AC", "P78-CF-cross-feature-04")]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-02")]
+    public async Task GetSuggestions_BrokerLine_FollowsTheDateOfTheRecordAndSavesNothing()
+    {
+        await SavePriceAsync(new DateOnly(2026, 9, 1), 10m);
+        await SavePriceAsync(new DateOnly(2026, 9, 20), 11m);
+        var xp = await AddBrokerLineAsync();
+        var (cashFlow, investment) = (SavedCashFlowData(), SavedInvestmentData());
+
+        var early = await SuggestionsAsync("2026-09-10");
+        var later = await SuggestionsAsync("2026-09-20");
+        var beforeAnyPrice = await SuggestionsAsync("2026-08-31");
+
+        using (new AssertionScope())
+        {
+            early.Suggestions.Should().BeEquivalentTo(
+                [new AssetSuggestionDTO { AssetLineId = xp.Id, SuggestedValue = 80m, SourceDescription = "XPI holdings on 10 Sep 2026, oldest price 1 Sep 2026" }]);
+            later.Suggestions.Should().BeEquivalentTo(
+                [new AssetSuggestionDTO { AssetLineId = xp.Id, SuggestedValue = 88m, SourceDescription = "XPI holdings on 20 Sep 2026" }]);
+            beforeAnyPrice.NotSuggested.Should().ContainSingle().Which.Reason.Should().Be("no price for BCIA11 on or before 31 Aug 2026.");
+            SavedCashFlowData().Should().Be(cashFlow);
+            SavedInvestmentData().Should().Be(investment);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-06")]
+    public async Task GetSuggestions_AfterThePortfolioIsRenamed_GivesTheReasonAndTheLineCanStillBeSaved()
+    {
+        await SavePriceAsync(new DateOnly(2026, 9, 1), 10m);
+        var xp = await AddBrokerLineAsync();
+        var renamed = await Client.PutAsJsonAsync($"{Api}/portfolios/XPI/Default", new PortfolioUpdateDTO { Name = "Shares" });
+        renamed.IsSuccessStatusCode.Should().BeTrue();
+
+        var result = await SuggestionsAsync("2026-09-01");
+        var saved = await Client.PutAsJsonAsync($"{LinesUrl}/{xp.Id}", new AssetLineUpdateDTO
+        {
+            Name = "XP Investimento", Section = "Brazil", Currency = "BRL", IsActive = true, SourceBroker = xp.SourceBroker
+        });
+
+        using (new AssertionScope())
+        {
+            result.Suggestions.Should().BeEmpty();
+            result.NotSuggested.Should().ContainSingle().Which.Reason.Should().Be("XPI's portfolio Default no longer exists.");
+            saved.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+    }
+
+    private Task<AssetLineDTO> AddBrokerLineAsync() =>
+        PostAsync<AssetLineDTO>(LinesUrl, new AssetLineCreateDTO
+        {
+            Name = "XP", Section = "Brazil", Currency = "BRL", IsActive = true, SourceBroker = new() { Name = "XPI", Portfolios = ["Default"] }
+        });
 
     private async Task<AssetSuggestionsDTO> SuggestionsAsync(string date) =>
         (await Client.GetFromJsonAsync<AssetSuggestionsDTO>($"{RecordsUrl}/suggestions?date={date}"))!;

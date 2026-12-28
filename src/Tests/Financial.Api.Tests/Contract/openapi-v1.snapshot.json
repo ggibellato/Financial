@@ -2478,6 +2478,43 @@
         },
         "type": "object"
       },
+      "AssetLineBrokerDTO": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolios": {
+            "items": {
+              "$ref": "#/components/schemas/AssetLineBrokerPortfolioDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "currency",
+          "portfolios"
+        ],
+        "type": "object"
+      },
+      "AssetLineBrokerPortfolioDTO": {
+        "properties": {
+          "isHistoric": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "isHistoric"
+        ],
+        "type": "object"
+      },
       "AssetLineCreateDTO": {
         "properties": {
           "currency": {
@@ -2503,6 +2540,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "sourceBroker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetLineSourceBrokerDTO"
+              }
             ]
           }
         },
@@ -2547,6 +2594,16 @@
               "null",
               "string"
             ]
+          },
+          "sourceBroker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetLineSourceBrokerDTO"
+              }
+            ]
           }
         },
         "required": [
@@ -2567,6 +2624,24 @@
         },
         "required": [
           "direction"
+        ],
+        "type": "object"
+      },
+      "AssetLineSourceBrokerDTO": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "portfolios": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "portfolios"
         ],
         "type": "object"
       },
@@ -2595,6 +2670,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "sourceBroker": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetLineSourceBrokerDTO"
+              }
             ]
           }
         },
@@ -13187,6 +13272,29 @@
           }
         },
         "summary": "Creates an asset line, last in its section.",
+        "tags": [
+          "AssetLines"
+        ]
+      }
+    },
+    "/asset-lines/brokers": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetLineBrokerDTO"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "200 OK with one entry per broker name and currency."
+          }
+        },
+        "summary": "Lists the Investment brokers a line can take its suggested value from, with their portfolios.",
         "tags": [
           "AssetLines"
         ]

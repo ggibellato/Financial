@@ -38,6 +38,30 @@ public class AssetLinesEndpointsTests : ApiEndpointTests
         }
     }
 
+    [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-01")]
+    public async Task BrokerSource_IsOfferedLinkedAndReadBack()
+    {
+        var brokers = await Client.GetFromJsonAsync<List<AssetLineBrokerDTO>>($"{LinesUrl}/brokers");
+        var response = await Client.PostAsJsonAsync(LinesUrl, new AssetLineCreateDTO
+        {
+            Name = "XP", Section = "Brazil", Currency = "BRL", IsActive = true, SourceBroker = new() { Name = "XPI", Portfolios = ["Default"] }
+        });
+
+        using (new AssertionScope())
+        {
+            brokers.Should().ContainSingle().Which.Should().BeEquivalentTo(new AssetLineBrokerDTO
+            {
+                Name = "XPI",
+                Currency = "BRL",
+                Portfolios = [new() { Name = "Default", IsHistoric = false }, new() { Name = "Uncategorized", IsHistoric = true }]
+            });
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await GetLinesAsync()).Should().ContainSingle().Which.SourceBroker.Should().BeEquivalentTo(
+                new AssetLineSourceBrokerDTO { Name = "XPI", Portfolios = ["Default"] });
+        }
+    }
+
     [Theory]
     [Trait("AC", "P78-F01-asset-lines-02")]
     [InlineData("Brazil", "BRL", HttpStatusCode.OK)]

@@ -79,6 +79,13 @@ public class ProgramWiringTests : ApiEndpointTests
     }
 
     [Fact]
+    [Trait("AC", "P78-F05-suggested-values-from-investment-brokers-05")]
+    public void BrokerHoldingsReader_IsTheApiAdapter()
+    {
+        Services.GetRequiredService<IBrokerHoldingsReader>().Should().BeOfType<BrokerHoldingsReader>();
+    }
+
+    [Fact]
     public void RemoteFileClientFactory_IsRegistered()
     {
         Services.GetService<IRemoteFileClientFactory>().Should().NotBeNull();
