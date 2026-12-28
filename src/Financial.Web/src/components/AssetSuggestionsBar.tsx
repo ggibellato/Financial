@@ -5,7 +5,7 @@ import LoadingState from './LoadingState'
 import StatusAnnouncement from './StatusAnnouncement'
 
 const useStyles = makeStyles({
-  bar: { alignSelf: 'end' },
+  useAll: { alignSelf: 'end' },
 })
 
 interface AssetSuggestionsBarProps {
@@ -26,15 +26,17 @@ export default function AssetSuggestionsBar({ isLoading, hasFailed, emptyLineCou
   }
 
   return (
-    <div className={styles.bar}>
+    <>
       {isLoading && <LoadingState message="Loading suggestions…" />}
       {hasFailed && <ErrorState message="Suggestions couldn't be loaded." onRetry={onRetry} />}
       {emptyLineCount > 0 && (
-        <Button appearance="primary" onClick={fillAll}>
-          Use all suggestions
-        </Button>
+        <div className={styles.useAll}>
+          <Button appearance="primary" onClick={fillAll}>
+            Use all suggestions
+          </Button>
+        </div>
       )}
-      <StatusAnnouncement message={announcement} />
-    </div>
+      <StatusAnnouncement message={emptyLineCount === 0 ? announcement : ''} />
+    </>
   )
 }

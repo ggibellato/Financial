@@ -56,7 +56,7 @@ const typeInChip = async (value: string) => fireEvent.change(await chip(), { tar
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
 const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
 const cover = () => screen.getByRole('textbox', { name: 'Cover (GBP)' })
-const CHIP_SUGGESTED = 'Suggested: £1,234.50 — Chase balance on 1 Jan 2027'
+const CHIP_SUGGESTED = /Chase balance on 1 Jan 2027/
 const DISCARD = 'Discard unsaved changes?'
 
 describe('AssetRecordsPage', () => {
@@ -111,7 +111,8 @@ describe('AssetRecordsPage', () => {
       ),
     )
     renderPage()
-    expect(await screen.findByText('Suggested: £300.00 — Chase balance on 1 Jan 2027')).toBeInTheDocument()
+    await screen.findByText(CHIP_SUGGESTED)
+    expect(await chip()).toHaveAccessibleDescription('Suggested: £300.00 — Chase balance on 1 Jan 2027')
 
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2025-01-01' } })
 
