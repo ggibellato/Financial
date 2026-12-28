@@ -102,10 +102,11 @@ About 28 non-test code files, generated files not counted.
 Built like `InvestmentAccountsPage` and `InvestmentAccountFormDialog`, with the same hooks and shared parts. What differs:
 
 - **Columns:** Name, Currency, Note, Active (Yes or No), actions. No note shows the shared `MissingValue`. Long names and notes use `TruncatedText`.
-- **Row actions:** Move up, Move down, Edit, Delete, each named with the line, for example "Move Chip up". The move buttons are `IconAction`s passed to `RowActionsCell`. Move up on the first line of a section and Move down on the last stay focusable but disabled, with a reason in the tooltip. While a move runs, the other move buttons are disabled the same way.
+- **Row actions:** Move up, Move down, Edit, Delete, each named with the line, for example "Move Chip up". The move buttons are `IconAction`s passed to `RowActionsCell`. Move up on the first line of a section and Move down on the last stay focusable but disabled, with a reason in the tooltip. While a move runs, all move buttons are disabled the same way and the pressed one shows a spinner.
 - **After a move:** a message for screen readers (`StatusAnnouncement`; the new place is visible in the table), for example, "Chip moved up. Now 2 of 12 in United Kingdom."
 - **Dialog:** Section is a select and starts at Brazil. In Brazil and United Kingdom, Currency is shown read-only. In Life insurance it is a select of BRL and GBP, starting at GBP. Active starts on.
 - **Changing section to a fixed one** sets its currency.
+- **Delete confirmation** names the section, because the same name can be in two of them: "“Chip” in United Kingdom will be permanently removed."
 
 | State | Behaviour |
 |-------|-----------|

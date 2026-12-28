@@ -72,7 +72,7 @@ Fluent gives every column the same width. A grid that needs different widths use
 - **`.data-table--shared-text`** when long text may be cut. Mark the text columns' headers and cells and use
   `TruncatedText` in them:
   - `.data-table__col--text-long`: the end of the value matters, such as a category path
-  - `.data-table__col--text`: Description, Note
+  - `.data-table__col--text`: Description, Note, or a name that can be long, such as an asset line's
   - `.data-table__col--text-short`: a name, such as Account
 
   `MonthTransactionsGrid` and `AccountTransactionsGrid` are the reference.
