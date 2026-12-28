@@ -23,20 +23,13 @@ public class AssetLine
     public static AssetLine Create(string name, AssetSection section, Currency currency, string? note = null, bool isActive = true)
     {
         var line = new AssetLine { Id = Guid.NewGuid() };
-        line.Update(name, section, currency, note, isActive);
+        line.Update(name, section, currency, note, isActive, hasValues: false);
         return line;
     }
 
-    public void EnsureSectionAndCurrencyCanChange(AssetSection section, Currency currency, bool hasValues)
+    internal void Update(string name, AssetSection section, Currency currency, string? note, bool isActive, bool hasValues)
     {
-        if (hasValues && (section != Section || currency != Currency))
-        {
-            throw new ArgumentException("The section and currency can't change after a value was saved.");
-        }
-    }
-
-    internal void Update(string name, AssetSection section, Currency currency, string? note, bool isActive)
-    {
+        EnsureSectionAndCurrencyCanChange(section, currency, hasValues);
         var validName = TrimmedWithin(name, MaxNameLength, "Name") ?? throw new ArgumentException("Name is required.");
         var validNote = TrimmedWithin(note, MaxNoteLength, "Note");
         EnsureCurrencyIsAllowed(section, currency);
@@ -46,6 +39,14 @@ public class AssetLine
         Currency = currency;
         Note = validNote;
         IsActive = isActive;
+    }
+
+    private void EnsureSectionAndCurrencyCanChange(AssetSection section, Currency currency, bool hasValues)
+    {
+        if (hasValues && (section != Section || currency != Currency))
+        {
+            throw new ArgumentException("The section and currency can't change after a value was saved.");
+        }
     }
 
     private static string? TrimmedWithin(string? text, int maxLength, string fieldName)

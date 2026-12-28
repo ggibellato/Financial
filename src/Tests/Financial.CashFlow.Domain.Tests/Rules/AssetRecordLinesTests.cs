@@ -19,7 +19,7 @@ public class AssetRecordLinesTests
     public AssetRecordLinesTests()
     {
         _record = AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(_sold, 0m)]);
-        _sold.Update(_sold.Name, _sold.Section, _sold.Currency, null, isActive: false);
+        _sold.Update(_sold.Name, _sold.Section, _sold.Currency, null, isActive: false, hasValues: false);
     }
 
     private AssetLine[] Lines => [_cover, _sold, _closed, _chip];

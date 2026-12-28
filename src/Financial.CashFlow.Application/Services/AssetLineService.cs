@@ -159,7 +159,7 @@ public sealed class AssetLineService : IAssetLineService
         }
     }
 
-    private bool HasValues(Guid id) => _repository.GetAssetRecords().Any(record => record.HasValueFor(id));
+    private bool HasValues(Guid id) => AssetRecordLines.HasValue(_repository.GetAssetRecords(), id);
 
     private AssetLine FindLineOrThrow(Guid id) =>
         _repository.GetAssetLines().FirstOrThrow(line => line.Id == id, "Asset line", id);

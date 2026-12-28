@@ -141,9 +141,8 @@ public class CashFlowData
     public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive)
     {
         var line = _assetLines.First(candidate => candidate.Id == id);
-        line.EnsureSectionAndCurrencyCanChange(section, currency, _assetRecords.Any(record => record.HasValueFor(id)));
         var changesSection = line.Section != section;
-        line.Update(name, section, currency, note, isActive);
+        line.Update(name, section, currency, note, isActive, AssetRecordLines.HasValue(_assetRecords, id));
 
         if (changesSection)
         {
