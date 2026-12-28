@@ -81,7 +81,7 @@ CashFlowSpreadsheetImport import-assets --workbook <bens.xlsx> --data <copy.json
 - **Columns:** names in A, values in B, D, F, G, H and I, notes in J. C and E hold percentages and are not read.
 - **Name:** trimmed, repeated spaces collapsed. Under life insurance it must end in "(R$)" or "(£)", which sets the currency and is left out. A name used twice in a section is refused, whatever the case.
 - **Value:** empty is no value, 0 is zero, a formula is its result. Rounded to cents.
-- **Total row:** the row after the last line of Brazil and United Kingdom. Each of its six cells must hold a number. A section with no values counts as 0.
+- **Total row:** the row after the last line of Brazil and United Kingdom. Each of its six cells must hold a number. A section with no values counts as 0. Life insurance has no total row, so a value in the row after its last line is refused.
 
 ### Messages
 
@@ -94,6 +94,7 @@ Each refusal goes to the error output and ends with "Nothing was written.", exce
 | Heading | Cell A15: expected the heading 'Reino Unido', found 'X'. |
 | Date | Cell F16: expected the date 2025-07-01, found 2025-08-01. |
 | Value | Cell B7: 'abc' is not a number. |
+| Value on a row without a name, under life insurance | Cell B36: this value has no line name. |
 | Line refused by a Domain rule | Cell A7: and the rule's own message |
 | Total | United Kingdom on 2026-07-01: the workbook's total is 310,705.12 (cell B29), its lines add up to 310,705.02. |
 
