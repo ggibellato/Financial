@@ -13,7 +13,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
   |---|---|---|
   | 1 | F01 Asset lines | Lines with section, currency and note; "Asset lines" page under Admin → CashFlow |
   | 2 | F02 Asset records | Records with a value or no value per line; "Assets and insurance" page in CashFlow |
-  | 3 | F03 Records tab in Annual summary | Every record as a column, section totals, change per line and total |
+  | 3 | F03 Records tab in Annual summary | The records from the selected year back as columns, section totals, change per line and total |
   | 3 | F06 Spreadsheet import | One-time command for the six records of `bens.xlsx` |
   | 3 | F04 Suggestions from CashFlow accounts | Link a line to a bank, Savings or Pots account |
   | 4 | F05 Suggestions from Investment brokers | Link a line to a broker, through a port CashFlow owns |
@@ -44,6 +44,8 @@ Nothing is open. Review the "By the AI" list below.
 - F02 is one PR, back end and web together, over the 8 code file limit.
 - F02 review: a record stores only the lines that have a value, and points to them instead of copying their name; it needs at least one value; an inactive line's existing value can be changed or cleared, but it gets no new one; Delete on a line with values offers Deactivate, as on Accounts; section and currency are then read-only in the dialog; notes are behind an info button; leaving the page with unsaved values asks first, which needs a different React Router type.
 - F02 page: opens on the newest record; a section with no value shows no total; the record stays open after Save; amounts in the app's form grid; a page that crashes shows a plain message with Reload.
+- F03 is one PR, back end and web together, over the 8 code file limit.
+- F03 review: the tab shows the records from the page's Year back, like Historic summary average; it loads its own data when it is opened, apart from the other tabs; the oldest record has no Change column.
 - F06 is a command in the existing `CashFlowSpreadsheetImport` tool, not a new tool, in one PR with no limit on its files.
 - F06 compares the 12 Brazil and United Kingdom totals with the workbook's total rows and writes nothing on a difference. Repeated spaces in names are collapsed.
 - F06 adds asset lines and records only. Nothing in the spreadsheet affects, or is matched to, any other entity, such as accounts or brokers.
@@ -65,8 +67,9 @@ Nothing is open. Review the "By the AI" list below.
 - An existing record also shows inactive lines that have a value in it.
 
 **View**
-- The tab shows every record, whatever year is selected, newest first.
-- The percentage is shown for every line in every record, not only the two newest as in the spreadsheet; one decimal place.
+- The newest record comes first.
+- The percentage is shown for every line in every record but the oldest, not only the two newest as in the spreadsheet; one decimal place.
+- A year before every record has its own message, different from having no records.
 - An empty value is left out of a total. No percentage when a value is missing or the previous value is zero or negative.
 
 **Suggestions**
@@ -82,7 +85,7 @@ Nothing is open. Review the "By the AI" list below.
 - The "(R$)" and "(£)" in the two insurance names set the currency and are left out of the name.
 
 **Slicing**
-- Nine stages, one PR each: one each for F01 and F02, back end then web for F03 to F05, one for the import.
+- Eight stages, one PR each: one each for F01, F02 and F03, back end then web for F04 and F05, one for the import.
 
 **Out of scope**
 - Currency conversion and a grand total, charts, reminders, an edit history, importing from inside the app.
