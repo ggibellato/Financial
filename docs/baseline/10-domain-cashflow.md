@@ -16,7 +16,7 @@ Every place that holds or owes money is an `Account`, built from a template (P60
 
 - **Balance** = opening balance + every record dated from the opening date to the chosen date (`AccountBalanceRuleTests`). Always derived, never stored.
 - Names are required, unique and at most 60 characters. An opening balance cannot be negative.
-- Template and currency are locked once the account has records. An account with records cannot be deleted, only deactivated, and an inactive one cannot be chosen for new records.
+- Template and currency are locked once the account has records. An account with records cannot be deleted, only deactivated, and an inactive one cannot be chosen for new records. An account linked to an asset line, investment account or income source counts as having records.
 - In the data file, records refer to each other by GUID, resolved on load. An unknown GUID makes the load fail. This is the project-wide standard.
 
 **Accounts page** — the CashFlow start page: a month picker and five tabs, kept in the address (`?month=yyyy-MM&tab=…`). Only the open tab loads.
@@ -212,7 +212,9 @@ The lines of the assets and insurance record: what is owned and which life insur
 - The order is the order of the stored list; there is no position field. A new line goes last. A move swaps the line with its nearest neighbour in the same section, and a move past the edge changes and saves nothing.
 - A line that changes section goes last in the new one.
 - A line with a value in any record can't be deleted, and its section and currency can't change. It can be renamed, moved and deactivated.
-- The data file has an `AssetLines` list only when there is at least one line.
+- A line can be linked to one bank, Savings or Pots account in its currency, whose balance is then suggested in a record. Cards and Settlement accounts can't be linked, and an inactive account only stays where it already was. The user links by hand; nothing is matched by name.
+- The currency can change together with the link, never on its own while the account isn't in the new currency.
+- The data file has an `AssetLines` list only when there is at least one line. A linked line has a `SourceAccountId`.
 
 *Code:* `AssetLine`, `AssetSections`, `AssetLineOrder`, `AssetLineService`, `AssetLinesController`; `AssetLinesPage.tsx`, `AssetLineFormDialog.tsx`.
 
@@ -226,10 +228,12 @@ A dated picture of the assets and insurance: one date for all sections, and a va
 - A value points to its line and doesn't copy it: a renamed or moved line shows that way in old records too. Only the values are frozen.
 - A new record shows the active lines. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
 - Brazil and United Kingdom have a total, the sum of their values, computed and never stored. A section without values has no total. Life insurance has none.
+- A linked line gets a suggestion: its account's balance at the end of the record's date (`AccountBalanceRule`). Before the account's balance start date there is none, and the page says why. Investment snapshots are never read.
+- A suggestion is only shown. It becomes a value when the user takes it and saves. "Use all suggestions" fills only empty lines.
 - The data file has an `AssetRecords` list only when there is at least one record.
 - The records of the old spreadsheet are added once by the `import-assets` command ([12-deployment.md](12-deployment.md#cashflowspreadsheetimport)).
 
-*Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `useAssetRecords.ts`.
+*Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetSuggestionService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `AssetAmountField.tsx`, `AssetSuggestionsBar.tsx`, `useAssetRecords.ts`, `useAssetSuggestions.ts`.
 
 ## Annual summary
 
