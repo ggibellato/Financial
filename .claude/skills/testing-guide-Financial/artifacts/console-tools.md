@@ -27,6 +27,9 @@ user's real data. `src/Tools/ImportGoogleSpreadSheets` (legacy importer) is out 
   `ExistingOutputVersionGuard` refuses an existing output file whose stored version cannot be
   overwritten; `MigrateCommand` refuses the same input and output path and backs up an existing
   output before writing.
+- **Assets import** (`AssetsImport/`, `ImportAssetsCommand`): a small workbook built in code
+  (`SmallAssetsWorkbook`); each refusal names its cell; a section total that differs stops the import;
+  everything in the data file other than the two asset lists is unchanged.
 - **Migrators and backups** (`Migrations/`): idempotent, correct summary counts;
   `MigrationBackup.Create` copies to a timestamped sibling and never overwrites.
 - **Reports**: `ImportReport`, `NonCarriedRecordsReport`, `DataQualityReportFormatter` — each finding

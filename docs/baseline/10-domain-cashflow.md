@@ -227,6 +227,7 @@ A dated picture of the assets and insurance: one date for all sections, and a va
 - A new record shows the active lines. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
 - Brazil and United Kingdom have a total, the sum of their values, computed and never stored. A section without values has no total. Life insurance has none.
 - The data file has an `AssetRecords` list only when there is at least one record.
+- The records of the old spreadsheet are added once by the `import-assets` command ([12-deployment.md](12-deployment.md#cashflowspreadsheetimport)).
 
 *Code:* `AssetRecord`, `AssetValue`, `AssetRecordLines`, `AssetSectionTotals`, `AssetRecordService`, `AssetRecordsController`; `AssetRecordsPage.tsx`, `AssetRecordForm.tsx`, `useAssetRecords.ts`.
 
