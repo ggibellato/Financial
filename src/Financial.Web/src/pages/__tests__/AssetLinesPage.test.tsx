@@ -199,6 +199,53 @@ describe('AssetLinesPage', () => {
     expect(deleteAssetLineMock).toHaveBeenCalledExactlyOnceWith('u1')
   })
 
+  it('[AC P78-F02-asset-records-10] says why a line with values stays and deactivates it instead', async () => {
+    const used = { ...CHIP, hasValues: true }
+    getAssetLinesMock.mockResolvedValue([used, BARCLAYS])
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Delete Chip'))
+    const dialog = await screen.findByRole('dialog', { name: "Can't delete Chip", hidden: true })
+    expect(dialog).toHaveTextContent('Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.')
+    getAssetLinesMock.mockResolvedValue([{ ...used, isActive: false }, BARCLAYS])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate', hidden: true }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
+    expect(updateAssetLineMock).toHaveBeenCalledWith('u1', {
+      name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', isActive: false,
+    })
+    expect(deleteAssetLineMock).not.toHaveBeenCalled()
+    expect(bodyRows(await ukTable())[0][3]).toBe('Active:No')
+  })
+
+  it('keeps the dialog open with the message when the line could not be deactivated', async () => {
+    getAssetLinesMock.mockResolvedValue([{ ...CHIP, hasValues: true }])
+    updateAssetLineMock.mockRejectedValue('unknown')
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Delete Chip'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate', hidden: true }))
+
+    expect(await findErrorAlert({ hidden: true })).toHaveTextContent('The asset line could not be deactivated. Try again.')
+    expect(screen.getByRole('button', { name: 'Deactivate', hidden: true })).toBeEnabled()
+  })
+
+  it('offers only Close for a line with values that is already inactive', async () => {
+    getAssetLinesMock.mockResolvedValue([{ ...CHIP, hasValues: true, isActive: false }])
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Delete Chip'))
+    const dialog = await screen.findByRole('dialog', { name: "Can't delete Chip", hidden: true })
+
+    expect(dialog).toHaveTextContent('It is already inactive.')
+    expect(within(dialog).getAllByRole('button', { hidden: true }).map((control) => control.textContent)).toEqual(['Close'])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
+  })
+
   it('[AC P78-F01-asset-lines-08] shows a failed delete above the tables', async () => {
     deleteAssetLineMock.mockRejectedValue('unknown')
     render(<AssetLinesPage />)

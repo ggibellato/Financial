@@ -10,6 +10,7 @@ import { ASSET_SECTIONS, assetSection } from '../utils/assetSections'
 
 const NAME_MAX_LENGTH = 100
 const NOTE_MAX_LENGTH = 500
+const LOCKED_HINT = "Can't change: this line has values in saved records."
 
 interface AssetLineFormDialogProps {
   assetLine: AssetLineDto | null
@@ -24,6 +25,7 @@ function nameProblem(name: string): string {
 
 export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: AssetLineFormDialogProps) {
   const isEditing = assetLine !== null
+  const isLocked = assetLine?.hasValues === true
   const [name, setName] = useState(assetLine?.name ?? '')
   const [section, setSection] = useState(() => assetSection(assetLine?.section ?? ASSET_SECTIONS[0].value))
   const [currency, setCurrency] = useState(assetLine?.currency ?? section.initialCurrency)
@@ -65,17 +67,23 @@ export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: A
         <Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
-      <Field label="Section" required>
-        <Select value={section.value} onChange={(e) => changeSection(e.target.value)}>
-          {ASSET_SECTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {isLocked ? (
+        <Field label="Section" hint={LOCKED_HINT}>
+          <ReadOnlyInput value={section.label} />
+        </Field>
+      ) : (
+        <Field label="Section" required>
+          <Select value={section.value} onChange={(e) => changeSection(e.target.value)}>
+            {ASSET_SECTIONS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
 
-      {section.currencies.length > 1 ? (
+      {section.currencies.length > 1 && !isLocked ? (
         <Field label="Currency" required>
           <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
             {section.currencies.map((code) => (
@@ -86,7 +94,7 @@ export default function AssetLineFormDialog({ assetLine, onCancel, onSubmit }: A
           </Select>
         </Field>
       ) : (
-        <Field label="Currency">
+        <Field label="Currency" hint={isLocked ? LOCKED_HINT : undefined}>
           <ReadOnlyInput value={currency} />
         </Field>
       )}
