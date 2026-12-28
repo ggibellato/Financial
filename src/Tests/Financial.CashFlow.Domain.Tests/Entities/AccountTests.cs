@@ -5,6 +5,7 @@ using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using System.Globalization;
 
 namespace Financial.CashFlow.Domain.Tests;
 
@@ -141,6 +142,24 @@ public class AccountTests
         account.SetOpeningBalance(1250.75m, new DateOnly(2026, 7, 1));
 
         account.OpeningBalance.Should().Be(OpeningBalance.Create(1250.75m, new DateOnly(2026, 7, 1)));
+    }
+
+    [Theory]
+    [InlineData("2026-06-30", true)]
+    [InlineData("2026-07-01", false)]
+    public void BalanceStartsAfter_IsTrueOnlyBeforeTheStartDate(string date, bool expected)
+    {
+        var account = TestAccounts.Bank("Barclays");
+        account.SetOpeningBalance(100m, new DateOnly(2026, 7, 1));
+
+        account.BalanceStartsAfter(DateOnly.Parse(date, CultureInfo.InvariantCulture)).Should().Be(expected);
+    }
+
+    [Fact]
+    public void BalanceStartsAfter_WithNoStartDateSetOrNoOpeningBalance_IsFalse()
+    {
+        TestAccounts.Bank("Barclays").BalanceStartsAfter(DateOnly.MinValue).Should().BeFalse();
+        TestAccounts.Pots("Reserva").BalanceStartsAfter(DateOnly.MinValue).Should().BeFalse();
     }
 
     [Fact]

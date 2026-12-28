@@ -60,6 +60,13 @@ internal static class AccountReferenceReader
                 yield return investmentAccount.SavingsAccount.Id;
             }
         }
+        foreach (var line in repository.GetAssetLines())
+        {
+            if (line.SourceAccount is not null)
+            {
+                yield return line.SourceAccount.Id;
+            }
+        }
         foreach (var incomeSource in repository.GetIncomeSources())
         {
             if (incomeSource.PotsAccount is not null)

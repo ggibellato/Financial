@@ -165,6 +165,26 @@ public class CashFlowDataConverterTests
     }
 
     [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-01")]
+    public void LoadAndSave_FileWithALinkedAssetLine_PointsToTheAccountAndIsByteIdentical()
+    {
+        var file = V5File.Replace(
+            "\"BalanceAdjustments\":[],",
+            "\"BalanceAdjustments\":[],\"AssetLines\":["
+            + "{\"Id\":\"" + PaymentId + "\",\"Name\":\"Chip\",\"Section\":\"UnitedKingdom\",\"Currency\":\"GBP\",\"IsActive\":true,\"SourceAccountId\":\"" + BarclaysId + "\"},"
+            + "{\"Id\":\"" + OperationId + "\",\"Name\":\"XE\",\"Section\":\"UnitedKingdom\",\"Currency\":\"GBP\",\"IsActive\":true}],");
+
+        var data = _serializer.Deserialize(file);
+
+        using (new AssertionScope())
+        {
+            data.AssetLines.First().SourceAccount.Should().BeSameAs(data.Accounts.Single(account => account.Name == "Barclays"));
+            data.AssetLines.Last().SourceAccount.Should().BeNull();
+            _serializer.Serialize(data).Should().Be(file);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P67-F01-pay-in-out-08")]
     public void LoadAndSave_FileWithAPayIn_KeepsItAndIsByteIdentical()
     {

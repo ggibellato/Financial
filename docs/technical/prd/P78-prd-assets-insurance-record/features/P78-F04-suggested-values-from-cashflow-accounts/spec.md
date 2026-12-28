@@ -142,7 +142,7 @@ An unlinked line is in neither list. An inactive line is included; the page show
 
 | Case | Status | Message |
 |------|--------|---------|
-| Unknown account | 400 | Account 'X' was not found. |
+| Unknown account | 400 | Source account 'X' is not recognized. |
 | Card or Settlement account | 400 | Chase Card can't suggest a value. |
 | Another currency | 400 | Chase isn't in BRL. |
 | New link to an inactive account | 400 | Chase is inactive. |

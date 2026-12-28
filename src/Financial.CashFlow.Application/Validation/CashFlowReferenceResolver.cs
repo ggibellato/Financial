@@ -40,6 +40,9 @@ public static class CashFlowReferenceResolver
     public static Account? ResolveSavingsAccount(IEnumerable<Account> accounts, Guid? savingsAccountId) =>
         ResolveOptionalAccount(accounts, savingsAccountId, "Savings account");
 
+    public static Account? ResolveSourceAccount(IEnumerable<Account> accounts, Guid? sourceAccountId) =>
+        ResolveOptionalAccount(accounts, sourceAccountId, "Source account");
+
     private static Account? ResolveOptionalAccount(IEnumerable<Account> accounts, Guid? accountId, string label)
     {
         if (accountId is null)

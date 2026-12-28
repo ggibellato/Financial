@@ -277,8 +277,9 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
 
     public IEnumerable<AssetLine> GetAssetLines() => CheckThrow(AssetLines);
     public void AddAssetLine(AssetLine line) => _assetData.AddAssetLine(line);
-    public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive) =>
-        _assetData.UpdateAssetLine(id, name, section, currency, note, isActive);
+    public void UpdateAssetLine(
+        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null) =>
+        _assetData.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount);
     public bool MoveAssetLine(Guid id, MoveDirection direction) => _assetData.MoveAssetLine(id, direction);
     public void DeleteAssetLine(Guid id) => _assetData.RemoveAssetLine(id);
 

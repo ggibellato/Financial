@@ -106,8 +106,9 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
 
     public IEnumerable<AssetLine> GetAssetLines() => _data.AssetLines;
     public void AddAssetLine(AssetLine line) => _data.AddAssetLine(line);
-    public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive) =>
-        _data.UpdateAssetLine(id, name, section, currency, note, isActive);
+    public void UpdateAssetLine(
+        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null) =>
+        _data.UpdateAssetLine(id, name, section, currency, note, isActive, sourceAccount);
     public bool MoveAssetLine(Guid id, MoveDirection direction) => _data.MoveAssetLine(id, direction);
     public void DeleteAssetLine(Guid id) => _data.RemoveAssetLine(id);
 

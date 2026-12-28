@@ -2497,6 +2497,13 @@
           },
           "section": {
             "type": "string"
+          },
+          "sourceAccountId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -2533,6 +2540,13 @@
           },
           "section": {
             "type": "string"
+          },
+          "sourceAccountId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -2575,6 +2589,13 @@
           },
           "section": {
             "type": "string"
+          },
+          "sourceAccountId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -2990,6 +3011,64 @@
         "required": [
           "section",
           "currency"
+        ],
+        "type": "object"
+      },
+      "AssetSuggestionDTO": {
+        "properties": {
+          "assetLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceDescription": {
+            "type": "string"
+          },
+          "suggestedValue": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetLineId",
+          "suggestedValue",
+          "sourceDescription"
+        ],
+        "type": "object"
+      },
+      "AssetSuggestionSkippedDTO": {
+        "properties": {
+          "assetLineId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "assetLineId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "AssetSuggestionsDTO": {
+        "properties": {
+          "notSuggested": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSuggestionSkippedDTO"
+            },
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AssetSuggestionDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions",
+          "notSuggested"
         ],
         "type": "object"
       },
@@ -13459,6 +13538,48 @@
           }
         },
         "summary": "Gets the lines of a new asset record. Saves nothing.",
+        "tags": [
+          "AssetRecords"
+        ]
+      }
+    },
+    "/asset-records/suggestions": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The record\u0027s date.",
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetSuggestionsDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Suggests the value on a date of every line linked to an account. Saves nothing.",
         "tags": [
           "AssetRecords"
         ]

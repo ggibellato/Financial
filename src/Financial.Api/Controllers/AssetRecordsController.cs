@@ -1,6 +1,7 @@
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Financial.Api.Controllers;
 
@@ -12,10 +13,12 @@ namespace Financial.Api.Controllers;
 public sealed class AssetRecordsController : ControllerBase
 {
     private readonly IAssetRecordService _assetRecordService;
+    private readonly IAssetSuggestionService _assetSuggestionService;
 
-    public AssetRecordsController(IAssetRecordService assetRecordService)
+    public AssetRecordsController(IAssetRecordService assetRecordService, IAssetSuggestionService assetSuggestionService)
     {
         _assetRecordService = assetRecordService ?? throw new ArgumentNullException(nameof(assetRecordService));
+        _assetSuggestionService = assetSuggestionService ?? throw new ArgumentNullException(nameof(assetSuggestionService));
     }
 
     /// <summary>Lists the date of every asset record.</summary>
@@ -29,6 +32,15 @@ public sealed class AssetRecordsController : ControllerBase
     [HttpGet("new")]
     [ProducesResponseType(typeof(AssetRecordDTO), StatusCodes.Status200OK)]
     public ActionResult<AssetRecordDTO> GetNewAssetRecord() => Ok(_assetRecordService.GetNewAssetRecord());
+
+    /// <summary>Suggests the value on a date of every line linked to an account. Saves nothing.</summary>
+    /// <param name="date">The record's date.</param>
+    /// <returns>200 OK with the suggested values, and the linked lines without one with the reason, or 400 Bad Request if the date is missing or invalid.</returns>
+    [HttpGet("suggestions")]
+    [ProducesResponseType(typeof(AssetSuggestionsDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult<AssetSuggestionsDTO> GetSuggestions([FromQuery, BindRequired] DateOnly date) =>
+        Ok(_assetSuggestionService.GetSuggestions(date));
 
     /// <summary>Gets an asset record.</summary>
     /// <param name="id">The record's identifier.</param>

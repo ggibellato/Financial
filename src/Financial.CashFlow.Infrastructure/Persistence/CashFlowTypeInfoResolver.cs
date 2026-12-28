@@ -64,6 +64,7 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         [(typeof(Income), nameof(Income.PotsAccount))] = ("PotsAccountId", false),
         [(typeof(Category), nameof(Category.Parent))] = ("ParentId", false),
         [(typeof(AssetValue), nameof(AssetValue.Line))] = ("AssetLineId", true),
+        [(typeof(AssetLine), nameof(AssetLine.SourceAccount))] = ("SourceAccountId", false),
     };
 
     private static readonly HashSet<(Type OwningType, string PropertyName)> PropertiesOmittedWhenNull =
@@ -83,7 +84,8 @@ public class CashFlowTypeInfoResolver : DefaultJsonTypeInfoResolver
         (typeof(RecurringBill), nameof(RecurringBill.LastPaidCategoryId)),
         (typeof(InvestmentAccount), nameof(InvestmentAccount.SavingsAccount)),
         (typeof(Category), nameof(Category.Parent)),
-        (typeof(AssetLine), nameof(AssetLine.Note))
+        (typeof(AssetLine), nameof(AssetLine.Note)),
+        (typeof(AssetLine), nameof(AssetLine.SourceAccount))
     ];
 
     // A category's parent may come later in the same list, so CashFlowDataConverter applies it in a second pass.
