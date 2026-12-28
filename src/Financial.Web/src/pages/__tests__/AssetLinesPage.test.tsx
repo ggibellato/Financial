@@ -1,0 +1,210 @@
+import userEvent from '@testing-library/user-event'
+import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FinancialApiClient } from '../../api/financialApiClient'
+import { assetLine } from '../../test/assetLine'
+import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
+import { deferred, never } from '../../test-utils/deferred'
+import { findErrorAlert } from '../../test-utils/errorAlert'
+import AssetLinesPage from '../AssetLinesPage'
+
+const { getAssetLinesMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
+  getAssetLinesMock: vi.fn<FinancialApiClient['getAssetLines']>(),
+  createAssetLineMock: vi.fn<FinancialApiClient['createAssetLine']>(),
+  updateAssetLineMock: vi.fn<FinancialApiClient['updateAssetLine']>(),
+  moveAssetLineMock: vi.fn<FinancialApiClient['moveAssetLine']>(),
+  deleteAssetLineMock: vi.fn<FinancialApiClient['deleteAssetLine']>(),
+}))
+
+vi.mock('../../api/financialApiClient', () => ({
+  apiClient: {
+    getAssetLines: getAssetLinesMock,
+    createAssetLine: createAssetLineMock,
+    updateAssetLine: updateAssetLineMock,
+    moveAssetLine: moveAssetLineMock,
+    deleteAssetLine: deleteAssetLineMock,
+  } as Partial<FinancialApiClient>,
+}))
+
+const XP = assetLine({ id: 'b1', name: 'XP', section: 'Brazil', currency: 'BRL', isActive: false })
+const CHIP = assetLine({ id: 'u1', name: 'Chip', note: 'Two ISA accounts' })
+const BARCLAYS = assetLine({ id: 'u2', name: 'Barclays' })
+const XE = assetLine({ id: 'u3', name: 'XE' })
+const LINES = [XP, CHIP, BARCLAYS, XE]
+
+const ukTable = () => screen.findByRole('table', { name: 'United Kingdom' })
+const bodyRows = (table: HTMLElement) =>
+  within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 4).map((cell) => cell.textContent))
+const names = (table: HTMLElement) => bodyRows(table).map(([name]) => name)
+const button = (name: string) => screen.getByRole('button', { name })
+
+describe('AssetLinesPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    getAssetLinesMock.mockResolvedValue(LINES)
+    createAssetLineMock.mockResolvedValue(XE)
+    updateAssetLineMock.mockResolvedValue(CHIP)
+    moveAssetLineMock.mockResolvedValue(undefined)
+    deleteAssetLineMock.mockResolvedValue(undefined)
+  })
+
+  it('shows one table per section in order, and a section with no line keeps its heading', async () => {
+    render(<AssetLinesPage />)
+
+    expect(bodyRows(await ukTable())).toEqual([
+      ['Name:Chip', 'Currency:GBP', 'Note:Two ISA accounts', 'Active:Yes'],
+      ['Name:Barclays', 'Currency:GBP', 'Note:—', 'Active:Yes'],
+      ['Name:XE', 'Currency:GBP', 'Note:—', 'Active:Yes'],
+    ])
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Brazil', 'United Kingdom', 'Life insurance'])
+    expect(screen.getAllByRole('table')).toHaveLength(2)
+    expect(screen.getByText('No lines in this section.')).toBeInTheDocument()
+  })
+
+  it('[AC P78-F01-asset-lines-06] shows whether a line is active and reactivates it through Edit', async () => {
+    render(<AssetLinesPage />)
+    const brazil = await screen.findByRole('table', { name: 'Brazil' })
+    expect(bodyRows(brazil)[0][3]).toBe('Active:No')
+    getAssetLinesMock.mockResolvedValue([{ ...XP, isActive: true }])
+
+    fireEvent.click(button('Edit XP'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
+    fireEvent.click(button('Save'))
+
+    await waitFor(() => expect(bodyRows(screen.getByRole('table', { name: 'Brazil', hidden: true }))[0][3]).toBe('Active:Yes'))
+    expect(updateAssetLineMock).toHaveBeenCalledWith('b1', expect.objectContaining({ isActive: true }))
+  })
+
+  it('creates a line through the New asset line dialog', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('New asset line'))
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Apartamento' } })
+    fireEvent.click(button('Add asset line'))
+
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'New asset line' })).not.toBeInTheDocument())
+    expect(createAssetLineMock).toHaveBeenCalledWith({ name: 'Apartamento', section: 'Brazil', currency: 'BRL', note: null, isActive: true })
+    expect(updateAssetLineMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-F01-asset-lines-04] moves a line with the keyboard, keeps the focus on its button and says the new place', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+    getAssetLinesMock.mockResolvedValue([XP, CHIP, XE, BARCLAYS])
+
+    button('Move XE up').focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(await screen.findByText('XE moved up. Now 2 of 3 in United Kingdom.')).toHaveAttribute('role', 'status')
+    expect(moveAssetLineMock).toHaveBeenCalledWith('u3', { direction: 'Up' })
+    expect(names(await ukTable())).toEqual(['Name:Chip', 'Name:XE', 'Name:Barclays'])
+    expect(button('Move XE up')).toHaveFocus()
+  })
+
+  it('says the new place after a move down', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Move Chip down'))
+
+    expect(await screen.findByText('Chip moved down. Now 2 of 3 in United Kingdom.')).toBeInTheDocument()
+    expect(moveAssetLineMock).toHaveBeenCalledWith('u1', { direction: 'Down' })
+  })
+
+  it('blocks a move past the edge of the section, with the reason', async () => {
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    for (const [name, reason] of [
+      ['Move Chip up', 'Already first in its section.'],
+      ['Move XE down', 'Already last in its section.'],
+      ['Move XP up', 'Already first in its section.'],
+      ['Move XP down', 'Already last in its section.'],
+    ]) {
+      expect(button(name)).toHaveAttribute('aria-disabled', 'true')
+      expect(button(name)).toHaveAccessibleDescription(reason)
+      fireEvent.click(button(name))
+    }
+
+    expect(button('Move Barclays up')).not.toHaveAttribute('aria-disabled')
+    expect(button('Move Barclays down')).not.toHaveAttribute('aria-disabled')
+    expect(moveAssetLineMock).not.toHaveBeenCalled()
+  })
+
+  it('blocks every other move while one runs', async () => {
+    const moving = deferred<void>()
+    moveAssetLineMock.mockReturnValue(moving.promise)
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Move XE up'))
+    expect(button('Move Barclays up')).toHaveAccessibleDescription('A move is in progress.')
+    fireEvent.click(button('Move Barclays up'))
+    moving.resolve()
+
+    await waitFor(() => expect(button('Move Barclays up')).not.toHaveAttribute('aria-disabled'))
+    expect(moveAssetLineMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a failed move above the tables and keeps the list', async () => {
+    moveAssetLineMock.mockRejectedValue('unknown')
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Move XE up'))
+
+    expect(await findErrorAlert()).toHaveTextContent('The asset line could not be moved. Try again.')
+    expect(names(await ukTable())).toEqual(['Name:Chip', 'Name:Barclays', 'Name:XE'])
+    expect(screen.queryByText(/moved up/)).not.toBeInTheDocument()
+  })
+
+  it('[AC P78-F01-asset-lines-05] deletes a line only after the confirmation', async () => {
+    render(<AssetLinesPage />)
+    const dialog = await requestDelete('Chip', 'asset line')
+    expect(dialog).toHaveTextContent('“Chip” will be permanently removed.')
+    expect(deleteAssetLineMock).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
+    getAssetLinesMock.mockResolvedValue([XP, BARCLAYS, XE])
+
+    await confirmDelete('Chip', 'asset line')
+
+    await waitFor(() => expect(screen.queryByText('Chip')).not.toBeInTheDocument())
+    expect(deleteAssetLineMock).toHaveBeenCalledExactlyOnceWith('u1')
+  })
+
+  it('shows a failed delete above the tables', async () => {
+    deleteAssetLineMock.mockRejectedValue('unknown')
+    render(<AssetLinesPage />)
+
+    await confirmDelete('Chip', 'asset line')
+
+    expect(await findErrorAlert({ hidden: true })).toHaveTextContent('The asset line could not be deleted. Try again.')
+    expect(screen.getByText('Chip')).toBeInTheDocument()
+  })
+
+  it('shows the loading state', () => {
+    getAssetLinesMock.mockReturnValue(never())
+    render(<AssetLinesPage />)
+
+    expect(screen.getByText(/Loading/)).toBeInTheDocument()
+  })
+
+  it('[AC P78-F01-asset-lines-07] shows the empty state when there is no line', async () => {
+    getAssetLinesMock.mockResolvedValue([])
+    render(<AssetLinesPage />)
+
+    expect(await screen.findByText('No lines yet. Add the first one.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+  })
+
+  it('[AC P78-F01-asset-lines-08] shows a load error and loads the lines on Try again', async () => {
+    getAssetLinesMock.mockRejectedValueOnce(new Error('Network down'))
+    render(<AssetLinesPage />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
+
+    fireEvent.click(button('Try again'))
+
+    expect(await ukTable()).toBeInTheDocument()
+  })
+})

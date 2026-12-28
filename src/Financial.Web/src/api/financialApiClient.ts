@@ -66,6 +66,10 @@ import type {
   IncomeSourceCreateDto,
   IncomeSourceDto,
   IncomeSourceUpdateDto,
+  AssetLineCreateDto,
+  AssetLineDto,
+  AssetLineMoveDto,
+  AssetLineUpdateDto,
   InvestmentAccountCreateDto,
   InvestmentAccountDto,
   InvestmentAccountUpdateDto,
@@ -243,6 +247,11 @@ export interface FinancialApiClient {
   createInvestmentAccount: (request: InvestmentAccountCreateDto) => Promise<InvestmentAccountDto>
   updateInvestmentAccount: (id: string, request: InvestmentAccountUpdateDto) => Promise<InvestmentAccountDto>
   deleteInvestmentAccount: (id: string) => Promise<void>
+  getAssetLines: () => Promise<AssetLineDto[]>
+  createAssetLine: (request: AssetLineCreateDto) => Promise<AssetLineDto>
+  updateAssetLine: (id: string, request: AssetLineUpdateDto) => Promise<AssetLineDto>
+  moveAssetLine: (id: string, request: AssetLineMoveDto) => Promise<void>
+  deleteAssetLine: (id: string) => Promise<void>
   getDefaultGroupSummary: (year: number, month: number) => Promise<AccountGroupSummaryDto>
   getAccountTemplateGroups: (year: number, month: number) => Promise<AccountTemplateGroupDto[]>
   getAccounts: () => Promise<AccountDto[]>
@@ -684,6 +693,14 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
         body: JSON.stringify(requestBody),
       }),
     deleteInvestmentAccount: (id) => requestVoid(`/investment-accounts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    getAssetLines: () => request<AssetLineDto[]>('/asset-lines'),
+    createAssetLine: (requestBody) =>
+      request<AssetLineDto>('/asset-lines', { method: 'POST', body: JSON.stringify(requestBody) }),
+    updateAssetLine: (id, requestBody) =>
+      request<AssetLineDto>(`/asset-lines/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(requestBody) }),
+    moveAssetLine: (id, requestBody) =>
+      requestVoid(`/asset-lines/${encodeURIComponent(id)}/move`, { method: 'POST', body: JSON.stringify(requestBody) }),
+    deleteAssetLine: (id) => requestVoid(`/asset-lines/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     getDefaultGroupSummary: (year, month) =>
       request<AccountGroupSummaryDto>(`/accounts/groups/default/summary/${year}/${month}`),
     getAccountTemplateGroups: (year, month) =>

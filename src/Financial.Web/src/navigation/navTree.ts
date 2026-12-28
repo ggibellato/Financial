@@ -81,6 +81,7 @@ export const NAV_TREE: NavCategory[] = [
         label: 'CashFlow',
         children: [
           { id: 'accounts', label: 'Accounts', route: '/admin/cashflow/accounts' },
+          { id: 'asset-lines', label: 'Asset lines', route: '/admin/cashflow/asset-lines' },
           { id: 'categories', label: 'Categories', route: '/admin/cashflow/categories' },
           { id: 'income-sources', label: 'Income sources', route: '/admin/cashflow/income-sources' },
           { id: 'investment-accounts', label: 'Investment accounts', route: '/admin/cashflow/investment-accounts' },

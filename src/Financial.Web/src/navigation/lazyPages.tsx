@@ -10,6 +10,7 @@ export const ActiveInvestmentsPage = lazy(() => import('../pages/ActiveInvestmen
 export const AdminAccountsPage = lazy(() => import('../pages/AdminAccountsPage'))
 export const AdminEntityPlaceholderPage = lazy(() => import('../pages/AdminEntityPlaceholderPage'))
 export const AppearancePage = lazy(() => import('../pages/AppearancePage'))
+export const AssetLinesPage = lazy(() => import('../pages/AssetLinesPage'))
 export const AssetsPage = lazy(() => import('../pages/AssetsPage'))
 export const BrokersPage = lazy(() => import('../pages/BrokersPage'))
 export const CategoriesPage = lazy(() => import('../pages/CategoriesPage'))
