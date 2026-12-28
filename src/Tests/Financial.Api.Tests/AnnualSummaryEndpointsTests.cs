@@ -2,8 +2,10 @@ using Financial.CashFlow.Application.DTOs;
 using Financial.TestUtilities;
 using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Financial.Api.Tests;
 
@@ -207,5 +209,96 @@ public class AnnualSummaryEndpointsTests : ApiEndpointTests
         var result = await response.Content.ReadFromJsonAsync<InvestmentAnnualResultDTO>();
         result!.Accounts.Should().BeEmpty();
         result.NetPosition.MonthlyValues.Should().OnlyContain(v => v == 0m);
+    }
+
+    [Fact]
+    [Trait("AC", "P78-CF-cross-feature-02")]
+    [Trait("AC", "P78-F03-records-tab-in-annual-summary-01")]
+    [Trait("AC", "P78-F03-records-tab-in-annual-summary-03")]
+    [Trait("AC", "P78-F03-records-tab-in-annual-summary-04")]
+    public async Task GetAssetRecordComparison_ShowsTheSavedRecordsUpToTheYearWithTotalsAndChanges()
+    {
+        var chip = await AddAssetLineAsync("Chip", "UnitedKingdom");
+        var cover = await AddAssetLineAsync("Cover", "LifeInsurance");
+        await AddAssetRecordAsync(new DateOnly(2026, 1, 1), (chip, 100m), (cover, 328000m));
+        await AddAssetRecordAsync(new DateOnly(2026, 7, 1), (chip, 90m));
+        await AddAssetRecordAsync(new DateOnly(2027, 1, 1), (chip, 500m));
+
+        var comparison = await GetAssetRecordComparisonAsync(2026);
+
+        using (new AssertionScope())
+        {
+            comparison.Records.Select(record => record.Date).Should().Equal(new DateOnly(2026, 7, 1), new DateOnly(2026, 1, 1));
+            comparison.HasLaterRecords.Should().BeTrue();
+            comparison.Lines.Select(line => line.Name).Should().Equal("Chip", "Cover");
+            Figures(comparison.Lines[0].Figures).Should().Equal((90m, -10m), (100m, null));
+            Figures(comparison.Lines[1].Figures).Should().Equal((null, null), (328000m, null));
+            comparison.Totals.Select(total => total.Section).Should().Equal("Brazil", "UnitedKingdom");
+            Figures(comparison.Totals[1].Figures).Should().Equal((90m, -10m), (100m, null));
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F03-records-tab-in-annual-summary-06")]
+    public async Task GetAssetRecordComparison_SavesNothing_AndTheDataFileHoldsNoTotalOrPercentage()
+    {
+        var chip = await AddAssetLineAsync("Chip", "UnitedKingdom");
+        await AddAssetRecordAsync(new DateOnly(2026, 1, 1), (chip, 100m));
+        await AddAssetRecordAsync(new DateOnly(2026, 7, 1), (chip, 90m));
+        var saved = SavedCashFlowData();
+
+        await GetAssetRecordComparisonAsync(2026);
+
+        using var data = JsonDocument.Parse(SavedCashFlowData());
+        using (new AssertionScope())
+        {
+            SavedCashFlowData().Should().Be(saved);
+            var record = data.RootElement.GetProperty("AssetRecords")[0];
+            record.EnumerateObject().Select(property => property.Name).Should().Equal("Id", "Date", "Values");
+            record.GetProperty("Values")[0].EnumerateObject().Select(property => property.Name).Should().Equal("AssetLineId", "Value");
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F03-records-tab-in-annual-summary-08")]
+    public async Task GetAssetRecordComparison_TellsNoRecordsAtAllFromNoneUpToTheYear()
+    {
+        var chip = await AddAssetLineAsync("Chip", "UnitedKingdom");
+        var withoutRecords = await GetAssetRecordComparisonAsync(2026);
+        await AddAssetRecordAsync(new DateOnly(2026, 1, 1), (chip, 100m));
+
+        var beforeTheFirst = await GetAssetRecordComparisonAsync(2025);
+
+        using (new AssertionScope())
+        {
+            withoutRecords.Records.Should().BeEmpty();
+            withoutRecords.HasLaterRecords.Should().BeFalse();
+            beforeTheFirst.Records.Should().BeEmpty();
+            beforeTheFirst.HasLaterRecords.Should().BeTrue();
+        }
+    }
+
+    private static IEnumerable<(decimal?, decimal?)> Figures(IEnumerable<AssetFigureDTO> figures) =>
+        figures.Select(figure => (figure.Amount, figure.ChangePercent));
+
+    private async Task<AssetRecordComparisonDTO> GetAssetRecordComparisonAsync(int year) =>
+        (await Client.GetFromJsonAsync<AssetRecordComparisonDTO>($"{Api}/annual-summary/{year}/asset-records"))!;
+
+    private async Task<Guid> AddAssetLineAsync(string name, string section)
+    {
+        var response = await Client.PostAsJsonAsync(
+            $"{Api}/asset-lines", new AssetLineCreateDTO { Name = name, Section = section, Currency = "GBP", IsActive = true });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<AssetLineDTO>())!.Id;
+    }
+
+    private async Task AddAssetRecordAsync(DateOnly date, params (Guid LineId, decimal Value)[] values)
+    {
+        var response = await Client.PostAsJsonAsync($"{Api}/asset-records", new AssetRecordSaveDTO
+        {
+            Date = date,
+            Values = values.Select(value => new AssetRecordValueDTO { AssetLineId = value.LineId, Value = value.Value }).ToList()
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Financial.Api.Controllers;
 
 /// <summary>
-/// Provides year-level cash flow summaries: historic category averages, annual totals, and investment results.
+/// Provides year-level cash flow summaries: historic category averages, annual totals, investment results, and the asset records side by side.
 /// </summary>
 [ApiController]
 [Route("annual-summary")]
@@ -14,15 +14,18 @@ public sealed class AnnualSummaryController : ControllerBase
     private readonly ICategorySummaryService _categorySummaryService;
     private readonly IInvestmentAnnualResultService _investmentAnnualResultService;
     private readonly IHistoricAverageService _historicAverageService;
+    private readonly IAssetRecordComparisonService _assetRecordComparisonService;
 
     public AnnualSummaryController(
         ICategorySummaryService categorySummaryService,
         IInvestmentAnnualResultService investmentAnnualResultService,
-        IHistoricAverageService historicAverageService)
+        IHistoricAverageService historicAverageService,
+        IAssetRecordComparisonService assetRecordComparisonService)
     {
         _categorySummaryService = categorySummaryService ?? throw new ArgumentNullException(nameof(categorySummaryService));
         _investmentAnnualResultService = investmentAnnualResultService ?? throw new ArgumentNullException(nameof(investmentAnnualResultService));
         _historicAverageService = historicAverageService ?? throw new ArgumentNullException(nameof(historicAverageService));
+        _assetRecordComparisonService = assetRecordComparisonService ?? throw new ArgumentNullException(nameof(assetRecordComparisonService));
     }
 
     /// <summary>Returns the historic average category values leading up to the given year.</summary>
@@ -53,5 +56,15 @@ public sealed class AnnualSummaryController : ControllerBase
     public ActionResult<InvestmentAnnualResultDTO> GetInvestmentAnnualResult(int year)
     {
         return Ok(_investmentAnnualResultService.GetInvestmentAnnualResultForYear(year));
+    }
+
+    /// <summary>Returns the asset records dated in the given year or earlier, side by side.</summary>
+    /// <param name="year">The latest year to include.</param>
+    /// <returns>200 OK with the records, newest first, and per line and totalled section the amount in each and its percentage change against the next older one.</returns>
+    [HttpGet("{year:int}/asset-records")]
+    [ProducesResponseType(typeof(AssetRecordComparisonDTO), StatusCodes.Status200OK)]
+    public ActionResult<AssetRecordComparisonDTO> GetAssetRecordComparison(int year)
+    {
+        return Ok(_assetRecordComparisonService.GetAssetRecordComparisonUpToYear(year));
     }
 }
