@@ -1,0 +1,123 @@
+import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
+import { describe, expect, it, vi } from 'vitest'
+import type { AssetLineDto } from '../../api/types'
+import { assetLine } from '../../test/assetLine'
+import { getErrorAlert } from '../../test-utils/errorAlert'
+import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { optionNames } from '../../test-utils/optionNames'
+import AssetLineFormDialog from '../AssetLineFormDialog'
+
+function renderDialog(line: AssetLineDto | null = null, onSubmit = vi.fn().mockResolvedValue(undefined)) {
+  render(<AssetLineFormDialog assetLine={line} onCancel={vi.fn()} onSubmit={onSubmit} />)
+  return onSubmit
+}
+
+const change = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const currency = () => screen.getByLabelText(/^Currency/)
+const save = (label = 'Add asset line') => fireEvent.click(screen.getByRole('button', { name: label }))
+
+describe('AssetLineFormDialog', () => {
+  it('[AC P78-F01-asset-lines-01] starts a new line in Brazil, active, and submits the trimmed values', async () => {
+    const onSubmit = renderDialog()
+
+    expect(screen.getByRole('heading', { name: 'New asset line' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Section/)).toHaveValue('Brazil')
+    expect(screen.getByRole('switch', { name: 'Active' })).toBeChecked()
+    change(/^Name/, ' XP ')
+    change(/^Note/, ' Two accounts ')
+    save()
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'XP', section: 'Brazil', currency: 'BRL', note: 'Two accounts', isActive: true }),
+    )
+  })
+
+  it('[AC P78-F01-asset-lines-02] fixes the currency by section and offers both in Life insurance', () => {
+    renderDialog()
+
+    expect(currency()).toHaveValue('BRL')
+    expect(currency()).toHaveAttribute('readonly')
+
+    change(/^Section/, 'LifeInsurance')
+    expect(currency()).toHaveValue('GBP')
+    expect(optionNames(currency())).toEqual(['BRL', 'GBP'])
+
+    change(/^Currency/, 'BRL')
+    change(/^Section/, 'UnitedKingdom')
+    expect(currency()).toHaveValue('GBP')
+    expect(currency()).toHaveAttribute('readonly')
+  })
+
+  it('submits the currency chosen in Life insurance, with no note when it is blank', async () => {
+    const onSubmit = renderDialog()
+
+    change(/^Name/, 'Cover')
+    change(/^Section/, 'LifeInsurance')
+    change(/^Currency/, 'BRL')
+    change(/^Note/, '   ')
+    save()
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', note: null, isActive: true }),
+    )
+  })
+
+  it('fills the form from the line being edited and saves the change', async () => {
+    const onSubmit = renderDialog(
+      assetLine({ id: 'l1', name: 'Cover', section: 'LifeInsurance', currency: 'BRL', note: 'Family', isActive: false }),
+    )
+
+    expect(screen.getByRole('heading', { name: 'Edit asset line' })).toBeInTheDocument()
+    expect(currency()).toHaveValue('BRL')
+    expect(screen.getByLabelText(/^Note/)).toHaveValue('Family')
+    fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
+    save('Save')
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'Cover', section: 'LifeInsurance', currency: 'BRL', note: 'Family', isActive: true }),
+    )
+  })
+
+  it.each([
+    [/^Name/, 100, 'Name can have at most 100 characters.'],
+    [/^Note/, 500, 'Note can have at most 500 characters.'],
+  ])('refuses text over the limit of %s and accepts it at the limit', async (label, limit, message) => {
+    const onSubmit = renderDialog()
+    change(/^Name/, 'XP')
+
+    change(label, 'a'.repeat(limit + 1))
+    save()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    change(label, 'a'.repeat(limit))
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+  })
+
+  it('[AC P78-F01-asset-lines-03] shows a duplicate under Name until the name or the section changes', async () => {
+    const message = 'An asset line named "XP" already exists under Brazil.'
+    renderDialog(null, vi.fn().mockRejectedValue(duplicateNameRejection(message)))
+    change(/^Name/, 'XP')
+    save()
+    await expectDuplicateUnderName(message)
+
+    change(/^Section/, 'LifeInsurance')
+
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+  })
+
+  it('keeps what was typed when the save fails', async () => {
+    renderDialog(null, vi.fn().mockRejectedValue('unknown'))
+    change(/^Name/, 'Cover')
+    change(/^Section/, 'LifeInsurance')
+    change(/^Note/, 'Family')
+    save()
+
+    await waitFor(() => expect(getErrorAlert()).toHaveTextContent('The asset line could not be saved.'))
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Cover')
+    expect(screen.getByLabelText(/^Section/)).toHaveValue('LifeInsurance')
+    expect(screen.getByLabelText(/^Note/)).toHaveValue('Family')
+  })
+})

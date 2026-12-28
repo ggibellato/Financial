@@ -110,6 +110,7 @@ describe('Sidebar rail', () => {
     const adminCashFlow = within(flyout()!).getByRole('list', { name: 'CashFlow' })
     expect(within(adminCashFlow).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Accounts',
+      'Asset lines',
       'Categories',
       'Income sources',
       'Investment accounts',

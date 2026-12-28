@@ -35,6 +35,13 @@ describe('route and sidebar agreement', () => {
     expect(cashFlowLabels).toEqual(['Accounts', 'Annual summary', 'Mensais', 'Investment snapshots'])
   })
 
+  it('lists Asset lines between Accounts and Categories in the Admin CashFlow menu', () => {
+    const adminCashFlow = NAV_TREE.find((category) => category.id === 'admin')!.groups!.find((group) => group.label === 'CashFlow')!
+
+    expect(adminCashFlow.children.slice(0, 3).map((child) => child.label)).toEqual(['Accounts', 'Asset lines', 'Categories'])
+    expect(adminCashFlow.children[1].route).toBe('/admin/cashflow/asset-lines')
+  })
+
   it('declares no duplicate route paths', () => {
     const allRoutes = ALL_ROUTES.map((route) => route.path)
 

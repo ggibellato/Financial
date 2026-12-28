@@ -50,6 +50,7 @@ import type {
   IncomeSourceDto,
   IncomeSourceUpdateDto,
   IncomeUpdateDto,
+  AssetLineCreateDto,
   InvestmentAccountCreateDto,
   InvestmentAccountDto,
   InvestmentAccountUpdateDto,
@@ -112,6 +113,8 @@ const problemDetailsResponse = (detail: string) =>
     statusText: 'Not Found',
     text: async () => JSON.stringify({ title: 'Dividend data not found', detail, status: 404 }),
   }) as Response
+
+const ASSET_LINE_REQUEST: AssetLineCreateDto = { name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: null, isActive: true }
 
 describe('financialApiClient', () => {
   it('calls navigation tree endpoint', async () => {
@@ -1620,6 +1623,41 @@ describe('financialApiClient', () => {
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe(`${API_BASE_URL}/investment-accounts/ia1`)
+    expect(init?.method).toBe('DELETE')
+  })
+
+  it('gets the asset lines', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse([]))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.getAssetLines()
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/asset-lines`)
+  })
+
+  it.each([
+    ['creates', 'POST', '/asset-lines', (client: FinancialApiClient) => client.createAssetLine(ASSET_LINE_REQUEST), ASSET_LINE_REQUEST],
+    ['updates', 'PUT', '/asset-lines/l1', (client: FinancialApiClient) => client.updateAssetLine('l1', ASSET_LINE_REQUEST), ASSET_LINE_REQUEST],
+    ['moves', 'POST', '/asset-lines/l1/move', (client: FinancialApiClient) => client.moveAssetLine('l1', { direction: 'Up' }), { direction: 'Up' }],
+  ])('%s an asset line', async (_, method, path, call, body) => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({}))
+
+    await call(createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }))
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}${path}`)
+    expect(init?.method).toBe(method)
+    expect(JSON.parse(init?.body as string)).toEqual(body)
+  })
+
+  it('deletes an asset line', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(undefined))
+    const client = createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock })
+
+    await client.deleteAssetLine('l1')
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${API_BASE_URL}/asset-lines/l1`)
     expect(init?.method).toBe('DELETE')
   })
 

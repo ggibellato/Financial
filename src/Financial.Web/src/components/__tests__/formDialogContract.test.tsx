@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { BrokerDto, PortfolioDto } from '../../api/types'
 import AssetFormDialog from '../AssetFormDialog'
+import AssetLineFormDialog from '../AssetLineFormDialog'
 import BrokerFormDialog from '../BrokerFormDialog'
 import CategoryFormDialog from '../CategoryFormDialog'
 import IncomeSourceFormDialog from '../IncomeSourceFormDialog'
@@ -58,6 +59,13 @@ const nameDialog = (
 })
 
 const CASES: FormDialogCase[] = [
+  nameDialog(
+    'AssetLineFormDialog',
+    (h) => render(<AssetLineFormDialog assetLine={null} {...h} />),
+    'XP',
+    'An asset line named "XP" already exists under Brazil.',
+    'Add asset line',
+  ),
   nameDialog(
     'BrokerFormDialog',
     (h) => render(<BrokerFormDialog broker={null} {...h} />),
