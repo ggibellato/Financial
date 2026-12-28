@@ -91,9 +91,16 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
    *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
 3. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
-4. **Public, with test data.** First finish the Google account, phone and backup email items of "Still open". Add the public oauth2-proxy and the Tailscale container, and turn on Funnel. Turn off the machine's key expiry: otherwise access stops after 180 days. Do not tag the machine instead: Funnel's default permission covers users, and a tagged machine belongs to none, so it would probably need a permission of its own (from Tailscale's documents, not tested). The join key is needed once: remove it afterwards. Until step 7 the installed app still answers on port 8080 with no sign-in, and the Tailscale container can reach it: stop that container as soon as the checks are done.
+4. **Public, with test data.** Do these first:
+
+   - **Google account:** turn on a passkey or two-step verification.
+   - **Getting in without the phone:** if the passkey or second step is only on the phone, losing it also locks the user out of the Google account and perhaps Tailscale's admin console. Keep Google backup codes or a second security key away from the phone. *Check:* with the phone switched off, sign in to both from another browser.
+   - **The phone itself:** a short automatic screen lock, and "find my phone" turned on and tried once. A shorter sign-in would not replace this, because the phone is probably still signed in to Google.
+   - **Backup warning email:** never seen for real. Make one backup fail on purpose.
+
+   Then add the public oauth2-proxy and the Tailscale container, and turn on Funnel. Turn off the machine's key expiry: otherwise access stops after 180 days. Do not tag the machine instead: Funnel's default permission covers users, and a tagged machine belongs to none, so it would probably need a permission of its own (from Tailscale's documents, not tested). The join key is needed once: remove it afterwards. Until step 7 the installed app still answers on port 8080 with no sign-in, and the Tailscale container can reach it: stop that container as soon as the checks are done.
    *Check:* from the phone on mobile data, repeat the sign-in, other-website and Grafana checks. The two oauth2-proxies differ only in address and cookie secret. Tailscale's settings name the public oauth2-proxy and nothing else. From inside its container, no oauth2-proxy secrets folder exists and only the public oauth2-proxy answers on its network. Test both ways to turn off public access: the command on this computer, and removing the machine in Tailscale's admin console from another browser.
-5. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request passed on to the app with no user name, and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
+5. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request that oauth2-proxy passed on with no user name, even when `door-in` then refused it (rule 13), and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
 6. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
@@ -126,15 +133,24 @@ Each step ends with something checked. Steps 1 to 5 use test data and their own 
 | Anything looks wrong, or a serious flaw in Traefik, oauth2-proxy or Tailscale | Stop the Tailscale container until it is fixed: public access ends, and the app keeps working on this computer |
 | The sign-in fails on this computer | The data is untouched. Without internet: wait, a new sign-in needs Google. After an update of oauth2-proxy: go back to the version before it. Never open a route without the sign-in to get in |
 | The second user's phone lost, or her access must end | Take her access away as step 9 says |
-| Somebody got in, or a secret leaked | 1. Stop the Tailscale container.<br/>2. Save the logs of the app, oauth2-proxy and Traefik: Loki deletes them after 7 days.<br/>3. Change both cookie secrets and the Google client secret, and restart both oauth2-proxies. Every sign-in ends.<br/>4. Remove the machine in Tailscale's admin console and join again with a new key. If the address changes, register the new return address.<br/>5. If the app itself may have been reached, replace the Drive key ([google-setup.md](../google-setup.md#google-drive)) and connect the calendar again.<br/>6. Compare the data with a copy from before it happened, and [restore](../../infra/drive-backup/README.md#restore-a-copy) if needed.<br/>7. Start the Tailscale container only when the way in is known and closed |
+| Somebody got in, or a secret leaked | Stop the Tailscale container, then follow [the steps below](#somebody-got-in-or-a-secret-leaked) |
 | Phone lost | First lock or erase it from another device, with the phone maker's "find my phone" service. Away from home: remove the machine in Tailscale's admin console, from any browser. Public access ends at once. At this computer: change the public oauth2-proxy's cookie secret and restart it, so every sign-in from the phone ends. Then remove the phone from the Google account. Changing the Google password does not end a sign-in |
+
+### Somebody got in, or a secret leaked
+
+1. Stop the Tailscale container. If the app itself may have been reached, stop the app too.
+2. Save the logs of the app, oauth2-proxy and Traefik: Loki deletes them after 7 days.
+3. If the Google account may be the way in, change its password, sign out the devices you don't know, and check its second step and recovery options. The data and its backups are in that account too.
+4. Remove the machine in Tailscale's admin console.
+5. Change both cookie secrets and the Google client secret, and restart both oauth2-proxies. Every sign-in ends.
+6. If the app may have been reached, delete the Drive key in Google Cloud and create a new one ([google-setup.md](../google-setup.md#google-drive)), and remove the app's calendar access in the [Google account](https://myaccount.google.com/connections).
+7. If Grafana may have been reached, change its passwords and make a [new alert token](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks).
+8. Compare the data with a copy from before it happened, and [restore](../../infra/drive-backup/README.md#restore-a-copy) if needed; its step 2 is step 6 here. Start the app if you stopped it, and connect the calendar again if you removed its access.
+9. Only when the way in is known and closed, start the Tailscale container with a new join key. If the address changed, register the new return address and set it in the public oauth2-proxy.
+
 ## Still open
 
-- **Google account:** turn on a passkey or two-step verification before step 4.
-- **Getting in without the phone,** before step 4: if the passkey or second step is only on the phone, losing it also locks the user out of the Google account and perhaps Tailscale's admin console. Keep Google backup codes or a second security key away from the phone. *Check:* with the phone switched off, sign in to both from another browser.
-- **The phone itself,** before step 4: a short automatic screen lock, and "find my phone" turned on and tried once. A shorter sign-in would not replace this, because the phone is probably still signed in to Google.
 - **The app's new port:** the user chooses it before step 1, which registers it with Google. Check that it and the next number are free: `netstat`, the ports this project already uses, and the ranges Windows keeps for itself.
-- **Backup warning email:** never seen for real. Make one backup fail on purpose before step 4.
 - **The test container (8081) and the development servers** have no sign-in, and `data/` sometimes holds a copy of production. A container with internet access probably reaches them like any other port. Suggested: stop the Tailscale container while such a copy is there. The user decides before step 7.
 
 To test, not assumed:
