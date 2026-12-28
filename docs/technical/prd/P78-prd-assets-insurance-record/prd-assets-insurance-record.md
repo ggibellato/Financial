@@ -6,7 +6,7 @@ A dated record of everything the user owns and of their life insurance cover, ke
 
 It is for the single user of this self-hosted tool, who today opens each bank, broker and pension site twice a year and types the values into the spreadsheet.
 
-A record is a frozen picture: a date and one value per line (a property, a bank account, a broker, a pension, an insurance policy). Lines linked to a CashFlow account or an Investment broker get a suggested value, which the user accepts or replaces. A new tab in Annual summary shows every record side by side with section totals and percentage changes, as the spreadsheet does. A one-time tool imports the six existing records.
+A record is a frozen picture: a date and one value per line (a property, a bank account, a broker, a pension, an insurance policy). Lines linked to a CashFlow account or an Investment broker get a suggested value, which the user accepts or replaces. A new tab in Annual summary shows the records side by side with section totals and percentage changes, as the spreadsheet does. A one-time tool imports the six existing records.
 
 ## 2. Problem and Opportunity
 
@@ -77,7 +77,8 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### F03. Records Tab in Annual Summary
 
-- As the user, I want to see every record as a column, with lines grouped by section, so I see what the spreadsheet shows.
+- As the user, I want to see the records as columns, with lines grouped by section, so I see what the spreadsheet shows.
+- As the user, I want the records from the selected year back, so the tab works like "Historic summary average".
 - As the user, I want the total of each totalled section per record, so I don't add them up.
 - As the user, I want the percentage change against the previous record for every line and total, so I see what moved.
 
@@ -181,21 +182,23 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 **Capabilities:**
 - A fourth tab in Annual summary, "Assets and insurance", after "Historic summary average".
-- It shows every record, whatever year is selected on the page, one column per record, newest first.
-- Rows are the lines grouped by section, in their order. A line with no value in any record isn't shown unless it is active.
+- It shows the records from the year selected on the page back, that year included, as "Historic summary average" does: one column per record, newest first.
+- Rows are the lines grouped by section, in their order. A line with no value in any shown record isn't shown unless it is active.
 - The server computes and never stores the percentage change against the previous record (the next older one), for every line and every section total (F02's rule), in every record: value ÷ previous value − 1.
+- The oldest record of all has nothing to compare with, so it has no change.
 - A percentage is empty when the line has no value in either record or when the previous value is zero or negative. A line that goes from a value to zero shows −100%. Percentages have one decimal place.
 - Life insurance has no total row.
 - There is no total across sections.
-- API: `GET annual-summary/asset-records` returns sections, lines, record dates, values, totals and percentages.
+- API: `GET annual-summary/{year}/asset-records` returns the record dates, lines, values, totals and percentages, and whether there are records after that year.
 
 **Experience:**
-- A table with a sticky first column (line name) and, per record, a value column and a "Change" column. Money and percentages are right-aligned.
+- A table with a sticky first column (line name) and, per record, a value column and a "Change" column, except the oldest record, which has only its value. Money and percentages are right-aligned.
 - Each section has a heading row with its name and currency, and its total row at the end.
 - An empty value shows a dash, read by screen readers as "no value" (the shared `MissingValue`). A fall shows a minus sign, not colour alone.
 - A line's note shows as an info button with a tooltip that also opens from the keyboard.
 - The table scrolls sideways inside its own area when the records don't fit. On narrow screens it follows the dense-table rules in `docs/ui/`.
-- States: loading, load error with Try again, and empty ("No records yet." with a link to Assets and insurance). The tab is read-only.
+- States: loading, load error with Try again, and two empty states: "No records yet." with a link to Assets and insurance when there is no record at all, and "There are no records up to this year." when every record is later. The tab is read-only.
+- The tab loads its own data when it is opened. A failure in the other tabs' data doesn't hide it, and its own failure doesn't hide them.
 
 ### F04. Suggested Values from CashFlow Accounts
 
@@ -285,14 +288,13 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 ### Stages and tests
 
-Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01 and F02 are one PR each, over the limit, by the user's decision (2026-12-28).
+Each stage is one PR within the 8 code file limit and leaves `main` deployable. The spec may split a stage that doesn't fit. F01, F02 and F03 are one PR each, over the limit, by the user's decision (2026-12-28).
 
 | Feature | Stage | Proves |
 |---|---|---|
 | F01 | 1. Domain, service, storage, API and Asset lines page | Domain tests: name, section and currency rules, order and moves, deactivate, delete. Service and API tests; a data file without lines loads. Vitest: list, dialog, reorder, every state; UI review checklist |
 | F02 | 1. Domain, service, storage, API and Assets and insurance page | Domain tests: no value against zero, at least one value, negative allowed, frozen values, which lines a record shows, inactive lines, section total with empty values left out, a line with values not deleted nor moved to another section or currency. Service and API tests, one record per date included. Vitest: create, edit, delete, unsaved changes on leaving, every state, Deactivate in place of Delete on the Asset lines page; UI review checklist |
-| F03 | 1. Rule and API | Domain tests for percentages: empty, zero or negative previous, fall to zero; API test with F02's totals |
-| F03 | 2. Annual summary tab | Vitest: sections, totals, change columns, dash for no value, empty state; UI review checklist |
+| F03 | 1. Rule, API and Annual summary tab | Domain tests for percentages: empty, zero or negative previous, fall to zero, none for the oldest record. Service and API tests: the year filter, F02's totals. Vitest: sections, totals, change columns, dash for no value, own loading and error, both empty states; UI review checklist |
 | F04 | 1. Link and suggestions API | Domain and service tests: currency match, currency locked while linked, balance on the date, missing source |
 | F04 | 2. Link field and suggestions on the page | Vitest: Use, Use all, a suggestion equal to the input hidden, failed request doesn't block saving |
 | F05 | 1. Investment query, port, adapter, suggestions API | Application tests: value on a date, Active and Historic, missing price. Service tests with a stub port; one API test through the real adapter; isolation test passing |
@@ -391,14 +393,14 @@ graph TD
 
 ### F03. Records Tab in Annual Summary
 
-- [ ] **P78-F03-records-tab-in-annual-summary-01** Annual summary has an "Assets and insurance" tab that shows every record as a column, newest first, whatever year is selected.
+- [ ] **P78-F03-records-tab-in-annual-summary-01** Annual summary has an "Assets and insurance" tab that shows each record from the selected year back as a column, newest first, that year included.
 - [ ] **P78-F03-records-tab-in-annual-summary-02** Lines are grouped under Brazil, United Kingdom and Life insurance, in their order.
 - [ ] **P78-F03-records-tab-in-annual-summary-03** Brazil and United Kingdom show F02's total per record; Life insurance shows no total.
-- [ ] **P78-F03-records-tab-in-annual-summary-04** Every line and every total shows its percentage change against the previous record, in every record, as value ÷ previous value − 1.
+- [ ] **P78-F03-records-tab-in-annual-summary-04** Every line and every total shows its percentage change against the previous record, in every record but the oldest, as value ÷ previous value − 1. The oldest record has no Change column.
 - [ ] **P78-F03-records-tab-in-annual-summary-05** The percentage is empty when either value is missing or the previous value is zero or negative, and −100% when a value falls to zero.
 - [ ] **P78-F03-records-tab-in-annual-summary-06** Percentages are not in the data file.
 - [ ] **P78-F03-records-tab-in-annual-summary-07** Money and percentages are right-aligned; no value shows a dash with an accessible name; a fall is marked by a minus sign.
-- [ ] **P78-F03-records-tab-in-annual-summary-08** The tab shows its loading, load error and empty states.
+- [ ] **P78-F03-records-tab-in-annual-summary-08** The tab shows its own loading, load error and empty states, with one message for no records at all and another for none up to the selected year, and requests the records only once it is opened.
 
 ### F04. Suggested Values from CashFlow Accounts
 
