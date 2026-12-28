@@ -1,0 +1,269 @@
+using Financial.CashFlow.Application.DTOs;
+using Financial.CashFlow.Application.Exceptions;
+using Financial.CashFlow.Application.Services;
+using Financial.CashFlow.Domain.Entities;
+using Financial.CashFlow.Domain.Enums;
+using Financial.Shared.Abstractions.Currencies;
+using Financial.Shared.Abstractions.Observability;
+using Financial.TestUtilities;
+using FluentAssertions;
+using FluentAssertions.Execution;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Financial.CashFlow.Application.Tests.Services;
+
+[Trait("Category", "Unit")]
+public class AssetLineServiceTests
+{
+    private readonly StubCashFlowRepository _repository;
+    private readonly RecordingTelemetryTracer _tracer;
+    private readonly AssetLineService _sut;
+
+    public AssetLineServiceTests()
+    {
+        _repository = new StubCashFlowRepository();
+        _tracer = new RecordingTelemetryTracer();
+        _sut = new AssetLineService(_repository, _tracer, NullLogger<AssetLineService>.Instance);
+    }
+
+    [Fact]
+    public void GetAssetLines_ReturnsEveryFieldWithSectionsInDisplayOrder()
+    {
+        var cover = AddLine("Cover", AssetSection.LifeInsurance, Currency.BRL, "Family", isActive: false);
+        AddLine("Chip");
+        AddLine("XP", AssetSection.Brazil, Currency.BRL);
+        AddLine("Barclays");
+
+        var result = _sut.GetAssetLines();
+
+        using (new AssertionScope())
+        {
+            result.Select(line => line.Name).Should().Equal("XP", "Chip", "Barclays", "Cover");
+            result[3].Should().BeEquivalentTo(new AssetLineDTO
+            {
+                Id = cover.Id, Name = "Cover", Section = "LifeInsurance", Currency = "BRL", Note = "Family", IsActive = false
+            });
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.GetAssetLines");
+        }
+    }
+
+    [Fact]
+    public void GetAssetLines_WhenTheReadFails_RecordsTheFailedSpan()
+    {
+        _repository.ThrowOnNextRead = new InvalidOperationException("Simulated read failure.");
+
+        var act = () => _sut.GetAssetLines();
+
+        act.Should().Throw<InvalidOperationException>();
+        _tracer.ShouldHaveFailedSpan<InvalidOperationException>("CashFlow.AssetLineService.GetAssetLines");
+    }
+
+    [Fact]
+    public async Task CreateAssetLineAsync_AddsTheLineLastInItsSectionAndSaves()
+    {
+        AddLine("Chip");
+        AddLine("Cover", AssetSection.LifeInsurance);
+
+        var result = await _sut.CreateAssetLineAsync(CreateRequest(" XE ", note: " Four times salary "));
+
+        using (new AssertionScope())
+        {
+            result.Name.Should().Be("XE");
+            result.Note.Should().Be("Four times salary");
+            _sut.GetAssetLines().Select(line => line.Name).Should().Equal("Chip", "XE", "Cover");
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.CreateAssetLine")
+                .Attributes[TelemetryAttributeKeys.EntityId].Should().Be(result.Id.ToString());
+        }
+    }
+
+    [Theory]
+    [InlineData("Chip")]
+    [InlineData("CHIP")]
+    [InlineData("  chip ")]
+    public async Task CreateAssetLineAsync_WithANameAlreadyInTheSection_IsRefused(string name)
+    {
+        AddLine("Chip");
+
+        var act = async () => await _sut.CreateAssetLineAsync(CreateRequest(name));
+
+        await act.Should().ThrowAsync<DuplicateNameException>()
+            .WithMessage($"An asset line named \"{name.Trim()}\" already exists under United Kingdom.");
+        _repository.SaveChangesCallCount.Should().Be(0);
+        _tracer.ShouldHaveFailedSpan<DuplicateNameException>("CashFlow.AssetLineService.CreateAssetLine");
+    }
+
+    [Fact]
+    public async Task CreateAssetLineAsync_WithANameUsedInAnotherSection_IsAccepted()
+    {
+        AddLine("Chip");
+
+        await _sut.CreateAssetLineAsync(CreateRequest("Chip", section: "LifeInsurance"));
+
+        _repository.AssetLines.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(" ", "UnitedKingdom", "GBP", "Name is required.")]
+    [InlineData("Chip", "France", "GBP", "Section 'France' is not recognized.")]
+    [InlineData("Chip", "1", "GBP", "Section '1' is not recognized.")]
+    [InlineData("Chip", "UnitedKingdom", "Peso", "Currency 'Peso' is not recognized.")]
+    [InlineData("Chip", "UnitedKingdom", "7", "Currency '7' is not recognized.")]
+    [InlineData("Chip", "UnitedKingdom", "BRL", "A line in United Kingdom must be in GBP.")]
+    public async Task CreateAssetLineAsync_WithAnInvalidField_IsRefused(string name, string section, string currency, string message)
+    {
+        var act = async () => await _sut.CreateAssetLineAsync(CreateRequest(name, section, currency));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage(message);
+        _repository.AssetLines.Should().BeEmpty();
+        _repository.SaveChangesCallCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UpdateAssetLineAsync_ChangesTheFieldsAndKeepsItsPlace()
+    {
+        var chip = AddLine("Chip");
+        AddLine("Barclays");
+
+        var result = await _sut.UpdateAssetLineAsync(chip.Id, UpdateRequest("CHIP", note: "Two accounts", isActive: false));
+
+        using (new AssertionScope())
+        {
+            result.Should().BeEquivalentTo(new AssetLineDTO
+            {
+                Id = chip.Id, Name = "CHIP", Section = "UnitedKingdom", Currency = "GBP", Note = "Two accounts", IsActive = false
+            });
+            _repository.AssetLines.Select(line => line.Name).Should().Equal("CHIP", "Barclays");
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.UpdateAssetLine");
+        }
+    }
+
+    [Fact]
+    public async Task UpdateAssetLineAsync_ToAnotherSection_PutsTheLineLastThere()
+    {
+        var chip = AddLine("Chip");
+        AddLine("Cover", AssetSection.LifeInsurance);
+
+        await _sut.UpdateAssetLineAsync(chip.Id, UpdateRequest("Chip", section: "LifeInsurance"));
+
+        _sut.GetAssetLines().Select(line => line.Name).Should().Equal("Cover", "Chip");
+    }
+
+    [Theory]
+    [InlineData("Barclays", "UnitedKingdom", "An asset line named \"Barclays\" already exists under United Kingdom.")]
+    [InlineData(" cover ", "LifeInsurance", "An asset line named \"cover\" already exists under Life insurance.")]
+    public async Task UpdateAssetLineAsync_WithAnotherLinesNameInTheTargetSection_IsRefused(string name, string section, string message)
+    {
+        var chip = AddLine("Chip");
+        AddLine("Barclays");
+        AddLine("Cover", AssetSection.LifeInsurance);
+
+        var act = async () => await _sut.UpdateAssetLineAsync(chip.Id, UpdateRequest(name, section));
+
+        await act.Should().ThrowAsync<DuplicateNameException>().WithMessage(message);
+        chip.Name.Should().Be("Chip");
+        _repository.SaveChangesCallCount.Should().Be(0);
+        _tracer.ShouldHaveFailedSpan<DuplicateNameException>("CashFlow.AssetLineService.UpdateAssetLine");
+    }
+
+    [Fact]
+    public async Task UpdateAssetLineAsync_WithoutAName_IsRefused()
+    {
+        var chip = AddLine("Chip");
+
+        var act = async () => await _sut.UpdateAssetLineAsync(chip.Id, UpdateRequest(" "));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Name is required.");
+        _repository.SaveChangesCallCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UpdateAssetLineAsync_WithAnUnknownId_IsRefused()
+    {
+        var act = async () => await _sut.UpdateAssetLineAsync(Guid.NewGuid(), UpdateRequest("Chip"));
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        _tracer.ShouldHaveFailedSpan<KeyNotFoundException>("CashFlow.AssetLineService.UpdateAssetLine");
+    }
+
+    [Theory]
+    [InlineData("Up", new[] { "Barclays", "Chip" }, 1)]
+    [InlineData("Down", new[] { "Chip", "Barclays" }, 0)]
+    public async Task MoveAssetLineAsync_SavesOnlyWhenTheLineCanMove(string direction, string[] expected, int saves)
+    {
+        AddLine("Chip");
+        var barclays = AddLine("Barclays");
+
+        await _sut.MoveAssetLineAsync(barclays.Id, new AssetLineMoveDTO { Direction = direction });
+
+        using (new AssertionScope())
+        {
+            _repository.AssetLines.Select(line => line.Name).Should().Equal(expected);
+            _repository.SaveChangesCallCount.Should().Be(saves);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.MoveAssetLine");
+        }
+    }
+
+    [Theory]
+    [InlineData("Sideways")]
+    [InlineData("0")]
+    public async Task MoveAssetLineAsync_WithAnUnknownDirection_IsRefused(string direction)
+    {
+        var chip = AddLine("Chip");
+
+        var act = async () => await _sut.MoveAssetLineAsync(chip.Id, new AssetLineMoveDTO { Direction = direction });
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage($"Direction '{direction}' is not recognized.");
+        _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.AssetLineService.MoveAssetLine");
+    }
+
+    [Fact]
+    public async Task MoveAssetLineAsync_WithAnUnknownId_IsRefused()
+    {
+        var act = async () => await _sut.MoveAssetLineAsync(Guid.NewGuid(), new AssetLineMoveDTO { Direction = "Up" });
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task DeleteAssetLineAsync_RemovesOnlyThatLineAndSaves()
+    {
+        var chip = AddLine("Chip");
+        AddLine("Barclays");
+
+        await _sut.DeleteAssetLineAsync(chip.Id);
+
+        using (new AssertionScope())
+        {
+            _repository.AssetLines.Should().ContainSingle().Which.Name.Should().Be("Barclays");
+            _repository.SaveChangesCallCount.Should().Be(1);
+            _tracer.ShouldHaveSucceededSpan("CashFlow.AssetLineService.DeleteAssetLine");
+        }
+    }
+
+    [Fact]
+    public async Task DeleteAssetLineAsync_WithAnUnknownId_IsRefused()
+    {
+        var act = async () => await _sut.DeleteAssetLineAsync(Guid.NewGuid());
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+        _tracer.ShouldHaveFailedSpan<KeyNotFoundException>("CashFlow.AssetLineService.DeleteAssetLine");
+    }
+
+    private AssetLine AddLine(
+        string name, AssetSection section = AssetSection.UnitedKingdom, Currency currency = Currency.GBP, string? note = null, bool isActive = true)
+    {
+        var line = AssetLine.Create(name, section, currency, note, isActive);
+        _repository.AddAssetLine(line);
+        return line;
+    }
+
+    private static AssetLineCreateDTO CreateRequest(
+        string name, string section = "UnitedKingdom", string currency = "GBP", string? note = null) =>
+        new() { Name = name, Section = section, Currency = currency, Note = note, IsActive = true };
+
+    private static AssetLineUpdateDTO UpdateRequest(
+        string name, string section = "UnitedKingdom", string? note = null, bool isActive = true) =>
+        new() { Name = name, Section = section, Currency = "GBP", Note = note, IsActive = isActive };
+}
