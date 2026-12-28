@@ -5,6 +5,7 @@ import type { SettlementEntryField, SettlementEntryFormModel } from '../../hooks
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import SettlementEntryForm from '../SettlementEntryForm'
 import { getErrorAlert } from '../../test-utils/errorAlert'
+import { findDialog } from '../../test-utils/findDialog'
 
 function addState(overrides: Partial<SettlementEntryFormModel> = {}): SettlementEntryFormModel {
   return {
@@ -76,13 +77,6 @@ function ConfirmingSettle({ confirmedError = null }: { confirmedError?: string |
   })
   return <SettlementEntryForm form={state} onCancel={vi.fn()} />
 }
-
-const findConfirmation = () =>
-  waitFor(() => {
-    const dialog = screen.getAllByRole('dialog', { hidden: true }).find((candidate) => candidate.textContent?.includes('Both totals become zero.'))
-    expect(dialog).toBeDefined()
-    return dialog as HTMLElement
-  })
 
 function renderForm(state: SettlementEntryFormModel, onCancel = vi.fn()) {
   return render(<SettlementEntryForm form={state} onCancel={onCancel} />)
@@ -344,7 +338,7 @@ describe('SettlementEntryForm', () => {
     render(<ConfirmingSettle />)
 
     await submitFrom(user)
-    await user.click(within(await findConfirmation()).getByRole('button', { name: 'Cancel', hidden: true }))
+    await user.click(within(await findDialog('Save this settlement?')).getByRole('button', { name: 'Cancel', hidden: true }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save settlement' })).toHaveFocus())
@@ -355,7 +349,7 @@ describe('SettlementEntryForm', () => {
     render(<ConfirmingSettle confirmedError="Mãe is inactive." />)
 
     await user.click(screen.getByRole('button', { name: 'Save settlement' }))
-    await user.click(within(await findConfirmation()).getByRole('button', { name: 'Save settlement', hidden: true }))
+    await user.click(within(await findDialog('Save this settlement?')).getByRole('button', { name: 'Save settlement', hidden: true }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     await waitFor(() => expect(getErrorAlert()).toHaveFocus())

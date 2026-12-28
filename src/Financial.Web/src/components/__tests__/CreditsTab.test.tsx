@@ -10,6 +10,7 @@ import CreditsTab from '../CreditsTab'
 import { formatN2 } from '../../utils/formatters'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { never } from '../../test-utils/deferred'
+import { findDialog, queryDialog } from '../../test-utils/findDialog'
 
 const { getAssetDetailsMock, getCreditsByBrokerMock, addCreditMock, updateCreditMock, deleteCreditMock } = vi.hoisted(() => ({
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
@@ -503,7 +504,7 @@ describe('CreditsTab', () => {
     const blocked = await screen.findByRole('button', { name: `Delete ${JCP_NAME}`, hidden: true })
     await waitFor(() => expect(blocked).toHaveAttribute('aria-disabled', 'true'))
     fireEvent.click(blocked)
-    expect(screen.queryByRole('dialog', { name: /^Delete/, hidden: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
 
     expect(deleteCreditMock).toHaveBeenCalledOnce()
   })
@@ -936,7 +937,7 @@ describe('CreditsTab', () => {
     fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '10' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const dialog = await findDialog('Discard unsaved changes?')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
     expect(screen.getByLabelText(/^Value/)).toHaveValue('10')
 
@@ -952,7 +953,7 @@ describe('CreditsTab', () => {
 
     fireEvent.click(rowButton(`Edit ${JCP_NAME}`))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Value/)).toHaveValue('200')
   })
 
@@ -963,7 +964,7 @@ describe('CreditsTab', () => {
 
     fireEvent.click(rowButton(`Delete ${DIVIDEND_NAME}`))
 
-    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Delete credit', hidden: true })).not.toBeInTheDocument()
+    expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
+    expect(queryDialog('Delete credit')).not.toBeInTheDocument()
   })
 })

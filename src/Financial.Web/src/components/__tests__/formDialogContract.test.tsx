@@ -12,6 +12,7 @@ import PortfolioFormDialog from '../PortfolioFormDialog'
 import RecurringBillFormDialog from '../RecurringBillFormDialog'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { duplicateNameRejection, expectDuplicateUnderName } from '../../test-utils/duplicateName'
+import { findDialog } from '../../test-utils/findDialog'
 import { broker } from '../../test/broker'
 
 const ACTIVE_BROKERS: BrokerDto[] = [
@@ -217,7 +218,7 @@ describe('form dialog contract: cancel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const prompt = await findDialog('Discard unsaved changes?')
     expect(onCancel).not.toHaveBeenCalled()
     fireEvent.click(within(prompt).getByRole('button', { name: 'Discard', hidden: true }))
     expect(onCancel).toHaveBeenCalled()

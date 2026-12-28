@@ -6,6 +6,7 @@ import { assetLine } from '../../test/assetLine'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { deferred, never } from '../../test-utils/deferred'
 import { findErrorAlert } from '../../test-utils/errorAlert'
+import { findDialog } from '../../test-utils/findDialog'
 import AssetLinesPage from '../AssetLinesPage'
 
 const { getAssetLinesMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
@@ -34,7 +35,7 @@ const LINES = [XP, CHIP, BARCLAYS, XE]
 
 const ukTable = () => screen.findByRole('table', { name: 'United Kingdom' })
 const bodyRows = (table: HTMLElement) =>
-  within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 4).map((cell) => cell.textContent))
+  within(table).getAllByRole('row', { hidden: true }).slice(1).map((row) => within(row).getAllByRole('cell', { hidden: true }).slice(0, 4).map((cell) => cell.textContent))
 const names = (table: HTMLElement) => bodyRows(table).map(([name]) => name)
 const button = (name: string) => screen.getByRole('button', { name })
 
@@ -206,7 +207,7 @@ describe('AssetLinesPage', () => {
     await ukTable()
 
     fireEvent.click(button('Delete Chip'))
-    const dialog = await screen.findByRole('dialog', { name: "Can't delete Chip", hidden: true })
+    const dialog = await findDialog("Can't delete Chip")
     expect(dialog).toHaveTextContent('Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.')
     getAssetLinesMock.mockResolvedValue([{ ...used, isActive: false }, BARCLAYS])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deactivate', hidden: true }))
@@ -216,7 +217,7 @@ describe('AssetLinesPage', () => {
       name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', isActive: false,
     })
     expect(deleteAssetLineMock).not.toHaveBeenCalled()
-    expect(bodyRows(await ukTable())[0][3]).toBe('Active:No')
+    expect(bodyRows(screen.getByRole('table', { name: 'United Kingdom', hidden: true }))[0][3]).toBe('Active:No')
   })
 
   it('keeps the dialog open with the message when the line could not be deactivated', async () => {
@@ -238,7 +239,7 @@ describe('AssetLinesPage', () => {
     await ukTable()
 
     fireEvent.click(button('Delete Chip'))
-    const dialog = await screen.findByRole('dialog', { name: "Can't delete Chip", hidden: true })
+    const dialog = await findDialog("Can't delete Chip")
 
     expect(dialog).toHaveTextContent('It is already inactive.')
     expect(within(dialog).getAllByRole('button', { hidden: true }).map((control) => control.textContent)).toEqual(['Close'])

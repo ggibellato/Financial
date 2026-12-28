@@ -10,6 +10,7 @@ import { never } from '../../test-utils/deferred'
 import { getStoredDefault } from '../../utils/createFormDefaults'
 import { category } from '../../test/category'
 import { chooseCategory } from '../../test-utils/categoryCombobox'
+import { findDialog } from '../../test-utils/findDialog'
 
 const {
   getMensaisBillsMock,
@@ -84,7 +85,7 @@ const INSS_NAME = 'bill INSS'
 
 async function requestReset() {
   fireEvent.click(await screen.findByRole('button', { name: 'Reset all to Unset' }))
-  return screen.findByRole('dialog', { name: 'Reset all bills to Unset', hidden: true })
+  return findDialog('Reset all bills to Unset')
 }
 
 describe('MensaisPage', () => {
@@ -833,11 +834,11 @@ describe('MensaisPage', () => {
       fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: 'Aluguel' } })
 
       fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
-      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+      const prompt = await findDialog('Discard unsaved changes?')
       fireEvent.click(within(prompt).getByRole('button', { name: 'Keep editing', hidden: true }))
 
       await waitFor(() =>
-        expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument(),
       )
       expect(screen.getByLabelText(/^Description/)).toHaveValue('Aluguel')
     })
@@ -848,7 +849,7 @@ describe('MensaisPage', () => {
       fireEvent.change(area, { target: { value: (area as HTMLSelectElement).value === 'UK' ? 'Brasil' : 'UK' } })
 
       fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
-      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+      const prompt = await findDialog('Discard unsaved changes?')
       fireEvent.click(within(prompt).getByRole('button', { name: 'Discard', hidden: true }))
 
       await waitFor(() => expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument())
@@ -860,7 +861,7 @@ describe('MensaisPage', () => {
 
       fireEvent.change(screen.getByLabelText(/^Value/), { target: { value: '900' } })
       fireEvent.keyDown(screen.getByLabelText(/^Value/), { key: 'Escape' })
-      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+      const prompt = await findDialog('Discard unsaved changes?')
       expect(form).toBeInTheDocument()
 
       fireEvent.click(within(prompt).getByRole('button', { name: 'Keep editing', hidden: true }))
@@ -875,7 +876,7 @@ describe('MensaisPage', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'New bill' }))
 
-      const prompt = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+      const prompt = await findDialog('Discard unsaved changes?')
       expect(screen.queryByRole('form', { name: 'New bill' })).not.toBeInTheDocument()
       fireEvent.click(within(prompt).getByRole('button', { name: 'Discard', hidden: true }))
       expect(await screen.findByRole('form', { name: 'New bill' })).toBeInTheDocument()

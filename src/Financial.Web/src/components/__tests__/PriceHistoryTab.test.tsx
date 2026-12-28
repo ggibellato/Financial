@@ -9,6 +9,7 @@ import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
 import PriceHistoryTab from '../PriceHistoryTab'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { deferred, never } from '../../test-utils/deferred'
+import { findDialog } from '../../test-utils/findDialog'
 import { WithAppToaster } from '../../test/withAppToaster'
 import { ApiError } from '../../api/apiError'
 import { formatSignedN2, formatSignedPercentN2 } from '../../utils/formatters'
@@ -566,7 +567,7 @@ describe('PriceHistoryTab', () => {
     const blocked = await screen.findByRole('button', { name: `Delete ${EARLIER_MANUAL_NAME}`, hidden: true })
     await waitFor(() => expect(blocked).toHaveAttribute('aria-disabled', 'true'))
     fireEvent.click(blocked)
-    expect(screen.queryByRole('dialog', { name: /^Delete/, hidden: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
 
     expect(deleteAssetPriceMock).toHaveBeenCalledOnce()
   })
@@ -908,7 +909,7 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     openNewBalance('2026-08-10', '100')
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit balance 01/07/2026' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const dialog = await findDialog('Discard unsaved changes?')
     expect(screen.getByRole('heading', { name: 'New balance' })).toBeInTheDocument()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Discard', hidden: true }))
@@ -944,16 +945,16 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     openNewBalance('2026-08-01', '13000', 'second reading')
 
     submit()
-    let dialog = await screen.findByRole('dialog', { name: 'Replace balance', hidden: true })
+    let dialog = await findDialog('Replace balance')
     expect(dialog).toHaveAccessibleDescription('A balance for 01/08/2026 already exists. Replace it?')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel', hidden: true }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Replace balance' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(balanceInput()).toHaveValue('13000')
     expect(setAssetPriceMock).not.toHaveBeenCalled()
 
     submit()
-    dialog = await screen.findByRole('dialog', { name: 'Replace balance', hidden: true })
+    dialog = await findDialog('Replace balance')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Replace', hidden: true }))
 
     await waitFor(() =>
@@ -982,14 +983,14 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
 
     openNewBalance('2026-08-10', '100')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })
+    const dialog = await findDialog('Discard unsaved changes?')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing', hidden: true }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(balanceInput()).toHaveValue('100')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Discard unsaved changes?', hidden: true })).getByRole('button', { name: 'Discard', hidden: true }))
+    fireEvent.click(within(await findDialog('Discard unsaved changes?')).getByRole('button', { name: 'Discard', hidden: true }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New balance' })).not.toBeInTheDocument())
   })
 

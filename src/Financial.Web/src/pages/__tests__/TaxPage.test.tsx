@@ -473,7 +473,7 @@ describe('TaxPage Bens e Direitos', () => {
     })
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(rowButton).toHaveFocus()
   })
 
@@ -486,7 +486,7 @@ describe('TaxPage Bens e Direitos', () => {
     await screen.findByRole('heading', { name: 'Bens e Direitos – BTCI11' })
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(rowButton).toHaveFocus()
   })
 })

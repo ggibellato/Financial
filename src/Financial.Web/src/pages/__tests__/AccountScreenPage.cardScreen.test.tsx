@@ -247,7 +247,7 @@ describe('AccountScreenPage card screen', () => {
 
       expect(await screen.findByText('Charge confirmed')).toBeInTheDocument()
       expect(confirmExpenseMock.mock.calls).toEqual([['c1']])
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
       await waitFor(() => expect(screen.queryByText('Pending')).not.toBeInTheDocument())
       expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: /^Move card charge Taxi\b/ })).toHaveFocus()
