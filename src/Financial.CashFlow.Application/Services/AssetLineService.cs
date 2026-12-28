@@ -53,10 +53,10 @@ public sealed class AssetLineService : IAssetLineService
 
             var line = AssetLine.Create(
                 request.Name, ParseSection(request.Section), ParseCurrency(request.Currency), request.Note, request.IsActive);
-            EnsureNameIsUniqueInSection(line.Name, line.Section, excludingId: null);
 
             await _repository.ApplyAndSaveAsync(() =>
             {
+                EnsureNameIsUniqueInSection(line.Name, line.Section, excludingId: null);
                 _repository.AddAssetLine(line);
                 return true;
             }).ConfigureAwait(false);
@@ -81,20 +81,21 @@ public sealed class AssetLineService : IAssetLineService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var line = FindLineOrThrow(id);
             var section = ParseSection(request.Section);
             var currency = ParseCurrency(request.Currency);
-            EnsureNameIsUniqueInSection(request.Name, section, excludingId: id);
 
+            AssetLine? line = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
+                line = FindLineOrThrow(id);
+                EnsureNameIsUniqueInSection(request.Name, section, excludingId: id);
                 _repository.UpdateAssetLine(id, request.Name, section, currency, request.Note, request.IsActive);
                 return true;
             }).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "UpdateAssetLine");
-            return ToDto(line);
+            return ToDto(line!);
         }
         catch (Exception ex)
         {
@@ -111,10 +112,13 @@ public sealed class AssetLineService : IAssetLineService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            _ = FindLineOrThrow(id);
             var direction = ParseDefinedName<MoveDirection>(request.Direction, "Direction");
 
-            await _repository.ApplyAndSaveAsync(() => _repository.MoveAssetLine(id, direction)).ConfigureAwait(false);
+            await _repository.ApplyAndSaveAsync(() =>
+            {
+                _ = FindLineOrThrow(id);
+                return _repository.MoveAssetLine(id, direction);
+            }).ConfigureAwait(false);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "MoveAssetLine");
@@ -132,10 +136,9 @@ public sealed class AssetLineService : IAssetLineService
         span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
         try
         {
-            _ = FindLineOrThrow(id);
-
             await _repository.ApplyAndSaveAsync(() =>
             {
+                _ = FindLineOrThrow(id);
                 _repository.DeleteAssetLine(id);
                 return true;
             }).ConfigureAwait(false);
