@@ -52,17 +52,19 @@ public sealed class AssetLineService : IAssetLineService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var line = AssetLine.Create(
-                request.Name, ParseSection(request.Section), ParseCurrency(request.Currency), request.Note, request.IsActive);
+            var section = ParseSection(request.Section);
+            var currency = ParseCurrency(request.Currency);
 
+            AssetLine? line = null;
             await _repository.ApplyAndSaveAsync(() =>
             {
+                line = AssetLine.Create(request.Name, section, currency, request.Note, request.IsActive, SourceAccountOf(request.SourceAccountId));
                 EnsureNameIsUniqueInSection(line.Name, line.Section, excludingId: null);
                 _repository.AddAssetLine(line);
                 return true;
             }).ConfigureAwait(false);
 
-            span.SetAttribute(TelemetryAttributeKeys.EntityId, line.Id.ToString());
+            span.SetAttribute(TelemetryAttributeKeys.EntityId, line!.Id.ToString());
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "CreateAssetLine");
             return ToDto(line);
@@ -90,7 +92,8 @@ public sealed class AssetLineService : IAssetLineService
             {
                 line = FindLineOrThrow(id);
                 EnsureNameIsUniqueInSection(request.Name, section, excludingId: id);
-                _repository.UpdateAssetLine(id, request.Name, section, currency, request.Note, request.IsActive);
+                _repository.UpdateAssetLine(
+                    id, request.Name, section, currency, request.Note, request.IsActive, SourceAccountOf(request.SourceAccountId));
                 return true;
             }).ConfigureAwait(false);
 
@@ -161,6 +164,8 @@ public sealed class AssetLineService : IAssetLineService
 
     private bool HasValues(Guid id) => AssetRecordLines.HasValue(_repository.GetAssetRecords(), id);
 
+    private Account? SourceAccountOf(Guid? id) => CashFlowReferenceResolver.ResolveSourceAccount(_repository.GetAccounts(), id);
+
     private AssetLine FindLineOrThrow(Guid id) =>
         _repository.GetAssetLines().FirstOrThrow(line => line.Id == id, "Asset line", id);
 
@@ -194,6 +199,7 @@ public sealed class AssetLineService : IAssetLineService
         Currency = line.Currency.ToString(),
         Note = line.Note,
         IsActive = line.IsActive,
+        SourceAccountId = line.SourceAccount?.Id,
         HasValues = HasValues(line.Id)
     };
 }

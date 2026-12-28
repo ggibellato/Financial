@@ -273,6 +273,35 @@ public class AssetLineServiceTests
         _repository.AssetLines.Should().ContainSingle();
     }
 
+    [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-01")]
+    public async Task CreateAndUpdateAssetLineAsync_SetChangeAndRemoveTheSourceAccount()
+    {
+        var chase = TestAccounts.Bank("Chase");
+        var monzo = TestAccounts.Bank("Monzo");
+        _repository.Accounts.AddRange([chase, monzo]);
+
+        var created = await _sut.CreateAssetLineAsync(
+            new AssetLineCreateDTO { Name = "Chip", Section = "UnitedKingdom", Currency = "GBP", IsActive = true, SourceAccountId = chase.Id });
+        var changed = await _sut.UpdateAssetLineAsync(
+            created.Id, new AssetLineUpdateDTO { Name = "Chip", Section = "UnitedKingdom", Currency = "GBP", IsActive = true, SourceAccountId = monzo.Id });
+        var removed = await _sut.UpdateAssetLineAsync(created.Id, UpdateRequest("Chip"));
+
+        new[] { created.SourceAccountId, changed.SourceAccountId, removed.SourceAccountId }.Should().Equal(chase.Id, monzo.Id, null);
+    }
+
+    [Fact]
+    public async Task CreateAssetLineAsync_WithAnUnknownSourceAccount_IsRefused()
+    {
+        var unknown = Guid.NewGuid();
+
+        var act = () => _sut.CreateAssetLineAsync(
+            new AssetLineCreateDTO { Name = "Chip", Section = "UnitedKingdom", Currency = "GBP", IsActive = true, SourceAccountId = unknown });
+
+        (await act.Should().ThrowAsync<ArgumentException>()).WithMessage($"Source account '{unknown}' is not recognized.");
+        _repository.AssetLines.Should().BeEmpty();
+    }
+
     private AssetLine AddLine(
         string name, AssetSection section = AssetSection.UnitedKingdom, Currency currency = Currency.GBP, string? note = null, bool isActive = true)
     {

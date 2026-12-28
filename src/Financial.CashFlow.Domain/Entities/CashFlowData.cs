@@ -138,11 +138,12 @@ public class CashFlowData
 
     public void RemoveAssetLine(Guid id) => _assetLines.RemoveById(id);
 
-    public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive)
+    public void UpdateAssetLine(
+        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null)
     {
         var line = _assetLines.First(candidate => candidate.Id == id);
         var changesSection = line.Section != section;
-        line.Update(name, section, currency, note, isActive, AssetRecordLines.HasValue(_assetRecords, id));
+        line.Update(name, section, currency, note, isActive, AssetRecordLines.HasValue(_assetRecords, id), sourceAccount);
 
         if (changesSection)
         {

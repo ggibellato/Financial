@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Enums;
 using Financial.Shared.Abstractions.Currencies;
+using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
 
@@ -162,6 +163,79 @@ public class AssetLineTests
         chip.Name.Should().Be("Chip ISA");
         chip.IsActive.Should().BeFalse();
     }
+
+    public static TheoryData<Account> AccountsThatSuggestAValue =>
+        [TestAccounts.Bank("Chase"), TestAccounts.Savings("Rainy day"), TestAccounts.Pots("Reserva")];
+
+    [Theory]
+    [MemberData(nameof(AccountsThatSuggestAValue))]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-01")]
+    public void SourceAccount_BankSavingsOrPots_IsLinkedAndUnlinked(Account account)
+    {
+        var chip = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, sourceAccount: account);
+        var linked = chip.SourceAccount;
+
+        LinkTo(chip, null);
+
+        linked.Should().BeSameAs(account);
+        chip.SourceAccount.Should().BeNull();
+    }
+
+    [Fact]
+    public void SourceAccount_CardOrSettlement_IsRefused()
+    {
+        var chip = CreateChip();
+
+        var card = () => LinkTo(chip, TestAccounts.CreditCard("Chase Card"));
+        var settlement = () => LinkTo(chip, TestAccounts.Settlement("Family", [Currency.BRL, Currency.GBP], "Ariana"));
+
+        using (new AssertionScope())
+        {
+            card.Should().Throw<ArgumentException>().WithMessage("Chase Card can't suggest a value.");
+            settlement.Should().Throw<ArgumentException>().WithMessage("Family can't suggest a value.");
+            chip.SourceAccount.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-01")]
+    public void Update_ToACurrencyItsSourceIsNotIn_IsRefusedUnlessTheLinkGoesToo()
+    {
+        var chase = TestAccounts.Bank("Chase");
+        var cover = AssetLine.Create("Cover", AssetSection.LifeInsurance, Currency.GBP, sourceAccount: chase);
+
+        var keepingTheLink = () => cover.Update("Renamed", AssetSection.LifeInsurance, Currency.BRL, null, isActive: true, hasValues: false, chase);
+
+        using (new AssertionScope())
+        {
+            keepingTheLink.Should().Throw<ArgumentException>().WithMessage("Chase isn't in BRL.");
+            cover.Name.Should().Be("Cover");
+            cover.Currency.Should().Be(Currency.GBP);
+            cover.SourceAccount.Should().BeSameAs(chase);
+        }
+
+        cover.Update("Cover", AssetSection.LifeInsurance, Currency.BRL, null, isActive: true, hasValues: false);
+
+        cover.Currency.Should().Be(Currency.BRL);
+        cover.SourceAccount.Should().BeNull();
+    }
+
+    [Fact]
+    public void SourceAccount_Inactive_IsRefusedWhenNewAndKeptWhenAlreadyLinked()
+    {
+        var chase = TestAccounts.Bank("Chase");
+        var chip = AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, sourceAccount: chase);
+        chase.SetActive(false);
+
+        var newLink = () => AssetLine.Create("XE", AssetSection.UnitedKingdom, Currency.GBP, sourceAccount: chase);
+        LinkTo(chip, chase);
+
+        newLink.Should().Throw<ArgumentException>().WithMessage("Chase is inactive.");
+        chip.SourceAccount.Should().BeSameAs(chase);
+    }
+
+    private static void LinkTo(AssetLine line, Account? account) =>
+        line.Update(line.Name, line.Section, line.Currency, line.Note, line.IsActive, hasValues: false, account);
 
     private static AssetLine CreateChip() => AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, "Two ISA accounts");
 }

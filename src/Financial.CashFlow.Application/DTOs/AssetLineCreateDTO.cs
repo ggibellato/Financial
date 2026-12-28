@@ -7,4 +7,5 @@ public sealed class AssetLineCreateDTO
     public required string Currency { get; init; }
     public string? Note { get; init; }
     public required bool IsActive { get; init; }
+    public Guid? SourceAccountId { get; init; }
 }

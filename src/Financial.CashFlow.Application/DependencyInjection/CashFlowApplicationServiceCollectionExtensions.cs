@@ -29,6 +29,7 @@ public static class CashFlowApplicationServiceCollectionExtensions
         services.AddSingleton<IInvestmentAccountService, InvestmentAccountService>();
         services.AddSingleton<IAssetLineService, AssetLineService>();
         services.AddSingleton<IAssetRecordService, AssetRecordService>();
+        services.AddSingleton<IAssetSuggestionService, AssetSuggestionService>();
         services.AddSingleton<IIncomeService, IncomeService>();
         services.AddSingleton<ITitheService, TitheService>();
         services.AddSingleton<IAccountTransferService, AccountTransferService>();

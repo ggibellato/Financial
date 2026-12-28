@@ -74,7 +74,8 @@ public interface ICashFlowRepository : ISyncStatusProvider
 
     IEnumerable<AssetLine> GetAssetLines();
     void AddAssetLine(AssetLine line);
-    void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive);
+    void UpdateAssetLine(
+        Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive, Account? sourceAccount = null);
     bool MoveAssetLine(Guid id, MoveDirection direction);
     void DeleteAssetLine(Guid id);
 

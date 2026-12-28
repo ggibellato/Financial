@@ -61,6 +61,7 @@ public class Account
     public bool JoinsDefaultGroup => AccountTemplates.JoinsDefaultGroup(Template);
     public bool CanPay => Has(Capability.HasCategories) && !Has(Capability.HasStatements);
     public bool BalanceIsOwed => Has(Capability.HasStatements);
+    public bool CanBeAssetSource => Has(Capability.HasOpeningBalance) || Has(Capability.HasPots);
 
     private Account() { }
 
@@ -86,6 +87,8 @@ public class Account
         && !(capability == Capability.CanReceiveTransfers && ReceivesOnlyRoundUps);
 
     public bool AcceptsIncomeFrom(IncomeGroup group) => !ReceivesOnlyRoundUps || group == IncomeGroup.DividendoJuros;
+
+    public bool BalanceStartsAfter(DateOnly date) => OpeningBalance?.StartDate > date;
 
     public bool AcceptsPayment(PaymentDirection direction) =>
         Has(Capability.HasExternalPayments) && (direction == PaymentDirection.Out || !ReceivesOnlyRoundUps);

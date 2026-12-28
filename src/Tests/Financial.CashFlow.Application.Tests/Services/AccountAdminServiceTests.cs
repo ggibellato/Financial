@@ -506,6 +506,39 @@ public class AccountAdminServiceTests
     }
 
     [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-08")]
+    public async Task DeleteAsync_AccountLinkedToAnAssetLine_ThrowsEntityInUseAndKeepsIt()
+    {
+        LinkToAnAssetLine(_chase);
+
+        var act = () => _sut.DeleteAsync(_chase.Id);
+
+        using (new AssertionScope())
+        {
+            (await act.Should().ThrowAsync<EntityInUseException>()).WithMessage(
+                "Chase has transactions or is linked to an asset line, investment account or income source, so it cannot be deleted. Deactivate it instead.");
+            _repository.Accounts.Should().Contain(_chase);
+        }
+    }
+
+    [Fact]
+    [Trait("AC", "P78-F04-suggested-values-from-cashflow-accounts-08")]
+    public async Task UpdateAsync_AccountLinkedToAnAssetLine_CantBecomeACard()
+    {
+        LinkToAnAssetLine(_chase);
+
+        var act = () => _sut.UpdateAsync(
+            _chase.Id, new AccountUpdateDTO { TemplateName = "CreditCard", Name = "Chase", Currency = "GBP", IsActive = true });
+
+        (await act.Should().ThrowAsync<ArgumentException>())
+            .WithMessage("Template and currency can't change once the account has transactions or is linked.");
+        _chase.Template.Should().Be(AccountTemplate.Bank);
+    }
+
+    private void LinkToAnAssetLine(Account account) =>
+        _repository.AddAssetLine(AssetLine.Create("Chip", AssetSection.UnitedKingdom, Currency.GBP, sourceAccount: account));
+
+    [Fact]
     public async Task DeleteAsync_PotsAccountNamedByAnIncomeSource_ThrowsEntityInUseAndKeepsIt()
     {
         var holidays = TestAccounts.Pots("Holidays", category: _holidays);
