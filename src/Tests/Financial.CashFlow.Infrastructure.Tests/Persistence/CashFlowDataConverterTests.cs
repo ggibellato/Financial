@@ -92,6 +92,36 @@ public class CashFlowDataConverterTests
     }
 
     [Fact]
+    public void LoadAndSave_FileWithoutAssetLines_LoadsNoneAndWritesNoKey()
+    {
+        var data = _serializer.Deserialize(V5File);
+
+        data.AssetLines.Should().BeEmpty();
+        _serializer.Serialize(data).Should().NotContain("AssetLines");
+    }
+
+    [Fact]
+    public void LoadAndSave_FileWithAssetLines_KeepsTheirOrderAndIsByteIdentical()
+    {
+        var file = V5File.Replace(
+            "\"BalanceAdjustments\":[],",
+            "\"BalanceAdjustments\":[],\"AssetLines\":["
+            + "{\"Id\":\"" + PaymentId + "\",\"Name\":\"Chip\",\"Section\":\"UnitedKingdom\",\"Currency\":\"GBP\",\"Note\":\"Two ISA accounts\",\"IsActive\":true},"
+            + "{\"Id\":\"" + OperationId + "\",\"Name\":\"Apartamento\",\"Section\":\"Brazil\",\"Currency\":\"BRL\",\"IsActive\":false}],");
+
+        var data = _serializer.Deserialize(file);
+
+        using (new AssertionScope())
+        {
+            data.AssetLines.Select(line => line.Name).Should().Equal("Chip", "Apartamento");
+            data.AssetLines.Select(line => line.Section).Should().Equal(AssetSection.UnitedKingdom, AssetSection.Brazil);
+            data.AssetLines.Select(line => line.Note).Should().Equal("Two ISA accounts", null);
+            data.AssetLines.Select(line => line.IsActive).Should().Equal(true, false);
+            _serializer.Serialize(data).Should().Be(file);
+        }
+    }
+
+    [Fact]
     [Trait("AC", "P67-F01-pay-in-out-08")]
     public void LoadAndSave_FileWithAPayIn_KeepsItAndIsByteIdentical()
     {

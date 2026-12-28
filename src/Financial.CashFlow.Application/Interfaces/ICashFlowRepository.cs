@@ -1,5 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Enums;
+using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.CashFlow.Application.Interfaces;
@@ -69,6 +71,12 @@ public interface ICashFlowRepository : ISyncStatusProvider
     void AddExternalPayment(ExternalPayment payment);
     void UpdateExternalPayment(ExternalPayment payment);
     void DeleteExternalPayment(Guid id);
+
+    IEnumerable<AssetLine> GetAssetLines();
+    void AddAssetLine(AssetLine line);
+    void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive);
+    bool MoveAssetLine(Guid id, MoveDirection direction);
+    void DeleteAssetLine(Guid id);
 
     /// <summary>
     /// Runs <paramref name="applyChanges"/> with exclusive access to the in-memory data, then

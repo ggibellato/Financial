@@ -3,6 +3,7 @@ using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Domain.Rules;
+using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Sync;
 
 namespace Financial.TestUtilities;
@@ -31,6 +32,8 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public List<Transfer> Transfers { get; } = new();
     public List<BalanceAdjustment> BalanceAdjustments { get; } = new();
     public List<ExternalPayment> ExternalPayments { get; } = new();
+    private readonly CashFlowData _assetLineData = CashFlowData.Create();
+    public IReadOnlyCollection<AssetLine> AssetLines => _assetLineData.AssetLines;
     public List<TitheCarryForward> TitheCarryForwards { get; } = new();
     public DateOnly? TitheCarryForwardEffectiveFrom { get; set; }
     public DateOnly? TitheInvestmentIncomeIgnoredThrough { get; set; }
@@ -270,6 +273,13 @@ public sealed class StubCashFlowRepository : ICashFlowRepository
     public void AddExternalPayment(ExternalPayment payment) => ExternalPayments.Add(payment);
     public void UpdateExternalPayment(ExternalPayment payment) { }
     public void DeleteExternalPayment(Guid id) => ExternalPayments.RemoveAll(p => p.Id == id);
+
+    public IEnumerable<AssetLine> GetAssetLines() => CheckThrow(AssetLines);
+    public void AddAssetLine(AssetLine line) => _assetLineData.AddAssetLine(line);
+    public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive) =>
+        _assetLineData.UpdateAssetLine(id, name, section, currency, note, isActive);
+    public bool MoveAssetLine(Guid id, MoveDirection direction) => _assetLineData.MoveAssetLine(id, direction);
+    public void DeleteAssetLine(Guid id) => _assetLineData.RemoveAssetLine(id);
 
     public IEnumerable<TitheCarryForward> GetTitheCarryForwards() => TitheCarryForwards;
     public void AddTitheCarryForward(TitheCarryForward decision) => TitheCarryForwards.Add(decision);

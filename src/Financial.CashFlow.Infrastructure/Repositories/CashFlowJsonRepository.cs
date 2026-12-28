@@ -1,7 +1,9 @@
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Enums;
 using Financial.CashFlow.Infrastructure.Persistence;
+using Financial.Shared.Abstractions.Currencies;
 using Financial.Shared.Abstractions.Persistence;
 using Financial.Shared.Abstractions.Sync;
 
@@ -101,6 +103,13 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
     public void AddExternalPayment(ExternalPayment payment) => _data.AddExternalPayment(payment);
     public void UpdateExternalPayment(ExternalPayment payment) => _data.UpdateExternalPayment(payment);
     public void DeleteExternalPayment(Guid id) => _data.RemoveExternalPayment(id);
+
+    public IEnumerable<AssetLine> GetAssetLines() => _data.AssetLines;
+    public void AddAssetLine(AssetLine line) => _data.AddAssetLine(line);
+    public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive) =>
+        _data.UpdateAssetLine(id, name, section, currency, note, isActive);
+    public bool MoveAssetLine(Guid id, MoveDirection direction) => _data.MoveAssetLine(id, direction);
+    public void DeleteAssetLine(Guid id) => _data.RemoveAssetLine(id);
 
     public async Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
