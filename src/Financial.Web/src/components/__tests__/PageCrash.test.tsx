@@ -23,7 +23,7 @@ describe('PageCrash', () => {
         ),
         children: [
           {
-            errorElement: <PageCrash />,
+            errorElement: <PageCrash hasMenu />,
             children: [
               { index: true, element: <BrokenPage /> },
               { path: 'other', element: <p>Other page</p> },
@@ -34,7 +34,7 @@ describe('PageCrash', () => {
     ])
     render(<RouterProvider router={router} />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrongReload the page, or choose another one from the menu.')
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(screen.getByText('Menu')).toBeInTheDocument()
 
@@ -42,5 +42,11 @@ describe('PageCrash', () => {
 
     expect(screen.getByText('Other page')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('does not mention a menu when the whole app crashed', () => {
+    render(<PageCrash />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrongReload the page to try again.')
   })
 })

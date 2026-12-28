@@ -19,10 +19,24 @@ function labelOf(field: HTMLElement): string {
   return labelledBy || (field as HTMLInputElement).labels?.[0]?.textContent?.trim() || field.getAttribute('aria-label') || ''
 }
 
-function validationMessageOf(field: HTMLElement): string {
-  const message = textOf(field.getAttribute('aria-describedby')) || `${labelOf(field)}: check this field.`
-  const group = field.closest('[role="group"][aria-label]')?.getAttribute('aria-label')
-  return group ? `${group}: ${message}` : message
+interface DescribedField {
+  field: HTMLElement
+  group: string | null | undefined
+  message: string
+}
+
+function describe(field: HTMLElement): DescribedField {
+  return {
+    field,
+    group: field.closest('[role="group"][aria-label]')?.getAttribute('aria-label'),
+    message: textOf(field.getAttribute('aria-describedby')) || `${labelOf(field)}: check this field.`,
+  }
+}
+
+function summaryMessage({ field, group, message }: DescribedField, all: DescribedField[]): string {
+  const isRepeated = all.filter((other) => other.group === group && other.message === message).length > 1
+  const place = [group, isRepeated && labelOf(field)].filter(Boolean).join(', ')
+  return place ? `${place}: ${message}` : message
 }
 
 export function generalErrorOf(message: string | null, fieldErrors: object): string | null {
@@ -32,5 +46,6 @@ export function generalErrorOf(message: string | null, fieldErrors: object): str
 export function collectFieldErrors(container: HTMLElement | null): FieldError[] {
   return Array.from(container?.querySelectorAll<HTMLElement>(INVALID_FIELD) ?? [])
     .filter((field) => field.id)
-    .map((field) => ({ fieldId: field.id, message: validationMessageOf(field) }))
+    .map(describe)
+    .map((described, _, all) => ({ fieldId: described.field.id, message: summaryMessage(described, all) }))
 }

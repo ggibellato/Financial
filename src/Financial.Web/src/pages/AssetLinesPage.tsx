@@ -16,6 +16,7 @@ import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
 import { rowDeleteState } from '../components/grid/rowDeleteState'
 import { useAssetLines, type AssetLineMove, type MoveDirection } from '../hooks/useAssetLines'
 import { usePendingDelete } from '../hooks/usePendingDelete'
+import { useSuccessToast } from '../hooks/useSuccessToast'
 import { ASSET_SECTIONS, assetSection, type AssetSection } from '../utils/assetSections'
 import { getSaveErrorMessage } from '../utils/formatters'
 import './AssetLinesPage.css'
@@ -172,6 +173,7 @@ export default function AssetLinesPage() {
   const [editingLine, setEditingLine] = useState<AssetLineDto | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [moveAnnouncement, setMoveAnnouncement] = useState('')
+  const { showSuccess } = useSuccessToast()
   const deletion = usePendingDelete((line: AssetLineDto) => {
     setMoveAnnouncement('')
     deleteAssetLine(line.id)
@@ -193,6 +195,7 @@ export default function AssetLinesPage() {
     const { id, name, section, currency, note } = deletion.pendingRow!
     await updateAssetLine(id, { name, section, currency, note, isActive: false })
     setMoveAnnouncement('')
+    showSuccess('Asset line deactivated')
   }
 
   const linesOf = (section: string) => assetLines.filter((line) => line.section === section)

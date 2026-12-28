@@ -9,6 +9,24 @@ function mount(html: string) {
 }
 
 describe('collectFieldErrors', () => {
+  it('names the field only where its message would be repeated in the same group', () => {
+    const container = document.createElement('div')
+    const amount = (id: string, message: string) =>
+      `<label for="${id}">${id}</label><input id="${id}" aria-invalid="true" aria-describedby="${id}-error"><p id="${id}-error">${message}</p>`
+    container.innerHTML = `
+      <div role="group" aria-label="Brazil">${amount('Flat', 'Enter a number.')}</div>
+      <div role="group" aria-label="United Kingdom">${amount('Chip', 'Enter a number.')}${amount('XE', 'Enter a number.')}${amount('Car', 'Too long.')}</div>`
+    document.body.append(container)
+
+    expect(collectFieldErrors(container).map((error) => error.message)).toEqual([
+      'Brazil: Enter a number.',
+      'United Kingdom, Chip: Enter a number.',
+      'United Kingdom, XE: Enter a number.',
+      'United Kingdom: Too long.',
+    ])
+    container.remove()
+  })
+
   afterEach(() => {
     document.body.innerHTML = ''
   })

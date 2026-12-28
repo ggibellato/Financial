@@ -76,11 +76,11 @@ describe('useAssetRecords', () => {
   it('is changed only while what is typed differs from what was saved', async () => {
     const result = await renderLoaded()
 
-    act(() => void result.current.setAmount('l1', '201'))
+    act(() => result.current.setAmount('l1', '201'))
     expect(result.current.isDirty).toBe(true)
-    act(() => void result.current.setAmount('l1', '200'))
+    act(() => result.current.setAmount('l1', '200'))
     expect(result.current.isDirty).toBe(false)
-    act(() => void result.current.setDate('2027-01-02'))
+    act(() => result.current.setDate('2027-01-02'))
     expect(result.current.isDirty).toBe(true)
     act(() => result.current.cancel())
 
@@ -104,7 +104,7 @@ describe('useAssetRecords', () => {
   it('shows errors only after Save, and sends nothing while there is one', async () => {
     const result = await renderLoaded()
 
-    act(() => void result.current.setAmount('l1', 'abc'))
+    act(() => result.current.setAmount('l1', 'abc'))
     expect(result.current.errors.amounts).toEqual({})
     await act(() => result.current.save())
 
@@ -117,7 +117,7 @@ describe('useAssetRecords', () => {
     updateAssetRecordMock.mockResolvedValue(saved)
     const result = await renderLoaded()
 
-    act(() => void result.current.setDate('2026-01-01'))
+    act(() => result.current.setDate('2026-01-01'))
     await act(() => result.current.save())
 
     expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2026-01-01', values: [{ assetLineId: 'l1', value: 200 }] })
@@ -133,8 +133,8 @@ describe('useAssetRecords', () => {
     act(() => result.current.open('new'))
     await waitFor(() => expect(result.current.record).toEqual(NEW))
 
-    act(() => void result.current.setDate('2027-07-01'))
-    act(() => void result.current.setAmount('l1', '1'))
+    act(() => result.current.setDate('2027-07-01'))
+    act(() => result.current.setAmount('l1', '1'))
     await act(() => result.current.save())
 
     expect(result.current.selectedId).toBe('r3')
@@ -148,13 +148,36 @@ describe('useAssetRecords', () => {
     updateAssetRecordMock.mockRejectedValue(failure)
     const result = await renderLoaded()
 
-    act(() => void result.current.setAmount('l1', '999'))
+    act(() => result.current.setAmount('l1', '999'))
     await act(() => result.current.save())
 
     expect(result.current.saveError).toBe(message)
     expect(result.current.isSaving).toBe(false)
     expect(result.current.values?.amounts.l1).toBe('999')
     expect(result.current.isDirty).toBe(true)
+  })
+
+  it('says that a value is missing on Save only, not while the amount is typed again', async () => {
+    const result = await renderLoaded()
+    act(() => result.current.setAmount('l1', ''))
+    await act(() => result.current.save())
+    expect(result.current.errors.record).toBe('Enter at least one value.')
+
+    act(() => result.current.setAmount('l1', '5'))
+    act(() => result.current.setAmount('l1', ''))
+
+    expect(result.current.errors.record).toBeUndefined()
+  })
+
+  it('keeps the load error when a new record is asked for without the list', async () => {
+    getAssetRecordsMock.mockRejectedValueOnce(new Error('Network down'))
+    const result = await renderLoaded()
+    expect(result.current.isListLoaded).toBe(false)
+
+    act(() => result.current.open('new'))
+
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.error).toBe('Network down')
   })
 
   it('opens the newest record left after a delete', async () => {

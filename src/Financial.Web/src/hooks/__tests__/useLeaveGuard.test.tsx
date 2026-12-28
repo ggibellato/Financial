@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { useLeaveGuard } from '../useLeaveGuard'
@@ -55,6 +56,29 @@ describe('useLeaveGuard', () => {
     const dirty = renderGuard(true)
     await act(() => dirty.router.navigate('/?tab=2'))
     expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
+  })
+
+  it('goes on by itself once the changes are saved while it waits', async () => {
+    function SavingPage() {
+      const [isDirty, setIsDirty] = useState(true)
+      return (
+        <>
+          <GuardedPage isDirty={isDirty} onSwitch={vi.fn()} />
+          <button onClick={() => setIsDirty(false)}>Saved</button>
+        </>
+      )
+    }
+    const router = createMemoryRouter([
+      { path: '/', element: <SavingPage /> },
+      { path: '/other', element: <p>Other page</p> },
+    ])
+    render(<RouterProvider router={router} />)
+    await act(() => router.navigate('/other'))
+    expect(screen.getByText('Form')).toBeInTheDocument()
+
+    click('Saved')
+
+    expect(await screen.findByText('Other page')).toBeInTheDocument()
   })
 
   it('asks before an action on the page itself, with the same prompt', () => {

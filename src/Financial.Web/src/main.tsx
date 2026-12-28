@@ -12,7 +12,7 @@ import RootRedirect from './pages/RootRedirect'
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/" element={<App />} errorElement={<PageCrash />}>
-      <Route errorElement={<PageCrash />}>
+      <Route errorElement={<PageCrash hasMenu />}>
         <Route index element={<RootRedirect />} />
         {ALL_ROUTES.map(({ path, element }) => (
           <Route key={path} path={path} element={element} />
