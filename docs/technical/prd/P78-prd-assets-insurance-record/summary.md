@@ -11,7 +11,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 
   | Wave | Feature | What it adds |
   |---|---|---|
-  | 1 | F01 Asset lines | Lines with section, currency and note; "Asset lines" page under Administration → CashFlow |
+  | 1 | F01 Asset lines | Lines with section, currency and note; "Asset lines" page under Admin → CashFlow |
   | 2 | F02 Asset records | Records with a value or no value per line; "Assets and insurance" page in CashFlow |
   | 3 | F03 Records tab in Annual summary | Every record as a column, section totals, change per line and total |
   | 3 | F06 Spreadsheet import | One-time tool for the six records of `bens.xlsx` |
@@ -21,7 +21,6 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 ## What you need to decide
 
 1. **Lines that never had a value** (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI). Recommended: import them as active lines, so they stay in new records as in the spreadsheet. The other choice is to leave them out.
-2. **Negative values.** Recommended: refuse them, since the spreadsheet has none. Say so if a line can be a debt, such as a mortgage.
 
 ## Decisions already taken
 
@@ -35,7 +34,7 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 - One date per record: the United Kingdom column dated 2025-06-30 goes into the 2025-07-01 record.
 - Insurance lines are ordinary lines in a section that is not totalled; the value is the cover amount.
 - Totals and percentages are part of the Annual summary page and are computed there.
-- Apartamento Debora was sold: its values are imported as they are.
+- Apartamento Debora was sold: its values are imported as they are (the AI adds: the line is then made inactive).
 - FundApps can be removed; the XE line (£82,000 × 4) is added by hand with the 2027-01-01 record.
 - The view is a new tab in Annual summary; the data is entered on a page like Investment snapshots.
 
@@ -45,21 +44,23 @@ Full PRD: [prd-assets-insurance-record.md](prd-assets-insurance-record.md)
 - Three fixed sections: Brazil (BRL), United Kingdom (GBP), Life insurance (BRL or GBP per line). Sections can't be added in this version.
 - A line's section and currency can't change once it has a value.
 - Line names are unique within a section; name up to 100 characters, note up to 500.
-- Lines are managed on their own page under Administration → CashFlow, beside Investment accounts.
-- "FundApps can be removed" is read as: imported with its two values, then inactive. Apartamento Debora is also made inactive after the import.
+- Lines are managed on their own page under Admin → CashFlow, beside Investment accounts.
+- "FundApps can be removed" is read as: imported with its two values, then inactive.
 
 **Records**
 - No value and zero are different and both are kept.
+- A value may be negative, as an investment snapshot's value may (your decision of 2026-10-30 for snapshots, applied here).
 - A record's date can be changed and a record can be deleted, each after the usual checks.
 - An existing record also shows inactive lines that have a value in it.
 
 **View**
 - The tab shows every record, whatever year is selected, newest first.
 - The percentage is shown for every line in every record, not only the two newest as in the spreadsheet; one decimal place.
-- An empty value is left out of a total. No percentage when a value is missing or the previous value is zero.
+- An empty value is left out of a total. No percentage when a value is missing or the previous value is zero or negative.
 
 **Suggestions**
-- A line links to at most one source, and only one in its currency. Cards can't be linked.
+- A line links to at most one source, and only one in its currency. Cards can't be linked. A linked line's currency can't change.
+- Suggestions sit beside each input with a "Use" button, not in the panel Investment snapshots use, because a record has one Save.
 - An account suggestion is the balance at the end of the record date. Investment snapshots use the end of the previous month; this differs on purpose, because a record has an exact date.
 - A broker suggestion is each asset as held on the date, at its last stored price on or before it, over the broker's Active and Historic records. With a price missing, no value is suggested and the asset is named.
 - Lines are imported unlinked; you link them in the app.
