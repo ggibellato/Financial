@@ -43,12 +43,12 @@ graph TD
 | No value | A line that isn't in the record's values has no value | Store an entry with an empty value | Deleting a line that never had a value can't leave a record pointing at nothing |
 | Link to the line | `AssetValue` holds the line; the file holds its id, through a reference converter like the investment snapshot's | Copy name, section and currency into the record | A rename shows in old records; the same line never looks like two |
 | Values are replaced together | Create and update take the whole list of values | One request per value | One Save, one write; nothing half saved |
-| Lines to show | The server returns them, for a saved record and for a new one (`GET asset-records/new`), in one shape | The page combines asset lines and values itself | The rule stays in Domain, and F04 can add suggestions to the same shape |
+| Lines to show | The server returns them, for a saved record and for a new one (`GET asset-records/new`), in one shape: a new record has no id and no date | The page combines asset lines and values itself | The rules for the lines shown and for the totalled sections stay in Domain, and the page has one way to show a record. F04 keeps its own request and matches suggestions to these lines by `assetLineId` |
 | One record per date | Checked in the service inside the save lock, as names are | A Domain rule | It needs all records; the service already checks uniqueness this way. A new exception gives 409 |
 | Total of a section with no value | None, not zero | Zero | "Nothing recorded" and "worth nothing" stay different, as for a line |
 | Lock on a line with values | `AssetLine` refuses a section or currency change when told it has values, as `Account.EnsureSetupCanChange` does; `CashFlowData` tells it | Check in the service only | F06 and any later writer are covered too |
 | Leaving the page | `createBrowserRouter` in `main.tsx` and `useBlocker`, plus the browser's own warning on closing or reloading | Warn only when switching record | `useBlocker` works only in a data router. Every page then runs on it, so the whole web suite and the end-to-end tests must pass |
-| A page that crashes | "Something went wrong" with a Reload button, as the error element of a route inside `App` that holds every page, so the menu and theme stay | React Router's default error page | The data router catches render errors, which today leave a blank page; its default page is written for developers |
+| A page that crashes | "Something went wrong" with a Reload button, as the error element of a route inside `App` that holds every page, so the menu and theme stay; the same element on the root route covers a crash in `App` itself | React Router's default error page | The data router catches render errors, which today leave a blank page; its default page is written for developers |
 
 ## 4. Component Overview
 
@@ -56,9 +56,9 @@ graph TD
 
 | File Path | New/Modified | Key Responsibilities |
 |-----------|--------------|---------------------|
-| `ValueObjects/AssetValue.cs` | New | A line and its amount; refuses more than two decimal places; zero and negative allowed |
+| `ValueObjects/AssetValue.cs` | New | A line and its amount; refuses more than two decimal places with `MoneyRounding.ToCents`, as `ExternalPayment` does; zero and negative allowed |
 | `Entities/AssetRecord.cs` | New | `Create` and `Update` with a date and values: at least one value, one value per line, no new value on an inactive line. Says whether it has a value for a line |
-| `Rules/AssetRecordLines.cs` | New | The lines a record shows, in `AssetLineOrder.Of`: active lines, plus lines with a value in it; for a new record, active lines |
+| `Rules/AssetRecordLines.cs` | New | The lines to show, in `AssetLineOrder.Of`, given all lines and a set of records: active lines, plus lines with a value in any of them. A new record passes none, a saved one itself, F03 all of them |
 | `Rules/AssetSectionTotals.cs` | New | Per totalled section: the sum of a record's values, or none when it has no value there |
 | `Rules/AssetSections.cs` | Modified | Whether a section is totalled |
 | `Entities/AssetLine.cs` | Modified | Refuses a section or currency change when the line has values |
@@ -72,6 +72,7 @@ graph TD
 | `DTOs/AssetLineDTO.cs` | Modified | `hasValues` |
 | `Exceptions/DuplicateRecordDateException.cs` | New | A record already exists for the date |
 | `Interfaces/IAssetRecordService.cs`, `Services/AssetRecordService.cs` | New | List, new, read, create, update, delete, with every check and change inside `ApplyAndSaveAsync` and the standard span and log shape |
+| `Validation/CashFlowReferenceResolver.cs` | Modified | An asset line by id, or the 400 for an unknown one, as for other references |
 | `Services/AssetLineService.cs` | Modified | Refuses to delete a line with values (`EntityInUseException`); fills `hasValues` |
 | `Interfaces/ICashFlowRepository.cs` | Modified | Get, add and delete records |
 | `DependencyInjection/CashFlowApplicationServiceCollectionExtensions.cs` | Modified | Registration |
@@ -93,17 +94,18 @@ graph TD
 | File Path | New/Modified | Key Responsibilities |
 |-----------|--------------|---------------------|
 | `main.tsx` | Modified | The same routes in a data router, under a route with the error page |
-| `hooks/useLeaveGuard.ts` | New | While there are unsaved changes: blocks a move to another page and offers it to the discard dialog, and turns on the browser's warning |
+| `components/PageCrash.tsx` | New | "Something went wrong" with Reload; still usable without the theme |
+| `hooks/useLeaveGuard.ts` | New | Wraps `useDiscardPrompt`, so the page has one set of dialog state: adds `useBlocker` for a move to another page and `useBeforeUnload` for the browser's warning |
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | Six calls and the types |
-| `utils/assetRecordForm.ts` | New | Typed text to values and back, the messages per field, and the sum of a section's typed values |
-| `hooks/useAssetRecords.ts` | New | The list, the open record or new record, the typed values, save, delete, errors |
+| `utils/assetRecordForm.ts` | New | Typed text to values and back, the messages per field, and the sum of a section's typed values, from `parseNumberInput`, `hasAtMostTwoDecimals` and `sumPence` |
+| `hooks/useAssetRecords.ts` | New | The open record or new record and the typed values, built on `useAsyncResource`, `useConfirmedDelete` and `useSuccessToast`. Save uses the record that the server returns |
 | `components/AssetRecordForm.tsx` | New | Date, sections with their inputs and totals, Save and Cancel |
 | `pages/AssetRecordsPage.tsx`, `AssetRecordsPage.css` | New | Picker, New record, Delete record, dialogs and page states |
 | `navigation/lazyPages.tsx`, `routes.tsx`, `navTree.ts` | Modified | `/cashflow/assets-and-insurance`, "Assets and insurance", after Investment snapshots |
-| `pages/AssetLinesPage.tsx` | Modified | The "Can't delete" dialog that offers Deactivate |
+| `pages/AssetLinesPage.tsx` | Modified | The "Can't delete" dialog that offers Deactivate, on the shared `ConfirmDialog` |
 | `components/AssetLineFormDialog.tsx` | Modified | Section and Currency read-only, with the reason, when the line has values |
 
-About 41 non-test code files, generated files not counted.
+About 43 non-test code files, generated files not counted.
 
 **Other files:** `stryker.components.config.json` (form and page), `StubCashFlowRepository` (records held by the same `CashFlowData` as the lines), `src/test/assetLine.ts` and a new `assetRecord.ts` builder, the OpenAPI snapshot and `openapi.ts` (generated), `docs/baseline/05-web-frontend.md`, `06-api.md` and `10-domain-cashflow.md`, and `docs/ui/forms-data-and-visualisations.md` (unsaved changes on a page).
 
@@ -112,7 +114,7 @@ About 41 non-test code files, generated files not counted.
 - **Opening the page** shows the newest record. The picker is a select of dates, newest first. "New record" is a primary button beside it.
 - **New record:** date set to today, every active line, all empty. The form's title is "New record" and its confirm button "Add record"; for a saved record, "Record for 1 Jan 2027" and "Save".
 - **Form:** Date first, then one group per section with its heading. Each input is a `NumberField` that allows a minus sign, right-aligned and labelled with the line's name and currency, for example "Chip (GBP)". An inactive line is marked "(inactive)". A line with a note has an info button (`InfoLabel`). The inputs use the form grid: 4, 2 or 1 columns.
-- **Totals:** Brazil and United Kingdom each show "Total" with the sum of the amounts typed so far. Life insurance has none.
+- **Totals:** Each section in the record's `totals` shows "Total" with the sum of the amounts typed so far. Life insurance isn't there, so it has none.
 - **After Save** the record stays open and a success message appears at the top. A new record is selected in the picker.
 - **Cancel** puts back what was saved, or closes a new record and opens the newest one. It asks first when something was typed.
 - **Delete record** is apart from Save, only on a saved record, and asks: "The record for 1 Jan 2027 will be permanently removed." Then the newest record opens.
@@ -130,7 +132,7 @@ About 41 non-test code files, generated files not counted.
 
 ### Asset lines page
 
-- Delete on a line with values opens "Can't delete Chip": "Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.", with Deactivate and Cancel. For an inactive line the last sentence is "It is already inactive.", with Close only. This is the Accounts page's dialog.
+- Delete on a line with values opens "Can't delete Chip": "Chip in United Kingdom has values in saved records and cannot be deleted. Deactivate it instead.", with Deactivate and Cancel. For an inactive line the last sentence is "It is already inactive.", with Close only. It repeats the Accounts page's pattern, which is written inline there.
 - In the edit dialog of a line with values, Section and Currency are `ReadOnlyInput`s with the hint "Can't change: this line has values in saved records."
 
 ## 5. API Contracts
@@ -140,7 +142,7 @@ Base path `/api/v1/financial`.
 | Method and path | Body | Success | Errors |
 |---|---|---|---|
 | `GET asset-records` | none | 200, id and date of every record, newest first | none |
-| `GET asset-records/new` | none | 200, the active lines with no value | none |
+| `GET asset-records/new` | none | 200, a record with no id and no date: the active lines without values, and totals with none | none |
 | `GET asset-records/{id}` | none | 200, the record | 404 |
 | `POST asset-records` | save | 200, the record | 400, 409 |
 | `PUT asset-records/{id}` | save | 200, the record | 400, 404, 409 |
@@ -176,7 +178,7 @@ Base path `/api/v1/financial`.
 }
 ```
 
-`GET asset-records/new` returns the list of lines in the same shape. `GET asset-records` returns `[{ "id": "...", "date": "2027-01-01" }]`. `AssetLineDTO` gains `"hasValues": true`.
+`GET asset-records/new` returns the same shape with `id` and `date` null. `GET asset-records` returns `[{ "id": "...", "date": "2027-01-01" }]`. `AssetLineDTO` gains `"hasValues": true`.
 
 **Error messages**
 
@@ -220,20 +222,21 @@ Each test class follows `docs/rules/implementation.md` §Tests and the testing g
 | `Financial.CashFlow.Domain.Tests/Rules/AssetRecordLinesTests.cs` | Unit | New record: active lines in order. Saved record: also its inactive lines with a value, not the other inactive ones | 06 |
 | `Financial.CashFlow.Domain.Tests/Rules/AssetSectionTotalsTests.cs` | Unit | Sum with missing values left out, negative included, none with no value, no Life insurance total | 11 |
 | `Financial.CashFlow.Domain.Tests/Entities/AssetLineTests.cs`, `CashFlowDataTests.cs` | Unit | Section and currency locked with values, name and note still editable; records added and removed; a line with and without values | 05, 10 |
-| `Financial.CashFlow.Application.Tests/Services/AssetRecordServiceTests.cs` | Unit | List newest first; new, read, create, update, delete; date already used, own date allowed on update; every message in section 5; reading saves nothing; failed span and what is not logged | 01 to 04, 06 to 08, 11 |
+| `Financial.CashFlow.Application.Tests/Services/AssetRecordServiceTests.cs` | Unit | List newest first; new, read, create, update, delete; date already used, own date allowed on update; unknown line and unknown record; one Domain refusal passed on; reading saves nothing; failed span and what is not logged | 01 to 04, 06 to 08, 11 |
 | `Financial.CashFlow.Application.Tests/Services/AssetLineServiceTests.cs` | Unit | Delete refused with values and allowed after the record is gone; `hasValues` | 10 |
 | `Financial.CashFlow.Infrastructure.Tests/Persistence/CashFlowDataConverterTests.cs` | Unit | A file with records loads and saves byte for byte the same; none writes no key; an unknown line id stops the load; no total in the file | 03, 11 |
-| `Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs` | Integration | A record survives a reload; a renamed line keeps the saved value | 05 |
+| `Financial.CashFlow.Infrastructure.Tests/Repositories/CashFlowJsonRepositoryTests.cs` | Integration | A record survives a reload with its values | 01 |
 | `Financial.Api.Tests/AssetRecordsEndpointsTests.cs` | Integration | One case per endpoint and status; a new line shows in a new record in its section and order; changing an account balance and a line's name leaves the values as they were; data file unchanged by reads | 01 to 08, 10, 11, CF-01 |
 | `Financial.Api.Tests` contract test | Integration | The regenerated OpenAPI snapshot | |
 | `src/api/__tests__/financialApiClient.test.ts` | Web | The six calls: path, method, body | |
 | `src/utils/__tests__/assetRecordForm.test.ts` | Web | Empty against 0, negative, three decimals, not a number, section sum | 03, 04 |
-| `src/hooks/__tests__/useLeaveGuard.test.tsx` | Web | In a memory data router: blocks when dirty, continues on Discard, stays on Keep editing, doesn't block when clean; the tab warning is on only while dirty | 09 |
-| `src/hooks/__tests__/useAssetRecords.test.ts` | Web | Load, open, new, save, delete; a failed save keeps the values; a late answer for another record is ignored | 01, 07, 09 |
-| `src/components/__tests__/AssetRecordForm.test.tsx` | Web | Labels, notes, inactive mark, totals, messages next to fields | 03, 04, 06, 11 |
+| `src/hooks/__tests__/useLeaveGuard.test.tsx` | Web | In a memory data router: holds back a move to another page only while there are changes, and lets it go on Discard; the tab warning is on only then | 09 |
+| `src/components/__tests__/PageCrash.test.tsx` | Web | A page that throws shows the message and Reload, inside the app's frame | |
+| `src/hooks/__tests__/useAssetRecords.test.ts` | Web | Load, open, new; a failed save keeps the values; a late answer for another record is ignored | 09 |
+| `src/components/__tests__/AssetRecordForm.test.tsx` | Web | Labels, notes, inactive mark, totals only where the record has them, a message shown next to its field | 03, 04, 06, 11 |
 | `src/pages/__tests__/AssetRecordsPage.test.tsx` | Web | Every state; create, edit, change date, delete naming the date; asks before switching record and leaving | 01, 02, 07, 09 |
 | `src/pages/__tests__/AssetLinesPage.test.tsx`, `src/components/__tests__/AssetLineFormDialog.test.tsx` | Web | Deactivate offered in place of Delete; already inactive; read-only section and currency with the reason | 10 |
-| `src/navigation/__tests__/routes.test.tsx`, `Sidebar.test.tsx` | Web | The route and its place in the menu | |
+| `src/navigation/__tests__/routes.test.tsx`, `src/components/__tests__/Sidebar.test.tsx` | Web | The route and its place in the menu | |
 
 **Not a named test:** the UI review checklist on the page, the form and the changed Asset lines page, at desktop and mobile widths; one run of the local app on a copy of the data, including every menu entry on the new router, the Back button with unsaved values, and a reload with unsaved values.
 
