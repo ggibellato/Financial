@@ -34,7 +34,7 @@ Routes are in `navigation/routes.tsx` and the sidebar in `navigation/navTree.ts`
 |---|---|
 | Investments | Dashboard, Active investments, Historic investments, Shares dividend check, Read assets current values, Tax |
 | CashFlow | Accounts (with a screen per account), Annual summary, Mensais, Investment snapshots |
-| Admin | Investment: Assets, Brokers, Portfolios. CashFlow: Accounts, Categories, Income sources, Investment accounts, Recurring bills |
+| Admin | Investment: Assets, Brokers, Portfolios. CashFlow: Accounts, Asset lines, Categories, Income sources, Investment accounts, Recurring bills |
 | Settings | Appearance, Reporting currency, Tithe, Integrations |
 
 `/` opens the last-visited area (Accounts or Active investments). Addresses of removed pages (Monthly, Reserva, Controle Mãe, Admin Banks, Credit cards and Reserve buckets) redirect to their replacements.

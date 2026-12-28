@@ -40,6 +40,7 @@ Nothing is open. Review the "By the AI" list below.
 - The four lines that never had a value (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI) are imported, as active lines.
 - F01 is one PR, back end and web together, over the 8 code file limit.
 - F01 review: the order of lines is the order of the stored list, with no position; the rules about values in records are in F02; an empty name and a duplicate name have their own messages; an "Active" column instead of a badge; no line is added in the live app before the import has run.
+- F01 page: an Active switch in the dialog; Life insurance starts at GBP; a line that changes section goes last; an empty section keeps its heading; the menu entry is after Accounts.
 
 ### By the AI (review these)
 
