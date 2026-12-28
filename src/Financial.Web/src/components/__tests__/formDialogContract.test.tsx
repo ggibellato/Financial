@@ -62,7 +62,7 @@ const nameDialog = (
 const CASES: FormDialogCase[] = [
   nameDialog(
     'AssetLineFormDialog',
-    (h) => render(<AssetLineFormDialog assetLine={null} accounts={[]} {...h} />),
+    (h) => render(<AssetLineFormDialog assetLine={null} accounts={[]} brokers={[]} {...h} />),
     'XP',
     'An asset line named "XP" already exists under Brazil.',
     'Add asset line',

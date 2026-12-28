@@ -3,16 +3,17 @@ import { fireEvent, render, screen, waitFor, within } from '../../test/renderWit
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import { account } from '../../test/account'
-import { assetLine } from '../../test/assetLine'
+import { assetLine, assetLineBroker } from '../../test/assetLine'
 import { confirmDelete, requestDelete } from '../../test-utils/confirmDelete'
 import { deferred, never } from '../../test-utils/deferred'
 import { findErrorAlert } from '../../test-utils/errorAlert'
 import { findDialog } from '../../test-utils/findDialog'
 import AssetLinesPage from '../AssetLinesPage'
 
-const { getAssetLinesMock, getAccountsMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
+const { getAssetLinesMock, getAccountsMock, getAssetLineBrokersMock, createAssetLineMock, updateAssetLineMock, moveAssetLineMock, deleteAssetLineMock } = vi.hoisted(() => ({
   getAssetLinesMock: vi.fn<FinancialApiClient['getAssetLines']>(),
   getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
+  getAssetLineBrokersMock: vi.fn<FinancialApiClient['getAssetLineBrokers']>(),
   createAssetLineMock: vi.fn<FinancialApiClient['createAssetLine']>(),
   updateAssetLineMock: vi.fn<FinancialApiClient['updateAssetLine']>(),
   moveAssetLineMock: vi.fn<FinancialApiClient['moveAssetLine']>(),
@@ -23,6 +24,7 @@ vi.mock('../../api/financialApiClient', () => ({
   apiClient: {
     getAssetLines: getAssetLinesMock,
     getAccounts: getAccountsMock,
+    getAssetLineBrokers: getAssetLineBrokersMock,
     createAssetLine: createAssetLineMock,
     updateAssetLine: updateAssetLineMock,
     moveAssetLine: moveAssetLineMock,
@@ -47,6 +49,7 @@ describe('AssetLinesPage', () => {
     vi.resetAllMocks()
     getAssetLinesMock.mockResolvedValue(LINES)
     getAccountsMock.mockResolvedValue([account({ id: 'a1', name: 'Chase' })])
+    getAssetLineBrokersMock.mockResolvedValue([assetLineBroker('XPI', 'BRL', ['FII'])])
     createAssetLineMock.mockResolvedValue(XE)
     updateAssetLineMock.mockResolvedValue(CHIP)
     moveAssetLineMock.mockResolvedValue(undefined)
@@ -89,7 +92,7 @@ describe('AssetLinesPage', () => {
     fireEvent.click(button('Add asset line'))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'New asset line' })).not.toBeInTheDocument())
-    expect(createAssetLineMock).toHaveBeenCalledWith({ name: 'Apartamento', section: 'Brazil', currency: 'BRL', sourceAccountId: null, note: null, isActive: true })
+    expect(createAssetLineMock).toHaveBeenCalledWith({ name: 'Apartamento', section: 'Brazil', currency: 'BRL', sourceAccountId: null, sourceBroker: null, note: null, isActive: true })
     expect(updateAssetLineMock).not.toHaveBeenCalled()
   })
 
@@ -218,10 +221,22 @@ describe('AssetLinesPage', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(updateAssetLineMock).toHaveBeenCalledWith('u1', {
-      name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', sourceAccountId: 'a1', isActive: false,
+      name: 'Chip', section: 'UnitedKingdom', currency: 'GBP', note: 'Two ISA accounts', sourceAccountId: 'a1', sourceBroker: null, isActive: false,
     })
     expect(deleteAssetLineMock).not.toHaveBeenCalled()
     expect(bodyRows(screen.getByRole('table', { name: 'United Kingdom', hidden: true }))[0][3]).toBe('Active:No')
+  })
+
+  it('[AC P78-F05-suggested-values-from-investment-brokers-06] keeps the broker link of a line it deactivates', async () => {
+    const sourceBroker = { name: 'Old broker', portfolios: ['ETF'] }
+    getAssetLinesMock.mockResolvedValue([{ ...CHIP, hasValues: true, sourceBroker }])
+    render(<AssetLinesPage />)
+    await ukTable()
+
+    fireEvent.click(button('Delete Chip'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Deactivate', hidden: true }))
+
+    await waitFor(() => expect(updateAssetLineMock).toHaveBeenCalledWith('u1', expect.objectContaining({ sourceBroker, isActive: false })))
   })
 
   it('keeps the dialog open with the message when the line could not be deactivated', async () => {
