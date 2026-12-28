@@ -240,7 +240,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 ### F06. Spreadsheet Import
 
 **Consumes:**
-- F01: asset lines (name, section, currency, note, position, active or not)
+- F01: asset lines (name, section, currency, note, order, active or not)
 - F02: asset records (date, value or no value per line)
 
 **Capabilities:**
