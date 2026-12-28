@@ -46,7 +46,7 @@
   }
 
   .asset-records-tab__sections {
-    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width) + var(--note-length) * 1ch));
+    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width) + var(--note-length) * 7px));
   }
 
   .asset-records-tab__title {
