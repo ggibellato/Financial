@@ -837,9 +837,7 @@ describe('MensaisPage', () => {
       const prompt = await findDialog('Discard unsaved changes?')
       fireEvent.click(within(prompt).getByRole('button', { name: 'Keep editing', hidden: true }))
 
-      await waitFor(() =>
-        expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument(),
-      )
+      await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
       expect(screen.getByLabelText(/^Description/)).toHaveValue('Aluguel')
     })
 

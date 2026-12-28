@@ -234,7 +234,7 @@ describe('EntityFormDialog', () => {
     fireEvent.click(within(prompt).getByRole('button', { name: 'Keep editing', hidden: true }))
     await waitFor(() => expect(queryDialog('Discard unsaved changes?')).not.toBeInTheDocument())
     expect(onCancel).not.toHaveBeenCalled()
-    expect(await findDialog('New bank')).toBeInTheDocument()
+    expect(queryDialog('New bank')).toBeInTheDocument()
   })
 
   it('moves focus to the first invalid field after a Save the dialog rejects', async () => {
