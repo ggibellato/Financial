@@ -12,7 +12,13 @@
 }
 
 .asset-records-tab__name-text {
+  display: flex;
   min-width: 0;
+}
+
+.asset-records-tab__name-marks {
+  flex: none;
+  white-space: pre;
 }
 
 .asset-records-tab__table tr {

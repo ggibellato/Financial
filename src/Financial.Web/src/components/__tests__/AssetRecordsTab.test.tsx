@@ -83,7 +83,7 @@ describe('AssetRecordsTab', () => {
     const names = within(table)
       .getAllByRole('row')
       .slice(1)
-      .map((row) => row.querySelector('th, .truncated-text')?.textContent)
+      .map((row) => row.querySelector('th, .asset-records-tab__name-text')?.textContent)
     expect(names).toEqual([
       'Brazil (BRL)',
       'Flat (inactive)',
@@ -95,6 +95,22 @@ describe('AssetRecordsTab', () => {
       'Life insurance',
       'Cover (GBP)',
     ])
+  })
+
+  it('keeps the currency and the inactive mark out of the text that is cut short', async () => {
+    const name = 'Seguro de vida com um nome longo demais para a coluna'
+    await renderLoadedTab(
+      assetRecordComparison({
+        records: [{ id: 'r1', date: '2026-01-01' }],
+        lines: [
+          assetComparisonLine({ assetLineId: 'seguro', name, section: 'LifeInsurance', currency: 'BRL', isActive: false, figures: [assetFigure(1)] }),
+        ],
+      }),
+    )
+
+    const cutText = screen.getByText(name)
+    expect(cutText).toHaveClass('truncated-text')
+    expect(cutText.nextElementSibling).toHaveTextContent('(BRL) (inactive)')
   })
 
   it('leaves out a section without lines', async () => {
@@ -120,7 +136,7 @@ describe('AssetRecordsTab', () => {
   it('shows zero as an amount and a missing one as a named dash', async () => {
     await renderLoadedTab()
 
-    const flat = cellsOf(rowOf('Flat (inactive)'))
+    const flat = cellsOf(rowOf('Flat'))
     const total = cellsOf(rowOf('Total Brazil'))
     expect(flat[1]).toHaveTextContent('0.00')
     expect(flat[2]).toHaveTextContent('-100.0%')
