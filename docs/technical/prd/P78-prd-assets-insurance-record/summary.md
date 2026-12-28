@@ -48,7 +48,7 @@ Nothing is open. Review the "By the AI" list below.
 - Three fixed sections: Brazil (BRL), United Kingdom (GBP), Life insurance (BRL or GBP per line). Sections can't be added in this version.
 - A line's section and currency can't change once it has a value.
 - Line names are unique within a section; name up to 100 characters, note up to 500.
-- Lines are managed on their own page under Admin → CashFlow, beside Investment accounts.
+- Lines are managed on their own page under Admin → CashFlow, between Accounts and Categories.
 - "FundApps can be removed" is read as: imported with its two values, then inactive.
 
 **Records**

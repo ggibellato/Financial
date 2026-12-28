@@ -121,10 +121,10 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - API under `asset-lines`: list, create, update, reorder, delete.
 
 **Experience:**
-- A page "Asset lines" under Admin → CashFlow, beside "Investment accounts", built like that page from the same shared parts: `AdminEntityPage`, `EntityFormDialog` with `DiscardChangesDialog`, `ConfirmDeleteDialog`, `RowActionsCell`, `LoadingState`, `ErrorState` and `ActionErrorAlert`.
+- A page "Asset lines" under Admin → CashFlow, between Accounts and Categories, built like the Investment accounts page from the same shared parts: `AdminEntityPage`, `EntityFormDialog` with `DiscardChangesDialog`, `ConfirmDeleteDialog`, `RowActionsCell`, `LoadingState`, `ErrorState` and `ActionErrorAlert`.
 - Lines are listed by section in their order, with name, currency, note and an "Active" column of Yes or No, as on the Investment accounts page.
 - Add and Edit open a dialog with name, section, currency (fixed and read-only for Brazil and United Kingdom) and note. Move up and Move down change the order and work from the keyboard; the app has no reorder control yet, so this one is new.
-- Delete asks for confirmation.
+- Delete asks for confirmation, naming the line and its section.
 - States: loading, load error with Try again, empty ("No lines yet. Add the first one."), validation next to the field, saving, save error keeping what was typed, saved, and a warning on closing a dialog with unsaved changes.
 
 **Error Handling:**

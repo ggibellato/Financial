@@ -33,6 +33,8 @@ Documented exceptions:
   because it fills Paid by, Amount and the converted value. New and Edit entry keep Date first.
 - **Paying a recurring bill** (`PayRecurringBillForm`): the Bill comes first, because it fills the other fields. Those
   follow Date, Bank, Category, Description, Value.
+- **Admin dialogs for a named entity** (`CategoryFormDialog`, `InvestmentAccountFormDialog`, `AssetLineFormDialog`): Name
+  comes first, because it identifies the record.
 
 ### Layout
 
@@ -360,8 +362,8 @@ the reference: the form opens between the action bar and the grid.
 Confirmations, such as deleting, may use a dialog.
 
 **Exception — admin entities:** Broker, Category, Income source, Investment account, Portfolio, Recurring bill, Pots
-(Manage pots), Asset, Asset line and Account use a dialog (`decisions/ADR-006-admin-crud-modal-dialogs.md`). Do not extend the list
-without a documented reason.
+(Manage pots), Asset, Asset line and Account use a dialog (`decisions/ADR-006-admin-crud-modal-dialogs.md`). Do not extend
+the list without a documented reason.
 
 ### Transaction workspace default
 
