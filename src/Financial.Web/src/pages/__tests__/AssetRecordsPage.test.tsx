@@ -1,0 +1,232 @@
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
+import type { FinancialApiClient } from '../../api/financialApiClient'
+import { assetRecord, assetRecordLine } from '../../test/assetRecord'
+import { never } from '../../test-utils/deferred'
+import { getErrorAlert } from '../../test-utils/errorAlert'
+import AssetRecordsPage from '../AssetRecordsPage'
+
+const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
+  vi.hoisted(() => ({
+    getAssetRecordsMock: vi.fn<FinancialApiClient['getAssetRecords']>(),
+    getNewAssetRecordMock: vi.fn<FinancialApiClient['getNewAssetRecord']>(),
+    getAssetRecordMock: vi.fn<FinancialApiClient['getAssetRecord']>(),
+    createAssetRecordMock: vi.fn<FinancialApiClient['createAssetRecord']>(),
+    updateAssetRecordMock: vi.fn<FinancialApiClient['updateAssetRecord']>(),
+    deleteAssetRecordMock: vi.fn<FinancialApiClient['deleteAssetRecord']>(),
+  }))
+
+vi.mock('../../api/financialApiClient', () => ({
+  apiClient: {
+    getAssetRecords: getAssetRecordsMock,
+    getNewAssetRecord: getNewAssetRecordMock,
+    getAssetRecord: getAssetRecordMock,
+    createAssetRecord: createAssetRecordMock,
+    updateAssetRecord: updateAssetRecordMock,
+    deleteAssetRecord: deleteAssetRecordMock,
+  } as Partial<FinancialApiClient>,
+}))
+
+const CHIP = assetRecordLine({ assetLineId: 'l1', name: 'Chip', note: 'Two ISA accounts' })
+const COVER = assetRecordLine({ assetLineId: 'l2', name: 'Cover', section: 'LifeInsurance' })
+const JANUARY = assetRecord({ id: 'r2', date: '2027-01-01', lines: [{ ...CHIP, value: 200 }, COVER] })
+const JULY = assetRecord({ id: 'r1', date: '2026-07-01', lines: [{ ...CHIP, value: 100 }, COVER] })
+const NEW = assetRecord({ id: null, date: null, lines: [CHIP, COVER] })
+
+function mockSavedRecords() {
+  vi.resetAllMocks()
+  getAssetRecordsMock.mockResolvedValue([{ id: 'r2', date: '2027-01-01' }, { id: 'r1', date: '2026-07-01' }])
+  getNewAssetRecordMock.mockResolvedValue(NEW)
+  getAssetRecordMock.mockImplementation((id) => Promise.resolve(id === 'r2' ? JANUARY : JULY))
+  deleteAssetRecordMock.mockResolvedValue(undefined)
+}
+
+function renderPage() {
+  const router = createMemoryRouter([
+    { path: '/', element: <AssetRecordsPage /> },
+    { path: '/other', element: <p>Other page</p> },
+  ])
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+const chip = () => screen.findByRole('textbox', { name: 'Chip (GBP)', hidden: true })
+const typeInChip = async (value: string) => fireEvent.change(await chip(), { target: { value } })
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
+const findDialog = (name: string) => screen.findByRole('dialog', { name, hidden: true })
+const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
+const DISCARD = 'Discard unsaved changes?'
+
+describe('AssetRecordsPage', () => {
+  beforeEach(mockSavedRecords)
+
+  it('opens the newest record and lists every date, newest first', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('form', { name: 'Record for 1 Jan 2027' })).toBeInTheDocument()
+    expect(Array.from(picker().options).map((option) => option.textContent)).toEqual(['1 Jan 2027', '1 Jul 2026'])
+  })
+
+  it('switches to the record picked', async () => {
+    renderPage()
+    await chip()
+
+    fireEvent.change(picker(), { target: { value: 'r1' } })
+
+    expect(await screen.findByRole('form', { name: 'Record for 1 Jul 2026' })).toBeInTheDocument()
+    expect(await chip()).toHaveValue('100.00')
+  })
+
+  it('[AC P78-F02-asset-records-01] adds a record with the values typed and keeps it open', async () => {
+    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2025-07-01', lines: [{ ...CHIP, value: 0 }, COVER] }))
+    renderPage()
+    await chip()
+
+    click('New record')
+    await screen.findByRole('form', { name: 'New record' })
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2025-07-01' } })
+    await typeInChip('0')
+    click('Add record')
+
+    expect(await screen.findByRole('form', { name: 'Record for 1 Jul 2025' })).toBeInTheDocument()
+    expect(createAssetRecordMock).toHaveBeenCalledWith({ date: '2025-07-01', values: [{ assetLineId: 'l1', value: 0 }] })
+    expect(picker()).toHaveValue('r3')
+    expect(await chip()).toHaveValue('0')
+  })
+
+  it('[AC P78-F02-asset-records-02] refuses a date that has a record, next to the date', async () => {
+    renderPage()
+    await chip()
+
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-07-01' } })
+    click('Save')
+
+    expect(screen.getByLabelText(/^Date/)).toHaveAccessibleDescription('There is already a record for 1 Jul 2026. Open it or choose another date.')
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-F02-asset-records-03] refuses a record without values', async () => {
+    renderPage()
+
+    await typeInChip('')
+    click('Save')
+
+    expect(getErrorAlert()).toHaveTextContent('Enter at least one value.')
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-F02-asset-records-07] saves a change, and deletes after a confirmation that names the date', async () => {
+    updateAssetRecordMock.mockResolvedValue({ ...JANUARY, lines: [{ ...CHIP, value: 5 }, COVER] })
+    renderPage()
+    await typeInChip('5')
+    click('Save')
+    await waitFor(() => expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 5 }] }))
+
+    click('Delete record')
+    const dialog = await findDialog('Delete record')
+    expect(dialog).toHaveTextContent('The record for 1 Jan 2027 will be permanently removed.')
+    expect(deleteAssetRecordMock).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
+
+    expect(await screen.findByRole('form', { name: 'Record for 1 Jul 2026', hidden: true })).toBeInTheDocument()
+    expect(deleteAssetRecordMock).toHaveBeenCalledWith('r2')
+  })
+
+  it('[AC P78-F02-asset-records-09] asks before leaving the page, and keeps what was typed on Keep editing', async () => {
+    const router = renderPage()
+    await typeInChip('999')
+
+    await act(() => router.navigate('/other'))
+    await findDialog(DISCARD)
+    click('Keep editing')
+    expect(await chip()).toHaveValue('999')
+
+    await act(() => router.navigate('/other'))
+    await findDialog(DISCARD)
+    click('Discard')
+    expect(await screen.findByText('Other page')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['another record', () => fireEvent.change(picker(), { target: { value: 'r1' } }), 'Record for 1 Jul 2026', '100.00'],
+    ['New record', () => click('New record'), 'New record', ''],
+    ['Cancel', () => click('Cancel'), 'Record for 1 Jan 2027', '200.00'],
+  ])('asks before %s drops what was typed', async (_, action, title, value) => {
+    renderPage()
+    await typeInChip('999')
+
+    action()
+    await findDialog(DISCARD)
+    expect(await chip()).toHaveValue('999')
+    click('Discard')
+
+    expect(await screen.findByRole('form', { name: title, hidden: true })).toBeInTheDocument()
+    expect(await chip()).toHaveValue(value)
+  })
+
+  it('shows a refused save and keeps every value', async () => {
+    updateAssetRecordMock.mockRejectedValue(new Error('This line is inactive and has no value in this record.'))
+    renderPage()
+    await typeInChip('999')
+
+    click('Save')
+
+    await waitFor(() => expect(getErrorAlert()).toHaveTextContent('This line is inactive and has no value in this record.'))
+    expect(await chip()).toHaveValue('999')
+  })
+
+  it('shows a refused delete in its dialog', async () => {
+    deleteAssetRecordMock.mockRejectedValue('unknown')
+    renderPage()
+    await chip()
+
+    click('Delete record')
+    fireEvent.click(within(await findDialog('Delete record')).getByRole('button', { name: 'Delete', hidden: true }))
+
+    await waitFor(() => expect(getErrorAlert({ hidden: true })).toHaveTextContent('The record could not be deleted. Try again.'))
+  })
+
+  it('blocks the picker and New record while saving', async () => {
+    updateAssetRecordMock.mockReturnValue(never())
+    renderPage()
+    await typeInChip('5')
+
+    click('Save')
+
+    expect(picker()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'New record' })).toBeDisabled()
+  })
+
+  it('shows the loading state, then a load error with Try again', async () => {
+    getAssetRecordsMock.mockRejectedValueOnce(new Error('Network down'))
+    renderPage()
+    expect(screen.getByText(/Loading/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
+
+    click('Try again')
+
+    expect(await chip()).toBeInTheDocument()
+  })
+
+  it('shows the empty state with New record and no picker', async () => {
+    getAssetRecordsMock.mockResolvedValue([])
+    renderPage()
+
+    expect(await screen.findByText('No records yet.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Record')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New record' })).toBeEnabled()
+  })
+
+  it('points to Asset lines when no line is active', async () => {
+    getAssetRecordsMock.mockResolvedValue([])
+    getNewAssetRecordMock.mockResolvedValue(assetRecord({ id: null, date: null }))
+    renderPage()
+    await screen.findByText('No records yet.')
+
+    click('New record')
+
+    expect(await screen.findByText(/There are no active lines/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Asset lines' })).toHaveAttribute('href', '/admin/cashflow/asset-lines')
+  })
+})

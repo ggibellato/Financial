@@ -32,7 +32,7 @@ describe('route and sidebar agreement', () => {
   it('orders the CashFlow menu as the PRD', () => {
     const cashFlowLabels = NAV_TREE.find((category) => category.id === 'cashflow')!.children.map((child) => child.label)
 
-    expect(cashFlowLabels).toEqual(['Accounts', 'Annual summary', 'Mensais', 'Investment snapshots'])
+    expect(cashFlowLabels).toEqual(['Accounts', 'Annual summary', 'Mensais', 'Investment snapshots', 'Assets and insurance'])
   })
 
   it('lists Asset lines between Accounts and Categories in the Admin CashFlow menu', () => {
