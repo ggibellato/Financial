@@ -34,7 +34,7 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 | `CardStatementsController` | `card-statements` | Mark/unmark paid, settle/unsettle pot withdrawals |
 | `ExpensesController`, `IncomesController` | `expenses`, `incomes` | Create/update/delete, move a charge to another statement, confirm a pending charge, refund application, month category totals |
 | `ReserveController` | `reserve/movements` | Update/delete of older single pot movements |
-| `AssetLinesController`, `CategoriesController`, `IncomeSourcesController`, `InvestmentAccountsController` | `asset-lines`, `categories`, `income-sources`, `investment-accounts` | Reference data CRUD; asset lines also move up and down |
+| `AssetLinesController`, `CategoriesController`, `IncomeSourcesController`, `InvestmentAccountsController` | `asset-lines`, `categories`, `income-sources`, `investment-accounts` | Reference data CRUD; asset lines also move up and down, and `asset-lines/brokers` lists the brokers one can be linked to |
 | `InvestmentSnapshotsController` | `investment-snapshots` | Month snapshots and suggested values |
 | `AssetRecordsController` | `asset-records` | Dated records of assets and insurance; `new` gives the lines of a new one, `suggestions` the values suggested on a date |
 | `MensaisController`, `PaymentsDueController` | `mensais`, `payments-due` | Recurring bills, payments due soon |

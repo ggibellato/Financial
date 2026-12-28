@@ -69,9 +69,11 @@ graph TD
 | `src/Financial.CashFlow.Domain/Entities/AssetLine.cs`, `CashFlowData.cs` | Modified | `SourceBroker`; one source per line |
 | `src/Financial.CashFlow.Application/Interfaces/IBrokerHoldingsReader.cs`, `Models/InvestmentBroker.cs`, `Models/BrokerHoldings.cs` | New | The port and its models |
 | `src/Financial.CashFlow.Application/DTOs/AssetLineDTO.cs`, `AssetLineCreateDTO.cs`, `AssetLineUpdateDTO.cs` | Modified | `sourceBroker`, optional |
-| `src/Financial.CashFlow.Application/DTOs/AssetLineBrokerDTO.cs`, `AssetLineSourceBrokerDTO.cs` | New | The list for the dialog; the link |
+| `src/Financial.CashFlow.Application/DTOs/AssetLineBrokerDTO.cs`, `AssetLineBrokerPortfolioDTO.cs`, `AssetLineSourceBrokerDTO.cs` | New | The list for the dialog; the link |
 | `src/Financial.CashFlow.Application/Services/AssetLineService.cs`, `Interfaces/IAssetLineService.cs` | Modified | Set and clear the link, check what is new in it, list the brokers |
+| `src/Financial.CashFlow.Application/Validation/SourceBrokerResolver.cs` | New | Checks only what is new in a link |
 | `src/Financial.CashFlow.Application/Services/AssetSuggestionService.cs` | Modified | A suggestion or a reason for each broker line |
+| `src/Financial.CashFlow.Application/Services/AssetSuggestionText.cs` | New | The texts of the suggestions and reasons |
 | `src/Financial.CashFlow.Application/Interfaces/ICashFlowRepository.cs`, `src/Financial.CashFlow.Infrastructure/Repositories/CashFlowJsonRepository.cs` | Modified | The optional broker on update |
 | `src/Financial.CashFlow.Infrastructure/Persistence/CashFlowTypeInfoResolver.cs` | Modified | Reads and writes the link, left out when there is none |
 
@@ -84,7 +86,10 @@ graph TD
 | `api/financialApiClient.ts`, `api/types.ts` | Modified | One call and its types |
 | `utils/assetLineSources.ts` | Modified | The accounts and brokers a line in a currency can link to, with what no longer exists |
 | `hooks/useAssetLines.ts` | Modified | Loads the brokers with the lines and accounts |
+| `hooks/useAssetLineSource.ts` | New | What is chosen, what is ticked, and the link to save |
 | `components/AssetSourceFields.tsx` | New | "Suggest value from" with its two groups, and the portfolio checkboxes |
+| `components/CheckboxGroupField.tsx` | New | A labelled group of checkboxes with a hint and an error, taken from the currencies of the account dialog |
+| `components/AccountFormDialog.tsx` | Modified | Uses it |
 | `components/AssetLineFormDialog.tsx`, `pages/AssetLinesPage.tsx` | Modified | Use it; Deactivate keeps the link |
 
 **Other files:** `StubCashFlowRepository`, a new `StubBrokerHoldingsReader`, `src/test/assetLine.ts`, `stryker.components.config.json`, the OpenAPI snapshot and `openapi.ts` (generated), `docs/baseline/06-api.md`, `09-domain-investment.md` and `10-domain-cashflow.md`.
@@ -173,13 +178,14 @@ Criteria are the PRD's `P78-F05-suggested-values-from-investment-brokers-NN`.
 | `Financial.CashFlow.Application.Tests/Services/AssetLineServiceTests.cs` | Unit | Link created, returned, changed and removed; each refusal; a line with a missing broker or portfolio renamed and deactivated with its link kept; the broker list | 01, 06 |
 | `Financial.CashFlow.Application.Tests/Services/AssetSuggestionServiceTests.cs` | Unit | Value rounded to cents; the text with and without portfolios left out and old price, 7 and 8 days; every reason in section 5; account lines unchanged | 02, 03, 06 to 09 |
 | `Financial.CashFlow.Infrastructure.Tests/Persistence/CashFlowDataConverterTests.cs` | Unit | The link loads and saves; no key without one | 01 |
-| `Financial.Api.Tests/AssetSuggestionsEndpointsTests.cs` | Integration | Through the real adapter: the value on the record's date, following a changed date; broker renamed; both files unchanged by the request | 02, 06, CF-04 |
+| `Financial.Api.Tests/AssetSuggestionsEndpointsTests.cs` | Integration | Through the real adapter: the value on the record's date, following a changed date; portfolio renamed; both files unchanged by the request | 02, 06, CF-04 |
 | `Financial.Api.Tests/AssetLinesEndpointsTests.cs` | Integration | The broker list; a line linked and read back | 01 |
 | `Financial.Api.Tests/ProgramWiringTests.cs`, `Financial.Architecture.Tests/BoundedContextIsolationTests.cs` | Integration, Unit | The adapter is the one in `Financial.Api`; the contexts stay apart | 05 |
 | `Financial.Api.Tests` contract test | Integration | The regenerated OpenAPI snapshot | |
 | `src/utils/__tests__/assetLineSources.test.ts` | Web | What is offered per currency; missing broker and portfolio kept | 01, 06 |
 | `src/hooks/__tests__/useAssetLines.test.ts` | Web | Brokers loaded with the lines; a failure is the page's load error | 01 |
-| `src/components/__tests__/AssetSourceFields.test.tsx`, `AssetLineFormDialog.test.tsx` | Web | Both groups; shown for BRL; all ticked on choosing; none ticked refused; markers; currency change drops the broker | 01, 06 |
+| `src/hooks/__tests__/useAssetLineSource.test.ts` | Web | Starts from the saved link; the order of the portfolios; all ticked on choosing again | 01 |
+| `src/components/__tests__/AssetLineFormDialog.test.tsx` | Web | Both groups; shown for BRL; all ticked on choosing; none ticked refused; markers; currency change drops the broker | 01, 06 |
 | `src/pages/__tests__/AssetLinesPage.test.tsx` | Web | Deactivate keeps the broker link | 06 |
 | `src/pages/__tests__/AssetRecordsPage.test.tsx` | Web | A broker suggestion in the same place, with the same "Use"; a reason; a failed request blocks neither typing nor saving | 04, 06, CF-04 |
 

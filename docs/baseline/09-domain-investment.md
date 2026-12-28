@@ -103,6 +103,16 @@ Sources and fallbacks are in [08-integrations.md](08-integrations.md).
 
 *Code:* `AssetPriceLookupService`, `AssetPriceHistoryService`, `PriceCheckService`, `AssetPriceService`; `AssetPricesController`, `PriceCheckController`; `PriceHistoryTab.tsx`, `CurrentValuesPage.tsx`.
 
+### Value of a broker on a date (P78)
+
+What chosen portfolios of a broker were worth on a date, over its Active and Historic records in one currency. CashFlow asks for it to suggest the value of an asset line.
+
+- Only what was held on that date counts: units not zero, or for a balance holding money still invested. A balance holding without transactions counts once it has a balance entry.
+- Each asset is valued at its latest saved price on or before the date. No price is fetched.
+- With a price missing, or saved in another currency, there is no value and the asset is named.
+
+*Code:* `ValuationRules.IsHeldOn`, `BrokerHoldingsQueryService`.
+
 ## Dividend check
 
 Shows a ticker's dividend history, its maximum buy price and the discount against the live price. The tickers offered come from `Watchlist:Items`.
