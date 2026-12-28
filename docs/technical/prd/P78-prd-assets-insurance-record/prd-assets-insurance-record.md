@@ -249,19 +249,21 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - F02: asset records (date, value or no value per line)
 
 **Capabilities:**
-- A console tool in `src/Tools`, not deployed, that reads `bens.xlsx` and a CashFlow data file, and writes lines and records to that file. It reads the workbook with the library `CashFlowSpreadsheetImport` already uses.
-- Without `--write` it only reports what it would create.
+- A command, `import-assets`, in the existing console tool `CashFlowSpreadsheetImport`, not deployed. It reads `bens.xlsx` and a CashFlow data file, and writes lines and records to that file. The workbook is only read.
+- Without `--write` it only reports what it would create. With `--write` it backs the data file up beside it first. It refuses the repository's live data file.
 - It refuses to run when the data file already has any asset line or record, so nothing is imported twice. No line is added in the live app before the import has run there.
 - Sections: "Brasil" → Brazil, "Reino Unido" → United Kingdom, "Seguros de Vida" → Life insurance.
-- Lines: all 23, with the spreadsheet's names, in the spreadsheet's order, with the note from column J. A life insurance line takes its currency from the "(R$)" or "(£)" in its name, which is then left out of the name.
+- **Nothing else is touched.** The command adds asset lines and asset records only. Nothing in the spreadsheet affects, or is matched to, any other entity in the app, such as an account or a broker, and everything else in the data file stays as it was.
+- Lines: all 23, with the spreadsheet's names, repeated spaces collapsed to one, in the spreadsheet's order, with the note from column J. A life insurance line takes its currency from the "(R$)" or "(£)" in its name, which is then left out of the name.
 - Records: six, dated 2024-01-01, 2024-07-01, 2025-01-04, 2025-07-01, 2026-01-01 and 2026-07-01. The United Kingdom column dated 2025-06-30 belongs to the 2025-07-01 record.
 - Values:
-  - Section totals and percentages are not imported; the app computes them.
+  - Section totals and percentages are not imported; the app computes them. The workbook's own total rows are only compared: the Brazil and United Kingdom totals of all six dates (12 figures) must equal the totals computed from the imported values.
+  - A value is rounded to cents, because Excel stores it as a binary number.
   - A value cell that contains arithmetic (XP Investimento and Chip on 2026-07-01, FundApps on 2026-01-01 and 2025-07-01) is imported as its result. The separate amounts are not kept.
   - An empty cell is imported as no value, not zero. A cell holding 0 is imported as zero.
 - After the import, "Apartamento Debora" (sold, 0 on 2026-07-01) and "FundApps" (cover ended) are inactive. Every other line is active, including the four that never had a value (Pensão INSS, Apartamento Fernando de Noronha 25%, XP Conta Corrente, Pensão NI).
 - Lines are imported unlinked. The user links them in the app.
-- The tool is first run on a temp copy of the data and its result compared with the spreadsheet. It runs on live data only with the user's permission, with the app stopped and restarted after, because the data file is loaded once at startup.
+- The command is first run on a temp copy of the data and its result compared with the spreadsheet. The live file is on Google Drive, so the live import never runs on it in place: deploy F01 and F02, stop the app, download and unzip the file, import on a copy, zip it, upload it and start the app. The user does this; the steps are in `docs/baseline/12-deployment.md`.
 
 **Experience:**
 - The dry run prints the lines per section, the record dates, the number of values per record and the total per totalled section per record, to compare with the spreadsheet by eye.
@@ -271,6 +273,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 - Data file already has lines or records: stops with "This file already has asset lines or records. Nothing was written."
 - A section heading or date row isn't where expected: stops and names the cell; nothing is written.
 - A value cell that is neither empty nor a number: stops and names the cell; nothing is written.
+- A section total that differs from the workbook's: stops and names the date and the section; nothing is written.
 - The file is written only after every row was read without error.
 
 ### Design checks (`docs/rules/design.md`)
@@ -294,7 +297,7 @@ Each stage is one PR within the 8 code file limit and leaves `main` deployable. 
 | F04 | 2. Link field and suggestions on the page | Vitest: Use, Use all, a suggestion equal to the input hidden, failed request doesn't block saving |
 | F05 | 1. Investment query, port, adapter, suggestions API | Application tests: value on a date, Active and Historic, missing price. Service tests with a stub port; one API test through the real adapter; isolation test passing |
 | F05 | 2. Brokers in the link field and on the page | Vitest: Brokers group, broker suggestion and its reasons |
-| F06 | 1. Import tool, reporting totals with F02's rule | Tool tests over a small workbook: sections, the 2025-06-30 column, arithmetic cells, empty against zero, refusal on existing data; then the dry run on a copy of the data |
+| F06 | 1. Import command, reporting totals with F02's rule | Tool tests over a small workbook: sections, the 2025-06-30 column, arithmetic cells, empty against zero, a different total, refusal on existing data, the rest of the data file unchanged; then the dry run on a copy of the data |
 
 ## 7. Out of Scope
 
@@ -338,7 +341,7 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 3**: F03, F06, F04
 - **Wave 4**: F05
 
-The import (F06) is run on live data after F03 ships, so the imported records can be checked against the spreadsheet on the new tab.
+The import (F06) needs only F01 and F02 deployed. It checks the section totals itself, so it doesn't wait for F03.
 
 ### Priority levels
 
@@ -416,13 +419,15 @@ graph TD
 
 ### F06. Spreadsheet Import
 
-- [ ] **P78-F06-spreadsheet-import-01** Without `--write` the tool changes no file and prints lines, record dates and section totals.
-- [ ] **P78-F06-spreadsheet-import-02** With `--write` on a copy of the data, the file has 23 lines in the spreadsheet's order with their notes, and six records with the listed dates.
+- [ ] **P78-F06-spreadsheet-import-01** Without `--write` the command changes no file and prints lines, record dates and section totals.
+- [ ] **P78-F06-spreadsheet-import-02** With `--write` on a copy of the data, the file has 23 lines in the spreadsheet's order with their notes and single spaces in their names, and six records with the listed dates. The file as it was is backed up beside it.
 - [ ] **P78-F06-spreadsheet-import-03** The United Kingdom values dated 2025-06-30 are in the 2025-07-01 record.
 - [ ] **P78-F06-spreadsheet-import-04** XP Investimento is 337,156.78 and Chip 65,143.03 on 2026-07-01; FundApps is 265,500.00 on 2026-01-01 and 2025-07-01.
 - [ ] **P78-F06-spreadsheet-import-05** Empty cells are no value; Apartamento Debora on 2026-07-01 and Inco on 2024-01-01 are 0.00.
 - [ ] **P78-F06-spreadsheet-import-06** Apartamento Debora and FundApps are inactive; every other line is active.
-- [ ] **P78-F06-spreadsheet-import-07** The tool refuses a data file that already has asset lines or records, and writes nothing when any cell can't be read.
+- [ ] **P78-F06-spreadsheet-import-07** The command refuses a data file that already has asset lines or records, and writes nothing when any cell can't be read.
+- [ ] **P78-F06-spreadsheet-import-08** When a Brazil or United Kingdom total differs from the workbook's total row, the command names the date and section and writes nothing.
+- [ ] **P78-F06-spreadsheet-import-09** After `--write`, everything in the data file other than asset lines and asset records is as it was, and no imported line refers to another entity.
 
 ### Cross-Feature Integration
 
