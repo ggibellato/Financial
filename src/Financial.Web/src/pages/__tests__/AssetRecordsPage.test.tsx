@@ -48,7 +48,8 @@ function renderPage() {
 const chip = () => screen.findByRole('textbox', { name: 'Chip (GBP)', hidden: true })
 const typeInChip = async (value: string) => fireEvent.change(await chip(), { target: { value } })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
-const findDialog = (name: string) => screen.findByRole('dialog', { name, hidden: true })
+const findDialog = async (title: string) =>
+  (await screen.findByText(title, { selector: 'h2' })).closest<HTMLElement>('[role="dialog"]')!
 const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
 const DISCARD = 'Discard unsaved changes?'
 
@@ -134,7 +135,7 @@ describe('AssetRecordsPage', () => {
     await act(() => router.navigate('/other'))
     await findDialog(DISCARD)
     click('Keep editing')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: DISCARD, hidden: true })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(DISCARD)).not.toBeInTheDocument())
     expect(await chip()).toHaveValue('999')
 
     await act(() => router.navigate('/other'))
