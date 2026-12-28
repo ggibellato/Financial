@@ -15,6 +15,7 @@ vi.mock('../../api/financialApiClient', () => ({
 }))
 
 const NOTHING = assetFigure(null)
+const SECTIONS = ['Brazil (BRL)', 'United Kingdom (GBP)', 'Life insurance']
 
 const COMPARISON = assetRecordComparison({
   records: [
@@ -58,18 +59,17 @@ describe('AssetRecordsTab', () => {
     getAssetRecordComparisonMock.mockReset()
   })
 
-  it('shows one column per record, newest first, each with its change except the oldest', async () => {
+  it('puts one date per record, newest first, over its amount and its change, and over the amount alone for the oldest', async () => {
     await renderLoadedTab()
 
-    for (const section of ['Brazil (BRL)', 'United Kingdom (GBP)', 'Life insurance']) {
-      const headers = within(tableOf(section)).getAllByRole('columnheader')
-      expect(headers.map((header) => header.getAttribute('aria-label') ?? header.textContent)).toEqual([
-        'Line',
-        '1 Jan 2027',
-        'Change, 1 Jan 2027',
-        '1 Jul 2026',
-        'Change, 1 Jul 2026',
-        '1 Jan 2026',
+    for (const section of SECTIONS) {
+      const headers = within(tableOf(section)).getAllByRole<HTMLTableCellElement>('columnheader')
+      expect(headers.map((header) => [header.textContent, header.colSpan])).toEqual([
+        ['Line', 1],
+        ['1 Jan 2027', 2],
+        ['1 Jul 2026', 2],
+        ['1 Jan 2026', 1],
+        ['Note', 1],
       ])
     }
   })
@@ -82,14 +82,14 @@ describe('AssetRecordsTab', () => {
       }),
     )
 
-    expect(screen.queryByRole('columnheader', { name: /Change/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Change/)).not.toBeInTheDocument()
     expect(cellsOf(rowOf('Chip'))).toHaveLength(2)
   })
 
   it('shows each section as a titled table of its own, with its lines in order and a total only for the totalled ones', async () => {
     await renderLoadedTab()
 
-    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual(['Brazil (BRL)', 'United Kingdom (GBP)', 'Life insurance'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual(SECTIONS)
     expect(namesIn('Brazil (BRL)')).toEqual(['Flat (inactive)', 'Total Brazil'])
     expect(namesIn('United Kingdom (GBP)')).toEqual(['Chip', 'Barclays', 'Total United Kingdom'])
     expect(namesIn('Life insurance')).toEqual(['Cover (GBP)'])
@@ -123,11 +123,11 @@ describe('AssetRecordsTab', () => {
     await renderLoadedTab()
 
     const expected = ['1 Jan 2027:1,234.50', 'Change, 1 Jan 2027:12.3%', '1 Jul 2026:1,099.29', 'Change, 1 Jul 2026:-5.0%', '1 Jan 2026:1,157.15']
-    const chipFigures = cellsOf(rowOf('Chip')).slice(1)
-    const totalFigures = cellsOf(rowOf('Total United Kingdom')).slice(1)
+    const chipFigures = cellsOf(rowOf('Chip')).slice(1, -1)
+    const totalFigures = cellsOf(rowOf('Total United Kingdom')).slice(1, -1)
     expect(chipFigures.map((cell) => cell.textContent)).toEqual(expected)
     expect(totalFigures.map((cell) => cell.textContent)).toEqual(expected)
-    for (const cell of [...chipFigures, ...totalFigures, ...within(tableOf('United Kingdom (GBP)')).getAllByRole('columnheader').slice(1)]) {
+    for (const cell of [...chipFigures, ...totalFigures]) {
       expect(cell).toHaveClass('data-table__col--numeric')
     }
   })
@@ -139,22 +139,45 @@ describe('AssetRecordsTab', () => {
     const total = cellsOf(rowOf('Total Brazil'))
     expect(flat[1]).toHaveTextContent('0.00')
     expect(flat[2]).toHaveTextContent('-100.0%')
-    expect(within(flat[4]).getByRole('img', { name: 'Not available' })).toHaveTextContent('—')
     expect(within(flat[5]).getByRole('img', { name: 'No value' })).toHaveTextContent('—')
     expect(within(total[5]).getByRole('img', { name: 'No values' })).toHaveTextContent('—')
   })
 
-  it("opens a line's note from the keyboard, and only where there is one", async () => {
-    const user = userEvent.setup()
+  it('leaves a change of 0.0% and one that is not available empty, and says which it is to a screen reader', async () => {
+    await renderLoadedTab(
+      assetRecordComparison({
+        records: [
+          { id: 'r2', date: '2026-07-01' },
+          { id: 'r1', date: '2026-01-01' },
+        ],
+        lines: [
+          assetComparisonLine({ assetLineId: 'same', name: 'Same', figures: [assetFigure(100, 0), assetFigure(100)] }),
+          assetComparisonLine({ assetLineId: 'fell', name: 'Fell slightly', figures: [assetFigure(99.99, -0.01), assetFigure(100)] }),
+          assetComparisonLine({ assetLineId: 'new', name: 'New', figures: [assetFigure(100), NOTHING] }),
+        ],
+      }),
+    )
+
+    expect(within(cellsOf(rowOf('Same'))[2]).getByText('No change')).toBeInTheDocument()
+    expect(within(cellsOf(rowOf('Fell slightly'))[2]).getByText('No change')).toBeInTheDocument()
+    expect(within(cellsOf(rowOf('New'))[2]).getByText('Not available')).toBeInTheDocument()
+    expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument()
+  })
+
+  it("shows a line's note in the last column of every section", async () => {
     await renderLoadedTab()
-    const buttons = screen.getAllByRole('button')
-    expect(buttons).toHaveLength(1)
-    expect(rowOf('Chip')).toContainElement(buttons[0])
 
-    buttons[0].focus()
-    await user.keyboard('{Enter}')
+    expect(cellsOf(rowOf('Chip')).at(-1)).toHaveTextContent('Note:Two ISA accounts')
+    for (const section of SECTIONS) {
+      expect(within(tableOf(section)).getAllByRole('columnheader').at(-1)).toHaveTextContent('Note')
+    }
+  })
 
-    expect(await screen.findByText('Two ISA accounts')).toBeInTheDocument()
+  it('has no note column when no line has a note', async () => {
+    await renderLoadedTab(assetRecordComparison({ ...COMPARISON, lines: COMPARISON.lines.map((line) => ({ ...line, note: null })) }))
+
+    expect(screen.queryByRole('columnheader', { name: 'Note' })).not.toBeInTheDocument()
+    expect(cellsOf(rowOf('Chip'))).toHaveLength(6)
   })
 
   it('can take the focus, so the arrow keys scroll it', async () => {

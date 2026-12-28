@@ -1,8 +1,9 @@
 import { Fragment, useId, type CSSProperties } from 'react'
-import { InfoLabel, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import { Link } from 'react-router-dom'
 import type { AssetComparisonLineDto, AssetFigureDto, AssetRecordComparisonDto, AssetRecordSummaryDto } from '../api/types'
 import { useAssetRecordComparison } from '../hooks/useAssetRecordComparison'
+import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { ASSET_SECTIONS, type AssetSection } from '../utils/assetSections'
 import { formatDayMonthYearUtc, formatN2, formatPercent1, inCurrency } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
@@ -11,10 +12,15 @@ import EmptyState from './EmptyState'
 import ErrorState from './ErrorState'
 import DataTableCell from './grid/DataTableCell'
 import LoadingState from './LoadingState'
+import { NOT_AVAILABLE } from './MissingValue'
 import TruncatedText from './TruncatedText'
 import './AssetRecordsTab.css'
 
 const NUMERIC = 'data-table__col--numeric'
+const GROUP_END = 'asset-records-tab__group-end'
+const BLANK = 'asset-records-tab__blank'
+const NO_CHANGE = formatPercent1(0)
+const MAX_NOTE_WIDTH = 130
 
 interface RecordColumn {
   id: string
@@ -32,42 +38,67 @@ function toColumns(records: AssetRecordSummaryDto[]): RecordColumn[] {
 
 const hasOneCurrency = (section: AssetSection) => section.currencies.length === 1
 
+function ChangeCell({ label, percent }: { label: string; percent: number | null }) {
+  const hidden = useVisuallyHiddenStyles()
+  const isBlank = percent === null || formatPercent1(Math.abs(percent)) === NO_CHANGE
+  return (
+    <DataTableCell label={label} className={mergeClasses(NUMERIC, GROUP_END, isBlank && BLANK)}>
+      {isBlank ? <span className={hidden.visuallyHidden}>{percent === null ? NOT_AVAILABLE : 'No change'}</span> : formatPercent1(percent)}
+    </DataTableCell>
+  )
+}
+
 function FigureCells({ columns, figures, missingAmount }: { columns: RecordColumn[]; figures: AssetFigureDto[]; missingAmount: string }) {
   return columns.map(({ id, date, changeLabel }, index) => (
     <Fragment key={id}>
-      <DataTableCell label={date} className={NUMERIC}>
+      <DataTableCell label={date} className={mergeClasses(NUMERIC, !changeLabel && GROUP_END)}>
         {orMissing(figures[index].amount, formatN2, missingAmount)}
       </DataTableCell>
-      {changeLabel && (
-        <DataTableCell label={changeLabel} className={NUMERIC}>
-          {orMissing(figures[index].changePercent, formatPercent1)}
-        </DataTableCell>
-      )}
+      {changeLabel && <ChangeCell label={changeLabel} percent={figures[index].changePercent} />}
     </Fragment>
   ))
 }
 
-function LineRow({ line, section, columns }: { line: AssetComparisonLineDto; section: AssetSection; columns: RecordColumn[] }) {
+function NoteCell({ note = null }: { note?: string | null }) {
+  return (
+    <DataTableCell label="Note" className={note ? undefined : BLANK}>
+      <TruncatedText text={note} className="asset-records-tab__note" />
+    </DataTableCell>
+  )
+}
+
+interface LineRowProps {
+  line: AssetComparisonLineDto
+  section: AssetSection
+  columns: RecordColumn[]
+  hasNotes: boolean
+}
+
+function LineRow({ line, section, columns, hasNotes }: LineRowProps) {
   const currencyMark = hasOneCurrency(section) ? '' : inCurrency('', line.currency)
   const marks = inactiveMarked({ name: currencyMark, isActive: line.isActive })
   return (
     <TableRow>
       <DataTableCell label="Line" className="asset-records-tab__name-cell">
-        <InfoLabel
-          className="asset-records-tab__name"
-          label={{ className: 'asset-records-tab__name-text' }}
-          infoButton={line.note ? { info: line.note, inline: false } : undefined}
-        >
+        <span className="asset-records-tab__name">
           <TruncatedText text={line.name} />
           {marks && <span className="asset-records-tab__name-marks">{marks}</span>}
-        </InfoLabel>
+        </span>
       </DataTableCell>
       <FigureCells columns={columns} figures={line.figures} missingAmount="No value" />
+      {hasNotes && <NoteCell note={line.note} />}
     </TableRow>
   )
 }
 
-function SectionTable({ section, comparison, columns }: { section: AssetSection; comparison: AssetRecordComparisonDto; columns: RecordColumn[] }) {
+interface SectionTableProps {
+  section: AssetSection
+  comparison: AssetRecordComparisonDto
+  columns: RecordColumn[]
+  hasNotes: boolean
+}
+
+function SectionTable({ section, comparison, columns, hasNotes }: SectionTableProps) {
   const titleId = useId()
   const lines = comparison.lines.filter((line) => line.section === section.value)
   const total = comparison.totals.find((candidate) => candidate.section === section.value)
@@ -79,24 +110,30 @@ function SectionTable({ section, comparison, columns }: { section: AssetSection;
         {hasOneCurrency(section) ? inCurrency(section.label, section.currencies[0]) : section.label}
       </h2>
       <Table className="asset-records-tab__table data-table" aria-labelledby={titleId}>
+        <colgroup>
+          <col className="asset-records-tab__name-column" />
+          {columns.map(({ id, changeLabel }) => (
+            <Fragment key={id}>
+              <col className="asset-records-tab__amount-column" />
+              {changeLabel && <col className="asset-records-tab__change-column" />}
+            </Fragment>
+          ))}
+          {hasNotes && <col />}
+        </colgroup>
         <TableHeader>
           <TableRow>
             <TableHeaderCell className="asset-records-tab__name-cell">Line</TableHeaderCell>
             {columns.map(({ id, date, changeLabel }) => (
-              <Fragment key={id}>
-                <TableHeaderCell className={`${NUMERIC} asset-records-tab__amount-column`}>{date}</TableHeaderCell>
-                {changeLabel && (
-                  <TableHeaderCell className={`${NUMERIC} asset-records-tab__change-column`} aria-label={changeLabel}>
-                    Change
-                  </TableHeaderCell>
-                )}
-              </Fragment>
+              <TableHeaderCell key={id} colSpan={changeLabel ? 2 : 1} className={mergeClasses('asset-records-tab__date', GROUP_END)}>
+                {date}
+              </TableHeaderCell>
             ))}
+            {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {lines.map((line) => (
-            <LineRow key={line.assetLineId} line={line} section={section} columns={columns} />
+            <LineRow key={line.assetLineId} line={line} section={section} columns={columns} hasNotes={hasNotes} />
           ))}
         </TableBody>
         {total && (
@@ -106,6 +143,7 @@ function SectionTable({ section, comparison, columns }: { section: AssetSection;
                 Total {section.label}
               </DataTableCell>
               <FigureCells columns={columns} figures={total.figures} missingAmount="No values" />
+              {hasNotes && <NoteCell />}
             </TableRow>
           </tfoot>
         )}
@@ -131,11 +169,13 @@ export default function AssetRecordsTab({ year }: { year: number }) {
   }
 
   const columns = toColumns(comparison.records)
+  const longestNote = Math.max(...comparison.lines.map((line) => line.note?.length ?? 0))
+  const widths = { '--record-count': columns.length, '--note-length': Math.min(longestNote, MAX_NOTE_WIDTH) } as CSSProperties
   return (
     <div className="asset-records-tab" role="region" aria-label="Records of assets and insurance" tabIndex={0}>
-      <div className="asset-records-tab__sections" style={{ '--record-count': columns.length } as CSSProperties}>
+      <div className="asset-records-tab__sections" style={widths}>
         {ASSET_SECTIONS.map((section) => (
-          <SectionTable key={section.value} section={section} comparison={comparison} columns={columns} />
+          <SectionTable key={section.value} section={section} comparison={comparison} columns={columns} hasNotes={longestNote > 0} />
         ))}
       </div>
     </div>

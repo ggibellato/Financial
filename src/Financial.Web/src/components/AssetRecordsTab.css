@@ -21,12 +21,6 @@
 
 .asset-records-tab__name {
   display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.asset-records-tab__name-text {
-  display: flex;
   min-width: 0;
 }
 
@@ -35,20 +29,24 @@
   white-space: pre;
 }
 
+.asset-records-tab__table.data-table {
+  border-collapse: separate;
+}
+
 .asset-records-tab__table tr {
   background: var(--colorNeutralBackground1);
 }
 
 @media (min-width: 600px) {
   .asset-records-tab {
-    --name-width: 260px;
+    --name-width: 300px;
     --amount-width: 108px;
     --change-width: 80px;
     scroll-padding-top: 56px;
   }
 
   .asset-records-tab__sections {
-    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width)));
+    width: max(100%, calc(var(--name-width) + var(--record-count) * (var(--amount-width) + var(--change-width)) - var(--change-width) + var(--note-length) * 1ch));
   }
 
   .asset-records-tab__title {
@@ -57,14 +55,25 @@
     width: fit-content;
   }
 
-  .asset-records-tab__table .asset-records-tab__amount-column {
-    box-sizing: border-box;
+  .asset-records-tab__name-column {
+    width: var(--name-width);
+  }
+
+  .asset-records-tab__amount-column {
     width: var(--amount-width);
   }
 
-  .asset-records-tab__table .asset-records-tab__change-column {
-    box-sizing: border-box;
+  .asset-records-tab__change-column {
     width: var(--change-width);
+  }
+
+  .asset-records-tab__table .asset-records-tab__date .fui-TableHeaderCell__button {
+    justify-content: center;
+  }
+
+  .asset-records-tab__table .asset-records-tab__name-cell,
+  .asset-records-tab__table .asset-records-tab__group-end {
+    border-right: 1px solid var(--colorNeutralStroke1);
   }
 
   .asset-records-tab__table .asset-records-tab__name-cell {
@@ -82,5 +91,14 @@
 @media (max-width: 599px) {
   .asset-records-tab {
     overflow: visible;
+  }
+
+  .asset-records-tab__table .asset-records-tab__blank {
+    display: none;
+  }
+
+  .asset-records-tab__table .asset-records-tab__note {
+    white-space: normal;
+    text-align: left;
   }
 }
