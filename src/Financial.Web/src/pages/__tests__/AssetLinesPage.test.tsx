@@ -147,7 +147,7 @@ describe('AssetLinesPage', () => {
     expect(moveAssetLineMock).toHaveBeenCalledTimes(1)
   })
 
-  it('shows a failed move above the tables and keeps the list', async () => {
+  it('[AC P78-F01-asset-lines-08] shows a failed move above the tables and keeps the list', async () => {
     moveAssetLineMock.mockRejectedValue('unknown')
     render(<AssetLinesPage />)
     await ukTable()
@@ -173,7 +173,7 @@ describe('AssetLinesPage', () => {
     expect(deleteAssetLineMock).toHaveBeenCalledExactlyOnceWith('u1')
   })
 
-  it('shows a failed delete above the tables', async () => {
+  it('[AC P78-F01-asset-lines-08] shows a failed delete above the tables', async () => {
     deleteAssetLineMock.mockRejectedValue('unknown')
     render(<AssetLinesPage />)
 
@@ -183,7 +183,7 @@ describe('AssetLinesPage', () => {
     expect(screen.getByText('Chip')).toBeInTheDocument()
   })
 
-  it('shows the loading state', () => {
+  it('[AC P78-F01-asset-lines-08] shows the loading state', () => {
     getAssetLinesMock.mockReturnValue(never())
     render(<AssetLinesPage />)
 

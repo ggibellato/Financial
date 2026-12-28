@@ -5,6 +5,7 @@ import type { AssetLineDto, AssetLineUpdateDto } from '../api/types'
 import AdminEntityPage from '../components/AdminEntityPage'
 import AssetLineFormDialog from '../components/AssetLineFormDialog'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import EmptyState from '../components/EmptyState'
 import MissingValue from '../components/MissingValue'
 import StatusAnnouncement from '../components/StatusAnnouncement'
 import TruncatedText from '../components/TruncatedText'
@@ -15,6 +16,7 @@ import { rowDeleteState } from '../components/grid/rowDeleteState'
 import { useAssetLines, type MoveDirection } from '../hooks/useAssetLines'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { ASSET_SECTIONS, assetSection, type AssetSection } from '../utils/assetSections'
+import './AssetLinesPage.css'
 
 const ACTIONS_COLUMN = 'data-table__col--action data-table__col--action-quadruple'
 const MOVE_RUNNING = 'A move is in progress.'
@@ -56,9 +58,9 @@ function AssetSectionTable({ section, lines, isMoving, deletingId, onMove, onEdi
   const headingId = useId()
   return (
     <>
-      <h3 id={headingId}>{section.label}</h3>
+      <h3 id={headingId} className="asset-lines__section-title">{section.label}</h3>
       {lines.length === 0 ? (
-        <p>No lines in this section.</p>
+        <EmptyState>No lines in this section.</EmptyState>
       ) : (
         <Table aria-labelledby={headingId} className="data-table data-table--shared-text">
           <TableHeader>
