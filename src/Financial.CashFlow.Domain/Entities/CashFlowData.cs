@@ -52,6 +52,9 @@ public class CashFlowData
     private readonly IdCollection<AssetLine> _assetLines = new(i => i.Id);
     public IReadOnlyCollection<AssetLine> AssetLines => _assetLines;
 
+    private readonly IdCollection<AssetRecord> _assetRecords = new(i => i.Id);
+    public IReadOnlyCollection<AssetRecord> AssetRecords => _assetRecords;
+
     private readonly IdCollection<Category> _categories = new(i => i.Id);
     public IReadOnlyCollection<Category> Categories => _categories;
 
@@ -138,6 +141,7 @@ public class CashFlowData
     public void UpdateAssetLine(Guid id, string name, AssetSection section, Currency currency, string? note, bool isActive)
     {
         var line = _assetLines.First(candidate => candidate.Id == id);
+        line.EnsureSectionAndCurrencyCanChange(section, currency, _assetRecords.Any(record => record.HasValueFor(id)));
         var changesSection = line.Section != section;
         line.Update(name, section, currency, note, isActive);
 
@@ -159,4 +163,8 @@ public class CashFlowData
         _assetLines.Swap(line, neighbour);
         return true;
     }
+
+    public void AddAssetRecord(AssetRecord record) => _assetRecords.Add(record);
+
+    public void RemoveAssetRecord(Guid id) => _assetRecords.RemoveById(id);
 }

@@ -27,6 +27,14 @@ public class AssetLine
         return line;
     }
 
+    public void EnsureSectionAndCurrencyCanChange(AssetSection section, Currency currency, bool hasValues)
+    {
+        if (hasValues && (section != Section || currency != Currency))
+        {
+            throw new ArgumentException("The section and currency can't change after a value was saved.");
+        }
+    }
+
     internal void Update(string name, AssetSection section, Currency currency, string? note, bool isActive)
     {
         var validName = TrimmedWithin(name, MaxNameLength, "Name") ?? throw new ArgumentException("Name is required.");

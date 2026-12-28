@@ -1,6 +1,7 @@
 using Financial.CashFlow.Domain.Entities;
 using Financial.CashFlow.Domain.Entities.Transactions;
 using Financial.CashFlow.Domain.Enums;
+using Financial.CashFlow.Domain.ValueObjects;
 using Financial.Shared.Abstractions.Currencies;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -61,6 +62,7 @@ public class CashFlowDataTests
         Wiring("Transfers", CreateTransfer, (d, i) => d.AddTransfer(i), (d, id) => d.RemoveTransfer(id), d => d.Transfers, i => i.Id),
         Wiring("BalanceAdjustments", CreateBalanceAdjustment, (d, i) => d.AddBalanceAdjustment(i), (d, id) => d.RemoveBalanceAdjustment(id), d => d.BalanceAdjustments, i => i.Id),
         Wiring("AssetLines", () => UnitedKingdomLine("Chip"), (d, i) => d.AddAssetLine(i), (d, id) => d.RemoveAssetLine(id), d => d.AssetLines, i => i.Id),
+        Wiring("AssetRecords", () => AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(UnitedKingdomLine("Chip"), 1m)]), (d, i) => d.AddAssetRecord(i), (d, id) => d.RemoveAssetRecord(id), d => d.AssetRecords, i => i.Id),
         Wiring("TitheCarryForwards", () => TitheCarryForward.Create(2026, 8, false), (d, i) => d.AddTitheCarryForward(i), null, d => d.TitheCarryForwards, _ => Guid.Empty),
     ];
 
@@ -205,6 +207,41 @@ public class CashFlowDataTests
 
         _sut.AssetLines.Select(line => line.Name).Should().Equal("XP", "Life cover", "XE", "Barclays", "Chip");
         _sut.AssetLines.Last().Should().Match<AssetLine>(line => line.Id == id && line.Section == AssetSection.LifeInsurance);
+    }
+
+    [Theory]
+    [InlineData(AssetSection.LifeInsurance, Currency.GBP)]
+    [InlineData(AssetSection.LifeInsurance, Currency.BRL)]
+    public void UpdateAssetLine_WithSavedValues_RefusesAnotherSectionOrCurrencyOnly(AssetSection section, Currency currency)
+    {
+        AddMixedAssetLines();
+        var chip = _sut.AssetLines.Single(line => line.Name == "Chip");
+        var record = AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(chip, 1m)]);
+        _sut.AddAssetRecord(record);
+
+        var act = () => _sut.UpdateAssetLine(chip.Id, "Chip", section, currency, null, isActive: true);
+        act.Should().Throw<ArgumentException>().WithMessage("The section and currency can't change after a value was saved.");
+
+        _sut.UpdateAssetLine(chip.Id, "Chip ISA", AssetSection.UnitedKingdom, Currency.GBP, "Note", isActive: false);
+        chip.Name.Should().Be("Chip ISA");
+        record.ValueOf(chip.Id).Should().Be(1m);
+
+        _sut.RemoveAssetRecord(record.Id);
+        _sut.UpdateAssetLine(chip.Id, "Chip", section, currency, null, isActive: true);
+        chip.Section.Should().Be(section);
+    }
+
+    [Fact]
+    public void UpdateAssetLine_WithSavedValues_RefusesAnotherCurrencyInTheSameSection()
+    {
+        AddMixedAssetLines();
+        var cover = _sut.AssetLines.Single(line => line.Name == "Life cover");
+        _sut.AddAssetRecord(AssetRecord.Create(new DateOnly(2026, 7, 1), [AssetValue.Create(cover, 1m)]));
+
+        var act = () => _sut.UpdateAssetLine(cover.Id, "Life cover", AssetSection.LifeInsurance, Currency.BRL, null, isActive: true);
+
+        act.Should().Throw<ArgumentException>();
+        cover.Currency.Should().Be(Currency.GBP);
     }
 
     private void AddMixedAssetLines()
