@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Financial.Api.Tests;
 
+internal sealed record DataFiles(string? Investment, string? CashFlow, string? ExchangeRates, string? CalendarConnection);
+
 internal sealed class ApiTestFactory : WebApplicationFactory<Program>
 {
     private const decimal DefaultExchangeRate = 1m;
@@ -73,10 +75,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
 
     public string ReadInvestmentData() => File.ReadAllText(_dataFilePath);
 
-    public IReadOnlyList<string?> ReadDataFiles() =>
-        new[] { _dataFilePath, _cashFlowDataFilePath, _fxRatesDataFilePath, _calendarCredentialsPath }
-            .Select(path => File.Exists(path) ? File.ReadAllText(path) : null)
-            .ToList();
+    public DataFiles ReadDataFiles() => new(
+        ReadWhenThere(_dataFilePath), ReadWhenThere(_cashFlowDataFilePath), ReadWhenThere(_fxRatesDataFilePath), ReadWhenThere(_calendarCredentialsPath));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -162,6 +162,8 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
             TryDeleteDirectory(_cvmCacheDirectory);
         }
     }
+
+    private static string? ReadWhenThere(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
 
     private static string CreateTempDataFile()
     {

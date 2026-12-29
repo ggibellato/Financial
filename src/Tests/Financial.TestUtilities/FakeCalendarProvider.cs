@@ -120,6 +120,7 @@ public sealed class FakeCalendarProvider : ICalendarProvider
     public List<(string CalendarId, string EventId, string Title, string Description, DateOnly Date)> UpdatedEvents { get; } = new();
     public List<(string CalendarId, string EventId)> DeletedEvents { get; } = new();
     public SemaphoreSlim EventWrites { get; } = new(0);
+    public Task CreateEventMayFinish { get; set; } = Task.CompletedTask;
 
     /// <summary>When set, FindEventIdByTitlePrefixAsync returns this id instead of null,
     /// simulating a matching event already present in the calendar (e.g. a reused one).</summary>
@@ -138,11 +139,12 @@ public sealed class FakeCalendarProvider : ICalendarProvider
         return Task.FromResult(ExistingEventIdForTitlePrefix);
     }
 
-    public Task<string> CreateEventAsync(
+    public async Task<string> CreateEventAsync(
         string accessToken, string calendarId, string title, string description, DateOnly date, CancellationToken cancellationToken = default)
     {
         CreatedEvents.Add((calendarId, title, description, date));
         EventWrites.Release();
+        await CreateEventMayFinish.ConfigureAwait(false);
         if (calendarId == NotFoundCalendarId)
         {
             throw new CalendarNotFoundException("Calendar not found.");
@@ -153,7 +155,7 @@ public sealed class FakeCalendarProvider : ICalendarProvider
             throw new InvalidOperationException("Simulated event create failure.");
         }
 
-        return Task.FromResult(CreatedEventId);
+        return CreatedEventId;
     }
 
     public Task UpdateEventAsync(

@@ -13,7 +13,7 @@ public class CalendarConnectionStoreTests
     [Fact]
     public void Load_WhenFileDoesNotExist_ReturnsNull()
     {
-        var store = new CalendarConnectionStore(CreateTempPath());
+        var store = new CalendarConnectionStore(CreateTempPath(), new StubSavePermission());
 
         store.Load().Should().BeNull();
     }
@@ -22,7 +22,7 @@ public class CalendarConnectionStoreTests
     public void Save_ThenLoad_RoundTripsTheConnection()
     {
         var path = CreateTempPath();
-        var store = new CalendarConnectionStore(path);
+        var store = new CalendarConnectionStore(path, new StubSavePermission());
         var connection = new CalendarConnection(
             "user@gmail.com",
             "calendar-id",
@@ -56,7 +56,7 @@ public class CalendarConnectionStoreTests
     public void Delete_RemovesTheFile()
     {
         var path = CreateTempPath();
-        var store = new CalendarConnectionStore(path);
+        var store = new CalendarConnectionStore(path, new StubSavePermission());
         store.Save(new CalendarConnection("user@gmail.com", "cal", "at", "rt", TestClock.Default, TestClock.Default, new Dictionary<Guid, string>()));
 
         store.Delete();
@@ -66,10 +66,35 @@ public class CalendarConnectionStoreTests
     }
 
     [Fact]
+    [Trait("AC", "P79-F02-saves-refused-by-the-server-04")]
+    public void SaveAndDelete_WhenSavingIsNotAllowed_LeaveTheFile()
+    {
+        var path = CreateTempPath();
+        var savePermission = new StubSavePermission();
+        var store = new CalendarConnectionStore(path, savePermission);
+        var connection = new CalendarConnection("user@gmail.com", "cal", "at", "rt", TestClock.Default, TestClock.Default, new Dictionary<Guid, string>());
+        try
+        {
+            store.Save(connection);
+            var written = File.ReadAllText(path);
+            savePermission.CanSave = false;
+
+            store.Save(connection with { AccessToken = "renewed" });
+            store.Delete();
+
+            File.ReadAllText(path).Should().Be(written);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Save_WhileTheFileIsBeingLoadedConcurrently_NeverFails()
     {
         var path = CreateTempPath();
-        var store = new CalendarConnectionStore(path);
+        var store = new CalendarConnectionStore(path, new StubSavePermission());
         var connection = new CalendarConnection("user@gmail.com", "cal", "at", "rt", TestClock.Default, TestClock.Default, new Dictionary<Guid, string>());
         store.Save(connection);
 
@@ -105,7 +130,7 @@ public class CalendarConnectionStoreTests
     {
         var folder = Path.Combine(Path.GetTempPath(), $"calendar-credentials-{Guid.NewGuid():N}");
         var path = Path.Combine(folder, "credentials.json");
-        var store = new CalendarConnectionStore(path);
+        var store = new CalendarConnectionStore(path, new StubSavePermission());
 
         try
         {
@@ -125,7 +150,7 @@ public class CalendarConnectionStoreTests
     [Fact]
     public void Save_NullConnection_Throws()
     {
-        var store = new CalendarConnectionStore(CreateTempPath());
+        var store = new CalendarConnectionStore(CreateTempPath(), new StubSavePermission());
 
         Action act = () => store.Save(null!);
 
@@ -135,7 +160,7 @@ public class CalendarConnectionStoreTests
     [Fact]
     public void Delete_WhenNothingStored_DoesNotThrow()
     {
-        var store = new CalendarConnectionStore(CreateTempPath());
+        var store = new CalendarConnectionStore(CreateTempPath(), new StubSavePermission());
 
         Action act = () => store.Delete();
 

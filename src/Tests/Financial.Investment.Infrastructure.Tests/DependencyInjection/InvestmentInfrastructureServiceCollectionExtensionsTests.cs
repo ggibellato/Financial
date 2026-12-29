@@ -188,6 +188,7 @@ public class InvestmentInfrastructureServiceCollectionExtensionsTests
         // that invariant, matching how ShutdownFlushHostedService's own registration moved out to
         // the composition root too (F06/F07/F08 of the shared-domain-structure refactor).
         services.AddSingleton<IJsonStorageFactory, JsonStorageFactory>();
+        services.AddSingleton<ISavePermission>(new StubSavePermission());
         services.AddFinancialFxRateInfrastructure(configuration);
         services.AddFinancialInfrastructure(configuration);
         return services.BuildServiceProvider();

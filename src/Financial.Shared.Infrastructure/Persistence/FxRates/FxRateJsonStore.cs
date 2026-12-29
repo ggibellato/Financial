@@ -12,6 +12,7 @@ public sealed class FxRateJsonStore : IFxRateStore
     private readonly ConcurrentDictionary<DateOnly, FxRateRecord> _ratesByDate;
     private readonly IJsonStorage _storage;
     private readonly IFxRateSerializer _serializer;
+    private readonly ISavePermission _savePermission;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<FxRateJsonStore> _logger;
 
@@ -22,6 +23,7 @@ public sealed class FxRateJsonStore : IFxRateStore
         Dictionary<DateOnly, FxRateRecord> ratesByDate,
         IJsonStorage storage,
         IFxRateSerializer serializer,
+        ISavePermission savePermission,
         TimeProvider timeProvider,
         ILogger<FxRateJsonStore> logger)
     {
@@ -29,6 +31,7 @@ public sealed class FxRateJsonStore : IFxRateStore
         _ratesByDate = new ConcurrentDictionary<DateOnly, FxRateRecord>(ratesByDate);
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -39,6 +42,11 @@ public sealed class FxRateJsonStore : IFxRateStore
     public async Task SetRateAsync(DateOnly date, FxRateRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
+
+        if (!_savePermission.CanSave)
+        {
+            return;
+        }
 
         if (date == _timeProvider.GetLocalToday())
         {

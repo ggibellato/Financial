@@ -12,11 +12,13 @@ public sealed class CashFlowRepositoryFactory
 
     private readonly ICashFlowSerializer _serializer;
     private readonly IJsonStorageFactory _storageFactory;
+    private readonly ISavePermission _savePermission;
 
-    public CashFlowRepositoryFactory(ICashFlowSerializer serializer, IJsonStorageFactory storageFactory)
+    public CashFlowRepositoryFactory(ICashFlowSerializer serializer, IJsonStorageFactory storageFactory, ISavePermission savePermission)
     {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _storageFactory = storageFactory ?? throw new ArgumentNullException(nameof(storageFactory));
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
     }
 
     public ICashFlowRepository Create(JsonRepositorySelection options)
@@ -24,6 +26,6 @@ public sealed class CashFlowRepositoryFactory
         ArgumentNullException.ThrowIfNull(options);
 
         var storage = _storageFactory.Create(options, DefaultDataFileName, CashFlowRepositorySettingsOptions.ConfigurationKeys);
-        return CashFlowJsonRepository.Load(storage, _serializer);
+        return CashFlowJsonRepository.Load(storage, _serializer, _savePermission);
     }
 }

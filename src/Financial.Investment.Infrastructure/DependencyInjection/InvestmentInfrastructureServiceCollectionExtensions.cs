@@ -66,6 +66,7 @@ public static class InvestmentInfrastructureServiceCollectionExtensions
             return new InvestmentRepositoryFactory(
                 sp.GetRequiredService<IInvestmentSerializer>(),
                 sp.GetRequiredService<IJsonStorageFactory>(),
+                sp.GetRequiredService<ISavePermission>(),
                 sp.GetRequiredService<TimeProvider>()).Create(options);
         });
         services.AddSingleton<IAssetPriceService, AssetPriceService>();

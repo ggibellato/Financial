@@ -12,12 +12,15 @@ public sealed class InvestmentRepositoryFactory
 
     private readonly IInvestmentSerializer _serializer;
     private readonly IJsonStorageFactory _storageFactory;
+    private readonly ISavePermission _savePermission;
     private readonly TimeProvider _timeProvider;
 
-    public InvestmentRepositoryFactory(IInvestmentSerializer serializer, IJsonStorageFactory storageFactory, TimeProvider timeProvider)
+    public InvestmentRepositoryFactory(
+        IInvestmentSerializer serializer, IJsonStorageFactory storageFactory, ISavePermission savePermission, TimeProvider timeProvider)
     {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _storageFactory = storageFactory ?? throw new ArgumentNullException(nameof(storageFactory));
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
@@ -27,6 +30,6 @@ public sealed class InvestmentRepositoryFactory
 
         var storage = _storageFactory.Create(options, DefaultDataFileName, InvestmentRepositorySettingsOptions.ConfigurationKeys);
         var investments = InvestmentLoader.LoadSync(storage, _serializer, _timeProvider);
-        return new InvestmentJsonRepository(investments, storage, _serializer);
+        return new InvestmentJsonRepository(investments, storage, _serializer, _savePermission);
     }
 }

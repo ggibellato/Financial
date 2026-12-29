@@ -14,6 +14,7 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
 {
     private readonly IJsonStorage _storage;
     private readonly ICashFlowSerializer _serializer;
+    private readonly ISavePermission? _savePermission;
     private CashFlowData _data;
     private string _lastPersistedJson;
 
@@ -21,25 +22,29 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
     /// time. A semaphore rather than a lock because the critical section awaits the storage.</summary>
     private readonly SemaphoreSlim _writeGate = new(1, 1);
 
-    public CashFlowJsonRepository(CashFlowData data, IJsonStorage storage, ICashFlowSerializer serializer)
-        : this(data, storage, serializer, lastPersistedJson: null)
+    public CashFlowJsonRepository(
+        CashFlowData data, IJsonStorage storage, ICashFlowSerializer serializer, ISavePermission? savePermission = null)
+        : this(data, storage, serializer, savePermission, lastPersistedJson: null)
     {
     }
 
-    private CashFlowJsonRepository(CashFlowData data, IJsonStorage storage, ICashFlowSerializer serializer, string? lastPersistedJson)
+    private CashFlowJsonRepository(
+        CashFlowData data, IJsonStorage storage, ICashFlowSerializer serializer, ISavePermission? savePermission, string? lastPersistedJson)
     {
         _data = data ?? throw new ArgumentNullException(nameof(data));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _savePermission = savePermission;
         _lastPersistedJson = lastPersistedJson ?? _serializer.Serialize(_data);
     }
 
-    public static CashFlowJsonRepository Load(IJsonStorage storage, ICashFlowSerializer serializer)
+    public static CashFlowJsonRepository Load(
+        IJsonStorage storage, ICashFlowSerializer serializer, ISavePermission? savePermission = null)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(serializer);
         var (data, persistedJson) = CashFlowLoader.LoadWithPersistedJsonSync(storage, serializer);
-        return new CashFlowJsonRepository(data, storage, serializer, persistedJson);
+        return new CashFlowJsonRepository(data, storage, serializer, savePermission, persistedJson);
     }
 
     public IEnumerable<Expense> GetExpenses() => _data.Expenses;
@@ -127,6 +132,11 @@ public sealed class CashFlowJsonRepository : ICashFlowRepository
     public async Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
         ArgumentNullException.ThrowIfNull(applyChanges);
+
+        if (_savePermission?.CanSave is false)
+        {
+            return false;
+        }
 
         await _writeGate.WaitAsync().ConfigureAwait(false);
         try

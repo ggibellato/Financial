@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Application.Models;
+using Financial.Shared.Abstractions.Persistence;
 
 namespace Financial.CashFlow.Infrastructure.Persistence;
 
@@ -23,13 +24,15 @@ public sealed class CalendarConnectionStore : ICalendarConnectionStore
     };
 
     private readonly string _filePath;
+    private readonly ISavePermission _savePermission;
 
     // Save replaces the file by renaming over it, which Windows refuses while a reader has it open,
     // and the sync-status poll reads it while background syncs save; one gate per store serialises them.
     private readonly object _fileGate = new();
 
-    public CalendarConnectionStore(string? filePath)
+    public CalendarConnectionStore(string? filePath, ISavePermission savePermission)
     {
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         var resolvedPath = string.IsNullOrWhiteSpace(filePath) ? DefaultRelativePath : filePath;
         _filePath = ResolveRelativeToBaseDirectory(resolvedPath);
     }
@@ -52,6 +55,11 @@ public sealed class CalendarConnectionStore : ICalendarConnectionStore
     {
         ArgumentNullException.ThrowIfNull(connection);
 
+        if (!_savePermission.CanSave)
+        {
+            return;
+        }
+
         var directory = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -69,6 +77,11 @@ public sealed class CalendarConnectionStore : ICalendarConnectionStore
 
     public void Delete()
     {
+        if (!_savePermission.CanSave)
+        {
+            return;
+        }
+
         lock (_fileGate)
         {
             if (File.Exists(_filePath))

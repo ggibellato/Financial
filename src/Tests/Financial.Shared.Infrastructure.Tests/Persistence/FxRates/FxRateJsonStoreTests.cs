@@ -97,6 +97,21 @@ public class FxRateJsonStoreTests
         warning.Message.Should().Contain(nameof(TransientStorageException)).And.NotContain("5.45");
     }
 
-    private FxRateJsonStore CreateStore(Dictionary<DateOnly, FxRateRecord> seed, ControllableJsonStorage? storage = null) =>
-        new(seed, storage ?? new ControllableJsonStorage(), Serializer, TestClock.At(), _logger);
+    [Fact]
+    [Trait("AC", "P79-F02-saves-refused-by-the-server-04")]
+    public async Task SetRate_WhenSavingIsNotAllowed_KeepsNothing()
+    {
+        var storage = new ControllableJsonStorage();
+        var store = CreateStore(new Dictionary<DateOnly, FxRateRecord>(), storage, new StubSavePermission(canSave: false));
+        var historicalDate = new DateOnly(2026, 1, 1);
+
+        await store.SetRateAsync(historicalDate, new FxRateRecord(5.45m, 0.77m, "frankfurter", TestClock.Default));
+
+        store.TryGetRate(historicalDate).Should().BeNull();
+        storage.WrittenJson.Should().BeEmpty();
+    }
+
+    private FxRateJsonStore CreateStore(
+        Dictionary<DateOnly, FxRateRecord> seed, ControllableJsonStorage? storage = null, StubSavePermission? savePermission = null) =>
+        new(seed, storage ?? new ControllableJsonStorage(), Serializer, savePermission ?? new StubSavePermission(), TestClock.At(), _logger);
 }

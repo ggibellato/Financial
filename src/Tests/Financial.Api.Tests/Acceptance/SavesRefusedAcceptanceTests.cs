@@ -55,7 +55,7 @@ public class SavesRefusedAcceptanceTests
         await AccessRefusals.ShouldMeetEveryRequestAsync(
             host, requests, [Viewer], TemporaryAccessFile.Secret, HttpStatusCode.Forbidden, ReadOnlyCode);
 
-        host.ReadDataFiles().Should().Equal(before);
+        host.ReadDataFiles().Should().Be(before);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class SavesRefusedAcceptanceTests
         var response = await SendAsync(host, HttpMethod.Post, Expenses, Admin, ValidExpense);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        host.ReadCashFlowData().Should().Contain(Groceries);
+        host.ReadDataFiles().CashFlow.Should().Contain(Groceries);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class SavesRefusedAcceptanceTests
     {
         await using var host = new AccessTestHost(TemporaryAccessFile.TwoAdmins);
         var asAdmin = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
-        var saved = host.ReadCashFlowData();
+        var saved = host.ReadDataFiles();
 
         host.AccessFile.Write(TemporaryAccessFile.AdminAndViewer);
         var asViewer = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
@@ -154,7 +154,7 @@ public class SavesRefusedAcceptanceTests
         using var _ = new AssertionScope();
         asAdmin.StatusCode.Should().Be(HttpStatusCode.OK);
         asViewer.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        host.ReadCashFlowData().Should().Be(saved);
+        host.ReadDataFiles().Should().Be(saved);
     }
 
     [Fact]
