@@ -25,7 +25,7 @@ internal static class AccessRoleNames
 
 internal sealed record SignedInPerson(string? Email, AccessRole Role, bool IsSavingTurnedOff = false)
 {
-    public const string ReadOnlyAccessReason = "readOnlyAccess";
+    private const string ReadOnlyAccessReason = "readOnlyAccess";
     public const string PublicReadOnlyReason = "publicReadOnly";
 
     public static readonly SignedInPerson AnyoneWhileTheCheckIsOff = new(null, AccessRole.Admin);

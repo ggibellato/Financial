@@ -7,13 +7,14 @@ internal sealed class TemporaryAccessFile : IDisposable
     public const string ViewerEmail = "viewer@example.com";
     public const string StrangerEmail = "stranger@example.com";
 
+    private const string AdminAndViewerPeople = $$"""
+        [ { "email": "{{AdminEmail}}", "role": "admin" }, { "email": "{{ViewerEmail}}", "role": "viewer" } ]
+        """;
+
     public const string AdminAndViewer = $$"""
         {
           "doorInSecret": "{{Secret}}",
-          "people": [
-            { "email": "{{AdminEmail}}", "role": "admin" },
-            { "email": "{{ViewerEmail}}", "role": "viewer" }
-          ]
+          "people": {{AdminAndViewerPeople}}
         }
         """;
 
@@ -21,10 +22,7 @@ internal sealed class TemporaryAccessFile : IDisposable
         {
           "doorInSecret": "{{Secret}}",
           "publicAddressReadOnly": true,
-          "people": [
-            { "email": "{{AdminEmail}}", "role": "admin" },
-            { "email": "{{ViewerEmail}}", "role": "viewer" }
-          ]
+          "people": {{AdminAndViewerPeople}}
         }
         """;
 
@@ -32,10 +30,7 @@ internal sealed class TemporaryAccessFile : IDisposable
         {
           "doorInSecret": "{{Secret}}",
           "publicAddressReadOnly": false,
-          "people": [
-            { "email": "{{AdminEmail}}", "role": "admin" },
-            { "email": "{{ViewerEmail}}", "role": "viewer" }
-          ]
+          "people": {{AdminAndViewerPeople}}
         }
         """;
 

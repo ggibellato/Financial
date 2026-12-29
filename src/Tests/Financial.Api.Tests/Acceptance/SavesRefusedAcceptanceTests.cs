@@ -14,22 +14,10 @@ public class SavesRefusedAcceptanceTests
     private const string Api = "/api/v1/financial";
     private const string Expenses = $"{Api}/expenses";
     private const string Accounts = $"{Api}/accounts";
-    private const string BarclaysId = "8f3b1c1a-2e3a-4b1a-9a7f-100000000001";
 
     private const string Admin = TemporaryAccessFile.AdminEmail;
     private const string Viewer = TemporaryAccessFile.ViewerEmail;
     private const string ReadOnlyCode = "readOnlyAccess";
-    private const string Groceries = "Weekly groceries";
-
-    private const string ValidExpense = $$"""
-        {
-          "date": "2026-07-15",
-          "description": "{{Groceries}}",
-          "value": 54.32,
-          "categoryId": "8f3b1c1a-2e3a-4b1a-9a7f-600000000008",
-          "paymentSourceBankId": "{{BarclaysId}}"
-        }
-        """;
 
     [Fact]
     [Trait("AC", "P79-F02-saves-refused-by-the-server-01")]
@@ -73,7 +61,7 @@ public class SavesRefusedAcceptanceTests
     {
         await using var host = new AccessTestHost();
 
-        var search = await SendAsync(host, HttpMethod.Post, $"{Accounts}/{BarclaysId}/transactions/search", Viewer, "{}");
+        var search = await SendAsync(host, HttpMethod.Post, $"{Accounts}/{ValidExpense.BankId}/transactions/search", Viewer, "{}");
         var get = await host.GetAsync(Accounts, Viewer);
         var head = await SendAsync(host, HttpMethod.Head, Accounts, Viewer);
 
@@ -84,7 +72,7 @@ public class SavesRefusedAcceptanceTests
     }
 
     [Theory]
-    [InlineData(ValidExpense)]
+    [InlineData(ValidExpense.Json)]
     [InlineData("{ not json")]
     [InlineData(null)]
     [Trait("AC", "P79-F02-saves-refused-by-the-server-02")]
@@ -128,10 +116,10 @@ public class SavesRefusedAcceptanceTests
     {
         await using var host = new AccessTestHost();
 
-        var response = await SendAsync(host, HttpMethod.Post, Expenses, Admin, ValidExpense);
+        var response = await SendAsync(host, HttpMethod.Post, Expenses, Admin, ValidExpense.Json);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        host.ReadDataFiles().CashFlow.Should().Contain(Groceries);
+        host.ReadDataFiles().CashFlow.Should().Contain(ValidExpense.Description);
     }
 
     [Fact]
@@ -139,11 +127,11 @@ public class SavesRefusedAcceptanceTests
     public async Task AnAdminMadeViewer_HasTheNextSaveRefused()
     {
         await using var host = new AccessTestHost(TemporaryAccessFile.TwoAdmins);
-        var asAdmin = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
+        var asAdmin = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense.Json);
         var saved = host.ReadDataFiles();
 
         host.AccessFile.Write(TemporaryAccessFile.AdminAndViewer);
-        var asViewer = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
+        var asViewer = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense.Json);
 
         using var _ = new AssertionScope();
         asAdmin.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -158,7 +146,7 @@ public class SavesRefusedAcceptanceTests
         await using var host = new AccessTestHost();
 
         var answer = await AccessRefusals.ReadJsonAsync(await host.GetAsync($"{Api}/access", Viewer));
-        var save = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
+        var save = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense.Json);
 
         var refusal = await AccessRefusals.ReadJsonAsync(save);
         using var _ = new AssertionScope();
@@ -172,12 +160,12 @@ public class SavesRefusedAcceptanceTests
     {
         await using var host = new AccessTestHost();
 
-        await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
+        await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense.Json);
 
         using var _ = new AssertionScope();
         AccessRefusals.LoggedReasons(host).Should().Equal("ReadOnlyAccess");
         host.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}").Should()
-            .NotContain(entry => entry.Contains(Viewer) || entry.Contains(Groceries));
+            .NotContain(entry => entry.Contains(Viewer) || entry.Contains(ValidExpense.Description));
     }
 
     private static Task<HttpResponseMessage> SendAsync(AccessTestHost host, HttpMethod method, string address, string email, string? body = null)
