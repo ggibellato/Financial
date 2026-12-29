@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { fireEvent, render, screen } from '../../test/renderWithFluent'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -72,5 +73,14 @@ describe('StatusMenuButton', () => {
     await user.keyboard('{Enter}')
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith('Scheduled')
+  })
+})
+
+describe('StatusMenuButton as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] shows the status as text, with no button', () => {
+    renderAsViewer(<StatusMenuButton statuses={STATUSES} status="Paid" onChange={vi.fn()} />)
+
+    expect(screen.getByText('Paid')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

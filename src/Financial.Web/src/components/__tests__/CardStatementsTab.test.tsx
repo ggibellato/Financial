@@ -1,3 +1,5 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
@@ -1072,5 +1074,26 @@ describe('CardStatementsTab', () => {
       rerender(tabElement(cardStatements({ statements: [] }), true, runAtOnce, TRACKED))
       expect(screen.getByText('No statements yet.')).toHaveAttribute('colspan', '11')
     })
+  })
+})
+
+describe('CardStatementsTab as a viewer', () => {
+  it.each([
+    ['an active card', true],
+    ['an inactive card', false],
+  ])('[AC P79-F03-read-only-screens-02] shows the statements of %s with no actions column and no note about them', (_, canAct) => {
+    renderAsViewer(tabElement(cardStatements(), canAct))
+
+    const table = screen.getByRole('table', { name: 'Statements' })
+    expectReadOnlyGrid(table)
+    expect(within(table.querySelector('tbody')!).queryByRole('button', { name: /^(pay|due date|minimum|unmark)/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/This card is inactive/)).not.toBeInTheDocument()
+  })
+
+  it('spans the message over every column when there are no statements', () => {
+    renderAsViewer(tabElement(cardStatements({ statements: [] }), true))
+
+    expect(screen.getByText('No statements yet.')).toBeInTheDocument()
+    expectReadOnlyGrid(screen.getByRole('table', { name: 'Statements' }))
   })
 })

@@ -1,6 +1,7 @@
 import { Button, Checkbox, makeStyles, Spinner, Table, TableBody, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
 import { type ReactNode, useId } from 'react'
 import type { TitheMonthDto, TitheSummaryDto } from '../api/types'
+import { useCanSave } from '../context/AccessContext'
 import { TITHE_DETAIL_LOAD_ERROR, TITHE_HISTORY_LOAD_ERROR, useTithe } from '../hooks/useTithe'
 import { formatLongMonthYear, formatMonthInputValue, formatN2, formatSignedN2, SAVING_LABEL, sumPence } from '../utils/formatters'
 import type { SectionTotalItem } from '../utils/currencyFooterItems'
@@ -79,6 +80,7 @@ function TitheDetail({ summary, monthLabel, carryForwardUpdating, carryForwardEr
   onToggleCarryForward: (included: boolean) => void
 }) {
   const styles = useStyles()
+  const canSave = useCanSave()
   const carryForward = summary.carryForward
   return (
     <CalculationCard
@@ -95,7 +97,7 @@ function TitheDetail({ summary, monthLabel, carryForwardUpdating, carryForwardEr
     >
       {summary.incomeBase === 0 && <Text>No income this month.</Text>}
       <ActionErrorAlert message={carryForwardError} />
-      {carryForward && (
+      {canSave && carryForward && (
         <div className={styles.carryForward}>
           <Checkbox
             label={`Include ${formatLongMonthYear(carryForward.fromYear, carryForward.fromMonth)}'s balance of ${formatN2(carryForward.amount)}`}

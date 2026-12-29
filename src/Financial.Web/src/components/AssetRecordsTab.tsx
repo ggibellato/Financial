@@ -2,6 +2,7 @@ import { Fragment, useId, type CSSProperties } from 'react'
 import { mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import { Link } from 'react-router-dom'
 import type { AssetComparisonLineDto, AssetFigureDto, AssetRecordComparisonDto, AssetRecordSummaryDto } from '../api/types'
+import { useCanSave } from '../context/AccessContext'
 import { useAssetRecordComparison } from '../hooks/useAssetRecordComparison'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import { ASSET_SECTIONS, type AssetSection } from '../utils/assetSections'
@@ -162,6 +163,7 @@ function SectionTable({ section, comparison, columns, hasNotes }: SectionTablePr
 }
 
 export default function AssetRecordsTab({ year }: { year: number }) {
+  const canSave = useCanSave()
   const { comparison, isLoading, error, retry } = useAssetRecordComparison(year)
 
   if (isLoading) return <LoadingState />
@@ -172,7 +174,13 @@ export default function AssetRecordsTab({ year }: { year: number }) {
       <EmptyState>There are no records up to this year.</EmptyState>
     ) : (
       <EmptyState>
-        No records yet. Add one in <Link to="/cashflow/assets-and-insurance">Assets and insurance</Link>.
+        No records yet.
+        {canSave && (
+          <>
+            {' '}
+            Add one in <Link to="/cashflow/assets-and-insurance">Assets and insurance</Link>.
+          </>
+        )}
       </EmptyState>
     )
   }

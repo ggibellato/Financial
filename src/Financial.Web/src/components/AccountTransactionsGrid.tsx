@@ -46,6 +46,7 @@ import {
   type PotOperationNoun,
 } from './accountActions'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
+import { useActionsColumnCount } from './grid/useActionsColumnCount'
 import MissingValue from './MissingValue'
 import { orMissing } from '../utils/orMissing'
 
@@ -445,7 +446,7 @@ export function AccountTransactionsTable({
   const selectionKey = JSON.stringify(columnSelection)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- selectionKey stands for columnSelection, a new object on every render
   const columns = useMemo(() => columnsOf(columnSelection), [selectionKey])
-  const columnCount = columns.length + 1
+  const columnCount = columns.length + useActionsColumnCount()
   const { filterSummary } = filters
   const tableRef = useRef<HTMLTableElement>(null)
   const highlightedRowRef = useRef<HTMLTableRowElement | null>(null)

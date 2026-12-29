@@ -11,6 +11,7 @@ import {
   type BadgeProps,
 } from '@fluentui/react-components'
 import { CheckmarkRegular } from '@fluentui/react-icons'
+import { useCanSave } from '../context/AccessContext'
 
 const STATUS_COLORS: Record<string, BadgeProps['color']> = {
   Unset: 'subtle',
@@ -35,7 +36,14 @@ interface StatusMenuButtonProps {
 
 export default function StatusMenuButton({ statuses, status, isUpdating = false, onChange }: StatusMenuButtonProps) {
   const styles = useStyles()
+  const canSave = useCanSave()
+  const badge = (
+    <Badge appearance="filled" color={STATUS_COLORS[status] ?? 'subtle'}>
+      {status}
+    </Badge>
+  )
 
+  if (!canSave) return badge
   return (
     <Menu>
       <MenuTrigger disableButtonEnhancement>
@@ -45,9 +53,7 @@ export default function StatusMenuButton({ statuses, status, isUpdating = false,
           disabled={isUpdating}
           aria-label={`Status: ${status}. Change status`}
         >
-          <Badge appearance="filled" color={STATUS_COLORS[status] ?? 'subtle'}>
-            {status}
-          </Badge>
+          {badge}
         </MenuButton>
       </MenuTrigger>
       <MenuPopover>

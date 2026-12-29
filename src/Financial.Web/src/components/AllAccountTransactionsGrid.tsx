@@ -53,7 +53,8 @@ export default function AllAccountTransactionsGrid({ allTransactions, emptyMessa
 
   const retryLoadMore = () => {
     const lastRowControls = regionRef.current?.querySelectorAll<HTMLElement>('tbody tr:last-child button:not(:disabled)')
-    Array.from(lastRowControls ?? []).at(-1)?.focus({ preventScroll: true })
+    const lastControl = Array.from(lastRowControls ?? []).at(-1) ?? regionRef.current?.querySelector('table')
+    lastControl?.focus({ preventScroll: true })
     loadMore()
   }
 

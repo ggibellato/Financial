@@ -33,6 +33,8 @@ import ErrorState from './ErrorState'
 import IncomeForm from './IncomeForm'
 import TruncatedText from './TruncatedText'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
+import { useActionsColumnCount } from './grid/useActionsColumnCount'
+import { useCanSave } from '../context/AccessContext'
 import ColumnFilterMenu from './grid/ColumnFilterMenu'
 import DataTableCell from './grid/DataTableCell'
 import FilteredRowsNotice from './grid/FilteredRowsNotice'
@@ -118,6 +120,8 @@ interface IncomeTabProps {
 
 export default function IncomeTab({ year, month }: IncomeTabProps) {
   const styles = useStyles()
+  const canSave = useCanSave()
+  const columnCount = COLUMNS.length + useActionsColumnCount()
   const {
     incomes,
     incomeSources,
@@ -183,7 +187,7 @@ export default function IncomeTab({ year, month }: IncomeTabProps) {
 
   const renderMessage = (message: string) => (
     <TableRow>
-      <TableCell className="data-table__cell--message" colSpan={COLUMNS.length + 1}>
+      <TableCell className="data-table__cell--message" colSpan={columnCount}>
         {message}
       </TableCell>
     </TableRow>
@@ -193,7 +197,7 @@ export default function IncomeTab({ year, month }: IncomeTabProps) {
     if (isLoading) {
       return (
         <TableRow>
-          <TableCell colSpan={COLUMNS.length + 1}>
+          <TableCell colSpan={columnCount}>
             <Skeleton aria-label="Loading incomes">
               <SkeletonItem />
               <SkeletonItem />
@@ -228,9 +232,11 @@ export default function IncomeTab({ year, month }: IncomeTabProps) {
   return (
     <section ref={sectionRef} className="monthly-page__section monthly-page__section--grid" onFocus={recordRowFocus}>
       <div className={styles.toolbar}>
-        <Button ref={newIncomeRef} appearance="primary" icon={<AddRegular />} onClick={(event) => openCreate(event.currentTarget)}>
-          New income
-        </Button>
+        {canSave && (
+          <Button ref={newIncomeRef} appearance="primary" icon={<AddRegular />} onClick={(event) => openCreate(event.currentTarget)}>
+            New income
+          </Button>
+        )}
         {isFiltered && !isStackedLayout && (
           <Button appearance="primary" onClick={clearAllFilters}>
             Clear filters

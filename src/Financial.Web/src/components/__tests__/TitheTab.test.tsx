@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/apiError'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -264,5 +265,18 @@ describe('TitheTab', () => {
 
     const table = await historyTable()
     expect(within(within(table).getAllByRole('row')[10]).getAllByRole('cell')[2]).toHaveTextContent('Investment income:0.00')
+  })
+})
+
+describe('TitheTab as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] keeps the carry-in line and the history, without the checkbox', async () => {
+    getTitheSummaryByMonthMock.mockResolvedValue(OCTOBER)
+    getTitheYearMock.mockResolvedValue(history())
+
+    renderAsViewer(<TitheTab year={2026} month={10} onSelectMonth={vi.fn()} />)
+
+    expect(await detail()).toHaveTextContent('Carry-in from September 2026')
+    expect(await historyTable()).toHaveTextContent('Yes')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 })

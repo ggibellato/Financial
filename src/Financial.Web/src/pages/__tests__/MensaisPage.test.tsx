@@ -1,3 +1,5 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MensaisPage from '../MensaisPage'
@@ -893,5 +895,33 @@ describe('MensaisPage', () => {
       await waitFor(() => expect(alert).toHaveFocus())
       expect(screen.getByLabelText(/^Description/)).toHaveValue('Aluguel')
     })
+  })
+})
+
+describe('MensaisPage as a viewer', () => {
+  beforeEach(() => {
+    getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
+    getCategoriesMock.mockReset().mockResolvedValue(CATEGORIES)
+  })
+
+  it('[AC P79-F03-read-only-screens-02] shows the bills and their status with nothing to change', async () => {
+    getMensaisBillsMock.mockReset().mockResolvedValue(BILLS)
+
+    renderAsViewer(<MensaisPage />)
+
+    for (const table of await screen.findAllByRole('table')) {
+      expectReadOnlyGrid(table)
+      expect(table).toHaveTextContent('Unset')
+    }
+    expect(screen.queryByRole('button', { name: /new bill|reset|edit|delete|status:/i })).not.toBeInTheDocument()
+  })
+
+  it('[AC P79-F03-read-only-screens-02] does not invite to add the first bill', async () => {
+    getMensaisBillsMock.mockReset().mockResolvedValue([])
+
+    renderAsViewer(<MensaisPage />)
+
+    expect(await screen.findByText('No Brasil bills yet.')).toBeInTheDocument()
+    expect(screen.getByText('No UK bills yet.')).toBeInTheDocument()
   })
 })

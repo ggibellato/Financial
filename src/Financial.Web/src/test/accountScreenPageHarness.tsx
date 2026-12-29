@@ -7,6 +7,7 @@ import { WithAppToaster } from './withAppToaster'
 import { BrowserBackButton, LocationText } from './routerProbes'
 import { findDialog } from '../test-utils/findDialog'
 import { pinDate } from '../test-utils/pinDate'
+import { CanSaveContext } from '../context/AccessContext'
 import AccountScreenPage from '../pages/AccountScreenPage'
 import { accountTransactionRow } from './accountTransactionRow'
 import { transactionPage } from './transactionPage'
@@ -316,7 +317,7 @@ export function withActions(allowedActions: string[]) {
   getAccountMock.mockImplementation((id, year, month) => Promise.resolve({ ...detailFor(id, year, month), allowedActions }))
 }
 
-export function renderScreen(entry: string, previousEntries: string[] = []) {
+export function renderScreen(entry: string, previousEntries: string[] = [], canSave = true) {
   const entries = [...previousEntries, entry]
   return render(
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
@@ -324,11 +325,11 @@ export function renderScreen(entry: string, previousEntries: string[] = []) {
         <Route
           path="/cashflow/accounts/:accountId"
           element={
-            <>
+            <CanSaveContext.Provider value={canSave}>
               <AccountScreenPage />
               <LocationText />
               <BrowserBackButton />
-            </>
+            </CanSaveContext.Provider>
           }
         />
         <Route path="/cashflow/accounts" element={<p>Accounts page</p>} />

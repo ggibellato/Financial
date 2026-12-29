@@ -27,6 +27,7 @@ import { monthTransactionTotals } from '../utils/monthTransactionTotals'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
 import ErrorState from './ErrorState'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
+import { useActionsColumnCount } from './grid/useActionsColumnCount'
 import ClearFiltersToolbar from './grid/ClearFiltersToolbar'
 import { focusFilterTrigger } from './grid/columnFilterText'
 import ColumnHeaderFilter, { type ColumnFilterKind } from './grid/ColumnHeaderFilter'
@@ -103,8 +104,6 @@ const FILTER_KEYS = Object.keys(FILTER_KINDS)
 
 const GRID_LABEL = 'All transactions'
 
-const COLUMN_COUNT = COLUMNS.length + 1
-
 function rowKey(row: MonthTransactionDto): string {
   return `${row.accountId ?? NO_BANK}-${row.transaction.kind}-${row.transaction.id}`
 }
@@ -129,6 +128,7 @@ interface MonthTransactionsGridProps {
 
 export default function MonthTransactionsGrid({ year, month, rows, isLoading, error, onRetry, onDeleted }: MonthTransactionsGridProps) {
   const styles = useStyles()
+  const columnCount = COLUMNS.length + useActionsColumnCount()
   const navigate = useNavigate()
   const { showSuccess } = useSuccessToast()
   const gridRef = useRef<HTMLElement>(null)
@@ -216,7 +216,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
 
   const renderMessage = (message: string) => (
     <TableRow>
-      <TableCell className="data-table__cell--message" colSpan={COLUMN_COUNT}>
+      <TableCell className="data-table__cell--message" colSpan={columnCount}>
         {message}
       </TableCell>
     </TableRow>
@@ -226,7 +226,7 @@ export default function MonthTransactionsGrid({ year, month, rows, isLoading, er
     if (isLoading) {
       return (
         <TableRow>
-          <TableCell colSpan={COLUMN_COUNT}>
+          <TableCell colSpan={columnCount}>
             <Skeleton aria-label="Loading transactions">
               <SkeletonItem />
               <SkeletonItem />

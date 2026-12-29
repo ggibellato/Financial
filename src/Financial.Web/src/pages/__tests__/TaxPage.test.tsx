@@ -6,6 +6,7 @@ import type { TaxWorkbookAssetDto, TaxWorkbookDto, TaxWorkbookOptionDto } from '
 import { never } from '../../test-utils/deferred'
 import { optionNames } from '../../test-utils/optionNames'
 import { bensEDireitos } from '../../test/bensEDireitos'
+import { CanSaveContext } from '../../context/AccessContext'
 import TaxPage from '../TaxPage'
 
 const { getTaxWorkbookOptionsMock, getTaxWorkbookMock, getBensEDireitosMock, downloadCsvMock } = vi.hoisted(() => ({
@@ -143,19 +144,19 @@ function LocationProbe() {
   )
 }
 
-function renderPage() {
+function renderPage(canSave = true) {
   render(
     <MemoryRouter initialEntries={['/investments/tax']}>
       <Routes>
-        <Route path="/investments/tax" element={<TaxPage />} />
+        <Route path="/investments/tax" element={<CanSaveContext.Provider value={canSave}><TaxPage /></CanSaveContext.Provider>} />
         <Route path="*" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
   )
 }
 
-async function renderLoaded() {
-  renderPage()
+async function renderLoaded(canSave = true) {
+  renderPage(canSave)
   await screen.findByRole('heading', { name: 'Assets (2)' })
 }
 
@@ -168,6 +169,13 @@ function assetRow(name: string) {
 }
 
 describe('TaxPage', () => {
+  it('[AC P79-F03-read-only-screens-03] keeps the actions that only open things for a viewer', async () => {
+    await renderLoaded(false)
+
+    expect(within(assetsTable()).getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
+    expect(within(assetRow('Itaúsa')).getByRole('button', { name: /^Open holding / })).toBeInTheDocument()
+  })
+
   beforeEach(() => {
     getTaxWorkbookOptionsMock.mockReset().mockResolvedValue(OPTIONS)
     getTaxWorkbookMock.mockReset().mockResolvedValue(WORKBOOK)

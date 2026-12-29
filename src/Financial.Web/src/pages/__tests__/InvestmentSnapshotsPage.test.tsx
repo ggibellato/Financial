@@ -1,3 +1,5 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InvestmentSnapshotsPage from '../InvestmentSnapshotsPage'
@@ -150,5 +152,19 @@ describe('InvestmentSnapshotsPage', () => {
     fireEvent.click(editButtons[0])
     expect(screen.queryByText('No suggestions available for this month.')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Edit snapshot – July 2026' })).toBeInTheDocument()
+  })
+})
+
+describe('InvestmentSnapshotsPage as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] shows the values and the total with nothing to change', async () => {
+    getInvestmentSnapshotsMock.mockReset().mockResolvedValue(SNAPSHOTS)
+    renderAsViewer(<InvestmentSnapshotsPage />)
+
+    const table = await screen.findByRole('table', { name: 'Investment snapshots' })
+    expectReadOnlyGrid(table)
+    expect(table.querySelectorAll('col')).toHaveLength(2)
+    expect(table.querySelectorAll('tfoot td')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /suggest|edit/i })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Month')).toBeEnabled()
   })
 })

@@ -1,3 +1,5 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -518,5 +520,58 @@ describe('IncomeTab', () => {
     fireEvent.click(await within(await findDialog('Discard unsaved changes?')).findByRole('button', { name: 'Discard', hidden: true }))
 
     expect(await screen.findByRole('form', { name: 'Edit income' })).toBeInTheDocument()
+  })
+})
+
+describe('IncomeTab as a viewer', () => {
+  const renderForViewer = (address = '/cashflow/accounts?month=2026-10&tab=income') =>
+    renderAsViewer(
+      <MemoryRouter initialEntries={[address]}>
+        <IncomeTab year={2026} month={10} />
+      </MemoryRouter>,
+      { wrapper: WithAppToaster },
+    )
+
+  beforeEach(() => {
+    getIncomesByMonthMock.mockReset().mockResolvedValue([SALARY, DIVIDENDS])
+    getIncomeSourcesMock.mockReset().mockResolvedValue(SOURCES)
+    getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
+  })
+
+  it('[AC P79-F03-read-only-screens-02] shows the incomes with no way to add, edit or delete one', async () => {
+    renderForViewer()
+
+    expect(await screen.findByText('XP dividends')).toBeInTheDocument()
+    expectReadOnlyGrid(screen.getByRole('table'))
+    expect(screen.queryByRole('button', { name: /new income|edit|delete/i })).not.toBeInTheDocument()
+  })
+
+  it('[AC P79-F03-read-only-screens-02] opens no form from an edit address', async () => {
+    renderForViewer('/cashflow/accounts?month=2026-10&tab=income&edit=salary')
+
+    expect(await screen.findByText('XP dividends')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/no longer/)).not.toBeInTheDocument()
+  })
+
+  it('[AC P79-F03-read-only-screens-03] keeps the filter and Clear filters', async () => {
+    renderForViewer()
+    await screen.findByText('XP dividends')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by Source' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '(All)' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Gleison' }))
+
+    expect(screen.queryByText('XP dividends')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByText('XP dividends')).toBeInTheDocument()
+  })
+
+  it('spans the message over every column when the month is empty', async () => {
+    getIncomesByMonthMock.mockResolvedValue([])
+    renderForViewer()
+
+    await screen.findByText('No income in October 2026.')
+    expectReadOnlyGrid(screen.getByRole('table'))
   })
 })

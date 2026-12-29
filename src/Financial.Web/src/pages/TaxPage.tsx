@@ -4,6 +4,7 @@ import {
   Select,
   Table,
   TableBody,
+  TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
@@ -15,12 +16,11 @@ import BensEDireitosDialog from '../components/BensEDireitosDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
-import ActionsColumnHeader from '../components/grid/ActionsColumnHeader'
 import DataTableCell from '../components/grid/DataTableCell'
 import ExpandColumnHeader from '../components/grid/ExpandColumnHeader'
 import ExpandedDetailRow from '../components/grid/ExpandedDetailRow'
 import ExpandToggleCell from '../components/grid/ExpandToggleCell'
-import RowActionsCell, { IconAction } from '../components/grid/RowActionsCell'
+import { IconAction } from '../components/grid/RowActionsCell'
 import SortableColumnHeader from '../components/grid/SortableColumnHeader'
 import { DATE_DESC_SORT, useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { assetGroupKey, useTaxWorkbook } from '../hooks/useTaxWorkbook'
@@ -168,16 +168,18 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
         <DataTableCell label="Events" className="data-table__col--numeric">
           {group.entries.length}
         </DataTableCell>
-        <RowActionsCell itemName={label}>
-          <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
-          {onOpenBensEDireitos && group.isFii && (
-            <IconAction
-              label={`Bens e Direitos for ${label}`}
-              icon={<DocumentTextRegular />}
-              onClick={() => onOpenBensEDireitos(group)}
-            />
-          )}
-        </RowActionsCell>
+        <TableCell className="data-table__col--action">
+          <div className="data-table__actions-cell">
+            <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
+            {onOpenBensEDireitos && group.isFii && (
+              <IconAction
+                label={`Bens e Direitos for ${label}`}
+                icon={<DocumentTextRegular />}
+                onClick={() => onOpenBensEDireitos(group)}
+              />
+            )}
+          </div>
+        </TableCell>
       </TableRow>
       {isExpanded && (
         <ExpandedDetailRow
@@ -327,7 +329,7 @@ export default function TaxPage() {
                       <TableHeaderCell>Categories</TableHeaderCell>
                       <AmountHeaderCells />
                       <TableHeaderCell className="data-table__col--numeric">Events</TableHeaderCell>
-                      <ActionsColumnHeader />
+                      <TableHeaderCell className="data-table__col--action" aria-label="Actions" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>

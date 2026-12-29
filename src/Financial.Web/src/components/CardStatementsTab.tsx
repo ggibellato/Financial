@@ -45,6 +45,8 @@ import StatementMinimumPaymentForm from './StatementMinimumPaymentForm'
 import { isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
+import { useActionsColumnCount } from './grid/useActionsColumnCount'
+import { useCanSave } from '../context/AccessContext'
 
 const useStyles = makeStyles({
   badgeTrigger: {
@@ -267,7 +269,8 @@ export default function CardStatementsTab({
   const shownLinkRef = useRef<string | null>(null)
   const formOpenerRef = useRef<HTMLButtonElement | null>(null)
   const { columns, accessors } = statementTableFor(tracksPartPayments)
-  const columnCount = columns.length + 1
+  const canSave = useCanSave()
+  const columnCount = columns.length + useActionsColumnCount()
   const { sortedRows, sortState, requestSort } = useSortableRows(statements, accessors, MONTH_DESC_SORT)
   const rowContext: Omit<StatementRowContext, 'isViewed'> = {
     currency,
@@ -322,7 +325,7 @@ export default function CardStatementsTab({
       <Text as="h2" ref={headingRef} tabIndex={-1} size={400} weight="semibold">
         Statements
       </Text>
-      {!canAct && (
+      {canSave && !canAct && (
         <MessageBar intent="info">
           <MessageBarBody>{tracksPartPayments ? INACTIVE_TRACKED_CARD_MESSAGE : INACTIVE_CARD_MESSAGE}</MessageBarBody>
         </MessageBar>
@@ -412,19 +415,21 @@ export default function CardStatementsTab({
                             {column.render(statement, { ...rowContext, isViewed: viewed })}
                           </DataTableCell>
                         ))}
-                        <TableCell className="data-table__col--action-wide">
-                          {canAct && (
-                            <div className="data-table__actions-cell">
-                              <StatementRowActions
-                                statement={statement}
-                                cardStatements={cardStatements}
-                                canPay={!tracksPartPayments}
-                                disabled={isFormSaving}
-                                openFormFrom={openFormFrom}
-                              />
-                            </div>
-                          )}
-                        </TableCell>
+                        {canSave && (
+                          <TableCell className="data-table__col--action-wide">
+                            {canAct && (
+                              <div className="data-table__actions-cell">
+                                <StatementRowActions
+                                  statement={statement}
+                                  cardStatements={cardStatements}
+                                  canPay={!tracksPartPayments}
+                                  disabled={isFormSaving}
+                                  openFormFrom={openFormFrom}
+                                />
+                              </div>
+                            )}
+                          </TableCell>
+                        )}
                       </TableRow>
                     )
                   })

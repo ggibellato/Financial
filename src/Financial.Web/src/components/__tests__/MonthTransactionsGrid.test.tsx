@@ -1,3 +1,5 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -743,5 +745,33 @@ describe('MonthTransactionsGrid', () => {
       expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
       expect(screen.getByRole('table', { name: 'All transactions' })).toHaveFocus()
     })
+  })
+})
+
+describe('MonthTransactionsGrid as a viewer', () => {
+  const renderForViewer = (rows: MonthTransactionDto[]) =>
+    renderAsViewer(
+      <MemoryRouter initialEntries={[GRID_ADDRESS]}>
+        <MonthTransactionsGrid year={2026} month={10} rows={rows} isLoading={false} error={null} onRetry={vi.fn()} onDeleted={vi.fn()} />
+      </MemoryRouter>,
+      { wrapper: WithAppToaster },
+    )
+
+  it.each([
+    ['rows', ROWS],
+    ['no rows', []],
+  ])('[AC P79-F03-read-only-screens-02] has no actions column with %s', (_, rows) => {
+    renderForViewer(rows)
+
+    expectReadOnlyGrid(screen.getByRole('table', { name: 'All transactions' }))
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete)/ })).not.toBeInTheDocument()
+  })
+
+  it('[AC P79-F03-read-only-screens-03] still filters', () => {
+    renderForViewer(ROWS)
+
+    filterTo('Category', 'Clothing')
+
+    expect(descriptions()).toHaveLength(1)
   })
 })
