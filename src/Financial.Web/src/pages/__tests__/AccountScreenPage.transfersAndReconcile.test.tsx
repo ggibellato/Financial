@@ -99,6 +99,7 @@ describe('AccountScreenPage transfers, reconcile and row actions', () => {
 
   it('opens the row named by the edit address in its edit form and drops the address', async () => {
     renderScreen(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10&tab=transactions&edit=TransferOut-t1`)
+    await screen.findByRole('heading', { level: 1, name: 'Barclays' })
 
     expect(await screen.findByRole('heading', { name: 'Edit transfer' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(`/cashflow/accounts/${BARCLAYS_ID}?month=2026-10&tab=transactions`)).toBeInTheDocument())
