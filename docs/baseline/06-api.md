@@ -41,13 +41,13 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 | `TitheController`, `AnnualSummaryController` | `tithe`, `annual-summary` | Tithe by month and year, tithe settings, yearly rollups, asset records up to a year side by side |
 | `CalendarIntegrationController` | `integrations/calendar` | Calendar connection and card due-date sync |
 
-**Both contexts:** `DiagnosticsController` (`health`) and `SyncStatusController` (`sync-status`).
+**Both contexts:** `DiagnosticsController` (`health`) and `SyncStatusController` (`sync-status`). **Neither:** `AccessController` (`access`), who is signed in and whether they can save (§Authentication).
 
 `AnnualSummaryController`, `InvestmentSnapshotsController`, `InvestmentAccountsController` and `TitheController` belong to CashFlow, whatever their names suggest. Place a new endpoint by the context that owns it, not by its name.
 
 ## Contract
 
-- Controllers return Application DTOs directly, so changing one changes the wire format. `src/Financial.Api/DTOs` holds only the health and sync-status types.
+- Controllers return Application DTOs directly, so changing one changes the wire format. `src/Financial.Api/DTOs` holds only the health, sync-status and access types.
 - `openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web app's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
 - JSON uses the System.Text.Json defaults, with no global options. Several Investment DTOs opt into string enums property by property; other DTOs carry enum names as plain strings *(observed)*. An OpenAPI transformer describes numbers as numbers only, not "number or string".
 
@@ -78,7 +78,8 @@ With `Access:RequirePerson` on, a request passes only with both headers:
 - **Closed by default.** `AccessMiddleware` runs first and refuses every endpoint without the `AllowAnonymous` mark, Swagger and the OpenAPI document included. Only health and the fallback to `index.html` have the mark, and the web app's files need no headers either. A new endpoint is protected by itself.
 - **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or email missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken). The log says the reason, never an email or the secret.
 - **The person** is kept on the request: `SignedInPerson.Of(context)` gives the email and the role. While the check is off, everyone is an admin with no email.
-- **A viewer can still save.** The role changes nothing yet, so don't turn the check on in the installed app before P79-F02.
+- **The answer for the web app:** `GET /api/v1/financial/access` returns `email` (null while the check is off), `role` (`admin` or `viewer`), `canSave`, and `readOnlyReason` (`readOnlyAccess` for a viewer, otherwise null).
+- **A viewer can still save.** The answer says they can't, but the server doesn't refuse it yet, so don't turn the check on in the installed app before P79-F02.
 
 The access file (`Access:FilePath`) is JSON, kept outside the repository. The app never writes it:
 

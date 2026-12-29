@@ -93,14 +93,16 @@ flowchart TD
 
 Also changed: `appsettings.json` (the two settings, off and empty), `LogRedactionTests` (the two new placeholders of §5), `docs/baseline/06-api.md` §Authentication and the settings in `README.md`.
 
-**Stage 2, the access answer** (2 code files)
+**Stage 2, the access answer** (4 code files)
 
 | File Path | New/Modified | Purpose | Key Responsibilities |
 |---|---|---|---|
 | `src/Financial.Api/DTOs/AccessDTO.cs` | New | The answer | Email, role, whether saving is allowed, reason |
 | `src/Financial.Api/Controllers/AccessController.cs` | New | The endpoint | Builds the answer from the person on the request |
+| `src/Financial.Api/Access/SignedInPerson.cs` | Modified | Who sent the request | Whether they may save and why not, for this answer and F02; the names of the roles |
+| `src/Financial.Api/Access/AccessFile.cs` | Modified | The content of the file | Reads the roles by the same names |
 
-Also changed: the OpenAPI snapshot, the generated `openapi.ts`, `docs/baseline/06-api.md` §Controllers.
+Also changed: the OpenAPI snapshot, the generated `openapi.ts`, `docs/baseline/06-api.md` §Controllers and §Authentication, and step 9 of the remote access plan (what its ADR covers).
 
 No screen changes in either stage.
 
