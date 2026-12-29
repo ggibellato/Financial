@@ -33,6 +33,7 @@ public class PublicAddressReadOnlyAcceptanceTests
 
     [Fact]
     [Trait("AC", "P79-F04-read-only-public-address-01")]
+    [Trait("AC", "P79-CF-cross-feature-04")]
     public async Task EveryAddressThatSaves_AsTheAdminThroughThePublicAddress_Returns403()
     {
         await using var host = new AccessTestHost(TemporaryAccessFile.PublicAddressReadOnly);
