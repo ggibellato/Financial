@@ -198,6 +198,9 @@ Row actions share one **Actions** column at the right end, never on the left and
   `aria-label` that is also the tooltip.
 - The header is `grid/ActionsColumnHeader.tsx`: empty to the eye, named "Actions" for screen readers.
 - The column is only as wide as its buttons.
+- For a person who can only read, `RowActionsCell` and `ActionsColumnHeader` render nothing. A cell that spans the grid adds
+  `useActionsColumnCount()` to its columns. A grid whose actions only open things, such as the one of `TaxPage.tsx`, renders
+  its own cell and header with `IconAction`, so a viewer keeps them.
 
 | Actions in a row | Show |
 |---|---|

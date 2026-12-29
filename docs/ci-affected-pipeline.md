@@ -35,7 +35,7 @@ with the commit it forked from, not with the current tip of `main`.
 - **backend** (Windows): builds, then runs every test project in `Financial.slnx` except `Category=E2E` and `Category=Live`, with the coverage gate. `Financial.Architecture.Tests` run only here.
 - **web-tests** (Ubuntu, three shards): the Vitest suite with coverage, one third of the files each. The first shard also runs lint. Split very large test files, so that one file does not hold a shard back.
 - **web** (Ubuntu): merges the three shards' reports, applies the coverage gate and runs `npm run build`.
-- **web-e2e** (Ubuntu): publishes the API with the built SPA and runs the Playwright `@smoke` specs. It refuses to start unless `SMOKE_APP_URL` is set and the app shows the `E2E-TEST-DATA` category. On failure it uploads `web-e2e-artifacts`.
+- **web-e2e** (Ubuntu): publishes the API with the built SPA and runs the Playwright `@smoke` specs. The app runs with its access check on, with an access file the job makes. The specs refuse to start unless `SMOKE_APP_URL` and `E2E_DOOR_IN_SECRET` are set, the app knows the admin, and it shows the `E2E-TEST-DATA` category. On failure it uploads `web-e2e-artifacts`.
 - **coverage-comment**: one PR comment with coverage, deltas, diff coverage and warnings. Never blocks a merge.
 - **baseline-reminder**: after a merge, comments on the PR when coverage is more than 0.5 points above the baseline. Never blocks.
 - **ci-status**: always runs. Passes when every needed job (`changes`, `ci-scripts`, `backend`, `web-tests`, `web`, `web-e2e`) succeeded or was skipped, and fails otherwise.
