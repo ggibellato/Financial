@@ -240,7 +240,7 @@ Each stage leaves `main` deployable and is one PR, except stages 2 and 3 of F02,
 | F03 | 3. Investments pages | The same, and a Playwright test that opens every page of the menu as a viewer |
 | F04 | 1. Switch, rule and label | API tests: public, this computer, no header, unknown value, switch changed while running. Vitest: the label |
 
-F03 stages 2 and 3 repeat one change over many files. The user chose one PR for all of F03, with one commit per part.
+F03 stages 2 and 3 repeat one change over many files.
 
 ## 7. Out of Scope
 
