@@ -60,6 +60,7 @@ flowchart LR
    |---|---|
    | Tailscale | The join key (removed after step 5) and the state folder, with the machine's key and the certificate's private key |
    | Each oauth2-proxy | The Google client id and secret, its own cookie secret and the allowed-emails file, mounted read-only |
+   | `door-in` | The secret it adds to each request (rule 15), mounted read-only |
 
    Whoever reads the cookie secret can forge a sign-in without Google, so the Tailscale container, the one the internet talks to first, must not see it.
 6. **A Google client of its own,** separate from the Calendar one, with the two return addresses.
@@ -83,7 +84,7 @@ flowchart LR
 12. **Nothing the installed app publishes gives data without the Google sign-in.** A container with internet access reaches every port this computer publishes, even one open to this computer only (tested by the second review), and Traefik's host names do not stop it: the caller chooses the name. So the app's port is the local sign-in and the health port gives only health. The ports of `infra/observability` stay as today, by the user's decision above.
 13. **`door-in` passes on only requests that carry a signed-in email.** A request without the `X-Forwarded-Email` header, which oauth2-proxy sets, matches no route to the app. The health port is the only exception. This catches a request that skipped the sign-in, as in the five bypasses of rule 2. It does not catch a forged sign-in or a stolen cookie. The app checks each email itself too (P79).
 14. **`door-in` tells the app which address was used.** Each oauth2-proxy has its own way into `door-in`, and `door-in` sets a header with `public` or `local`, replacing any the caller sent. The switch of P79 depends on it, and the app treats a missing or unknown value as public. The public oauth2-proxy must not reach the local way in.
-15. **The app trusts only `door-in`.** The Collector (on `telemetry`) and `door-out` (on `inside`) can call the app directly, and a hacked one could send the email and the address of its choice. So `door-in` adds a secret value to every request, replacing any the caller sent, and with its check on the app refuses a request without it, health excepted (P79). `door-in` reads the value from an untracked file in a folder of its own; the app reads it from the access file. If it leaks, change it in both.
+15. **The app trusts only `door-in`.** The Collector (on `telemetry`) and `door-out` (on `inside`) can call the app directly, and a hacked one could send the email and the address of its choice. So `door-in` adds a secret value to every request, replacing any the caller sent. When the app's check is on, it refuses requests without it, except health (P79). `door-in` reads the value from its own secrets folder (rule 5), and the app from the access file.
 
 ## Steps
 
@@ -139,7 +140,7 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 2. Save the logs of the app, oauth2-proxy and Traefik: Loki deletes them after 7 days.
 3. If the Google account may be the way in, change its password, sign out the devices you don't know, and check its second step and recovery options. The data and its backups are in that account too.
 4. Remove the machine in Tailscale's admin console.
-5. Change both cookie secrets, the Google client secret and the secret of `door-in` (rule 15), and restart both oauth2-proxies and `door-in`. Every sign-in ends.
+5. Change both cookie secrets, the Google client secret and the secret of `door-in` (rule 15, in both of its files), and restart both oauth2-proxies and `door-in`. Every sign-in ends.
 6. If the app may have been reached, delete the Drive key in Google Cloud and create a new one ([google-setup.md](../google-setup.md#google-drive)), and remove the app's calendar access in the [Google account](https://myaccount.google.com/connections).
 7. If Grafana may have been reached, change its passwords and make a [new alert token](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks).
 8. Compare the data with a copy from before it happened, and [restore](../../infra/drive-backup/README.md#restore-a-copy) if needed; its step 2 is step 6 here. Start the app if you stopped it, and connect the calendar again if you removed its access.
