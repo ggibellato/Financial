@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Financial.CashFlow.Infrastructure.Tests.Services;
 
 [Trait("Category", "Unit")]
-public class GoogleCalendarProviderAdapterTests
+public sealed class GoogleCalendarProviderAdapterTests : IDisposable
 {
     private readonly FakeGoogleCalendarOAuthClient _oAuthClient = new();
     private readonly GoogleCalendarSettingsOptions _settings = new()
@@ -17,6 +17,10 @@ public class GoogleCalendarProviderAdapterTests
         ClientSecret = "client-secret",
         RedirectUri = "https://example.test/callback"
     };
+
+    private readonly string _secretPath = Path.Combine(Path.GetTempPath(), $"client-secret-{Guid.NewGuid():N}.txt");
+
+    public void Dispose() => File.Delete(_secretPath);
 
     private GoogleCalendarProviderAdapter CreateAdapter() => new(_oAuthClient, Options.Create(_settings));
 
@@ -48,8 +52,8 @@ public class GoogleCalendarProviderAdapterTests
     [Fact]
     public async Task ExchangeCodeForTokenAsync_WithASecretFile_SendsItsTrimmedContentInsteadOfTheSetting()
     {
-        using var secretFile = new TemporarySecretFile("secret-from-file\r\n");
-        _settings.ClientSecretPath = secretFile.Path;
+        File.WriteAllText(_secretPath, "secret-from-file\r\n");
+        _settings.ClientSecretPath = _secretPath;
 
         await CreateAdapter().ExchangeCodeForTokenAsync("auth-code");
 
@@ -59,8 +63,8 @@ public class GoogleCalendarProviderAdapterTests
     [Fact]
     public async Task ExchangeCodeForTokenAsync_WithAnEmptySecretFile_Throws()
     {
-        using var secretFile = new TemporarySecretFile(" ");
-        _settings.ClientSecretPath = secretFile.Path;
+        File.WriteAllText(_secretPath, " ");
+        _settings.ClientSecretPath = _secretPath;
         var adapter = CreateAdapter();
 
         Func<Task> act = () => adapter.ExchangeCodeForTokenAsync("auth-code");
@@ -71,22 +75,13 @@ public class GoogleCalendarProviderAdapterTests
     [Fact]
     public async Task AMissingSecretFile_FailsOnlyTheCallsThatNeedTheSecret()
     {
-        _settings.ClientSecretPath = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.txt");
+        _settings.ClientSecretPath = _secretPath;
         var adapter = CreateAdapter();
 
         Func<Task> refresh = () => adapter.RefreshAccessTokenAsync("refresh-token");
 
         await refresh.Should().ThrowAsync<FileNotFoundException>();
         await adapter.RevokeTokenAsync("access-token");
-    }
-
-    private sealed class TemporarySecretFile : IDisposable
-    {
-        public TemporarySecretFile(string content) => File.WriteAllText(Path, content);
-
-        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"client-secret-{Guid.NewGuid():N}.txt");
-
-        public void Dispose() => File.Delete(Path);
     }
 
     [Fact]
