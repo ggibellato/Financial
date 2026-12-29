@@ -185,7 +185,7 @@ Follow the `testing-guide-Financial` skill. `src/test/renderAsViewer.tsx` render
 |---|---|
 | 01 | The viewer's menu has every Investments page, every CashFlow page except Assets and insurance, and Appearance; no Admin. On a phone too |
 | 02 | Each changed component, as a viewer: none of its save controls by name, no form, no Actions header, and the same number of cells as headers. The browser test opens every page of the menu and every account tab, finds no button that saves, and sees no request other than GET and the search |
-| 03 | Filters, sorting, month picker, search, expanding rows, tabs and colour mode, as a viewer, on Accounts, the account screen, the investment tree and the Tax page |
+| 03 | As a viewer: filters on Income and on the month's transactions, loading more on the account screen, choosing a node of the investment tree, reading current prices and the actions of the Tax page. The browser test opens every tab. Sorting, the month picker and the colour mode were tried by hand: none of them depends on `canSave` |
 | 04 | The browser test walks the pages once, through the menu. On each page it checks the label at desktop width, then at phone width on the same page |
 | 05 | Each marked page opened by its address shows the message, and its own data is never requested. The old Admin addresses that redirect do too |
 | 06 | `AccessContext.test.tsx`: in each state but "Answered", no menu, no page and no button but Try again |
