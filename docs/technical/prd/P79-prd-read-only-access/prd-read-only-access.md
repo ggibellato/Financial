@@ -104,7 +104,7 @@ Both sign in with their own Google account, and neither sees a technical message
 **Capabilities:**
 - Two roles, `admin` and `viewer`. An email has one role. Letter case and surrounding spaces in an email don't matter.
 - The people are in an access file of their own, never in the repository. It can't be `appsettings.Production.json`, because `scripts/deploy.ps1` writes that file again at every deploy.
-- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets. `door-in` replaces one sent by a browser. The Collector and `door-out` share a network with the app and could still send a false one straight to it: an open point of the remote access plan, to close before the check is turned on.
+- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets. `door-in` replaces one sent by a browser. The Collector and `door-out` share a network with the app and could still send a false one straight to it: an open point of the remote access plan, to decide before F01 is built.
 - A setting says whether the app requires a known person. **It is off by default:** development, the tests, the test container and today's installed app work as they do now, with everyone as admin. It is turned on in the installed app together with the sign-in.
 - With the setting on:
 
@@ -116,7 +116,7 @@ Both sign in with their own Google account, and neither sees a technical message
   | Health address | Always answers, with no email needed |
   | The web app's own files | Always answer; they hold no data |
 
-- The list is checked on every request. A change applies in under 10 seconds, with no restart.
+- The list is kept in memory, read again only when the file changes, and checked on every request. A change applies in under 10 seconds, with no restart.
 - An access file that is missing, unreadable or without an admin refuses everyone, and the log says why. It never falls back to letting people in.
 - When the setting is off, the app logs one warning at startup.
 - `GET /api/v1/financial/access` gives the access answer to the web app. With the setting off, it answers admin with no email.
@@ -142,10 +142,10 @@ Both sign in with their own Google account, and neither sees a technical message
 - The read-only rule, which decides whether a request may save (used by F03, F04)
 
 **Capabilities:**
-- **Refused by default.** Every request of a viewer that isn't GET or HEAD is refused before it reaches the code that handles it, so a new address is protected without anyone remembering it.
+- **Refused by default.** Every request that may not save (a viewer's, or a public one while the switch of F04 is on) and isn't GET or HEAD is refused before it reaches the code that handles it, so a new address is protected without anyone remembering it.
 - One exception: the account transactions search (`POST /accounts/{id}/transactions/search`) only reads and uses POST for its long filter. It carries an explicit mark. The withdrawal preview also only reads, but belongs to a form a viewer doesn't see, so it stays refused.
-- The two GETs that connect the calendar (`connect` and `callback`) are refused for a viewer.
-- **A viewer's read changes nothing, in memory or on disk.** Skipping only the file write isn't enough: a price kept in memory would be saved with the admin's next change. So the change itself is not applied. Each file is changed in one place, and the rule goes there:
+- The reverse also has an explicit mark: a GET that performs an action is refused like a save. Today these are the two that connect the calendar (`connect` and `callback`).
+- **A read that may not save changes nothing, in memory or on disk.** Skipping only the file write isn't enough: a price kept in memory would be saved with the admin's next change. So the change itself is not applied. Each file is changed in one place, and the rule goes there:
 
   | File | Place |
   |---|---|
@@ -182,7 +182,6 @@ Both sign in with their own Google account, and neither sees a technical message
 - "Read assets current values" stays: it can read prices, without the save.
 - A page the menu leaves out, opened by its address, shows "This page is only for changing data. Your access is read-only." with a link to the dashboard.
 - One shared rule decides it for the whole web app. No component reads the role by itself.
-- Hiding is never the protection: every criterion of F02 is tested without the web app.
 
 **Experience:**
 - A "Read only" label is always visible in the top bar, on a phone too, and is read out by a screen reader.
@@ -207,7 +206,6 @@ Both sign in with their own Google account, and neither sees a technical message
 
 **Experience:**
 - With the switch on, the admin on the public address sees the read-only screens of F03, with the label "Read only: public address".
-- On this computer nothing changes.
 - The admin changes the switch by editing the file on this computer. The app has no button for it, so nobody who gets in can turn it off.
 
 **Error Handling:**
@@ -272,7 +270,7 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 2**: F02
 - **Wave 3**: F03, F04
 
-The label of F04 uses the one F03 adds. If F04 is built first, F03 brings the label.
+F03 builds the label. If F04 is built first, its label text waits for F03.
 
 ### Priority levels
 
