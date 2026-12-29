@@ -88,7 +88,7 @@ public class CardDueDateTests
     public void FirstOpenStatementMonth_SkipsLaterClosedStatementsWithoutADueDate()
     {
         var settledNovember = Statement(_amex, 2026, 11);
-        settledNovember.SettleWithoutPayment(new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 1));
+        settledNovember.MarkLegacySettled(new DateOnly(2026, 11, 20));
         var statements = new[] { Statement(_amex, 2026, 10, new DateOnly(2026, 10, 18)), settledNovember };
 
         CardDueDate.FirstOpenStatementMonth(_amex, statements).Should().Be(new DateOnly(2026, 12, 1));
@@ -358,7 +358,7 @@ public class CardDueDateTests
         var october = Statement(card, 2026, 10);
         october.MarkPaidBy(Guid.NewGuid());
         var november = Statement(card, 2026, 11);
-        november.SettleWithoutPayment(new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 1));
+        november.MarkLegacySettled(new DateOnly(2026, 11, 20));
         var december = Statement(card, 2026, 12, new DateOnly(2026, 12, 30));
 
         CardDueDate.FirstOpenStatementMonth(card, [october, november, december]).Should().Be(new DateOnly(2026, 12, 1));

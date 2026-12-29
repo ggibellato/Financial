@@ -27,24 +27,6 @@ public static class CardChargeFilter
     public static bool IsPaidThroughStatement(Expense expense, IEnumerable<CardStatement> statements) =>
         expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, HasZeroPercentOffer: false } && IsOnPaidStatement(expense, statements);
 
-    public static decimal PotLinkedOwed(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
-        PendingPotTotal(expenses, OpenPotCharges(card, expenses, statements));
-
-    public static decimal PotLinkedOnStatement(Account card, IEnumerable<Expense> expenses, int year, int month) =>
-        PendingPotTotal(expenses, UnpaidPotCharges(card, ChargesFor(expenses, card, year, month)));
-
-    public static IEnumerable<Expense> OpenPotCharges(Account card, IEnumerable<Expense> expenses, IEnumerable<CardStatement> statements) =>
-        UnpaidPotCharges(card, expenses).Where(charge => !IsOnPaidStatement(charge, statements));
-
-    private static IEnumerable<Expense> UnpaidPotCharges(Account card, IEnumerable<Expense> charges) =>
-        charges.Where(charge => charge.IsPotWithdrawalCharge && charge.IsUnpaidChargeOn(card));
-
-    private static decimal PendingPotTotal(IEnumerable<Expense> expenses, IEnumerable<Expense> potCharges)
-    {
-        var recorded = expenses.Where(PotOperation.IsLinkedBankEntry).Select(entry => entry.OperationId).ToHashSet();
-        return potCharges.Where(charge => !recorded.Contains(charge.OperationId)).Sum(charge => charge.Value);
-    }
-
     public static decimal TotalOwed(Account card, IEnumerable<IAccountTransaction> records) =>
         -AccountBalanceRule.Balance(card, DateOnly.MaxValue, records);
 

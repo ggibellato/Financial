@@ -64,13 +64,11 @@ public sealed class CardStatementService : ICardStatementService
 
             var today = _timeProvider.GetLocalToday();
             var payment = Transfer.CreateStatementPayment(request.Date ?? today, bank, statement.CreditCard, ledgerMonth.AmountToPay, today);
-            var investmentWithdrawals = PotWithdrawalsOn(statement).Select(operation => operation.WithdrawFromInvestment(bank, payment.Date)).ToList();
 
             await _repository.ApplyAndSaveAsync(() =>
             {
                 _repository.AddTransfer(payment);
                 statement.MarkPaidBy(payment.Id);
-                investmentWithdrawals.ForEach(_repository.AddExpense);
                 return true;
             }).ConfigureAwait(false);
 
@@ -112,56 +110,6 @@ public sealed class CardStatementService : ICardStatementService
         }
     }
 
-    public async Task<CardStatementDTO> SettlePotWithdrawalsAsync(Guid id, SettlePotWithdrawalsDTO request)
-    {
-        using var span = StartSpan("SettlePotWithdrawals");
-        span.SetAttribute(TelemetryAttributeKeys.EntityId, id.ToString());
-        try
-        {
-            ArgumentNullException.ThrowIfNull(request);
-
-            var statement = FindStatementOrThrow(id);
-            EnsureDoesNotTrackPartPayments(statement);
-
-            if (statement.IsClosed)
-            {
-                throw new StatementPaymentConflictException("This statement is already paid or settled.");
-            }
-
-            var bank = PayingBank(request.PaymentSourceBankId);
-            var ledgerMonth = LedgerMonthOf(statement);
-            if (ledgerMonth is not { Status: CardStatementLedgerStatus.NothingDue })
-            {
-                throw new StatementPaymentConflictException("This statement now has an amount to pay; mark it paid instead.");
-            }
-
-            var today = _timeProvider.GetLocalToday();
-            var settledOn = request.Date ?? today;
-            var operations = PotWithdrawalsOn(statement);
-            if (operations.Count == 0)
-            {
-                throw new ArgumentException("This statement has no pot withdrawals to settle.");
-            }
-
-            var investmentWithdrawals = operations.Select(operation => operation.WithdrawFromInvestment(bank, settledOn)).ToList();
-            await _repository.ApplyAndSaveAsync(() =>
-            {
-                statement.SettleWithoutPayment(settledOn, today);
-                investmentWithdrawals.ForEach(_repository.AddExpense);
-                return true;
-            }).ConfigureAwait(false);
-
-            span.MarkSuccess();
-            _logger.LogInformation("{Operation} completed", "SettlePotWithdrawals");
-            return ToDto(statement);
-        }
-        catch (Exception ex)
-        {
-            span.MarkFailed(ex);
-            throw;
-        }
-    }
-
     public async Task<CardStatementDTO> UnsettlePotWithdrawalsAsync(Guid id)
     {
         using var span = StartSpan("UnsettlePotWithdrawals");
@@ -177,7 +125,7 @@ public sealed class CardStatementService : ICardStatementService
             var investmentWithdrawals = InvestmentWithdrawalsWrittenOn(statement);
             await SaveStatementChangeAsync(statement, () =>
             {
-                investmentWithdrawals.ForEach(withdrawal => _repository.DeleteExpense(withdrawal.Id));
+                DeleteExpenses(investmentWithdrawals);
                 statement.UnsettleWithoutPayment();
                 return true;
             }).ConfigureAwait(false);
@@ -251,7 +199,7 @@ public sealed class CardStatementService : ICardStatementService
         {
             _repository.DeleteTransfer(paymentId);
             statement.MarkUnpaid();
-            investmentWithdrawals.ForEach(withdrawal => _repository.DeleteExpense(withdrawal.Id));
+            DeleteExpenses(investmentWithdrawals);
             return true;
         };
     }
@@ -266,10 +214,6 @@ public sealed class CardStatementService : ICardStatementService
         bank!.EnsureCanPayBills();
         return bank;
     }
-
-    private IReadOnlyList<PotOperation> PotWithdrawalsOn(CardStatement statement) =>
-        PotOperation.ReadOnStatement(
-            statement.CreditCard, statement.Year, statement.Month, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts());
 
     private Func<bool> LegacyPaymentReversal(CardStatement statement)
     {
@@ -310,8 +254,19 @@ public sealed class CardStatementService : ICardStatementService
         return CardStatementLedger.MonthOf(card, expenses, statements, transfers, year, month);
     }
 
-    private List<Expense> InvestmentWithdrawalsWrittenOn(CardStatement statement) =>
-        PotWithdrawalsOn(statement).Select(operation => operation.InvestmentWithdrawalExpense).OfType<Expense>().ToList();
+    private void DeleteExpenses(IEnumerable<Expense> expenses)
+    {
+        foreach (var expense in expenses)
+        {
+            _repository.DeleteExpense(expense.Id);
+        }
+    }
+
+    private IReadOnlyList<Expense> InvestmentWithdrawalsWrittenOn(CardStatement statement)
+    {
+        var expenses = _repository.GetExpenses().ToList();
+        return RecordedInvestmentWithdrawals.Of(CardChargeFilter.ChargesFor(expenses, statement.CreditCard, statement.Year, statement.Month), expenses);
+    }
 
     private CardStatementDTO ToDto(CardStatement statement) => new()
     {

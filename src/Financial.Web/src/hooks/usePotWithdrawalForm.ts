@@ -15,7 +15,6 @@ import { futureDateError } from '../utils/validators'
 import { unofferedSavedCategory } from '../utils/categoryTree'
 
 const MINUS_SIGN = '−'
-const INVESTMENT_WITHDRAWAL_DONE = 'Done'
 
 const CATEGORY_REQUIRED: Record<PaidWith, string | null> = {
   none: null,
@@ -46,16 +45,10 @@ export type PaidWith = 'none' | 'bank' | 'card'
 
 type WithdrawalValues = Record<PotWithdrawalField, string>
 
-export interface InvestmentWithdrawal {
-  status: string
-  bankId: string | null
-  date: string | null
-}
-
 interface WithdrawalFormState {
   operationId: string | null
   isPaymentLocked: boolean
-  investmentWithdrawal: InvestmentWithdrawal | null
+  isLocked: boolean
   opened: WithdrawalValues
   values: WithdrawalValues
   isRoundUpSuggested: boolean
@@ -131,12 +124,6 @@ function paidWithOf(operation: PotOperationDto): PaidWith {
   return operation.bankId ? 'bank' : 'none'
 }
 
-function investmentWithdrawalOf(operation: PotOperationDto): InvestmentWithdrawal | null {
-  return operation.investmentWithdrawal
-    ? { status: operation.investmentWithdrawal, bankId: operation.investmentWithdrawalBankId, date: operation.investmentWithdrawalDate }
-    : null
-}
-
 export function overdraftMessage(balance: number | null, potName: string, amount: number, currency: string): string {
   if (balance === null) return `This takes ${potName} below zero. Continue?`
   const below = (toPence(amount) - toPence(balance)) / 100
@@ -173,11 +160,11 @@ export function usePotWithdrawalForm(
     categoryId: form.values.categoryId || (form.values.paidWith === 'none' ? '' : defaultExpenseCategoryId(eligibleCategories, potName)),
   }
 
-  const show = (operationId: string | null, isPaymentLocked: boolean, opened: WithdrawalValues, investmentWithdrawal: InvestmentWithdrawal | null = null) =>
+  const show = (operationId: string | null, isPaymentLocked: boolean, opened: WithdrawalValues, isLocked = false) =>
     setForm({
       operationId,
       isPaymentLocked,
-      investmentWithdrawal,
+      isLocked,
       opened,
       values: opened,
       isRoundUpSuggested: opened.roundUpAmount === '',
@@ -225,7 +212,7 @@ export function usePotWithdrawalForm(
         roundUpAmount: operation.roundUpAmount != null ? operation.roundUpAmount.toFixed(2) : '',
         isPending: String(operation.isPending),
       },
-      investmentWithdrawalOf(operation),
+      operation.isPaid,
     )
 
   const cancel = () => setForm(null)
@@ -303,11 +290,10 @@ export function usePotWithdrawalForm(
     isEditing: form?.operationId != null,
     isPaymentLocked: form?.isPaymentLocked ?? false,
     cardTracksPartPayments: statementCard?.tracksZeroPercentOffers ?? false,
-    isLocked: form?.investmentWithdrawal?.status === INVESTMENT_WITHDRAWAL_DONE,
+    isLocked: form?.isLocked ?? false,
     paidWith: values ? paidWithIn(values) : 'none',
     takesRoundUp: values ? takesRoundUp(values, accounts) : false,
     showsPendingCheckbox: statementCard?.tracksPendingCharges ?? false,
-    investmentWithdrawal: form?.investmentWithdrawal ?? null,
     operationId: form?.operationId ?? null,
     values,
     openedBankId: form?.opened.bankId ?? '',

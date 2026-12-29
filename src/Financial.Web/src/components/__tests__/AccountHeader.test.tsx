@@ -17,7 +17,7 @@ const ACCOUNTS: AccountDto[] = [
 ]
 
 const OCTOBER_UNPAID: AccountStatementDto = {
-  id: 's-oct', potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  id: 's-oct', potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
   year: 2026,
   month: 10,
   total: 650.1,

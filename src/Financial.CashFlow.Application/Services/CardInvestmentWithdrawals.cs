@@ -18,39 +18,27 @@ internal static class CardInvestmentWithdrawals
 
             foreach (var card in changedCards.Where(card => card.TracksPartPayments))
             {
-                Sync(repository, card, today);
+                DeleteRecordedNoLongerCovered(repository, card, today);
             }
 
             return true;
         });
     }
 
-    private static void Sync(ICashFlowRepository repository, Account card, DateOnly today)
+    private static void DeleteRecordedNoLongerCovered(ICashFlowRepository repository, Account card, DateOnly today)
     {
         var (expenses, statements, transfers) = CardRecords.Read(repository);
-        var potCharges = CardChargeFilter.OpenPotCharges(card, expenses, statements).ToList();
-        if (potCharges.Count == 0)
+        var openCharges = CardChargeFilter.ChargesFor(expenses, card).Where(charge => !CardChargeFilter.IsOnPaidStatement(charge, statements));
+        var recorded = RecordedInvestmentWithdrawals.Of(openCharges, expenses);
+        if (recorded.Count == 0)
         {
             return;
         }
 
-        var transactions = repository.GetPotTransactions().ToList();
-        var accounts = repository.GetAccounts().ToList();
-        var withdrawals = potCharges
-            .Select(charge => PotOperation.Read(charge.OperationId!.Value, transactions, expenses, accounts))
-            .OfType<PotOperation>()
-            .ToList();
-
-        var payments = CardPaymentOrder.For(card, expenses, statements, transfers, today).Payments;
-        var changes = PotOperation.ChangesToMatch(payments, withdrawals);
-        foreach (var entry in changes.ToDelete)
+        var picture = CardPaymentOrder.For(card, expenses, statements, transfers, today);
+        foreach (var entry in recorded.Where(entry => !picture.CoversWithdrawal(entry.OperationId!.Value)))
         {
             repository.DeleteExpense(entry.Id);
-        }
-
-        foreach (var entry in changes.ToAdd)
-        {
-            repository.AddExpense(entry);
         }
     }
 }

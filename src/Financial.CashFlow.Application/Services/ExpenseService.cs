@@ -386,7 +386,7 @@ public sealed class ExpenseService : IExpenseService
             throw new ArgumentException(PaidStatementMessage);
         }
 
-        if (IsPaidByCardPayment(expense, statements))
+        if (IsPaidByCardPayment(expense))
         {
             throw new ArgumentException(PotOperation.PaidByCardPaymentMessage);
         }
@@ -397,10 +397,9 @@ public sealed class ExpenseService : IExpenseService
         }
     }
 
-    private bool IsPaidByCardPayment(Expense expense, IReadOnlyCollection<CardStatement> statements) =>
+    private bool IsPaidByCardPayment(Expense expense) =>
         expense.OperationId is { } operationId
-        && PotOperation.Read(operationId, _repository.GetPotTransactions(), _repository.GetExpenses(), _repository.GetAccounts())
-            ?.LockOn(statements) == PotOperationLock.CardPayment;
+        && CardRecords.Read(_repository).HasPaymentCovering(expense.CreditCard, operationId, _timeProvider.GetLocalToday());
 
     private (Category Category, Account? PaymentSourceAccount, Account? CreditCard) ValidateFields(
         string description, Guid categoryId, Guid? paymentSourceBankId, Guid? creditCardId, Guid? currentCategoryId = null)

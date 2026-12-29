@@ -55,21 +55,6 @@ function saveLabel(form: PotWithdrawalFormModel): string {
   return form.isPaymentLocked ? 'Withdraw from pots' : 'Add withdrawal'
 }
 
-function investmentWithdrawalText(form: PotWithdrawalFormModel, banks: BankOption[], statementMonth: string): string | null {
-  const withdrawal = form.investmentWithdrawal
-  if (!withdrawal) return null
-  if (!form.isLocked) {
-    if (statementMonth === '') return null
-    const statement = `the ${formatStatementMonthLabel(statementMonth)} statement`
-    const takenWhen = form.cardTracksPartPayments ? `a payment covers ${statement}` : `${statement} is paid`
-    return `Investment withdrawal: Pending — taken when ${takenWhen}`
-  }
-  const bank = banks.find((candidate) => candidate.id === withdrawal.bankId)?.name
-  const date = withdrawal.date ? formatDayMonthYearUtc(withdrawal.date) : null
-  const details = [bank, date].filter(Boolean).join(', ')
-  return details ? `Investment withdrawal: Done — ${details}` : 'Investment withdrawal: Done'
-}
-
 function ReadOnlyField({ label, value }: { label: string; value: string }) {
   return (
     <Field label={label}>
@@ -211,7 +196,6 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
   const [lockReason, deleteLockReason] = form.cardTracksPartPayments
     ? [TRACKED_CARD_LOCK, TRACKED_CARD_LOCK]
     : [PAID_STATEMENT_LOCK, PAID_STATEMENT_DELETE]
-  const status = investmentWithdrawalText(form, banks, values.statementMonth)
   const validation: Validation = (field) => ({
     validationState: fieldError(field) ? 'error' : 'none',
     validationMessage: fieldError(field) ?? undefined,
@@ -327,8 +311,6 @@ export default function PotWithdrawalForm({ form, banks, lockedBank, lockedCard,
               />
             )}
           </div>
-
-          {form.investmentWithdrawal && <Text role="status">{status}</Text>}
         </fieldset>
 
         <PotFormFooter

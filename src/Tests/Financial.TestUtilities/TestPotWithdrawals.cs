@@ -30,10 +30,15 @@ public static class TestPotWithdrawals
 
     public static Expense SeedRecorded(StubCashFlowRepository repository, PotOperation operation, Account bank, DateOnly date)
     {
-        var entry = operation.WithdrawFromInvestment(bank, date);
+        var entry = RecordedEntry(operation, bank, date);
         repository.Expenses.Add(entry);
         return entry;
     }
+
+    public static Expense RecordedEntry(PotOperation operation, Account bank, DateOnly date) =>
+        Expense.Create(
+            date, operation.Description, -operation.Amount, operation.PotsAccount.Category!, bank, creditCard: null,
+            operationId: operation.OperationId, reportingMonth: operation.StatementMonth);
 
     public static IReadOnlyList<Expense> RecordedIn(StubCashFlowRepository repository) =>
         repository.Expenses.Where(expense => expense is { OperationId: not null, PaymentSourceAccount: not null }).ToList();

@@ -31,21 +31,19 @@ vi.mock('../../api/financialApiClient', () => ({
   } as Partial<FinancialApiClient>,
 }))
 
-const INVESTIMENTO_WITHDRAWAL = { operationId: 'op1', potsAccountName: 'Reserva', potName: 'Investimento', amount: 120 }
 
 const NOVEMBER: AccountStatementDto = {
-  id: null, year: 2026, month: 11, total: 0, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'NothingDue', isPaid: false, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  id: null, year: 2026, month: 11, total: 0, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'NothingDue', isPaid: false, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
 const OCTOBER: StoredStatement = {
-  id: 's-oct', year: 2026, month: 10, total: 210.45, creditIn: 0, outstandingTotal: 210.45, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  id: 's-oct', year: 2026, month: 10, total: 210.45, creditIn: 0, outstandingTotal: 210.45, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
 const SEPTEMBER: StoredStatement = {
-  id: 's-sep', year: 2026, month: 9, total: 512.3, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'Paid', isPaid: true, settledOn: null, dueDate: '2026-10-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidAmount: 512.3, paidFromAccountName: 'Barclays', potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  id: 's-sep', year: 2026, month: 9, total: 512.3, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'Paid', isPaid: true, settledOn: null, dueDate: '2026-10-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidAmount: 512.3, paidFromAccountName: 'Barclays', potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
 const CARRYING: AccountStatementDto = {
-  id: 's-aug', year: 2026, month: 8, total: -35, creditIn: 12.5, outstandingTotal: 0, creditCarried: 47.5, status: 'NothingDue', isPaid: false, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  id: 's-aug', year: 2026, month: 8, total: -35, creditIn: 12.5, outstandingTotal: 0, creditCarried: 47.5, status: 'NothingDue', isPaid: false, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
-const CARRYING_JULY: AccountStatementDto = { ...CARRYING, id: 's-jul', month: 7 }
 
 function dueDateHandle(overrides: Partial<StatementDueDateFormHandle> = {}): StatementDueDateFormHandle {
   return { form: null, failedValidations: 0, isDirty: false, open: vi.fn(), close: vi.fn(), setDate: vi.fn(), save: vi.fn(), clear: vi.fn(), ...overrides }
@@ -79,7 +77,6 @@ function cardStatements(overrides: Partial<CardStatements> = {}): CardStatements
     dueDateForm: dueDateHandle(),
     minimumPaymentForm: minimumPaymentHandle(),
     openPayForm: vi.fn(),
-    openSettleForm: vi.fn(),
     closeForms: vi.fn(),
     setPayField: vi.fn(),
     submitPayForm: vi.fn(),
@@ -136,10 +133,6 @@ function rowOf(month: string) {
 
 function shownMonths() {
   return screen.getAllByRole('row').slice(1).map((row) => (row as HTMLTableRowElement).cells[0].textContent)
-}
-
-function potLine(text: string) {
-  return (_: string, element: Element | null) => element?.tagName === 'LI' && element.textContent === text
 }
 
 describe('CardStatementsTab', () => {
@@ -290,20 +283,8 @@ describe('CardStatementsTab', () => {
     expect(screen.queryByRole('button', { name: /^Unmark / })).not.toBeInTheDocument()
   })
 
-  it('[AC P62-F04-settle-a-nothing-due-statement-01] offers Settle pot withdrawals only on a stored Nothing due statement with pending pot withdrawals', async () => {
-    const withPots = { ...CARRYING, potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] } as StoredStatement
-    const statements = renderTab({
-      statements: [withPots, { ...NOVEMBER, potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }, { ...OCTOBER, potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }, CARRYING_JULY],
-    })
-
-    await userEvent.click(screen.getByRole('button', { name: 'Settle pot withdrawals for August 2026' }))
-
-    expect(statements.openSettleForm).toHaveBeenCalledWith(withPots)
-    expect(screen.getAllByRole('button', { name: /^Settle / })).toHaveLength(1)
-  })
-
   it('shows a settled statement as settled with Unmark settled and no other action', async () => {
-    const settled = { ...CARRYING, settledOn: '2026-10-03', potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] } as StoredStatement
+    const settled = { ...CARRYING, settledOn: '2026-10-03', potLinkedTotal: null, investmentWithdrawalCount: 1 } as StoredStatement
     const statements = renderTab({ statements: [settled] })
     const row = rowOf('August 2026')
 
@@ -314,23 +295,12 @@ describe('CardStatementsTab', () => {
     expect(statements.requestUnmark).toHaveBeenCalledWith(settled)
   })
 
-  it('shows the settle form with the pot withdrawals, their total and its own save label', () => {
-    const withPots = { ...CARRYING, potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL, { ...INVESTIMENTO_WITHDRAWAL, operationId: 'op2', potName: 'Viagem', amount: 60 }] } as StoredStatement
-    renderTab({ statements: [withPots], payForm: { kind: 'settle', statement: withPots, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
-    const form = screen.getByRole('form', { name: 'Settle August 2026 pot withdrawals' })
-
-    expect(within(form).getByLabelText('Total from pots')).toHaveValue('£180.00')
-    expect(within(form).getByText(potLine('Takes £120.00 from Reserva (Investimento) on Barclays.'))).toBeInTheDocument()
-    expect(within(form).getByText(potLine('Takes £60.00 from Reserva (Viagem) on Barclays.'))).toBeInTheDocument()
-    expect(within(form).getByRole('button', { name: 'Settle pot withdrawals' })).toBeInTheDocument()
-  })
-
   it('asks before unmarking a settled statement and names the withdrawals it removes', () => {
-    const settled = { ...CARRYING, settledOn: '2026-09-03', potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] } as StoredStatement
+    const settled = { ...CARRYING, settledOn: '2026-09-03', potLinkedTotal: null, investmentWithdrawalCount: 1 } as StoredStatement
     renderTab({ statements: [settled], unmark: { statement: settled, isBusy: false, error: null } })
     const dialog = screen.getByRole('dialog', { name: 'Unmark settled statement' })
 
-    expect(within(dialog).getByText('Unmark August 2026 as settled? This removes its 1 investment withdrawal and it goes back to Nothing due.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Unmark August 2026 as settled? It goes back to Nothing due. This also removes 1 investment withdrawal from the bank.')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Unmark settled' })).toBeInTheDocument()
   })
 
@@ -347,7 +317,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('moves focus to the Bank field when Pay opens on another statement', () => {
-    const payFormFor = (statement: StoredStatement) => ({ kind: 'pay' as const, statement, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} })
+    const payFormFor = (statement: StoredStatement) => ({ statement, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} })
     const statements = renderTab({ payForm: payFormFor(OCTOBER) })
     screen.getByLabelText(/^Date/).focus()
 
@@ -421,7 +391,7 @@ describe('CardStatementsTab', () => {
     renderTab({}, false)
 
     expect(screen.queryByRole('button', { name: /^(Pay|Unmark) / })).not.toBeInTheDocument()
-    expect(screen.getByText("This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here.")).toBeInTheDocument()
+    expect(screen.getByText("This card is inactive, so its statements can't be paid, unmarked or given a due date here.")).toBeInTheDocument()
   })
 
   it('opens Pay only through the discard guard', async () => {
@@ -445,7 +415,6 @@ describe('CardStatementsTab', () => {
   it('shows the pay form with the amount read-only, its errors and its saving state', () => {
     renderTab({
       payForm: {
-        kind: 'pay',
         statement: OCTOBER,
         bankId: '',
         date: '2026-10-16',
@@ -467,7 +436,7 @@ describe('CardStatementsTab', () => {
   it('keeps the pay form and its error in view when the statements then fail to reload', () => {
     renderTab({
       error: 'Unable to load the statements',
-      payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-16', isSaving: false, error: 'Failed to pay the statement', fieldErrors: {} },
+      payForm: { statement: OCTOBER, bankId: 'barclays', date: '2026-10-16', isSaving: false, error: 'Failed to pay the statement', fieldErrors: {} },
     })
 
     expect(screen.getByRole('heading', { name: 'Pay October 2026 statement' })).toBeInTheDocument()
@@ -486,7 +455,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('moves focus to the first invalid field after a failed submit', () => {
-    const payForm = { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '', isSaving: false, error: null, fieldErrors: { date: 'Enter a date.' } }
+    const payForm = { statement: OCTOBER, bankId: 'barclays', date: '', isSaving: false, error: null, fieldErrors: { date: 'Enter a date.' } }
     const statements = renderTab({ payForm })
 
     statements.rerenderWith({ payForm, failedSubmit: { firstInvalidField: 'date' } })
@@ -495,7 +464,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('moves focus back to the Bank field when a submit fails for want of a bank', () => {
-    const payForm = { kind: 'pay' as const, statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: { bankId: 'Select a bank.' } }
+    const payForm = { statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: { bankId: 'Select a bank.' } }
     const statements = renderTab({ payForm })
     screen.getByRole('button', { name: 'Pay statement' }).focus()
 
@@ -505,7 +474,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('submits the pay form without leaving the page', () => {
-    const statements = renderTab({ payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
+    const statements = renderTab({ payForm: { statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
 
     const notPrevented = fireEvent.submit(screen.getByRole('form', { name: 'Pay October 2026 statement' }))
 
@@ -516,7 +485,7 @@ describe('CardStatementsTab', () => {
   it('says when the banks fail to load and retries them', async () => {
     const statements = renderTab({
       payersError: 'Unable to load the banks',
-      payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
+      payForm: { statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
     })
 
     expect(screen.getByText('Unable to load the banks')).toBeInTheDocument()
@@ -525,13 +494,13 @@ describe('CardStatementsTab', () => {
   })
 
   it('shows no bank load error while the banks are fine', () => {
-    renderTab({ payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
+    renderTab({ payForm: { statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
 
     expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument()
   })
 
   it('offers only active banks in the pay form', () => {
-    renderTab({ payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
+    renderTab({ payForm: { statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} } })
 
     expect(screen.getByRole('option', { name: 'Select a bank' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Barclays' })).toBeInTheDocument()
@@ -542,7 +511,7 @@ describe('CardStatementsTab', () => {
     const creditLowered = { ...OCTOBER, creditIn: 60.45, outstandingTotal: 150 }
     renderTab({
       statements: [creditLowered],
-      payForm: { kind: 'pay' as const, statement: creditLowered, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
+      payForm: { statement: creditLowered, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
     })
 
     expect(within(rowOf('October 2026')).getByText('150.00')).toBeInTheDocument()
@@ -552,7 +521,7 @@ describe('CardStatementsTab', () => {
   it('disables the bank picker while the banks load', () => {
     renderTab({
       isLoadingPayers: true,
-      payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
+      payForm: { statement: OCTOBER, bankId: '', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
     })
 
     expect(screen.getByLabelText(/^Bank/)).toBeDisabled()
@@ -560,7 +529,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('disables the pay form fields and keeps Saving… focused while it saves', () => {
-    const payForm = { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} }
+    const payForm = { statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} }
     const statements = renderTab({ payForm })
     screen.getByRole('button', { name: 'Pay statement' }).focus()
 
@@ -574,7 +543,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('disables every row action while a payment saves', () => {
-    renderTab({ payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: true, error: null, fieldErrors: {} } })
+    renderTab({ payForm: { statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: true, error: null, fieldErrors: {} } })
 
     expect(screen.getByRole('button', { name: 'Pay October 2026 statement' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Set the November 2026 due date' })).toBeDisabled()
@@ -582,7 +551,7 @@ describe('CardStatementsTab', () => {
   })
 
   it('moves focus to the server message when the payment fails', () => {
-    const payForm = { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: true, error: null, fieldErrors: {} }
+    const payForm = { statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: true, error: null, fieldErrors: {} }
     const statements = renderTab({ payForm })
 
     statements.rerenderWith({ payForm: { ...payForm, isSaving: false, error: 'Barclays is inactive.' } })
@@ -593,7 +562,7 @@ describe('CardStatementsTab', () => {
 
   it('submits and cancels the pay form', async () => {
     const statements = renderTab({
-      payForm: { kind: 'pay' as const, statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
+      payForm: { statement: OCTOBER, bankId: 'barclays', date: '2026-10-15', isSaving: false, error: null, fieldErrors: {} },
     })
 
     await userEvent.selectOptions(screen.getByLabelText(/^Bank/), 'barclays')
@@ -803,31 +772,16 @@ describe('CardStatementsTab', () => {
     })
   })
 
-  it('[AC P62-F02-investment-withdrawal-on-statement-payment-06] names what paying takes from each pot, on the chosen bank once there is one', () => {
-    const withPots = { ...OCTOBER, potLinkedTotal: null, potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }
-    const payForm = { kind: 'pay' as const, statement: withPots, bankId: '', date: '2026-10-16', isSaving: false, error: null, fieldErrors: {} }
-    const { rerenderWith } = renderTab({ payForm })
-
-    expect(screen.getByText(potLine('Also takes £120.00 from Reserva (Investimento) on the paying bank.'))).toBeInTheDocument()
-
-    rerenderWith({ payForm: { ...payForm, bankId: 'barclays' } })
-
-    expect(screen.getByText(potLine('Also takes £120.00 from Reserva (Investimento) on Barclays.'))).toBeInTheDocument()
-  })
-
   it('[AC P62-F02-investment-withdrawal-on-statement-payment-06] says how many investment withdrawals unmarking removes', () => {
     const withPots = {
       ...SEPTEMBER,
-      potLinkedTotal: null, potWithdrawals: [
-        INVESTIMENTO_WITHDRAWAL,
-        { operationId: 'op2', potsAccountName: 'Reserva', potName: 'HouseTreats', amount: 30 },
-      ],
+      potLinkedTotal: null, investmentWithdrawalCount: 2,
     }
 
     renderTab({ unmark: { statement: withPots, isBusy: false, error: null } })
 
     expect(
-      screen.getByText('Unmark September 2026 as paid? The payment will be deleted. This also removes 2 investment withdrawals.'),
+      screen.getByText('Unmark September 2026 as paid? The payment will be deleted. This also removes 2 investment withdrawals from the bank.'),
     ).toBeInTheDocument()
   })
 
@@ -864,33 +818,16 @@ describe('CardStatementsTab', () => {
     const SETTLED_SEPTEMBER: StoredStatement = { ...SEPTEMBER, status: 'Settled', settledOn: '2026-10-01' }
 
     it.each([
-      [
-        'a paid statement with one pot withdrawal', SEPTEMBER, [INVESTIMENTO_WITHDRAWAL], 'Unmark statement',
-        'Unmark September 2026 as paid? The payment will be deleted. This also removes 1 investment withdrawal, unless another payment on this card covers it.',
-        'Unmark',
-      ],
-      [
-        'a paid statement with two pot withdrawals', SEPTEMBER, [INVESTIMENTO_WITHDRAWAL, { ...INVESTIMENTO_WITHDRAWAL, operationId: 'op2' }], 'Unmark statement',
-        'Unmark September 2026 as paid? The payment will be deleted. This also removes 2 investment withdrawals, unless another payment on this card covers them.',
-        'Unmark',
-      ],
-      [
-        'a paid statement with no pot withdrawals', SEPTEMBER, [], 'Unmark statement',
-        'Unmark September 2026 as paid? The payment will be deleted.',
-        'Unmark',
-      ],
-      [
-        'a settled statement', SETTLED_SEPTEMBER, [INVESTIMENTO_WITHDRAWAL], 'Unmark settled statement',
-        'Unmark September 2026 as settled? This removes its 1 investment withdrawal, unless another payment on this card covers it.',
-        'Unmark settled',
-      ],
-    ])('[P74-F06-pot-withdrawals-10] confirms unmarking %s, saying when its withdrawals stay recorded', (_, closed, potWithdrawals, title, message, confirm) => {
-      const statement = { ...closed, potWithdrawals }
+      ['a paid statement', SEPTEMBER, 'Unmark statement', 'Unmark September 2026 as paid? The payment will be deleted.', 'Unmark'],
+      ['a settled statement', SETTLED_SEPTEMBER, 'Unmark settled statement', 'Unmark September 2026 as settled?', 'Unmark settled'],
+    ])('[P74-F06-pot-withdrawals-10] confirms unmarking %s, naming only the investment withdrawals it removes', (_, statement, title, message, confirm) => {
+      const { rerender } = render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
+      expect(within(screen.getByRole('dialog', { name: title })).getByText(message)).toBeInTheDocument()
 
-      render(tabElement(cardStatements({ unmark: { statement, isBusy: false, error: null } }), true, undefined, TRACKED))
+      rerender(tabElement(cardStatements({ unmark: { statement: { ...statement, investmentWithdrawalCount: 1 }, isBusy: false, error: null } }), true, undefined, TRACKED))
 
       const dialog = screen.getByRole('dialog', { name: title })
-      expect(within(dialog).getByText(message)).toBeInTheDocument()
+      expect(within(dialog).getByText(`${message} This also removes 1 investment withdrawal from the bank.`)).toBeInTheDocument()
       expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual([confirm, 'Cancel'])
     })
 
@@ -975,15 +912,6 @@ describe('CardStatementsTab', () => {
       expect(screen.queryByRole('button', { name: /^Pay / })).not.toBeInTheDocument()
       expect(within(rowOf('October 2026')).getByRole('button', { name: 'Set the October 2026 due date' })).toBeInTheDocument()
       expect(within(rowOf('October 2026')).queryByRole('button', { name: /Unmark/ })).not.toBeInTheDocument()
-    })
-
-    it.each([
-      ['no Settle on a tracked card, whose server refuses it', TRACKED, 0],
-      ['Settle on an untracked card', UNTRACKED, 1],
-    ])('offers %s when a Nothing due statement has pending pot withdrawals', (_, tracking, buttons) => {
-      renderTracked([{ ...TRACKED_NOVEMBER, status: 'NothingDue', potWithdrawals: [INVESTIMENTO_WITHDRAWAL] }], tracking)
-
-      expect(screen.queryAllByRole('button', { name: 'Settle pot withdrawals for November 2026' })).toHaveLength(buttons)
     })
 
     it('keeps a statement closed before tracking as it was: its own payment, status and Unmark', () => {

@@ -51,37 +51,6 @@ public class CardChargeFilterTests
         CardChargeFilter.ChargesFor([match, otherCard, otherMonth, bankExpense], _amex, 2026, 10).Should().Equal(match);
     }
 
-    private Expense PotCharge(Account card, DateOnly date, decimal value) =>
-        Expense.Create(date, "Flights", value, _groceries, null, card, operationId: Guid.NewGuid());
-
-    [Fact]
-    public void PotLinkedOwed_SumsUnpaidPotChargesOnOpenStatementsOfThatCardOnly()
-    {
-        var october = PotCharge(_amex, new DateOnly(2026, 10, 3), 120m);
-        var november = PotCharge(_amex, new DateOnly(2026, 11, 3), 40m);
-        var onPaidStatement = PotCharge(_amex, new DateOnly(2026, 9, 3), 70m);
-        var settled = PotCharge(_amex, new DateOnly(2026, 10, 9), 15m);
-        settled.Settle(_barclays, new DateOnly(2026, 10, 20));
-        var otherCard = PotCharge(_visa, new DateOnly(2026, 10, 3), 25m);
-        var plainCharge = Charge(_amex, new DateOnly(2026, 10, 5), 50m);
-
-        CardChargeFilter.PotLinkedOwed(
-                _amex, [october, november, onPaidStatement, settled, otherCard, plainCharge], [Statement(_amex, 2026, 9, isPaid: true)])
-            .Should().Be(160m);
-    }
-
-    [Fact]
-    public void PotLinkedOnStatement_SumsOnlyThatMonthsUnpaidPotCharges()
-    {
-        var october = PotCharge(_amex, new DateOnly(2026, 10, 3), 120m);
-        var november = PotCharge(_amex, new DateOnly(2026, 11, 3), 40m);
-        var settled = PotCharge(_amex, new DateOnly(2026, 10, 9), 15m);
-        settled.Settle(_barclays, new DateOnly(2026, 10, 20));
-        var plainCharge = Charge(_amex, new DateOnly(2026, 10, 5), 50m);
-
-        CardChargeFilter.PotLinkedOnStatement(_amex, [october, november, settled, plainCharge], 2026, 10).Should().Be(120m);
-    }
-
     [Fact]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-06")]
     public void TotalOwed_CountsEveryUnpaidChargeWhateverItsDate()
@@ -245,30 +214,13 @@ public class CardChargeFilterTests
     public void IsStatementPaid_SettledStatement_CountsAsPaid()
     {
         var settled = CardStatement.Create(_amex, 2026, 10);
-        settled.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21));
+        settled.MarkLegacySettled(new DateOnly(2026, 11, 3));
         var charge = Charge(_amex, new DateOnly(2026, 10, 3), 30m);
 
         using (new AssertionScope())
         {
             CardChargeFilter.IsStatementPaid([settled], _amex, 2026, 10).Should().BeTrue();
             CardChargeFilter.IsOnPaidStatement(charge, [settled]).Should().BeTrue();
-        }
-    }
-
-    [Fact]
-    [Trait("AC", "P74-F06-pot-withdrawals-03")]
-    public void PotLinked_LeavesOutRecordedWithdrawals_InBothFigures()
-    {
-        var pending = PotCharge(_amex, new DateOnly(2026, 10, 3), 120m);
-        var recorded = PotCharge(_amex, new DateOnly(2026, 10, 4), 40m);
-        var entry = Expense.Create(
-            new DateOnly(2026, 10, 20), "Flights", -40m, _groceries, _barclays, null, operationId: recorded.OperationId, reportingMonth: new DateOnly(2026, 10, 1));
-        Expense[] expenses = [pending, recorded, entry];
-
-        using (new AssertionScope())
-        {
-            CardChargeFilter.PotLinkedOwed(_amex, expenses, []).Should().Be(120m);
-            CardChargeFilter.PotLinkedOnStatement(_amex, expenses, 2026, 10).Should().Be(120m);
         }
     }
 }

@@ -56,18 +56,6 @@ public class CardStatement
         PaymentTransferId = null;
     }
 
-    public void SettleWithoutPayment(DateOnly settledOn, DateOnly today)
-    {
-        if (IsClosed)
-        {
-            throw new InvalidOperationException("Only an open statement can be settled.");
-        }
-
-        TransactionDateRule.EnsureNotInFuture(settledOn, today);
-
-        SettledOn = settledOn;
-    }
-
     public void UnsettleWithoutPayment()
     {
         if (!IsSettled)

@@ -173,41 +173,10 @@ public class CardStatementTests
     }
 
     [Fact]
-    public void SettleWithoutPayment_OpenStatement_RecordsTheDateAndClosesItWithoutPayingIt()
-    {
-        var statement = CardStatement.Create(BaAmex, 2026, 10);
-
-        statement.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21));
-
-        using (new AssertionScope())
-        {
-            statement.SettledOn.Should().Be(new DateOnly(2026, 11, 3));
-            statement.IsClosed.Should().BeTrue();
-            statement.IsPaid.Should().BeFalse();
-            statement.PaymentTransferId.Should().BeNull();
-        }
-    }
-
-    [Fact]
-    public void SettleWithoutPayment_PaidOrSettledStatement_Throws()
-    {
-        var paid = CardStatement.Create(BaAmex, 2026, 10);
-        paid.MarkPaidBy(Guid.NewGuid());
-        var settled = CardStatement.Create(BaAmex, 2026, 11);
-        settled.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21));
-
-        using (new AssertionScope())
-        {
-            FluentActions.Invoking(() => paid.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21))).Should().Throw<InvalidOperationException>();
-            FluentActions.Invoking(() => settled.SettleWithoutPayment(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 21))).Should().Throw<InvalidOperationException>();
-        }
-    }
-
-    [Fact]
     public void UnsettleWithoutPayment_SettledStatement_OpensItAgain()
     {
         var statement = CardStatement.Create(BaAmex, 2026, 10);
-        statement.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21));
+        statement.MarkLegacySettled(new DateOnly(2026, 11, 3));
 
         statement.UnsettleWithoutPayment();
 
@@ -232,11 +201,14 @@ public class CardStatementTests
         var open = CardStatement.Create(BaAmex, 2026, 10);
         var paid = CardStatement.Create(BaAmex, 2026, 11);
         paid.MarkPaidBy(Guid.NewGuid());
+        var settled = CardStatement.Create(BaAmex, 2026, 12);
+        settled.MarkLegacySettled(new DateOnly(2027, 1, 3));
 
         using (new AssertionScope())
         {
             open.IsClosed.Should().BeFalse();
             paid.IsClosed.Should().BeTrue();
+            settled.IsClosed.Should().BeTrue();
         }
     }
 
@@ -244,22 +216,8 @@ public class CardStatementTests
     public void MarkPaidBy_SettledStatement_Throws()
     {
         var statement = CardStatement.Create(BaAmex, 2026, 10);
-        statement.SettleWithoutPayment(new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 21));
+        statement.MarkLegacySettled(new DateOnly(2026, 11, 3));
 
         FluentActions.Invoking(() => statement.MarkPaidBy(Guid.NewGuid())).Should().Throw<InvalidOperationException>();
-    }
-
-    [Fact]
-    public void SettleWithoutPayment_DateAfterToday_ThrowsAndStaysOpen()
-    {
-        var statement = CardStatement.Create(BaAmex, 2026, 10);
-
-        var act = () => statement.SettleWithoutPayment(new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 21));
-
-        using (new AssertionScope())
-        {
-            act.Should().Throw<ArgumentException>().WithMessage("Date must not be in the future.");
-            statement.IsClosed.Should().BeFalse();
-        }
     }
 }

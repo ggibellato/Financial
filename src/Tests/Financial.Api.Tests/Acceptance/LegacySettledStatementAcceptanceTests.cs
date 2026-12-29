@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Financial.CashFlow.Domain.Entities.Transactions;
+using Financial.CashFlow.Domain.Rules;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Financial.Api.Tests.Acceptance;
 
 [Trait("Category", "Integration")]
-public class SettleNothingDueStatementAcceptanceTests : ApiEndpointTests
+public class LegacySettledStatementAcceptanceTests : ApiEndpointTests
 {
     private const string BarclaysId = "8e4a0000-0000-0000-0000-000000000001";
     private const string ReservaId = "8e4a0000-0000-0000-0000-000000000002";
@@ -45,7 +46,7 @@ public class SettleNothingDueStatementAcceptanceTests : ApiEndpointTests
         }
         """;
 
-    public SettleNothingDueStatementAcceptanceTests()
+    public LegacySettledStatementAcceptanceTests()
     {
         ReplaceCashFlowDataBeforeStart(SeededData);
     }
@@ -96,49 +97,27 @@ public class SettleNothingDueStatementAcceptanceTests : ApiEndpointTests
         return statements!.Single(statement => statement.Year == 2026 && statement.Month == 9);
     }
 
-    private async Task<HttpResponseMessage> SettleAsync(DateOnly? date = null) =>
-        await Client.PostAsJsonAsync($"{Api}/card-statements/{(await SeptemberAsync()).Id}/settle-pot-withdrawals", new SettlePotWithdrawalsDTO
-        {
-            PaymentSourceBankId = Guid.Parse(BarclaysId),
-            Date = date ?? SettledOn
-        });
+    private async Task<PotOperationDTO> SettledStatementWithARecordedWithdrawalAsync()
+    {
+        var flights = await NothingDueStatementWithPotChargeAsync();
+        var septemberId = (await SeptemberAsync()).Id;
+        Repository.GetCardStatements().Single(statement => statement.Id == septemberId).MarkLegacySettled(SettledOn);
+        var operation = PotOperation.Read(
+            flights.OperationId, Repository.GetPotTransactions(), Repository.GetExpenses(), Repository.GetAccounts())!;
+        var barclays = Repository.GetAccounts().Single(account => account.Id == Guid.Parse(BarclaysId));
+        Repository.AddExpense(TestPotWithdrawals.RecordedEntry(operation, barclays, SettledOn));
+        return flights;
+    }
 
     private async Task<HttpResponseMessage> UnsettleAsync() =>
         await Client.PostAsync($"{Api}/card-statements/{(await SeptemberAsync()).Id}/unsettle-pot-withdrawals", null);
 
     [Fact]
-    [Trait("AC", "P62-F04-settle-a-nothing-due-statement-02")]
-    public async Task Settle_WritesMinusXOnTheChosenBankAndDate_NoTransfer_CreditUnchanged()
-    {
-        var flights = await NothingDueStatementWithPotChargeAsync();
-        var before = await SeptemberAsync();
-
-        var response = await SettleAsync();
-        var after = await SeptemberAsync();
-
-        using (new AssertionScope())
-        {
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-            var withdrawal = InvestmentWithdrawalsOf(flights.OperationId).Should().ContainSingle().Subject;
-            withdrawal.Value.Should().Be(-120m);
-            withdrawal.PaymentSourceAccount!.Id.Should().Be(Guid.Parse(BarclaysId));
-            withdrawal.Date.Should().Be(SettledOn);
-            Repository.GetTransfers().Should().BeEmpty();
-            before.Status.Should().Be("NothingDue");
-            after.Status.Should().Be("NothingDue");
-            after.SettledOn.Should().Be(SettledOn);
-            after.IsPaid.Should().BeFalse();
-            after.OutstandingTotal.Should().Be(before.OutstandingTotal);
-            after.CreditCarried.Should().Be(before.CreditCarried);
-        }
-    }
-
-    [Fact]
     [Trait("AC", "P62-F04-settle-a-nothing-due-statement-03")]
     public async Task Unsettle_RemovesMinusX_StatementNothingDueAgain()
     {
-        var flights = await NothingDueStatementWithPotChargeAsync();
-        await SettleAsync();
+        var flights = await SettledStatementWithARecordedWithdrawalAsync();
+        var settled = await SeptemberAsync();
 
         var response = await UnsettleAsync();
         var september = await SeptemberAsync();
@@ -150,57 +129,35 @@ public class SettleNothingDueStatementAcceptanceTests : ApiEndpointTests
             InvestmentWithdrawalsOf(flights.OperationId).Should().BeEmpty();
             september.SettledOn.Should().BeNull();
             september.Status.Should().Be("NothingDue");
-            operation!.InvestmentWithdrawal.Should().Be("Pending");
+            settled.SettledOn.Should().Be(SettledOn);
+            settled.InvestmentWithdrawalCount.Should().Be(1);
+            september.InvestmentWithdrawalCount.Should().Be(0);
+            operation!.IsPaid.Should().BeFalse();
         }
     }
 
     [Fact]
     [Trait("AC", "P62-F04-settle-a-nothing-due-statement-04")]
-    public async Task Settled_RejectsNewCharges_FutureDate400()
+    public async Task Settled_RejectsNewCharges()
     {
-        await NothingDueStatementWithPotChargeAsync();
-        var futureDate = await SettleAsync(new DateOnly(2026, 10, 6));
-        await SettleAsync();
+        await SettledStatementWithARecordedWithdrawalAsync();
+
         var newCharge = await AddCardExpenseAsync(15m);
 
         using (new AssertionScope())
         {
-            await ShouldBeProblemAsync(futureDate, HttpStatusCode.BadRequest, "Date must not be in the future.");
             newCharge.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             (await ProblemDetailAsync(newCharge)).Should().Contain("paid");
         }
     }
 
     [Fact]
-    [Trait("AC", "P62-F04-settle-a-nothing-due-statement-04")]
-    public async Task Settle_StatementWithAnAmountToPay_Returns409()
+    public async Task NothingDue_ShowsNothingFromPots_WithoutSettlingIt()
     {
-        await WithdrawByCardAsync(120m);
+        await NothingDueStatementWithPotChargeAsync();
 
-        var response = await SettleAsync();
+        var amex = await Client.GetFromJsonAsync<AccountDetailDTO>($"{Api}/accounts/{AmexId}/2026/9");
 
-        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict, "This statement now has an amount to pay; mark it paid instead.");
-    }
-
-    [Fact]
-    [Trait("AC", "P62-CF-cross-feature-04")]
-    public async Task Settle_WritesRecordsLikeStatementPayment()
-    {
-        var flights = await NothingDueStatementWithPotChargeAsync();
-
-        await SettleAsync();
-        var operation = await Client.GetFromJsonAsync<PotOperationDTO>($"{Api}/accounts/operations/{flights.OperationId}");
-        var withdrawal = InvestmentWithdrawalsOf(flights.OperationId).Single();
-
-        using (new AssertionScope())
-        {
-            withdrawal.Category.Id.Should().Be(Guid.Parse(ReservaCategoryId));
-            withdrawal.OperationId.Should().Be(flights.OperationId);
-            withdrawal.Description.Should().Be(flights.Description);
-            withdrawal.ReportingDate.Should().Be(new DateOnly(2026, 9, 1));
-            operation!.InvestmentWithdrawal.Should().Be("Done");
-            operation.InvestmentWithdrawalBankId.Should().Be(Guid.Parse(BarclaysId));
-            operation.InvestmentWithdrawalDate.Should().Be(SettledOn);
-        }
+        amex!.PotLinkedOwed.Should().Be(0m);
     }
 }

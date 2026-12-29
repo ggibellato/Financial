@@ -20,9 +20,9 @@ import {
 } from '@fluentui/react-components'
 import type { AccountStatementDto } from '../api/types'
 import type { ShowLinkedRow } from '../hooks/useAccountScreen'
-import { isStoredStatement, type CardStatements, type PayForm, type PayFormKind } from '../hooks/useCardStatements'
+import { isStoredStatement, type CardStatements, type PayForm } from '../hooks/useCardStatements'
 import { useSortableRows, type SortState } from '../hooks/useSortableRows'
-import { formatCurrency, todayIsoDate, sumPence } from '../utils/formatters'
+import { formatCurrency, todayIsoDate } from '../utils/formatters'
 import ActionErrorAlert from './ActionErrorAlert'
 import ConfirmDialog from './ConfirmDialog'
 import ErrorState from './ErrorState'
@@ -42,8 +42,7 @@ import DashLegend from './DashLegend'
 import { useVisuallyHiddenStyles } from '../styles/visuallyHidden'
 import StatementDueDateForm from './StatementDueDateForm'
 import StatementMinimumPaymentForm from './StatementMinimumPaymentForm'
-import StatementPotWithdrawalsNote from './StatementPotWithdrawalsNote'
-import { canSettleStatement, isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
+import { isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
 
@@ -60,7 +59,7 @@ const useStyles = makeStyles({
 
 const STALE_STATEMENTS_MESSAGE = 'Couldn’t refresh the statements, so the list below may be out of date.'
 
-const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be paid, settled, unmarked or given a due date here."
+const INACTIVE_CARD_MESSAGE = "This card is inactive, so its statements can't be paid, unmarked or given a due date here."
 
 const INACTIVE_TRACKED_CARD_MESSAGE = "This card is inactive, so its statements can't be unmarked or given a due date or minimum here."
 
@@ -89,55 +88,32 @@ function scrollRowIntoTable(tableArea: HTMLElement, row: HTMLTableRowElement) {
   else if (hiddenBelow > 0) tableArea.scrollTop += hiddenBelow
 }
 
-function investmentWithdrawalsText(statement: AccountStatementDto): string {
-  const count = statement.potWithdrawals.length
-  return `${count} investment withdrawal${count === 1 ? '' : 's'}`
-}
-
-function removedWithdrawalsText(statement: AccountStatementDto, tracksPartPayments: boolean): string {
-  const withdrawals = investmentWithdrawalsText(statement)
-  if (!tracksPartPayments) return withdrawals
-  return `${withdrawals}, unless another payment on this card covers ${statement.potWithdrawals.length === 1 ? 'it' : 'them'}`
-}
-
 function unmarkText(statement: AccountStatementDto, tracksPartPayments: boolean): { title: string; message: string; confirmLabel: string } {
   const month = monthOf(statement)
-  const removed = removedWithdrawalsText(statement, tracksPartPayments)
+  const count = statement.investmentWithdrawalCount
+  const removed = count === 0 ? '' : ` This also removes ${count} investment withdrawal${count === 1 ? '' : 's'} from the bank.`
   if (isSettledStatement(statement)) {
     return {
       title: 'Unmark settled statement',
-      message: `Unmark ${month} as settled? This removes its ${removed}${tracksPartPayments ? '' : ' and it goes back to Nothing due'}.`,
+      message: `Unmark ${month} as settled?${tracksPartPayments ? '' : ' It goes back to Nothing due.'}${removed}`,
       confirmLabel: 'Unmark settled',
     }
   }
-  const withdrawals = statement.potWithdrawals.length === 0 ? [] : [`This also removes ${removed}.`]
-  return { title: 'Unmark statement', message: [`Unmark ${month} as paid? The payment will be deleted.`, ...withdrawals].join(' '), confirmLabel: 'Unmark' }
+  return { title: 'Unmark statement', message: `Unmark ${month} as paid? The payment will be deleted.${removed}`, confirmLabel: 'Unmark' }
 }
 
-function potWithdrawalsTotal(statement: AccountStatementDto): number {
-  return sumPence(statement.potWithdrawals, (withdrawal) => withdrawal.amount) / 100
-}
-
-const BANK_FORM_TEXT: Record<PayFormKind, { title: (month: string) => string; amountLabel: string; saveLabel: string }> = {
-  pay: { title: (month) => `Pay ${month} statement`, amountLabel: 'Amount', saveLabel: 'Pay statement' },
-  settle: { title: (month) => `Settle ${month} pot withdrawals`, amountLabel: 'Total from pots', saveLabel: 'Settle pot withdrawals' },
-}
-
-interface StatementBankFormProps {
+interface StatementPayFormProps {
   payForm: PayForm
   cardStatements: CardStatements
   currency: string
   onCancel: () => void
 }
 
-function StatementBankForm({ payForm, cardStatements, currency, onCancel }: StatementBankFormProps) {
+function StatementPayForm({ payForm, cardStatements, currency, onCancel }: StatementPayFormProps) {
   const styles = useFormPanelStyles()
   const bankRef = useRef<HTMLSelectElement | null>(null)
   const dateRef = useRef<HTMLInputElement | null>(null)
   const { payers, isLoadingPayers, payersError, retryPayers, failedSubmit, setPayField, submitPayForm } = cardStatements
-  const text = BANK_FORM_TEXT[payForm.kind]
-  const isSettling = payForm.kind === 'settle'
-  const amount = isSettling ? potWithdrawalsTotal(payForm.statement) : payForm.statement.outstandingTotal
 
   useEffect(() => {
     bankRef.current?.focus()
@@ -160,7 +136,7 @@ function StatementBankForm({ payForm, cardStatements, currency, onCancel }: Stat
     >
       <fieldset disabled={payForm.isSaving} className={styles.savingFieldset} role="presentation">
         <Text as="h3" id="pay-statement-title" weight="semibold" size={400}>
-          {text.title(monthOf(payForm.statement))}
+          {`Pay ${monthOf(payForm.statement)} statement`}
         </Text>
         <ActionErrorAlert message={payForm.error} />
         {payersError && <ErrorState message={payersError} onRetry={retryPayers} />}
@@ -199,18 +175,12 @@ function StatementBankForm({ payForm, cardStatements, currency, onCancel }: Stat
               onChange={(event) => setPayField('date', event.target.value)}
             />
           </Field>
-          <Field label={text.amountLabel}>
-            <ReadOnlyInput value={formatCurrency(amount, currency)} />
+          <Field label="Amount">
+            <ReadOnlyInput value={formatCurrency(payForm.statement.outstandingTotal, currency)} />
           </Field>
         </div>
-        <StatementPotWithdrawalsNote
-          withdrawals={payForm.statement.potWithdrawals}
-          bankName={payers.find((bank) => bank.id === payForm.bankId)?.name}
-          currency={currency}
-          withCardPayment={!isSettling}
-        />
       </fieldset>
-      <FormSaveActions saveLabel={text.saveLabel} isSaving={payForm.isSaving} onCancel={onCancel} />
+      <FormSaveActions saveLabel="Pay statement" isSaving={payForm.isSaving} onCancel={onCancel} />
     </form>
   )
 }
@@ -224,7 +194,7 @@ interface StatementRowActionsProps {
 }
 
 function StatementRowActions({ statement, cardStatements, canPay, disabled, openFormFrom }: StatementRowActionsProps) {
-  const { openPayForm, openSettleForm, requestUnmark, dueDateForm, minimumPaymentForm } = cardStatements
+  const { openPayForm, requestUnmark, dueDateForm, minimumPaymentForm } = cardStatements
   const month = monthOf(statement)
   if (isClosedStatement(statement)) {
     if (!isStoredStatement(statement)) return null
@@ -251,16 +221,6 @@ function StatementRowActions({ statement, cardStatements, canPay, disabled, open
           onClick={(event) => openFormFrom(event.currentTarget, () => openPayForm(statement))}
         >
           Pay
-        </Button>
-      )}
-      {canPay && isStoredStatement(statement) && canSettleStatement(statement) && (
-        <Button
-          appearance="primary"
-          aria-label={`Settle pot withdrawals for ${month}`}
-          disabled={disabled}
-          onClick={(event) => openFormFrom(event.currentTarget, () => openSettleForm(statement))}
-        >
-          Settle pot withdrawals
         </Button>
       )}
       <Button
@@ -367,7 +327,7 @@ export default function CardStatementsTab({
           <MessageBarBody>{tracksPartPayments ? INACTIVE_TRACKED_CARD_MESSAGE : INACTIVE_CARD_MESSAGE}</MessageBarBody>
         </MessageBar>
       )}
-      {payForm && <StatementBankForm key={payForm.statement.id} payForm={payForm} cardStatements={cardStatements} currency={currency} onCancel={cancelForm} />}
+      {payForm && <StatementPayForm key={payForm.statement.id} payForm={payForm} cardStatements={cardStatements} currency={currency} onCancel={cancelForm} />}
       {dueDateForm.form && (
         <StatementDueDateForm
           key={`${dueDateForm.form.statement.year}-${dueDateForm.form.statement.month}`}

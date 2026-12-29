@@ -927,7 +927,7 @@ public class PotsServiceTests
             result.CreditCardId.Should().Be(_card.Id);
             result.StatementYear.Should().Be(2026);
             result.StatementMonth.Should().Be(11);
-            result.InvestmentWithdrawal.Should().Be("Pending");
+            result.IsPaid.Should().BeFalse();
         }
     }
 
@@ -1017,7 +1017,7 @@ public class PotsServiceTests
             charge.CreditCard.Should().BeSameAs(paypal);
             charge.InvoiceDate.Should().Be(new DateOnly(2026, 11, 1));
             charge.OfferEndDate.Should().BeNull();
-            result.InvestmentWithdrawal.Should().Be("Pending");
+            result.IsPaid.Should().BeFalse();
         }
     }
 
@@ -1069,7 +1069,7 @@ public class PotsServiceTests
             _repository.Expenses.Single().IsPending.Should().BeTrue();
             _repository.PotTransactions.Should().ContainSingle(transaction => transaction.OperationId == result.OperationId && transaction.Amount == -30m);
             result.IsPending.Should().BeTrue();
-            result.InvestmentWithdrawal.Should().Be("Pending");
+            result.IsPaid.Should().BeFalse();
         }
     }
 
@@ -1258,42 +1258,6 @@ public class PotsServiceTests
         return operationId;
     }
 
-    private IEnumerable<(Guid? OperationId, string Bank, DateOnly Date, decimal Value)> RecordedWithdrawals() =>
-        TestPotWithdrawals.RecordedIn(_repository).Select(entry => (entry.OperationId, entry.PaymentSourceAccount!.Name, entry.Date, entry.Value));
-
-    [Theory]
-    [Trait("AC", "P74-F06-pot-withdrawals-11")]
-    [InlineData(30)]
-    [InlineData(25)]
-    public async Task EditedWithdrawalOnATrackedCard_IsRecordedWhenAnEarlierPaymentCoversIt(decimal paid)
-    {
-        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(paid);
-
-        var result = await _sut.UpdateWithdrawalAsync(Reserva.Id, operationId, CardWithdrawal(amount: paid));
-
-        using (new AssertionScope())
-        {
-            RecordedWithdrawals().Should().Equal((operationId, "Barclays", TrackedPaymentDate, -paid));
-            result.InvestmentWithdrawal.Should().Be("Done");
-            result.InvestmentWithdrawalDate.Should().Be(TrackedPaymentDate);
-        }
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task WithdrawalLeavesATrackedCard_RecordsTheOneItsPaymentNowCovers(bool isDeleted)
-    {
-        var leaving = await _sut.WithdrawAsync(Reserva.Id, CardWithdrawal(amount: 20m, description: "Hotel"));
-        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(30m);
-
-        await (isDeleted
-            ? _sut.DeleteOperationAsync(leaving.OperationId)
-            : _sut.UpdateWithdrawalAsync(Reserva.Id, leaving.OperationId, Withdrawal(amount: 20m, withBank: false)));
-
-        RecordedWithdrawals().Should().Equal((operationId, "Barclays", TrackedPaymentDate, -30m));
-    }
-
     [Fact]
     [Trait("AC", "P74-F06-pot-withdrawals-08")]
     public async Task PaidWithdrawalOnATrackedCard_IsRelabelledOnBothRecords()
@@ -1308,7 +1272,7 @@ public class PotsServiceTests
             OperationRecordIds(operationId).Should().Equal(ids);
             _repository.Expenses.Select(expense => (expense.Description, expense.Category.Name, expense.Value))
                 .Should().BeEquivalentTo([("Flights to Lisbon", "Mercado", 30m), ("Flights to Lisbon", "Reserva", -30m)]);
-            result.InvestmentWithdrawal.Should().Be("Done");
+            result.IsPaid.Should().BeTrue();
         }
     }
 
@@ -1316,14 +1280,14 @@ public class PotsServiceTests
     [Trait("AC", "P74-F06-pot-withdrawals-08")]
     public async Task PaidWithdrawalOnATrackedCard_RefusesAnotherAmount()
     {
-        var operationId = await SeedRecordedWithdrawalOnATrackedCardAsync();
+        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(30m);
 
         var act = () => _sut.UpdateWithdrawalAsync(Reserva.Id, operationId, CardWithdrawal(amount: 31m));
 
         await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidByCardPaymentMessage);
         using (new AssertionScope())
         {
-            _repository.Expenses.Select(expense => expense.Value).Should().BeEquivalentTo([30m, -30m]);
+            _repository.Expenses.Select(expense => expense.Value).Should().Equal(30m);
             _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.PotsService.UpdateWithdrawal");
         }
     }
@@ -1332,14 +1296,14 @@ public class PotsServiceTests
     [Trait("AC", "P74-F06-pot-withdrawals-08")]
     public async Task PaidWithdrawalOnATrackedCard_RefusesToBeDeleted()
     {
-        var operationId = await SeedRecordedWithdrawalOnATrackedCardAsync();
+        var operationId = await SeedWithdrawalOnATrackedCardPaidAsync(30m);
 
         var act = () => _sut.DeleteOperationAsync(operationId);
 
         await act.Should().ThrowAsync<ArgumentException>().WithMessage(PaidByCardPaymentMessage);
         using (new AssertionScope())
         {
-            OperationRecordIds(operationId).Should().HaveCount(3);
+            OperationRecordIds(operationId).Should().HaveCount(2);
             _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.PotsService.DeleteOperation");
         }
     }

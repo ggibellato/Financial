@@ -117,7 +117,7 @@ public sealed class PotsService : IPotsService
             ArgumentNullException.ThrowIfNull(request);
 
             var existing = FindOperationOfKind(operationId, PotOperationKind.Withdrawal, potsAccountId);
-            var operation = existing.LockOn(_repository.GetCardStatements()) is { } lockedBy
+            var operation = LockOf(existing) is { } lockedBy
                 ? await RelabelLockedAsync(existing, request, lockedBy).ConfigureAwait(false)
                 : await RebuildWithdrawalAsync(existing, request).ConfigureAwait(false);
 
@@ -159,7 +159,7 @@ public sealed class PotsService : IPotsService
         {
             var operation = FindOperation(operationId);
             EnsureNotAnIncomeDeposit(operation);
-            if (operation.LockOn(_repository.GetCardStatements()) is { } lockedBy)
+            if (LockOf(operation) is { } lockedBy)
             {
                 throw new ArgumentException(MessageFor(lockedBy, LockedDeleteMessage));
             }
@@ -324,6 +324,13 @@ public sealed class PotsService : IPotsService
         return existing;
     }
 
+    private PotOperationLock? LockOf(PotOperation operation)
+    {
+        var records = CardRecords.Read(_repository);
+        return operation.LockOn(
+            records.Statements, records.HasPaymentCovering(operation.CreditCard, operation.OperationId, _timeProvider.GetLocalToday()));
+    }
+
     private static string MessageFor(PotOperationLock lockedBy, string paidStatementMessage) =>
         lockedBy == PotOperationLock.CardPayment ? PotOperation.PaidByCardPaymentMessage : paidStatementMessage;
 
@@ -437,7 +444,7 @@ public sealed class PotsService : IPotsService
         return _tracer.StartServiceSpan("CashFlow", nameof(PotsService), operationName, entityType);
     }
 
-    private static PotOperationDTO ToDto(PotOperation operation) => new()
+    private PotOperationDTO ToDto(PotOperation operation) => new()
     {
         OperationId = operation.OperationId,
         Kind = operation.Kind.ToString(),
@@ -457,9 +464,7 @@ public sealed class PotsService : IPotsService
         StatementYear = operation.StatementMonth?.Year,
         StatementMonth = operation.StatementMonth?.Month,
         IsPending = operation.IsPending,
-        InvestmentWithdrawal = operation.InvestmentWithdrawal?.ToString(),
-        InvestmentWithdrawalBankId = operation.InvestmentWithdrawalExpense?.PaymentSourceAccount?.Id,
-        InvestmentWithdrawalDate = operation.InvestmentWithdrawalExpense?.Date,
+        IsPaid = LockOf(operation) is not null,
         RoundUpAmount = operation.RoundUpAmount
     };
 }
