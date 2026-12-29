@@ -1,0 +1,219 @@
+# Technical Spec: P79-F01 People and Roles
+
+Complexity: simple. One layer (`Financial.Api`), one new endpoint, one small file outside the data files.
+
+## 1. Technical Overview
+
+**What:** A check at the front of the API. With its setting on, a request reaches the API or Swagger only when it carries the secret of `door-in` and the email of a person in the access file. The person's role is kept on the request for later features. A new endpoint, `GET /api/v1/financial/access`, tells the web app who the person is and whether they may save.
+
+**Why:** F02 (refused saves), F03 (read-only screens) and F04 (read-only public address) all need to know who sent the request. The check is off by default, so the installed app, development and the tests work as today until step 8 of the [remote access plan](../../../../../pending/remote-access-plan.md).
+
+**Included**
+- The access file: format, validation, and reading it again when it changes.
+- The check, its refusals and their log lines.
+- The setting, off by default, with one warning at startup while it is off.
+- The access endpoint, the OpenAPI snapshot and the generated web types.
+
+**Excluded, with the feature that takes it**
+- Refusing a viewer's saves: F02. Until then a viewer let in by the check can still save, so the check must not be turned on in the installed app before F02.
+- Every screen, the page for an account that isn't on the list included: F03.
+- The address header and the public switch: F04.
+- Creating the real access file, mounting its folder and turning the setting on: step 8 of the plan.
+
+**Provides:** the person on the request (email and role) to F02 and F04; the access answer to F03; the access file, which F04 extends with its switch.
+
+## 2. Architecture Impact
+
+Everything is in `Financial.Api`, in a new `Access` folder. No bounded context, Domain or Application code changes, and nothing in Infrastructure: the file belongs to the host, like its settings.
+
+```mermaid
+graph TD
+    A["Request"] --> B["AccessMiddleware"]
+    B --> C{"Open to anyone?"}
+    C -- "health, web app files" --> G["Endpoint or file"]
+    C -- "no" --> D["AccessFileReader"]
+    D --> E["access file"]
+    B -- "secret, email and role are right" --> F["SignedInPerson on the request"]
+    F --> G
+    B -- "anything else" --> H["401, 403 or 503"]
+```
+
+**Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry the mark `OpenWithoutSignIn`, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. A request with no endpoint can only be a file of the web app and goes on, with one exception: everything under `/swagger`, which is served without endpoints and is refused by its path.
+
+## 3. Technical Decisions
+
+| Decision | Chosen approach | Alternative considered | Trade-off |
+|---|---|---|---|
+| Where the check sits | The first middleware of `Program.cs`, before Swagger | ASP.NET Core authentication handlers and policies | The framework's schemes and policies serve many ways of signing in; here one header decides. Less code, and F02 adds its rule in the same place |
+| What is open | A mark on the endpoint; everything else is closed | A list of protected paths | A forgotten path in a list would be open. A forgotten mark is closed |
+| Setting | `Access:RequirePerson` (default `false`) and `Access:FilePath`, read once at startup. On without a path, or a value that isn't true or false: the app doesn't start | Reading the setting again while running | Turning the check off always needs a restart, so an edit can't open the app by accident. A wrong setting shows at the deploy, which then goes back to the previous version |
+| When the file is read | On each request the reader compares the file's time and size, and reads it only when they changed | A file watcher; `IOptionsMonitor` | Watchers miss changes in folders shared with Docker on Windows. Configuration reload keeps the old values when the file is broken, which would let people in |
+| A file that is locked or half written | Refused, and read again on the next request, even if its time and size are the same | Keeping the last good list | The PRD says a broken file refuses everyone |
+| Unknown keys, a repeated email, an unknown role | The file counts as broken | Ignoring them | A misspelt key is noticed at once. A version older than F04 refuses a file that already holds F04's switch, so going back that far means removing the switch |
+| Secret | At least 32 characters; compared in constant time | Any length | A short secret in the file counts as no secret |
+| Answer for a broken file | 503 with its own code, by the user's decision of 2026-12-29 | 401, as with no email | The user sees that the file is the problem, and the "App is failing" alarm sends an email |
+| Delivery | Two PRs: the check, then the access endpoint | One PR | One PR would have 10 code files, over the limit of 8 |
+
+**Secret first.** A request without the right secret gets exactly the answer of a request with no email, whatever its other headers say. Only the log tells them apart. When the file is broken there is no secret to compare, so every caller gets the 503.
+
+## 4. Component Overview
+
+**Stage 1, the check** (8 code files)
+
+| File Path | New/Modified | Purpose | Key Responsibilities |
+|---|---|---|---|
+| `src/Financial.Api/Access/AccessOptions.cs` | New | Settings | `RequirePerson`, `FilePath`, section name |
+| `src/Financial.Api/Access/SignedInPerson.cs` | New | Who sent the request | Email (none while the check is off) and role, `Admin` or `Viewer`; how it is kept on and read from the request |
+| `src/Financial.Api/Access/AccessFile.cs` | New | The content of the file | Reads the JSON into a valid list and secret, or says what is wrong; finds a person by email |
+| `src/Financial.Api/Access/AccessFileReader.cs` | New | The file on disk | Keeps the last content, notices a change, reads again, logs a change of state |
+| `src/Financial.Api/Access/OpenWithoutSignInAttribute.cs` | New | The mark | Holds nothing |
+| `src/Financial.Api/Access/AccessMiddleware.cs` | New | The check | Order of the checks, refusals, their log line, startup warning |
+| `src/Financial.Api/Controllers/DiagnosticsController.cs` | Modified | Health | Gets the mark |
+| `src/Financial.Api/Program.cs` | Modified | Wiring | Options, reader, middleware before Swagger, mark on the fallback |
+
+Also changed: `appsettings.json` (the two settings, off and empty), `LogRedactionTests` (the two new placeholders of §5), `docs/baseline/06-api.md` §Authentication.
+
+**Stage 2, the access answer** (2 code files)
+
+| File Path | New/Modified | Purpose | Key Responsibilities |
+|---|---|---|---|
+| `src/Financial.Api/DTOs/AccessDTO.cs` | New | The answer | Email, role, whether saving is allowed, reason |
+| `src/Financial.Api/Controllers/AccessController.cs` | New | The endpoint | Builds the answer from the person on the request |
+
+Also changed: the OpenAPI snapshot, the generated `openapi.ts`, `docs/baseline/06-api.md` §Controllers.
+
+No screen changes in either stage.
+
+## 5. API Contracts
+
+### Headers the check reads
+
+| Header | Set by | Rule |
+|---|---|---|
+| `X-Door-In-Secret` | `door-in` | Exactly one, equal to the secret in the access file |
+| `X-Forwarded-Email` | The sign-in | Exactly one value. Two headers, or one with a comma, count as several |
+
+### Refusals
+
+Each is a ProblemDetails, like the API's other errors, with a `code`.
+
+| Case | Status | `code` | `detail` | Reason in the log |
+|---|---|---|---|---|
+| No secret, or a wrong one | 401 | `signInRequired` | "Sign in to open this app." | `NoSecret`, `WrongSecret` |
+| No email, or several | 401 | `signInRequired` | "Sign in to open this app." | `NoEmail`, `SeveralEmails` |
+| Email not on the list | 403 | `accessDenied` | "This account can't open this app." Also has `email`, for F03's page | `NotOnTheList` |
+| Access file missing or broken | 503 | `accessUnavailable` | "The app can't check who may open it. Look at the app's log." | `AccessFileUnusable` |
+
+Example of a 403:
+
+```json
+{
+  "status": 403,
+  "detail": "This account can't open this app.",
+  "code": "accessDenied",
+  "email": "someone@example.com"
+}
+```
+
+An address that doesn't exist under `/api` is refused in the same way, so the answers don't tell a stranger which addresses exist.
+
+### `GET /api/v1/financial/access`
+
+| Field | Type | Description |
+|---|---|---|
+| `email` | `string` or null | The person's email as the access file has it; null while the check is off |
+| `role` | `string` | `admin` or `viewer` |
+| `canSave` | `bool` | True for an admin |
+| `readOnlyReason` | `string` or null | `readOnlyAccess` for a viewer, the code F02 uses; null when saving is allowed |
+
+```json
+{ "email": "viewer@example.com", "role": "viewer", "canSave": false, "readOnlyReason": "readOnlyAccess" }
+```
+
+While the check is off: `{ "email": null, "role": "admin", "canSave": true, "readOnlyReason": null }`, whatever headers the request has.
+
+### Log lines
+
+| When | Level | What it says |
+|---|---|---|
+| A refusal | Warning | Method, route pattern, status and `{RefusalReason}` |
+| The file becomes unusable, or the problem changes | Error | That the file of `Access:FilePath` can't be used, and `{AccessFileProblem}` |
+| The file is usable again | Information | That it was read |
+| Startup with the check off | Warning, once | That anyone who reaches the port can read and change the data |
+
+`{AccessFileProblem}` is one of `Missing`, `Unreadable`, `NotValidJson`, `UnknownKey`, `NoSecret`, `InvalidPerson`, `RepeatedEmail`, `NoAdmin`. No line holds an email, the secret, the file's content or an exception message.
+
+Traces stay as they are: the API records three safe request headers and the request body, never these headers or the answer.
+
+## 6. Data Model
+
+The access file is JSON, outside the repository, in a folder the app can read and not write. The app never writes it.
+
+```json
+{
+  "doorInSecret": "<at least 32 random characters>",
+  "people": [
+    { "email": "admin@example.com", "role": "admin" },
+    { "email": "viewer@example.com", "role": "viewer" }
+  ]
+}
+```
+
+| Key | Type | Required | Rule |
+|---|---|---|---|
+| `doorInSecret` | string | Yes | At least 32 characters |
+| `people` | list | Yes | At least one `admin` |
+| `people[].email` | string | Yes | Not blank. Spaces around it and letter case don't matter; the same email twice is an error |
+| `people[].role` | string | Yes | `admin` or `viewer`; letter case doesn't matter |
+
+No data file changes, and no migration.
+
+## 7. Testing Strategy
+
+Follow the `testing-guide-Financial` skill. The host tests use a temporary access file with `example.com` emails.
+
+| Test File | Type | Target |
+|---|---|---|
+| `src/Tests/Financial.Api.Tests/Access/AccessFileTests.cs` | Unit | Reading and validating the content |
+| `src/Tests/Financial.Api.Tests/Access/AccessFileReaderTests.cs` | Unit | Changes on disk, log on a change of state |
+| `src/Tests/Financial.Api.Tests/Acceptance/PeopleAndRolesAcceptanceTests.cs` | Integration | The check through the real host |
+| `src/Tests/Financial.Api.Tests/Acceptance/AccessAnswerAcceptanceTests.cs` | Integration | The endpoint (stage 2) |
+| `src/Tests/Financial.Api.Tests/OpenApiContractTests.cs` | Contract | Wire format (stage 2) |
+
+**Every address, taken from the app.** One helper lists the endpoints from the running host, fills in their route values and gives a request for each. It is in the test project, because F02 uses it for its own test.
+
+**Stage 1**
+
+| Test Function | Description | Criterion |
+|---|---|---|
+| `EmailOnTheList_InAnyLetterCase_OpensTheApi` | Admin and viewer read an address, with other case and spaces | 01 |
+| `EveryAddress_WithNoEmail_Returns401` | Every endpoint without the mark, Swagger and the document | 02 |
+| `EveryAddress_WithAnEmailNotOnTheList_Returns403` | The same addresses | 02 |
+| `SeveralEmails_Return401` | Two headers, and one header with a comma | 02 |
+| `Health_AndTheWebApp_AnswerWithNoHeaders` | Health, `/`, a client route and a script file | 03 |
+| `OnlyHealthAndTheWebAppFallback_AreOpen` | The marked endpoints are exactly these two | 03 |
+| `RemovingAndAddingAnEmail_TakesEffectOnTheNextRequest` | The file changes while the host runs | 04 |
+| `AnUnusableFile_Returns503EverywhereExceptHealth_AndRecoversWhenCorrected` | Missing, broken, no admin, no secret | 05 |
+| `WithTheCheckOff_EveryoneOpensTheApi_AndTheLogWarnsOnce` | Default settings, and headers that would be refused | 06 |
+| `LogsAndTraces_HoldNoEmailAndNoSecret` | After an accepted request and each refusal | 07 |
+| `EveryAddress_WithAnAdminEmailAndNoOrAWrongSecret_Returns401` | The answer is the same as with no email | 09 |
+| `Read_AValidFile_GivesThePeopleAndTheSecret` | Content | 01 |
+| `Read_AnInvalidFile_SaysWhatIsWrong` | One case per `AccessFileProblem` that comes from the content | 05 |
+| `Current_ReadsAgainOnlyWhenTheFileChanged` | Time or size | 04 |
+| `Current_ALockedFile_IsUnusable_ThenReadOnceReleased` | Same time and size | 05 |
+| `Current_LogsAProblemOnce_AndTheRecovery` | Several requests on a broken file | 05 |
+| `RequirePersonWithNoPath_StopsTheStart` | Wrong settings | - |
+
+**Stage 2**
+
+| Test Function | Description | Criterion |
+|---|---|---|
+| `Admin_CanSave` and `Viewer_CannotSave_WithTheReason` | The whole answer | 01 |
+| `WithTheCheckOff_AnswersAdminWithNoEmail` | Headers are ignored | 06 |
+| `ChangingARoleInTheFile_ChangesTheNextAnswer` | Admin to viewer | 04 |
+
+Criterion 08 (nothing private in the repository) is checked in the Definition of Done of each PR: the diff holds only `example.com` emails and no secret. The first part of criterion 06, that every existing test passes unchanged, is the full suite.
+
+P79-CF-01 and P79-CF-02 are tested in F02 and F03, which use the role and the answer.
+
+**By hand, stage 1:** a local API with test data on its own port and the check on, with an access file in the ignored `data/` folder. Edit the file while it runs, and call it with and without the headers.

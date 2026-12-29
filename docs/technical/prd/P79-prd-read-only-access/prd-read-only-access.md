@@ -115,6 +115,7 @@ Both sign in with their own Google account, and neither sees a technical message
   | Email on the list | Goes on, with its role |
   | Email not on the list | 403 for the API, Swagger and its document |
   | No email, or more than one | 401 for the API, Swagger and its document |
+  | Any, while the access file can't be used | 503 for the API, Swagger and its document |
   | Health address | Always answers, with no email and no secret needed |
   | The web app's own files | Always answer; they hold no data |
 
@@ -132,7 +133,7 @@ Both sign in with their own Google account, and neither sees a technical message
 - Email not on the list: 403 with the email used, for the page to show, and "This account can't open this app."
 - No email: 401, "Sign in to open this app."
 - No secret or a wrong one: the same answer as with no email, so it tells the caller nothing. The log says that the secret was the reason.
-- Access file missing or unreadable: every request is refused as above, except health; the log names the file and the reason, never its content.
+- Access file missing, or one that can't be used: 503, "The app can't check who may open it. Look at the app's log.", for the API, Swagger and its document. The "App is failing" alarm sends an email. The log names the setting of the file and the reason, never its content.
 - An edit that breaks the file: everyone is refused until it is corrected.
 - The web app can't get the access answer because the server doesn't respond: the usual load error with Try again. It never assumes admin.
 
@@ -229,7 +230,8 @@ Each stage is one PR that leaves `main` deployable. Until the setting is turned 
 
 | Feature | Stage | Proves |
 |---|---|---|
-| F01 | 1. Access file, setting, checks and access answer | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email or secret in the logs or traces |
+| F01 | 1. Access file, setting and checks | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email or secret in the logs or traces |
+| F01 | 2. Access answer | API tests: admin, viewer, setting off, a role changed while running. The API contract |
 | F02 | 1. Refusal of requests, and the four places | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and every GET leaves the data in memory and on disk unchanged. Repository tests: a viewer's change isn't applied, an admin's queued save and calendar sync still happen |
 | F03 | 1. Access answer in the web app, menu, label, no-access page | Vitest: loading, error, not on the list, viewer and admin menus, a hidden page opened by its address |
 | F03 | 2. CashFlow pages | Vitest per page, as viewer: no save control; as admin: unchanged. UI review checklist |
@@ -298,7 +300,7 @@ graph TD
 - [ ] **P79-F01-people-and-roles-02** With the setting on, an email that isn't on the list gets 403, and a request with no email or several gets 401, on every address of the API, on Swagger and on its document.
 - [ ] **P79-F01-people-and-roles-03** The health address answers with no email. Nothing else that holds data does.
 - [ ] **P79-F01-people-and-roles-04** Removing an email from the file ends that person's access in under 10 seconds, with no restart; adding one gives access the same way.
-- [ ] **P79-F01-people-and-roles-05** A missing file, a broken file, a file with no admin and one with no secret each refuse everyone, health excepted, and the log says why without the file's content.
+- [ ] **P79-F01-people-and-roles-05** A missing file, a broken file, a file with no admin and one with no secret each refuse everyone with a 503, health excepted, and the log says why without the file's content.
 - [ ] **P79-F01-people-and-roles-06** With the setting off, which is the default, every existing test passes unchanged and the log has one warning at startup.
 - [ ] **P79-F01-people-and-roles-07** No email and no secret appears in the app's logs, traces or metrics.
 - [ ] **P79-F01-people-and-roles-08** No email, secret or access file is in the repository.

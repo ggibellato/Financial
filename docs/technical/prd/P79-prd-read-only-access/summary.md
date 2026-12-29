@@ -30,6 +30,7 @@ Nothing is open. Review the "By the AI" list below.
 - She sees everything in the app; no page is private.
 - The app has a switch that makes the public address read-only for you too, off by default.
 - The app refuses a request without the secret that `door-in` adds, so another container that is hacked can't pretend to be you.
+- When the list is missing or broken, the app says that it can't check access, and the "App is failing" alarm emails you.
 
 ### By the AI (review these)
 
@@ -55,7 +56,7 @@ Nothing is open. Review the "By the AI" list below.
 - A request that doesn't say which address it used counts as public.
 
 **Slicing**
-- Six stages, one PR each. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
+- Seven stages, one PR each. F01 is split in two, the check and then the answer for the web app, to keep each PR small. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
 
 **Out of scope**
 - More roles, private pages, a page to manage people, a record of who changed what, and the sign-in itself.
