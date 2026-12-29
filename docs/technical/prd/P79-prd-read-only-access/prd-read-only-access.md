@@ -297,14 +297,14 @@ graph TD
 ### F01. People and Roles
 
 - [ ] **P79-F01-people-and-roles-01** With the setting on, an email on the list opens the app with its role, whatever its letter case.
-- [ ] **P79-F01-people-and-roles-02** With the setting on, an email that isn't on the list gets 403, and a request with no email or several gets 401, on every address of the API, on Swagger and on its document.
-- [ ] **P79-F01-people-and-roles-03** The health address answers with no email. Nothing else that holds data does.
+- [x] **P79-F01-people-and-roles-02** With the setting on, an email that isn't on the list gets 403, and a request with no email or several gets 401, on every address of the API, on Swagger and on its document.
+- [x] **P79-F01-people-and-roles-03** The health address answers with no email. Nothing else that holds data does.
 - [ ] **P79-F01-people-and-roles-04** Removing an email from the file ends that person's access in under 10 seconds, with no restart; adding one gives access the same way.
-- [ ] **P79-F01-people-and-roles-05** A missing file, a broken file, a file with no admin and one with no secret each refuse everyone with a 503, health excepted, and the log says why without the file's content.
+- [x] **P79-F01-people-and-roles-05** A missing file, a broken file, a file with no admin and one with no secret each refuse everyone with a 503, health excepted, and the log says why without the file's content.
 - [ ] **P79-F01-people-and-roles-06** With the setting off, which is the default, every existing test passes unchanged and the log has one warning at startup.
-- [ ] **P79-F01-people-and-roles-07** No email and no secret appears in the app's logs, traces or metrics.
+- [x] **P79-F01-people-and-roles-07** No email and no secret appears in the app's logs, traces or metrics.
 - [ ] **P79-F01-people-and-roles-08** No email, secret or access file is in the repository.
-- [ ] **P79-F01-people-and-roles-09** With the setting on, a request with an admin's email but no secret, or a wrong one, gets 401 on every address of the API, on Swagger and on its document.
+- [x] **P79-F01-people-and-roles-09** With the setting on, a request with an admin's email but no secret, or a wrong one, gets 401 on every address of the API, on Swagger and on its document.
 
 ### F02. Saves Refused by the Server
 
