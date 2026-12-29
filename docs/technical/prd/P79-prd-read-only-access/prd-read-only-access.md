@@ -343,4 +343,4 @@ graph TD
 - [x] **P79-CF-cross-feature-01** An email changed from `admin` to `viewer` in the file (F01) has its next save refused (F02), with no restart.
 - [x] **P79-CF-cross-feature-02** The access answer (F01) and the server's refusal (F02) always agree: when it says saving isn't allowed, the web app hides the controls (F03) and a direct save is refused.
 - [x] **P79-CF-cross-feature-03** With the switch of F04 on, the admin on the public address sees the screens of F03 with the label "Read only: public address".
-- [ ] **P79-CF-cross-feature-04** The switch in the access file (F01) refuses a public save through the same rule as a viewer's save (F02).
+- [x] **P79-CF-cross-feature-04** The switch in the access file (F01) refuses a public save through the same rule as a viewer's save (F02).
