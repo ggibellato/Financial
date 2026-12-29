@@ -11,7 +11,9 @@ internal sealed class AccessMiddleware
 {
     public const string SecretHeader = "X-Door-In-Secret";
     public const string EmailHeader = "X-Forwarded-Email";
+    public const string AddressHeader = "X-Door-In-Address";
 
+    private const string ThisComputersAddress = "local";
     private const char EmailSeparator = ',';
     private const string ProblemEmailKey = "email";
     private const string SignInRequiredProblemCode = "signInRequired";
@@ -67,7 +69,7 @@ internal sealed class AccessMiddleware
 
             if (person.ReadOnlyReason is { } readOnlyReason && !OnlyReads(context.Request.Method, endpoint))
             {
-                await RefuseAsync(context, ReadOnlyAccess(readOnlyReason));
+                await RefuseAsync(context, RefusalOfSave(readOnlyReason));
                 return;
             }
 
@@ -104,10 +106,17 @@ internal sealed class AccessMiddleware
             return false;
         }
 
-        person = file.Find(emails.ToString());
-        refusal = person is null ? NotOnTheList(emails.ToString()) : null;
-        return person is not null;
+        if (file.Find(emails.ToString()) is not { } knownPerson)
+        {
+            refusal = NotOnTheList(emails.ToString());
+            return false;
+        }
+
+        person = knownPerson with { IsSavingTurnedOff = file.IsPublicAddressReadOnly && !CameThroughThisComputer(headers[AddressHeader]) };
+        return true;
     }
+
+    private static bool CameThroughThisComputer(StringValues addresses) => addresses.Count == 1 && addresses.ToString() == ThisComputersAddress;
 
     private static Refusal? RefusalOfSecret(StringValues secrets, AccessFile file)
     {
@@ -135,8 +144,9 @@ internal sealed class AccessMiddleware
     private static Refusal NotOnTheList(string email) =>
         new(RefusalReason.NotOnTheList, StatusCodes.Status403Forbidden, AccessDeniedProblemCode, "This account can't open this app.", email.Trim());
 
-    private static Refusal ReadOnlyAccess(string code) =>
-        new(RefusalReason.ReadOnlyAccess, StatusCodes.Status403Forbidden, code, "This account can only read. Nothing was saved.");
+    private static Refusal RefusalOfSave(string readOnlyReason) => readOnlyReason == SignedInPerson.PublicReadOnlyReason
+        ? new(RefusalReason.PublicReadOnly, StatusCodes.Status403Forbidden, readOnlyReason, "Saving from the public address is turned off. Nothing was saved.")
+        : new(RefusalReason.ReadOnlyAccess, StatusCodes.Status403Forbidden, readOnlyReason, "This account can only read. Nothing was saved.");
 
     private async Task RefuseAsync(HttpContext context, Refusal refusal)
     {
@@ -164,7 +174,8 @@ internal sealed class AccessMiddleware
         NoEmail,
         SeveralEmails,
         NotOnTheList,
-        ReadOnlyAccess
+        ReadOnlyAccess,
+        PublicReadOnly
     }
 
     private sealed record Refusal(RefusalReason Reason, int StatusCode, string Code, string Detail, string? Email = null);

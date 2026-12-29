@@ -23,13 +23,20 @@ internal static class AccessRoleNames
     };
 }
 
-internal sealed record SignedInPerson(string? Email, AccessRole Role)
+internal sealed record SignedInPerson(string? Email, AccessRole Role, bool IsSavingTurnedOff = false)
 {
-    private const string ReadOnlyAccessReason = "readOnlyAccess";
+    public const string ReadOnlyAccessReason = "readOnlyAccess";
+    public const string PublicReadOnlyReason = "publicReadOnly";
 
     public static readonly SignedInPerson AnyoneWhileTheCheckIsOff = new(null, AccessRole.Admin);
 
-    public string? ReadOnlyReason => Role is AccessRole.Admin ? null : ReadOnlyAccessReason;
+    public string? ReadOnlyReason => (Role, IsSavingTurnedOff) switch
+    {
+        (AccessRole.Viewer, _) => ReadOnlyAccessReason,
+        (_, true) => PublicReadOnlyReason,
+        _ => null
+    };
+
     public bool CanSave => ReadOnlyReason is null;
 
     public static SignedInPerson Of(HttpContext context) => context.Features.GetRequiredFeature<SignedInPerson>();

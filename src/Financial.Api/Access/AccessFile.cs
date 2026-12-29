@@ -27,11 +27,14 @@ internal sealed class AccessFile
     private readonly byte[] _doorInSecret;
     private readonly Dictionary<string, SignedInPerson> _peopleByEmail;
 
-    private AccessFile(string doorInSecret, Dictionary<string, SignedInPerson> peopleByEmail)
+    private AccessFile(string doorInSecret, bool isPublicAddressReadOnly, Dictionary<string, SignedInPerson> peopleByEmail)
     {
+        IsPublicAddressReadOnly = isPublicAddressReadOnly;
         _doorInSecret = Encoding.UTF8.GetBytes(doorInSecret);
         _peopleByEmail = peopleByEmail;
     }
+
+    public bool IsPublicAddressReadOnly { get; }
 
     public static bool TryRead(
         string json,
@@ -52,7 +55,7 @@ internal sealed class AccessFile
             return false;
         }
 
-        file = new AccessFile(content.DoorInSecret!, peopleByEmail);
+        file = new AccessFile(content.DoorInSecret!, content.PublicAddressReadOnly, peopleByEmail);
         return true;
     }
 
@@ -107,6 +110,8 @@ internal sealed class AccessFile
     {
         [JsonPropertyName("doorInSecret")]
         public string? DoorInSecret { get; init; }
+        [JsonPropertyName("publicAddressReadOnly")]
+        public bool PublicAddressReadOnly { get; init; }
         [JsonPropertyName("people")]
         public List<PersonContent?>? People { get; init; }
         [JsonExtensionData]
