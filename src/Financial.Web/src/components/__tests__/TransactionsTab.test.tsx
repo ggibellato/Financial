@@ -1,3 +1,5 @@
+import AsViewer from '../../test/AsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -1376,5 +1378,21 @@ describe('TransactionsTab recalculate quotas', () => {
     expect(await screen.findByText('Quotas recalculated for 2 purchases')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument())
     expect(within(screen.getByRole('table', { name: 'Transactions' })).getByText('80.00000000')).toBeInTheDocument()
+  })
+})
+
+describe('TransactionsTab as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] shows the transactions with nothing to add or change', async () => {
+    getAssetDetailsMock.mockResolvedValue({ ...assetWith([TRANSACTION_BUY]), canRecalculateQuotas: true })
+    renderWithSelectedNode(
+      <AsViewer>
+        <TransactionsTab />
+      </AsViewer>,
+      ASSET_NODE,
+    )
+
+    await screen.findByText('Buy')
+    expectReadOnlyGrid(screen.getByRole('table', { name: 'Transactions' }))
+    expect(screen.queryByRole('button', { name: /new transaction|recalculate|edit|delete/i })).not.toBeInTheDocument()
   })
 })

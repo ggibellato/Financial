@@ -1,3 +1,5 @@
+import AsViewer from '../../test/AsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1039,5 +1041,34 @@ describe('PriceHistoryTab for a balance-tracked holding', () => {
     const dialog = await requestDeleteOf('balance 01/08/2026', 'balance')
 
     expect(dialog).toHaveAccessibleDescription('Delete the balance of 01/08/2026? This cannot be undone.')
+  })
+})
+
+describe('PriceHistoryTab as a viewer', () => {
+  const renderForViewer = (node: SelectedNode, details: AssetDetailsDto) => {
+    getAssetDetailsMock.mockResolvedValue(details)
+    renderWithSelectedNode(
+      <AsViewer>
+        <PriceHistoryTab />
+      </AsViewer>,
+      node,
+    )
+  }
+
+  it('[AC P79-F03-read-only-screens-02] shows the prices with nothing to add or change', async () => {
+    renderForViewer(ASSET_NODE, detailsWith(MANUAL_ENTRY))
+
+    expectReadOnlyGrid(await screen.findByRole('table', { name: 'Price history' }))
+    expect(screen.queryByRole('button', { name: /new price|edit|delete/i })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['No prices yet.', ASSET_NODE, detailsWith()],
+    ['No balance recorded yet.', { ...ASSET_NODE, isTrackedByBalance: true }, { ...detailsWith(), isTrackedByBalance: true }],
+  ])('[AC P79-F03-read-only-screens-02] says only "%s" when there is nothing', async (text, node, details) => {
+    renderForViewer(node, details)
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /new price|add balance/i })).not.toBeInTheDocument()
   })
 })

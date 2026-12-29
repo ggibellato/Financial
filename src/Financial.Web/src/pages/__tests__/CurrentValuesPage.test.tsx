@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CurrentValuesPage from '../CurrentValuesPage'
@@ -258,5 +259,20 @@ describe('CurrentValuesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await checkButton()).toBeEnabled()
+  })
+})
+
+describe('CurrentValuesPage as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] [AC P79-F03-read-only-screens-03] reads the prices, with no field to type one and no save', async () => {
+    getAssetsMock.mockReset().mockResolvedValue([asset('BCIA11'), MANUAL_BALANCE])
+    getQuoteMock.mockReset().mockResolvedValue(quote())
+    renderAsViewer(<CurrentValuesPage />)
+
+    fireEvent.click(await checkButton())
+    await screen.findAllByText(/^Completed!/)
+
+    expect(cellsOf('BCIA11')[3]).toContain('R$')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save prices' })).not.toBeInTheDocument()
   })
 })

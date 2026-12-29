@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import type { ReactElement } from 'react'
 import { act, fireEvent, render as rtlRender, screen, waitFor } from '../../test/renderWithFluent'
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
@@ -806,5 +807,50 @@ describe('InvestmentTree', () => {
     await waitFor(() => expect(getNavigationTreeMock).toHaveBeenCalledTimes(2))
     await screen.findByText('XPI (BRL)')
     expect(screen.getByTestId('selected').textContent).toBe('Broker:XPI::')
+  })
+})
+
+describe('InvestmentTree as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] lets no asset be dragged to another portfolio', async () => {
+    getNavigationTreeMock.mockResolvedValue({
+      nodeType: 'Broker',
+      displayName: 'Investments',
+      metadata: {},
+      children: [makeBroker('XPI', 'BRL', [makePortfolio('Acoes', [makeAsset('KLBN4', true, 1)]), makePortfolio('FII', [])])],
+    } as TreeNodeDto)
+    renderAsViewer(
+      <MemoryRouter>
+        <SelectedNodeProvider>
+          <InvestmentTree />
+          <SelectedNodeDisplay />
+        </SelectedNodeProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByText('Acoes (1 assets)'))
+    const asset = screen.getByRole('treeitem', { name: 'Long KLBN4' })
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
+
+    fireEvent.dragStart(asset, { dataTransfer })
+    fireEvent.drop(screen.getByText('FII (0 assets)'), { dataTransfer })
+
+    expect(asset).toHaveAttribute('draggable', 'false')
+    expect(dataTransfer.setData).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument()
+  })
+
+  it('[AC P79-F03-read-only-screens-03] still selects a portfolio', async () => {
+    getNavigationTreeMock.mockResolvedValue(stubTree)
+    renderAsViewer(
+      <MemoryRouter>
+        <SelectedNodeProvider>
+          <InvestmentTree />
+          <SelectedNodeDisplay />
+        </SelectedNodeProvider>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByText('XPI (BRL)'))
+
+    expect(screen.getByTestId('selected')).toHaveTextContent('Broker:XPI')
   })
 })

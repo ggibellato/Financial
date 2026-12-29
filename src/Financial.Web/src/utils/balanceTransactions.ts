@@ -40,6 +40,7 @@ export const BALANCE_TRANSACTION_COPY = {
   previewFailed: "Couldn't work out the realised gain. You can still save.",
   previewUpdating: 'Updating…',
   emptyText: "No deposits or withdrawals yet. Add the money you've put into this holding.",
+  readOnlyEmptyText: 'No deposits or withdrawals yet.',
   loadFallback: 'Unable to load transactions.',
   saveFallback: "Couldn't save the transaction. Your entry is still in the form.",
   deleteFailedNoun: 'transaction',

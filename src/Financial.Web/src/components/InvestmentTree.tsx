@@ -4,6 +4,7 @@ import { Tree, TreeItem, TreeItemLayout } from '@fluentui/react-components'
 import type { TreeItemValue, TreeOpenChangeData, TreeOpenChangeEvent } from '@fluentui/react-components'
 import { apiClient } from '../api/financialApiClient'
 import type { PositionType, SelectedNode, TreeNodeDto } from '../api/types'
+import { useCanSave } from '../context/AccessContext'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { getErrorMessage } from '../utils/formatters'
 import { findAssetInTree, readPendingSelection } from '../utils/holdingNavigation'
@@ -103,6 +104,7 @@ interface AssetNodeProps {
 
 function AssetNode({ node, brokerName, portfolioName, filterClass, drag }: AssetNodeProps) {
   const { selectedNode, setSelectedNode } = useSelectedNode()
+  const canSave = useCanSave()
   const assetName = getMetaString(node.metadata, 'AssetName')
   const positionType = getMetaPositionType(node.metadata)
   const assetClass = getMetaNumber(node.metadata, 'GlobalAssetClass')
@@ -121,8 +123,9 @@ function AssetNode({ node, brokerName, portfolioName, filterClass, drag }: Asset
       itemType="leaf"
       value={`asset:${brokerName}:${portfolioName}:${assetName}`}
       aria-selected={isSelected}
-      draggable
+      draggable={canSave}
       onDragStart={(e) => {
+        if (!canSave) return
         // The payload has to be set for the drag to start at all; the context carries the detail.
         e.dataTransfer.setData(DRAG_MIME, assetName)
         e.dataTransfer.effectAllowed = 'move'

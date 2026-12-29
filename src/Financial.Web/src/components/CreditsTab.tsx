@@ -28,6 +28,7 @@ import LoadingState from './LoadingState'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useCanSave } from '../context/AccessContext'
 import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
@@ -392,6 +393,7 @@ function ChartPanel({ chartData, creditTypes, selectedMode, selectedChartType, c
 }
 
 export default function CreditsTab() {
+  const canSave = useCanSave()
   const {
     credits,
     chartData,
@@ -482,11 +484,13 @@ export default function CreditsTab() {
         compact
       />
 
-      <div className="credits-tab__table-toolbar">
-        <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
-          New credit
-        </Button>
-      </div>
+      {canSave && (
+        <div className="credits-tab__table-toolbar">
+          <Button ref={newCreditRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
+            New credit
+          </Button>
+        </div>
+      )}
 
       {isFormVisible && (
         <InlineForm

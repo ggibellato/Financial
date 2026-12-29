@@ -15,6 +15,7 @@ import DataTableCell from './grid/DataTableCell'
 import RowActionsCell from './grid/RowActionsCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { rowDeleteState, type RowDeleteState } from './grid/rowDeleteState'
+import { useCanSave } from '../context/AccessContext'
 import { useBalanceTransactions } from '../hooks/useBalanceTransactions'
 import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
@@ -96,6 +97,7 @@ function BalanceTransactionRow({ transaction, netGain, currency, deleteState, on
 }
 
 export default function BalanceTransactionsTab() {
+  const canSave = useCanSave()
   const balance = useBalanceTransactions()
   const { transactions, netGainByTransactionId, currency, isLoading, error, retry, isFormVisible } = balance
 
@@ -137,17 +139,19 @@ export default function BalanceTransactionsTab() {
 
   return (
     <div className="balance-transactions-tab">
-      <div className="balance-transactions-tab__toolbar">
-        <Button ref={newButtonRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
-          New transaction
-        </Button>
-      </div>
+      {canSave && (
+        <div className="balance-transactions-tab__toolbar">
+          <Button ref={newButtonRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
+            New transaction
+          </Button>
+        </div>
+      )}
 
       {isFormVisible && <BalanceTransactionForm {...balance} onCancel={guard.cancelForm} />}
 
       {transactions.length === 0 ? (
         <div className="balance-transactions-tab__empty">
-          <EmptyState>{BALANCE_TRANSACTION_COPY.emptyText}</EmptyState>
+          <EmptyState>{canSave ? BALANCE_TRANSACTION_COPY.emptyText : BALANCE_TRANSACTION_COPY.readOnlyEmptyText}</EmptyState>
         </div>
       ) : (
         <div ref={regionRef} className="balance-transactions-tab__table-wrapper" onFocus={recordRowFocus}>

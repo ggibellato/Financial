@@ -13,6 +13,7 @@ export interface HistoryCopy {
   addSubmit: string
   valueLabel: string
   emptyText: string
+  readOnlyEmptyText: string
   chartTitle: string
   chartEmptyText: string
   chartEmptyPeriodText: string
@@ -30,6 +31,7 @@ export const HISTORY_COPY: Record<HistoryMode, HistoryCopy> = {
     addSubmit: 'Add price',
     valueLabel: 'Price',
     emptyText: 'No prices yet — add the first price for this holding.',
+    readOnlyEmptyText: 'No prices yet.',
     chartTitle: 'Price over time',
     chartEmptyText: 'The chart appears once there is a price.',
     chartEmptyPeriodText: 'No prices in this period.',
@@ -45,6 +47,7 @@ export const HISTORY_COPY: Record<HistoryMode, HistoryCopy> = {
     addSubmit: 'Add balance',
     valueLabel: 'Balance',
     emptyText: "No balance recorded yet. Add the balance XP shows to see this holding's value.",
+    readOnlyEmptyText: 'No balance recorded yet.',
     chartTitle: 'Balance over time',
     chartEmptyText: 'The chart appears once there is a balance.',
     chartEmptyPeriodText: 'No balances in this period.',

@@ -28,6 +28,7 @@ import QuotaRecalculationDialog from './QuotaRecalculationDialog'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useCanSave } from '../context/AccessContext'
 import { useInlineFormDiscardGuard } from '../hooks/useInlineFormDiscardGuard'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
@@ -588,6 +589,7 @@ function TransactionsChart({
 }
 
 export default function TransactionsTab() {
+  const canSave = useCanSave()
   const {
     asset,
     isLoading,
@@ -688,25 +690,27 @@ export default function TransactionsTab() {
         compact
       />
 
-      <div className="transactions-tab__toolbar">
-        <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
-          New transaction
-        </Button>
-        {asset?.canRecalculateQuotas && (
-          <>
-            <Button
-              appearance="primary"
-              aria-haspopup="dialog"
-              disabledFocusable={isFormVisible}
-              aria-describedby={isFormVisible ? recalculateBlockedId : undefined}
-              onClick={() => setIsRecalculating(true)}
-            >
-              Recalculate quotas from CVM
-            </Button>
-            {isFormVisible && <Text id={recalculateBlockedId}>Save or cancel the open transaction first.</Text>}
-          </>
-        )}
-      </div>
+      {canSave && (
+        <div className="transactions-tab__toolbar">
+          <Button ref={newTransactionRef} appearance="primary" icon={<AddRegular />} onClick={guard.openNewForm}>
+            New transaction
+          </Button>
+          {asset?.canRecalculateQuotas && (
+            <>
+              <Button
+                appearance="primary"
+                aria-haspopup="dialog"
+                disabledFocusable={isFormVisible}
+                aria-describedby={isFormVisible ? recalculateBlockedId : undefined}
+                onClick={() => setIsRecalculating(true)}
+              >
+                Recalculate quotas from CVM
+              </Button>
+              {isFormVisible && <Text id={recalculateBlockedId}>Save or cancel the open transaction first.</Text>}
+            </>
+          )}
+        </div>
+      )}
 
       {isRecalculating && asset && (
         <QuotaRecalculationDialog asset={asset} onCancel={() => setIsRecalculating(false)} onRecalculated={finishRecalculation} />

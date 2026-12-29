@@ -6,6 +6,7 @@ import DataTableCell from './grid/DataTableCell'
 import { IconAction } from './grid/RowActionsCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import TruncatedText from './TruncatedText'
+import { useCanSave } from '../context/AccessContext'
 import { useSortableRows, type SortAccessor } from '../hooks/useSortableRows'
 import { formatAmount, formatDateTime, formatShortDateUtc, inCurrency } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
@@ -61,6 +62,7 @@ interface PriceCheckTableRowProps {
 }
 
 function PriceCheckTableRow({ row, isSaving, onManualPriceChange }: PriceCheckTableRowProps) {
+  const canSave = useCanSave()
   const { asset, quote } = row
   const status = statusOf(row)
   const error = manualPriceError(row)
@@ -78,7 +80,7 @@ function PriceCheckTableRow({ row, isSaving, onManualPriceChange }: PriceCheckTa
         <Badge appearance="tint" color={STATUS_COLORS[status]}>{STATUS_LABELS[status]}</Badge>
       </DataTableCell>
       <DataTableCell label="Price" className="price-check-grid__col--price data-table__col--numeric">
-        {acceptsManualPrice(row) ? (
+        {canSave && acceptsManualPrice(row) ? (
           <NumberField
             fieldClassName="price-check-grid__price-field"
             aria-label={`${asset.assetName} ${asset.isTrackedByBalance ? 'balance' : 'price'} in ${asset.currency}, ${asset.brokerName} ${asset.portfolioName}`}
