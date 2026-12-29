@@ -1,6 +1,35 @@
 ﻿{
   "components": {
     "schemas": {
+      "AccessDTO": {
+        "properties": {
+          "canSave": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "readOnlyReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "canSave",
+          "readOnlyReason"
+        ],
+        "type": "object"
+      },
       "AccountCreateDTO": {
         "properties": {
           "balanceStartDate": {
@@ -9767,6 +9796,26 @@
   },
   "openapi": "3.1.1",
   "paths": {
+    "/access": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessDTO"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Access"
+        ]
+      }
+    },
     "/accounts": {
       "get": {
         "responses": {
@@ -20314,6 +20363,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Access"
+    },
     {
       "name": "AccountGroups"
     },

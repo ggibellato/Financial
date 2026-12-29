@@ -22,9 +22,6 @@ internal sealed class AccessFile
 {
     public const int MinSecretLength = 32;
 
-    private const string AdminRole = "admin";
-    private const string ViewerRole = "viewer";
-
     private static readonly JsonSerializerOptions JsonOptions = new() { AllowDuplicateProperties = false };
 
     private readonly byte[] _doorInSecret;
@@ -108,8 +105,8 @@ internal sealed class AccessFile
 
     private static AccessRole? RoleOf(string? role) => role?.ToLowerInvariant() switch
     {
-        AdminRole => AccessRole.Admin,
-        ViewerRole => AccessRole.Viewer,
+        AccessRoleNames.Admin => AccessRole.Admin,
+        AccessRoleNames.Viewer => AccessRole.Viewer,
         _ => null
     };
 
