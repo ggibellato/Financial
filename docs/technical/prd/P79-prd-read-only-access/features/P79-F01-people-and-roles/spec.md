@@ -26,17 +26,34 @@ Complexity: simple. One layer (`Financial.Api`), one new endpoint, one small fil
 
 Everything is in `Financial.Api`, in a new `Access` folder. No bounded context, Domain or Application code changes, and nothing in Infrastructure: the file belongs to the host, like its settings.
 
+**How a request reaches the app.** `door-in` adds the secret after the request has left the browser, so the browser never sees it. The Google sign-in and the `door-in` part belong to the remote access plan; this feature builds the app's part.
+
 ```mermaid
-graph TD
-    A["Request"] --> B["AccessMiddleware"]
-    B --> C{"Open to anyone?"}
-    C -- "health, web app files" --> G["Endpoint or file"]
-    C -- "no" --> D["AccessFileReader"]
-    D --> E["access file"]
-    B -- "secret, email and role are right" --> F["SignedInPerson on the request"]
-    F --> G
-    B -- "anything else" --> H["401, 403 or 503"]
+flowchart LR
+    browser["Browser"] --> signin["Google sign-in<br/>adds the email"]
+    signin --> doorin["door-in<br/>adds the secret"]
+    doorin --> check["AccessMiddleware<br/>checks both"]
+    check --> app["API and Swagger"]
 ```
+
+**What `AccessMiddleware` decides, with the check on.** It asks these questions in order and stops at the first refusal. With the check off it asks nothing, and everyone goes in as admin.
+
+```mermaid
+flowchart TD
+    start["Request arrives"] --> open{"1. Is the address open to anyone?<br/>(health, web app files)"}
+    open -- Yes --> pass["Answered, with no check"]
+    open -- No --> file{"2. Can the access file be used?"}
+    file -- No --> r503["503: can't check access"]
+    file -- Yes --> secret{"3. Is the secret right?"}
+    secret -- No --> r401["401: sign in"]
+    secret -- Yes --> email{"4. Is there exactly one email?"}
+    email -- No --> r401
+    email -- Yes --> list{"5. Is the email on the list?"}
+    list -- No --> r403["403: this account can't open the app"]
+    list -- Yes --> enter["Goes in, with the person<br/>and role kept on the request"]
+```
+
+`AccessFileReader` answers question 2 and gives the secret and the list for questions 3 and 5.
 
 **Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry the mark `OpenWithoutSignIn`, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. A request with no endpoint can only be a file of the web app and goes on, with one exception: everything under `/swagger`, which is served without endpoints and is refused by its path.
 
