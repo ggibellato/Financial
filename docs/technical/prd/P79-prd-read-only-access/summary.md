@@ -19,7 +19,7 @@ Full PRD: [prd-read-only-access.md](prd-read-only-access.md)
 
 ## What you need to decide
 
-- **A secret between `door-in` and the app?** Two other containers can reach the app directly. If one were hacked, it could pretend to be you. Suggested: yes, the app refuses requests without the secret. Needed before the check is turned on ([remote-access-plan.md](../../../pending/remote-access-plan.md), "Still open").
+- **A secret between `door-in` and the app?** Two other containers can reach the app directly. If one were hacked, it could pretend to be you. Suggested: yes, the app refuses requests without the secret. Needed before F01 is built ([remote-access-plan.md](../../../pending/remote-access-plan.md), "Still open").
 
 Also review the "By the AI" list below.
 

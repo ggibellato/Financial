@@ -52,7 +52,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 **Why it is hard here:** each running copy holds the whole data in memory and saves whole files. Two copies at once overwrite each other. So the old one must stop accepting changes and save, then the new one loads, and only then does the traffic move. The old one keeps answering reads meanwhile. If the new one fails its check, the old one accepts changes again: nothing changed since it stopped, so nothing is lost.
 
-**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last one the user has, so no more imports are expected. A release that needs a data file migrated first can also keep reads running: the old version stays read-only during the migration, so only the time without saves is longer (plan §13).
+**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last one the user has, so no more imports are expected.
 
 **What is missing:**
 
@@ -61,7 +61,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 - a second app container, and Traefik switching between the two (it already stands in front);
 - a deploy script that does these steps in order.
 
-When a release changes the version of a data file, the old version can't save again after the migration. Going back then means restoring the backup. Details: plan §8 (ladder, step 3) and §13 (handover without stopping reads).
+A release that migrates a data file can also keep reads running, but going back then means restoring the backup: plan §13. The update steps: plan §8 (ladder, step 3).
 
 **The Kubernetes lab (k3d)** comes after it, with test data only. The installed app stays on Docker Compose.
 
