@@ -811,13 +811,8 @@ describe('InvestmentTree', () => {
 })
 
 describe('InvestmentTree as a viewer', () => {
-  it('[AC P79-F03-read-only-screens-02] lets no asset be dragged to another portfolio', async () => {
-    getNavigationTreeMock.mockResolvedValue({
-      nodeType: 'Broker',
-      displayName: 'Investments',
-      metadata: {},
-      children: [makeBroker('XPI', 'BRL', [makePortfolio('Acoes', [makeAsset('KLBN4', true, 1)]), makePortfolio('FII', [])])],
-    } as TreeNodeDto)
+  function renderTreeAsViewer(tree: TreeNodeDto) {
+    getNavigationTreeMock.mockResolvedValue(tree)
     renderAsViewer(
       <MemoryRouter>
         <SelectedNodeProvider>
@@ -826,6 +821,15 @@ describe('InvestmentTree as a viewer', () => {
         </SelectedNodeProvider>
       </MemoryRouter>,
     )
+  }
+
+  it('[AC P79-F03-read-only-screens-02] lets no asset be dragged to another portfolio', async () => {
+    renderTreeAsViewer({
+      nodeType: 'Broker',
+      displayName: 'Investments',
+      metadata: {},
+      children: [makeBroker('XPI', 'BRL', [makePortfolio('Acoes', [makeAsset('KLBN4', true, 1)]), makePortfolio('FII', [])])],
+    } as TreeNodeDto)
     fireEvent.click(await screen.findByText('Acoes (1 assets)'))
     const asset = screen.getByRole('treeitem', { name: 'Long KLBN4' })
     const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
@@ -839,15 +843,7 @@ describe('InvestmentTree as a viewer', () => {
   })
 
   it('[AC P79-F03-read-only-screens-03] still selects a portfolio', async () => {
-    getNavigationTreeMock.mockResolvedValue(stubTree)
-    renderAsViewer(
-      <MemoryRouter>
-        <SelectedNodeProvider>
-          <InvestmentTree />
-          <SelectedNodeDisplay />
-        </SelectedNodeProvider>
-      </MemoryRouter>,
-    )
+    renderTreeAsViewer(stubTree)
 
     fireEvent.click(await screen.findByText('XPI (BRL)'))
 

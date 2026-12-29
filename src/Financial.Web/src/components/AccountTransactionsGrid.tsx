@@ -46,7 +46,7 @@ import {
   type PotOperationNoun,
 } from './accountActions'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
-import { useActionsColumnCount } from './grid/useActionsColumnCount'
+import { useActionsColumnCount } from '../hooks/useActionsColumnCount'
 import MissingValue from './MissingValue'
 import { orMissing } from '../utils/orMissing'
 

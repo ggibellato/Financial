@@ -2608,7 +2608,7 @@ describe('access', () => {
 
   it('gets who is signed in', async () => {
     const access = { email: 'viewer@example.com', role: 'viewer', canSave: false, readOnlyReason: 'readOnlyAccess' }
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => access } as Response)
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(access))
 
     await expect(createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }).getAccess()).resolves.toEqual(access)
 

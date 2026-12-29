@@ -33,7 +33,7 @@ import ErrorState from './ErrorState'
 import IncomeForm from './IncomeForm'
 import TruncatedText from './TruncatedText'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
-import { useActionsColumnCount } from './grid/useActionsColumnCount'
+import { useActionsColumnCount } from '../hooks/useActionsColumnCount'
 import { useCanSave } from '../context/AccessContext'
 import ColumnFilterMenu from './grid/ColumnFilterMenu'
 import DataTableCell from './grid/DataTableCell'
@@ -229,20 +229,24 @@ export default function IncomeTab({ year, month }: IncomeTabProps) {
     ))
   }
 
+  const showsClearFilters = isFiltered && !isStackedLayout
+
   return (
     <section ref={sectionRef} className="monthly-page__section monthly-page__section--grid" onFocus={recordRowFocus}>
-      <div className={styles.toolbar}>
-        {canSave && (
-          <Button ref={newIncomeRef} appearance="primary" icon={<AddRegular />} onClick={(event) => openCreate(event.currentTarget)}>
-            New income
-          </Button>
-        )}
-        {isFiltered && !isStackedLayout && (
-          <Button appearance="primary" onClick={clearAllFilters}>
-            Clear filters
-          </Button>
-        )}
-      </div>
+      {(canSave || showsClearFilters) && (
+        <div className={styles.toolbar}>
+          {canSave && (
+            <Button ref={newIncomeRef} appearance="primary" icon={<AddRegular />} onClick={(event) => openCreate(event.currentTarget)}>
+              New income
+            </Button>
+          )}
+          {showsClearFilters && (
+            <Button appearance="primary" onClick={clearAllFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      )}
       {(isGoneNoticeShown || editRoute.isUnavailable) && (
         <MessageBar intent="warning">
           <MessageBarBody>{isGoneNoticeShown ? INCOME_GONE_WARNING : EDITED_INCOME_NOT_FOUND}</MessageBarBody>

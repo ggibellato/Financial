@@ -20,7 +20,8 @@ change only its status and link the new one. The rules to follow today are in th
 
 ## Product context
 
-One person uses the app on their own machine. Do not add onboarding, roles, collaboration, approvals or
+One person uses the app on their own machine. A second person may be allowed to look without changing anything (P79):
+see "A person who can only read" in `react.md`. Do not add onboarding, other roles, collaboration, approvals or
 enterprise-scale settings without a confirmed requirement.
 
 The current screens are not automatically right. Improve one when it conflicts with a product requirement,

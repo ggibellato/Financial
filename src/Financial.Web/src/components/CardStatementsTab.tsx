@@ -28,6 +28,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ErrorState from './ErrorState'
 import FormSaveActions from './FormSaveActions'
 import { useFormPanelStyles } from './formPanelStyles'
+import ActionsCell from './grid/ActionsCell'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import ReadOnlyInput from './ReadOnlyInput'
@@ -45,7 +46,7 @@ import StatementMinimumPaymentForm from './StatementMinimumPaymentForm'
 import { isClosedStatement, isSettledStatement, UNPAID_STATEMENT_STATUS } from '../utils/owedBalance'
 import { selectableBanks } from '../utils/selectableBanks'
 import ActionsColumnHeader from './grid/ActionsColumnHeader'
-import { useActionsColumnCount } from './grid/useActionsColumnCount'
+import { useActionsColumnCount } from '../hooks/useActionsColumnCount'
 import { useCanSave } from '../context/AccessContext'
 
 const useStyles = makeStyles({
@@ -416,19 +417,17 @@ export default function CardStatementsTab({
                           </DataTableCell>
                         ))}
                         {canSave && (
-                          <TableCell className="data-table__col--action-wide">
+                          <ActionsCell className="data-table__col--action-wide">
                             {canAct && (
-                              <div className="data-table__actions-cell">
-                                <StatementRowActions
-                                  statement={statement}
-                                  cardStatements={cardStatements}
-                                  canPay={!tracksPartPayments}
-                                  disabled={isFormSaving}
-                                  openFormFrom={openFormFrom}
-                                />
-                              </div>
+                              <StatementRowActions
+                                statement={statement}
+                                cardStatements={cardStatements}
+                                canPay={!tracksPartPayments}
+                                disabled={isFormSaving}
+                                openFormFrom={openFormFrom}
+                              />
                             )}
-                          </TableCell>
+                          </ActionsCell>
                         )}
                       </TableRow>
                     )

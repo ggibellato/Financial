@@ -4,7 +4,6 @@ import {
   Select,
   Table,
   TableBody,
-  TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
@@ -16,6 +15,7 @@ import BensEDireitosDialog from '../components/BensEDireitosDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
+import ActionsCell from '../components/grid/ActionsCell'
 import DataTableCell from '../components/grid/DataTableCell'
 import ExpandColumnHeader from '../components/grid/ExpandColumnHeader'
 import ExpandedDetailRow from '../components/grid/ExpandedDetailRow'
@@ -168,18 +168,16 @@ const AssetRow = memo(function AssetRow({ group, groupKey, panelId, isExpanded, 
         <DataTableCell label="Events" className="data-table__col--numeric">
           {group.entries.length}
         </DataTableCell>
-        <TableCell className="data-table__col--action">
-          <div className="data-table__actions-cell">
-            <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
-            {onOpenBensEDireitos && group.isFii && (
-              <IconAction
-                label={`Bens e Direitos for ${label}`}
-                icon={<DocumentTextRegular />}
-                onClick={() => onOpenBensEDireitos(group)}
-              />
-            )}
-          </div>
-        </TableCell>
+        <ActionsCell>
+          <IconAction label={`Open holding ${label}`} icon={<OpenRegular />} onClick={openHolding} />
+          {onOpenBensEDireitos && group.isFii && (
+            <IconAction
+              label={`Bens e Direitos for ${label}`}
+              icon={<DocumentTextRegular />}
+              onClick={() => onOpenBensEDireitos(group)}
+            />
+          )}
+        </ActionsCell>
       </TableRow>
       {isExpanded && (
         <ExpandedDetailRow

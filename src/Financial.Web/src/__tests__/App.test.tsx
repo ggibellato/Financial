@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { apiClient } from '../api/financialApiClient'
 import type { AccessDto } from '../api/types'
-import { NAV_TREE } from '../navigation/navTree'
+import { NAV_TREE, findNavLocation } from '../navigation/navTree'
 import { mockMatchMedia } from '../test/mockMatchMedia'
 
 const AppWithRoutes = ({ initialEntry = '/investments/active-investments' }: { initialEntry?: string }) => (
@@ -173,11 +173,9 @@ describe('App', () => {
   })
 
   describe('as a viewer', () => {
-    const pagesOnlyForChanges = NAV_TREE.flatMap((category) =>
-      [...category.children, ...(category.groups ?? []).flatMap((group) => group.children)]
-        .filter((page) => category.onlyForChanges || page.onlyForChanges)
-        .map((page) => page.route),
-    )
+    const pagesOnlyForChanges = NAV_TREE.flatMap((category) => [...category.children, ...(category.groups ?? []).flatMap((group) => group.children)])
+      .map((page) => page.route)
+      .filter((route) => findNavLocation(route)?.onlyForChanges)
     const AppWithEveryPage = ({ initialEntry }: { initialEntry: string }) => (
       <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
