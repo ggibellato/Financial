@@ -76,6 +76,7 @@ All paths are under `src/Financial.Web/src/`, unless they say otherwise.
 | File Path | New/Modified | Key Responsibilities |
 |---|---|---|
 | `api/financialApiClient.ts` | Modified | `getAccess()`; keeps `email` from a refusal; tells its listener about `accessDenied` |
+| `api/accessDenied.ts` | New | Who listens to an `accessDenied` answer |
 | `api/apiError.ts` | Modified | `email` on `ApiError`, `isAccessDenied` |
 | `api/types.ts` | Modified | `AccessDto` alias |
 | `context/AccessContext.tsx` | New | Loads the answer, chooses between loading, error, "can't open" and the app; `useCanSave()` |
@@ -129,11 +130,11 @@ All paths are under `src/Financial.Web/src/`, unless they say otherwise.
 
 | File Path | What changes |
 |---|---|
-| `src/Financial.Web/playwright.config.ts`, `tests/e2e/global-setup.ts` | Send the admin's headers, taken from the environment; the setup stops when they are missing or the app's check is off |
-| `src/Financial.Web/tests/e2e/viewer.spec.ts` | New, `@smoke` |
+| `src/Financial.Web/playwright.config.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/people.ts` (new) | Send the admin's headers, taken from the environment; the setup stops when they are missing or the app's check is off |
+| `src/Financial.Web/tests/e2e/viewer.spec.ts` | New: the menu and the accounts are `@smoke`, an Admin address runs nightly |
 | `.github/actions/web-e2e/action.yml` | Makes the access file with a random secret and `example.com` emails, and turns the check on |
 | `docs/ui/react.md`, `docs/ui/forms-data-and-visualisations.md` | How to write a page for a person who can't save, and which cell a grid with only reading actions uses |
-| `docs/baseline/06-api.md`, `.claude/skills/testing-guide-Financial/references/e2e-environment.md` | What the web app does with the answer; the new settings of a local browser run |
+| `docs/ci-affected-pipeline.md`, `docs/baseline/06-api.md`, `.claude/skills/testing-guide-Financial/references/e2e-environment.md` | What the web app does with the answer; the new settings of a local browser run |
 
 ## 5. Screens
 
@@ -169,7 +170,7 @@ No change. `GET /api/v1/financial/access` and the refusal with `code` and `email
 
 ## 7. Testing Strategy
 
-Follow the `testing-guide-Financial` skill. `src/test/asViewer.tsx` wraps a component in a person who can't save; every existing test keeps running as the admin, unchanged, which is the proof of criterion 08. Tests of `App` get an access answer in their API mock.
+Follow the `testing-guide-Financial` skill. `src/test/renderAsViewer.tsx` renders a component for a person who can't save, and `src/test/expectReadOnlyGrid.ts` checks a grid; every existing test keeps running as the admin, unchanged, which is the proof of criterion 08. Tests of `App` get an access answer in their API mock.
 
 | Test File | Level | Target |
 |---|---|---|

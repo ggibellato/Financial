@@ -158,6 +158,22 @@ has no page of its own, so its segment is plain text, not a link. `Breadcrumb.ts
 - The current category has a side bar as well as a colour.
 - On a phone, a drawer lists every page under its category heading.
 
+## A person who can only read
+
+A viewer (P79) sees the same figures without anything that saves. `useCanSave()` (`context/AccessContext.tsx`) answers for
+the whole app; no component reads the role.
+
+- Don't render a control that saves, or a button that opens an entry form, when it is false. Don't disable it: a viewer has
+  no use for the reason.
+- A value shown inside a control stays, as text (`StatusMenuButton`).
+- An address, a drag or a shortcut that opens a form or saves needs the same check as a button.
+- An empty state says only what is missing, without inviting to add it.
+- A page made only for changing data gets `onlyForChanges` in `navigation/navTree.ts`. It leaves a viewer's menu, and its
+  address shows `ChangesOnlyPage`. The Admin category has the mark, so its pages need none.
+- Test each such page or component with `test/renderAsViewer.tsx`, and its grid with `test/expectReadOnlyGrid.ts`.
+
+The server refuses a viewer's saves in any case (`docs/baseline/06-api.md` §Authentication).
+
 ## Required state model
 
 - **Data that loads:** initial, loading, loaded, empty, error, and retry where it helps.
