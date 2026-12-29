@@ -1,0 +1,87 @@
+name: financial-sign-in-test
+
+x-closed: &closed
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 256m
+  pids_limit: 200
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  sign-in-local:
+    <<: *closed
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    command:
+      - --config=/etc/oauth2-proxy.cfg
+    env_file:
+      - ./private/oauth2-local/address-and-client.env
+    ports:
+      - "127.0.0.1:8482:4180"
+    volumes:
+      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+      - ./private/oauth2-local/secrets:/secrets:ro
+    networks:
+      - signed-in
+      - way-out-local
+
+  door-in:
+    <<: *closed
+    image: traefik:v3.8.3
+    user: "65532:65532"
+    command:
+      - --entrypoints.local.address=:8080
+      - --entrypoints.health.address=:8090
+      - --providers.file.directory=/etc/traefik/routes
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    ports:
+      - "127.0.0.1:8483:8090"
+    volumes:
+      - ./routes.yml:/etc/traefik/routes/routes.yml:ro
+      - ./private/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
+    networks:
+      - signed-in
+      - inside
+      - health
+
+  app:
+    <<: *closed
+    build: ../..
+    image: financial-sign-in-test
+    mem_limit: 1g
+    tmpfs:
+      - /tmp
+      - /app/logs:uid=1654
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      TZ: Europe/London
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+      Observability__Enabled: "false"
+      Access__RequirePerson: "true"
+      Access__FilePath: /app/secrets/access/access.json
+      Investment__Repository__Provider: LocalJson
+      Investment__DataJsonFile: /app/data/data-investment.json
+      CashFlow__Repository__Provider: LocalJson
+      CashFlow__DataJsonFile: /app/data/data-cashflow.json
+      FxRates__Repository__Provider: LocalJson
+      FxRates__DataJsonFile: /app/data/data-fx-rates.json
+    volumes:
+      - ./private/access:/app/secrets/access:ro
+      - ./private/data:/app/data
+    networks:
+      - inside
+
+networks:
+  way-out-local:
+  signed-in:
+    internal: true
+  inside:
+    internal: true
+  health:
