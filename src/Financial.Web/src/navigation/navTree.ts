@@ -10,6 +10,7 @@ export interface NavChild {
   label: string
   route: string
   detail?: NavDetail
+  onlyForChanges?: boolean
 }
 
 export interface NavGroup {
@@ -25,6 +26,7 @@ export interface NavCategory {
   children: NavChild[]
   /** Sub-groups nested under this category (3-level nav). Only the `admin` category uses this today. */
   groups?: NavGroup[]
+  onlyForChanges?: boolean
 }
 
 export type NavMatch = 'page' | 'detail' | null
@@ -60,12 +62,13 @@ export const NAV_TREE: NavCategory[] = [
       { id: 'annual-summary', label: 'Reports', route: '/cashflow/annual-summary' },
       { id: 'mensais', label: 'Mensais', route: '/cashflow/mensais' },
       { id: 'investment-snapshots', label: 'Investment snapshots', route: '/cashflow/investment-snapshots' },
-      { id: 'assets-and-insurance', label: 'Assets and insurance', route: '/cashflow/assets-and-insurance' },
+      { id: 'assets-and-insurance', label: 'Assets and insurance', route: '/cashflow/assets-and-insurance', onlyForChanges: true },
     ],
   },
   {
     id: 'admin',
     label: 'Admin',
+    onlyForChanges: true,
     children: [],
     groups: [
       {
@@ -96,17 +99,29 @@ export const NAV_TREE: NavCategory[] = [
     label: 'Settings',
     children: [
       { id: 'appearance', label: 'Appearance', route: '/settings/appearance' },
-      { id: 'reporting-currency', label: 'Reporting currency', route: '/settings/reporting-currency' },
-      { id: 'tithe', label: 'Tithe', route: '/settings/tithe' },
-      { id: 'integrations', label: 'Integrations', route: '/settings/integrations' },
+      { id: 'reporting-currency', label: 'Reporting currency', route: '/settings/reporting-currency', onlyForChanges: true },
+      { id: 'tithe', label: 'Tithe', route: '/settings/tithe', onlyForChanges: true },
+      { id: 'integrations', label: 'Integrations', route: '/settings/integrations', onlyForChanges: true },
     ],
   },
 ]
+
+const isForReading = ({ onlyForChanges }: NavCategory | NavChild) => !onlyForChanges
+
+const READING_NAV_TREE: NavCategory[] = NAV_TREE.filter(isForReading).map((category) => ({
+  ...category,
+  children: category.children.filter(isForReading),
+}))
+
+export function navTreeFor(canSave: boolean): NavCategory[] {
+  return canSave ? NAV_TREE : READING_NAV_TREE
+}
 
 export interface NavLocation {
   trail: string[]
   page: NavChild
   detail?: NavDetail
+  onlyForChanges: boolean
 }
 
 export function findNavLocation(pathname: string): NavLocation | null {
@@ -118,8 +133,9 @@ export function findNavLocation(pathname: string): NavLocation | null {
     for (const { trail, children } of sections) {
       for (const page of children) {
         const match = matchNavChild(pathname, page)
-        if (match === 'page') return { trail, page }
-        if (match === 'detail') return { trail, page, detail: page.detail }
+        if (!match) continue
+        const onlyForChanges = !isForReading(category) || !isForReading(page)
+        return { trail, page, detail: match === 'detail' ? page.detail : undefined, onlyForChanges }
       }
     }
   }

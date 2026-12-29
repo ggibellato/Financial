@@ -16,6 +16,8 @@ type DeepRequired<T> = T extends (infer Item)[]
     ? { [Key in keyof T]-?: DeepRequired<T[Key]> }
     : T
 
+export type AccessDto = Schema<'AccessDTO'>
+
 export type NodeType = 'Asset' | 'Portfolio' | 'Broker'
 
 export type BankOption = Pick<AccountDto, 'id' | 'name' | 'isActive' | 'roundUpEnabled'> &

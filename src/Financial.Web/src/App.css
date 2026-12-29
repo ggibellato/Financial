@@ -34,6 +34,17 @@
   gap: 12px;
 }
 
+.app__topbar-end {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.app-gate {
+  padding: 16px;
+}
+
 .detail-panel {
   display: grid;
   gap: 12px;

@@ -1,7 +1,9 @@
+import { reportAccessDenied } from './accessDenied'
 import { ApiError, NETWORK_FAILURE_STATUS } from './apiError'
 import { API_BASE_URL } from './config'
 import type { components } from './generated/openapi'
 import type {
+  AccessDto,
   AccountCreateDto,
   AccountDetailDto,
   AccountDto,
@@ -154,6 +156,7 @@ export type CardPaymentResult = components['schemas']['CardPaymentResultDTO']
 const refundApplicationPath = (expenseId: string) => `/expenses/${encodeURIComponent(expenseId)}/refund-application`
 
 export interface FinancialApiClient {
+  getAccess: () => Promise<AccessDto>
   getNavigationTree: (scope?: InvestmentScope) => Promise<TreeNodeDto>
   getAdminBrokers: () => Promise<BrokerDto[]>
   createBroker: (request: BrokerCreateDto) => Promise<BrokerDto>
@@ -371,6 +374,7 @@ interface ProblemDetailsBody {
   title?: string
   code?: unknown
   balance?: unknown
+  email?: unknown
 }
 
 function parseProblem(body: string): ProblemDetailsBody | null {
@@ -396,6 +400,7 @@ async function buildApiError(response: Response, method: string, url: string): P
   return new ApiError(message, response.status, {
     code: typeof problem?.code === 'string' ? problem.code : undefined,
     balance: typeof problem?.balance === 'number' ? problem.balance : undefined,
+    email: typeof problem?.email === 'string' ? problem.email : undefined,
   })
 }
 
@@ -420,7 +425,9 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
 
     if (!response.ok) {
       const method = init?.method ?? 'GET'
-      throw await buildApiError(response, method, url)
+      const error = await buildApiError(response, method, url)
+      reportAccessDenied(error)
+      throw error
     }
 
     return response
@@ -460,6 +467,7 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
   }
 
   return {
+    getAccess: () => request<AccessDto>('/access'),
     getNavigationTree: (scope = 'active') => request<TreeNodeDto>(`/navigation/tree${buildScopeQuery(scope)}`),
     getAdminBrokers: () => request<BrokerDto[]>('/brokers'),
     createBroker: (requestBody) =>
