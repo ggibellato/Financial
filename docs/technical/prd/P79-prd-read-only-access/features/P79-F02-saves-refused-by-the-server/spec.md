@@ -140,9 +140,9 @@ No change and no migration.
 Follow the `testing-guide-Financial` skill. The host tests extend what F01 left: `AccessTestHost` (which gains the fake calendar, price and dividend services that `ApiTestFactory` already takes, so nothing reaches the internet), `EndpointRequests` and `TemporaryAccessFile`. `Financial.TestUtilities` gains `StubSavePermission`.
 
 What exists is extended, not copied:
-- The loop of `ShouldRefuseEveryAddressAsync` moves out of `PeopleAndRolesAcceptanceTests` to be shared, with a filter for the addresses.
+- The loop of `ShouldRefuseEveryAddressAsync` moves out of `PeopleAndRolesAcceptanceTests` to `AccessRefusals`, which takes the requests to send.
 - `EndpointRequests.RequestFor` takes optional values by parameter name, for the reads that need real data.
-- `ApiTestFactory` gains readers for the exchange rates and calendar files, and `AccessTestHost` gives access to all four files.
+- `ApiTestFactory` gains one reader for all four data files, and `AccessTestHost` gives access to it.
 
 | Test File | Type | Target |
 |---|---|---|
@@ -159,7 +159,7 @@ The tests that create a factory, a store or a service collection get the permiss
 |---|---|---|
 | `EveryAddressThatIsNotAPlainRead_AsAViewer_Returns403` | The addresses come from the running host, with the calendar's `connect` and `callback` among them. The data files stay the same | 01, 03 |
 | `OnlyTheSearchAndTheCalendarConnection_AreMarked` | The marked addresses are exactly these three | 01, 03 |
-| `TheTransactionsSearch_AsAViewer_Answers` | The one marked as not saving | 01 |
+| `WhatOnlyReads_AsAViewer_Answers` | The search marked as not saving, a GET and a HEAD | 01 |
 | `ASave_WithAValidAnInvalidAndNoBody_GetsTheSameRefusal` | An expense | 02 |
 | `EveryAddress_AsTheAdmin_IsNotRefused` | No 401 or 403 at any address | 07 |
 | `AnExpenseSavedByTheAdmin_WithTheCheckOn_IsStored` | Through the host and the file | 07 |

@@ -79,7 +79,8 @@ With `Access:RequirePerson` on, a request passes only with both headers:
 - **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or email missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken). The log says the reason, never an email or the secret.
 - **The person** is kept on the request: `SignedInPerson.Of(context)` gives the email and the role. While the check is off, everyone is an admin with no email.
 - **The answer for the web app:** `GET /api/v1/financial/access` returns `email` (null while the check is off), `role` (`admin` or `viewer`), `canSave`, and `readOnlyReason` (`readOnlyAccess` for a viewer, otherwise null).
-- **A viewer can still save.** The answer says they can't, but the server doesn't refuse it yet, so don't turn the check on in the installed app before P79-F02.
+- **A viewer only reads.** Every request of a viewer that isn't GET or HEAD gets 403 `readOnlyAccess`, before its body is read. An address whose method doesn't say what it does carries `[Saves(false)]` (the account transactions search, a POST that only reads) or `[Saves(true)]` (the calendar's `connect` and `callback`, GETs that change something). A new address needs no mark to be protected, unless it is a GET that performs an action.
+- **Some reads still save for a viewer,** such as the current price of a holding, the tithe and an exchange rate not stored yet. Don't turn the check on in the installed app before the last stage of P79-F02.
 
 The access file (`Access:FilePath`) is JSON, kept outside the repository. The app never writes it:
 
