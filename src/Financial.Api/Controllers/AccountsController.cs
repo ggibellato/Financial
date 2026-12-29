@@ -1,3 +1,4 @@
+using Financial.Api.Access;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +41,7 @@ public sealed class AccountsController : ControllerBase
         Ok(_accountQueryService.GetTransactions(id, year, month));
 
     [HttpPost("{id:guid}/transactions/search")]
+    [Saves(false)]
     [ProducesResponseType(typeof(AccountTransactionPageDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -23,7 +23,12 @@ internal sealed class AccessTestHost : IAsyncDisposable
         IReadOnlyDictionary<string, string>? settings = null)
     {
         AccessFile = new TemporaryAccessFile(accessFile);
-        _baseFactory = new ApiTestFactory(webRootFiles: webRootFiles);
+        var marketData = new FixedMarketData();
+        _baseFactory = new ApiTestFactory(
+            calendarProviderOverride: new FakeCalendarProvider(),
+            webRootFiles: webRootFiles,
+            assetPriceServiceOverride: marketData,
+            dividendServiceOverride: marketData);
         _factory = _baseFactory.WithWebHostBuilder(builder =>
         {
             if (requirePerson)
@@ -51,6 +56,10 @@ internal sealed class AccessTestHost : IAsyncDisposable
     public IServiceProvider Services => _factory.Services;
 
     public SignedInPerson? LastPerson => _people.Last;
+
+    public string ReadCashFlowData() => _baseFactory.ReadCashFlowData();
+
+    public IReadOnlyList<string?> ReadDataFiles() => _baseFactory.ReadDataFiles();
 
     public Task<HttpResponseMessage> GetAsync(string path, string? email = null, string? secret = TemporaryAccessFile.Secret) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Get, path), email is null ? [] : [email], secret);

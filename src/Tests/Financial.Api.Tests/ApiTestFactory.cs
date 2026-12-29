@@ -73,6 +73,11 @@ internal sealed class ApiTestFactory : WebApplicationFactory<Program>
 
     public string ReadInvestmentData() => File.ReadAllText(_dataFilePath);
 
+    public IReadOnlyList<string?> ReadDataFiles() =>
+        new[] { _dataFilePath, _cashFlowDataFilePath, _fxRatesDataFilePath, _calendarCredentialsPath }
+            .Select(path => File.Exists(path) ? File.ReadAllText(path) : null)
+            .ToList();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         if (_webRootPath is not null)

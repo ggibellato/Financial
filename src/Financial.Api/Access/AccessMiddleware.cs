@@ -49,11 +49,17 @@ internal sealed class AccessMiddleware
         {
             SignedInPerson.AnyoneWhileTheCheckIsOff.KeepOn(context);
         }
-        else if (!IsOpenToAnyone(context.GetEndpoint()))
+        else if (context.GetEndpoint() is { } endpoint && !IsOpenToAnyone(endpoint))
         {
             if (!TryIdentify(context.Request.Headers, out var person, out var refusal))
             {
                 await RefuseAsync(context, refusal);
+                return;
+            }
+
+            if (person.ReadOnlyReason is { } readOnlyReason && !OnlyReads(context.Request.Method, endpoint))
+            {
+                await RefuseAsync(context, ReadOnlyAccess(readOnlyReason));
                 return;
             }
 
@@ -63,8 +69,12 @@ internal sealed class AccessMiddleware
         await _next(context);
     }
 
-    private static bool IsOpenToAnyone(Endpoint? endpoint) =>
-        endpoint is null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+    private static bool IsOpenToAnyone(Endpoint endpoint) => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+
+    private static bool OnlyReads(string method, Endpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<SavesAttribute>() is { } mark
+            ? !mark.Saves
+            : HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
 
     private bool TryIdentify(
         IHeaderDictionary headers,
@@ -116,6 +126,9 @@ internal sealed class AccessMiddleware
     private static Refusal NotOnTheList(string email) =>
         new(RefusalReason.NotOnTheList, StatusCodes.Status403Forbidden, AccessDeniedProblemCode, "This account can't open this app.", email.Trim());
 
+    private static Refusal ReadOnlyAccess(string code) =>
+        new(RefusalReason.ReadOnlyAccess, StatusCodes.Status403Forbidden, code, "This account can only read. Nothing was saved.");
+
     private async Task RefuseAsync(HttpContext context, Refusal refusal)
     {
         _logger.LogWarning(
@@ -141,7 +154,8 @@ internal sealed class AccessMiddleware
         WrongSecret,
         NoEmail,
         SeveralEmails,
-        NotOnTheList
+        NotOnTheList,
+        ReadOnlyAccess
     }
 
     private sealed record Refusal(RefusalReason Reason, int StatusCode, string Code, string Detail, string? Email = null);
