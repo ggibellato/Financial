@@ -1,3 +1,4 @@
+using Financial.Api.Access;
 using Financial.CashFlow.Application.DTOs;
 using Financial.CashFlow.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +38,7 @@ public sealed class CalendarIntegrationController : ControllerBase
     /// <summary>Redirects the browser to the provider's consent screen.</summary>
     /// <returns>302 redirect to the OAuth consent URL.</returns>
     [HttpGet("connect")]
+    [Saves(true)]
     [ProducesResponseType(StatusCodes.Status302Found)]
     public IActionResult Connect()
     {
@@ -50,6 +52,7 @@ public sealed class CalendarIntegrationController : ControllerBase
     /// app - never called by either front end's API client.</summary>
     /// <returns>200 OK with a minimal HTML success/failure page.</returns>
     [HttpGet("callback")]
+    [Saves(true)]
     [Produces("text/html")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ContentResult> Callback(

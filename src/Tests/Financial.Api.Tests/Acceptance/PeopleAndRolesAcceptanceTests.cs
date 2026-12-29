@@ -2,9 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 using Financial.Api.Access;
 using Financial.Api.Tests.Access;
 using Financial.TestUtilities;
@@ -75,7 +73,7 @@ public class PeopleAndRolesAcceptanceTests
 
         await ShouldRefuseEveryAddressAsync(host, [Stranger], TemporaryAccessFile.Secret, HttpStatusCode.Forbidden, "accessDenied");
 
-        var problem = await ProblemAsync(await host.GetAsync(Accounts, Stranger));
+        var problem = await AccessRefusals.ReadJsonAsync(await host.GetAsync(Accounts, Stranger));
         problem.GetProperty("detail").GetString().Should().Be("This account can't open this app.");
         problem.GetProperty("email").GetString().Should().Be(Stranger);
     }
@@ -92,7 +90,7 @@ public class PeopleAndRolesAcceptanceTests
         using var _ = new AssertionScope();
         twoHeaders.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         oneWithAComma.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        RefusalReasons(host).Should().Equal("SeveralEmails", "SeveralEmails");
+        AccessRefusals.LoggedReasons(host).Should().Equal("SeveralEmails", "SeveralEmails");
     }
 
     [Theory]
@@ -105,8 +103,8 @@ public class PeopleAndRolesAcceptanceTests
 
         await ShouldRefuseEveryAddressAsync(host, [Admin], secret, HttpStatusCode.Unauthorized, "signInRequired");
 
-        var withNoSecretOrAWrongOne = await ProblemAsync(await host.GetAsync(Accounts, Admin, secret));
-        var withNoEmail = await ProblemAsync(await host.GetAsync(Accounts));
+        var withNoSecretOrAWrongOne = await AccessRefusals.ReadJsonAsync(await host.GetAsync(Accounts, Admin, secret));
+        var withNoEmail = await AccessRefusals.ReadJsonAsync(await host.GetAsync(Accounts));
         withNoSecretOrAWrongOne.GetProperty("detail").GetString().Should().Be("Sign in to open this app.");
         withNoEmail.GetProperty("detail").GetString().Should().Be("Sign in to open this app.");
     }
@@ -216,7 +214,7 @@ public class PeopleAndRolesAcceptanceTests
 
         var logged = host.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}");
         using var _ = new AssertionScope();
-        RefusalReasons(host).Should().Equal("NotOnTheList", "WrongSecret", "NoSecret", "NoEmail", "SeveralEmails", "AccessFileUnusable");
+        AccessRefusals.LoggedReasons(host).Should().Equal("NotOnTheList", "WrongSecret", "NoSecret", "NoEmail", "SeveralEmails", "AccessFileUnusable");
         logged.Concat(telemetry.Values).Should().NotContain(value =>
             value.Contains("@example.com") || value.Contains(TemporaryAccessFile.Secret) || value.Contains(WrongSecret));
     }
@@ -274,23 +272,8 @@ public class PeopleAndRolesAcceptanceTests
             .ToList();
         requests.Should().HaveCountGreaterThan(100);
 
-        var offenders = new List<string>();
-        foreach (var request in requests)
-        {
-            var response = await host.SendAsync(request, emails, secret);
-            if (response.StatusCode != status || (await ProblemAsync(response)).GetProperty("code").GetString() != code)
-            {
-                offenders.Add($"{request.Method} {request.RequestUri} -> {(int)response.StatusCode}");
-            }
-        }
-
-        offenders.Should().BeEmpty();
+        await AccessRefusals.ShouldMeetEveryRequestAsync(host, requests, emails, secret, status, code);
     }
-
-    private static Task<JsonElement> ProblemAsync(HttpResponseMessage response) => response.Content.ReadFromJsonAsync<JsonElement>();
-
-    private static IEnumerable<string> RefusalReasons(AccessTestHost host) =>
-        host.Logs.Entries.Where(entry => entry.Message.Contains(" refused with ")).Select(entry => entry.Message.Split(' ')[^1].Trim('"'));
 
     private sealed class TelemetryRecorder : IDisposable
     {
