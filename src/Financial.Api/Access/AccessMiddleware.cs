@@ -14,11 +14,14 @@ internal sealed class AccessMiddleware
 
     private const char EmailSeparator = ',';
     private const string ProblemEmailKey = "email";
+    private const string SignInRequiredProblemCode = "signInRequired";
+    private const string AccessDeniedProblemCode = "accessDenied";
+    private const string AccessUnavailableProblemCode = "accessUnavailable";
 
     private static readonly Refusal AccessFileUnusable = new(
-        "AccessFileUnusable",
+        RefusalReason.AccessFileUnusable,
         StatusCodes.Status503ServiceUnavailable,
-        "accessUnavailable",
+        AccessUnavailableProblemCode,
         "The app can't check who may open it. Look at the app's log.");
 
     private readonly RequestDelegate _next;
@@ -91,27 +94,27 @@ internal sealed class AccessMiddleware
     {
         if (StringValues.IsNullOrEmpty(secrets))
         {
-            return SignInRequired("NoSecret");
+            return SignInRequired(RefusalReason.NoSecret);
         }
 
-        return secrets.Count == 1 && file.HasSecret(secrets.ToString()) ? null : SignInRequired("WrongSecret");
+        return secrets.Count == 1 && file.HasSecret(secrets.ToString()) ? null : SignInRequired(RefusalReason.WrongSecret);
     }
 
     private static Refusal? RefusalOfEmails(StringValues emails)
     {
         if (string.IsNullOrWhiteSpace(emails.ToString()))
         {
-            return SignInRequired("NoEmail");
+            return SignInRequired(RefusalReason.NoEmail);
         }
 
-        return emails.Count == 1 && !emails.ToString().Contains(EmailSeparator) ? null : SignInRequired("SeveralEmails");
+        return emails.Count == 1 && !emails.ToString().Contains(EmailSeparator) ? null : SignInRequired(RefusalReason.SeveralEmails);
     }
 
-    private static Refusal SignInRequired(string reason) =>
-        new(reason, StatusCodes.Status401Unauthorized, "signInRequired", "Sign in to open this app.");
+    private static Refusal SignInRequired(RefusalReason reason) =>
+        new(reason, StatusCodes.Status401Unauthorized, SignInRequiredProblemCode, "Sign in to open this app.");
 
     private static Refusal NotOnTheList(string email) =>
-        new("NotOnTheList", StatusCodes.Status403Forbidden, "accessDenied", "This account can't open this app.", email.Trim());
+        new(RefusalReason.NotOnTheList, StatusCodes.Status403Forbidden, AccessDeniedProblemCode, "This account can't open this app.", email.Trim());
 
     private async Task RefuseAsync(HttpContext context, Refusal refusal)
     {
@@ -131,5 +134,15 @@ internal sealed class AccessMiddleware
         await DomainExceptionMappingMiddleware.WriteProblemAsync(context, refusal.StatusCode, refusal.Detail, extensions);
     }
 
-    private sealed record Refusal(string Reason, int StatusCode, string Code, string Detail, string? Email = null);
+    private enum RefusalReason
+    {
+        AccessFileUnusable,
+        NoSecret,
+        WrongSecret,
+        NoEmail,
+        SeveralEmails,
+        NotOnTheList
+    }
+
+    private sealed record Refusal(RefusalReason Reason, int StatusCode, string Code, string Detail, string? Email = null);
 }
