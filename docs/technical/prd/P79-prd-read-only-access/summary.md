@@ -45,6 +45,7 @@ Nothing is open. Review the "By the AI" list below.
 - Everything that isn't a plain read is refused by default, so an address added later is protected by itself.
 - One exception: the account transactions search, which only reads.
 - A viewer can't start or finish connecting the calendar.
+- A change that a page makes by itself is skipped for a viewer with no error and no log line, so the page just works.
 
 **Screens**
 - Settings keeps only Appearance for a viewer.
@@ -56,7 +57,7 @@ Nothing is open. Review the "By the AI" list below.
 - A request that doesn't say which address it used counts as public.
 
 **Slicing**
-- Seven stages, one PR each. F01 is split in two, the check and then the answer for the web app, to keep each PR small. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
+- Nine stages, one PR each. F01 is split in two, the check and then the answer for the web app, to keep each PR small. F02 is split in three for the same reason: refuse the requests, then stop the reads that save, in two steps. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
 
 **Out of scope**
 - More roles, private pages, a page to manage people, a record of who changed what, and the sign-in itself.
