@@ -16,6 +16,8 @@ flowchart LR
 | `door-in` | `app` | The secret it adds to each request |
 | `app` | Nothing | The access file and copies of the test data |
 
+**Its general log stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
+
 ## Run it
 
 1. Write the private files. The script asks for two of your emails and the Google client; the secret is not shown. With `-MadeUp` it asks nothing, which is enough for every check without a sign-in.
@@ -30,4 +32,10 @@ flowchart LR
    docker compose -f infra/sign-in-test/docker-compose.yml up --build -d
    ```
 
-3. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
+3. After a change to the list of allowed emails, restart the sign-in: on Docker for Windows it doesn't notice the change by itself. A person taken off the list is then refused at their next request.
+
+   ```powershell
+   docker compose -f infra/sign-in-test/docker-compose.yml restart sign-in-local
+   ```
+
+4. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
