@@ -83,7 +83,7 @@ The deployed install and the test container share the stack. The standard attrib
 
 | App | Port | Value | Health check |
 |---|---|---|---|
-| Deployed install (`infra/production`) | 8080 | `production` | Yes |
+| Deployed install (`infra/production`) | 8480 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
 Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts always watch `production`. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
@@ -165,7 +165,7 @@ The tools can serve several apps, because every trace, metric and log line carri
 
 | Where | What | If it is not changed |
 |---|---|---|
-| `otel-collector.yaml`, `http_check` | One address, the deployed install on port 8080 | The new app has no uptime figure and no "App is down" alert |
+| `otel-collector.yaml`, `http_check` | One address, the deployed install on port 8480 | The new app has no uptime figure and no "App is down" alert |
 | `otel-collector.yaml`, `attributes/health` | Adds only `production` to the health check, not the name of the app | The uptime of both apps would be mixed |
 | `otel-collector.yaml`, `filter/polling` | Matches only paths under `/financial/` | Routine calls of the new app fill the traces and the logs |
 | `grafana/datasources.yaml`, "Related logs" | `service_name="Financial.Api"` | The button finds no logs for the new app |

@@ -14,7 +14,8 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $installDir = 'E:\apps\financial'
-$healthUrl = 'http://localhost:8080/api/v1/financial/health'
+$appUrl = 'http://localhost:8480'
+$healthUrl = "$appUrl/api/v1/financial/health"
 $startTimeoutSeconds = 90
 $crashesBeforeGivingUp = 3
 $versionsToKeep = 3
@@ -117,4 +118,4 @@ $seconds = [math]::Round(((Get-Date) - $downSince).TotalSeconds)
 docker tag "financial:$newVersion" financial:latest
 Remove-OldVersions
 
-Write-Host "`n== $newVersion answers at http://localhost:8080 after $seconds seconds ==" -ForegroundColor Green
+Write-Host "`n== $newVersion answers at $appUrl after $seconds seconds ==" -ForegroundColor Green

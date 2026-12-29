@@ -547,8 +547,8 @@ function Assert-ParityPorts([int[]]$Ports) {
     $listening = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | ForEach-Object { $_.Port }
     foreach ($port in $Ports) {
         $isRepeated = @($Ports | Where-Object { $_ -eq $port }).Count -gt 1
-        if ($port -eq 8080 -or $isRepeated -or $listening -contains $port) {
-            throw "Port $port is in use (or is the live port 8080). Free it or pass -BeforePort/-AfterPort."
+        if ($port -eq 8480 -or $isRepeated -or $listening -contains $port) {
+            throw "Port $port is in use (or is the live port 8480). Free it or pass -BeforePort/-AfterPort."
         }
     }
 }

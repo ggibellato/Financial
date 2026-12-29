@@ -148,7 +148,7 @@ results are in the job log; the NuGet table is also in the run summary. No secre
 
 **Suppressing a finding.** Every suppression carries its written reason:
 
-- **CodeQL**: dismiss the alert in the Security tab with a comment. A rule that would flag every endpoint goes in `.github/codeql/codeql-config.yml`. So far these are the two access-control rules: the API has no sign-in by design, an accepted risk. Anyone who can reach the port can read and change all data. The deployed install listens on port 8080 on every network interface; the test container listens on `127.0.0.1` only.
+- **CodeQL**: dismiss the alert in the Security tab with a comment. A rule that would flag every endpoint goes in `.github/codeql/codeql-config.yml`. So far these are the two access-control rules: the API has no sign-in by design, an accepted risk. Anyone who can reach the port can read and change all data. The deployed install listens on port 8480 on every network interface; the test container listens on `127.0.0.1` only.
 - **Trivy**: add the ID to `.trivyignore` with a comment, and an `exp:` date when a fix is expected.
 - **Gitleaks**: never suppress a real secret. Revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none so far).
 - **npm and NuGet**: update the package, with an npm `overrides` entry for an indirect one.
@@ -189,7 +189,7 @@ later, which `.nvmrc` provides). Versions already in `package-lock.json` install
 `trivy config .`; `docker build -t financial:scan .` then `trivy image --ignore-unfixed financial:scan`; Gitleaks with the image and
 arguments from the workflow.
 
-Not covered yet: dynamic testing (OWASP ZAP). It must never target the live install on port 8080.
+Not covered yet: dynamic testing (OWASP ZAP). It must never target the live install on port 8480.
 
 ## Extending
 

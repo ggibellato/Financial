@@ -40,7 +40,7 @@ to `main`. It `needs: changes` only and runs in parallel with `backend` and `web
 
 ## Running it locally
 
-Same steps as CI, on a free port, never 8080 (the live install) or 8081 (the user's compose container):
+Same steps as CI, on a free port, never 8480 (the live install) or 8081 (the user's compose container):
 
 ```powershell
 netstat -ano | Select-String ":8083"          # must be empty, or pick another port

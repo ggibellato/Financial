@@ -40,7 +40,7 @@ that must not alter a CashFlow figure.
 |--------|---------|-------|
 | `-LiveCopy` | `data/data-cashflow.json` | The input file, read only. The run prints its version, SHA-256 and save time, and works on a copy, `source.json`, in the work folder |
 | `-WorkFolder` | `All` and `Baseline` create `%TEMP%\financial-parity\<yyyyMMdd-HHmmss>`; the other steps use the newest folder there | Lets you rerun one step, for example `After` then `Compare`, while fixing a difference. `After` refuses a work folder whose `Baseline` ran on another day, because several figures depend on the current date: rerun `All` then. |
-| `-BeforePort`, `-AfterPort` | 5291, 5292 | 8080, a busy port and two equal ports are refused |
+| `-BeforePort`, `-AfterPort` | 5291, 5292 | 8480, a busy port and two equal ports are refused |
 | `-BaselineTag` | `p60-deployed-f13` | Must exist locally |
 | `-KeepRunning` | off | Also builds each version's web app into its API and leaves the API(s) running, for the [screen checklist](screen-checklist.md). Prints the URLs and the `Stop-Process` line. `npm ci` always runs for the baseline (about 5 minutes), and for the working tree only when `node_modules` is missing. Run it straight from a terminal: piping its output keeps the pipe open until the APIs are stopped. |
 

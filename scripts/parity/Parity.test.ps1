@@ -294,8 +294,8 @@ try {
     $listener.Start()
     try {
         $busyPort = $listener.LocalEndpoint.Port
-        $portMessage = 'is in use (or is the live port 8080)'
-        $liveMessage = Get-Error { Assert-ParityPorts @(8080, 5292) }
+        $portMessage = 'is in use (or is the live port 8480)'
+        $liveMessage = Get-Error { Assert-ParityPorts @(8480, 5292) }
         $busyMessage = Get-Error { Assert-ParityPorts @($busyPort, 5292) }
         $equalMessage = Get-Error { Assert-ParityPorts @(5293, 5293) }
     }
@@ -303,7 +303,7 @@ try {
     $freeListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
     $freeListener.Start(); $freePort = $freeListener.LocalEndpoint.Port; $freeListener.Stop()
     $freeMessage = Get-Error { Assert-ParityPorts @($freePort) }
-    Check 'port guard refuses 8080 busy and equal ports' ($liveMessage -match [regex]::Escape($portMessage) -and $busyMessage -match "Port $busyPort " -and $equalMessage -match 'Port 5293 ' -and $freeMessage -eq '') "$liveMessage / $busyMessage / $equalMessage / $freeMessage"
+    Check 'port guard refuses 8480 busy and equal ports' ($liveMessage -match [regex]::Escape($portMessage) -and $busyMessage -match "Port $busyPort " -and $equalMessage -match 'Port 5293 ' -and $freeMessage -eq '') "$liveMessage / $busyMessage / $equalMessage / $freeMessage"
 
     $hash = Get-ParitySha256 $dataPath
     $unchangedMessage = Get-Error { Assert-ParityHashUnchanged $dataPath $hash }
@@ -330,8 +330,8 @@ try {
     $output = & pwsh -NoProfile -File $entry -Step Baseline -LiveCopy $copyPath -RepoRoot $repoRoot -BeforePort $freePort 2>&1 | Out-String
     Check 'entry script refuses a missing baseline tag before anything runs' ($LASTEXITCODE -eq 1 -and $output -match [regex]::Escape('Tag p60-deployed-f13 not found. Create it on main before the first run.') -and $output -notmatch 'Work folder') $output
 
-    $output = & pwsh -NoProfile -File $entry -Step All -LiveCopy $copyPath -RepoRoot $repoRoot -BeforePort 8080 2>&1 | Out-String
-    Check 'entry script refuses port 8080 before anything runs' ($LASTEXITCODE -eq 1 -and $output -match [regex]::Escape('Port 8080 is in use (or is the live port 8080)') -and $output -notmatch 'Work folder') $output
+    $output = & pwsh -NoProfile -File $entry -Step All -LiveCopy $copyPath -RepoRoot $repoRoot -BeforePort 8480 2>&1 | Out-String
+    Check 'entry script refuses port 8480 before anything runs' ($LASTEXITCODE -eq 1 -and $output -match [regex]::Escape('Port 8480 is in use (or is the live port 8480)') -and $output -notmatch 'Work folder') $output
 
     $badMapPath = Join-Path $work 'bad-map.json'
     Set-Content -LiteralPath $badMapPath -Value '{ "mappings": [ { "after": "{month}/x/*", "befor": "{month}/y/*" }, { "after": "{month}/x/*", "before": "{month}/y" } ] }'
