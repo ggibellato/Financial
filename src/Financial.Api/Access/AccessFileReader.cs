@@ -8,14 +8,13 @@ internal sealed class AccessFileReader
     private readonly ILogger<AccessFileReader> _logger;
     private readonly Lock _reading = new();
 
-    private AccessFile? _file;
-    private (DateTime WrittenUtc, long Length)? _versionOfFile;
+    private (AccessFile File, DateTime WrittenUtc, long Length)? _lastRead;
     private AccessFileProblem? _problem;
 
     public AccessFileReader(IOptions<AccessOptions> options, ILogger<AccessFileReader> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _path = options.Value.FilePath ?? string.Empty;
+        _path = options.Value.FilePath;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -26,13 +25,12 @@ internal sealed class AccessFileReader
             var problem = ReadWhenChanged();
             if (problem is not null)
             {
-                _file = null;
-                _versionOfFile = null;
+                _lastRead = null;
             }
 
             LogWhenDifferent(problem);
             _problem = problem;
-            return _file;
+            return _lastRead?.File;
         }
     }
 
@@ -41,8 +39,8 @@ internal sealed class AccessFileReader
         try
         {
             var info = new FileInfo(_path);
-            var version = (info.LastWriteTimeUtc, info.Length);
-            if (version == _versionOfFile)
+            var (writtenUtc, length) = (info.LastWriteTimeUtc, info.Length);
+            if (_lastRead is { } last && last.WrittenUtc == writtenUtc && last.Length == length)
             {
                 return null;
             }
@@ -52,8 +50,7 @@ internal sealed class AccessFileReader
                 return problem;
             }
 
-            _file = file;
-            _versionOfFile = version;
+            _lastRead = (file, writtenUtc, length);
             return null;
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

@@ -149,6 +149,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 var app = builder.Build();
 
+app.UseRouting();
 app.UseMiddleware<AccessMiddleware>();
 
 app.MapOpenApi().WithDocumentPerVersion();
