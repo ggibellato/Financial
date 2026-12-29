@@ -167,7 +167,7 @@ until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 Third-party actions are pinned to a commit and the scanner images to a digest. Dependabot keeps the action pins current, but
 does not see the Gitleaks and Trivy images in `security.yml`: update those by hand now and then, so the secret rules stay current.
 
-The images in `infra/` come in two PRs: Traefik and Squid (`infra/production`), and the observability tools. CI does not start
+The images in `infra/` come in two PRs: Traefik, Squid and oauth2-proxy (`infra/production`, `infra/sign-in-test`), and the observability tools. CI does not start
 these images, so start the stack and check it before merging. After the merge, the next deploy applies the production ones, and
 `docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts back only the app, not Traefik or
 Squid. Two things Dependabot does not cover:

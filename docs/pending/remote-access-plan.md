@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. Nothing here is built or tested yet. It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 and 2 are done (2026-12-29), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -51,9 +51,9 @@ flowchart LR
 ## Rules
 
 1. **Every address of the app needs the sign-in, public and local,** Swagger included. One exception: the health address, which `door-in` serves alone on a port of its own, open to this computer only, for the Collector and the deploy script.
-2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header`, the option that passes the signed-in email on to the app, and the log options of step 6. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
+2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header`, the options that pass the signed-in email on to the app and leave out the Basic login header it adds by default (`pass_user_headers`, `pass_basic_auth`), and the log options of step 6. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another. The general log stays off (`standard_logging`): it writes the Google access token of each sign-in. The return address stays out of the request log, because it holds a one-time code.
 3. **The latest oauth2-proxy, never older than 7.15.5.** One fix in the 7.15 line was incomplete and needed a second release. Leave `reverse-proxy` off and give the return address in `redirect-url`: the forwarded-header flaws then do not apply. If it must be on, set `trusted-proxy-ip`: by default it trusts every address.
-4. **Allow the exact emails, from a file.** Never `email-domain=*`.
+4. **Allow the exact emails, from a file.** Never `email-domain=*`. Google keeps nobody out: for a name and an email it lets any account through, so this file and the access file of the app are the only lists. On Docker for Windows oauth2-proxy doesn't notice a change to its file: restart it.
 5. **One folder per secret, in `E:\apps\financial\secrets`,** as [today](../baseline/12-deployment.md#install-folder). Each container mounts only its own, never `secrets` itself:
 
    | Container | Folder | Holds |
@@ -94,10 +94,16 @@ flowchart LR
 
 Each step ends with something checked. Steps 2 to 6 use test data and their own containers, never the installed app or its port, nor 8081.
 
-1. **Roles in the app.** Build [P79 Read-only access](../technical/prd/P79-prd-read-only-access/prd-read-only-access.md): who may open the app, what a viewer can't do, and a switch that makes the public address read-only for everyone. The app's check stays off until step 8, so the installed app works as today.
+1. **Roles in the app. Done.** Build [P79 Read-only access](../technical/prd/P79-prd-read-only-access/prd-read-only-access.md): who may open the app, what a viewer can't do, and a switch that makes the public address read-only for everyone. The app's check stays off until step 8, so the installed app works as today.
    *Check:* the acceptance criteria of P79. The main one: every address of the API called directly as a viewer, without the web app, saves nothing.
-2. **Sign-in, local only.** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register in the Google client the future `ts.net` return address and the local one with the app's new port: if Google refuses it, the design changes before anything else is built.
+2. **Sign-in, local only. Done, in [infra/sign-in-test](../../infra/sign-in-test/README.md).** Create the Google client and run the local oauth2-proxy, Traefik and the app with test data on `localhost`, its port open to this computer only. Register in the Google client the future `ts.net` return address and the local one with the app's new port: if Google refuses it, the design changes before anything else is built.
    *Check:* no sign-in, no data, on the page, API and Swagger addresses. From a container with internet access, each port of this test reached through `host.docker.internal` gives the sign-in page or the health answer, nothing else. Another Google account is refused. A save sent from another website fails, and so does a link from another website to any address under `/api`, except the calendar's return address; the app's own pages still load and save. The settings file, the environment and the command of oauth2-proxy set nothing outside the list of rule 2. The app cannot read oauth2-proxy's secrets folder, and oauth2-proxy is not on `inside`. The browser keeps the `Secure` cookie on `http://localhost`. The app receives the signed-in email, and an email header sent by the browser is replaced, not passed on. A request sent straight to `door-in` with no email header, from a container on its network, does not reach the app (rule 13). With two test accounts, `admin` can save and `viewer` can't, not even with a save sent by hand. The address header sent by a browser is replaced (rule 14). A request from the Collector's and from `door-out`'s network straight to the app, with the admin's email and no secret, is refused (rule 15).
+   *Result:* the checks passed, with two real Google accounts. Not tried: a third account that was never on a list; the second one was refused when taken off either list. What it showed:
+   - Google accepts a `ts.net` return address.
+   - A save started by another website arrives with no sign-in and is refused. A link from another website to the data gets a 404, also when the address is written in another way. A normal link to the app opens it.
+   - Taken off the access file, an open window is refused at its next request. Taken off the allowed-emails file, only after a restart of oauth2-proxy.
+   - Signing out of the app doesn't sign out of Google: the next sign-in may ask no password.
+   - The Google client has a project of its own, type External. "Personal" would allow only its owner.
 3. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
    *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
 4. **Expired sign-in.** Let it expire while a form is open.
@@ -120,7 +126,7 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - Inside the container the app stays on 8080: the `Dockerfile`, `routes.yml`, the test container and CI rely on it.
    - Create the access file of P79 with the two emails and the secret of `door-in` (rule 15), in its folder of rule 5, and turn on the app's check. Its switch `publicAddressReadOnly` stays off, and works as meant only once `door-in` sets the address header (rule 14).
    - The second user: her Google account needs a passkey or two-step verification. Her email joins the allowed-emails file only when the app's check works. She gets no Grafana account: `/grafana` shows her the login page and nothing more.
-   - Taking her access away: remove her from the access file, and her open sign-in stops working at once. Then remove her from the allowed-emails file.
+   - Taking her access away: remove her from the access file, and her open sign-in stops working at once. Then remove her from the allowed-emails file and restart both oauth2-proxies.
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). From another device on the home Wi-Fi, neither the app's port nor the health port answers on this computer's home address (rule 7). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone. Signed in as the second user, every page of her menu opens and no save works, not even one sent by hand. A third Google account is refused. After her email is removed, her open sign-in stops working. The new sign-in alert names who signed in.
 9. **Documents.** An ADR for the public address, the two roles, the secret of `door-in` and what changed since ADR-004 (port 8480, one folder per secret); the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one. The texts that say "single user" change to one admin and one viewer.
 
@@ -156,16 +162,10 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 
 To test, not assumed:
 
-- Google accepts a `ts.net` return address (step 2).
 - Funnel's bandwidth limit is enough (Funnel is still beta, and no figure is published).
 - The numbers of rule 16 (step 5). Set the request limit from a measurement: one page of the app sends many requests at once.
 - The Collector and `deploy.ps1` reach the health port (step 2). Before step 2, search the repository and the scheduled tasks for anything else that calls the app's port without a browser.
 - Whether the oauth2-proxies can reach Google through `door-out` and its list of sites, so that only the local one needs a network with a way out (step 2).
-- oauth2-proxy works with `reverse-proxy` off and an explicit `redirect-url`, and browsers keep its `Secure` cookie on `http://localhost` (step 2).
-- The address reaches Traefik without a tracked file: with `pass-host-header=false`, oauth2-proxy calls Traefik by its container name, and `routes.yml` needs only that name.
-- Traefik can refuse a request with no `X-Forwarded-Email` header, and passes on the one oauth2-proxy sets (step 2). If not, the same rule goes into the app.
-- Traefik can match the `Sec-Fetch-Site` header, and oauth2-proxy passes it on unchanged (step 2). If not, the same rule goes into the app.
-- Traefik can add the secret from an untracked file, beside the tracked `routes.yml`, and replaces one the caller sent (step 2).
 - Browsers keep the cookie away from other people's `ts.net` sites.
 - How the logs of oauth2-proxy and Traefik reach Loki on Docker for Windows, without giving a container control of Docker.
 - oauth2-proxy's log shows the user of each request, so a passed request with no user can be found.
