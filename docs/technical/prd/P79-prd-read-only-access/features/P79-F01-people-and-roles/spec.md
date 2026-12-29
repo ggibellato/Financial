@@ -58,13 +58,13 @@ flowchart TD
 
 `AccessFileReader` answers question 2 and gives the secret and the list for questions 3 and 5.
 
-**Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry the mark `OpenWithoutSignIn`, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. A request with no endpoint can only be a file of the web app and goes on. Swagger is checked by its path, before the mark is looked at: it is served without endpoints, and addresses such as `/swagger` match the open fallback.
+**Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry ASP.NET Core's own `AllowAnonymous` mark, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. Swagger is mapped as an endpoint (`MapSwaggerUI`, instead of today's `UseSwaggerUI`), so the same rule closes it. A request with no endpoint can only be a file of the web app and goes on.
 
 ## 3. Technical Decisions
 
 | Decision | Chosen approach | Alternative considered | Trade-off |
 |---|---|---|---|
-| Where the check sits | The first middleware of `Program.cs`, before Swagger | ASP.NET Core authentication handlers and policies | The framework's schemes and policies serve many ways of signing in; here one header decides. Less code, and F02 adds its rule in the same place |
+| Where the check sits | The first middleware of `Program.cs` | ASP.NET Core authentication handlers and policies | The framework's schemes and policies serve many ways of signing in; here one header decides. Less code, and F02 adds its rule in the same place |
 | What is open | A mark on the endpoint; everything else is closed | A list of protected paths | A forgotten path in a list would be open. A forgotten mark is closed |
 | Setting | `Access:RequirePerson` (default `false`) and `Access:FilePath`, read once at startup. On without a path, or a value that isn't true or false: the app doesn't start | Reading the setting again while running | Turning the check off always needs a restart, so an edit can't open the app by accident. A wrong setting shows at the deploy, which then goes back to the previous version |
 | When the file is read | On each request the reader compares the file's time and size, and reads it only when they changed | A file watcher; `IOptionsMonitor` | Watchers miss changes in folders shared with Docker on Windows. Configuration reload keeps the old values when the file is broken, which would let people in |
@@ -74,7 +74,7 @@ flowchart TD
 | Answer for a broken file | 503 with its own code, by the user's decision of 2026-12-29 | 401, as with no email | The user sees that the file is the problem, and the "App is failing" alarm sends an email |
 | Delivery | Two PRs: the check, then the access endpoint | One PR | One PR would have 10 code files, over the limit of 8 |
 
-**Secret first.** A request without the right secret gets exactly the answer of a request with no email, whatever its other headers say. Only the log tells them apart. When the file is broken there is no secret to compare, so every caller gets the 503.
+**Secret first.** A wrong secret and a missing email get the same answer, so a stranger learns nothing. Only the log tells them apart.
 
 ## 4. Component Overview
 
@@ -86,10 +86,10 @@ flowchart TD
 | `src/Financial.Api/Access/SignedInPerson.cs` | New | Who sent the request | Email (none while the check is off) and role, `Admin` or `Viewer`; how it is kept on and read from the request |
 | `src/Financial.Api/Access/AccessFile.cs` | New | The content of the file | Reads the JSON into a valid list and secret, or says what is wrong; finds a person by email |
 | `src/Financial.Api/Access/AccessFileReader.cs` | New | The file on disk | Keeps the last content, notices a change, reads again, logs a change of state |
-| `src/Financial.Api/Access/OpenWithoutSignInAttribute.cs` | New | The mark | Holds nothing |
 | `src/Financial.Api/Access/AccessMiddleware.cs` | New | The check | Order of the checks, refusals, their log line, startup warning |
 | `src/Financial.Api/Controllers/DiagnosticsController.cs` | Modified | Health | Gets the mark |
-| `src/Financial.Api/Program.cs` | Modified | Wiring | Options, reader, middleware before Swagger, mark on the fallback |
+| `src/Financial.Api/Program.cs` | Modified | Wiring | Options, reader, the check as first middleware, Swagger mapped as an endpoint, mark on the fallback |
+| `src/Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs` | Modified | Error answers | `WriteProblemAsync` becomes internal, and the check writes its refusals with it |
 
 Also changed: `appsettings.json` (the two settings, off and empty), `LogRedactionTests` (the two new placeholders of §5), `docs/baseline/06-api.md` §Authentication.
 
@@ -190,7 +190,7 @@ No data file changes, and no migration.
 
 ## 7. Testing Strategy
 
-Follow the `testing-guide-Financial` skill. The host tests use a temporary access file with `example.com` emails.
+Follow the `testing-guide-Financial` skill. The host tests use a temporary access file with `example.com` emails, and what exists: `ApiTestFactory` (`webRootFiles` for the web app's files), `ApiEndpointTests.ShouldBeProblemAsync` and `RecordingLoggerProvider`.
 
 | Test File | Type | Target |
 |---|---|---|
@@ -200,7 +200,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | `src/Tests/Financial.Api.Tests/Acceptance/AccessAnswerAcceptanceTests.cs` | Integration | The endpoint (stage 2) |
 | `src/Tests/Financial.Api.Tests/OpenApiContractTests.cs` | Contract | Wire format (stage 2) |
 
-**Every address, taken from the app.** One helper lists the endpoints from the running host, fills in their route values and gives a request for each. It is in the test project, because F02 uses it for its own test.
+**Every address, taken from the app.** One helper, extracted from `EmptyBodyEndpointsTests` (which then uses it), lists the endpoints from the running host, fills in their route values and gives a request for each. F02 uses it too. Each test starts one host, sends all the requests to it and reports together every address that failed.
 
 **Stage 1**
 
@@ -213,7 +213,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | `Health_AndTheWebApp_AnswerWithNoHeaders` | Health, `/`, a client route and a script file | 03 |
 | `OnlyHealthAndTheWebAppFallback_AreOpen` | The marked endpoints are exactly these two | 03 |
 | `RemovingAndAddingAnEmail_TakesEffectOnTheNextRequest` | The file changes while the host runs | 04 |
-| `AnUnusableFile_Returns503EverywhereExceptHealth_AndRecoversWhenCorrected` | Missing, broken, no admin, no secret | 05 |
+| `AnUnusableFile_Returns503EverywhereExceptHealth_AndRecoversWhenCorrected` | Missing file: every address. Broken, no admin and no secret: one address and health. Then corrected | 05 |
 | `WithTheCheckOff_EveryoneOpensTheApi_AndTheLogWarnsOnce` | Default settings, and headers that would be refused | 06 |
 | `LogsAndTraces_HoldNoEmailAndNoSecret` | After an accepted request and each refusal | 07 |
 | `EveryAddress_WithAnAdminEmailAndNoOrAWrongSecret_Returns401` | The answer is the same as with no email | 09 |
