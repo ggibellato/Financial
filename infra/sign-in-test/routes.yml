@@ -1,0 +1,29 @@
+http:
+  routers:
+    local:
+      entryPoints:
+        - local
+      rule: >-
+        HeaderRegexp(`X-Forwarded-Email`, `.+`)
+        && (!HeaderRegexp(`Sec-Fetch-Site`, `(?i)^(cross-site|same-site)$`)
+        || !PathRegexp(`(?i)^/+api(/|$)`)
+        || Path(`/api/v1/financial/integrations/calendar/callback`))
+      middlewares:
+        - address-local
+        - door-in-secret
+      service: app
+    health:
+      entryPoints:
+        - health
+      rule: Path(`/api/v1/financial/health`)
+      service: app
+  middlewares:
+    address-local:
+      headers:
+        customRequestHeaders:
+          X-Door-In-Address: local
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://app:8080

@@ -37,3 +37,6 @@ test-skill-validation
 data-investment.json
 
 StrykerOutput/
+
+#private files of the sign-in test
+/infra/sign-in-test/private/
