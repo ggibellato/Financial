@@ -226,7 +226,7 @@ Both sign in with their own Google account, and neither sees a technical message
 
 ### Stages and tests
 
-Each stage is one PR that leaves `main` deployable. Until the setting is turned on, the installed app works as today.
+Each stage leaves `main` deployable and is one PR, except stages 2 and 3 of F02, which share one. Until the setting is turned on, the installed app works as today.
 
 | Feature | Stage | Proves |
 |---|---|---|
@@ -313,11 +313,11 @@ graph TD
 - [x] **P79-F02-saves-refused-by-the-server-01** Called directly as a viewer, without the web app, every address of the API that isn't GET or HEAD answers 403 with the code `readOnlyAccess`, except the marked search. The test takes the addresses from the running app, so a new one is included by itself.
 - [x] **P79-F02-saves-refused-by-the-server-02** The refusal is the same with a valid body, an invalid body and no body.
 - [x] **P79-F02-saves-refused-by-the-server-03** The calendar's `connect` and `callback` are refused for a viewer.
-- [ ] **P79-F02-saves-refused-by-the-server-04** After every GET and the marked search are called as a viewer, the data in memory and in the files is the same as before.
-- [ ] **P79-F02-saves-refused-by-the-server-05** A viewer gets the current price of a holding with no price today, the tithe with no start month stored, and a figure whose exchange rate isn't stored. The admin's next save contains none of the three.
-- [ ] **P79-F02-saves-refused-by-the-server-06** A change the admin made is saved when a viewer reads before it reaches the file.
+- [x] **P79-F02-saves-refused-by-the-server-04** After every GET and the marked search are called as a viewer, the data in memory and in the files is the same as before.
+- [x] **P79-F02-saves-refused-by-the-server-05** A viewer gets the current price of a holding with no price today, the tithe with no start month stored, and a figure whose exchange rate isn't stored. The admin's next save contains none of the three.
+- [x] **P79-F02-saves-refused-by-the-server-06** A change the admin made is saved when a viewer reads before it reaches the file.
 - [x] **P79-F02-saves-refused-by-the-server-07** The admin can save at every address, as today.
-- [ ] **P79-F02-saves-refused-by-the-server-08** A calendar sync started by the admin's save records its result, also when it ends after the answer was sent.
+- [x] **P79-F02-saves-refused-by-the-server-08** A calendar sync started by the admin's save records its result, also when it ends after the answer was sent.
 
 ### F03. Read-Only Screens
 
@@ -340,7 +340,7 @@ graph TD
 
 ### Cross-Feature Integration
 
-- [ ] **P79-CF-cross-feature-01** An email changed from `admin` to `viewer` in the file (F01) has its next save refused (F02), with no restart.
+- [x] **P79-CF-cross-feature-01** An email changed from `admin` to `viewer` in the file (F01) has its next save refused (F02), with no restart.
 - [ ] **P79-CF-cross-feature-02** The access answer (F01) and the server's refusal (F02) always agree: when it says saving isn't allowed, the web app hides the controls (F03) and a direct save is refused.
 - [ ] **P79-CF-cross-feature-03** With the switch of F04 on, the admin on the public address sees the screens of F03 with the label "Read only: public address".
 - [ ] **P79-CF-cross-feature-04** The switch in the access file (F01) refuses a public save through the same rule as a viewer's save (F02).
