@@ -130,7 +130,7 @@ public class PeopleAndRolesAcceptanceTests
 
         var open = EndpointRequests.EndpointsOf(host.Services)
             .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
-            .Select(endpoint => endpoint.RoutePattern.RawText!.TrimStart('/'));
+            .Select(EndpointRequests.PatternOf);
 
         open.Should().BeEquivalentTo(HealthPattern, WebAppFallbackPattern);
     }

@@ -13,12 +13,16 @@ internal static partial class EndpointRequests
     public static IReadOnlyList<RouteEndpoint> EndpointsOf(IServiceProvider services) =>
         services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
 
+    public static string PatternOf(RouteEndpoint endpoint) => endpoint.RoutePattern.RawText!.TrimStart('/');
+
+    public static IReadOnlyList<string> MethodsOf(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethod.Get.Method];
+
     public static HttpRequestMessage RequestFor(RouteEndpoint endpoint)
     {
-        var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods[0] ?? HttpMethod.Get.Method;
         var action = endpoint.Metadata.GetMetadata<ControllerActionDescriptor>();
-        var path = RouteParameter().Replace(endpoint.RoutePattern.RawText!, parameter => PlaceholderFor(parameter, action));
-        return new HttpRequestMessage(new HttpMethod(method), "/" + path.TrimStart('/'));
+        var path = RouteParameter().Replace(PatternOf(endpoint), parameter => PlaceholderFor(parameter, action));
+        return new HttpRequestMessage(new HttpMethod(MethodsOf(endpoint)[0]), "/" + path);
     }
 
     private static string PlaceholderFor(Match parameter, ControllerActionDescriptor? action)
