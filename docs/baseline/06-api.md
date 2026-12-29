@@ -75,12 +75,15 @@ With `Access:RequirePerson` on, a request passes only with both headers:
 | `X-Door-In-Secret` | `door-in` | Exactly one, equal to the secret in the access file |
 | `X-Forwarded-Email` | The sign-in in front of the app | Exactly one email, which is in the access file |
 
+A third header, `X-Door-In-Address`, says which address was used: `local` for this computer, `public` for the public one. Missing, repeated or anything but exactly `local` counts as public. It matters only for the switch below.
+
 - **Closed by default.** `AccessMiddleware` runs first and refuses every endpoint without the `AllowAnonymous` mark, Swagger and the OpenAPI document included. Only health and the fallback to `index.html` have the mark, and the web app's files need no headers either. A new endpoint is protected by itself.
 - **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or email missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken). The log says the reason, never an email or the secret.
 - **The person** is kept on the request: `SignedInPerson.Of(context)` gives the email and the role. While the check is off, everyone is an admin with no email.
-- **The answer for the web app:** `GET /api/v1/financial/access` returns `email` (null while the check is off), `role` (`admin` or `viewer`), `canSave`, and `readOnlyReason` (`readOnlyAccess` for a viewer, otherwise null).
+- **The answer for the web app:** `GET /api/v1/financial/access` returns `email` (null while the check is off), `role` (`admin` or `viewer`), `canSave`, and `readOnlyReason` (`readOnlyAccess` for a viewer, `publicReadOnly` for an admin stopped by the switch of the public address, otherwise null).
 - **The web app** asks for that answer before it shows anything (`context/AccessContext.tsx`). A 403 `accessDenied`, then or on any later request, replaces the app with "This account can't open this app." and the email. With `canSave` false it shows no control that saves. It asks once, so a new role changes the screens the next time the app is opened; the server applies it at once.
 - **A viewer only reads.** Every request of a viewer that isn't GET or HEAD gets 403 `readOnlyAccess`, before its body is read. An address whose method doesn't say what it does carries `[Saves(false)]` (the account transactions search, a POST that only reads) or `[Saves(true)]` (the calendar's `connect` and `callback`, GETs that change something). A new address needs no mark to be protected, unless it is a GET that performs an action.
+- **The public address can be read-only for everyone.** With `publicAddressReadOnly` on in the access file, an admin who comes through the public address is treated like a viewer: every save gets 403 `publicReadOnly`, a read changes nothing, and the web app shows the read-only screens with the label "Read only: public address". A viewer keeps `readOnlyAccess`. The app has no button for the switch. Turned on before `door-in` sends the address header, it also stops saves on this computer.
 - **A viewer's read changes nothing.** Some reads save something by themselves, such as the current price of a holding, the tithe, an exchange rate not stored yet and the calendar status. The four places that write the user's data (both JSON repositories, `FxRateJsonStore` and `CalendarConnectionStore`) ask `ISavePermission.CanSave` before the change, so for a viewer it is skipped in memory and on disk, with no error and no log line. `RequestSavePermission` answers for the request and for the work it started, also after the answer was sent. Work that no request started may save. New code that writes the user's data must go through one of the four, or ask too.
 
 The access file (`Access:FilePath`) is JSON, kept outside the repository. The app never writes it:
@@ -88,6 +91,7 @@ The access file (`Access:FilePath`) is JSON, kept outside the repository. The ap
 ```json
 {
   "doorInSecret": "<at least 32 random characters>",
+  "publicAddressReadOnly": false,
   "people": [
     { "email": "admin@example.com", "role": "admin" },
     { "email": "viewer@example.com", "role": "viewer" }
@@ -95,6 +99,6 @@ The access file (`Access:FilePath`) is JSON, kept outside the repository. The ap
 }
 ```
 
-It needs at least one admin. An unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and a wrong value or a misspelt key stops the app from starting, so a typing mistake never leaves the check off.
+It needs at least one admin. `publicAddressReadOnly` may be left out, which means off. A value that isn't `true` or `false`, an unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and a wrong value or a misspelt key stops the app from starting, so a typing mistake never leaves the check off.
 
 `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.

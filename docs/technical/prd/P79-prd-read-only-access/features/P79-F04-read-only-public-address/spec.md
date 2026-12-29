@@ -50,7 +50,7 @@ flowchart TD
 | A viewer on the public address, with the switch on | Keeps `readOnlyAccess` and the label "Read only" | The public reason | Her access is read-only at every address, so the other text would suggest that she can save elsewhere |
 | Where the reason lives | `SignedInPerson`, which gets the fact that saving is turned off for this request | A second object on the request | `ReadOnlyReason` and `CanSave` stay the only answer, for the refusal, the four places and the access answer |
 | The label's text | The web app chooses it from `readOnlyReason`. An unknown reason shows "Read only" | The server sends the text | Texts of the screen stay in the web app |
-| The longer label on a phone | It takes a line of its own under the breadcrumb when both don't fit | Shortening it | The phone is where this label matters most |
+| The longer label on a phone | The label and the colour button take a second line of the top bar. "Read only" stays on one line | Shortening it | The phone is where this label matters most |
 | Browser test | None | A Playwright test | The switch is one for the whole app, so turning it on would refuse the saves of the other tests that run at the same time. The API and Vitest tests cover both sides |
 
 **Before `door-in` sends the header,** turning the switch on also stops saves on this computer, because a missing header counts as public. It is the safe side, and it only matters between turning on the check and step 8 of the plan, which do both together.
@@ -66,10 +66,10 @@ flowchart TD
 | `src/Financial.Api/Access/AccessFile.cs` | Modified | Reads the switch |
 | `src/Financial.Api/Access/SignedInPerson.cs` | Modified | The second reason |
 | `src/Financial.Api/Access/AccessMiddleware.cs` | Modified | Reads the address, sets the reason, answers with its message |
-| `src/Financial.Web/src/context/AccessContext.tsx` | Modified | Keeps the reason beside `canSave` |
+| `src/Financial.Web/src/context/AccessContext.tsx` | Modified | Keeps beside `canSave` whether the public address is the reason |
 | `src/Financial.Web/src/components/ReadOnlyLabel.tsx` | Modified | The label's text by reason |
 | `src/Financial.Web/src/components/ChangesOnlyPage.tsx` | Modified | The page of an address made for changing data says why by reason |
-| `src/Financial.Web/src/App.tsx`, `App.css` | Modified, if needed | The label's place on a phone |
+| `src/Financial.Web/src/App.tsx`, `App.css` | Modified | The label's place on a phone |
 
 Documents: `docs/baseline/06-api.md` §Authentication (header, switch, code, example file); `docs/ui/react.md` (the reason); `docs/pending/remote-access-plan.md` (the names of the header and the switch in rule 14 and step 8, and the switch in "If something goes wrong").
 
@@ -110,7 +110,7 @@ The access file gains one optional key. Existing files stay valid:
 
 ## 7. Testing Strategy
 
-Follow the `testing-guide-Financial` skill. `AccessTestHost` gains the address header, and `TemporaryAccessFile` a file with the switch on.
+Follow the `testing-guide-Financial` skill. `TemporaryAccessFile` gains a file with the switch on and one with it off. The list of what isn't a plain read moves from the F02 tests to `EndpointRequests`, for both.
 
 | Test | File | Criterion |
 |---|---|---|
@@ -119,7 +119,7 @@ Follow the `testing-guide-Financial` skill. `AccessTestHost` gains the address h
 | Switch off, and missing: the admin saves through both addresses, a viewer through neither | same | 02 |
 | Header missing, unknown, in another case or repeated: public | same | 03 |
 | The switch turned on and then off in the file, while the host runs: the next save follows it | same | 04 |
-| The access answer: the admin at each address with the switch on, and a viewer, who keeps `readOnlyAccess` | `AccessAnswerAcceptanceTests` | 01, 03 |
+| The access answer: the admin at each address with the switch on, and a viewer, who keeps `readOnlyAccess` | `PublicAddressReadOnlyAcceptanceTests` | CF-03 |
 | Every read as the admin, public with the switch on: the files and the memory stay the same | `ReadsThatSaveNothingAcceptanceTests`, the existing check with one more case | 05 |
 | `true`, `false`, missing, and a text, a number or `null`, which make the file unusable | `AccessFileTests` | 02 |
 | The refusal is logged with `PublicReadOnly`, and no email | `PublicAddressReadOnlyAcceptanceTests` | - |

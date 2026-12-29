@@ -161,7 +161,8 @@ has no page of its own, so its segment is plain text, not a link. `Breadcrumb.ts
 ## A person who can only read
 
 A viewer (P79) sees the same figures without anything that saves. `useCanSave()` (`context/AccessContext.tsx`) answers for
-the whole app; no component reads the role.
+the whole app; no component reads the role. An admin gets the same screens while the public address is read-only;
+`useIsPublicReadOnly()` is only for a text that says why.
 
 - Don't render a control that saves, or a button that opens an entry form, when it is false. Don't disable it: a viewer has
   no use for the reason.
