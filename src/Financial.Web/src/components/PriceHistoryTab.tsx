@@ -27,6 +27,7 @@ import SplitPanel from './SplitPanel'
 import DataTableCell from './grid/DataTableCell'
 import SortableColumnHeader from './grid/SortableColumnHeader'
 import { useFormPanelStyles } from './formPanelStyles'
+import { useCanSave } from '../context/AccessContext'
 import { useDiscardPrompt } from '../hooks/useDiscardPrompt'
 import { usePendingDelete } from '../hooks/usePendingDelete'
 import { useSortableRows, DATE_DESC_SORT, type SortAccessor } from '../hooks/useSortableRows'
@@ -382,6 +383,7 @@ function deleteMessage(mode: HistoryMode, entry: AssetPriceSnapshotDto, isLastEn
 }
 
 function PriceHistoryView({ history }: { history: PriceHistoryData }) {
+  const canSave = useCanSave()
   const {
     mode,
     currency,
@@ -463,11 +465,13 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
 
   const gridPanel = (
     <div className={`price-history-tab__left${mode === 'balance' ? ' price-history-tab__left--stacked' : ''}`}>
-      <div className="price-history-tab__table-toolbar">
-        <Button ref={newPriceRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
-          {copy.addButton}
-        </Button>
-      </div>
+      {canSave && (
+        <div className="price-history-tab__table-toolbar">
+          <Button ref={newPriceRef} appearance="primary" icon={<AddRegular />} onClick={openNewForm}>
+            {copy.addButton}
+          </Button>
+        </div>
+      )}
 
       {isFormVisible && (
         <InlineForm
@@ -488,7 +492,7 @@ function PriceHistoryView({ history }: { history: PriceHistoryData }) {
 
       {entries.length === 0 ? (
         <div className="price-history-tab__empty">
-          <EmptyState>{copy.emptyText}</EmptyState>
+          <EmptyState>{canSave ? copy.emptyText : copy.readOnlyEmptyText}</EmptyState>
         </div>
       ) : (
         <div ref={regionRef} className="price-history-tab__table-wrapper" onFocus={recordRowFocus}>

@@ -7,6 +7,7 @@ import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import PriceCheckGrid from '../components/PriceCheckGrid'
 import StatusAnnouncement from '../components/StatusAnnouncement'
+import { useCanSave } from '../context/AccessContext'
 import { usePriceCheck, type PriceCheckProgress, type PriceSaveResult } from '../hooks/usePriceCheck'
 import { confirmationMessage, priceCheckKey } from '../utils/priceCheck'
 import './CurrentValuesPage.css'
@@ -43,6 +44,7 @@ function SaveResultBar({ result }: { result: PriceSaveResult }) {
 }
 
 export default function CurrentValuesPage() {
+  const canSave = useCanSave()
   const check = usePriceCheck()
   const { rows, progress, isRunning, selection, saveResult, isSaving } = check
   const [confirmation, setConfirmation] = useState<string | null>(null)
@@ -63,13 +65,15 @@ export default function CurrentValuesPage() {
         <Button appearance="primary" icon={<SearchRegular />} onClick={check.checkPrices} disabledFocusable={!check.canCheck}>
           {isRunning ? 'Checking…' : 'Check prices'}
         </Button>
-        <Button
-          appearance="primary"
-          onClick={openConfirmation}
-          disabledFocusable={isRunning || isSaving || selection.prices.length === 0}
-        >
-          Save prices
-        </Button>
+        {canSave && (
+          <Button
+            appearance="primary"
+            onClick={openConfirmation}
+            disabledFocusable={isRunning || isSaving || selection.prices.length === 0}
+          >
+            Save prices
+          </Button>
+        )}
       </header>
 
       {progress && isRunning && (

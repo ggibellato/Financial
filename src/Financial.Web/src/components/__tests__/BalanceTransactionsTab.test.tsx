@@ -1,3 +1,4 @@
+import AsViewer from '../../test/AsViewer'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
@@ -612,5 +613,20 @@ describe('BalanceTransactionsTab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('table')).toBeInTheDocument()
+  })
+})
+
+describe('BalanceTransactionsTab as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] does not invite to add the first deposit', async () => {
+    getAssetDetailsMock.mockResolvedValue(details([]))
+    renderWithSelectedNode(
+      <AsViewer>
+        <BalanceTransactionsTab />
+      </AsViewer>,
+      BALANCE_NODE,
+    )
+
+    expect(await screen.findByText('No deposits or withdrawals yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New transaction' })).not.toBeInTheDocument()
   })
 })

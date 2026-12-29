@@ -4,6 +4,7 @@ import type { SelectTabData, SelectTabEvent } from '@fluentui/react-components'
 import { ArrowMoveRegular, CopyRegular, DeleteRegular } from '@fluentui/react-icons'
 import PageTabList from './PageTabList'
 import { useTabPanel } from '../hooks/useTabPanel'
+import { useCanSave } from '../context/AccessContext'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import { usePortfolioDeletion } from '../hooks/usePortfolioDeletion'
 import { POSITION_TYPE_STATUS_CLASS } from '../utils/positionType'
@@ -41,6 +42,7 @@ function nodeKey(n: ReturnType<typeof useSelectedNode>['selectedNode']): string 
 
 export default function DetailPanel() {
   const { selectedNode, setSelectedNode, scope, reload } = useSelectedNode()
+  const canSave = useCanSave()
   const { deleteError, deletePortfolio } = usePortfolioDeletion()
   const [activeTab, setActiveTab] = useState<TabId>('summary')
   const hasBrokerHoldings = selectedNode?.nodeType === 'Broker' && scope === 'active'
@@ -83,7 +85,7 @@ export default function DetailPanel() {
   const isPortfolio = selectedNode.nodeType === 'Portfolio'
 
   // assetCount is -1 when the tree did not carry it, so an unknown count never offers deletion.
-  const canDeletePortfolio = isPortfolio && selectedNode.assetCount === 0
+  const canDeletePortfolio = canSave && isPortfolio && selectedNode.assetCount === 0
 
   const handleDeletePortfolio = () => deletePortfolio(selectedNode.brokerName, selectedNode.portfolioName ?? '')
 
@@ -114,7 +116,7 @@ export default function DetailPanel() {
               title="Copy name"
             />
           )}
-          {isAsset && (
+          {canSave && isAsset && (
             <Button
               appearance="primary"
               icon={<ArrowMoveRegular />}

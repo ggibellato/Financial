@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { act, fireEvent, render, screen, waitFor } from '../../test/renderWithFluent'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import DetailPanel from '../DetailPanel'
@@ -615,5 +616,24 @@ describe('DetailPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete portfolio' }))
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('still holds'))
+  })
+})
+
+describe('DetailPanel as a viewer', () => {
+  it.each([
+    ['an asset', { nodeType: 'Asset', brokerName: 'XPI', portfolioName: 'Acoes', assetName: 'KLBN4', ticker: 'KLBN4', exchange: 'BVMF' } as SelectedNode],
+    ['an empty portfolio', emptyPortfolioNode],
+  ])('[AC P79-F03-read-only-screens-02] offers no move and no delete for %s', (_, node) => {
+    renderAsViewer(
+      <SelectedNodeProvider scope="active">
+        <NodeSetter node={node} />
+        <DetailPanel />
+      </SelectedNodeProvider>,
+    )
+
+    fireEvent.click(screen.getByTestId('setter'))
+
+    expect(screen.getByRole('tab', { name: 'Summary' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /move|delete/i })).not.toBeInTheDocument()
   })
 })

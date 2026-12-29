@@ -1,3 +1,5 @@
+import AsViewer from '../../test/AsViewer'
+import { expectReadOnlyGrid } from '../../test/expectReadOnlyGrid'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -966,5 +968,20 @@ describe('CreditsTab', () => {
 
     expect(await findDialog('Discard unsaved changes?')).toBeInTheDocument()
     expect(queryDialog('Delete credit')).not.toBeInTheDocument()
+  })
+})
+
+describe('CreditsTab as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] shows the credits with nothing to add or change', async () => {
+    getAssetDetailsMock.mockResolvedValue(assetDetails([CREDIT_JCP]))
+    renderWithSelectedNode(
+      <AsViewer>
+        <CreditsTab />
+      </AsViewer>,
+      ASSET_NODE,
+    )
+
+    expectReadOnlyGrid(await screen.findByRole('table', { name: 'Credits' }))
+    expect(screen.queryByRole('button', { name: /new credit|edit|delete/i })).not.toBeInTheDocument()
   })
 })
