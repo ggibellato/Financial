@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Financial.Api.Middleware;
 using Financial.Shared.Abstractions.Observability;
 using Microsoft.AspNetCore.Authorization;
@@ -47,14 +48,13 @@ internal sealed class AccessMiddleware
         }
         else if (!IsOpenToAnyone(context.GetEndpoint()))
         {
-            var (person, refusal) = Check(context.Request.Headers);
-            if (refusal is not null)
+            if (!TryIdentify(context.Request.Headers, out var person, out var refusal))
             {
                 await RefuseAsync(context, refusal);
                 return;
             }
 
-            person!.KeepOn(context);
+            person.KeepOn(context);
         }
 
         await _next(context);
@@ -63,20 +63,28 @@ internal sealed class AccessMiddleware
     private static bool IsOpenToAnyone(Endpoint? endpoint) =>
         endpoint is null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
 
-    private (SignedInPerson? Person, Refusal? Refusal) Check(IHeaderDictionary headers)
+    private bool TryIdentify(
+        IHeaderDictionary headers,
+        [NotNullWhen(true)] out SignedInPerson? person,
+        [NotNullWhen(false)] out Refusal? refusal)
     {
+        person = null;
         if (_accessFile.Current() is not { } file)
         {
-            return (null, AccessFileUnusable);
+            refusal = AccessFileUnusable;
+            return false;
         }
 
-        if ((RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfEmails(headers[EmailHeader])) is { } refusal)
+        var emails = headers[EmailHeader];
+        refusal = RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfEmails(emails);
+        if (refusal is not null)
         {
-            return (null, refusal);
+            return false;
         }
 
-        var email = headers[EmailHeader].ToString();
-        return file.Find(email) is { } person ? (person, null) : (null, NotOnTheList(email));
+        person = file.Find(emails.ToString());
+        refusal = person is null ? NotOnTheList(emails.ToString()) : null;
+        return person is not null;
     }
 
     private static Refusal? RefusalOfSecret(StringValues secrets, AccessFile file)
