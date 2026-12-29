@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { Button, Spinner, TableCell, Tooltip } from '@fluentui/react-components'
 import { DeleteRegular, EditRegular } from '@fluentui/react-icons'
+import { useCanSave } from '../../context/AccessContext'
 
 const OTHER_DELETE_RUNNING = 'Another delete is in progress.'
 
@@ -71,6 +72,9 @@ export default function RowActionsCell({
   children,
   className = 'data-table__col--action',
 }: RowActionsCellProps) {
+  const canSave = useCanSave()
+  if (!canSave) return null
+
   const deleteReason = isOtherDeleting ? OTHER_DELETE_RUNNING : deleteBlockedReason
   return (
     <TableCell className={className}>

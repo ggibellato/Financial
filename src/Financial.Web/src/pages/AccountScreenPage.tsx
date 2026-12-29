@@ -37,6 +37,7 @@ import { useAccountActionForms } from '../hooks/useAccountActionForms'
 import { FORM_OPTIONS_LOAD_ERROR, useAccountFormOptions } from '../hooks/useAccountFormOptions'
 import { useAccountRowDelete } from '../hooks/useAccountRowDelete'
 import { ACCOUNT_LOAD_ERROR, useAccountScreen, type AccountScreenTab } from '../hooks/useAccountScreen'
+import { useCanSave } from '../context/AccessContext'
 import { useAllAccountTransactions } from '../hooks/useAllAccountTransactions'
 import { useCardBreakdown } from '../hooks/useCardBreakdown'
 import { useCardStatements } from '../hooks/useCardStatements'
@@ -62,8 +63,10 @@ export default function AccountScreenPage() {
   const screen = useAccountScreen()
   const navigate = useNavigate()
   const { account, hasPots, hasParticipants, supportsRoundUp, supportsCashback } = screen
-  const allowedActions = account?.allowedActions ?? []
-  const usesFormOptions = screen.operationId !== null || formActionsOf(allowedActions).some(needsFormOptions)
+  const canSave = useCanSave()
+  const allowedActions = canSave ? (account?.allowedActions ?? []) : []
+  const openedOperationId = canSave ? screen.operationId : null
+  const usesFormOptions = openedOperationId !== null || formActionsOf(allowedActions).some(needsFormOptions)
   const formOptions = useAccountFormOptions(usesFormOptions, account && canTransfer(allowedActions) ? account.id : null)
   const { showSuccess } = useSuccessToast()
   const isRefreshAfterSavePending = useRef(false)
@@ -138,7 +141,7 @@ export default function AccountScreenPage() {
   } = forms
   const followLink = (path: string) => guardChange(() => screen.followLink(path))
   const operationRoute = useOperationRoute(
-    screen.operationId,
+    openedOperationId,
     hasPots ? screen.accountId : null,
     isAccountCurrent && formOptions.isReady,
     forms.isOperationFormOpen,
@@ -261,7 +264,7 @@ export default function AccountScreenPage() {
 
       {account && (
         <AccountActionBar
-          allowedActions={account.allowedActions}
+          allowedActions={allowedActions}
           activeAction={activeAction}
           formAreaId={FORM_AREA_ID}
           disabledReasons={account.disabledActions}

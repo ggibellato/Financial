@@ -15,6 +15,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import DiscardChangesDialog from '../components/DiscardChangesDialog'
 import { AddBillForm, EditBillForm } from '../components/MensaisBillForms'
 import EmptyState from '../components/EmptyState'
+import { useCanSave } from '../context/AccessContext'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
 import StatusMenuButton from '../components/StatusMenuButton'
@@ -129,6 +130,7 @@ function BillTable({
     status: (bill) => bill.status,
   }
   const { sortedRows: sortedBills, sortState, requestSort } = useSortableRows(bills, accessors)
+  const canSave = useCanSave()
   const headingId = useId()
   const area = showBrasilFields ? 'Brasil' : 'UK'
 
@@ -138,7 +140,7 @@ function BillTable({
         {area} bills
       </Text>
       {bills.length === 0 ? (
-        <EmptyState>No {area} bills yet. Add one with New bill.</EmptyState>
+        <EmptyState>{`No ${area} bills yet.${canSave ? ' Add one with New bill.' : ''}`}</EmptyState>
       ) : (
         <div className="mensais-page__table-scroll">
           <Table className="mensais-page__table data-table" aria-labelledby={headingId}>
@@ -283,6 +285,7 @@ export default function MensaisPage() {
   const isFormSaving = isAdding || isSaving
   const formBlockedReason = isFormSaving ? BILL_FORM_SAVING : undefined
   const newBillReasonId = useId()
+  const canSave = useCanSave()
   const previousFormKey = useRef<string | null>(null)
 
   const restoreFocus = () => {
@@ -321,27 +324,29 @@ export default function MensaisPage() {
 
   return (
     <div className="mensais-page">
-      <div className="mensais-page__toolbar">
-        <Button
-          ref={addBillRef}
-          appearance="primary"
-          icon={<AddRegular />}
-          disabledFocusable={isFormSaving}
-          aria-describedby={isFormSaving ? newBillReasonId : undefined}
-          onClick={() => openForm(showAddForm)}
-        >
-          New bill
-        </Button>
-        {isFormSaving && <Text id={newBillReasonId}>{BILL_FORM_SAVING}</Text>}
-        <Button
-          appearance="primary"
-          icon={<ArrowResetRegular />}
-          disabledFocusable={isResetting}
-          onClick={() => setIsConfirmingReset(true)}
-        >
-          {isResetting ? 'Resetting…' : 'Reset all to Unset'}
-        </Button>
-      </div>
+      {canSave && (
+        <div className="mensais-page__toolbar">
+          <Button
+            ref={addBillRef}
+            appearance="primary"
+            icon={<AddRegular />}
+            disabledFocusable={isFormSaving}
+            aria-describedby={isFormSaving ? newBillReasonId : undefined}
+            onClick={() => openForm(showAddForm)}
+          >
+            New bill
+          </Button>
+          {isFormSaving && <Text id={newBillReasonId}>{BILL_FORM_SAVING}</Text>}
+          <Button
+            appearance="primary"
+            icon={<ArrowResetRegular />}
+            disabledFocusable={isResetting}
+            onClick={() => setIsConfirmingReset(true)}
+          >
+            {isResetting ? 'Resetting…' : 'Reset all to Unset'}
+          </Button>
+        </div>
+      )}
 
       <ActionErrorAlert message={deleteError} />
       <ActionErrorAlert message={resetError} />

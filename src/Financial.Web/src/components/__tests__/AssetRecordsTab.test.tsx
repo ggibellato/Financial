@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -225,5 +226,16 @@ describe('AssetRecordsTab', () => {
 
     expect(await screen.findByText('There are no records up to this year.')).toBeInTheDocument()
     expect(screen.queryByText(/No records yet/)).not.toBeInTheDocument()
+  })
+})
+
+describe('AssetRecordsTab as a viewer', () => {
+  it('[AC P79-F03-read-only-screens-02] does not invite to add the first record', async () => {
+    getAssetRecordComparisonMock.mockResolvedValue(assetRecordComparison({ records: [], lines: [], totals: [] }))
+
+    renderAsViewer(<AssetRecordsTab year={2027} />, { wrapper: MemoryRouter })
+
+    expect(await screen.findByText('No records yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

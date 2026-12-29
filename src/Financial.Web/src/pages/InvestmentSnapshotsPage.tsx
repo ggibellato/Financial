@@ -2,6 +2,7 @@ import { Button, Field, Table, TableBody, TableCell, TableHeader, TableRow, Text
 import ActionErrorAlert from '../components/ActionErrorAlert'
 import type { InvestmentSnapshotDto } from '../api/types'
 import ErrorState from '../components/ErrorState'
+import { useCanSave } from '../context/AccessContext'
 import LoadingState from '../components/LoadingState'
 import ReadOnlyInput from '../components/ReadOnlyInput'
 import DataTableCell from '../components/grid/DataTableCell'
@@ -19,12 +20,12 @@ import { generalErrorOf } from '../utils/fieldErrors'
 import './InvestmentSnapshotsPage.css'
 import NumberField from '../components/NumberField'
 
-function SnapshotColumns() {
+function SnapshotColumns({ hasActions }: { hasActions: boolean }) {
   return (
     <colgroup>
       <col />
       <col className="investment-snapshots-page__col-value" />
-      <col className="investment-snapshots-page__col-actions" />
+      {hasActions && <col className="investment-snapshots-page__col-actions" />}
     </colgroup>
   )
 }
@@ -51,6 +52,7 @@ function SnapshotRow({ snapshot, onEdit }: SnapshotRowProps) {
 }
 
 export default function InvestmentSnapshotsPage() {
+  const canSave = useCanSave()
   const {
     year,
     month,
@@ -103,9 +105,11 @@ export default function InvestmentSnapshotsPage() {
           value={monthInputValue}
           onChange={(e) => setMonthInputValue(e.target.value)}
         />
-        <Button appearance="primary" onClick={openSuggestValues}>
-          Suggest values
-        </Button>
+        {canSave && (
+          <Button appearance="primary" onClick={openSuggestValues}>
+            Suggest values
+          </Button>
+        )}
       </div>
 
       {suggestedValues.isOpen && (
@@ -169,7 +173,7 @@ export default function InvestmentSnapshotsPage() {
         <div className="investment-snapshots-page__content">
           <section className="investment-snapshots-page__section">
             <Table className="investment-snapshots-page__table data-table" aria-label="Investment snapshots">
-              <SnapshotColumns />
+              <SnapshotColumns hasActions={canSave} />
               <TableHeader>
                 <TableRow>
                   <SortableColumnHeader
@@ -199,7 +203,7 @@ export default function InvestmentSnapshotsPage() {
                   <DataTableCell label="Value" className="data-table__col--numeric">
                     {formatN2(totalValue)}
                   </DataTableCell>
-                  <TableCell />
+                  {canSave && <TableCell />}
                 </TableRow>
               </tfoot>
             </Table>

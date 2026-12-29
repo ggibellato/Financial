@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useCanSave } from '../context/AccessContext'
 
 const EDIT_PARAM = 'edit'
 
@@ -14,7 +15,8 @@ interface RowEditRoute<T> {
 
 export function useRowEditRoute<T>({ rows, keyOf, isLoaded, isEditable = () => true, isEditDisabled, open }: RowEditRoute<T>) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const editedKey = searchParams.get(EDIT_PARAM)
+  const canSave = useCanSave()
+  const editedKey = canSave ? searchParams.get(EDIT_PARAM) : null
   const handledKey = useRef<string | null>(null)
   const found = editedKey === null ? undefined : rows.find((candidate) => keyOf(candidate) === editedKey)
   const row = found && isEditable(found) ? found : undefined
