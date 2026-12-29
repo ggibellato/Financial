@@ -54,7 +54,6 @@ services:
   app:
     <<: *closed
     build: ../..
-    image: financial-sign-in-test
     mem_limit: 1g
     tmpfs:
       - /tmp
@@ -62,8 +61,6 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       TZ: Europe/London
-      DOTNET_USE_POLLING_FILE_WATCHER: "true"
-      Observability__Enabled: "false"
       Access__RequirePerson: "true"
       Access__FilePath: /app/secrets/access/access.json
       Investment__Repository__Provider: LocalJson

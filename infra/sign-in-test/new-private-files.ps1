@@ -8,10 +8,10 @@ if ($MadeUp) {
     $adminEmail, $viewerEmail = 'admin@example.com', 'viewer@example.com'
     $clientId, $clientSecret = 'made-up.apps.googleusercontent.com', 'made-up-secret'
 } else {
-    $adminEmail = Read-Host 'Email of the admin'
-    $viewerEmail = Read-Host 'Email of the viewer (another Google account of yours, for the test)'
-    $clientId = Read-Host 'Google client ID'
-    $clientSecret = Read-Host 'Google client secret (not shown)' -MaskInput
+    $adminEmail = (Read-Host 'Email of the admin').Trim()
+    $viewerEmail = (Read-Host 'Email of the viewer (another Google account of yours, for the test)').Trim()
+    $clientId = (Read-Host 'Google client ID').Trim()
+    $clientSecret = (Read-Host 'Google client secret (not shown)' -MaskInput).Trim()
 }
 
 $testData = Join-Path $PSScriptRoot '../../src/Tests/Financial.Api.Tests/TestData'
@@ -21,10 +21,10 @@ New-Item -ItemType Directory -Path $folders | Out-Null
 
 Set-Content "$private/oauth2-local/address-and-client.env" @(
     'OAUTH2_PROXY_REDIRECT_URL=http://localhost:8482/oauth2/callback'
-    "OAUTH2_PROXY_CLIENT_ID=$($clientId.Trim())"
+    "OAUTH2_PROXY_CLIENT_ID=$clientId"
 )
-Set-Content "$private/oauth2-local/secrets/client-secret" $clientSecret.Trim() -NoNewline
-Set-Content "$private/oauth2-local/secrets/allowed-emails" @($adminEmail.Trim(), $viewerEmail.Trim())
+Set-Content "$private/oauth2-local/secrets/client-secret" $clientSecret -NoNewline
+Set-Content "$private/oauth2-local/secrets/allowed-emails" @($adminEmail, $viewerEmail)
 [IO.File]::WriteAllBytes("$private/oauth2-local/secrets/cookie-secret", [Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 
 Set-Content "$private/door-in/secret.yml" @"
@@ -40,8 +40,8 @@ http:
     doorInSecret = $doorInSecret
     publicAddressReadOnly = $false
     people = @(
-        @{ email = $adminEmail.Trim(); role = 'admin' }
-        @{ email = $viewerEmail.Trim(); role = 'viewer' }
+        @{ email = $adminEmail; role = 'admin' }
+        @{ email = $viewerEmail; role = 'viewer' }
     )
 } | ConvertTo-Json -Depth 3 | Set-Content "$private/access/access.json"
 
