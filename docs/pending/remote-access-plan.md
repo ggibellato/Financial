@@ -54,13 +54,14 @@ flowchart LR
 2. **oauth2-proxy sets only what this rule lists.** One tracked settings file holds the options. The container's environment and command set none, because oauth2-proxy reads both; only the address, the client id and the secrets come from untracked files (rules 5 and 9). Allowed: the Google provider, the client id and secret, the allowed-emails file, the cookie secret and the cookie options of rule 8 with a life of 7 days, `redirect-url`, `http-address`, two upstreams (`door-in`, and Grafana for `/grafana`), `pass-host-header`, the option that passes the signed-in email on to the app, and the log options of step 6. This keeps out `skip-auth-route`, `skip-auth-regex`, `trusted-ip`, `ping-user-agent` and `gcp-healthchecks`: its five critical login bypasses between July 2025 and October 2026 each needed one of them, and the next may need another.
 3. **The latest oauth2-proxy, never older than 7.15.5.** One fix in the 7.15 line was incomplete and needed a second release. Leave `reverse-proxy` off and give the return address in `redirect-url`: the forwarded-header flaws then do not apply. If it must be on, set `trusted-proxy-ip`: by default it trusts every address.
 4. **Allow the exact emails, from a file.** Never `email-domain=*`.
-5. **One secrets folder per container, and none of them is `E:\apps\financial\secrets`,** because the app can read that folder. They sit beside it, as `alert-secrets` already does, and each container mounts only its own:
+5. **One folder per secret, in `E:\apps\financial\secrets`,** as [today](../baseline/12-deployment.md#install-folder). Each container mounts only its own, never `secrets` itself:
 
-   | Container | Its folder holds |
-   |---|---|
-   | Tailscale | The join key (removed after step 5) and the state folder, with the machine's key and the certificate's private key |
-   | Each oauth2-proxy | The Google client id and secret, its own cookie secret and the allowed-emails file, mounted read-only |
-   | `door-in` | The secret it adds to each request (rule 15), mounted read-only |
+   | Container | Folder | Holds |
+   |---|---|---|
+   | Tailscale | `tailscale` | The join key (removed after step 5) and the state folder, with the machine's key and the certificate's private key |
+   | Each oauth2-proxy | `oauth2-public`, `oauth2-local` | The Google client id and secret, its own cookie secret and the allowed-emails file, mounted read-only |
+   | `door-in` | `door-in` | The secret it adds to each request (rule 15), mounted read-only |
+   | The app | `access` | The access file of P79, mounted read-only |
 
    Whoever reads the cookie secret can forge a sign-in without Google, so the Tailscale container, the one the internet talks to first, must not see it.
 6. **A Google client of its own,** separate from the Calendar one, with the two return addresses.
@@ -117,7 +118,7 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 8. **Installed app.** Move the design to `infra/production`, with its `README.md`. Ask the user before deploying.
    - The local sign-in takes the app's port, 8480, from `door-in`. The health port is 8481, and the Collector and `deploy.ps1` change to it.
    - Inside the container the app stays on 8080: the `Dockerfile`, `routes.yml`, the test container and CI rely on it.
-   - Create the access file of P79 with the two emails and the secret of `door-in` (rule 15), in a folder of its own that the app reads and can't write, and turn on the app's check.
+   - Create the access file of P79 with the two emails and the secret of `door-in` (rule 15), in its folder of rule 5, and turn on the app's check.
    - The second user: her Google account needs a passkey or two-step verification. Her email joins the allowed-emails file only when the app's check works. She gets no Grafana account: `/grafana` shows her the login page and nothing more.
    - Taking her access away: remove her from the access file, and her open sign-in stops working at once. Then remove her from the allowed-emails file.
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). From another device on the home Wi-Fi, neither the app's port nor the health port answers on this computer's home address (rule 7). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone. Signed in as the second user, every page of her menu opens and no save works, not even one sent by hand. A third Google account is refused. After her email is removed, her open sign-in stops working. The new sign-in alert names who signed in.

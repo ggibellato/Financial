@@ -117,7 +117,10 @@ public sealed class GoogleCalendarProviderAdapter : ICalendarProvider
 
     private string RequireClientId() => Require(_settings.ClientId, nameof(GoogleCalendarSettingsOptions.ClientId));
 
-    private string RequireClientSecret() => Require(_settings.ClientSecret, nameof(GoogleCalendarSettingsOptions.ClientSecret));
+    private string RequireClientSecret() =>
+        string.IsNullOrWhiteSpace(_settings.ClientSecretPath)
+            ? Require(_settings.ClientSecret, nameof(GoogleCalendarSettingsOptions.ClientSecret))
+            : Require(File.ReadAllText(_settings.ClientSecretPath).Trim(), nameof(GoogleCalendarSettingsOptions.ClientSecretPath));
 
     private string RequireRedirectUri() => Require(_settings.RedirectUri, nameof(GoogleCalendarSettingsOptions.RedirectUri));
 

@@ -82,6 +82,7 @@ public class CashFlowInfrastructureServiceCollectionExtensionsTests
             ["CashFlow:DataJsonFile"] = Path.Combine(Path.GetTempPath(), $"cashflow-di-{Guid.NewGuid()}.json"),
             [CashFlowGoogleCalendarConfigurationKeys.ClientId] = "client-id",
             [CashFlowGoogleCalendarConfigurationKeys.ClientSecret] = "client-secret",
+            [CashFlowGoogleCalendarConfigurationKeys.ClientSecretPath] = "client-secret.txt",
             [CashFlowGoogleCalendarConfigurationKeys.RedirectUri] = "http://localhost/callback",
             [CashFlowGoogleCalendarConfigurationKeys.CredentialsPath] = "calendar.json"
         });
@@ -92,6 +93,7 @@ public class CashFlowInfrastructureServiceCollectionExtensionsTests
         {
             ClientId = "client-id",
             ClientSecret = "client-secret",
+            ClientSecretPath = "client-secret.txt",
             RedirectUri = "http://localhost/callback",
             CredentialsPath = "calendar.json"
         });

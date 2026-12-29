@@ -50,7 +50,7 @@ npm install
 npm run dev
 ```
 
-**Both in one container** — `http://localhost:8081`, this machine only. It needs a `.env` file: copy `.env.example` to `.env` once.
+**Both in one container** — `http://localhost:8081`, this machine only.
 
 ```bash
 docker compose -f infra/test/docker-compose.yml up --build   # always --build after a code change

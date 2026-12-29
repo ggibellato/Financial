@@ -34,6 +34,7 @@ public static class CashFlowInfrastructureServiceCollectionExtensions
         {
             options.ClientId = configuration[CashFlowGoogleCalendarConfigurationKeys.ClientId];
             options.ClientSecret = configuration[CashFlowGoogleCalendarConfigurationKeys.ClientSecret];
+            options.ClientSecretPath = configuration[CashFlowGoogleCalendarConfigurationKeys.ClientSecretPath];
             options.RedirectUri = configuration[CashFlowGoogleCalendarConfigurationKeys.RedirectUri];
             options.CredentialsPath = configuration[CashFlowGoogleCalendarConfigurationKeys.CredentialsPath];
         });

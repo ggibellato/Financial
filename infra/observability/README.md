@@ -70,7 +70,7 @@ docker compose -f infra/observability/docker-compose.yml restart otel-collector
 |---|---|
 | `docker-compose.yml` | Run the `up -d` command again |
 | `otel-collector.yaml`, `prometheus.yml`, `jaeger.yaml`, `tempo.yaml`, `loki.yaml` | Restart that container |
-| `grafana/datasources.yaml`, `grafana/alerts.yaml`, `grafana/contact-points.yaml`, or a file in `alert-secrets` | Restart `grafana`, then refresh the page |
+| `grafana/datasources.yaml`, `grafana/alerts.yaml`, `grafana/contact-points.yaml`, or a file in `secrets\alert-email` | Restart `grafana`, then refresh the page |
 | `grafana/dashboards/*.json` | Nothing; Grafana reads them again within 30 seconds |
 
 **Data.** Each tool keeps its data in a Docker volume: `observability_prometheus-data`, `observability_jaeger-data`, `observability_tempo-data`, `observability_loki-data` and `observability_grafana-data` (the login and the alert history). All survive `docker compose down`, but `docker compose down -v` deletes them.

@@ -5,8 +5,6 @@ services:
     build: ../..
     ports:
       - "127.0.0.1:8081:8080"
-    env_file:
-      - ../../.env
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Observability__Enabled: "true"
@@ -19,8 +17,5 @@ services:
       CashFlow__Repository__Provider: LocalJson
       FxRates__DataJsonFile: /app/data/data-fx-rates.json
       FxRates__Repository__Provider: LocalJson
-      CashFlow__GoogleCalendar__ClientId: ""
-      CashFlow__GoogleCalendar__ClientSecret: ""
-      CashFlow__GoogleCalendar__RedirectUri: ""
     volumes:
       - ../../data:/app/data

@@ -18,8 +18,10 @@ services:
       HTTPS_PROXY: http://door-out:3128
     volumes:
       - E:/apps/financial/config/appsettings.Production.json:/app/appsettings.Production.json:ro
-      - E:/apps/financial/secrets:/app/secrets:ro
-      - E:/apps/financial/state:/app/state
+      - E:/apps/financial/secrets/google-drive:/app/secrets/google-drive:ro
+      - E:/apps/financial/secrets/google-calendar:/app/secrets/google-calendar:ro
+      - E:/apps/financial/secrets/google-calendar-connection:/app/secrets/google-calendar-connection
+      - E:/apps/financial/cache:/app/cache
       - E:/apps/financial/logs:/app/logs
     read_only: true
     tmpfs:

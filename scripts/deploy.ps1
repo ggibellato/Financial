@@ -5,8 +5,8 @@
 .DESCRIPTION
     The running version keeps running until the new image is built. If the new version does not
     answer after the switch, the previous image and its settings are put back.
-    The Google Calendar values come from scripts/deploy.local.json (gitignored, created from
-    scripts/deploy.local.example.json on first run). Setup: docs/baseline/12-deployment.md.
+    The Google Calendar client id and return address come from scripts/deploy.local.json (gitignored,
+    created from scripts/deploy.local.example.json on first run). Setup: docs/baseline/12-deployment.md.
 #>
 [CmdletBinding()]
 param()
@@ -33,16 +33,17 @@ function Assert-Succeeded([string]$Action) {
 function Assert-ReadyToDeploy {
     docker info --format '{{.ServerVersion}}' | Out-Null
     Assert-Succeeded 'Connecting to Docker (is Docker Desktop running?)'
-    $keyPath = Join-Path $installDir 'secrets\google-drive-key.json'
-    if (-not (Test-Path $keyPath)) {
-        throw "$keyPath is missing. Set up the install folder first: docs/baseline/12-deployment.md."
+    foreach ($secret in 'google-drive\google-drive-key.json', 'google-calendar\client-secret.txt') {
+        $secretPath = Join-Path $installDir "secrets\$secret"
+        if (-not (Test-Path $secretPath)) {
+            throw "$secretPath is missing. Set up the install folder first: docs/baseline/12-deployment.md."
+        }
     }
 }
 
 function Write-Settings($LocalSettings) {
     $settings = Get-Content (Join-Path $repoRoot 'src\Financial.Api\appsettings.Production.json') -Raw | ConvertFrom-Json
     $settings.CashFlow.GoogleCalendar.ClientId = $LocalSettings.GoogleCalendarClientId
-    $settings.CashFlow.GoogleCalendar.ClientSecret = $LocalSettings.GoogleCalendarClientSecret
     $settings.CashFlow.GoogleCalendar.RedirectUri = $LocalSettings.GoogleCalendarRedirectUri
     if (Test-Path $settingsPath) { Copy-Item $settingsPath $previousSettingsPath -Force }
     $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsPath -Encoding utf8

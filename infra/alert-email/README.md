@@ -22,9 +22,9 @@
 3. Choose `setUp` in the list of functions and press **Run**. Google asks for access to send email as you and to see your email address, and warns that the app is not verified: **Advanced → Go to Financial Alerts**. **Tick every box** in the list of permissions: without the one to send email, the script accepts alerts and emails nothing. If it asks for Drive or for reading email, stop.
 4. A test email arrives, and the **Execution log** shows the token.
 5. Press **Deploy → New deployment**, choose the type **Web app**, **Execute as: Me** and **Who has access: Anyone**. If Google asks for permissions again, tick every box again. Copy the web app address, which ends in `/exec`.
-6. Save both on the computer, one value in each file, outside the repository and outside the app's `secrets` folder. Grafana does not start without them:
-   - `E:\apps\financial\alert-secrets\address.txt`
-   - `E:\apps\financial\alert-secrets\token.txt`
+6. Save both on the computer, one value in each file, outside the repository. Grafana does not start without them:
+   - `E:\apps\financial\secrets\alert-email\address.txt`
+   - `E:\apps\financial\secrets\alert-email\token.txt`
 7. Start Grafana, or restart it if it is running ([commands](../observability/README.md#start-stop-and-change)), then send a test as above. This checks the address and the token.
 
 **The script knows the alert "Alerts are working" by its name.** Change that name in both places.
