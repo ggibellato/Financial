@@ -41,6 +41,22 @@
   gap: 12px;
 }
 
+@media (max-width: 599px) {
+  .app__topbar--two-lines-on-phone {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .app__topbar--two-lines-on-phone > .breadcrumb {
+    flex: 1 1 0;
+  }
+
+  .app__topbar--two-lines-on-phone > .app__topbar-end {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
 .app-gate {
   padding: 16px;
 }

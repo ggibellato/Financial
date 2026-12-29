@@ -11,7 +11,7 @@ import RouteAnnouncer from './components/RouteAnnouncer'
 import ColourModeToggleButton from './components/ColourModeToggleButton'
 import ReadOnlyLabel from './components/ReadOnlyLabel'
 import ChangesOnlyPage from './components/ChangesOnlyPage'
-import { AccessProvider, useCanSave } from './context/AccessContext'
+import { AccessProvider, useCanSave, useIsPublicReadOnly } from './context/AccessContext'
 import { ColourModeProvider, useColourMode } from './context/ColourModeContext'
 import { APP_TOASTER_ID } from './hooks/useSuccessToast'
 import { findNavLocation } from './navigation/navTree'
@@ -52,6 +52,7 @@ function AppShell() {
   const styles = useAppShellStyles()
   const location = useLocation()
   const canSave = useCanSave()
+  const isPublicReadOnly = useIsPublicReadOnly()
   const isPageHidden = !canSave && !!findNavLocation(location.pathname)?.onlyForChanges
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const mobileNavToggleRef = useRef<HTMLButtonElement>(null)
@@ -89,7 +90,7 @@ function AppShell() {
         <Sidebar mobileOpen={mobileNavOpen} onMobileOpenChange={setMobileNavOpen} />
         <main className="app__content">
           <SyncStatusBanner />
-          <div className="app__topbar">
+          <div className={isPublicReadOnly ? 'app__topbar app__topbar--two-lines-on-phone' : 'app__topbar'}>
             <Button
               ref={mobileNavToggleRef}
               className={styles.mobileNavToggle}
