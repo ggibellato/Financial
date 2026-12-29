@@ -8,9 +8,9 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 | # | Item | Why | When |
 |---|---|---|---|
-| 2, 3 | [Remote access with a sign-in](#2-and-3-remote-access-with-a-sign-in) | Every device on the home network can open the app, and it can be opened only at home | **Planned:** first step not started |
+| 2, 3 | [Remote access with a sign-in](#2-and-3-remote-access-with-a-sign-in) | Every device on the home network can open the app, and it can be opened only at home | **Next:** starts with the read-only role, [P79](../technical/prd/P79-prd-read-only-access/prd-read-only-access.md) |
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | Last |
+| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | After remote access |
 | 7 | [Small things](#7-small-things) | | Any time |
 
 ## Where things are today
@@ -34,7 +34,7 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 **Goal:** use the app and Grafana from the phone, away from home, after signing in with Google.
 
-The user decided on 2026-12-26 to give the app a public address through Tailscale Funnel, with Google sign-in in front of it. Decisions, design, rules and steps: [remote-access-plan.md](remote-access-plan.md).
+The user decided on 2026-12-26 to give the app a public address through Tailscale Funnel, with Google sign-in in front of it. On 2026-12-29 they put it before item 6 and chose to start with a read-only role for a second user. Decisions, design, rules and steps: [remote-access-plan.md](remote-access-plan.md).
 
 ## 4. Review after two weeks
 
@@ -48,15 +48,20 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 **Goal:** learn updates without downtime. Not needed for daily use.
 
-**Why it is hard here:** each running copy holds the whole data in memory and saves whole files. Two copies at once overwrite each other. So the old one must stop accepting changes and save, then the new one loads, and only then does the traffic move.
+**Decided by the user on 2026-12-29:** a blue-green update, not load balancing. One version serves everything until the other is ready to replace it.
+
+**Why it is hard here:** each running copy holds the whole data in memory and saves whole files. Two copies at once overwrite each other. So the old one must stop accepting changes and save, then the new one loads, and only then does the traffic move. The old one keeps answering reads meanwhile. If the new one fails its check, the old one accepts changes again: nothing changed since it stopped, so nothing is lost.
+
+**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last one the user has, so no more imports are expected. A release that needs a data file migrated first can also keep reads running: the old version stays read-only during the migration, so only the time without saves is longer (plan §13).
 
 **What is missing:**
 
-- a read-only mode in the API, and a message for it in the web app;
+- a read-only mode in the API, and a message for it in the web app. P79 builds the rule that refuses saves; the handover can reuse it;
+- proof that the old version's last save reached Google Drive before the new one loads. Today's flush at shutdown gives up after 8 seconds without an error;
 - a second app container, and Traefik switching between the two (it already stands in front);
 - a deploy script that does these steps in order.
 
-A release that changes the version of a data file cannot run side by side with the old one. Details: plan §8 (ladder, step 3) and §13 (handover without stopping reads).
+When a release changes the version of a data file, the old version can't save again after the migration. Going back then means restoring the backup. Details: plan §8 (ladder, step 3) and §13 (handover without stopping reads).
 
 **The Kubernetes lab (k3d)** comes after it, with test data only. The installed app stays on Docker Compose.
 
