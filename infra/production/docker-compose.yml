@@ -45,7 +45,7 @@ services:
       - --global.checknewversion=false
       - --global.sendanonymoususage=false
     ports:
-      - "8080:8080"
+      - "8480:8080"
     volumes:
       - ./routes.yml:/etc/traefik/routes.yml:ro
     networks:

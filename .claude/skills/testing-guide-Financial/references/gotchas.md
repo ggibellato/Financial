@@ -107,7 +107,7 @@
 
 ## E2E / CI
 
-- **Port 8080 is the live Docker app** — smoke-test locally on another port after `netstat`.
+- **Port 8480 is the live Docker app** — smoke-test locally on another port after `netstat`.
 - **Playwright: web-first assertions only.** `await expect(locator).toHaveText(...)` retries;
   `await locator.textContent()` then `expect(...)` reads once and flakes. Wait for a response or a
   visible state, never `waitForTimeout` (the hygiene scan and `eslint-plugin-playwright` reject it).

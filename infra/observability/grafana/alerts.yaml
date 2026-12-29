@@ -169,7 +169,7 @@ groups:
           execErrState: Alerting
           for: 2m
           annotations:
-            description: Check that the app is running on port 8080. If the app is fine, check the Collector and Docker, because missing data also fires this alert.
+            description: Check that the app is running on port 8480. If the app is fine, check the Collector and Docker, because missing data also fires this alert.
             summary: The app has not answered the health check for 2 minutes.
           labels:
             severity: critical

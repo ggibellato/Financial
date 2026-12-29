@@ -209,7 +209,7 @@ When creating or modifying an artifact, read the corresponding guide for the com
 - ❌ **Read the wall clock or wait on it** (`DateTime.Now`, `Task.Delay`, `waitForTimeout`) — CI's hygiene scan rejects it (`references/gotchas.md`)
 - ❌ **Mock `fetch` per call in a hook test, or add a second Fluent/ResizeObserver shim** — mock `financialApiClient`; `setupTests.ts` already shims (`references/gotchas.md`)
 - ❌ **Change a DTO without regenerating the snapshot and `openapi.ts`** (`artifacts/api-contract-snapshot.md`)
-- ❌ **Point a test, tool or smoke run at `data/*.json` or port 8080** (`references/e2e-environment.md`)
+- ❌ **Point a test, tool or smoke run at `data/*.json` or port 8480** (`references/e2e-environment.md`)
 - ❌ **Call a surviving mutant equivalent without checking Back/forward, open forms and StrictMode** (`references/mutation-testing.md`)
 
 ## 6. Layer Terminology Note

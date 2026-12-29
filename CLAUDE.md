@@ -26,7 +26,7 @@ src/
   Integrations/                    One project per vendor (Google, Frankfurter, scraping, Observability); no bounded-context types
   Tools/                           Import, migration and report programs, not deployed
   Tests/                           One test project per project, plus the architecture rules
-infra/                             Compose files: production/ (the installed app, port 8080), test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
+infra/                             Compose files: production/ (the installed app, port 8480), test/ (port 8081) and observability/ (traces, metrics, logs); keep their README.md files in step with any change there
 ```
 
 Each layer registers itself with an `Add<Context><Layer>()` extension method called from `src/Financial.Api/Program.cs`.
@@ -35,7 +35,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 
 **Changing live data is unacceptable.** Never add, change or remove anything in it, however small, unless the user asked for that exact change or gave permission for it first.
 
-- Live data is everything the installed app uses: the app on port 8080, its files on Google Drive and in `E:\apps\financial`, and the "Financial Backups" folder on Drive. The files in `data/` are test data.
+- Live data is everything the installed app uses: the app on port 8480, its files on Google Drive and in `E:\apps\financial`, and the "Financial Backups" folder on Drive. The files in `data/` are test data.
 - **Do not call the installed app's API without permission, not even with GET.** Some GETs save. The deploy script's `/health` check is the only exception.
 - To test or compare, use a copy of the data and a local app on its own port. To compare with production, ask first, and say which addresses you will call and what the code behind each one saves.
 - If live data was changed by mistake, stop and tell the user at once: what changed, how, and how to undo it. Undo nothing without permission.
@@ -47,7 +47,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 - `data/` holds test data, not production. The user sometimes puts a copy of production there to check a migration, try out values or look into an issue. Git ignores its files, except `*.example.json`.
 - **Never run import or migration tools against live data or the files in `data/`.** Work on a temp copy.
 - `dotnet run` uses `data/data-investment.json` and `data/dev/data-cashflow.json`. Never point it at `data/data-cashflow.json`, the file the parity script reads.
-- Port 8080 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
+- Port 8480 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports or with their `.env` values.
 
 ## Common commands
 

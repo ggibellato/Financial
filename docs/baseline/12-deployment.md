@@ -6,11 +6,11 @@ CI is described in [ci-affected-pipeline.md](../ci-affected-pipeline.md). Runnin
 
 | Port | What |
 |---|---|
-| 8080 | The deployed install, on real data |
+| 8480 | The deployed install, on real data |
 | 8081 | The compose container, for the user's own testing; this machine only |
 | 5190 / 5173 | Local API / web dev server |
 
-Check `netstat` before a local smoke test, and never run one on 8080 or 8081.
+Check `netstat` before a local smoke test, and never run one on 8480 or 8081.
 
 ## Docker
 
@@ -55,7 +55,7 @@ The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1
 5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
 6. Prints how long the switch took, and keeps the last three images.
 
-The app then answers at `http://localhost:8080`, also from the local network. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
+The app then answers at `http://localhost:8480`, also from the local network. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
 
 Commands to look at it, stop it and allow a new site: [infra/production/README.md](../../infra/production/README.md).
 

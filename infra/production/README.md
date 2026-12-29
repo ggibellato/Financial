@@ -21,14 +21,14 @@ flowchart TB
     sites["Google Drive and Calendar,<br/>prices, exchange rates"]
     others["Any other site,<br/>the home network"]
 
-    browser -- "1. localhost:8080" --> doorin
+    browser -- "1. localhost:8480" --> doorin
     doorin -- "2. app:8080" --> app
     app -- "3. door-out:3128" --> doorout
     doorout -- "4. HTTPS" --> sites
     doorout -. "refused" .-x others
 ```
 
-1. Docker publishes one port, 8080, and gives its requests to `door-in`.
+1. Docker publishes one port, 8480, and gives its requests to `door-in`, which listens on 8080 inside Docker.
 2. `door-in` passes them to the app. The answer goes back the same way.
 3. When the app needs a site, it asks `door-out`, because `HTTPS_PROXY` tells it to.
 4. `door-out` connects only to the sites on the list.
@@ -37,7 +37,7 @@ Both doors are on the two networks, for different reasons. `door-out` needs `out
 
 | Container | Program | Does |
 |---|---|---|
-| `door-in` | Traefik, `routes.yml` | Passes the requests of port 8080 to the app |
+| `door-in` | Traefik, `routes.yml` | Passes the requests of port 8480 to the app |
 | `app` | The app's image | Reaches only the two doors and the Collector |
 | `door-out` | Squid, `squid.conf` | Allows HTTPS to the listed sites, refuses and logs everything else |
 

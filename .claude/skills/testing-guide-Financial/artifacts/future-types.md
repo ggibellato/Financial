@@ -61,7 +61,7 @@ arrives with the right test rather than a new convention.
 ## Playwright test files beyond the smoke script
 
 - Done: the suite is `@playwright/test` under `src/Financial.Web/tests/e2e`. It deliberately has
-  no `webServer`: the published API is started separately on a non-8080 port. A new journey gets a failure journey only if it
+  no `webServer`: the published API is started separately on a non-8480 port. A new journey gets a failure journey only if it
   passes the four questions (`../references/e2e-environment.md`).
 
 ## Database/EF Core migrations
