@@ -18,9 +18,9 @@ Full PRD: [prd-card-promotional-offers.md](prd-card-promotional-offers.md)
   | 3 | F03 Part payments and minimum | Minimum payment rule (2% of the balance, at least £5.00). Any number of payments, applied in PayPal's order: closed statements' standard balance, then 0% offers, then new purchases. Each statement requires the larger of its standard balance and its minimum. Status is worked out from the payments made after it closes |
   | 4 | F04 Balance breakdown | "What you owe today" panel: the amount to pay by the next due date, the lines that make up the total, each open offer with days left, and warnings. The payment-due banner shows tracked cards' amounts |
   | 4 | F05 Refund applications | Refunds are applied from a suggestion you can edit, skip or leave for later, using F03's payment order. A refund you haven't decided on reduces its own statement, as today |
-  | 5 | F06 Pot withdrawals | A tracked card can pay pot withdrawals. The payment that covers the statement takes the money from the investment into the paying bank, with no button |
+  | 5 | F06 Pot withdrawals | A tracked card can pay pot withdrawals. Paying the card moves no pot money (changed 2026-12-29) |
 
-- **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, the investment withdrawals of pot withdrawals, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
+- **What gets stored:** the card settings, the end date of each 0% offer, how you applied each refund, due dates and minimum payments you type from a statement, and payments as transfers. Everything else is worked out from those: due dates, statuses, amounts owed and estimated minimums.
 - **Cards you don't switch on work exactly as today.**
 
 ## What you need to decide
@@ -40,11 +40,12 @@ Nothing is open. You accepted F06's choices on 2026-12-17.
 - **In F02 a 0% charge is left out of its statement's amount to pay and status** on a tracked card, so "Pay statement" pays the statement without it. It still counts in the statement's total, categories and the card's total owed. F03 replaces this with the standard balance.
 - **No new rule for moving a charge to an earlier statement.** Editing a charge can already set any unpaid statement month; to fix Robert Dyas you edit it, pick October and tick "0% offer".
 - **A tracked card can pay pot withdrawals, like the other cards, with no button to settle them** (decided by the user, 2026-12-17). This is F06. It replaces the decision of 2026-12-15 to block them, the block on turning tracking on, and the block on unmarking older statements with pot withdrawals.
+- **Paying a card writes only the card payment** (decided by the user, 2026-12-29): the money taken from the investment is no longer recorded on the paying bank, on any card. The user moves it by hand. "from Pots" is only a reminder, and a payment that covers the statement clears it.
 - **F06 is built in two stages:** recording the withdrawal, then allowing new ones. The payment message doesn't mention the pots (decided by the user, 2026-12-17).
 - **F06 choices** (accepted by the user, 2026-12-17):
   - A withdrawal is taken from the investment by the first payment after which its statement owes nothing. The money goes to that payment's bank, on its date.
   - A purchase made after that payment doesn't undo it, even on the same statement.
-  - If a refund or card credit completes the statement, there is no bank to use, so the next payment on the card takes the money. Until then "from Pots" stays.
+  - If a refund or card credit completes the statement, there is no bank to use, so the withdrawal counts as paid from the next payment on the card. Until then "from Pots" stays.
   - Changing or deleting a payment, or anything that makes the statement owe money on that date again, removes or corrects the entry in the same save.
   - Once taken, only the withdrawal's description and category can change, as on a paid statement today. To change more, change or delete the payment first.
   - The £30.84 on PayPal needs no manual change. If December is paid before F06 is live, the next payment, charge, refund or withdrawal saved on PayPal records it with the original payment's bank and date.

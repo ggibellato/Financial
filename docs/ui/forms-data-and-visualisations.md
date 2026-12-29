@@ -27,8 +27,8 @@ Another order needs a reason in the workflow and a line here.
 
 Documented exceptions:
 
-- **Paying a card statement** (`PayCardStatementForm`, and the Pay form in `CardStatementsTab`, also used to settle pot
-  withdrawals): the payer or statement comes before Date, because it decides the amount and Date rarely changes.
+- **Paying a card statement** (`PayCardStatementForm`, and the Pay form in `CardStatementsTab`): the payer or
+  statement comes before Date, because it decides the amount and Date rarely changes.
 - **Settling a two-currency Settlement account** (`SettlementEntryForm` in Settle mode): Currency comes before Date,
   because it fills Paid by, Amount and the converted value. New and Edit entry keep Date first.
 - **Paying a recurring bill** (`PayRecurringBillForm`): the Bill comes first, because it fills the other fields. Those

@@ -1,5 +1,7 @@
 # Spec: Pot Withdrawals on Tracked Cards
 
+> **Changed on 2026-12-29 (user decision).** Paying a card no longer writes the investment withdrawal (−X) on the paying bank: the user moves that money by hand, when they want, so the automatic entry made the bank balance wrong. Paying writes only the card payment, the same for every card, and clears the "from Pots" reminder. Current rules: `docs/baseline/10-domain-cashflow.md` §Withdrawals paid by card.
+
 **Complexity:** medium
 
 ## 1. Technical Overview

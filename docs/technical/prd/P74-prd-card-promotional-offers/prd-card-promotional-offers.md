@@ -320,6 +320,8 @@ Any credit card can get a statement closing day and a "payment due N days after 
 
 ### F06. Pot Withdrawals on Tracked Cards
 
+> **Changed on 2026-12-29 (user decision).** Paying a card no longer writes the investment withdrawal (−X) on the paying bank: the user moves that money by hand, when they want, so the automatic entry made the bank balance wrong. Paying writes only the card payment, the same for every card, and clears the "from Pots" reminder. A covered withdrawal is still locked, and "covered" now also decides when it leaves "from Pots". Current rules: `docs/baseline/10-domain-cashflow.md` §Withdrawals paid by card.
+
 **Consumes:**
 - F02: card tracking setting
 - F03: payment order (which payment covers which statement)
@@ -512,6 +514,9 @@ graph TD
   Then Backmarket and Wayfair show Paid off and Robert Dyas owes £97.94. The November statement shows required £5.00, paid £83.01, Paid. The December statement shows standard balance £113.24, statement balance £211.18, minimum £5.00 (Estimated), required £113.24, due 30 December.
 
 ### F06. Pot Withdrawals on Tracked Cards
+
+Changed on 2026-12-29: payments no longer record investment withdrawals. 02 becomes "the £113.24 payment lowers Barclays by £113.24"; 04 keeps only the "from Pots" part; 05, 06, 07 and 10 apply only to entries that already exist, which are removed and never written again; 11 and 12 no longer apply.
+
 - [x] **P74-F06-pot-withdrawals-01** The pot withdrawal form offers tracked cards, a tracked card's screen has "Withdraw from pots", and the withdrawal is saved on the chosen statement with no "0% offer" option.
 - [x] **P74-F06-pot-withdrawals-02** With a £113.24 statement that includes £30.84 of pot withdrawals, a £113.24 payment from Barclays on 30 December 2026 lowers Barclays by £82.40, records £30.84 from the pots into Barclays on that date, and leaves the pot's balance unchanged. An untracked card with the same records, marked paid, gives the same bank balance and category totals.
 - [x] **P74-F06-pot-withdrawals-03** After that payment "from Pots" is 0.00 under Total owed and on the Accounts page, for that and every later month.
