@@ -58,7 +58,7 @@ flowchart TD
 
 `AccessFileReader` answers question 2 and gives the secret and the list for questions 3 and 5.
 
-**Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry the mark `OpenWithoutSignIn`, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. A request with no endpoint can only be a file of the web app and goes on, with one exception: everything under `/swagger`, which is served without endpoints and is refused by its path.
+**Closed by default.** Routing runs first, so the check knows the endpoint of the request. It refuses every endpoint that doesn't carry the mark `OpenWithoutSignIn`, so a new address is protected without anyone remembering it. Two endpoints get the mark: health, and the fallback that serves `index.html`. A request with no endpoint can only be a file of the web app and goes on. Swagger is checked by its path, before the mark is looked at: it is served without endpoints, and addresses such as `/swagger` match the open fallback.
 
 ## 3. Technical Decisions
 
@@ -207,7 +207,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | Test Function | Description | Criterion |
 |---|---|---|
 | `EmailOnTheList_InAnyLetterCase_OpensTheApi` | Admin and viewer read an address, with other case and spaces | 01 |
-| `EveryAddress_WithNoEmail_Returns401` | Every endpoint without the mark, Swagger and the document | 02 |
+| `EveryAddress_WithNoEmail_Returns401` | Every endpoint without the mark, `/swagger`, `/swagger/index.html` and the document | 02 |
 | `EveryAddress_WithAnEmailNotOnTheList_Returns403` | The same addresses | 02 |
 | `SeveralEmails_Return401` | Two headers, and one header with a comma | 02 |
 | `Health_AndTheWebApp_AnswerWithNoHeaders` | Health, `/`, a client route and a script file | 03 |
