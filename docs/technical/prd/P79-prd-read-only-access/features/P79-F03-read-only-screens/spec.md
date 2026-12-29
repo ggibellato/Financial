@@ -14,7 +14,7 @@ Complexity: medium, spread over many files. `Financial.Web`, its browser tests a
 - A browser test with the real access check on.
 
 **Excluded**
-- The public address switch and its label text: F04. The label already takes its reason from the access answer.
+- The public address switch and its label text: F04. The label is fixed text here; F04 makes it show the reason from the access answer.
 - Turning the check on in the installed app: step 8 of the [remote access plan](../../../../../pending/remote-access-plan.md).
 - What the app does when the sign-in expires: step 4 of that plan. Until then a 401 shows the server's message with Try again.
 
@@ -43,7 +43,7 @@ flowchart TD
 
 **Design checks** (`docs/rules/design.md`)
 
-1. *Where it belongs:* presentation only. The server decides; the web app reads `canSave` and `readOnlyReason`.
+1. *Where it belongs:* presentation only. The server decides; the web app reads `canSave`.
 2. *Layers and direction:* `Financial.Web` uses the existing endpoint. No back-end code changes.
 3. *What keeps Domain clean:* nothing below the web app is touched.
 4. *SOLID:* single responsibility, because one context answers "can this person save?" and pages only ask; open/closed, because a new page made for changing data needs only its mark in the menu tree.
@@ -57,7 +57,7 @@ flowchart TD
 | `useCanSave()` with no provider | True | An error | About 100 test files render components alone, as the admin sees them. In the app the provider is always there, and the server refuses in any case |
 | Hiding or disabling | The control isn't rendered | Disabled with a reason | The PRD's choice. A viewer has nothing to do with these controls |
 | Pages only for changing data | A mark `onlyForChanges` on the entry in `navTree.ts`: the Admin category, Assets and insurance, Reporting currency, Tithe and Integrations | A list of routes a viewer may open | The menu and the page read the same mark, so they can't disagree. A new Admin page is covered by its category. `findNavLocation`, which the breadcrumb already uses, says whether the current page is marked |
-| Row actions | `RowActionsCell` and `ActionsColumnHeader` render nothing when saving isn't allowed | A check in each of the 11 grids | One place. The Tax page, whose actions only open things, renders its own cell and header with `IconAction` instead |
+| Row actions | `RowActionsCell` and `ActionsColumnHeader` render nothing when saving isn't allowed | A check in each of the 11 grids | One place. The Tax page, whose actions only open things, renders its own header, and `ActionsCell` with `IconAction` instead |
 | Account actions | `AccountScreenPage` works with an empty list of allowed actions | A check in `AccountActionBar` too | One check: the bar already shows nothing for an empty list, and the lists that only forms need aren't loaded |
 | Rows whose Edit only opens another screen | The column goes away for them too | Keep a link for those rows | A statement payment is one click away in the Statements tab. A column with a button in a few rows would be harder to read |
 | Values shown inside a control | Shown as text: a bill's status as a badge; the tithe carry-in is already a line of the calculation, and its Included value is in the history | Hiding them | No information is lost |
@@ -93,7 +93,8 @@ All paths are under `src/Financial.Web/src/`, unless they say otherwise.
 | File Path | What changes when saving isn't allowed |
 |---|---|
 | `components/grid/RowActionsCell.tsx`, `components/grid/ActionsColumnHeader.tsx` | Nothing rendered |
-| `components/grid/useActionsColumnCount.ts` (new) | 0 instead of 1, for the cells that span a whole grid: both transaction grids, the statements and the Income tab |
+| `components/grid/ActionsCell.tsx` (new) | The layout of an actions cell, without the access rule: used by `RowActionsCell`, the statements and the Tax page |
+| `hooks/useActionsColumnCount.ts` (new) | 0 instead of 1, for the cells that span a whole grid: both transaction grids, the statements and the Income tab |
 | `components/StatusMenuButton.tsx` | The status as a badge with the same text and colour |
 | `hooks/useRowEditRoute.ts` | Ignores `?edit=` |
 
@@ -122,7 +123,7 @@ All paths are under `src/Financial.Web/src/`, unless they say otherwise.
 | `utils/balanceHistory.ts`, `utils/balanceTransactions.ts` | The empty texts gain a version without the invitation |
 | `pages/CurrentValuesPage.tsx` | No "Save prices"; Check prices stays |
 | `components/PriceCheckGrid.tsx` | The missing-value mark in place of the manual price field |
-| `pages/TaxPage.tsx` | Nothing: it renders its own actions cell and header, so the shared rule doesn't reach it |
+| `pages/TaxPage.tsx` | Nothing: it uses `ActionsCell` and its own header, so the shared rule doesn't reach it |
 
 "Refresh price" stays: it reads the price, and F02 keeps the server from storing it.
 
@@ -162,7 +163,7 @@ All paths are under `src/Financial.Web/src/`, unless they say otherwise.
 
 **Label and layout.** The label is a Fluent `Badge`, outline, informative, with the words as text, so it doesn't depend on colour and a screen reader reads it as part of the top bar. It sits before the colour mode button and doesn't shrink; on a phone the breadcrumb gives way first. The two new pages use a heading and the `tokens` of the theme, in light and dark.
 
-**Accessibility.** After the answer arrives, focus and the route announcement work as today. The "can't open" page is announced when it replaces the app. An actions column that goes away takes its header, cells and width with it, so the number of cells in each row stays the same as the headers'.
+**Accessibility.** After the answer arrives, focus and the route announcement work as today. The "can't open" page takes focus on its title when it replaces the app. After Try again, focus goes to the first control of the app. An actions column that goes away takes its header, cells and width with it, so the number of cells in each row stays the same as the headers'.
 
 ## 6. Data Model and API
 
@@ -174,8 +175,9 @@ Follow the `testing-guide-Financial` skill. `src/test/renderAsViewer.tsx` render
 
 | Test File | Level | Target |
 |---|---|---|
+| `hooks/__tests__/useActionsColumnCount.test.tsx`, `hooks/__tests__/useRowEditRoute.test.tsx` | Unit | The answer for a viewer |
 | `context/__tests__/AccessContext.test.tsx` | Unit | Each state of §5, access that ends later, retry |
-| `__tests__/App.test.tsx`, `components/__tests__/Sidebar.test.tsx`, `navigation/__tests__/` | Unit | Menu, label, marked pages |
+| `__tests__/App.test.tsx`, `components/__tests__/Sidebar.test.tsx` | Unit | Menu, label, marked pages |
 | The existing test file of each changed component or page | Unit and page | One "as a viewer" group each |
 | `tests/e2e/viewer.spec.ts` | E2E | Every page of the viewer's menu, against the real server |
 

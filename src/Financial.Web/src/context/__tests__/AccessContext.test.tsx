@@ -70,7 +70,7 @@ describe('AccessProvider', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     })
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
   })
 
   it('[AC P79-F03-read-only-screens-07] shows an account that is not on the list its email, and no app', async () => {
@@ -78,7 +78,7 @@ describe('AccessProvider', () => {
 
     await renderApp()
 
-    expect(screen.getByRole('alert')).toHaveTextContent("This account can't open this app.You are signed in as stranger@example.com.")
+    expect(screen.getByRole('main')).toHaveTextContent("This account can't open this app.You are signed in as stranger@example.com.")
     expectNoPage()
   })
 
@@ -88,7 +88,7 @@ describe('AccessProvider', () => {
 
     act(() => reportAccessDenied(DENIED))
 
-    expect(screen.getByRole('heading', { name: "This account can't open this app." })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "This account can't open this app." })).toHaveFocus()
     expectNoPage()
   })
 

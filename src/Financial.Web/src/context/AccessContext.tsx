@@ -35,10 +35,18 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onAccessDenied((refusal) => setData(() => deniedTo(refusal))), [setData])
 
-  if (access?.isAllowed) return <CanSaveContext.Provider value={access.canSave}>{children}</CanSaveContext.Provider>
+  const isOpen = !!access?.isAllowed
   return (
-    <main className="app-gate">
-      {access ? <AccessDenied email={access.email} /> : error ? <ErrorState message={error} onRetry={retry} /> : <LoadingState />}
-    </main>
+    <div role={isOpen ? undefined : 'main'} className={isOpen ? undefined : 'app-gate'}>
+      {access?.isAllowed ? (
+        <CanSaveContext.Provider value={access.canSave}>{children}</CanSaveContext.Provider>
+      ) : access ? (
+        <AccessDenied email={access.email} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={retry} />
+      ) : (
+        <LoadingState />
+      )}
+    </div>
   )
 }

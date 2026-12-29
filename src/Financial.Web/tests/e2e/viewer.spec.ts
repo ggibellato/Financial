@@ -5,7 +5,7 @@ import { headersOf, VIEWER } from './people'
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 390, height: 844 }
 const SEARCH_PATH = /\/accounts\/[^/]+\/transactions\/search$/
-const SAVE_CONTROL = /^(new|add|edit|delete|move|save|reset|suggest|transfer|pay|settle|adjust|apply|confirm|unmark|due date for|minimum|manage|recalculate|use|status:)\b/i
+const SAVE_CONTROL = /^(new|add|edit|delete|move|save|reset|suggest|transfer|pay|settle|adjust|apply|confirm|unmark|set the|manage|recalculate|use|status:)\b/i
 
 const MENU = {
   Investments: ['Dashboard', 'Active investments', 'Historic investments', 'Shares dividend check', 'Read assets current values', 'Tax'],
@@ -15,6 +15,7 @@ const MENU = {
 const PAGE_WITH_READING_ACTIONS = 'Tax'
 const ACCOUNTS = ['Barclays', 'Reserva', 'Amex', 'Mãe', 'Chase Save']
 
+test.describe.configure({ mode: 'parallel' })
 test.use({ extraHTTPHeaders: headersOf(VIEWER), viewport: DESKTOP })
 
 async function expectNothingToSave(page: Page, hasReadingActions = false) {

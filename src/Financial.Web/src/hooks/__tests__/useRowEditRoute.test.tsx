@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { MemoryRouter, useNavigationType, useSearchParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import AsViewer from '../../test/AsViewer'
 import { useRowEditRoute } from '../useRowEditRoute'
 
 interface Row {
@@ -10,8 +11,13 @@ interface Row {
 
 const ROWS: Row[] = [{ id: 'r1' }, { id: 'r2' }]
 
-function renderRoute(initialEntry: string, open = vi.fn()) {
-  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+function renderRoute(initialEntry: string, Person: typeof AsViewer | typeof Fragment = Fragment) {
+  const open = vi.fn()
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Person>{children}</Person>
+    </MemoryRouter>
+  )
   const rendered = renderHook(
     () => ({
       route: useRowEditRoute({ rows: ROWS, keyOf: (row: Row) => row.id, isLoaded: true, open }),
@@ -45,6 +51,13 @@ describe('useRowEditRoute', () => {
     const { result, open } = renderRoute('/?edit=missing')
 
     expect(result.current.route.isUnavailable).toBe(true)
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it.each(['r1', 'missing'])('ignores the row %s in the address of a viewer', (id) => {
+    const { result, open } = renderRoute(`/?edit=${id}`, AsViewer)
+
+    expect(result.current.route.isUnavailable).toBe(false)
     expect(open).not.toHaveBeenCalled()
   })
 

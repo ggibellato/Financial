@@ -1086,7 +1086,7 @@ describe('CardStatementsTab as a viewer', () => {
 
     const table = screen.getByRole('table', { name: 'Statements' })
     expectReadOnlyGrid(table)
-    expect(within(table.querySelector('tbody')!).queryByRole('button', { name: /^(pay|due date|minimum|unmark)/i })).not.toBeInTheDocument()
+    expect(within(table.querySelector('tbody')!).queryByRole('button', { name: /^(pay|set the|unmark)/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/This card is inactive/)).not.toBeInTheDocument()
   })
 

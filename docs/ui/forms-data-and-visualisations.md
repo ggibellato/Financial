@@ -200,7 +200,7 @@ Row actions share one **Actions** column at the right end, never on the left and
 - The column is only as wide as its buttons.
 - For a person who can only read, `RowActionsCell` and `ActionsColumnHeader` render nothing. A cell that spans the grid adds
   `useActionsColumnCount()` to its columns. A grid whose actions only open things, such as the one of `TaxPage.tsx`, renders
-  its own cell and header with `IconAction`, so a viewer keeps them.
+  `ActionsCell` with `IconAction` and its own header, so a viewer keeps them.
 
 | Actions in a row | Show |
 |---|---|
