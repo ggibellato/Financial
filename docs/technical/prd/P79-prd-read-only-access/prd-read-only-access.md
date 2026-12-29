@@ -232,7 +232,9 @@ Each stage is one PR that leaves `main` deployable. Until the setting is turned 
 |---|---|---|
 | F01 | 1. Access file, setting and checks | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email or secret in the logs or traces |
 | F01 | 2. Access answer | API tests: admin, viewer, setting off, a role changed while running. The API contract |
-| F02 | 1. Refusal of requests, and the four places | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and every GET leaves the data in memory and on disk unchanged. Repository tests: a viewer's change isn't applied, an admin's queued save and calendar sync still happen |
+| F02 | 1. Refusal of requests | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and none for the admin |
+| F02 | 2. The question "may this work save?", and the exchange rates | A viewer's rate is used and not stored. Work that a request started keeps its permission after the answer |
+| F02 | 3. Both data files and the calendar connection | Every GET as a viewer leaves the data in memory and on disk unchanged. An admin's queued save and calendar sync still happen |
 | F03 | 1. Access answer in the web app, menu, label, no-access page | Vitest: loading, error, not on the list, viewer and admin menus, a hidden page opened by its address |
 | F03 | 2. CashFlow pages | Vitest per page, as viewer: no save control; as admin: unchanged. UI review checklist |
 | F03 | 3. Investments pages | The same, and a Playwright test that opens every page of the menu as a viewer |
