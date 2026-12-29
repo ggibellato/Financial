@@ -28,6 +28,7 @@ Nothing is open. Review the "By the AI" list below.
 - The public address comes before running two versions side by side.
 - A viewer sees no save buttons, entry forms or Admin menu, and the API refuses direct calls too.
 - She sees everything in the app; no page is private.
+- "Assets and insurance" isn't in her menu, because it is only a form. She sees the same figures in Reports.
 - The app has a switch that makes the public address read-only for you too, off by default.
 - The app refuses a request without the secret that `door-in` adds, so another container that is hacked can't pretend to be you.
 - When the list is missing or broken, the app says that it can't check access, and the "App is failing" alarm emails you.
@@ -51,13 +52,14 @@ Nothing is open. Review the "By the AI" list below.
 - Settings keeps only Appearance for a viewer.
 - "Read assets current values" stays: she can read the prices, not save them.
 - The label is always visible in the top bar.
+- When a role changes while the app is open, the screens change the next time the app is opened. The server refuses at once.
 
 **Public address switch**
 - You change it in the same file, on this computer only.
 - A request that doesn't say which address it used counts as public.
 
 **Slicing**
-- Nine stages, one PR each, except stages 2 and 3 of F02, which share one (decided by the user on 2026-12-29). F01 is split in two, the check and then the answer for the web app, to keep each PR small. F02 is split in three for the same reason: refuse the requests, then stop the reads that save, in two steps. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
+- Nine stages, one PR each, except stages 2 and 3 of F02, which share one, and the three stages of F03, which are one PR (decided by the user on 2026-12-29). F01 is split in two, the check and then the answer for the web app, to keep each PR small. F02 is split in three for the same reason: refuse the requests, then stop the reads that save, in two steps. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
 
 **Out of scope**
 - More roles, private pages, a page to manage people, a record of who changed what, and the sign-in itself.

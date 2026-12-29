@@ -53,7 +53,7 @@ Both sign in with their own Google account, and neither sees a technical message
 ### Product Objectives
 
 1. **Refuse** every change by a viewer in the server.
-2. **Show** a viewer every page, with nothing on it that can't be used.
+2. **Show** a viewer every figure, on pages with nothing that can't be used.
 3. **End** a person's access without a deploy or a restart.
 4. **Close** saving from the public address with one switch.
 
@@ -182,7 +182,7 @@ Both sign in with their own Google account, and neither sees a technical message
 **Capabilities:**
 - When saving isn't allowed, the web app doesn't show: add, edit, delete, move, reorder, confirm, mark and unmark, pay, settle, reset, sync and save controls; entry forms; row action menus that would be empty; and "Use" buttons of suggestions.
 - What stays: filters, sorting, month and year pickers, search, expanding rows, tabs, charts, currency choices that aren't saved, copying a text, and the colour mode, which is kept in the browser.
-- The menu leaves out Admin. Settings keeps only Appearance.
+- The menu leaves out Admin and CashFlow → Assets and insurance, which is only a form: Reports → Assets and insurance shows the same figures. Settings keeps only Appearance.
 - "Read assets current values" stays: it can read prices, without the save.
 - A page the menu leaves out, opened by its address, shows "This page is only for changing data. Your access is read-only." with a link to the dashboard.
 - One shared rule decides it for the whole web app. No component reads the role by itself.
@@ -226,7 +226,7 @@ Both sign in with their own Google account, and neither sees a technical message
 
 ### Stages and tests
 
-Each stage leaves `main` deployable and is one PR, except stages 2 and 3 of F02, which share one. Until the setting is turned on, the installed app works as today.
+Each stage leaves `main` deployable and is one PR, except stages 2 and 3 of F02, which share one, and the three stages of F03, which are one PR. Until the setting is turned on, the installed app works as today.
 
 | Feature | Stage | Proves |
 |---|---|---|
@@ -240,7 +240,7 @@ Each stage leaves `main` deployable and is one PR, except stages 2 and 3 of F02,
 | F03 | 3. Investments pages | The same, and a Playwright test that opens every page of the menu as a viewer |
 | F04 | 1. Switch, rule and label | API tests: public, this computer, no header, unknown value, switch changed while running. Vitest: the label |
 
-F03 stages 2 and 3 repeat one change over many files. The spec counts the files and splits them again if they need separate decisions.
+F03 stages 2 and 3 repeat one change over many files. The user chose one PR for all of F03, with one commit per part.
 
 ## 7. Out of Scope
 
@@ -321,7 +321,7 @@ graph TD
 
 ### F03. Read-Only Screens
 
-- [ ] **P79-F03-read-only-screens-01** A viewer's menu has every Investments and CashFlow page and Settings → Appearance, with no Admin.
+- [ ] **P79-F03-read-only-screens-01** A viewer's menu has every Investments page, every CashFlow page except Assets and insurance, and Settings → Appearance, with no Admin.
 - [ ] **P79-F03-read-only-screens-02** Every page of that menu opens for a viewer and shows no control that saves and no entry form.
 - [ ] **P79-F03-read-only-screens-03** Filters, sorting, pickers, search, expanding rows, tabs, charts and the colour mode work for a viewer.
 - [ ] **P79-F03-read-only-screens-04** A "Read only" label shows on every page at phone and desktop width, and a screen reader reads it.
