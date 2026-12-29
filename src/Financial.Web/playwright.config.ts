@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import { ADMIN, headersOf } from './tests/e2e/people'
 
 const isCi = !!process.env.CI
 
@@ -11,6 +12,7 @@ export default defineConfig({
   reporter: isCi ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: process.env.SMOKE_APP_URL,
+    extraHTTPHeaders: headersOf(ADMIN),
     headless: true,
     locale: 'en-GB',
     timezoneId: 'Europe/London',

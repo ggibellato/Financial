@@ -1,3 +1,5 @@
+import { ADMIN, headersOf } from './people'
+
 const API_PATH = '/api/v1/financial'
 const SENTINEL_CATEGORY = 'E2E-TEST-DATA'
 const READY_TIMEOUT_MS = 60_000
@@ -21,7 +23,14 @@ export default async function globalSetup(): Promise<void> {
 
   await waitUntilHealthy(appUrl)
 
-  const response = await fetch(`${appUrl}${API_PATH}/categories`)
+  const headers = headersOf(ADMIN)
+  const accessResponse = await fetch(`${appUrl}${API_PATH}/access`, { headers })
+  const access = (await accessResponse.json()) as { email?: string | null; canSave?: boolean }
+  if (access.email !== ADMIN || !access.canSave) {
+    throw new Error(`The app at ${appUrl} must run with its access check on, and with ${ADMIN} as admin in its access file`)
+  }
+
+  const response = await fetch(`${appUrl}${API_PATH}/categories`, { headers })
   const categories = (await response.json()) as { name: string }[]
   if (!categories.some((category) => category.name === SENTINEL_CATEGORY)) {
     throw new Error(`Refusing to run against non-test data: sentinel category ${SENTINEL_CATEGORY} not found at ${appUrl}`)
