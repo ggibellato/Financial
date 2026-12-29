@@ -332,15 +332,15 @@ graph TD
 
 ### F04. Read-Only Public Address
 
-- [ ] **P79-F04-read-only-public-address-01** With the switch on, a save as admin through the public address answers 403 with the code `publicReadOnly`; the same save through this computer's address works.
-- [ ] **P79-F04-read-only-public-address-02** With the switch off, which is the default, the admin can save through both addresses, and a viewer through neither.
-- [ ] **P79-F04-read-only-public-address-03** With the setting of F01 on, a request whose address header is missing or unknown counts as public.
-- [ ] **P79-F04-read-only-public-address-04** Changing the switch applies in under 10 seconds, with no restart.
-- [ ] **P79-F04-read-only-public-address-05** With the switch on, a read through the public address changes nothing in memory or in the files.
+- [x] **P79-F04-read-only-public-address-01** With the switch on, a save as admin through the public address answers 403 with the code `publicReadOnly`; the same save through this computer's address works.
+- [x] **P79-F04-read-only-public-address-02** With the switch off, which is the default, the admin can save through both addresses, and a viewer through neither.
+- [x] **P79-F04-read-only-public-address-03** With the setting of F01 on, a request whose address header is missing or unknown counts as public.
+- [x] **P79-F04-read-only-public-address-04** Changing the switch applies in under 10 seconds, with no restart.
+- [x] **P79-F04-read-only-public-address-05** With the switch on, a read through the public address changes nothing in memory or in the files.
 
 ### Cross-Feature Integration
 
 - [x] **P79-CF-cross-feature-01** An email changed from `admin` to `viewer` in the file (F01) has its next save refused (F02), with no restart.
 - [x] **P79-CF-cross-feature-02** The access answer (F01) and the server's refusal (F02) always agree: when it says saving isn't allowed, the web app hides the controls (F03) and a direct save is refused.
-- [ ] **P79-CF-cross-feature-03** With the switch of F04 on, the admin on the public address sees the screens of F03 with the label "Read only: public address".
+- [x] **P79-CF-cross-feature-03** With the switch of F04 on, the admin on the public address sees the screens of F03 with the label "Read only: public address".
 - [ ] **P79-CF-cross-feature-04** The switch in the access file (F01) refuses a public save through the same rule as a viewer's save (F02).
