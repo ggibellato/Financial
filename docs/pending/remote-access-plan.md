@@ -145,6 +145,7 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 
 ## Still open
 
+- **A false sign-in from inside.** The Collector (on `telemetry`) and `door-out` (on `inside`) can call the app directly, without `door-in`. If one of them is hacked, it can send an email header and an address header of its own and act as the admin, even with the read-only switch on. Suggested: `door-in` adds a secret value to each request, and the app refuses a request without it, health excepted. The user decides before the app's check is turned on in step 8.
 - **The test container (8081) and the development servers** have no sign-in, and `data/` sometimes holds a copy of production. A container with internet access probably reaches them like any other port. Suggested: stop the Tailscale container while such a copy is there. The user decides before step 8.
 
 To test, not assumed:

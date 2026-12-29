@@ -104,7 +104,7 @@ Both sign in with their own Google account, and neither sees a technical message
 **Capabilities:**
 - Two roles, `admin` and `viewer`. An email has one role. Letter case and surrounding spaces in an email don't matter.
 - The people are in an access file of their own, never in the repository. It can't be `appsettings.Production.json`, because `scripts/deploy.ps1` writes that file again at every deploy.
-- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets. The remote access plan makes sure nobody else can send it.
+- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets. `door-in` replaces one sent by a browser. The Collector and `door-out` share a network with the app and could still send a false one straight to it: an open point of the remote access plan, to close before the check is turned on.
 - A setting says whether the app requires a known person. **It is off by default:** development, the tests, the test container and today's installed app work as they do now, with everyone as admin. It is turned on in the installed app together with the sign-in.
 - With the setting on:
 
@@ -156,6 +156,7 @@ Both sign in with their own Google account, and neither sees a technical message
 
 - The reads known to save today still answer a viewer with the right figures: the current price of a holding, the tithe, and any figure that needs an exchange rate not stored yet.
 - The rule acts before the queue that sends files to Google Drive. A change the admin already made is saved, whoever sends the next request.
+- Work that goes on after the answer, such as the calendar sync, keeps the permission of the request that started it. Work that no request started, such as loading and the last save at shutdown, is allowed.
 - The CVM download cache isn't the user's data, so a viewer's read may still fill it.
 
 **Experience:**
@@ -217,7 +218,7 @@ Both sign in with their own Google account, and neither sees a technical message
 ### Design checks (`docs/rules/design.md`)
 
 1. *Where it belongs:* who may do what is a matter of the app around both contexts, so the role and the refusal of requests are in `Financial.Api`. Neither Domain learns about roles.
-2. *Layers and direction:* `Financial.Shared.Abstractions` declares a small interface that answers "may the current request save?". The Infrastructure of both contexts and `Financial.Shared.Infrastructure` ask it before a change; `Financial.Api` implements it. The web app only reads the access answer.
+2. *Layers and direction:* `Financial.Shared.Abstractions` declares a small interface that answers "may this work save?", for a request and for the background work it started. The Infrastructure of both contexts and `Financial.Shared.Infrastructure` ask it before a change; `Financial.Api` implements it. The web app only reads the access answer.
 3. *What keeps Domain clean:* the interface is never used by Domain or by Application services. The four places of F02 are all in Infrastructure.
 4. *SOLID:* dependency inversion at that interface; single responsibility, because deciding, refusing and hiding are three separate parts; open/closed, because F04 adds a reason to refuse without touching the four places.
 
@@ -228,7 +229,7 @@ Each stage is one PR that leaves `main` deployable. Until the setting is turned 
 | Feature | Stage | Proves |
 |---|---|---|
 | F01 | 1. Access file, setting, checks and access answer | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email in the logs or traces |
-| F02 | 1. Refusal of requests, and the four places | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and every GET leaves the data in memory and on disk unchanged. Repository tests: a viewer's change isn't applied, an admin's queued save still happens |
+| F02 | 1. Refusal of requests, and the four places | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and every GET leaves the data in memory and on disk unchanged. Repository tests: a viewer's change isn't applied, an admin's queued save and calendar sync still happen |
 | F03 | 1. Access answer in the web app, menu, label, no-access page | Vitest: loading, error, not on the list, viewer and admin menus, a hidden page opened by its address |
 | F03 | 2. CashFlow pages | Vitest per page, as viewer: no save control; as admin: unchanged. UI review checklist |
 | F03 | 3. Investments pages | The same, and a Playwright test that opens every page of the menu as a viewer |
@@ -310,6 +311,7 @@ graph TD
 - [ ] **P79-F02-saves-refused-by-the-server-05** A viewer gets the current price of a holding with no price today, the tithe with no start month stored, and a figure whose exchange rate isn't stored. The admin's next save contains none of the three.
 - [ ] **P79-F02-saves-refused-by-the-server-06** A change the admin made is saved when a viewer reads before it reaches the file.
 - [ ] **P79-F02-saves-refused-by-the-server-07** The admin can save at every address, as today.
+- [ ] **P79-F02-saves-refused-by-the-server-08** A calendar sync started by the admin's save records its result, also when it ends after the answer was sent.
 
 ### F03. Read-Only Screens
 
