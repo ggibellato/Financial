@@ -321,14 +321,14 @@ graph TD
 
 ### F03. Read-Only Screens
 
-- [ ] **P79-F03-read-only-screens-01** A viewer's menu has every Investments page, every CashFlow page except Assets and insurance, and Settings → Appearance, with no Admin.
-- [ ] **P79-F03-read-only-screens-02** Every page of that menu opens for a viewer and shows no control that saves and no entry form.
-- [ ] **P79-F03-read-only-screens-03** Filters, sorting, pickers, search, expanding rows, tabs, charts and the colour mode work for a viewer.
-- [ ] **P79-F03-read-only-screens-04** A "Read only" label shows on every page at phone and desktop width, and a screen reader reads it.
-- [ ] **P79-F03-read-only-screens-05** A page that isn't in the viewer's menu, opened by its address, shows its message and saves nothing.
-- [ ] **P79-F03-read-only-screens-06** Nothing that saves appears while the access answer loads or when it can't be loaded.
-- [ ] **P79-F03-read-only-screens-07** An account that isn't on the list sees "This account can't open this app." with its email, and no menu.
-- [ ] **P79-F03-read-only-screens-08** The admin's screens are unchanged.
+- [x] **P79-F03-read-only-screens-01** A viewer's menu has every Investments page, every CashFlow page except Assets and insurance, and Settings → Appearance, with no Admin.
+- [x] **P79-F03-read-only-screens-02** Every page of that menu opens for a viewer and shows no control that saves and no entry form.
+- [x] **P79-F03-read-only-screens-03** Filters, sorting, pickers, search, expanding rows, tabs, charts and the colour mode work for a viewer.
+- [x] **P79-F03-read-only-screens-04** A "Read only" label shows on every page at phone and desktop width, and a screen reader reads it.
+- [x] **P79-F03-read-only-screens-05** A page that isn't in the viewer's menu, opened by its address, shows its message and saves nothing.
+- [x] **P79-F03-read-only-screens-06** Nothing that saves appears while the access answer loads or when it can't be loaded.
+- [x] **P79-F03-read-only-screens-07** An account that isn't on the list sees "This account can't open this app." with its email, and no menu.
+- [x] **P79-F03-read-only-screens-08** The admin's screens are unchanged.
 
 ### F04. Read-Only Public Address
 
@@ -341,6 +341,6 @@ graph TD
 ### Cross-Feature Integration
 
 - [x] **P79-CF-cross-feature-01** An email changed from `admin` to `viewer` in the file (F01) has its next save refused (F02), with no restart.
-- [ ] **P79-CF-cross-feature-02** The access answer (F01) and the server's refusal (F02) always agree: when it says saving isn't allowed, the web app hides the controls (F03) and a direct save is refused.
+- [x] **P79-CF-cross-feature-02** The access answer (F01) and the server's refusal (F02) always agree: when it says saving isn't allowed, the web app hides the controls (F03) and a direct save is refused.
 - [ ] **P79-CF-cross-feature-03** With the switch of F04 on, the admin on the public address sees the screens of F03 with the label "Read only: public address".
 - [ ] **P79-CF-cross-feature-04** The switch in the access file (F01) refuses a public save through the same rule as a viewer's save (F02).
