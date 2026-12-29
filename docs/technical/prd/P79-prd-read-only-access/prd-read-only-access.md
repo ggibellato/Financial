@@ -104,23 +104,25 @@ Both sign in with their own Google account, and neither sees a technical message
 **Capabilities:**
 - Two roles, `admin` and `viewer`. An email has one role. Letter case and surrounding spaces in an email don't matter.
 - The people are in an access file of their own, never in the repository. It can't be `appsettings.Production.json`, because `scripts/deploy.ps1` writes that file again at every deploy.
-- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets. `door-in` replaces one sent by a browser. The Collector and `door-out` share a network with the app and could still send a false one straight to it: an open point of the remote access plan, to decide before F01 is built.
+- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets and replaces when a browser sends one.
+- **The app trusts that header only from `door-in`.** The Collector and `door-out` share a network with the app and could send a false one straight to it. So `door-in` adds a secret value to every request, and the access file holds the same value. The app checks it before it reads any other header.
 - A setting says whether the app requires a known person. **It is off by default:** development, the tests, the test container and today's installed app work as they do now, with everyone as admin. It is turned on in the installed app together with the sign-in.
 - With the setting on:
 
   | Request | Answer |
   |---|---|
+  | No secret from `door-in`, or a wrong one | 401 for the API, Swagger and its document, whatever the other headers say |
   | Email on the list | Goes on, with its role |
   | Email not on the list | 403 for the API, Swagger and its document |
   | No email, or more than one | 401 for the API, Swagger and its document |
-  | Health address | Always answers, with no email needed |
+  | Health address | Always answers, with no email and no secret needed |
   | The web app's own files | Always answer; they hold no data |
 
 - The list is kept in memory, read again only when the file changes, and checked on every request. A change applies in under 10 seconds, with no restart.
-- An access file that is missing, unreadable or without an admin refuses everyone, and the log says why. It never falls back to letting people in.
+- An access file that is missing, unreadable, without an admin or without the secret refuses everyone, and the log says why. It never falls back to letting people in.
 - When the setting is off, the app logs one warning at startup.
 - `GET /api/v1/financial/access` gives the access answer to the web app. With the setting off, it answers admin with no email.
-- No email is written to the app's logs, traces or metrics.
+- Neither an email nor the secret is written to the app's logs, traces or metrics.
 
 **Experience:**
 - A person whose Google account passes the sign-in but isn't on the list sees one plain page: "This account can't open this app." with the email they used. No menu and no data.
@@ -129,6 +131,7 @@ Both sign in with their own Google account, and neither sees a technical message
 **Error Handling:**
 - Email not on the list: 403 with the email used, for the page to show, and "This account can't open this app."
 - No email: 401, "Sign in to open this app."
+- No secret or a wrong one: the same answer as with no email, so it tells the caller nothing. The log says that the secret was the reason.
 - Access file missing or unreadable: every request is refused as above, except health; the log names the file and the reason, never its content.
 - An edit that breaks the file: everyone is refused until it is corrected.
 - The web app can't get the access answer because the server doesn't respond: the usual load error with Try again. It never assumes admin.
@@ -226,7 +229,7 @@ Each stage is one PR that leaves `main` deployable. Until the setting is turned 
 
 | Feature | Stage | Proves |
 |---|---|---|
-| F01 | 1. Access file, setting, checks and access answer | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email in the logs or traces |
+| F01 | 1. Access file, setting, checks and access answer | API tests: each row of the table in F01, setting off, a file changed while running, a broken or missing file, no email or secret in the logs or traces |
 | F02 | 1. Refusal of requests, and the four places | An API test that lists every address from the app itself, not by hand: each one that isn't GET is refused for a viewer except the marked one, and every GET leaves the data in memory and on disk unchanged. Repository tests: a viewer's change isn't applied, an admin's queued save and calendar sync still happen |
 | F03 | 1. Access answer in the web app, menu, label, no-access page | Vitest: loading, error, not on the list, viewer and admin menus, a hidden page opened by its address |
 | F03 | 2. CashFlow pages | Vitest per page, as viewer: no save control; as admin: unchanged. UI review checklist |
@@ -295,10 +298,11 @@ graph TD
 - [ ] **P79-F01-people-and-roles-02** With the setting on, an email that isn't on the list gets 403, and a request with no email or several gets 401, on every address of the API, on Swagger and on its document.
 - [ ] **P79-F01-people-and-roles-03** The health address answers with no email. Nothing else that holds data does.
 - [ ] **P79-F01-people-and-roles-04** Removing an email from the file ends that person's access in under 10 seconds, with no restart; adding one gives access the same way.
-- [ ] **P79-F01-people-and-roles-05** A missing file, a broken file and a file with no admin each refuse everyone, health excepted, and the log says why without the file's content.
+- [ ] **P79-F01-people-and-roles-05** A missing file, a broken file, a file with no admin and one with no secret each refuse everyone, health excepted, and the log says why without the file's content.
 - [ ] **P79-F01-people-and-roles-06** With the setting off, which is the default, every existing test passes unchanged and the log has one warning at startup.
-- [ ] **P79-F01-people-and-roles-07** No email appears in the app's logs, traces or metrics.
-- [ ] **P79-F01-people-and-roles-08** No email or access file is in the repository.
+- [ ] **P79-F01-people-and-roles-07** No email and no secret appears in the app's logs, traces or metrics.
+- [ ] **P79-F01-people-and-roles-08** No email, secret or access file is in the repository.
+- [ ] **P79-F01-people-and-roles-09** With the setting on, a request with an admin's email but no secret, or a wrong one, gets 401 on every address of the API, on Swagger and on its document.
 
 ### F02. Saves Refused by the Server
 

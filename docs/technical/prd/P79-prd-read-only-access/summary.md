@@ -19,9 +19,7 @@ Full PRD: [prd-read-only-access.md](prd-read-only-access.md)
 
 ## What you need to decide
 
-- **A secret between `door-in` and the app?** Two other containers can reach the app directly. If one were hacked, it could pretend to be you. Suggested: yes, the app refuses requests without the secret. Needed before F01 is built ([remote-access-plan.md](../../../pending/remote-access-plan.md), "Still open").
-
-Also review the "By the AI" list below.
+Nothing is open. Review the "By the AI" list below.
 
 ## Decisions already taken
 
@@ -31,6 +29,7 @@ Also review the "By the AI" list below.
 - A viewer sees no save buttons, entry forms or Admin menu, and the API refuses direct calls too.
 - She sees everything in the app; no page is private.
 - The app has a switch that makes the public address read-only for you too, off by default.
+- The app refuses a request without the secret that `door-in` adds, so another container that is hacked can't pretend to be you.
 
 ### By the AI (review these)
 
