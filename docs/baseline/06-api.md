@@ -92,6 +92,6 @@ The access file (`Access:FilePath`) is JSON, kept outside the repository. The ap
 }
 ```
 
-It needs at least one admin. An unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and wrong ones stop the app from starting.
+It needs at least one admin. An unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and a wrong value or a misspelt key stops the app from starting, so a typing mistake never leaves the check off.
 
 `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.

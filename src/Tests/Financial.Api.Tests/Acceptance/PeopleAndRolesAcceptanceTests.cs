@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Financial.Api.Access;
 using Financial.Api.Tests.Access;
@@ -10,6 +11,8 @@ using Financial.TestUtilities;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -244,6 +247,21 @@ public class PeopleAndRolesAcceptanceTests
         });
 
         start.Should().Throw<Exception>().Which.Should().Match(ex => ex is OptionsValidationException || ex is InvalidOperationException);
+    }
+
+    [Theory]
+    [InlineData("""{ "Access": { "RequirePerson": null } }""")]
+    [InlineData("""{ "Access": { "RequirePerson": {} } }""")]
+    [InlineData("""{ "Access": { "RequirePersn": true, "FilePath": "access.json" } }""")]
+    public async Task AMistypedSetting_StopsTheStart_InsteadOfLeavingTheCheckOff(string settings)
+    {
+        await using var baseFactory = new ApiTestFactory();
+        await using var factory = baseFactory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(settings)))));
+
+        var start = () => factory.CreateClient();
+
+        start.Should().Throw<Exception>().WithMessage("*RequirePers*");
     }
 
     private static async Task ShouldRefuseEveryAddressAsync(
