@@ -1,4 +1,4 @@
-import { matchPath } from 'react-router-dom'
+import { matchRoutes } from 'react-router-dom'
 
 export interface NavDetail {
   label: string
@@ -31,9 +31,11 @@ export interface NavCategory {
 
 export type NavMatch = 'page' | 'detail' | null
 
+const opensRoute = (pathname: string, route: string) => matchRoutes([{ path: route }], pathname) !== null
+
 export function matchNavChild(pathname: string, child: NavChild): NavMatch {
-  if (pathname === child.route) return 'page'
-  return child.detail && matchPath(child.detail.route, pathname) ? 'detail' : null
+  if (opensRoute(pathname, child.route)) return 'page'
+  return child.detail && opensRoute(pathname, child.detail.route) ? 'detail' : null
 }
 
 export const NAV_TREE: NavCategory[] = [

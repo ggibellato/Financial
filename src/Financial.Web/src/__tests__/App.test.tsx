@@ -215,7 +215,15 @@ describe('App', () => {
       ])
     })
 
-    it.each(pagesOnlyForChanges)('[AC P79-F03-read-only-screens-05] shows a message instead of %s', async (route) => {
+    const otherWaysToWriteAnAddress = [
+      '/admin/cashflow/categories/',
+      '/Admin/cashflow/categories',
+      '/admin/cashflow/c%61tegories',
+      '/settings/tithe/',
+      '/CashFlow/assets-and-insurance/',
+    ]
+
+    it.each([...pagesOnlyForChanges, ...otherWaysToWriteAnAddress])('[AC P79-F03-read-only-screens-05] shows a message instead of %s', async (route) => {
       await render(<AppWithEveryPage initialEntry={route} />)
 
       expect(screen.getByRole('heading', { name: 'This page is only for changing data.' })).toBeInTheDocument()
