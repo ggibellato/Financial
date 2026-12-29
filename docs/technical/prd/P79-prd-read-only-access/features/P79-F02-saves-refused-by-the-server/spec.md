@@ -129,15 +129,7 @@ No address, request or answer changes, so the OpenAPI snapshot stays as it is. O
 |---|---|---|---|---|
 | A viewer asks for anything but a plain read | 403 | `readOnlyAccess` | "This account can only read. Nothing was saved." | `ReadOnlyAccess` |
 
-```json
-{
-  "status": 403,
-  "detail": "This account can only read. Nothing was saved.",
-  "code": "readOnlyAccess"
-}
-```
-
-The `code` is the `readOnlyReason` of the access answer, taken from the same property, so the two can't disagree. The checks of F01 come first: with no email the answer is still 401.
+The body has the shape of F01's refusals, without `email`. The `code` is the `readOnlyReason` of the access answer, taken from the same property, so the two can't disagree. The checks of F01 come first: with no email the answer is still 401.
 
 ## 6. Data Model
 
@@ -146,6 +138,11 @@ No change and no migration.
 ## 7. Testing Strategy
 
 Follow the `testing-guide-Financial` skill. The host tests extend what F01 left: `AccessTestHost` (which gains the fake calendar, price and dividend services that `ApiTestFactory` already takes, so nothing reaches the internet), `EndpointRequests` and `TemporaryAccessFile`. `Financial.TestUtilities` gains `StubSavePermission`.
+
+What exists is extended, not copied:
+- The loop of `ShouldRefuseEveryAddressAsync` moves out of `PeopleAndRolesAcceptanceTests` to be shared, with a filter for the addresses.
+- `EndpointRequests.RequestFor` takes optional values by parameter name, for the reads that need real data.
+- `ApiTestFactory` gains readers for the exchange rates and calendar files, and `AccessTestHost` gives access to all four files.
 
 | Test File | Type | Target |
 |---|---|---|
@@ -160,11 +157,10 @@ The tests that create a factory, a store or a service collection get the permiss
 
 | Test Function | Description | Criterion |
 |---|---|---|
-| `EveryAddressThatIsNotAPlainRead_AsAViewer_Returns403` | The addresses come from the running host. The data files stay the same | 01 |
+| `EveryAddressThatIsNotAPlainRead_AsAViewer_Returns403` | The addresses come from the running host, with the calendar's `connect` and `callback` among them. The data files stay the same | 01, 03 |
 | `OnlyTheSearchAndTheCalendarConnection_AreMarked` | The marked addresses are exactly these three | 01, 03 |
 | `TheTransactionsSearch_AsAViewer_Answers` | The one marked as not saving | 01 |
 | `ASave_WithAValidAnInvalidAndNoBody_GetsTheSameRefusal` | An expense | 02 |
-| `ConnectAndCallback_AsAViewer_AreRefused` | Google is never called | 03 |
 | `EveryAddress_AsTheAdmin_IsNotRefused` | No 401 or 403 at any address | 07 |
 | `AnExpenseSavedByTheAdmin_WithTheCheckOn_IsStored` | Through the host and the file | 07 |
 | `AnAdminMadeViewer_HasTheNextSaveRefused` | The file changes while the host runs | CF-01 |
@@ -185,7 +181,7 @@ The tests that create a factory, a store or a service collection get the permiss
 | Test Function | Description | Criterion |
 |---|---|---|
 | `ApplyAndSave_WhenSavingIsNotAllowed_DoesNotRunTheChange` | Both repositories | 04 |
-| `AnAllowedChangeStillQueued_IsSaved_WhenTheNextCallMayNotSave` | Both repositories, with the queue and a controlled clock | 06 |
+| `AnAllowedChangeStillQueued_IsSaved_WhenTheNextCallMayNotSave` | Both repositories, with the setup of `Create_WithGoogleDriveProvider_QueuedMutationIsUploadedOnFlush`: queue, a call that may not save, then `FlushAsync` | 06 |
 | `SaveAndDelete_WhenSavingIsNotAllowed_LeaveTheFile` | Calendar connection | 04 |
 | `EveryRead_AsAViewer_LeavesTheDataUnchanged` | See below | 04 |
 | `TheSameReads_AsTheAdmin_ChangeTheData` | Proves that the test above can fail | 04 |
