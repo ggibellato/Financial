@@ -78,7 +78,7 @@ flowchart TD
 | Passing the permission | Required by the factories, `FxRateJsonStore` and `CalendarConnectionStore`. An optional last parameter of the two repositories | Required everywhere | The import tools and most tests create the repositories themselves and have no requests. A forgotten argument in a factory would leave a repository open, so the API tests of each stage prove it through the real host |
 | Missing registration | The app doesn't start | A default that allows | A mistake in the wiring shows at once |
 | Log | A refusal is logged as F01's are, with the reason `ReadOnlyAccess`. A skipped change isn't logged | Logging both | A viewer's page would write a line on each opening, with nothing to do about it |
-| Delivery | Three PRs | One PR, the PRD's first plan | One PR would have 17 code files, over the limit of 8 |
+| Delivery | Two PRs: stage 1, then stages 2 and 3 together | Three PRs, one per stage | The user chose it on 2026-12-29, accepting 14 code files in the second PR, over the limit of 8 |
 
 **A known side effect.** The app keeps exchange rates in memory until it restarts. A rate first fetched for a viewer is used for the admin too, and so isn't stored until the app restarts and fetches it again. The figures are the same and nothing is lost.
 
@@ -119,7 +119,7 @@ flowchart TD
 | `src/Financial.Investment.Infrastructure/Repositories/InvestmentRepositoryFactory.cs` | Modified | Creation | Passes it on |
 | `src/Financial.Investment.Infrastructure/DependencyInjection/InvestmentInfrastructureServiceCollectionExtensions.cs` | Modified | Wiring | Passes it on |
 
-Documents: `docs/baseline/06-api.md` §Authentication in each stage. Its warning that a viewer can still save changes in stages 1 and 2 to say what is still missing, and goes away in stage 3.
+Documents: `docs/baseline/06-api.md` §Authentication in each stage. Its warning that a viewer can still save changes in stage 1 to say what is still missing, and goes away in the second PR.
 
 ## 5. API Contracts
 
@@ -137,7 +137,7 @@ No change and no migration.
 
 ## 7. Testing Strategy
 
-Follow the `testing-guide-Financial` skill. The host tests extend what F01 left: `AccessTestHost` (which gains the fake calendar, price and dividend services that `ApiTestFactory` already takes, so nothing reaches the internet), `EndpointRequests` and `TemporaryAccessFile`. `Financial.TestUtilities` gains `StubSavePermission`.
+Follow the `testing-guide-Financial` skill. The host tests extend what F01 left: `AccessTestHost` (which gains the fake calendar, price and dividend services that `ApiTestFactory` already takes, so nothing reaches the internet), `EndpointRequests` and `TemporaryAccessFile`. `Financial.TestUtilities` gains `StubSavePermission`. For exchange rates, `AccessTestHost` can also run the real rate store over a fake rate source.
 
 What exists is extended, not copied:
 - The loop of `ShouldRefuseEveryAddressAsync` moves out of `PeopleAndRolesAcceptanceTests` to `AccessRefusals`, which takes the requests to send.
@@ -148,8 +148,9 @@ What exists is extended, not copied:
 |---|---|---|
 | `src/Tests/Financial.Api.Tests/Acceptance/SavesRefusedAcceptanceTests.cs` | Integration | The refusals (stage 1) |
 | `src/Tests/Financial.Api.Tests/Acceptance/ReadsThatSaveNothingAcceptanceTests.cs` | Integration | Data unchanged by a viewer (stages 2 and 3) |
-| `src/Tests/Financial.Api.Tests/Access/RequestSavePermissionTests.cs` | Unit | Who may save, and the work that goes on after the answer (stage 2) |
-| `FxRateJsonStoreTests`, `CashFlowJsonRepositoryTests`, `InvestmentJsonRepositoryTests`, `CalendarConnectionStoreTests` | Integration (real files) | Each of the four places |
+| `src/Tests/Financial.Api.Tests/Access/RequestSavePermissionTests.cs` | Integration (real access file) | Who may save, and the work that goes on after the answer (stage 2) |
+| `FxRateJsonStoreTests`, `CashFlowJsonRepositoryTests`, `InvestmentJsonRepositoryTests`, `CalendarConnectionStoreTests` | Unit and Integration | Each of the four places |
+| `CashFlowRepositoryFactoryTests`, `InvestmentRepositoryFactoryTests` | Integration | A change still queued |
 
 The tests that create a factory, a store or a service collection get the permission too.
 
@@ -188,6 +189,6 @@ The tests that create a factory, a store or a service collection get the permiss
 | `AViewer_GetsThePriceAndTheTithe_AndTheAdminsNextSaveHasNeither` | A holding with no price today, and no start month stored | 05 |
 | `ACalendarSyncOfTheAdmin_RecordsItsResult_AfterTheAnswerAndAViewersRead` | The fake calendar holds the sync until the viewer has read | 08 |
 
-**`EveryRead_AsAViewer_LeavesTheDataUnchanged`.** It calls every GET of the running host and the search, with values from the test data for the broker, portfolio, asset, account and month, so the addresses really run. An address that doesn't answer with success fails the test, unless it is in a short list with the reason. Then it compares the files, and the data in memory: a save with no change, sent through each repository before and after, must write the same content.
+**`EveryRead_AsAViewer_LeavesTheDataUnchanged`.** It calls every GET of the running host and the search, with values from the test data for the broker, portfolio, asset, account and month, so the addresses really run. An address that doesn't answer with success fails the test, unless it is in the short list of reads of something the test data doesn't have. Then it compares the files, and the data in memory: a save with no change, sent through both repositories and the rate store before and after, must write the same content.
 
 **By hand, stage 3:** a local API with copies of the example data and the check on. As a viewer: open the reads of §2 and try some saves; the files stay the same. As the admin: save, and restart the app to see the change.

@@ -57,7 +57,7 @@ Nothing is open. Review the "By the AI" list below.
 - A request that doesn't say which address it used counts as public.
 
 **Slicing**
-- Nine stages, one PR each. F01 is split in two, the check and then the answer for the web app, to keep each PR small. F02 is split in three for the same reason: refuse the requests, then stop the reads that save, in two steps. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
+- Nine stages, one PR each, except stages 2 and 3 of F02, which share one (decided by the user on 2026-12-29). F01 is split in two, the check and then the answer for the web app, to keep each PR small. F02 is split in three for the same reason: refuse the requests, then stop the reads that save, in two steps. Hiding the controls is split in two, CashFlow and Investments, because about 37 files have save actions.
 
 **Out of scope**
 - More roles, private pages, a page to manage people, a record of who changed what, and the sign-in itself.

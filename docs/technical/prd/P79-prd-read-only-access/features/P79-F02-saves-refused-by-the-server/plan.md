@@ -2,7 +2,7 @@
 
 **Prerequisites:**
 - P79 F01 (#1833, #1834) and this spec merged.
-- Each stage is one PR off the updated `origin/main`, and starts after the one before is merged.
+- Stage 1 is one PR. Stages 2 and 3 are one PR together, by the user's choice, off the updated `origin/main` after stage 1 is merged.
 - Only test data, on a local port. The check is never turned on in the installed app before stage 3 is merged.
 - No comments in any code, except the XML comments Swagger reads.
 
@@ -24,7 +24,7 @@
 
 **7. Docs** - Describe the permission in the API baseline.
 
-### Stage 3: CashFlow, Investments and the calendar connection (PR 3)
+### Stage 3: CashFlow, Investments and the calendar connection (PR 2)
 
 **8. The two data files** - Ask before running a change in each repository, so a viewer's read changes neither the memory nor the file (spec §2).
 
