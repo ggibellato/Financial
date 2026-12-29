@@ -1,23 +1,27 @@
 interface ApiErrorDetails {
   code?: string
   balance?: number
+  email?: string
 }
 
 const OVERDRAFT_CONFIRMATION_CODE = 'overdraftConfirmationRequired'
 const DUPLICATE_NAME_CODE = 'duplicateName'
 const PRICE_SOURCE_UNAVAILABLE_CODE = 'priceSourceUnavailable'
+const ACCESS_DENIED_CODE = 'accessDenied'
 
 export class ApiError extends Error {
   status: number
   code?: string
   balance?: number
+  email?: string
 
-  constructor(message: string, status: number, { code, balance }: ApiErrorDetails = {}) {
+  constructor(message: string, status: number, { code, balance, email }: ApiErrorDetails = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.balance = balance
+    this.email = email
   }
 }
 
@@ -29,6 +33,10 @@ export function isNetworkFailure(err: unknown): boolean {
 
 export function isNotFound(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404
+}
+
+export function isAccessDenied(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.code === ACCESS_DENIED_CODE
 }
 
 const BAD_REQUEST_STATUS = 400

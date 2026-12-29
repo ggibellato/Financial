@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Button, FluentProvider, Toaster, makeStyles } from '@fluentui/react-components'
 import { setStoredDomain } from './utils/domainStorage'
@@ -9,8 +9,12 @@ import SyncStatusBanner from './components/SyncStatusBanner'
 import PaymentDueBanner from './components/PaymentDueBanner'
 import RouteAnnouncer from './components/RouteAnnouncer'
 import ColourModeToggleButton from './components/ColourModeToggleButton'
+import ReadOnlyLabel from './components/ReadOnlyLabel'
+import ChangesOnlyPage from './components/ChangesOnlyPage'
+import { AccessProvider, useCanSave } from './context/AccessContext'
 import { ColourModeProvider, useColourMode } from './context/ColourModeContext'
 import { APP_TOASTER_ID } from './hooks/useSuccessToast'
+import { findNavLocation } from './navigation/navTree'
 import { financialDarkTheme, financialLightTheme } from './theme/fluentTheme'
 import './App.css'
 
@@ -47,7 +51,8 @@ const useAppShellStyles = makeStyles({
 function AppShell() {
   const styles = useAppShellStyles()
   const location = useLocation()
-  const { colourMode } = useColourMode()
+  const canSave = useCanSave()
+  const isPageHidden = !canSave && !!findNavLocation(location.pathname)?.onlyForChanges
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const mobileNavToggleRef = useRef<HTMLButtonElement>(null)
   const wasMobileNavOpenRef = useRef(false)
@@ -76,7 +81,7 @@ function AppShell() {
   }, [mobileNavOpen])
 
   return (
-    <FluentProvider theme={colourMode === 'dark' ? financialDarkTheme : financialLightTheme}>
+    <>
       <RouteAnnouncer />
       <PaymentDueBanner />
       <Toaster toasterId={APP_TOASTER_ID} position="top" pauseOnHover pauseOnWindowBlur />
@@ -94,21 +99,33 @@ function AppShell() {
               onClick={() => setMobileNavOpen(true)}
             />
             <Breadcrumb />
-            <ColourModeToggleButton />
+            <div className="app__topbar-end">
+              {!canSave && <ReadOnlyLabel />}
+              <ColourModeToggleButton />
+            </div>
           </div>
           <Suspense fallback={<LoadingState />}>
-            <Outlet />
+            {isPageHidden ? <ChangesOnlyPage /> : <Outlet />}
           </Suspense>
         </main>
       </div>
-    </FluentProvider>
+    </>
   )
+}
+
+function ThemeProvider({ children }: { children: ReactNode }) {
+  const { colourMode } = useColourMode()
+  return <FluentProvider theme={colourMode === 'dark' ? financialDarkTheme : financialLightTheme}>{children}</FluentProvider>
 }
 
 function App() {
   return (
     <ColourModeProvider>
-      <AppShell />
+      <ThemeProvider>
+        <AccessProvider>
+          <AppShell />
+        </AccessProvider>
+      </ThemeProvider>
     </ColourModeProvider>
   )
 }

@@ -1,3 +1,4 @@
+import { onAccessDenied } from '../accessDenied'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../apiError'
 import { API_BASE_URL } from '../config'
@@ -2594,5 +2595,45 @@ describe('financialApiClient', () => {
 
       await expect(client.getBensEDireitos(request)).rejects.toBeInstanceOf(ApiError)
     })
+  })
+})
+
+describe('access', () => {
+  const clientAnswering = (status: number, body: unknown) =>
+    createFinancialApiClient({
+      baseUrl: API_BASE_URL,
+      fetch: vi.fn().mockResolvedValue({ ok: status < 400, status, statusText: '', json: async () => body, text: async () => JSON.stringify(body) } as Response),
+    })
+  const DENIED = { detail: "This account can't open this app.", code: 'accessDenied', email: 'stranger@example.com' }
+
+  it('gets who is signed in', async () => {
+    const access = { email: 'viewer@example.com', role: 'viewer', canSave: false, readOnlyReason: 'readOnlyAccess' }
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => access } as Response)
+
+    await expect(createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }).getAccess()).resolves.toEqual(access)
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_BASE_URL}/access`)
+  })
+
+  it('tells about an account that lost its access, with its email, until nobody listens', async () => {
+    const listener = vi.fn()
+    const stopListening = onAccessDenied(listener)
+
+    await clientAnswering(403, DENIED).getAccounts().catch(() => {})
+    expect(listener).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: 'accessDenied', email: 'stranger@example.com' }))
+
+    stopListening()
+    await clientAnswering(403, DENIED).getAccounts().catch(() => {})
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not tell about a refused save', async () => {
+    const listener = vi.fn()
+    const stopListening = onAccessDenied(listener)
+
+    await clientAnswering(403, { detail: 'This account can only read. Nothing was saved.', code: 'readOnlyAccess' }).deleteExpense('e1').catch(() => {})
+
+    expect(listener).not.toHaveBeenCalled()
+    stopListening()
   })
 })

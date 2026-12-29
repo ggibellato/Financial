@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render as renderApp, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { apiClient } from '../api/financialApiClient'
+import type { AccessDto } from '../api/types'
+import { NAV_TREE } from '../navigation/navTree'
 import { mockMatchMedia } from '../test/mockMatchMedia'
 
 const AppWithRoutes = ({ initialEntry = '/investments/active-investments' }: { initialEntry?: string }) => (
@@ -16,17 +20,33 @@ const AppWithRoutes = ({ initialEntry = '/investments/active-investments' }: { i
   </MemoryRouter>
 )
 
+const ADMIN: AccessDto = { email: null, role: 'admin', canSave: true, readOnlyReason: null }
+const VIEWER: AccessDto = { email: 'viewer@example.com', role: 'viewer', canSave: false, readOnlyReason: 'readOnlyAccess' }
+
+const answerAccess = (access: AccessDto) => vi.spyOn(apiClient, 'getAccess').mockResolvedValue(access)
+
+const render = async (ui: ReactElement) => {
+  await act(async () => {
+    renderApp(ui)
+  })
+}
+
 const openRailCategory = (label: string) =>
   fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: label }))
 
 describe('App', () => {
+  beforeEach(() => {
+    answerAccess(ADMIN)
+  })
+
   afterEach(() => {
+    vi.restoreAllMocks()
     sessionStorage.clear()
     localStorage.clear()
   })
 
-  it('renders the sidebar with all three categories', () => {
-    render(<AppWithRoutes />)
+  it('renders the sidebar with all three categories', async () => {
+    await render(<AppWithRoutes />)
 
     const sidebar = screen.getByRole('navigation', { name: 'Main' })
     expect(sidebar).toBeInTheDocument()
@@ -35,14 +55,14 @@ describe('App', () => {
     expect(within(sidebar).getByText('Admin')).toBeInTheDocument()
   })
 
-  it('renders the breadcrumb above the routed content', () => {
-    render(<AppWithRoutes />)
+  it('renders the breadcrumb above the routed content', async () => {
+    await render(<AppWithRoutes />)
 
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('InvestmentsActive investments')
   })
 
-  it('switches to the cashflow domain content', () => {
-    render(<AppWithRoutes />)
+  it('switches to the cashflow domain content', async () => {
+    await render(<AppWithRoutes />)
 
     openRailCategory('CashFlow')
     fireEvent.click(screen.getByRole('link', { name: 'Mensais' }))
@@ -51,8 +71,8 @@ describe('App', () => {
     expect(screen.queryByText('Investments domain content')).not.toBeInTheDocument()
   })
 
-  it('switches back to the investments domain content', () => {
-    render(<AppWithRoutes initialEntry="/cashflow/mensais" />)
+  it('switches back to the investments domain content', async () => {
+    await render(<AppWithRoutes initialEntry="/cashflow/mensais" />)
 
     openRailCategory('Investments')
     fireEvent.click(screen.getByRole('link', { name: 'Active investments' }))
@@ -61,16 +81,16 @@ describe('App', () => {
     expect(screen.queryByText('CashFlow domain content')).not.toBeInTheDocument()
   })
 
-  it('active nav link receives active class', () => {
-    render(<AppWithRoutes initialEntry="/cashflow/mensais" />)
+  it('active nav link receives active class', async () => {
+    await render(<AppWithRoutes initialEntry="/cashflow/mensais" />)
 
     openRailCategory('CashFlow')
     expect(screen.getByRole('link', { name: 'Mensais' })).toHaveClass('active')
     expect(screen.getByRole('link', { name: 'Accounts' })).not.toHaveClass('active')
   })
 
-  it('persists the active domain to sessionStorage on navigation', () => {
-    render(<AppWithRoutes />)
+  it('persists the active domain to sessionStorage on navigation', async () => {
+    await render(<AppWithRoutes />)
 
     openRailCategory('CashFlow')
     fireEvent.click(screen.getByRole('link', { name: 'Mensais' }))
@@ -79,7 +99,7 @@ describe('App', () => {
   })
 
   it('announces the page the user navigated to and titles the document with it', async () => {
-    render(<AppWithRoutes />)
+    await render(<AppWithRoutes />)
 
     openRailCategory('CashFlow')
     fireEvent.click(screen.getByRole('link', { name: 'Mensais' }))
@@ -88,8 +108,8 @@ describe('App', () => {
     await waitFor(() => expect(document.title).toBe('Mensais - CashFlow - Financial'))
   })
 
-  it('renders_the_light_fluent_theme_by_default', () => {
-    render(<AppWithRoutes />)
+  it('renders_the_light_fluent_theme_by_default', async () => {
+    await render(<AppWithRoutes />)
 
     const provider = document.querySelector('.fui-FluentProvider') as HTMLElement
     const providerClasses = Array.from(provider.classList).map((c) => `.${c}`)
@@ -106,8 +126,8 @@ describe('App', () => {
     expect(themeRule!.cssText).toContain('--colorNeutralBackground1: #ffffff;')
   })
 
-  it('renders_the_colour_mode_toggle_button_in_the_topbar', () => {
-    render(<AppWithRoutes />)
+  it('renders_the_colour_mode_toggle_button_in_the_topbar', async () => {
+    await render(<AppWithRoutes />)
 
     expect(screen.getByRole('button', { name: /switch to dark mode/i })).toBeInTheDocument()
   })
@@ -123,8 +143,8 @@ describe('App', () => {
       window.matchMedia = originalMatchMedia
     })
 
-    it('nav links are not in the DOM until the hamburger toggle opens the drawer', () => {
-      render(<AppWithRoutes />)
+    it('nav links are not in the DOM until the hamburger toggle opens the drawer', async () => {
+      await render(<AppWithRoutes />)
 
       expect(screen.queryByRole('link', { name: 'Mensais' })).not.toBeInTheDocument()
 
@@ -133,8 +153,8 @@ describe('App', () => {
       expect(screen.getByRole('link', { name: 'Mensais' })).toBeInTheDocument()
     })
 
-    it('clicking a nav link navigates and closes the drawer, returning focus to the toggle', () => {
-      render(<AppWithRoutes />)
+    it('clicking a nav link navigates and closes the drawer, returning focus to the toggle', async () => {
+      await render(<AppWithRoutes />)
 
       const toggle = screen.getByRole('button', { name: 'Open navigation' })
       fireEvent.click(toggle)
@@ -143,6 +163,73 @@ describe('App', () => {
       expect(screen.getByText('CashFlow domain content')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'Mensais' })).not.toBeInTheDocument()
       expect(document.activeElement).toBe(toggle)
+    })
+  })
+
+  it('shows no label to a person who can save', async () => {
+    await render(<AppWithRoutes />)
+
+    expect(screen.queryByText('Read only')).not.toBeInTheDocument()
+  })
+
+  describe('as a viewer', () => {
+    const pagesOnlyForChanges = NAV_TREE.flatMap((category) =>
+      [...category.children, ...(category.groups ?? []).flatMap((group) => group.children)]
+        .filter((page) => category.onlyForChanges || page.onlyForChanges)
+        .map((page) => page.route),
+    )
+    const AppWithEveryPage = ({ initialEntry }: { initialEntry: string }) => (
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/" element={<App />}>
+            <Route path="*" element={<p>Page content</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+
+    beforeEach(() => {
+      answerAccess(VIEWER)
+    })
+
+    it('[AC P79-F03-read-only-screens-04] shows the Read only label beside the page', async () => {
+      await render(<AppWithRoutes />)
+
+      expect(screen.getByText('Read only')).toBeInTheDocument()
+      expect(screen.getByText('Investments domain content')).toBeInTheDocument()
+    })
+
+    it('hides the Admin pages, Assets and insurance, and every setting but Appearance', () => {
+      expect(pagesOnlyForChanges).toEqual([
+        '/cashflow/assets-and-insurance',
+        '/admin/investment/assets',
+        '/admin/investment/brokers',
+        '/admin/investment/portfolios',
+        '/admin/cashflow/accounts',
+        '/admin/cashflow/asset-lines',
+        '/admin/cashflow/categories',
+        '/admin/cashflow/income-sources',
+        '/admin/cashflow/investment-accounts',
+        '/admin/cashflow/recurring-bills',
+        '/settings/reporting-currency',
+        '/settings/tithe',
+        '/settings/integrations',
+      ])
+    })
+
+    it.each(pagesOnlyForChanges)('[AC P79-F03-read-only-screens-05] shows a message instead of %s', async (route) => {
+      await render(<AppWithEveryPage initialEntry={route} />)
+
+      expect(screen.getByRole('heading', { name: 'This page is only for changing data.' })).toBeInTheDocument()
+      expect(screen.getByText('Your access is read-only.')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Go to the dashboard' })).toHaveAttribute('href', '/investments/dashboard')
+      expect(screen.queryByText('Page content')).not.toBeInTheDocument()
+    })
+
+    it('opens the pages of the menu', async () => {
+      await render(<AppWithEveryPage initialEntry="/settings/appearance" />)
+
+      expect(screen.getByText('Page content')).toBeInTheDocument()
     })
   })
 })

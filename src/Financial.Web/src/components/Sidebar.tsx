@@ -2,7 +2,8 @@ import { Fragment, useRef, useState, type FocusEvent, type KeyboardEvent, type R
 import { useLocation } from 'react-router-dom'
 import { Button, OverlayDrawer, DrawerBody, DrawerHeader, DrawerHeaderTitle } from '@fluentui/react-components'
 import { DismissRegular } from '@fluentui/react-icons'
-import { NAV_TREE, findNavLocation } from '../navigation/navTree'
+import { useCanSave } from '../context/AccessContext'
+import { findNavLocation, navTreeFor } from '../navigation/navTree'
 import { getStoredSidebarCollapsed, setStoredSidebarCollapsed } from '../utils/sidebarStorage'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { MOBILE_MEDIA_QUERY } from '../styles/breakpoints'
@@ -139,6 +140,7 @@ function useActiveCategoryLabel() {
 
 function MobileNav({ mobileOpen, onMobileOpenChange }: SidebarProps) {
   const activeCategoryLabel = useActiveCategoryLabel()
+  const navTree = navTreeFor(useCanSave())
 
   return (
     <OverlayDrawer
@@ -163,7 +165,7 @@ function MobileNav({ mobileOpen, onMobileOpenChange }: SidebarProps) {
       </DrawerHeader>
       <DrawerBody>
         <nav className="sidebar sidebar--mobile" aria-label="Main">
-          {NAV_TREE.map((category) => {
+          {navTree.map((category) => {
             const CategoryIcon = CATEGORY_ICONS[category.id]
             return (
               <div className="sidebar__mobile-category" key={category.id}>
@@ -186,6 +188,7 @@ function Sidebar({ mobileOpen, onMobileOpenChange }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(() => getStoredSidebarCollapsed())
   const [openFlyout, setOpenFlyout] = useState<OpenFlyout | null>(null)
   const activeCategoryLabel = useActiveCategoryLabel()
+  const navTree = navTreeFor(useCanSave())
 
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const closeTimerRef = useRef<number | null>(null)
@@ -259,7 +262,7 @@ function Sidebar({ mobileOpen, onMobileOpenChange }: SidebarProps) {
         <ToggleIcon />
       </button>
 
-      {NAV_TREE.map((category) => {
+      {navTree.map((category) => {
         const CategoryIcon = CATEGORY_ICONS[category.id]
         const flyoutId = `sidebar-flyout-${category.id}`
         const isOpen = openFlyout?.categoryId === category.id

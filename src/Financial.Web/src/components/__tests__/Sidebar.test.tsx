@@ -1,3 +1,4 @@
+import { renderAsViewer } from '../../test/renderAsViewer'
 import { act, fireEvent, render, screen, within } from '../../test/renderWithFluent'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -372,5 +373,39 @@ describe('Sidebar on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close navigation' }))
 
     expect(onMobileOpenChange).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('Sidebar as a viewer', () => {
+  const renderForViewer = (mobileOpen = false) =>
+    renderAsViewer(
+      <MemoryRouter initialEntries={['/investments/dashboard']}>
+        <Sidebar mobileOpen={mobileOpen} onMobileOpenChange={() => {}} />
+      </MemoryRouter>,
+    )
+  const linkNames = () => within(mainNav()).getAllByRole('link').map((link) => link.textContent)
+  const INVESTMENTS = ['Dashboard', 'Active investments', 'Historic investments', 'Shares dividend check', 'Read assets current values', 'Tax']
+  const CASHFLOW = ['Accounts', 'Reports', 'Mensais', 'Investment snapshots']
+
+  it('[AC P79-F03-read-only-screens-01] lists the pages for reading and no Admin', () => {
+    renderForViewer()
+
+    expect(within(mainNav()).queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
+    fireEvent.click(railButton('Investments'))
+    expect(linkNames()).toEqual(INVESTMENTS)
+    fireEvent.click(railButton('CashFlow'))
+    expect(linkNames()).toEqual(CASHFLOW)
+    fireEvent.click(railButton('Settings'))
+    expect(linkNames()).toEqual(['Appearance'])
+  })
+
+  it('[AC P79-F03-read-only-screens-01] lists the same pages in the drawer of a phone', () => {
+    const originalMatchMedia = window.matchMedia
+    mockMatchMedia(true)
+
+    renderForViewer(true)
+
+    expect(linkNames()).toEqual([...INVESTMENTS, ...CASHFLOW, 'Appearance'])
+    window.matchMedia = originalMatchMedia
   })
 })
