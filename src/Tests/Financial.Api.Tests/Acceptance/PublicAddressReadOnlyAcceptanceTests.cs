@@ -19,17 +19,6 @@ public class PublicAddressReadOnlyAcceptanceTests
     private const string PublicAddress = "public";
     private const string PublicCode = "publicReadOnly";
     private const string ViewerCode = "readOnlyAccess";
-    private const string Groceries = "Weekly groceries";
-
-    private const string ValidExpense = $$"""
-        {
-          "date": "2026-07-15",
-          "description": "{{Groceries}}",
-          "value": 54.32,
-          "categoryId": "8f3b1c1a-2e3a-4b1a-9a7f-600000000008",
-          "paymentSourceBankId": "8f3b1c1a-2e3a-4b1a-9a7f-100000000001"
-        }
-        """;
 
     [Fact]
     [Trait("AC", "P79-F04-read-only-public-address-01")]
@@ -66,9 +55,9 @@ public class PublicAddressReadOnlyAcceptanceTests
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         problem.GetProperty("code").GetString().Should().Be(PublicCode);
         problem.GetProperty("detail").GetString().Should().Be("Saving from the public address is turned off. Nothing was saved.");
-        afterTheRefusal.Should().NotContain(Groceries);
+        afterTheRefusal.Should().NotContain(ValidExpense.Description);
         saved.StatusCode.Should().Be(HttpStatusCode.OK);
-        host.ReadDataFiles().CashFlow.Should().Contain(Groceries);
+        host.ReadDataFiles().CashFlow.Should().Contain(ValidExpense.Description);
     }
 
     [Theory]
@@ -167,7 +156,7 @@ public class PublicAddressReadOnlyAcceptanceTests
     {
         var request = new HttpRequestMessage(HttpMethod.Post, Expenses)
         {
-            Content = new StringContent(ValidExpense, Encoding.UTF8, "application/json")
+            Content = new StringContent(ValidExpense.Json, Encoding.UTF8, "application/json")
         };
         return host.SendAsync(Through(request, addresses), [email]);
     }
