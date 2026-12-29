@@ -66,7 +66,7 @@ flowchart TD
 |---|---|---|---|
 | Where the check sits | The first middleware of `Program.cs` | ASP.NET Core authentication handlers and policies | The framework's schemes and policies serve many ways of signing in; here one header decides. Less code, and F02 adds its rule in the same place |
 | What is open | A mark on the endpoint; everything else is closed | A list of protected paths | A forgotten path in a list would be open. A forgotten mark is closed |
-| Setting | `Access:RequirePerson` (default `false`) and `Access:FilePath`, read once at startup. On without a path, or a value that isn't true or false: the app doesn't start | Reading the setting again while running | Turning the check off always needs a restart, so an edit can't open the app by accident. A wrong setting shows at the deploy, which then goes back to the previous version |
+| Setting | `Access:RequirePerson` (default `false`) and `Access:FilePath`, read once at startup. On without a path, a value that isn't true or false, an empty value or an unknown key: the app doesn't start | Reading the setting again while running | Turning the check off always needs a restart, so an edit can't open the app by accident. A wrong setting shows at the deploy, which then goes back to the previous version |
 | When the file is read | On each request the reader compares the file's time and size, and reads it only when they changed | A file watcher; `IOptionsMonitor` | Watchers miss changes in folders shared with Docker on Windows. Configuration reload keeps the old values when the file is broken, which would let people in |
 | A file that is locked or half written | Refused, and read again on the next request, even if its time and size are the same | Keeping the last good list | The PRD says a broken file refuses everyone |
 | Unknown keys, a repeated email, an unknown role | The file counts as broken | Ignoring them | A misspelt key is noticed at once. A version older than F04 refuses a file that already holds F04's switch, so going back that far means removing the switch |
@@ -225,6 +225,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | `Read_TheSecret_NeedsAtLeast32Characters` | Both sides of the limit | 05 |
 | `ARefusal_ToAClientThatTakesNoJson_KeepsItsStatus` | A client that accepts only HTML | - |
 | `WrongSettings_StopTheStart` | No path, or a value that isn't true or false | - |
+| `AMistypedSetting_StopsTheStart_InsteadOfLeavingTheCheckOff` | An empty value and a misspelt key | - |
 
 **Stage 2**
 

@@ -31,7 +31,7 @@ internal sealed class AccessMiddleware
         _next = next ?? throw new ArgumentNullException(nameof(next));
         _accessFile = accessFile ?? throw new ArgumentNullException(nameof(accessFile));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _requirePerson = options.Value.RequirePerson;
+        _requirePerson = options.Value.RequirePerson is not false;
 
         if (!_requirePerson)
         {

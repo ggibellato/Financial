@@ -107,9 +107,10 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<DividendOptions>(configuration.GetSection(DividendOptions.SectionName));
 builder.Services.Configure<WatchlistOptions>(configuration.GetSection(WatchlistOptions.SectionName));
 builder.Services.AddOptions<AccessOptions>()
-    .Bind(configuration.GetSection(AccessOptions.SectionName))
+    .Bind(configuration.GetSection(AccessOptions.SectionName), binder => binder.ErrorOnUnknownConfiguration = true)
+    .Validate(options => options.RequirePerson is not null, "Access:RequirePerson must be true or false.")
     .Validate(
-        options => !options.RequirePerson || !string.IsNullOrWhiteSpace(options.FilePath),
+        options => options.RequirePerson is not true || !string.IsNullOrWhiteSpace(options.FilePath),
         "Access:RequirePerson is on, so Access:FilePath must say where the access file is.")
     .ValidateOnStart();
 builder.Services.AddSingleton<AccessFileReader>();
