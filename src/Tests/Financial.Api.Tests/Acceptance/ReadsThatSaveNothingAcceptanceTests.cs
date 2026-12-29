@@ -57,16 +57,19 @@ public class ReadsThatSaveNothingAcceptanceTests
 
     private static readonly FxRateRecord AnyRate = new(5m, 0.8m, "test", TestClock.Default);
 
-    [Fact]
+    [Theory]
+    [InlineData(Viewer, TemporaryAccessFile.AdminAndViewer)]
+    [InlineData(Admin, TemporaryAccessFile.PublicAddressReadOnly)]
     [Trait("AC", "P79-F02-saves-refused-by-the-server-04")]
-    public async Task EveryRead_AsAViewer_LeavesTheDataUnchanged()
+    [Trait("AC", "P79-F04-read-only-public-address-05")]
+    public async Task EveryRead_ThatMayNotSave_LeavesTheDataUnchanged(string email, string accessFile)
     {
-        await using var host = HostWithRealRates();
+        await using var host = HostWithRealRates(accessFile);
         ConnectTheCalendar(host);
         await SaveWhatIsInMemoryAsync(host);
         var before = host.ReadDataFiles();
 
-        await SendEveryReadAsync(host, Viewer);
+        await SendEveryReadAsync(host, email);
 
         host.ReadDataFiles().Should().Be(before);
         await SaveWhatIsInMemoryAsync(host);
@@ -163,7 +166,7 @@ public class ReadsThatSaveNothingAcceptanceTests
 
     private static CalendarConnection? ConnectionOf(AccessTestHost host) => host.Services.GetRequiredService<ICalendarConnectionStore>().Load();
 
-    private static AccessTestHost HostWithRealRates() => new(exchangeRates: new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    private static AccessTestHost HostWithRealRates(string accessFile = TemporaryAccessFile.AdminAndViewer) => new(accessFile, exchangeRates: new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
         Content = new StringContent(
             """[{ "base": "USD", "quote": "BRL", "rate": 5 }, { "base": "USD", "quote": "GBP", "rate": 0.8 }]""", Encoding.UTF8, "application/json")

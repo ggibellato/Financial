@@ -5,7 +5,6 @@ using Financial.Api.Access;
 using Financial.Api.Tests.Access;
 using FluentAssertions;
 using FluentAssertions.Execution;
-using Microsoft.AspNetCore.Routing;
 
 namespace Financial.Api.Tests.Acceptance;
 
@@ -16,10 +15,6 @@ public class SavesRefusedAcceptanceTests
     private const string Expenses = $"{Api}/expenses";
     private const string Accounts = $"{Api}/accounts";
     private const string BarclaysId = "8f3b1c1a-2e3a-4b1a-9a7f-100000000001";
-
-    private const string SearchPattern = EndpointRequests.ApiPatternStart + "accounts/{id:guid}/transactions/search";
-    private const string ConnectPattern = EndpointRequests.ApiPatternStart + "integrations/calendar/connect";
-    private const string CallbackPattern = EndpointRequests.ApiPatternStart + "integrations/calendar/callback";
 
     private const string Admin = TemporaryAccessFile.AdminEmail;
     private const string Viewer = TemporaryAccessFile.ViewerEmail;
@@ -43,7 +38,7 @@ public class SavesRefusedAcceptanceTests
     {
         await using var host = new AccessTestHost();
         var requests = EndpointRequests.EndpointsOf(host.Services)
-            .Where(IsNotAPlainRead)
+            .Where(EndpointRequests.IsNotAPlainRead)
             .Select(EndpointRequests.RequestFor)
             .Append(new HttpRequestMessage(HttpMethod.Post, $"{Api}/an-address-that-does-not-exist"))
             .Append(new HttpRequestMessage(HttpMethod.Delete, Accounts))
@@ -69,7 +64,7 @@ public class SavesRefusedAcceptanceTests
             .Where(endpoint => endpoint.Mark is not null)
             .Select(endpoint => (endpoint.Pattern, endpoint.Mark!.Saves));
 
-        marked.Should().BeEquivalentTo([(SearchPattern, false), (ConnectPattern, true), (CallbackPattern, true)]);
+        marked.Should().BeEquivalentTo([(EndpointRequests.SearchPattern, false), (EndpointRequests.ConnectPattern, true), (EndpointRequests.CallbackPattern, true)]);
     }
 
     [Fact]
@@ -184,13 +179,6 @@ public class SavesRefusedAcceptanceTests
         host.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}").Should()
             .NotContain(entry => entry.Contains(Viewer) || entry.Contains(Groceries));
     }
-
-    private static bool IsNotAPlainRead(RouteEndpoint endpoint) => EndpointRequests.PatternOf(endpoint) switch
-    {
-        SearchPattern => false,
-        ConnectPattern or CallbackPattern => true,
-        _ => EndpointRequests.MethodsOf(endpoint).Any(method => method != HttpMethod.Get.Method && method != HttpMethod.Head.Method)
-    };
 
     private static Task<HttpResponseMessage> SendAsync(AccessTestHost host, HttpMethod method, string address, string email, string? body = null)
     {

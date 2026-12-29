@@ -17,6 +17,28 @@ internal sealed class TemporaryAccessFile : IDisposable
         }
         """;
 
+    public const string PublicAddressReadOnly = $$"""
+        {
+          "doorInSecret": "{{Secret}}",
+          "publicAddressReadOnly": true,
+          "people": [
+            { "email": "{{AdminEmail}}", "role": "admin" },
+            { "email": "{{ViewerEmail}}", "role": "viewer" }
+          ]
+        }
+        """;
+
+    public const string PublicAddressNotReadOnly = $$"""
+        {
+          "doorInSecret": "{{Secret}}",
+          "publicAddressReadOnly": false,
+          "people": [
+            { "email": "{{AdminEmail}}", "role": "admin" },
+            { "email": "{{ViewerEmail}}", "role": "viewer" }
+          ]
+        }
+        """;
+
     public const string TwoAdmins = $$"""
         {
           "doorInSecret": "{{Secret}}",

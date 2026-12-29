@@ -38,6 +38,17 @@ public class AccessFileTests
         problem.Should().Be(valid ? null : AccessFileProblem.NoSecret);
     }
 
+    [Theory]
+    [InlineData(TemporaryAccessFile.AdminAndViewer, false)]
+    [InlineData(TemporaryAccessFile.PublicAddressNotReadOnly, false)]
+    [InlineData(TemporaryAccessFile.PublicAddressReadOnly, true)]
+    public void Read_TheSwitchOfThePublicAddress_IsOffUnlessTurnedOn(string json, bool readOnly)
+    {
+        AccessFile.TryRead(json, out var file, out _).Should().BeTrue();
+
+        file!.IsPublicAddressReadOnly.Should().Be(readOnly);
+    }
+
     public static TheoryData<string, string> InvalidFiles() => new()
     {
         { "", nameof(AccessFileProblem.NotValidJson) },
@@ -45,6 +56,9 @@ public class AccessFileTests
         { """{ "doorInSecret": """, nameof(AccessFileProblem.NotValidJson) },
         { $$"""{ "doorInSecret": "{{Secret}}", "people": "admin@example.com" }""", nameof(AccessFileProblem.NotValidJson) },
         { $$"""{ "doorInSecret": "{{Secret}}", "people": [], "people": [{{Admin}}] }""", nameof(AccessFileProblem.NotValidJson) },
+        { $$"""{ "doorInSecret": "{{Secret}}", "people": [{{Admin}}], "publicAddressReadOnly": "true" }""", nameof(AccessFileProblem.NotValidJson) },
+        { $$"""{ "doorInSecret": "{{Secret}}", "people": [{{Admin}}], "publicAddressReadOnly": 1 }""", nameof(AccessFileProblem.NotValidJson) },
+        { $$"""{ "doorInSecret": "{{Secret}}", "people": [{{Admin}}], "publicAddressReadOnly": null }""", nameof(AccessFileProblem.NotValidJson) },
         { $$"""{ "doorInSecret": "{{Secret}}", "people": [{{Admin}}], "readOnly": true }""", nameof(AccessFileProblem.UnknownKey) },
         { $$"""{ "doorInSecret": "{{Secret}}", "People": [{{Admin}}] }""", nameof(AccessFileProblem.UnknownKey) },
         { FileWith(Secret, Admin, """{ "mail": "viewer@example.com", "role": "viewer" }"""), nameof(AccessFileProblem.UnknownKey) },

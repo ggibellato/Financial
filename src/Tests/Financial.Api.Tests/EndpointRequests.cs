@@ -11,6 +11,9 @@ internal static partial class EndpointRequests
     private static partial Regex RouteParameter();
 
     public const string ApiPatternStart = "api/v{version:apiVersion}/financial/";
+    public const string SearchPattern = ApiPatternStart + "accounts/{id:guid}/transactions/search";
+    public const string ConnectPattern = ApiPatternStart + "integrations/calendar/connect";
+    public const string CallbackPattern = ApiPatternStart + "integrations/calendar/callback";
 
     public static IReadOnlyList<RouteEndpoint> EndpointsOf(IServiceProvider services) =>
         services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
@@ -19,6 +22,13 @@ internal static partial class EndpointRequests
 
     public static IReadOnlyList<string> MethodsOf(RouteEndpoint endpoint) =>
         endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethod.Get.Method];
+
+    public static bool IsNotAPlainRead(RouteEndpoint endpoint) => PatternOf(endpoint) switch
+    {
+        SearchPattern => false,
+        ConnectPattern or CallbackPattern => true,
+        _ => MethodsOf(endpoint).Any(method => method != HttpMethod.Get.Method && method != HttpMethod.Head.Method)
+    };
 
     public static HttpRequestMessage RequestFor(RouteEndpoint endpoint) => RequestFor(endpoint, new Dictionary<string, string>());
 
