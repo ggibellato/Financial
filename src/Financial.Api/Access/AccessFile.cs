@@ -88,7 +88,7 @@ internal sealed class AccessFile
     {
         foreach (var person in people)
         {
-            if (string.IsNullOrWhiteSpace(person?.Email) || RoleOf(person.Role) is not { } role)
+            if (string.IsNullOrWhiteSpace(person?.Email) || AccessRoleNames.RoleOf(person.Role) is not { } role)
             {
                 return AccessFileProblem.InvalidPerson;
             }
@@ -102,13 +102,6 @@ internal sealed class AccessFile
 
         return peopleByEmail.Values.Any(person => person.Role == AccessRole.Admin) ? null : AccessFileProblem.NoAdmin;
     }
-
-    private static AccessRole? RoleOf(string? role) => role?.ToLowerInvariant() switch
-    {
-        AccessRoleNames.Admin => AccessRole.Admin,
-        AccessRoleNames.Viewer => AccessRole.Viewer,
-        _ => null
-    };
 
     private sealed class FileContent
     {

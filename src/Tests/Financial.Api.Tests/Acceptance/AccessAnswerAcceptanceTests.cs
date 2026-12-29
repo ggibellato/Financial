@@ -47,7 +47,8 @@ public class AccessAnswerAcceptanceTests
     [Trait("AC", "P79-F01-people-and-roles-04")]
     public async Task ChangingARoleInTheFile_ChangesTheNextAnswer()
     {
-        await using var host = new AccessTestHost(TemporaryAccessFile.TwoAdmins);
+        var twoAdmins = TemporaryAccessFile.AdminAndViewer.Replace("\"viewer\"", "\"admin\"");
+        await using var host = new AccessTestHost(twoAdmins);
         var before = await AnswerAsync(host, TemporaryAccessFile.ViewerEmail);
 
         host.AccessFile.Write(TemporaryAccessFile.AdminAndViewer);

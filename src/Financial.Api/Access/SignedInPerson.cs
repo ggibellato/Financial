@@ -10,15 +10,22 @@ internal enum AccessRole
 
 internal static class AccessRoleNames
 {
-    public const string Admin = "admin";
-    public const string Viewer = "viewer";
+    private const string Admin = "admin";
+    private const string Viewer = "viewer";
 
     public static string NameOf(AccessRole role) => role is AccessRole.Admin ? Admin : Viewer;
+
+    public static AccessRole? RoleOf(string? name) => name?.ToLowerInvariant() switch
+    {
+        Admin => AccessRole.Admin,
+        Viewer => AccessRole.Viewer,
+        _ => null
+    };
 }
 
 internal sealed record SignedInPerson(string? Email, AccessRole Role)
 {
-    public const string ReadOnlyAccessReason = "readOnlyAccess";
+    private const string ReadOnlyAccessReason = "readOnlyAccess";
 
     public static readonly SignedInPerson AnyoneWhileTheCheckIsOff = new(null, AccessRole.Admin);
 
