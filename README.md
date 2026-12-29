@@ -2,7 +2,7 @@
 
 A personal tool to follow investments in Brazil and the United Kingdom, and household cash flow. One user, self-hosted: a .NET 10 API that also serves a React web app, with the data in JSON files.
 
-> **There is no sign-in.** Anyone who can reach the port can read and change the data.
+> **There is no sign-in by default.** Anyone who can reach the port can read and change the data. See [Authentication](docs/baseline/06-api.md#authentication).
 
 | To know about | Read |
 |---|---|
@@ -94,6 +94,8 @@ Each document (`Investment`, `CashFlow`, `FxRates`) has its own section:
 | `Watchlist:Items` | — | Tickers offered on the dividend check, in groups |
 | `Dividends:DefaultExchange` | `BVMF` | Exchange used for dividend data |
 | `CashFlow:GoogleCalendar:*` | off | See [google-setup.md](docs/google-setup.md#google-calendar) |
+| `Access:RequirePerson` | `false` | Refuses every request that has no known person. Needs a sign-in in front of the app; see [Authentication](docs/baseline/06-api.md#authentication) |
+| `Access:FilePath` | empty | The access file: who may open the app. Required when `Access:RequirePerson` is on |
 | `Cors:AllowedOrigins` | none | Other origins a browser may call the API from. Needed only when the web dev server runs apart from the API; set in `appsettings.Development.json` |
 
 ### Prices

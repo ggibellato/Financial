@@ -62,8 +62,36 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 
 - `GET /api/v1/financial/health` answers 200 whenever the process is serving, so a probe does not restart the app over a storage problem a restart cannot fix. The body gives, per context, the storage provider, sync state, last error and last successful save, without a new storage read.
 - `GET /api/v1/financial/sync-status` returns both contexts' sync state. The web app polls it every 15 seconds.
-- **No endpoint returns the data file paths, on purpose.** The port has no sign-in, and a guard on the environment name is one variable away from being off.
+- **No endpoint returns the data file paths, on purpose.** The health address and, by default, the whole port need no sign-in, and a guard on the environment name is one variable away from being off.
 
 ## Authentication
 
-None, by design. `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.
+The app has no sign-in page. It can check who sends each request (`src/Financial.Api/Access`), and the check is **off by default**: anyone who can reach the port can then read and change the data, and the log says so once at startup.
+
+With `Access:RequirePerson` on, a request passes only with both headers:
+
+| Header | Added by | Rule |
+|---|---|---|
+| `X-Door-In-Secret` | `door-in` | Exactly one, equal to the secret in the access file |
+| `X-Forwarded-Email` | The sign-in in front of the app | Exactly one email, which is in the access file |
+
+- **Closed by default.** `AccessMiddleware` runs first and refuses every endpoint without the `AllowAnonymous` mark, Swagger and the OpenAPI document included. Only health and the fallback to `index.html` have the mark, and the web app's files need no headers either. A new endpoint is protected by itself.
+- **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or email missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken). The log says the reason, never an email or the secret.
+- **The person** is kept on the request: `SignedInPerson.Of(context)` gives the email and the role. While the check is off, everyone is an admin with no email.
+- **A viewer can still save.** The role changes nothing yet, so don't turn the check on in the installed app before P79-F02.
+
+The access file (`Access:FilePath`) is JSON, kept outside the repository. The app never writes it:
+
+```json
+{
+  "doorInSecret": "<at least 32 random characters>",
+  "people": [
+    { "email": "admin@example.com", "role": "admin" },
+    { "email": "viewer@example.com", "role": "viewer" }
+  ]
+}
+```
+
+It needs at least one admin. An unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and wrong ones stop the app from starting.
+
+`Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.

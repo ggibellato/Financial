@@ -89,9 +89,9 @@ flowchart TD
 | `src/Financial.Api/Access/AccessMiddleware.cs` | New | The check | Order of the checks, refusals, their log line, startup warning |
 | `src/Financial.Api/Controllers/DiagnosticsController.cs` | Modified | Health | Gets the mark |
 | `src/Financial.Api/Program.cs` | Modified | Wiring | Options, reader, the check as first middleware, Swagger mapped as an endpoint, mark on the fallback |
-| `src/Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs` | Modified | Error answers | `WriteProblemAsync` becomes internal, and the check writes its refusals with it |
+| `src/Financial.Api/Middleware/DomainExceptionMappingMiddleware.cs` | Modified | Error answers | `WriteProblemAsync` becomes internal, and the check writes its refusals with it. For a client that accepts no JSON it sends the status with no body, instead of failing with a 500 |
 
-Also changed: `appsettings.json` (the two settings, off and empty), `LogRedactionTests` (the two new placeholders of §5), `docs/baseline/06-api.md` §Authentication.
+Also changed: `appsettings.json` (the two settings, off and empty), `LogRedactionTests` (the two new placeholders of §5), `docs/baseline/06-api.md` §Authentication and the settings in `README.md`.
 
 **Stage 2, the access answer** (2 code files)
 
@@ -195,7 +195,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | Test File | Type | Target |
 |---|---|---|
 | `src/Tests/Financial.Api.Tests/Access/AccessFileTests.cs` | Unit | Reading and validating the content |
-| `src/Tests/Financial.Api.Tests/Access/AccessFileReaderTests.cs` | Unit | Changes on disk, log on a change of state |
+| `src/Tests/Financial.Api.Tests/Access/AccessFileReaderTests.cs` | Integration (a real file) | Changes on disk, log on a change of state |
 | `src/Tests/Financial.Api.Tests/Acceptance/PeopleAndRolesAcceptanceTests.cs` | Integration | The check through the real host |
 | `src/Tests/Financial.Api.Tests/Acceptance/AccessAnswerAcceptanceTests.cs` | Integration | The endpoint (stage 2) |
 | `src/Tests/Financial.Api.Tests/OpenApiContractTests.cs` | Contract | Wire format (stage 2) |
@@ -215,14 +215,16 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | `RemovingAndAddingAnEmail_TakesEffectOnTheNextRequest` | The file changes while the host runs | 04 |
 | `AnUnusableFile_Returns503EverywhereExceptHealth_AndRecoversWhenCorrected` | Missing file: every address. Broken, no admin and no secret: one address and health. Then corrected | 05 |
 | `WithTheCheckOff_EveryoneOpensTheApi_AndTheLogWarnsOnce` | Default settings, and headers that would be refused | 06 |
-| `LogsAndTraces_HoldNoEmailAndNoSecret` | After an accepted request and each refusal | 07 |
+| `LogsTracesAndMetrics_HoldNoEmailAndNoSecret` | After an accepted request and each refusal | 07 |
 | `EveryAddress_WithAnAdminEmailAndNoOrAWrongSecret_Returns401` | The answer is the same as with no email | 09 |
 | `Read_AValidFile_GivesThePeopleAndTheSecret` | Content | 01 |
 | `Read_AnInvalidFile_SaysWhatIsWrong` | One case per `AccessFileProblem` that comes from the content | 05 |
 | `Current_ReadsAgainOnlyWhenTheFileChanged` | Time or size | 04 |
 | `Current_ALockedFile_IsUnusable_ThenReadOnceReleased` | Same time and size | 05 |
 | `Current_LogsAProblemOnce_AndTheRecovery` | Several requests on a broken file | 05 |
-| `RequirePersonWithNoPath_StopsTheStart` | Wrong settings | - |
+| `Read_TheSecret_NeedsAtLeast32Characters` | Both sides of the limit | 05 |
+| `ARefusal_ToAClientThatTakesNoJson_KeepsItsStatus` | A client that accepts only HTML | - |
+| `WrongSettings_StopTheStart` | No path, or a value that isn't true or false | - |
 
 **Stage 2**
 
@@ -236,4 +238,4 @@ Criterion 08 (nothing private in the repository) is checked in the Definition of
 
 P79-CF-01 and P79-CF-02 are tested in F02 and F03, which use the role and the answer.
 
-**By hand, stage 1:** a local API with test data on its own port and the check on, with an access file in the ignored `data/` folder. Edit the file while it runs, and call it with and without the headers.
+**By hand, stage 1:** a local API with test data on its own port and the check on, with an access file in a temporary folder. Edit the file while it runs, and call it with and without the headers.
