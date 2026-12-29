@@ -310,13 +310,13 @@ graph TD
 
 ### F02. Saves Refused by the Server
 
-- [ ] **P79-F02-saves-refused-by-the-server-01** Called directly as a viewer, without the web app, every address of the API that isn't GET or HEAD answers 403 with the code `readOnlyAccess`, except the marked search. The test takes the addresses from the running app, so a new one is included by itself.
-- [ ] **P79-F02-saves-refused-by-the-server-02** The refusal is the same with a valid body, an invalid body and no body.
-- [ ] **P79-F02-saves-refused-by-the-server-03** The calendar's `connect` and `callback` are refused for a viewer.
+- [x] **P79-F02-saves-refused-by-the-server-01** Called directly as a viewer, without the web app, every address of the API that isn't GET or HEAD answers 403 with the code `readOnlyAccess`, except the marked search. The test takes the addresses from the running app, so a new one is included by itself.
+- [x] **P79-F02-saves-refused-by-the-server-02** The refusal is the same with a valid body, an invalid body and no body.
+- [x] **P79-F02-saves-refused-by-the-server-03** The calendar's `connect` and `callback` are refused for a viewer.
 - [ ] **P79-F02-saves-refused-by-the-server-04** After every GET and the marked search are called as a viewer, the data in memory and in the files is the same as before.
 - [ ] **P79-F02-saves-refused-by-the-server-05** A viewer gets the current price of a holding with no price today, the tithe with no start month stored, and a figure whose exchange rate isn't stored. The admin's next save contains none of the three.
 - [ ] **P79-F02-saves-refused-by-the-server-06** A change the admin made is saved when a viewer reads before it reaches the file.
-- [ ] **P79-F02-saves-refused-by-the-server-07** The admin can save at every address, as today.
+- [x] **P79-F02-saves-refused-by-the-server-07** The admin can save at every address, as today.
 - [ ] **P79-F02-saves-refused-by-the-server-08** A calendar sync started by the admin's save records its result, also when it ends after the answer was sent.
 
 ### F03. Read-Only Screens
