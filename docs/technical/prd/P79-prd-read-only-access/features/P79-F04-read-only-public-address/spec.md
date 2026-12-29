@@ -114,7 +114,7 @@ Follow the `testing-guide-Financial` skill. `TemporaryAccessFile` gains a file w
 
 | Test | File | Criterion |
 |---|---|---|
-| Every address that isn't a plain read, as the admin through the public address with the switch on: 403 `publicReadOnly`, and the data files stay the same | `PublicAddressReadOnlyAcceptanceTests` (new) | 01 |
+| Every address that isn't a plain read, as the admin through the public address with the switch on: 403 `publicReadOnly`, and the data files stay the same. The list of addresses is the one used for a viewer | `PublicAddressReadOnlyAcceptanceTests` (new) | 01, CF-04 |
 | The same expense: refused with its message through the public address, stored through this computer's | same | 01 |
 | Switch off, and missing: the admin saves through both addresses, a viewer through neither | same | 02 |
 | Header missing, unknown, in another case or repeated: public | same | 03 |

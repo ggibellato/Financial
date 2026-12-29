@@ -18,4 +18,4 @@
 
 **5. Documents** - Describe the header, the switch and the code, and name them in the remote access plan (spec §4).
 
-**6. PRD boxes** - Tick the F04 criteria and CF-03 in their own commit.
+**6. PRD boxes** - Tick the F04 criteria, CF-03 and CF-04 in their own commit.
