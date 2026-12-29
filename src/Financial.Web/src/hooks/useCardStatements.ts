@@ -22,10 +22,7 @@ export function isStoredStatement(statement: AccountStatementDto): statement is 
   return statement.id !== null
 }
 
-export type PayFormKind = 'pay' | 'settle'
-
 export interface PayForm {
-  kind: PayFormKind
   statement: StoredStatement
   bankId: string
   date: string
@@ -79,14 +76,10 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
     minimumPaymentForm.close()
   }
 
-  const openForm = (kind: PayFormKind, statement: StoredStatement) => {
+  const openPayForm = (statement: StoredStatement) => {
     if (payForm?.isSaving) return
-    setPayForm({ kind, statement, bankId: '', date: todayIsoDate(), isSaving: false, error: null, fieldErrors: {} })
+    setPayForm({ statement, bankId: '', date: todayIsoDate(), isSaving: false, error: null, fieldErrors: {} })
   }
-
-  const openPayForm = (statement: StoredStatement) => openForm('pay', statement)
-
-  const openSettleForm = (statement: StoredStatement) => openForm('settle', statement)
 
   const closePayForm = () => setPayForm(null)
 
@@ -111,19 +104,14 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
     }
 
     setPayForm({ ...payForm, isSaving: true, error: null })
-    const settling = payForm.kind === 'settle'
-    const request = { paymentSourceBankId: payForm.bankId, date: payForm.date }
-    const save = settling
-      ? apiClient.settlePotWithdrawals(payForm.statement.id, request)
-      : apiClient.markCardStatementPaid(payForm.statement.id, request)
-    save
+    apiClient
+      .markCardStatementPaid(payForm.statement.id, { paymentSourceBankId: payForm.bankId, date: payForm.date })
       .then(() => {
         setPayForm(null)
-        afterSave(settling ? 'Pot withdrawals settled' : 'Statement paid')
+        afterSave('Statement paid')
       })
       .catch((err: unknown) => {
-        const failed = settling ? "Couldn't settle the statement. Try again." : 'Failed to pay the statement.'
-        setPayForm((current) => current && { ...current, isSaving: false, error: getSaveErrorMessage(err, failed) })
+        setPayForm((current) => current && { ...current, isSaving: false, error: getSaveErrorMessage(err, 'Failed to pay the statement.') })
         void statements.refresh()
       })
   }
@@ -166,7 +154,6 @@ export function useCardStatements(cardId: string | null, onChanged: (message: st
     dueDateForm,
     minimumPaymentForm,
     openPayForm,
-    openSettleForm,
     closeForms,
     setPayField,
     submitPayForm,

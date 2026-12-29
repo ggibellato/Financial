@@ -20,7 +20,7 @@ public sealed class AccountStatementDTO
     public decimal? PaidAmount { get; init; }
     public string? PaidFromAccountName { get; init; }
     public decimal? PotLinkedTotal { get; init; }
-    public required IReadOnlyList<StatementPotWithdrawalDTO> PotWithdrawals { get; init; }
+    public required int InvestmentWithdrawalCount { get; init; }
     public DateOnly? ClosingDate { get; init; }
     public decimal? StatementBalance { get; init; }
     public decimal? StandardBalance { get; init; }

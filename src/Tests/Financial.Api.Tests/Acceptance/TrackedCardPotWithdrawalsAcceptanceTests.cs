@@ -48,17 +48,17 @@ public class TrackedCardPotWithdrawalsAcceptanceTests : ApiEndpointTests
         using (new AssertionScope())
         {
             fromPotsBefore.Should().Be(30.84m);
-            (await AccountAsync(BarclaysId, 2026, 12)).Balance.Should().Be(1000m - 82.40m);
+            (await AccountAsync(BarclaysId, 2026, 12)).Balance.Should().Be(1000m - 113.24m);
             potBefore.Should().Be(500m - 30.84m);
             (await PotBalanceAsync()).Should().Be(potBefore);
             foreach (var withdrawal in withdrawals)
             {
-                await ShouldBeTakenFromThePotsAsync(withdrawal);
+                (await OperationAsync(withdrawal)).IsPaid.Should().BeTrue();
             }
 
             (await CategoryTotalsAsync()).Should().BeEquivalentTo(new Dictionary<string, decimal>
             {
-                ["Extras"] = 82.40m, ["Saude"] = 30.84m, ["Reserva"] = -30.84m
+                ["Extras"] = 82.40m, ["Saude"] = 30.84m
             });
             foreach (var (year, month) in new[] { (2026, 12), (2027, 1), (2027, 2) })
             {
@@ -80,23 +80,15 @@ public class TrackedCardPotWithdrawalsAcceptanceTests : ApiEndpointTests
         var withdrawal = await WithdrawAsync(29.48m);
 
         await SaveCardAsync(isTracked: true);
-        var pending = await OperationAsync(withdrawal);
+        var unpaid = await OperationAsync(withdrawal);
         await RecordPaymentAsync(29.48m);
 
         using (new AssertionScope())
         {
-            pending.InvestmentWithdrawal.Should().Be("Pending");
-            await ShouldBeTakenFromThePotsAsync(withdrawal);
-            (await AccountAsync(BarclaysId, 2026, 12)).Balance.Should().Be(1000m);
+            unpaid.IsPaid.Should().BeFalse();
+            (await OperationAsync(withdrawal)).IsPaid.Should().BeTrue();
+            (await AccountAsync(BarclaysId, 2026, 12)).Balance.Should().Be(1000m - 29.48m);
         }
-    }
-
-    private async Task ShouldBeTakenFromThePotsAsync(Guid operationId)
-    {
-        var operation = await OperationAsync(operationId);
-        operation.InvestmentWithdrawal.Should().Be("Done");
-        operation.InvestmentWithdrawalBankId.Should().Be(Guid.Parse(BarclaysId));
-        operation.InvestmentWithdrawalDate.Should().Be(PaymentDate);
     }
 
     private async Task SaveCardAsync(bool isTracked) =>

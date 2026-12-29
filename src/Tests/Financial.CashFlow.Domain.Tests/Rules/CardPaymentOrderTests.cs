@@ -388,7 +388,7 @@ public class CardPaymentOrderTests
     public void SettledStatement_IsPaidWithNothingPaid()
     {
         Charge(2026, 9, 20, 60m);
-        StoredStatement(2026, 10).SettleWithoutPayment(new DateOnly(2026, 10, 8), new DateOnly(2026, 10, 8));
+        StoredStatement(2026, 10).MarkLegacySettled(new DateOnly(2026, 10, 8));
 
         var october = StatementOf(PictureOn(2026, 11, 20), 2026, 10);
 
@@ -745,7 +745,7 @@ public class CardPaymentOrderTests
     {
         Offer(2026, 10, 1, 200m, RobertDyasEnd);
         PreTrackingPayment(2026, 10, new DateOnly(2026, 10, 20), 50m);
-        StoredStatement(2026, 11).SettleWithoutPayment(new DateOnly(2026, 11, 8), new DateOnly(2026, 11, 8));
+        StoredStatement(2026, 11).MarkLegacySettled(new DateOnly(2026, 11, 8));
         var refundDate = new DateOnly(2026, 10, 25);
         _transfers.Add(Transfer.CreateCreditRefund(refundDate, _paypal, _barclays, 50m, null, refundDate));
 

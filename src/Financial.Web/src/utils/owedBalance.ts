@@ -46,10 +46,6 @@ export function isClosedStatement(statement: AccountStatementDto): boolean {
   return statement.isPaid || isSettledStatement(statement)
 }
 
-export function canSettleStatement(statement: AccountStatementDto): boolean {
-  return statement.status === NOTHING_DUE_STATEMENT_STATUS && !isSettledStatement(statement) && statement.potWithdrawals.length > 0
-}
-
 export function isStatementDue(statement: AccountStatementDto): boolean {
   return statement.status === UNPAID_STATEMENT_STATUS || statement.status === OVERDUE_STATEMENT_STATUS
 }

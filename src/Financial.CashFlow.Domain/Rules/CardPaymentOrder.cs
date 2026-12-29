@@ -113,6 +113,15 @@ public sealed record CardPaymentPicture(
 
     public decimal PaidTowardsOffer(Guid chargeId) => Offers.FirstOrDefault(offer => offer.Charge.Id == chargeId)?.AmountPaid ?? 0m;
 
+    public bool CoversWithdrawal(Guid operationId) =>
+        Payments.Any(allocation => allocation.CoveredWithdrawals.Any(charge => charge.OperationId == operationId));
+
+    public bool StillOwes(Expense withdrawalCharge) =>
+        !CoversWithdrawal(withdrawalCharge.OperationId!.Value)
+        && Statements.Any(statement => statement.StandardOwed > 0m
+            && statement.Year == withdrawalCharge.InvoiceDate!.Value.Year
+            && statement.Month == withdrawalCharge.InvoiceDate.Value.Month);
+
     public IReadOnlyList<CardPaymentLine> LinesOf(Guid paymentId) =>
         Payments.FirstOrDefault(allocation => allocation.Payment.Id == paymentId)?.Lines ?? [];
 }

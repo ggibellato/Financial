@@ -670,81 +670,38 @@ public class CardStatementServiceTests
         }
     }
 
-    [Fact]
-    public async Task MarkStatementPaidAsync_WithPotCharges_WritesOneMinusXEachInTheSameSave()
+    [Theory]
+    [InlineData("Reserva")]
+    [InlineData(null)]
+    public async Task MarkStatementPaidAsync_WithPotCharges_WritesOnlyTheCardPayment(string? potsCategory)
     {
-                var reserva = AddPotsAccount(Category.Create("Reserva"));
+        var reserva = AddPotsAccount(potsCategory is null ? null : Category.Create(potsCategory));
         AddCharge(_repository, new DateOnly(2026, 7, 10), 30m, Visa);
-        var flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
-        var hotel = AddCardPotWithdrawal(reserva, Visa, 80m, July);
-        var nextMonth = AddCardPotWithdrawal(reserva, Visa, 15m, new DateOnly(2026, 8, 1));
+        AddCardPotWithdrawal(reserva, Visa, 120m, July);
         var statement = SeedStatement(Visa, 2026, 7);
+        var expensesBefore = _repository.Expenses.ToList();
+        var potTransactionsBefore = _repository.PotTransactions.ToList();
 
-        await _sut.MarkStatementPaidAsync(statement.Id, new MarkCardStatementPaidDTO { PaymentSourceBankId = Bank("Barclays").Id, Date = new DateOnly(2026, 8, 3) });
+        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
 
         using (new AssertionScope())
         {
-            _repository.Transfers.Should().ContainSingle(transfer => transfer.Amount == 230m);
-            foreach (var (operation, amount) in new[] { (flights, 120m), (hotel, 80m) })
-            {
-                var withdrawal = InvestmentWithdrawalsOf(operation).Should().ContainSingle().Subject;
-                withdrawal.Value.Should().Be(-amount);
-                withdrawal.PaymentSourceAccount!.Name.Should().Be("Barclays");
-                withdrawal.Date.Should().Be(new DateOnly(2026, 8, 3));
-                withdrawal.Category.Name.Should().Be("Reserva");
-                withdrawal.ReportingDate.Should().Be(July);
-            }
-
-            InvestmentWithdrawalsOf(nextMonth).Should().BeEmpty();
+            statement.IsPaid.Should().BeTrue();
+            _repository.Transfers.Should().ContainSingle(transfer => transfer.Amount == 150m);
+            _repository.Expenses.Should().Equal(expensesBefore);
+            _repository.PotTransactions.Should().Equal(potTransactionsBefore);
             _repository.SaveChangesCallCount.Should().Be(1);
         }
     }
 
     [Fact]
-    public async Task MarkStatementPaidAsync_CreditLowersTheAmountToPay_StillWritesTheFullX()
-    {
-                var reserva = AddPotsAccount(Category.Create("Reserva"));
-        var flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
-        AddCharge(_repository, new DateOnly(2026, 7, 12), -50m, Visa);
-        var statement = SeedStatement(Visa, 2026, 7);
-
-        await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
-
-        using (new AssertionScope())
-        {
-            _repository.Transfers.Should().ContainSingle(transfer => transfer.Amount == 70m);
-            InvestmentWithdrawalsOf(flights).Should().ContainSingle(withdrawal => withdrawal.Value == -120m);
-        }
-    }
-
-    [Fact]
-    public async Task MarkStatementPaidAsync_PotsAccountWithoutACategory_ThrowsAndSavesNothing()
-    {
-                var reserva = AddPotsAccount(category: null);
-        AddCardPotWithdrawal(reserva, Visa, 120m, July);
-        var statement = SeedStatement(Visa, 2026, 7);
-        var expensesBefore = _repository.Expenses.Count;
-
-        var act = async () => await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
-
-        using (new AssertionScope())
-        {
-            await act.Should().ThrowAsync<ArgumentException>().WithMessage("Set a category on Reserva first.");
-            statement.IsPaid.Should().BeFalse();
-            _repository.Transfers.Should().BeEmpty();
-            _repository.Expenses.Should().HaveCount(expensesBefore);
-            _repository.SaveChangesCallCount.Should().Be(0);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.MarkStatementPaid");
-        }
-    }
-
-    [Fact]
-    public async Task UnmarkStatementPaidAsync_RemovesTheTransferAndEveryMinusXInOneSave()
+    public async Task UnmarkStatementPaidAsync_RemovesTheTransferAndTheRecordedInvestmentWithdrawalsInOneSave()
     {
                 var reserva = AddPotsAccount(Category.Create("Reserva"));
         var flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
         var statement = SeedStatement(Visa, 2026, 7);
         await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
+        TestPotWithdrawals.SeedRecorded(_repository, flights, Bank("Barclays"), TestClock.Today);
         var savesBefore = _repository.SaveChangesCallCount;
 
         await _sut.UnmarkStatementPaidAsync(statement.Id);
@@ -766,9 +723,10 @@ public class CardStatementServiceTests
 
     private async Task<CardStatement> SeedStatementPaidBeforeTrackingAsync()
     {
-        AddCardPotWithdrawal(AddPotsAccount(Category.Create("Reserva")), Visa, 120m, July);
+        var withdrawal = AddCardPotWithdrawal(AddPotsAccount(Category.Create("Reserva")), Visa, 120m, July);
         var statement = SeedStatement(Visa, 2026, 7);
         await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Chase"));
+        TestPotWithdrawals.SeedRecorded(_repository, withdrawal, Bank("Chase"), TestClock.Today);
         Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
         return statement;
     }
@@ -793,180 +751,43 @@ public class CardStatementServiceTests
         }
     }
 
-    [Theory]
-    [Trait("AC", "P74-F06-pot-withdrawals-10")]
-    [InlineData(120, true)]
-    [InlineData(60, false)]
-    public async Task Unmark_TrackedCardWithPotWithdrawals_RecordsThemAgainOnlyIfAnotherPaymentCoversThem(decimal paid, bool isRecorded)
+    private CardStatement SeedNothingDueStatementWithPotCharge(out PotOperation flights)
     {
-        var statement = await SeedStatementPaidBeforeTrackingAsync();
-        var payment = Pay(Visa, TrackedPaymentDate, paid);
-
-        await _sut.UnmarkStatementPaidAsync(statement.Id);
-
-        using (new AssertionScope())
-        {
-            _repository.Transfers.Should().Equal(payment);
-            RecordedWithdrawals().Should().Equal(isRecorded ? [("Barclays", TrackedPaymentDate, -120m)] : []);
-        }
-    }
-
-    private CardStatement SeedNothingDueStatementWithPotCharge(out PotOperation flights, string? potsCategory = "Reserva")
-    {
-        var reserva = AddPotsAccount(potsCategory is null ? null : Category.Create(potsCategory));
+        var reserva = AddPotsAccount(Category.Create("Reserva"));
         flights = AddCardPotWithdrawal(reserva, Visa, 120m, July);
         AddCharge(_repository, new DateOnly(2026, 7, 12), -120m, Visa);
         return SeedStatement(Visa, 2026, 7);
     }
 
-    private SettlePotWithdrawalsDTO SettleFrom(DateOnly? date = null) =>
-        new() { PaymentSourceBankId = Bank("Barclays").Id, Date = date };
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_NothingDue_WritesEachMinusXAndSettlesWithoutAPaymentInOneSave()
+    private CardStatement SeedSettledStatement(out PotOperation flights)
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out var flights);
-
-        var result = await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom(new DateOnly(2026, 8, 3)));
-
-        using (new AssertionScope())
-        {
-            var withdrawal = InvestmentWithdrawalsOf(flights).Should().ContainSingle().Subject;
-            withdrawal.Value.Should().Be(-120m);
-            withdrawal.PaymentSourceAccount!.Name.Should().Be("Barclays");
-            withdrawal.Date.Should().Be(new DateOnly(2026, 8, 3));
-            withdrawal.ReportingDate.Should().Be(July);
-            statement.SettledOn.Should().Be(new DateOnly(2026, 8, 3));
-            statement.IsPaid.Should().BeFalse();
-            result.SettledOn.Should().Be(new DateOnly(2026, 8, 3));
-            _repository.Transfers.Should().BeEmpty();
-            _repository.SaveChangesCallCount.Should().Be(1);
-            _tracer.ShouldHaveSucceededSpan("CashFlow.CardStatementService.SettlePotWithdrawals");
-        }
+        var settledOn = new DateOnly(2026, 8, 3);
+        var statement = SeedNothingDueStatementWithPotCharge(out flights).MarkLegacySettled(settledOn);
+        TestPotWithdrawals.SeedRecorded(_repository, flights, Bank("Barclays"), settledOn);
+        return statement;
     }
 
     [Fact]
-    public async Task SettlePotWithdrawalsAsync_SavingsAccountAsPaymentSource_ThrowsAndSavesNothing()
-    {
-        var savings = TestAccounts.Savings("Chase Save");
-        _repository.Accounts.Add(savings);
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, new SettlePotWithdrawalsDTO { PaymentSourceBankId = savings.Id });
-
-        await act.Should().ThrowAsync<ArgumentException>().WithMessage(Account.PaysExpensesOnlyMessage("Chase Save"));
-        using (new AssertionScope())
-        {
-            statement.SettledOn.Should().BeNull();
-            _repository.SaveChangesCallCount.Should().Be(0);
-            _tracer.ShouldHaveFailedSpan<ArgumentException>("CashFlow.CardStatementService.SettlePotWithdrawals");
-        }
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_WithoutADate_SettlesToday()
-    {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        statement.SettledOn.Should().Be(TestClock.Today);
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_StatementWithAnAmountToPay_ThrowsConflictAndSavesNothing()
-    {
-        var reserva = AddPotsAccount(Category.Create("Reserva"));
-        AddCardPotWithdrawal(reserva, Visa, 120m, July);
-        var statement = SeedStatement(Visa, 2026, 7);
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        await ShouldRefuseSettlement<StatementPaymentConflictException>(act, statement, "This statement now has an amount to pay; mark it paid instead.");
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_NoPotWithdrawals_ThrowsAndSavesNothing()
-    {
-        AddCharge(_repository, new DateOnly(2026, 7, 10), 30m, Visa);
-        AddCharge(_repository, new DateOnly(2026, 7, 12), -30m, Visa);
-        var statement = SeedStatement(Visa, 2026, 7);
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        await ShouldRefuseSettlement<ArgumentException>(act, statement, "This statement has no pot withdrawals to settle.");
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_TrackedCard_ThrowsAndSavesNothing()
-    {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-        Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        await ShouldRefuseSettlement<ArgumentException>(act, statement, "This card tracks part payments; record a payment instead.");
-    }
-
-    [Theory]
     [Trait("AC", "P74-F06-pot-withdrawals-10")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Unsettle_TrackedCard_RecordsTheEntriesAgainOnlyWithALaterPayment(bool hasLaterPayment)
+    public async Task Unsettle_TrackedCard_RemovesTheEntriesEvenWithALaterPayment()
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom(new DateOnly(2026, 8, 3)));
+        var statement = SeedSettledStatement(out _);
         Visa.SetZeroPercentOffers(ZeroPercentOfferRule.Create(99m, 4));
-        if (hasLaterPayment)
-        {
-            Pay(Visa, TrackedPaymentDate, 10m);
-        }
+        Pay(Visa, TrackedPaymentDate, 10m);
 
         await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
 
         using (new AssertionScope())
         {
             statement.IsSettled.Should().BeFalse();
-            RecordedWithdrawals().Should().Equal(hasLaterPayment ? [("Barclays", TrackedPaymentDate, -120m)] : []);
+            RecordedWithdrawals().Should().BeEmpty();
         }
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_AlreadySettled_ThrowsConflict()
-    {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        await act.Should().ThrowAsync<StatementPaymentConflictException>().WithMessage("This statement is already paid or settled.");
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_FutureDate_ThrowsAndSavesNothing()
-    {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom(TestClock.Today.AddDays(1)));
-
-        await ShouldRefuseSettlement<ArgumentException>(act, statement, "Date must not be in the future.");
-    }
-
-    [Fact]
-    public async Task SettlePotWithdrawalsAsync_PotsAccountWithoutACategory_ThrowsAndSavesNothing()
-    {
-        var statement = SeedNothingDueStatementWithPotCharge(out _, potsCategory: null);
-
-        var act = async () => await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
-
-        await ShouldRefuseSettlement<ArgumentException>(act, statement, "Set a category on Reserva first.");
     }
 
     [Fact]
     public async Task UnsettlePotWithdrawalsAsync_RemovesEveryMinusXAndOpensTheStatementInOneSave()
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out var flights);
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
+        var statement = SeedSettledStatement(out var flights);
         var savesBefore = _repository.SaveChangesCallCount;
 
         var result = await _sut.UnsettlePotWithdrawalsAsync(statement.Id);
@@ -998,26 +819,10 @@ public class CardStatementServiceTests
     [Fact]
     public async Task MarkStatementPaidAsync_SettledStatement_ThrowsConflict()
     {
-        var statement = SeedNothingDueStatementWithPotCharge(out _);
-        await _sut.SettlePotWithdrawalsAsync(statement.Id, SettleFrom());
+        var statement = SeedSettledStatement(out _);
 
         var act = async () => await _sut.MarkStatementPaidAsync(statement.Id, PaidBy(_repository, "Barclays"));
 
         await act.Should().ThrowAsync<StatementPaymentConflictException>().WithMessage("This statement is settled; unmark it as settled first.");
-    }
-
-    private async Task ShouldRefuseSettlement<TException>(Func<Task> act, CardStatement statement, string message)
-        where TException : Exception
-    {
-        var expensesBefore = _repository.Expenses.Count;
-
-        using (new AssertionScope())
-        {
-            await act.Should().ThrowAsync<TException>().WithMessage(message);
-            statement.SettledOn.Should().BeNull();
-            _repository.Expenses.Should().HaveCount(expensesBefore);
-            _repository.SaveChangesCallCount.Should().Be(0);
-            _tracer.ShouldHaveFailedSpan<TException>("CashFlow.CardStatementService.SettlePotWithdrawals");
-        }
     }
 }

@@ -9,13 +9,12 @@ import { pinDate } from '../../test-utils/pinDate'
 import { STATEMENTS_LOAD_ERROR, useCardStatements, type StoredStatement } from '../useCardStatements'
 import { UNTRACKED_STATEMENT_FIGURES } from '../../test/statement'
 
-const { getAccountStatementsMock, getAccountsMock, markCardStatementPaidMock, unmarkCardStatementPaidMock, settlePotWithdrawalsMock, unsettlePotWithdrawalsMock } =
+const { getAccountStatementsMock, getAccountsMock, markCardStatementPaidMock, unmarkCardStatementPaidMock, unsettlePotWithdrawalsMock } =
   vi.hoisted(() => ({
     getAccountStatementsMock: vi.fn<FinancialApiClient['getAccountStatements']>(),
     getAccountsMock: vi.fn<FinancialApiClient['getAccounts']>(),
     markCardStatementPaidMock: vi.fn<FinancialApiClient['markCardStatementPaid']>(),
     unmarkCardStatementPaidMock: vi.fn<FinancialApiClient['unmarkCardStatementPaid']>(),
-    settlePotWithdrawalsMock: vi.fn<FinancialApiClient['settlePotWithdrawals']>(),
     unsettlePotWithdrawalsMock: vi.fn<FinancialApiClient['unsettlePotWithdrawals']>(),
   }))
 
@@ -25,7 +24,6 @@ vi.mock('../../api/financialApiClient', () => ({
     getAccounts: getAccountsMock,
     markCardStatementPaid: markCardStatementPaidMock,
     unmarkCardStatementPaid: unmarkCardStatementPaidMock,
-    settlePotWithdrawals: settlePotWithdrawalsMock,
     unsettlePotWithdrawals: unsettlePotWithdrawalsMock,
   } as Partial<FinancialApiClient>,
 }))
@@ -33,14 +31,14 @@ vi.mock('../../api/financialApiClient', () => ({
 const CARD_ID = 'card-amex'
 
 const OCTOBER: StoredStatement = {
-  creditIn: 0, creditCarried: 0, status: 'Unpaid', paidAmount: null, id: 's-oct', year: 2026, month: 10, total: 210.45, outstandingTotal: 210.45, isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  creditIn: 0, creditCarried: 0, status: 'Unpaid', paidAmount: null, id: 's-oct', year: 2026, month: 10, total: 210.45, outstandingTotal: 210.45, isPaid: false, settledOn: null, dueDate: '2026-11-03', dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidFromAccountName: null, potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
 const SEPTEMBER: StoredStatement = {
-  creditIn: 0, creditCarried: 0, status: 'Paid', paidAmount: 512.3, id: 's-sep', year: 2026, month: 9, total: 512.3, outstandingTotal: 0, isPaid: true, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidFromAccountName: 'Barclays', potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  creditIn: 0, creditCarried: 0, status: 'Paid', paidAmount: 512.3, id: 's-sep', year: 2026, month: 9, total: 512.3, outstandingTotal: 0, isPaid: true, settledOn: null, dueDate: null, dueDateSource: null, dueDateEarliest: null, dueDateLatest: null, paidOn: '2026-10-12', paidFromAccountName: 'Barclays', potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 }
 const AUGUST: StoredStatement = {
   ...OCTOBER, id: 's-aug', month: 8, total: -35, outstandingTotal: 0, status: 'NothingDue', dueDate: null,
-  potLinkedTotal: null, potWithdrawals: [{ operationId: 'op1', potsAccountName: 'Reserva', potName: 'Investimento', amount: 120 }],
+  potLinkedTotal: null, investmentWithdrawalCount: 1,
 }
 
 const ACCOUNTS = [
@@ -75,7 +73,6 @@ describe('useCardStatements', () => {
     getAccountsMock.mockReset().mockResolvedValue(ACCOUNTS)
     markCardStatementPaidMock.mockReset()
     unmarkCardStatementPaidMock.mockReset()
-    settlePotWithdrawalsMock.mockReset()
     unsettlePotWithdrawalsMock.mockReset()
   })
 
@@ -166,34 +163,6 @@ describe('useCardStatements', () => {
     expect(markCardStatementPaidMock).toHaveBeenCalledWith('s-oct', { paymentSourceBankId: 'barclays', date: '2026-10-12' })
     expect(onChanged).toHaveBeenCalledWith('Statement paid')
     expect(getAccountStatementsMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('settles the pot withdrawals with the chosen bank and date, then closes, reloads and reports it', async () => {
-    const onChanged = vi.fn()
-    settlePotWithdrawalsMock.mockResolvedValue({ ...PAID_STATEMENT, isPaid: false, settledOn: '2026-10-12' })
-    const { result } = await renderLoaded(onChanged)
-    act(() => result.current.openSettleForm(AUGUST))
-    act(() => result.current.setPayField('bankId', 'barclays'))
-    act(() => result.current.setPayField('date', '2026-10-12'))
-
-    act(() => result.current.submitPayForm())
-
-    await waitFor(() => expect(result.current.payForm).toBeNull())
-    expect(settlePotWithdrawalsMock).toHaveBeenCalledWith('s-aug', { paymentSourceBankId: 'barclays', date: '2026-10-12' })
-    expect(markCardStatementPaidMock).not.toHaveBeenCalled()
-    expect(onChanged).toHaveBeenCalledWith('Pot withdrawals settled')
-  })
-
-  it('keeps the settle form with the reason when settling is refused', async () => {
-    settlePotWithdrawalsMock.mockRejectedValue(new ApiError('This statement now has an amount to pay; mark it paid instead.', 409))
-    const { result } = await renderLoaded()
-    act(() => result.current.openSettleForm(AUGUST))
-    act(() => result.current.setPayField('bankId', 'barclays'))
-
-    act(() => result.current.submitPayForm())
-
-    await waitFor(() => expect(result.current.payForm?.error).toBe('This statement now has an amount to pay; mark it paid instead.'))
-    expect(result.current.payForm?.kind).toBe('settle')
   })
 
   it('unmarks a settled statement through unsettle and reports it', async () => {

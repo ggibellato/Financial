@@ -330,7 +330,7 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
 
     [Fact]
     [Trait("AC", "P62-F01-card-paid-pot-withdrawal-08")]
-    public async Task CardWithdrawal_ReadsPending_FailedSaveWritesNothing_DataVersionUnchanged()
+    public async Task CardWithdrawal_ReadsUnpaid_FailedSaveWritesNothing_DataVersionUnchanged()
     {
         var operation = await CreatedAsync(CardRequest());
         var savedBefore = SavedCashFlowData();
@@ -339,7 +339,7 @@ public class CardPaidPotWithdrawalAcceptanceTests : ApiEndpointTests
 
         using (new AssertionScope())
         {
-            operation.InvestmentWithdrawal.Should().Be("Pending");
+            operation.IsPaid.Should().BeFalse();
             rejected.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             SavedCashFlowData().Should().Be(savedBefore);
             JsonNode.Parse(savedBefore)!["Version"]!.GetValue<int>().Should().Be(5);

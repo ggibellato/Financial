@@ -79,7 +79,7 @@ const paidStatement = (year: number, month: number): AccountStatementDto => ({
   paidOn: '2026-11-03',
   paidAmount: 10,
   paidFromAccountName: 'Barclays',
-  potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 })
 
 const BANKS: BankOption[] = [
@@ -110,9 +110,7 @@ const OPERATION: PotOperationDto = {
   creditCardId: null,
   statementYear: null,
   statementMonth: null,
-  investmentWithdrawal: null,
-  investmentWithdrawalBankId: null,
-  investmentWithdrawalDate: null,
+  isPaid: false,
   roundUpAmount: null,
   isPending: false,
   potId: 'pot-b',
@@ -568,7 +566,6 @@ const CARD_OPERATION: PotOperationDto = {
   creditCardId: 'amex',
   statementYear: 2026,
   statementMonth: 10,
-  investmentWithdrawal: 'Pending',
 }
 
 const statementSelect = () => screen.getByRole('combobox', { name: /^Statement/ })
@@ -662,7 +659,7 @@ describe('PotWithdrawalForm paid by credit card', () => {
     })
 
     it('shows a paid withdrawal still pending as read-only text', async () => {
-      const done = { ...CARD_OPERATION, creditCardId: 'monzo', isPending: true, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
+      const done = { ...CARD_OPERATION, creditCardId: 'monzo', isPending: true, isPaid: true }
       render(<Harness accounts={tracking} edit={done} />)
       await potsLoaded()
 
@@ -695,11 +692,10 @@ describe('PotWithdrawalForm paid by credit card', () => {
 
       expect(screen.getByRole('combobox', { name: /^Card/ })).toHaveValue('amex')
       expect(screen.queryByText(/0% offer/)).not.toBeInTheDocument()
-      expect(screen.getByText('Investment withdrawal: Pending — taken when a payment covers the October 2026 statement')).toBeInTheDocument()
     })
 
     it('[P74-F06-pot-withdrawals-08] says what to change before a paid withdrawal can be changed or deleted', async () => {
-      const done = { ...CARD_OPERATION, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
+      const done = { ...CARD_OPERATION, isPaid: true }
       const reason = 'This withdrawal is paid. To change or delete it, first change or delete the card payment, or unmark the statement.'
       render(<Harness accounts={tracked} edit={done} />)
       await potsLoaded()
@@ -708,21 +704,6 @@ describe('PotWithdrawalForm paid by credit card', () => {
       expect(screen.getByRole('button', { name: 'Delete withdrawal' })).toHaveAccessibleDescription(reason)
     })
 
-    it('changes the pending text once another card or a bank is chosen', async () => {
-      const takenByAPayment = /taken when a payment covers/
-      render(<Harness accounts={[...tracked, cardAccount({ id: 'visa', name: 'Visa' })]} edit={CARD_OPERATION} />)
-      await potsLoaded()
-      expect(screen.getByText(takenByAPayment)).toBeInTheDocument()
-
-      fireEvent.change(screen.getByRole('combobox', { name: /^Card/ }), { target: { value: 'visa' } })
-
-      expect(await screen.findByText(/^Investment withdrawal: Pending — taken when the \w+ \d{4} statement is paid$/)).toBeInTheDocument()
-      expect(screen.queryByText(takenByAPayment)).not.toBeInTheDocument()
-
-      choosePaidWith('Bank')
-
-      expect(screen.queryByText(/^Investment withdrawal/)).not.toBeInTheDocument()
-    })
   })
 
   it('asks for a card before saving', async () => {
@@ -782,24 +763,13 @@ describe('PotWithdrawalForm paid by credit card', () => {
     })
   })
 
-  it('[AC P62-CF-cross-feature-03] says the investment withdrawal is pending until the statement is paid', async () => {
-    render(<Harness edit={CARD_OPERATION} />)
-    await potsLoaded()
-
-    expect(screen.getByRole('radio', { name: 'Credit card' })).toBeChecked()
-    await waitFor(() => expect(statementSelect()).toHaveValue('2026-10'))
-    expect(screen.getByText('Investment withdrawal: Pending — taken when the October 2026 statement is paid')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete withdrawal' })).toBeEnabled()
-  })
-
-  it('[AC P62-F03-withdraw-forms-on-pots-account-and-card-04] [AC P62-CF-cross-feature-03] once the statement is paid, shows Done with bank and date, locks the paid fields and Delete, and saves description and category', async () => {
+  it('[AC P62-F03-withdraw-forms-on-pots-account-and-card-04] [AC P62-CF-cross-feature-03] once the statement is paid, locks the paid fields and Delete, and saves description and category', async () => {
     const onSaved = vi.fn()
     const onDelete = vi.fn()
-    const done = { ...CARD_OPERATION, investmentWithdrawal: 'Done', investmentWithdrawalBankId: 'b1', investmentWithdrawalDate: '2026-11-03' }
+    const done = { ...CARD_OPERATION, isPaid: true }
     render(<Harness edit={done} onSaved={onSaved} onDelete={onDelete} />)
     await potsLoaded()
 
-    expect(screen.getByText('Investment withdrawal: Done — Barclays, 3 Nov 2026')).toBeInTheDocument()
     expect(screen.getByText('Its card statement is paid. Unmark the statement to change it.')).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
     expect(document.querySelector('input[type="date"]')).toBeNull()

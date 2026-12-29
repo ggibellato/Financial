@@ -998,7 +998,7 @@ public class AccountQueryServiceTests
         TestPotWithdrawals.SeedOnCard(_repository, paypal, 60m, new DateOnly(2026, 9, 10), new DateOnly(2026, 10, 1));
         AddCharge(paypal, new DateOnly(2026, 9, 20), -60m);
         var october = CardStatement.Create(paypal, 2026, 10);
-        october.SettleWithoutPayment(new DateOnly(2026, 10, 8), Today);
+        october.MarkLegacySettled(new DateOnly(2026, 10, 8));
         _repository.CardStatements.Add(october);
 
         var row = _sut.GetStatements(paypal.Id).Single(statement => statement.Month == 10);
@@ -1254,7 +1254,7 @@ public class AccountQueryServiceTests
                 october.MarkPaidBy(payment.Id);
                 break;
             case "settled":
-                october.SettleWithoutPayment(new DateOnly(2026, 11, 12), Today);
+                october.MarkLegacySettled(new DateOnly(2026, 11, 12));
                 break;
             case "covered by payments":
                 _repository.Transfers.Add(Transfer.CreateCardPayment(new DateOnly(2026, 10, 20), _barclays, card, 350m, null, Today));

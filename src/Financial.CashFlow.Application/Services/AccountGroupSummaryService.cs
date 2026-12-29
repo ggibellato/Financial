@@ -98,14 +98,15 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
         return account =>
         {
             var picture = account.TracksPartPayments ? CardPaymentOrder.For(account, expenses, statements, transfers, today) : null;
+            var potCharges = PotChargesToPay.On(account, expenses, statements, transfers, today, picture);
             return ToGroupMemberDto(
                 account,
                 endOfMonth,
                 records,
                 listedExpenses,
                 picture is null ? StatementFor(account, year, month, expenses, statements, transfers) : TrackedStatementFor(picture, year, month),
-                picture is null ? NextStatementFor(account, expenses, statements, transfers) : TrackedNextStatementFor(account, picture, expenses),
-                PotLinkedOwedFor(account, expenses, statements));
+                picture is null ? NextStatementFor(account, expenses, statements, transfers, potCharges) : TrackedNextStatementFor(account, picture, potCharges),
+                account.Has(Capability.HasStatements) ? potCharges.Sum(charge => charge.Value) : null);
         };
     }
 
@@ -174,25 +175,26 @@ public sealed class AccountGroupSummaryService : IAccountGroupSummaryService
         return isOn || recorded.Count > 0 ? recorded.Sum() : null;
     }
 
-    private static decimal? PotLinkedOwedFor(Account account, IReadOnlyCollection<Expense> expenses, IReadOnlyCollection<CardStatement> statements) =>
-        account.Has(Capability.HasStatements) ? CardChargeFilter.PotLinkedOwed(account, expenses, statements) : null;
-
     private static AccountNextStatementDTO? NextStatementFor(
-        Account account, IReadOnlyCollection<Expense> expenses, IReadOnlyCollection<CardStatement> statements, IReadOnlyCollection<Transfer> transfers) =>
+        Account account,
+        IReadOnlyCollection<Expense> expenses,
+        IReadOnlyCollection<CardStatement> statements,
+        IReadOnlyCollection<Transfer> transfers,
+        IReadOnlyList<Expense> potCharges) =>
         account.Has(Capability.HasStatements) && CardStatementLedger.NextToPay(account, expenses, statements, transfers) is { } next
-            ? ToNextStatementDto(account, expenses, next.Year, next.Month, next.AmountToPay)
+            ? ToNextStatementDto(account, potCharges, next.Year, next.Month, next.AmountToPay)
             : null;
 
-    private static AccountNextStatementDTO? TrackedNextStatementFor(Account card, CardPaymentPicture picture, IReadOnlyCollection<Expense> expenses) =>
-        picture.NextToPay is { } next ? ToNextStatementDto(card, expenses, next.Year, next.Month, next.AmountToPay) : null;
+    private static AccountNextStatementDTO? TrackedNextStatementFor(Account card, CardPaymentPicture picture, IReadOnlyList<Expense> potCharges) =>
+        picture.NextToPay is { } next ? ToNextStatementDto(card, potCharges, next.Year, next.Month, next.AmountToPay) : null;
 
     private static AccountNextStatementDTO ToNextStatementDto(
-        Account card, IReadOnlyCollection<Expense> expenses, int year, int month, decimal amountToPay) => new()
+        Account card, IReadOnlyList<Expense> potCharges, int year, int month, decimal amountToPay) => new()
     {
         Year = year,
         Month = month,
         OutstandingTotal = amountToPay,
-        PotLinkedTotal = CardChargeFilter.PotLinkedOnStatement(card, expenses, year, month)
+        PotLinkedTotal = CardChargeFilter.ChargesFor(potCharges, card, year, month).Sum(charge => charge.Value)
     };
 
     private static AccountGroupStatementDTO TrackedStatementFor(CardPaymentPicture picture, int year, int month)

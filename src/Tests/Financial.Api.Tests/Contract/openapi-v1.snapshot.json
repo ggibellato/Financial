@@ -800,6 +800,10 @@
               "string"
             ]
           },
+          "investmentWithdrawalCount": {
+            "format": "int32",
+            "type": "integer"
+          },
           "isPaid": {
             "type": "boolean"
           },
@@ -850,12 +854,6 @@
               "null",
               "number"
             ]
-          },
-          "potWithdrawals": {
-            "items": {
-              "$ref": "#/components/schemas/StatementPotWithdrawalDTO"
-            },
-            "type": "array"
           },
           "remainingRequired": {
             "format": "double",
@@ -914,7 +912,7 @@
           "creditCarried",
           "status",
           "isPaid",
-          "potWithdrawals"
+          "investmentWithdrawalCount"
         ],
         "type": "object"
       },
@@ -6813,12 +6811,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "potWithdrawals": {
-            "items": {
-              "$ref": "#/components/schemas/StatementPotWithdrawalDTO"
-            },
-            "type": "array"
-          },
           "total": {
             "format": "double",
             "type": "number"
@@ -6835,8 +6827,7 @@
           "year",
           "month",
           "total",
-          "currency",
-          "potWithdrawals"
+          "currency"
         ],
         "type": "object"
       },
@@ -7489,25 +7480,8 @@
               "string"
             ]
           },
-          "investmentWithdrawal": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "investmentWithdrawalBankId": {
-            "format": "uuid",
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "investmentWithdrawalDate": {
-            "format": "date",
-            "type": [
-              "null",
-              "string"
-            ]
+          "isPaid": {
+            "type": "boolean"
           },
           "isPending": {
             "type": "boolean"
@@ -7559,7 +7533,8 @@
           "date",
           "description",
           "amount",
-          "isPending"
+          "isPending",
+          "isPaid"
         ],
         "type": "object"
       },
@@ -8571,25 +8546,6 @@
         },
         "type": "object"
       },
-      "SettlePotWithdrawalsDTO": {
-        "properties": {
-          "date": {
-            "format": "date",
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "paymentSourceBankId": {
-            "format": "uuid",
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "type": "object"
-      },
       "SettleRequestDTO": {
         "properties": {
           "amount": {
@@ -8842,31 +8798,6 @@
         },
         "required": [
           "minimumPayment"
-        ],
-        "type": "object"
-      },
-      "StatementPotWithdrawalDTO": {
-        "properties": {
-          "amount": {
-            "format": "double",
-            "type": "number"
-          },
-          "operationId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "potName": {
-            "type": "string"
-          },
-          "potsAccountName": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "operationId",
-          "potsAccountName",
-          "potName",
-          "amount"
         ],
         "type": "object"
       },
@@ -14850,88 +14781,6 @@
           }
         },
         "summary": "Marks a card statement as paid.",
-        "tags": [
-          "CardStatements"
-        ]
-      }
-    },
-    "/card-statements/{id}/settle-pot-withdrawals": {
-      "post": {
-        "parameters": [
-          {
-            "description": "The statement\u0027s identifier.",
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/SettlePotWithdrawalsDTO"
-              }
-            },
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SettlePotWithdrawalsDTO"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SettlePotWithdrawalsDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CardStatementDTO"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Conflict"
-          }
-        },
-        "summary": "Settles a statement that has nothing to pay, writing its pot withdrawals\u0027 investment withdrawals without a card payment.",
         "tags": [
           "CardStatements"
         ]

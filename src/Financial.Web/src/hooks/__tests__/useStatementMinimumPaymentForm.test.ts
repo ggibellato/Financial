@@ -17,7 +17,7 @@ vi.mock('../../api/financialApiClient', () => ({
 
 const CARD_ID = 'card-paypal'
 const NOVEMBER: AccountStatementDto = {
-  id: 's-nov', year: 2026, month: 11, total: 0, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-11-30', dueDateSource: 'Calculated', dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES, minimumPayment: 5, minimumPaymentSource: 'Estimated',
+  id: 's-nov', year: 2026, month: 11, total: 0, creditIn: 0, outstandingTotal: 0, creditCarried: 0, status: 'Unpaid', isPaid: false, settledOn: null, dueDate: '2026-11-30', dueDateSource: 'Calculated', dueDateEarliest: null, dueDateLatest: null, paidOn: null, paidAmount: null, paidFromAccountName: null, potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES, minimumPayment: 5, minimumPaymentSource: 'Estimated',
 }
 const OCTOBER: AccountStatementDto = { ...NOVEMBER, id: 's-oct', month: 10 }
 

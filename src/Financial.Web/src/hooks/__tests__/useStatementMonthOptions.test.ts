@@ -31,7 +31,7 @@ const statement = (year: number, month: number, isPaid: boolean): AccountStateme
   paidOn: null,
   paidAmount: null,
   paidFromAccountName: null,
-  potLinkedTotal: null, potWithdrawals: [], ...UNTRACKED_STATEMENT_FIGURES,
+  potLinkedTotal: null, investmentWithdrawalCount: 0, ...UNTRACKED_STATEMENT_FIGURES,
 })
 
 const values = (options: { value: string }[]) => options.map((option) => option.value)

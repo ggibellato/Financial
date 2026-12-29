@@ -60,9 +60,7 @@ const SAVED_OPERATION: PotOperationDto = {
   statementYear: null,
   statementMonth: null,
   isPending: false,
-  investmentWithdrawal: null,
-  investmentWithdrawalBankId: null,
-  investmentWithdrawalDate: null,
+  isPaid: false,
   roundUpAmount: null,
   fundingLines: [
     { bankId: 'b1', amount: 85 },
