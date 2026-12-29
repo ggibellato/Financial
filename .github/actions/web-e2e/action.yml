@@ -49,6 +49,16 @@ runs:
     run: |
       cp src/Tests/Financial.Api.Tests/TestData/data.test.json /tmp/data.web-e2e.json
       cp src/Tests/Financial.Api.Tests/TestData/data-cashflow.test.json /tmp/data-cashflow.web-e2e.json
+      DOOR_IN_SECRET=$(openssl rand -hex 32)
+      echo "::add-mask::$DOOR_IN_SECRET"
+      echo "E2E_DOOR_IN_SECRET=$DOOR_IN_SECRET" >> "$GITHUB_ENV"
+      jq -n --arg secret "$DOOR_IN_SECRET" '{
+        doorInSecret: $secret,
+        people: [
+          { email: "admin@example.com", role: "admin" },
+          { email: "viewer@example.com", role: "viewer" }
+        ]
+      }' > /tmp/access.web-e2e.json
 
   - name: Run web E2E
     shell: bash
@@ -57,6 +67,8 @@ runs:
       Investment__DataJsonFile: /tmp/data.web-e2e.json
       CashFlow__Repository__Provider: LocalJson
       CashFlow__DataJsonFile: /tmp/data-cashflow.web-e2e.json
+      Access__RequirePerson: "true"
+      Access__FilePath: /tmp/access.web-e2e.json
       ASPNETCORE_URLS: http://localhost:8080
       SMOKE_APP_URL: http://localhost:8080
       E2E_COMMAND: ${{ inputs.command }}
