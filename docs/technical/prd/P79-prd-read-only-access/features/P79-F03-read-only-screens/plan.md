@@ -16,7 +16,7 @@
 
 ### Part 2: CashFlow
 
-**4. Shared parts** - Make the row actions, their column, the account actions and the status button follow the rule, and keep the reading actions of the Tax page (spec §4).
+**4. Shared parts** - Make the row actions, their column and the status button follow the rule, and keep the reading actions of the Tax page (spec §4).
 
 **5. CashFlow pages** - Take the save controls, forms, column gaps and invitations off each page, and test each one as a viewer (spec §4, §7).
 
