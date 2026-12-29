@@ -1,5 +1,7 @@
 # Spec: Investment Withdrawal on Statement Payment
 
+> **Changed on 2026-12-29 (user decision).** Paying a card no longer writes the investment withdrawal (−X) on the paying bank: the user moves that money by hand, when they want, so the automatic entry made the bank balance wrong. Paying writes only the card payment, the same for every card, and clears the "from Pots" reminder. Current rules: `docs/baseline/10-domain-cashflow.md` §Withdrawals paid by card.
+
 **Complexity:** medium (no new route; statement payment and reversal extended; one optional persisted field; two read DTOs and two web forms touched)
 
 ## 1. Technical Overview

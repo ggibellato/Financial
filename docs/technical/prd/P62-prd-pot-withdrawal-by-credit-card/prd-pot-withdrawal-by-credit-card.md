@@ -1,5 +1,7 @@
 # Pot Withdrawal by Credit Card
 
+> **Changed on 2026-12-29 (user decision).** Paying a card no longer writes the investment withdrawal (−X) on the paying bank: the user moves that money by hand, when they want, so the automatic entry made the bank balance wrong. Paying writes only the card payment, the same for every card, and clears the "from Pots" reminder. F02 and F04 below are withdrawn, except for entries and settled statements that already exist, and the "Investment withdrawal: Pending / Done" text is gone. Current rules: `docs/baseline/10-domain-cashflow.md` §Withdrawals paid by card.
+
 ## 1. Executive Summary
 
 Pot Withdrawal by Credit Card lets a Pots account withdrawal be paid with a credit card instead of a bank. Some expenses that the user funds from a pot (for example a holiday or a car repair kept in the Reserva) are bought on a credit card. The money leaves the pot the day the expense is made, but it only leaves the investment that backs the pots when the card statement holding that charge is paid. Today the withdrawal form offers "Through bank" only, so a card-paid pot expense has to be recorded by hand as an unlinked pot movement plus a card charge, and the investment side is adjusted later from memory.
@@ -275,6 +277,9 @@ graph TD
 - [x] **P62-F01-card-paid-pot-withdrawal-08** The operation shows "Investment withdrawal: Pending" until its statement is paid; a failed save writes nothing; the data file version is unchanged
 
 ### F02. Investment Withdrawal on Statement Payment
+
+Withdrawn on 2026-12-29: marking a statement paid writes only the card payment. Criteria 01, 02, 05 and 06 no longer apply; in 03 the Pots category shows nothing; 04 still removes entries written before that date.
+
 - [x] **P62-F02-investment-withdrawal-on-statement-payment-01** Marking a statement paid from bank B on date D writes, in the same save as the payment transfer, −X in the Pots account's category on B dated D with the withdrawal's operation id, one per pot charge
 - [x] **P62-F02-investment-withdrawal-on-statement-payment-02** The −X is the full charge amount even when card credit reduces the amount to pay
 - [x] **P62-F02-investment-withdrawal-on-statement-payment-03** A statement for month M paid in M+1: M's category totals show +X in the chosen category and −X in the Pots category; M+1 shows neither; bank B's balance changes on D
@@ -290,6 +295,9 @@ graph TD
 - [x] **P62-F03-withdraw-forms-on-pots-account-and-card-05** Loading, validation, saving, success, server-error and unsaved-changes states, keyboard use, visible focus and narrow layout pass the review checklist
 
 ### F04. Settle a Nothing-Due Statement
+
+Withdrawn on 2026-12-29: there is nothing to settle. Criterion 03, and new charges being refused in 04, still hold for statements settled before.
+
 - [x] **P62-F04-settle-a-nothing-due-statement-01** "Settle pot withdrawals" appears only on a Nothing due statement holding a pending card-paid withdrawal charge
 - [x] **P62-F04-settle-a-nothing-due-statement-02** Settling with bank B and date D writes each charge's −X on B dated D and marks the statement settled, with no card payment transfer and no change to the card's credit or amount to pay
 - [x] **P62-F04-settle-a-nothing-due-statement-03** "Unmark settled" removes every −X and returns the statement to Nothing due
@@ -302,6 +310,9 @@ graph TD
 - [x] **P62-F05-round-up-on-bank-paid-withdrawal-04** Editing a withdrawal changes its round-up, and opening an older one without a round-up adds none
 
 ### Cross-Feature Integration
+
+Changed on 2026-12-29: 01, 03 and 04 describe the −X entry and its Pending / Done text, which are no longer written or shown.
+
 - [x] **P62-CF-cross-feature-01** The operation id, amount, category, card and statement month written by F01 are the ones F02 uses for the −X when the statement is paid
 - [x] **P62-CF-cross-feature-02** A withdrawal saved from F03's Pots account form and one saved from the card screen produce identical F01 records and are both picked up by F02
 - [x] **P62-CF-cross-feature-03** F03's operation detail shows "Done" with F02's bank and payment date after mark paid, and "Pending" again after unmark
