@@ -111,6 +111,7 @@ public class FxRateInfrastructureServiceCollectionExtensionsTests
         var services = new ServiceCollection();
         services.AddSingleton<ITelemetryTracer>(NoOpTelemetryTracer.Instance);
         services.AddSingleton<IJsonStorageFactory, JsonStorageFactory>();
+        services.AddSingleton<ISavePermission>(new StubSavePermission());
         services.AddFinancialFxRateInfrastructure(configuration);
         return services.BuildServiceProvider();
     }

@@ -1,4 +1,5 @@
 using Financial.Api.Access;
+using Financial.Integrations.Frankfurter;
 using Financial.TestUtilities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -20,12 +21,15 @@ internal sealed class AccessTestHost : IAsyncDisposable
         string? accessFile = TemporaryAccessFile.AdminAndViewer,
         bool requirePerson = true,
         IReadOnlyDictionary<string, string>? webRootFiles = null,
-        IReadOnlyDictionary<string, string>? settings = null)
+        IReadOnlyDictionary<string, string>? settings = null,
+        FakeCalendarProvider? calendar = null,
+        HttpMessageHandler? exchangeRates = null)
     {
         AccessFile = new TemporaryAccessFile(accessFile);
         var marketData = new FixedMarketData();
         _baseFactory = new ApiTestFactory(
-            calendarProviderOverride: new FakeCalendarProvider(),
+            calendarProviderOverride: calendar ?? new FakeCalendarProvider(),
+            useRealExchangeRates: exchangeRates is not null,
             webRootFiles: webRootFiles,
             assetPriceServiceOverride: marketData,
             dividendServiceOverride: marketData);
@@ -42,9 +46,14 @@ internal sealed class AccessTestHost : IAsyncDisposable
                 builder.UseSetting(key, value);
             }
 
-            builder.ConfigureTestServices(services => services
-                .AddSingleton<ILoggerProvider>(Logs)
-                .AddSingleton<IStartupFilter>(_people));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<ILoggerProvider>(Logs).AddSingleton<IStartupFilter>(_people);
+                if (exchangeRates is not null)
+                {
+                    services.AddHttpClient(nameof(FrankfurterExchangeRateProvider)).ConfigurePrimaryHttpMessageHandler(() => exchangeRates);
+                }
+            });
         });
         _client = _factory.CreateClient();
     }
@@ -57,9 +66,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
 
     public SignedInPerson? LastPerson => _people.Last;
 
-    public string ReadCashFlowData() => _baseFactory.ReadCashFlowData();
-
-    public IReadOnlyList<string?> ReadDataFiles() => _baseFactory.ReadDataFiles();
+    public DataFiles ReadDataFiles() => _baseFactory.ReadDataFiles();
 
     public Task<HttpResponseMessage> GetAsync(string path, string? email = null, string? secret = TemporaryAccessFile.Secret) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Get, path), email is null ? [] : [email], secret);

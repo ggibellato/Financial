@@ -125,6 +125,7 @@ public class CashFlowInfrastructureServiceCollectionExtensionsTests
         // mirrors that invariant, matching how ShutdownFlushHostedService's own registration moved
         // out to the composition root too (F06/F08 of the shared-domain-structure refactor).
         services.AddSingleton<IJsonStorageFactory, JsonStorageFactory>();
+        services.AddSingleton<ISavePermission>(new StubSavePermission());
         // The composition root also registers the Google Calendar OAuth client before calling
         // AddFinancialCashFlowInfrastructure (see Program.cs) - GoogleCalendarProviderAdapter
         // depends on it.

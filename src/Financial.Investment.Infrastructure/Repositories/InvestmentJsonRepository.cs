@@ -11,6 +11,7 @@ public sealed class InvestmentJsonRepository : IInvestmentRepository
 {
     private readonly IJsonStorage _storage;
     private readonly IInvestmentSerializer _serializer;
+    private readonly ISavePermission? _savePermission;
     private Investments _investiments;
     private string _lastPersistedJson;
 
@@ -18,11 +19,13 @@ public sealed class InvestmentJsonRepository : IInvestmentRepository
     /// time. A semaphore rather than a lock because the critical section awaits the storage.</summary>
     private readonly SemaphoreSlim _writeGate = new(1, 1);
 
-    public InvestmentJsonRepository(Investments investments, IJsonStorage storage, IInvestmentSerializer serializer)
+    public InvestmentJsonRepository(
+        Investments investments, IJsonStorage storage, IInvestmentSerializer serializer, ISavePermission? savePermission = null)
     {
         _investiments = investments ?? throw new ArgumentNullException(nameof(investments));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        _savePermission = savePermission;
         _lastPersistedJson = _serializer.Serialize(_investiments);
     }
 
@@ -52,6 +55,11 @@ public sealed class InvestmentJsonRepository : IInvestmentRepository
     public async Task<bool> ApplyAndSaveAsync(Func<bool> applyChanges)
     {
         ArgumentNullException.ThrowIfNull(applyChanges);
+
+        if (_savePermission?.CanSave is false)
+        {
+            return false;
+        }
 
         await _writeGate.WaitAsync().ConfigureAwait(false);
         try

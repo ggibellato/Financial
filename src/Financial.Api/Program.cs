@@ -114,6 +114,8 @@ builder.Services.AddOptions<AccessOptions>()
         "Access:RequirePerson is on, so Access:FilePath must say where the access file is.")
     .ValidateOnStart();
 builder.Services.AddSingleton<AccessFileReader>();
+builder.Services.AddSingleton<RequestSavePermission>();
+builder.Services.AddSingleton<ISavePermission>(services => services.GetRequiredService<RequestSavePermission>());
 builder.Services.AddObservability(configuration, serviceName: "Financial.Api", builder.Environment.EnvironmentName);
 builder.Services.AddFinancialApplication();
 builder.Services.AddGoogleDriveFileClient();

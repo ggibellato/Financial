@@ -29,6 +29,7 @@ public static class FxRateInfrastructureServiceCollectionExtensions
             return new FxRateStoreFactory(
                 sp.GetRequiredService<IFxRateSerializer>(),
                 sp.GetRequiredService<IJsonStorageFactory>(),
+                sp.GetRequiredService<ISavePermission>(),
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<FxRateJsonStore>>()).Create(options);
         });

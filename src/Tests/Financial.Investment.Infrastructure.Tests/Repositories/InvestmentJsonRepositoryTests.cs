@@ -52,6 +52,21 @@ public class InvestmentJsonRepositoryTests
         storage.FlushAsyncCallCount.Should().Be(1);
     }
 
+    [Fact]
+    [Trait("AC", "P79-F02-saves-refused-by-the-server-04")]
+    public async Task ApplyAndSave_WhenSavingIsNotAllowed_DoesNotRunTheChange()
+    {
+        var storage = new RecordingJsonStorage();
+        var repository = new InvestmentJsonRepository(Investments.Create(), storage, Serializer, new StubSavePermission(canSave: false));
+        var ran = false;
+
+        var saved = await repository.ApplyAndSaveAsync(() => ran = true);
+
+        saved.Should().BeFalse();
+        ran.Should().BeFalse();
+        storage.WriteCount.Should().Be(0);
+    }
+
     [Theory]
     [InlineData(null, 0)]
     [InlineData("", 0)]

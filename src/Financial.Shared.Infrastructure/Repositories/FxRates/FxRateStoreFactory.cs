@@ -13,17 +13,20 @@ public sealed class FxRateStoreFactory
 
     private readonly IFxRateSerializer _serializer;
     private readonly IJsonStorageFactory _storageFactory;
+    private readonly ISavePermission _savePermission;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<FxRateJsonStore> _logger;
 
     public FxRateStoreFactory(
         IFxRateSerializer serializer,
         IJsonStorageFactory storageFactory,
+        ISavePermission savePermission,
         TimeProvider timeProvider,
         ILogger<FxRateJsonStore> logger)
     {
         _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _storageFactory = storageFactory ?? throw new ArgumentNullException(nameof(storageFactory));
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -34,6 +37,6 @@ public sealed class FxRateStoreFactory
 
         var storage = _storageFactory.Create(options, DefaultDataFileName, FxRateRepositorySettingsOptions.ConfigurationKeys);
         var ratesByDate = FxRateLoader.LoadSync(storage, _serializer, _logger);
-        return new FxRateJsonStore(ratesByDate, storage, _serializer, _timeProvider, _logger);
+        return new FxRateJsonStore(ratesByDate, storage, _serializer, _savePermission, _timeProvider, _logger);
     }
 }

@@ -26,14 +26,21 @@ internal sealed class AccessMiddleware
 
     private readonly RequestDelegate _next;
     private readonly AccessFileReader _accessFile;
+    private readonly RequestSavePermission _savePermission;
     private readonly ILogger<AccessMiddleware> _logger;
     private readonly bool _requirePerson;
 
-    public AccessMiddleware(RequestDelegate next, AccessFileReader accessFile, IOptions<AccessOptions> options, ILogger<AccessMiddleware> logger)
+    public AccessMiddleware(
+        RequestDelegate next,
+        AccessFileReader accessFile,
+        RequestSavePermission savePermission,
+        IOptions<AccessOptions> options,
+        ILogger<AccessMiddleware> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
         _next = next ?? throw new ArgumentNullException(nameof(next));
         _accessFile = accessFile ?? throw new ArgumentNullException(nameof(accessFile));
+        _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _requirePerson = options.Value.RequirePerson is not false;
 
@@ -45,6 +52,7 @@ internal sealed class AccessMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
+        _savePermission.SetForThisRequest(!_requirePerson);
         if (!_requirePerson)
         {
             SignedInPerson.AnyoneWhileTheCheckIsOff.KeepOn(context);
@@ -64,6 +72,7 @@ internal sealed class AccessMiddleware
             }
 
             person.KeepOn(context);
+            _savePermission.SetForThisRequest(person.CanSave);
         }
 
         await _next(context);

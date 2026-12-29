@@ -18,16 +18,23 @@ internal static partial class EndpointRequests
     public static IReadOnlyList<string> MethodsOf(RouteEndpoint endpoint) =>
         endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethod.Get.Method];
 
-    public static HttpRequestMessage RequestFor(RouteEndpoint endpoint)
+    public static HttpRequestMessage RequestFor(RouteEndpoint endpoint) => RequestFor(endpoint, new Dictionary<string, string>());
+
+    public static HttpRequestMessage RequestFor(RouteEndpoint endpoint, IReadOnlyDictionary<string, string> values)
     {
         var action = endpoint.Metadata.GetMetadata<ControllerActionDescriptor>();
-        var path = RouteParameter().Replace(PatternOf(endpoint), parameter => PlaceholderFor(parameter, action));
+        var path = RouteParameter().Replace(PatternOf(endpoint), parameter => ValueOf(parameter, action, values));
         return new HttpRequestMessage(new HttpMethod(MethodsOf(endpoint)[0]), "/" + path);
     }
 
-    private static string PlaceholderFor(Match parameter, ControllerActionDescriptor? action)
+    private static string ValueOf(Match parameter, ControllerActionDescriptor? action, IReadOnlyDictionary<string, string> values)
     {
         var name = parameter.Groups["name"].Value;
+        if (values.TryGetValue(name, out var value))
+        {
+            return value;
+        }
+
         var type = action?.Parameters.FirstOrDefault(p => p.Name == name)?.ParameterType;
         return type == typeof(Guid) ? Guid.NewGuid().ToString()
             : type == typeof(int) || type == typeof(long) || name == "version" ? "1"

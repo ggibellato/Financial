@@ -19,6 +19,7 @@ public class FxRateStoreFactoryTests
             new StubRemoteFileClientFactory(
                 new StubRemoteFileClient(() => new FxRateSerializerAdapter().Serialize(new Dictionary<DateOnly, FxRateRecord>()))),
             NoOpTelemetryTracer.Instance),
+        new StubSavePermission(),
         TestClock.At(),
         NullLogger<FxRateJsonStore>.Instance);
 

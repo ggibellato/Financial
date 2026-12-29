@@ -27,7 +27,8 @@ public static class CashFlowInfrastructureServiceCollectionExtensions
             var options = sp.GetRequiredService<IOptions<CashFlowRepositorySettingsOptions>>().Value.ToSelection();
             return new CashFlowRepositoryFactory(
                 sp.GetRequiredService<ICashFlowSerializer>(),
-                sp.GetRequiredService<IJsonStorageFactory>()).Create(options);
+                sp.GetRequiredService<IJsonStorageFactory>(),
+                sp.GetRequiredService<ISavePermission>()).Create(options);
         });
 
         services.Configure<GoogleCalendarSettingsOptions>(options =>
@@ -41,7 +42,7 @@ public static class CashFlowInfrastructureServiceCollectionExtensions
         services.AddSingleton<ICalendarConnectionStore>(sp =>
         {
             var settings = sp.GetRequiredService<IOptions<GoogleCalendarSettingsOptions>>().Value;
-            return new CalendarConnectionStore(settings.CredentialsPath);
+            return new CalendarConnectionStore(settings.CredentialsPath, sp.GetRequiredService<ISavePermission>());
         });
         services.AddSingleton<ICalendarProvider, GoogleCalendarProviderAdapter>();
 
