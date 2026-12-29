@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Financial.Api.Access;
 using Financial.Api.Adapters;
 using Financial.Api.Hosting;
 using Financial.Api.Middleware;
@@ -105,6 +106,13 @@ builder.Services.AddCors(options =>
 
 builder.Services.Configure<DividendOptions>(configuration.GetSection(DividendOptions.SectionName));
 builder.Services.Configure<WatchlistOptions>(configuration.GetSection(WatchlistOptions.SectionName));
+builder.Services.AddOptions<AccessOptions>()
+    .Bind(configuration.GetSection(AccessOptions.SectionName))
+    .Validate(
+        options => !options.RequirePerson || !string.IsNullOrWhiteSpace(options.FilePath),
+        "Access:RequirePerson is on, so Access:FilePath must say where the access file is.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<AccessFileReader>();
 builder.Services.AddObservability(configuration, serviceName: "Financial.Api", builder.Environment.EnvironmentName);
 builder.Services.AddFinancialApplication();
 builder.Services.AddGoogleDriveFileClient();
@@ -140,12 +148,11 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 var app = builder.Build();
 
+app.UseMiddleware<AccessMiddleware>();
+
 app.MapOpenApi().WithDocumentPerVersion();
-app.UseSwaggerUI(options =>
-{
-    options.SwaggerEndpoint($"/openapi/{apiVersionGroupName}.json", $"Financial API {apiVersionGroupName}");
-    options.RoutePrefix = "swagger";
-});
+app.MapSwaggerUI("swagger", options =>
+    options.SwaggerEndpoint($"/openapi/{apiVersionGroupName}.json", $"Financial API {apiVersionGroupName}"));
 
 if (app.Environment.IsDevelopment())
 {
@@ -166,7 +173,7 @@ var api = app.MapGroup($"/api/v{{version:apiVersion}}/{ApiRouteSegment}");
 api.MapControllers();
 
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html", spaFileOptions);
+app.MapFallbackToFile("index.html", spaFileOptions).AllowAnonymous();
 
 app.Run();
 

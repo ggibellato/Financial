@@ -18,11 +18,12 @@ namespace Financial.Api.Middleware;
 /// </summary>
 internal sealed class DomainExceptionMappingMiddleware
 {
+    internal const string ProblemCodeKey = "code";
+
     private const string TransientRetryAfterSeconds = "30";
     private const string OverdraftProblemCode = "overdraftConfirmationRequired";
     private const string DuplicateNameProblemCode = "duplicateName";
     private const string PriceSourceUnavailableProblemCode = "priceSourceUnavailable";
-    private const string ProblemCodeKey = "code";
     private const string ProblemPotNameKey = "potName";
     private const string ProblemBalanceKey = "balance";
 
@@ -97,7 +98,7 @@ internal sealed class DomainExceptionMappingMiddleware
         _logger.LogWarning(
             "Request {RequestMethod} {RequestRoute} rejected with {StatusCode} by {ErrorType}",
             LogValue.SingleLine(context.Request.Method),
-            (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched",
+            RoutePatternOf(context),
             statusCode,
             exception.GetType().Name);
 
@@ -118,12 +119,15 @@ internal sealed class DomainExceptionMappingMiddleware
             _ => []
         };
 
-    private static async Task WriteProblemAsync(HttpContext context, int statusCode, string detail, Dictionary<string, object?> extensions)
+    internal static string RoutePatternOf(HttpContext context) =>
+        (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "unmatched";
+
+    internal static async Task WriteProblemAsync(HttpContext context, int statusCode, string detail, Dictionary<string, object?> extensions)
     {
         context.Response.StatusCode = statusCode;
 
         var problemDetailsService = context.RequestServices.GetRequiredService<IProblemDetailsService>();
-        await problemDetailsService.WriteAsync(new ProblemDetailsContext
+        await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             ProblemDetails = { Status = statusCode, Detail = detail, Extensions = extensions }

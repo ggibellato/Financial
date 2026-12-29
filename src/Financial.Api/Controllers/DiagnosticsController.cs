@@ -4,6 +4,7 @@ using Financial.CashFlow.Application.Interfaces;
 using Financial.Investment.Application.Configuration;
 using Financial.Investment.Application.Interfaces;
 using Financial.Shared.Abstractions.Sync;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -49,6 +50,7 @@ public sealed class DiagnosticsController : ControllerBase
     /// <see cref="HealthStatusDTO"/> for why this does not answer 503.
     /// </returns>
     [HttpGet("health")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(HealthStatusDTO), StatusCodes.Status200OK)]
     public ActionResult<HealthStatusDTO> GetHealth()
     {
