@@ -26,15 +26,18 @@ Complexity: simple. One layer (`Financial.Api`), one new endpoint, one small fil
 
 Everything is in `Financial.Api`, in a new `Access` folder. No bounded context, Domain or Application code changes, and nothing in Infrastructure: the file belongs to the host, like its settings.
 
-**How a request reaches the app.** `door-in` adds the secret after the request has left the browser, so the browser never sees it. The Google sign-in and the `door-in` part belong to the remote access plan; this feature builds the app's part.
+**How a request reaches the app.** The browser sends only its cookie. oauth2-proxy unlocks it, reads the email and writes it on the request, replacing one sent by the browser. `door-in` then adds the secret, so the browser never sees it. Google is contacted only to sign in. oauth2-proxy and the `door-in` part belong to the remote access plan; this feature builds the app's part.
 
 ```mermaid
 flowchart LR
-    browser["Browser"] --> signin["Google sign-in<br/>adds the email"]
-    signin --> doorin["door-in<br/>adds the secret"]
+    browser["Browser<br/>sends its cookie"] --> proxy["oauth2-proxy<br/>reads the cookie, adds the email"]
+    proxy -. "only to sign in" .-> google["Google"]
+    proxy --> doorin["door-in<br/>adds the secret"]
     doorin --> check["AccessMiddleware<br/>checks both"]
-    check --> app["API and Swagger"]
+    check --> asked["What was asked for:<br/>API data or the Swagger page"]
 ```
+
+Every request takes this path by itself. Opening the Swagger page is one request, and each Execute on it is another: the browser sends it to the API, with the same cookie and the same checks. So Swagger is no way around the check.
 
 **What `AccessMiddleware` decides, with the check on.** It asks these questions in order and stops at the first refusal. With the check off it asks nothing, and everyone goes in as admin.
 
