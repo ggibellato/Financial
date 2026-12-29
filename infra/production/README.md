@@ -1,6 +1,6 @@
 # Installed app
 
-The app runs closed: it sees four parts of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors. Why it is built this way: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md).
+The app runs closed: it sees only [its own folders](../../docs/baseline/12-deployment.md#install-folder) of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors. Why it is built this way: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md).
 
 ```mermaid
 flowchart TB

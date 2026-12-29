@@ -1,5 +1,4 @@
 {
   "GoogleCalendarClientId": "",
-  "GoogleCalendarClientSecret": "",
   "GoogleCalendarRedirectUri": "http://localhost:8480/api/v1/financial/integrations/calendar/callback"
 }

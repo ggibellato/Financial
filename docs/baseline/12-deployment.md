@@ -48,9 +48,9 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
 
-1. Checks that Docker is running and that the Google Drive key is in place.
+1. Checks that Docker is running and that the Google Drive key and the Google Calendar secret are in place.
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
-3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar values of `scripts/deploy.local.json`.
+3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar client id and return address of `scripts/deploy.local.json`. It holds no secret.
 4. Replaces the container. The old one gets 30 seconds to save its pending changes.
 5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
 6. Prints how long the switch took, and keeps the last three images.
@@ -66,21 +66,25 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 | Folder | Holds | The app may |
 |---|---|---|
 | `config` | `appsettings.Production.json` | Read |
-| `secrets` | `google-drive-key.json` | Read |
-| `state` | `google-calendar-credentials.json` and the CVM price files | Read and write |
+| `secrets\google-drive` | `google-drive-key.json`, the key to the data files | Read |
+| `secrets\google-calendar` | `client-secret.txt`, the secret of the app's Google client | Read |
+| `secrets\google-calendar-connection` | `connection.json`, the tokens of the connected calendar | Read and write |
+| `cache` | Downloaded CVM price files. Safe to delete | Read and write |
 | `logs` | Log files | Read and write |
 
-A fifth folder, `alert-secrets`, belongs to Grafana and the app cannot see it: [alert emails](../../infra/alert-email/README.md#set-it-up).
+**`secrets` has one folder for each secret, and a container sees only its own.** `secrets\alert-email` belongs to Grafana, and the app cannot see it: [alert emails](../../infra/alert-email/README.md#set-it-up).
 
 ### First install
 
 ```powershell
-New-Item -ItemType Directory -Force E:\apps\financial\config, E:\apps\financial\secrets, E:\apps\financial\state, E:\apps\financial\logs
+'config', 'secrets\google-drive', 'secrets\google-calendar', 'secrets\google-calendar-connection', 'cache', 'logs' |
+    ForEach-Object { New-Item -ItemType Directory -Force "E:\apps\financial\$_" }
 icacls E:\apps\financial /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "${env:USERNAME}:(OI)(CI)F"
 ```
 
-1. Copy the Google Drive key to `secrets\google-drive-key.json` ([google-setup.md](../google-setup.md#google-drive)).
-2. Run `./scripts/deploy.ps1`. The first run creates `scripts/deploy.local.json`: fill in the Google Calendar values, then run it again.
+1. Copy the Google Drive key to `secrets\google-drive\google-drive-key.json` ([google-setup.md](../google-setup.md#google-drive)).
+2. Save the secret of the Google Calendar client, and nothing else, in `secrets\google-calendar\client-secret.txt` ([google-setup.md](../google-setup.md#google-calendar)).
+3. Run `./scripts/deploy.ps1`. The first run creates `scripts/deploy.local.json`: fill in the Google Calendar client id, then run it again.
 
 ## When a release changes the CashFlow data version
 

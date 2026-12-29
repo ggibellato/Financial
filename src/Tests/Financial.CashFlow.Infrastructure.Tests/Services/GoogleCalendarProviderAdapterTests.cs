@@ -46,6 +46,50 @@ public class GoogleCalendarProviderAdapterTests
     }
 
     [Fact]
+    public async Task ExchangeCodeForTokenAsync_WithASecretFile_SendsItsTrimmedContentInsteadOfTheSetting()
+    {
+        using var secretFile = new TemporarySecretFile("secret-from-file\r\n");
+        _settings.ClientSecretPath = secretFile.Path;
+
+        await CreateAdapter().ExchangeCodeForTokenAsync("auth-code");
+
+        _oAuthClient.LastClientSecret.Should().Be("secret-from-file");
+    }
+
+    [Fact]
+    public async Task ExchangeCodeForTokenAsync_WithAnEmptySecretFile_Throws()
+    {
+        using var secretFile = new TemporarySecretFile(" ");
+        _settings.ClientSecretPath = secretFile.Path;
+        var adapter = CreateAdapter();
+
+        Func<Task> act = () => adapter.ExchangeCodeForTokenAsync("auth-code");
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*ClientSecretPath*");
+    }
+
+    [Fact]
+    public async Task AMissingSecretFile_FailsOnlyTheCallsThatNeedTheSecret()
+    {
+        _settings.ClientSecretPath = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.txt");
+        var adapter = CreateAdapter();
+
+        Func<Task> refresh = () => adapter.RefreshAccessTokenAsync("refresh-token");
+
+        await refresh.Should().ThrowAsync<FileNotFoundException>();
+        await adapter.RevokeTokenAsync("access-token");
+    }
+
+    private sealed class TemporarySecretFile : IDisposable
+    {
+        public TemporarySecretFile(string content) => File.WriteAllText(Path, content);
+
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"client-secret-{Guid.NewGuid():N}.txt");
+
+        public void Dispose() => File.Delete(Path);
+    }
+
+    [Fact]
     public async Task RefreshAccessTokenAsync_WhenGoogleRejectsTheRefreshToken_ThrowsApplicationLevelException()
     {
         _oAuthClient.RefreshThrowsRevoked = true;
