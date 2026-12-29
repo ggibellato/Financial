@@ -17,6 +17,16 @@ internal sealed class TemporaryAccessFile : IDisposable
         }
         """;
 
+    public const string TwoAdmins = $$"""
+        {
+          "doorInSecret": "{{Secret}}",
+          "people": [
+            { "email": "{{AdminEmail}}", "role": "admin" },
+            { "email": "{{ViewerEmail}}", "role": "admin" }
+          ]
+        }
+        """;
+
     public const string AdminOnly = $$"""
         { "doorInSecret": "{{Secret}}", "people": [ { "email": "{{AdminEmail}}", "role": "admin" } ] }
         """;

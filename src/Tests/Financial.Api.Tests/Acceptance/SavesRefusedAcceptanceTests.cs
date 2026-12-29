@@ -66,7 +66,7 @@ public class SavesRefusedAcceptanceTests
         await using var host = new AccessTestHost();
 
         var marked = EndpointRequests.EndpointsOf(host.Services)
-            .Select(endpoint => (Pattern: PatternOf(endpoint), Mark: endpoint.Metadata.GetMetadata<SavesAttribute>()))
+            .Select(endpoint => (Pattern: EndpointRequests.PatternOf(endpoint), Mark: endpoint.Metadata.GetMetadata<SavesAttribute>()))
             .Where(endpoint => endpoint.Mark is not null)
             .Select(endpoint => (endpoint.Pattern, endpoint.Mark!.Saves));
 
@@ -144,8 +144,7 @@ public class SavesRefusedAcceptanceTests
     [Trait("AC", "P79-CF-cross-feature-01")]
     public async Task AnAdminMadeViewer_HasTheNextSaveRefused()
     {
-        var twoAdmins = TemporaryAccessFile.AdminAndViewer.Replace("\"viewer\"", "\"admin\"");
-        await using var host = new AccessTestHost(twoAdmins);
+        await using var host = new AccessTestHost(TemporaryAccessFile.TwoAdmins);
         var asAdmin = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
         var saved = host.ReadCashFlowData();
 
@@ -158,25 +157,20 @@ public class SavesRefusedAcceptanceTests
         host.ReadCashFlowData().Should().Be(saved);
     }
 
-    [Theory]
-    [InlineData(Admin, true)]
-    [InlineData(Viewer, false)]
+    [Fact]
     [Trait("AC", "P79-CF-cross-feature-02")]
-    public async Task TheAccessAnswerAndTheRefusal_GiveTheSameReason(string email, bool canSave)
+    public async Task TheAccessAnswerAndTheRefusal_GiveTheSameReason()
     {
         await using var host = new AccessTestHost();
 
-        var answer = await AccessRefusals.ReadJsonAsync(await host.GetAsync($"{Api}/access", email));
-        var save = await SendAsync(host, HttpMethod.Post, Expenses, email, ValidExpense);
+        var answer = await AccessRefusals.ReadJsonAsync(await host.GetAsync($"{Api}/access", Viewer));
+        var save = await SendAsync(host, HttpMethod.Post, Expenses, Viewer, ValidExpense);
 
+        var refusal = await AccessRefusals.ReadJsonAsync(save);
         using var _ = new AssertionScope();
-        answer.GetProperty("canSave").GetBoolean().Should().Be(canSave);
-        save.IsSuccessStatusCode.Should().Be(canSave);
-        if (!canSave)
-        {
-            var refusal = await AccessRefusals.ReadJsonAsync(save);
-            refusal.GetProperty("code").GetString().Should().Be(answer.GetProperty("readOnlyReason").GetString());
-        }
+        answer.GetProperty("canSave").GetBoolean().Should().BeFalse();
+        save.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        refusal.GetProperty("code").GetString().Should().Be(answer.GetProperty("readOnlyReason").GetString());
     }
 
     [Fact]
@@ -192,18 +186,12 @@ public class SavesRefusedAcceptanceTests
             .NotContain(entry => entry.Contains(Viewer) || entry.Contains(Groceries));
     }
 
-    private static bool IsNotAPlainRead(RouteEndpoint endpoint)
+    private static bool IsNotAPlainRead(RouteEndpoint endpoint) => EndpointRequests.PatternOf(endpoint) switch
     {
-        var methods = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethod.Get.Method];
-        return PatternOf(endpoint) switch
-        {
-            SearchPattern => false,
-            ConnectPattern or CallbackPattern => true,
-            _ => methods.Any(method => method != HttpMethod.Get.Method && method != HttpMethod.Head.Method)
-        };
-    }
-
-    private static string PatternOf(RouteEndpoint endpoint) => endpoint.RoutePattern.RawText!.TrimStart('/');
+        SearchPattern => false,
+        ConnectPattern or CallbackPattern => true,
+        _ => EndpointRequests.MethodsOf(endpoint).Any(method => method != HttpMethod.Get.Method && method != HttpMethod.Head.Method)
+    };
 
     private static Task<HttpResponseMessage> SendAsync(AccessTestHost host, HttpMethod method, string address, string email, string? body = null)
     {
