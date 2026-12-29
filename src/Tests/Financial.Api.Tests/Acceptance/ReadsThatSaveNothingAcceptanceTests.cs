@@ -20,10 +20,7 @@ namespace Financial.Api.Tests.Acceptance;
 public class ReadsThatSaveNothingAcceptanceTests
 {
     private const string Api = "/api/v1/financial";
-    private const string PatternStart = "api/v{version:apiVersion}/financial/";
-    private const string SearchPattern = PatternStart + "accounts/{id:guid}/transactions/search";
-
-    private const string StatementsPattern = PatternStart + "accounts/{id:guid}/statements";
+    private const string StatementsPattern = EndpointRequests.ApiPatternStart + "accounts/{id:guid}/statements";
 
     private const string Admin = TemporaryAccessFile.AdminEmail;
     private const string Viewer = TemporaryAccessFile.ViewerEmail;
@@ -51,11 +48,11 @@ public class ReadsThatSaveNothingAcceptanceTests
 
     private static readonly string[] ReadsOfWhatTheTestDataDoesNotHave =
     [
-        PatternStart + "accounts/{id:guid}/breakdown",
-        PatternStart + "accounts/operations/{operationId:guid}",
-        PatternStart + "asset-records/{id:guid}",
-        PatternStart + "expenses/{id:guid}/refund-application",
-        PatternStart + "tax-workbook/bens-e-direitos/{brokerName}/{portfolioName}/{assetName}"
+        EndpointRequests.ApiPatternStart + "accounts/{id:guid}/breakdown",
+        EndpointRequests.ApiPatternStart + "accounts/operations/{operationId:guid}",
+        EndpointRequests.ApiPatternStart + "asset-records/{id:guid}",
+        EndpointRequests.ApiPatternStart + "expenses/{id:guid}/refund-application",
+        EndpointRequests.ApiPatternStart + "tax-workbook/bens-e-direitos/{brokerName}/{portfolioName}/{assetName}"
     ];
 
     private static readonly FxRateRecord AnyRate = new(5m, 0.8m, "test", TestClock.Default);
@@ -101,7 +98,7 @@ public class ReadsThatSaveNothingAcceptanceTests
     {
         await using var host = new AccessTestHost();
 
-        var price = await ReadJsonAsync(host, $"{Api}/prices/current?{Holding}", Viewer);
+        var price = await AccessRefusals.ReadJsonAsync(await host.GetAsync($"{Api}/prices/current?{Holding}", Viewer));
         var tithe = await host.GetAsync($"{Api}/tithe/month/2026/10", Viewer);
         await SaveAsync(host, HttpMethod.Put, $"{Api}/reporting-currency", new { currency = "USD" });
         await SaveAsync(host, HttpMethod.Post, $"{Api}/expenses", CardCharge(new DateOnly(2026, 10, 1)));
@@ -121,7 +118,7 @@ public class ReadsThatSaveNothingAcceptanceTests
     {
         await using var host = HostWithRealRates();
 
-        var dashboard = await ReadJsonAsync(host, $"{Api}/dashboard?displayCurrency=GBP", Viewer);
+        var dashboard = await AccessRefusals.ReadJsonAsync(await host.GetAsync($"{Api}/dashboard?displayCurrency=GBP", Viewer));
         await host.Services.GetRequiredService<IFxRateStore>().SetRateAsync(new DateOnly(2020, 1, 1), AnyRate);
 
         using var _ = new AssertionScope();
@@ -164,9 +161,6 @@ public class ReadsThatSaveNothingAcceptanceTests
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
     }
 
-    private static async Task<JsonElement> ReadJsonAsync(AccessTestHost host, string address, string email) =>
-        await (await host.GetAsync(address, email)).Content.ReadFromJsonAsync<JsonElement>();
-
     private static CalendarConnection? ConnectionOf(AccessTestHost host) => host.Services.GetRequiredService<ICalendarConnectionStore>().Load();
 
     private static AccessTestHost HostWithRealRates() => new(exchangeRates: new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
@@ -204,14 +198,11 @@ public class ReadsThatSaveNothingAcceptanceTests
         unanswered.Should().BeEquivalentTo(ReadsOfWhatTheTestDataDoesNotHave);
     }
 
-    private static bool IsARead(RouteEndpoint endpoint)
-    {
-        var pattern = EndpointRequests.PatternOf(endpoint);
-        return pattern == SearchPattern
-            || (pattern.StartsWith(PatternStart, StringComparison.Ordinal)
-                && EndpointRequests.MethodsOf(endpoint).Contains(HttpMethod.Get.Method)
-                && endpoint.Metadata.GetMetadata<SavesAttribute>() is null);
-    }
+    private static bool IsARead(RouteEndpoint endpoint) =>
+        EndpointRequests.PatternOf(endpoint).StartsWith(EndpointRequests.ApiPatternStart, StringComparison.Ordinal)
+        && (endpoint.Metadata.GetMetadata<SavesAttribute>() is { } mark
+            ? !mark.Saves
+            : EndpointRequests.MethodsOf(endpoint).Contains(HttpMethod.Get.Method));
 
     private static HttpRequestMessage RequestFor(RouteEndpoint endpoint)
     {

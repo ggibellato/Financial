@@ -10,6 +10,8 @@ internal static partial class EndpointRequests
     [GeneratedRegex(@"\{\*{0,2}(?<name>\w+)[^}]*\}")]
     private static partial Regex RouteParameter();
 
+    public const string ApiPatternStart = "api/v{version:apiVersion}/financial/";
+
     public static IReadOnlyList<RouteEndpoint> EndpointsOf(IServiceProvider services) =>
         services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
 

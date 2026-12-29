@@ -17,10 +17,9 @@ public class SavesRefusedAcceptanceTests
     private const string Accounts = $"{Api}/accounts";
     private const string BarclaysId = "8f3b1c1a-2e3a-4b1a-9a7f-100000000001";
 
-    private const string PatternStart = "api/v{version:apiVersion}/financial/";
-    private const string SearchPattern = PatternStart + "accounts/{id:guid}/transactions/search";
-    private const string ConnectPattern = PatternStart + "integrations/calendar/connect";
-    private const string CallbackPattern = PatternStart + "integrations/calendar/callback";
+    private const string SearchPattern = EndpointRequests.ApiPatternStart + "accounts/{id:guid}/transactions/search";
+    private const string ConnectPattern = EndpointRequests.ApiPatternStart + "integrations/calendar/connect";
+    private const string CallbackPattern = EndpointRequests.ApiPatternStart + "integrations/calendar/callback";
 
     private const string Admin = TemporaryAccessFile.AdminEmail;
     private const string Viewer = TemporaryAccessFile.ViewerEmail;
