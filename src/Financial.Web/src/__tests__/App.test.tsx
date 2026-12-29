@@ -23,6 +23,8 @@ const AppWithRoutes = ({ initialEntry = '/investments/active-investments' }: { i
 const ADMIN: AccessDto = { email: null, role: 'admin', canSave: true, readOnlyReason: null }
 const VIEWER: AccessDto = { email: 'viewer@example.com', role: 'viewer', canSave: false, readOnlyReason: 'readOnlyAccess' }
 
+const ADMIN_ON_READ_ONLY_PUBLIC_ADDRESS: AccessDto = { email: 'admin@example.com', role: 'admin', canSave: false, readOnlyReason: 'publicReadOnly' }
+
 const answerAccess = (access: AccessDto) => vi.spyOn(apiClient, 'getAccess').mockResolvedValue(access)
 
 const render = async (ui: ReactElement) => {
@@ -229,6 +231,26 @@ describe('App', () => {
       expect(screen.getByRole('heading', { name: 'This page is only for changing data.' })).toBeInTheDocument()
       expect(screen.getByText('Your access is read-only.')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Go to the dashboard' })).toHaveAttribute('href', '/investments/dashboard')
+      expect(screen.queryByText('Page content')).not.toBeInTheDocument()
+    })
+
+    it('says only Read only for a reason it does not know', async () => {
+      answerAccess({ ...VIEWER, readOnlyReason: 'aNewReason' })
+
+      await render(<AppWithRoutes />)
+
+      expect(screen.getByText('Read only')).toBeInTheDocument()
+    })
+
+    it('[AC P79-CF-cross-feature-03] shows the admin the same screens, and why, while the public address is read-only', async () => {
+      answerAccess(ADMIN_ON_READ_ONLY_PUBLIC_ADDRESS)
+
+      await render(<AppWithEveryPage initialEntry="/admin/cashflow/categories" />)
+
+      expect(screen.getByText('Read only: public address')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'This page is only for changing data.' })).toBeInTheDocument()
+      expect(screen.getByText('Saving from the public address is turned off.')).toBeInTheDocument()
+      expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
       expect(screen.queryByText('Page content')).not.toBeInTheDocument()
     })
 

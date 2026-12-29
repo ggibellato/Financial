@@ -9,21 +9,28 @@ import LoadingState from '../components/LoadingState'
 import { useAsyncResource } from '../hooks/useAsyncResource'
 
 const ACCESS_LOAD_ERROR = "Couldn't check your access."
+const PUBLIC_READ_ONLY_REASON = 'publicReadOnly'
 
-type AccessLoad = { isAllowed: true; canSave: boolean } | { isAllowed: false; email?: string }
+type AccessLoad = { isAllowed: true; canSave: boolean; isPublicReadOnly: boolean } | { isAllowed: false; email?: string }
 
 export const CanSaveContext = createContext(true)
 
+const PublicReadOnlyContext = createContext(false)
+
 export function useCanSave(): boolean {
   return useContext(CanSaveContext)
+}
+
+export function useIsPublicReadOnly(): boolean {
+  return useContext(PublicReadOnlyContext)
 }
 
 const deniedTo = ({ email }: ApiError): AccessLoad => ({ isAllowed: false, email })
 
 async function loadAccess(): Promise<AccessLoad> {
   try {
-    const { canSave } = await apiClient.getAccess()
-    return { isAllowed: true, canSave }
+    const { canSave, readOnlyReason } = await apiClient.getAccess()
+    return { isAllowed: true, canSave, isPublicReadOnly: readOnlyReason === PUBLIC_READ_ONLY_REASON }
   } catch (err) {
     if (isAccessDenied(err)) return deniedTo(err)
     throw isNetworkFailure(err) ? new Error(ACCESS_LOAD_ERROR) : err
@@ -39,7 +46,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   return (
     <div role={isOpen ? undefined : 'main'} className={isOpen ? undefined : 'app-gate'}>
       {access?.isAllowed ? (
-        <CanSaveContext.Provider value={access.canSave}>{children}</CanSaveContext.Provider>
+        <CanSaveContext.Provider value={access.canSave}>
+          <PublicReadOnlyContext.Provider value={access.isPublicReadOnly}>{children}</PublicReadOnlyContext.Provider>
+        </CanSaveContext.Provider>
       ) : access ? (
         <AccessDenied email={access.email} />
       ) : error ? (
