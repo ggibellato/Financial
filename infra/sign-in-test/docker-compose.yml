@@ -95,6 +95,7 @@ services:
       GF_AUTH_PROXY_HEADER_PROPERTY: email
       GF_AUTH_PROXY_AUTO_SIGN_UP: "false"
       GF_AUTH_PROXY_WHITELIST: 10.84.84.10
+      GF_SECURITY_CSRF_ALWAYS_CHECK: "true"
       GF_SECURITY_ADMIN_PASSWORD__FILE: /etc/grafana/secrets/admin-password
     ports:
       - "127.0.0.1:8484:3000"
