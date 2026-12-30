@@ -63,5 +63,30 @@ check_together "false true true"   "src/Financial.Web/src/App.tsx" "infra/sign-i
 check_together "true true true"    "infra/sign-in-test/docker-compose.yml" "infra/production/docker-compose.yml"
 check_together "false false false" "infra/observability/docker-compose.yml" "infra/sign-in-test/docker-compose.yml"
 
+check_moved_file() {
+  local from="$1" to="$2" expected="$3" repo actual
+  repo="$(mktemp -d)"
+  actual="$(
+    cd "$repo" || exit 1
+    commit() { git add -A && git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false commit -qm "$1"; }
+    git init -q
+    mkdir -p "$(dirname "$from")" "$(dirname "$to")"
+    echo "content" > "$from"
+    commit before
+    mv "$from" "$to"
+    commit after
+    GITHUB_OUTPUT=jobs GITHUB_STEP_SUMMARY=/dev/null FULL_RUN=false bash "$here/detect-changes.sh" HEAD~1 HEAD
+    cut -d= -f2 jobs | paste -sd' ' -
+  )"
+  rm -rf "$repo"
+  cases=$((cases + 1))
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL $from moved to $to: expected [$expected] got [$actual]"
+    failures=$((failures + 1))
+  fi
+}
+
+check_moved_file "infra/production/routes.yml" "infra/observability/routes.yml" "true true true"
+
 echo "$((cases - failures))/$cases classifier cases passed"
 [[ "$failures" -eq 0 ]]
