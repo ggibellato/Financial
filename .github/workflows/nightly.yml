@@ -43,8 +43,14 @@ jobs:
           - name: Shared.Infrastructure
             mutate: '!**/DependencyInjection/**'
             break: 78
-          - name: Api
+          - name: Api.Controllers
+            project: Api
+            mutate: '**/Controllers/**'
             break: 89
+          - name: Api.Host
+            project: Api
+            mutate: '!**/Controllers/**'
+            break: 83
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
@@ -59,9 +65,10 @@ jobs:
 
     - name: Run Stryker.NET
       shell: pwsh
-      working-directory: src/Financial.${{ matrix.name }}
+      working-directory: src/Financial.${{ matrix.project || matrix.name }}
       env:
         NAME: ${{ matrix.name }}
+        PROJECT: ${{ matrix.project || matrix.name }}
         ALSO_TESTED_BY: ${{ matrix.also-tested-by }}
         MUTATE: ${{ matrix.mutate }}
         BREAK_AT: ${{ matrix.break }}
@@ -70,7 +77,7 @@ jobs:
         $low = [math]::Max($thresholds.low, [int]$env:BREAK_AT)
         $high = [math]::Max($thresholds.high, $low)
         $arguments = @('stryker', '--config-file', '../../.config/stryker-config.json', '--output', "../../TestResults/stryker/$env:NAME", '--break-at', $env:BREAK_AT, '--threshold-low', $low, '--threshold-high', $high)
-        foreach ($testTarget in @($env:NAME, $env:ALSO_TESTED_BY) | Where-Object { $_ }) {
+        foreach ($testTarget in @($env:PROJECT, $env:ALSO_TESTED_BY) | Where-Object { $_ }) {
           $arguments += @('--test-project', "../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
         }
         if ($env:MUTATE) { $arguments += @('--mutate', $env:MUTATE) }
