@@ -1,6 +1,6 @@
 # Sign-in test
 
-The Google sign-in in front of the app, on this computer only and with test data. It is steps 2 and 3 of the [remote access plan](../../docs/pending/remote-access-plan.md), whose rules it follows. Later it is the place to try a new version of oauth2-proxy or Traefik before the installed app gets it.
+The Google sign-in in front of the app, on this computer only and with test data in the app. It is steps 2 and 3 of the [remote access plan](../../docs/pending/remote-access-plan.md), whose rules it follows. Later it is the place to try a new version of oauth2-proxy or Traefik before the installed app gets it.
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ flowchart LR
 
 **The sign-in removes every cookie and login header** before it passes a request on (`Cookie` and `Authorization` in `oauth2-proxy.yml`). Its own cookie would let a hacked Grafana open the app as you, and a login header would let the Grafana `admin` in from outside.
 
-**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from `sign-in-local`. It needs `infra/observability` running. The user `admin`, with the password of `private/grafana/admin-password`, works only without the Google sign-in, at `http://localhost:8484/grafana`. There, in **Administration → Users**, create a user with your Google email and the role Viewer. An email with no user gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives it the button "Open in Tempo" on a log line; it still can't save anything.
+**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from `sign-in-local`. An email with no user there gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives the viewer the button "Open in Tempo" on a log line; it still can't save anything.
 
 ## Run it
 
@@ -33,16 +33,18 @@ flowchart LR
    ./infra/sign-in-test/new-private-files.ps1
    ```
 
-2. Start it, then open `http://localhost:8482`:
+2. Start `infra/observability` if it isn't running, then this, and open `http://localhost:8482`:
 
    ```powershell
    docker compose -f infra/sign-in-test/docker-compose.yml up --build -d
    ```
 
-3. After a change to the list of allowed emails, restart the sign-in: on Docker for Windows it doesn't notice the change by itself. A person taken off the list is then refused at their next request.
+3. The first time, give Grafana its viewer. Open `http://localhost:8484/grafana` as `admin`, with the password of `private/grafana/admin-password`; that user works only at this address. In **Administration → Users**, create a user with your Google email and the role Viewer.
+
+4. After a change to the list of allowed emails, restart the sign-in: on Docker for Windows it doesn't notice the change by itself. A person taken off the list is then refused at their next request.
 
    ```powershell
    docker compose -f infra/sign-in-test/docker-compose.yml restart sign-in-local
    ```
 
-4. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
+5. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
