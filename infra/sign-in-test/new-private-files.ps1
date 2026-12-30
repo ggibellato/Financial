@@ -16,7 +16,7 @@ if ($MadeUp) {
 
 $testData = Join-Path $PSScriptRoot '../../src/Tests/Financial.Api.Tests/TestData'
 $doorInSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-$folders = 'oauth2-local/secrets', 'door-in', 'access', 'data' | ForEach-Object { Join-Path $private $_ }
+$folders = 'oauth2-local/secrets', 'door-in', 'access', 'data', 'grafana' | ForEach-Object { Join-Path $private $_ }
 New-Item -ItemType Directory -Path $folders | Out-Null
 
 Set-Content "$private/oauth2-local/address-and-client.env" @(
@@ -44,6 +44,8 @@ http:
         @{ email = $viewerEmail; role = 'viewer' }
     )
 } | ConvertTo-Json -Depth 3 | Set-Content "$private/access/access.json"
+
+Set-Content "$private/grafana/admin-password" ([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(16))) -NoNewline
 
 Copy-Item "$testData/data.test.json" "$private/data/data-investment.json"
 Copy-Item "$testData/data-cashflow.test.json" "$private/data/data-cashflow.json"
