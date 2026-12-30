@@ -15,8 +15,17 @@ x-closed: &closed
       max-size: 10m
       max-file: "3"
 
+x-logs-to-loki: &logs-to-loki
+  driver: fluentd
+  options:
+    fluentd-address: localhost:24224
+    fluentd-async: "true"
+    tag: test
+    labels: com.docker.compose.service
+
 x-sign-in: &sign-in
   <<: *closed
+  logging: *logs-to-loki
   image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
   command:
     - --config=/etc/oauth2-proxy.cfg
@@ -80,6 +89,7 @@ services:
   door-in:
     <<: *closed
     image: traefik:v3.8.3
+    logging: *logs-to-loki
     user: "65532:65532"
     command:
       - --entrypoints.local.address=10.84.85.10:8080
@@ -88,6 +98,15 @@ services:
       - --entrypoints.public.http.middlewares=limit-public@file,address-public@file
       - --entrypoints.health.address=:8090
       - --providers.file.directory=/etc/traefik/routes
+      - --accesslog=true
+      - --accesslog.format=json
+      - --accesslog.fields.defaultmode=drop
+      - --accesslog.fields.names.EntryPointName=keep
+      - --accesslog.fields.names.RequestMethod=keep
+      - --accesslog.fields.names.RequestPath=keep
+      - --accesslog.fields.names.DownstreamStatus=keep
+      - --accesslog.fields.headers.names.X-Forwarded-Email=keep
+      - --accesslog.fields.queryparameters.defaultmode=drop
       - --global.checknewversion=false
       - --global.sendanonymoususage=false
     ports:

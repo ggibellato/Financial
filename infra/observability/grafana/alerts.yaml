@@ -349,3 +349,116 @@ groups:
           notification_settings:
             receiver: email
             repeat_interval: 1d
+    - orgId: 1
+      name: sign-ins
+      folder: Financial
+      interval: 1m
+      rules:
+        - uid: new-sign-in
+          title: New sign-in
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: loki
+              model:
+                editorMode: code
+                expr: sum by (user, service_name) (count_over_time({service_name=~"sign-in-.+"} | sign_in="AuthSuccess" [5m]))
+                queryType: instant
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: 'If it was not you, close the public address and follow "Somebody got in, or a secret leaked" in the remote access plan.'
+            summary: "{{ $labels.user }} signed in ({{ $labels.service_name }})"
+          labels:
+            severity: info
+          isPaused: false
+          notification_settings:
+            receiver: email-once
+            group_by: [grafana_folder, alertname, user]
+            group_wait: 0s
+        - uid: request-without-a-name
+          title: A request passed the sign-in without a name
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: loki
+              model:
+                editorMode: code
+                expr: sum(count_over_time({service_name=~"sign-in-.+"} | status!="" | upstream!="-" | user="-" [5m]))
+                queryType: instant
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: Close the public address now. The sign-in let a request through with nobody signed in; even if door-in refused it, look for a security update of oauth2-proxy.
+            summary: The sign-in let a request through with nobody signed in
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: email

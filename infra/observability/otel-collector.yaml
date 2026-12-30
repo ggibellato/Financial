@@ -3,6 +3,8 @@ receivers:
     protocols:
       grpc:
         endpoint: 0.0.0.0:4317
+  fluent_forward:
+    endpoint: 0.0.0.0:24224
   http_check:
     collection_interval: 15s
     targets:
@@ -32,6 +34,18 @@ processors:
     logs:
       log_record:
         - IsMatch(attributes["RequestPath"], "/financial/(health|sync-status|integrations/calendar/callback)$") and severity_number < SEVERITY_NUMBER_WARN
+
+  transform/access:
+    error_mode: ignore
+    log_statements:
+      - set(log.attributes["deployment.environment.name"], log.attributes["fluent.tag"])
+      - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
+      - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\S+ (?P<method>[A-Z]+) (?P<upstream>\\S+) \"(?P<path>[^\"?]*)[^\"]*\" \\S+ \"(?:[^\"\\\\]|\\\\.)*\" (?P<status>\\d{3}) "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
+      - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\[(?P<sign_in>Auth[A-Za-z]+)\\] "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
+      - merge_maps(log.attributes, ParseJSON(log.body), "upsert") where log.attributes["service.name"] == "door-in" and IsMatch(log.body, "^\\{")
+      - delete_matching_keys(log.attributes, "^(fluent\\.tag|container_id|container_name|source|level|msg|time|com\\.docker\\.compose\\.service)$")
+  groupbyattrs/access:
+    keys: [service.name, deployment.environment.name]
 
 connectors:
   span_metrics:
@@ -84,4 +98,8 @@ service:
     logs:
       receivers: [otlp]
       processors: [filter/polling, transform/app]
+      exporters: [otlp_http/loki]
+    logs/access:
+      receivers: [fluent_forward]
+      processors: [transform/access, groupbyattrs/access]
       exporters: [otlp_http/loki]

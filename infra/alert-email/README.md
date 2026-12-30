@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| What Grafana sends | The token, the name of the alert, and whether it started or ended. No amounts, account names or links |
+| What Grafana sends | The token, the name of the alert, and whether it started or ended. For "New sign-in", also the email that signed in. No amounts, account names or links |
 | Who gets the email | Only the owner of the script; the message cannot change it |
 | Daily limit | 20 emails. The last one says that no more come that day. Google allows 100 a day for the whole account, and the backup's warnings share them |
 | Wrong token, or the script fails | Nothing is sent. Google still answers with status 200, so Grafana does not show a problem. See [If the weekly email stops](#if-the-weekly-email-stops) |
