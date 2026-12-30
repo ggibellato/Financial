@@ -29,6 +29,7 @@ services:
       - ./private/oauth2-local/secrets:/secrets:ro
     networks:
       - signed-in
+      - grafana-side
       - way-out-local
 
   door-in:
@@ -75,10 +76,42 @@ services:
     networks:
       - inside
 
+  grafana:
+    <<: *closed
+    image: grafana/grafana:13.4.1
+    mem_limit: 1g
+    pids_limit: 1000
+    tmpfs:
+      - /tmp
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:8484/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_VIEWERS_CAN_EDIT: "true"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /etc/grafana/secrets/admin-password
+    ports:
+      - "127.0.0.1:8484:3000"
+    volumes:
+      - ../observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ../observability/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ../observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - ./private/grafana:/etc/grafana/secrets:ro
+      - grafana-data:/var/lib/grafana
+    networks:
+      - grafana-side
+      - monitoring
+
+volumes:
+  grafana-data:
+
 networks:
   way-out-local:
   signed-in:
     internal: true
   inside:
     internal: true
+  grafana-side:
+    internal: true
+  monitoring:
+    name: observability_default
+    external: true
   health:

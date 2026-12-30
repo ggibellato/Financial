@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 and 2 are done (2026-12-29), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 3 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -104,8 +104,14 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - Taken off the access file, an open window is refused at its next request. Taken off the allowed-emails file, only after a restart of oauth2-proxy.
    - Signing out of the app doesn't sign out of Google: the next sign-in may ask no password.
    - The Google client has a project of its own, type External. "Personal" would allow only its owner.
-3. **Grafana.** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
+3. **Grafana. Done, in [infra/sign-in-test](../../infra/sign-in-test/README.md).** Serve it under `/grafana` behind the same sign-in. Create a viewer account for the phone.
    *Check:* the dashboards open with the viewer account, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer.
+   *Result:* the checks passed, with a second Grafana that reads the real monitoring and has no alerts. What step 8 needs from it:
+   - `pass-host-header` stays on. With it off, Grafana refuses its own charts ("origin not allowed").
+   - Two upstreams for Grafana, `/grafana` and `/grafana/`.
+   - `root_url` keeps `http://localhost:3000/grafana/`: Grafana sends whoever opens port 3000 without `/grafana` to the address written there.
+   - `viewers_can_edit` on, decided by the user on 2026-12-30: without it the viewer has no buttons from a log line to its trace. It can't save or silence anything. The setting is deprecated.
+   - A limit of 1000 processes. With 200, its data helpers crash when a dashboard loads, and the charts show "no data".
 4. **Expired sign-in.** Let it expire while a form is open.
    *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
 5. **Public, with test data.** Do these first:
