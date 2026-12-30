@@ -110,7 +110,7 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive |
 | `dashboards/sign-ins.json` | Who signed in, refused accounts and visits, the pages tried without a sign-in, and the use of the public address by hour. Its environments are `production` and `test` |
 | `alerts.yaml` | The eight alert rules below |
-| `contact-points.yaml` | Where alerts are sent: `email`, which calls the script in [infra/alert-email](../alert-email/README.md), and `email-once`, the same without the email when an alert ends |
+| `contact-points.yaml` | Where alerts are sent: `email`, which calls the script in [infra/alert-email](../alert-email/README.md), and `email-once`, for "New sign-in" only: it adds the person and the environment to the name, and sends nothing when the alert ends |
 
 The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts.
 

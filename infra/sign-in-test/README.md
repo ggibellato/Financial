@@ -28,7 +28,7 @@ flowchart LR
 
 **The general log of the sign-in stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
-**The logs of both sign-ins and of `door-in` also go to Grafana,** to the dashboard "Sign-ins", environment `test` ([how](../observability/README.md#how-the-data-flows)). A new sign-in here sends a real alert email.
+**The logs of both sign-ins also go to Grafana,** to the dashboard "Sign-ins", environment `test` ([how](../observability/README.md#how-the-data-flows)). What `door-in` refuses goes there too, without a panel: search for `{service_name="door-in"}`. A new sign-in here sends a real alert email.
 
 **The sign-in removes every cookie and login header** before it passes a request on (`Cookie` and `Authorization` in `oauth2-proxy.yml`). Its own cookie would let a hacked Grafana open the app as you, and a login header would let the Grafana `admin` in from outside.
 

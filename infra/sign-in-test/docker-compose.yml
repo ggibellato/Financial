@@ -100,6 +100,7 @@ services:
       - --providers.file.directory=/etc/traefik/routes
       - --accesslog=true
       - --accesslog.format=json
+      - --accesslog.filters.statuscodes=400-599
       - --accesslog.fields.defaultmode=drop
       - --accesslog.fields.names.EntryPointName=keep
       - --accesslog.fields.names.RequestMethod=keep

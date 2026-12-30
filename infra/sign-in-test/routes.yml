@@ -17,8 +17,6 @@ http:
         - health
       rule: Path(`/api/v1/financial/health`)
       service: app
-      observability:
-        accessLogs: false
   middlewares:
     address-local:
       headers:
