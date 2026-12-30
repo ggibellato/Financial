@@ -128,7 +128,9 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - The busiest second of the phone had 75 requests. The limit is 50 a second with bursts of 200.
    - 20,000 requests each to the sign-in and to Grafana, sent inside this computer to spare Tailscale's servers: both stayed within their limits, and this computer answered as fast as before.
 
-   *Still open:* signing in to Google with the phone off, "find my phone", and removing the machine from the admin console. The first two before step 8.
+   - **Removing the machine in the admin console doesn't close the address.** Tailscale dropped the machine within seconds, but the address still answered more than 3 minutes later, until the container was stopped.
+
+   *Still open:* a way to close the address from another place, found and tried before step 8. Also before step 8: signing in to Google with the phone off, and "find my phone".
 6. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request that oauth2-proxy passed on with no user name, even when `door-in` then refused it (rule 13), and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
 7. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
@@ -162,14 +164,14 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 | The sign-in fails on this computer | The data is untouched. Without internet: wait, a new sign-in needs Google. After an update of oauth2-proxy: go back to the version before it. Never open a route without the sign-in to get in |
 | The second user's phone lost, or her access must end | Take her access away as step 8 says |
 | Somebody got in, or a secret leaked | Stop the Tailscale container, then follow [the steps below](#somebody-got-in-or-a-secret-leaked) |
-| Phone lost | First lock or erase it from another device, with the phone maker's "find my phone" service. Away from home: remove the machine in Tailscale's admin console, from any browser. Public access ends at once. At this computer: change the public oauth2-proxy's cookie secret and restart it, so every sign-in from the phone ends. Then remove the phone from the Google account. Changing the Google password does not end a sign-in |
+| Phone lost | First lock or erase it from another device, with the phone maker's "find my phone" service. Away from home there is no tested way to end public access yet (step 5). At this computer: change the public oauth2-proxy's cookie secret and restart it, so every sign-in from the phone ends. Then remove the phone from the Google account. Changing the Google password does not end a sign-in |
 
 ### Somebody got in, or a secret leaked
 
 1. Stop the Tailscale container. If the app itself may have been reached, stop the app too.
 2. Save the logs of the app, oauth2-proxy and Traefik: Loki deletes them after 7 days.
 3. If the Google account may be the way in, change its password, sign out the devices you don't know, and check its second step and recovery options. The data and its backups are in that account too.
-4. Remove the machine in Tailscale's admin console.
+4. Remove the machine in Tailscale's admin console. This alone doesn't close the address (step 5).
 5. Change both cookie secrets, the Google client secret and the secret of `door-in` (rule 15, in both of its files), and restart both oauth2-proxies and `door-in`. Every sign-in ends.
 6. If the app may have been reached, delete the Drive key in Google Cloud and create a new one ([google-setup.md](../google-setup.md#google-drive)), and remove the app's calendar access in the [Google account](https://myaccount.google.com/connections).
 7. If Grafana may have been reached, change its passwords and make a [new alert token](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks).
