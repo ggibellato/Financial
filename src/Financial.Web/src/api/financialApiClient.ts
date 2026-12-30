@@ -1,6 +1,7 @@
 import { reportAccessDenied } from './accessDenied'
-import { ApiError, NETWORK_FAILURE_STATUS } from './apiError'
+import { ApiError, NETWORK_FAILURE_STATUS, isSignInExpired } from './apiError'
 import { API_BASE_URL } from './config'
+import { reportSignIn } from './signInState'
 import type { components } from './generated/openapi'
 import type {
   AccessDto,
@@ -386,6 +387,11 @@ function parseProblem(body: string): ProblemDetailsBody | null {
   }
 }
 
+const SIGN_IN_AGAIN = 'Open this app in a new tab to sign in, then try again.'
+
+const signInExpiredMessage = (method: string) =>
+  method === 'GET' ? `Your sign-in expired. ${SIGN_IN_AGAIN}` : `Your sign-in expired and nothing was saved. ${SIGN_IN_AGAIN}`
+
 async function buildApiError(response: Response, method: string, url: string): Promise<ApiError> {
   let body = ''
   try {
@@ -397,11 +403,12 @@ async function buildApiError(response: Response, method: string, url: string): P
   const problem = parseProblem(body)
   const message =
     problem?.detail || problem?.title || `API request failed: ${method} ${url} (${response.status} ${body || response.statusText})`
-  return new ApiError(message, response.status, {
+  const error = new ApiError(message, response.status, {
     code: typeof problem?.code === 'string' ? problem.code : undefined,
     balance: typeof problem?.balance === 'number' ? problem.balance : undefined,
     email: typeof problem?.email === 'string' ? problem.email : undefined,
   })
+  return isSignInExpired(error) ? new ApiError(signInExpiredMessage(method), response.status) : error
 }
 
 export function createFinancialApiClient(options: FinancialApiClientOptions = {}): FinancialApiClient {
@@ -410,16 +417,16 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
     : API_BASE_URL
   const fetcher = options.fetch ?? fetch
 
-  const withJsonContentType = (init?: RequestInit): RequestInit | undefined => {
-    if (init?.body === undefined || init.body === null) return init
-    const headers = new Headers(init.headers)
-    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  const withJsonHeaders = (init?: RequestInit): RequestInit => {
+    const headers = new Headers(init?.headers)
+    if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+    if (init?.body != null && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
     return { ...init, headers }
   }
 
   const sendRequest = async (path: string, init?: RequestInit): Promise<Response> => {
     const url = `${baseUrl}${path}`
-    const response = await fetcher(url, withJsonContentType(init)).catch((err: unknown) => {
+    const response = await fetcher(url, withJsonHeaders(init)).catch((err: unknown) => {
       throw new ApiError(err instanceof Error ? err.message : 'Network request failed', NETWORK_FAILURE_STATUS)
     })
 
@@ -427,19 +434,16 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       const method = init?.method ?? 'GET'
       const error = await buildApiError(response, method, url)
       reportAccessDenied(error)
+      if (isSignInExpired(error)) reportSignIn(true)
       throw error
     }
 
+    reportSignIn(false)
     return response
   }
 
   const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
-    const headers = new Headers(init?.headers)
-    if (!headers.has('Accept')) {
-      headers.set('Accept', 'application/json')
-    }
-
-    const response = await sendRequest(path, { ...init, headers })
+    const response = await sendRequest(path, init)
     return (await response.json()) as T
   }
 

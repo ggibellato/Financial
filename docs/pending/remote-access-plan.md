@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 3 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 4 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -109,8 +109,9 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 3. **Grafana. Done, in [infra/sign-in-test](../../infra/sign-in-test/README.md).** Serve it under `/grafana` behind the same sign-in. Create a viewer for the user's email.
    *Check:* the dashboards open for that email with no second login, and the links between dashboards and "Related logs" still work, under `/grafana` and on port 3000. The admin password is not `admin`. From Grafana's container, `door-in` and the app do not answer. A cookie or an `Authorization` header sent through the sign-in does not reach Grafana, and Grafana refuses an email sent from any other address.
    *Result:* the checks passed, with a second Grafana that reads the real monitoring and has no alerts. Step 8 lists what the installed one needs.
-4. **Expired sign-in.** Let it expire while a form is open.
-   *Check:* the web app says so and nothing is saved by half. It may need a small change in `Financial.Web`.
+4. **Expired sign-in. Done.** Let it expire while a form is open.
+   *Check:* the web app says so and nothing is saved by half.
+   *Result:* the sign-in refuses the save before it reaches the app. The web app now shows a bar that opens the sign-in in a new tab, and keeps the form ([06-api.md](../baseline/06-api.md#authentication)).
 5. **Public, with test data.** Do these first:
 
    - **Google account:** turn on a passkey or two-step verification.

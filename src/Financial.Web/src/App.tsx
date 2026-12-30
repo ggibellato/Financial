@@ -5,6 +5,7 @@ import { setStoredDomain } from './utils/domainStorage'
 import Sidebar from './components/Sidebar'
 import Breadcrumb from './components/Breadcrumb'
 import LoadingState from './components/LoadingState'
+import SignInExpiredBar from './components/SignInExpiredBar'
 import SyncStatusBanner from './components/SyncStatusBanner'
 import PaymentDueBanner from './components/PaymentDueBanner'
 import RouteAnnouncer from './components/RouteAnnouncer'
@@ -89,6 +90,7 @@ function AppShell() {
       <div className="app">
         <Sidebar mobileOpen={mobileNavOpen} onMobileOpenChange={setMobileNavOpen} />
         <main className="app__content">
+          <SignInExpiredBar />
           <SyncStatusBanner />
           <div className={isPublicReadOnly ? 'app__topbar app__topbar--two-lines-on-phone' : 'app__topbar'}>
             <Button
