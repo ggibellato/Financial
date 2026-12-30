@@ -53,6 +53,9 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 
 **The logs of the Google sign-in and Traefik** come from Docker itself, with its `fluentd` log driver, so those containers need no access to this stack and no collector needs control of Docker. A container joins in with the `logging` settings in `infra/sign-in-test/docker-compose.yml`; its `tag` is the environment. `transform/access` in `otel-collector.yaml` reads the person, the page and the result from each line. While the Collector is down, those containers keep working, but their lines may be lost here. `docker logs` still shows them.
 
+- **A stranger chooses part of each line,** such as the page and the browser name. So oauth2-proxy writes the person and the result first, and the Collector drops the later parts of a line that Docker cut at 16 KB: such a part could imitate a sign-in.
+- **Any container with internet access can write made-up lines,** as with the port 4317: neither asks for a password. Accepted: it takes a hacked container, and the lines only inform.
+
 ## Start, stop and change
 
 Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack once; after that it starts with Docker:
