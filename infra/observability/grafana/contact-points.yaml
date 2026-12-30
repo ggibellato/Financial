@@ -12,3 +12,16 @@ contactPoints:
             template: '{{ coll.Dict "token" .Vars.token "status" .Status "name" .GroupLabels.alertname | data.ToJSON }}'
             vars:
               token: $__file{/etc/grafana/alert-secrets/token.txt}
+  - orgId: 1
+    name: email-once
+    receivers:
+      - uid: alert-email-once
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: $__file{/etc/grafana/alert-secrets/address.txt}
+          httpMethod: POST
+          payload:
+            template: '{{ coll.Dict "token" .Vars.token "status" .Status "name" (printf "%s: %s" .GroupLabels.alertname .GroupLabels.user) | data.ToJSON }}'
+            vars:
+              token: $__file{/etc/grafana/alert-secrets/token.txt}

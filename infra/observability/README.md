@@ -19,6 +19,7 @@ flowchart LR
     grafana[Grafana<br/>dashboards, alerts, search]
 
     app -- "traces, metrics, logs" --> collector
+    signin["Google sign-in and Traefik"] -- "log lines, sent by Docker" --> collector
     collector -. "health check every 15 s" .-> app
     collector -- "metrics, every 15 s" --> prometheus
     collector -- traces --> jaeger
@@ -34,7 +35,7 @@ The app knows only one address, the Collector's. The Collector decides where eve
 
 | Tool | Address | What it does | Configuration |
 |---|---|---|---|
-| OpenTelemetry Collector | `127.0.0.1:4317` | Receives everything the app sends and passes it on. Calculates request counts and durations from the traces, and checks the health of the deployed install | `otel-collector.yaml` |
+| OpenTelemetry Collector | `127.0.0.1:4317`, and `127.0.0.1:24224` for the log lines of the sign-in | Receives everything the app sends and passes it on. Calculates request counts and durations from the traces, and checks the health of the deployed install | `otel-collector.yaml` |
 | Prometheus | `http://localhost:9090` | Stores the metrics | `prometheus.yml` |
 | Jaeger | `http://localhost:16686` | Stores the traces and shows them on its own screen | `jaeger.yaml` |
 | Tempo | None; read it through Grafana | Stores the same traces as Jaeger. Both run side by side until one is chosen | `tempo.yaml` |
@@ -49,6 +50,8 @@ The app knows only one address, the Collector's. The Collector decides where eve
 | Google Calendar sign-in callback, whose address holds a one-time code | Kept; values in an address are hidden | Left out, except warnings and errors | Counted |
 
 The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep every line.
+
+**The logs of the Google sign-in and Traefik** come from Docker itself, with its `fluentd` log driver, so those containers need no access to this stack and no collector needs control of Docker. A container joins in with the `logging` settings in `infra/sign-in-test/docker-compose.yml`; its `tag` is the environment. `transform/access` in `otel-collector.yaml` reads the person, the page and the result from each line. While the Collector is down, those containers keep working, but their lines may be lost here. `docker logs` still shows them.
 
 ## Start, stop and change
 
@@ -86,7 +89,7 @@ The deployed install and the test container share the stack. The standard attrib
 | Deployed install (`infra/production`) | 8480 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
-Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts always watch `production`. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
+Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts watch `production`; the two about the sign-in watch `test` too. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
 
 Only the deployed install has a health check, so on `development` the SLOs panels that use it (app status, availability, downtime and error budget) show "No data".
 
@@ -102,8 +105,9 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards.yaml` | Where Grafana finds the dashboards |
 | `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors |
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive |
-| `alerts.yaml` | The six alert rules below |
-| `contact-points.yaml` | Where alerts are sent: the contact point `email`, which calls the script in [infra/alert-email](../alert-email/README.md) |
+| `dashboards/sign-ins.json` | Who signed in, refused accounts and visits, the pages tried without a sign-in, and the use of the public address by hour. Its environments are `production` and `test` |
+| `alerts.yaml` | The eight alert rules below |
+| `contact-points.yaml` | Where alerts are sent: `email`, which calls the script in [infra/alert-email](../alert-email/README.md), and `email-once`, the same without the email when an alert ends |
 
 The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts.
 
@@ -118,6 +122,8 @@ The files are in charge: Grafana does not save changes made on its screen to the
 | Half the error budget is spent | More than 13 of the 27 minutes of downtime allowed in 28 days are used | warning |
 | Changes are not being saved | A change has waited more than 5 minutes to reach Google Drive | critical |
 | Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
+| New sign-in | Somebody signed in with Google, on any address. The email says who, and comes once | info |
+| A request passed the sign-in without a name | The sign-in let a request through with nobody signed in. Close the public address | critical |
 | Alerts are working | Always, on purpose (see below) | info |
 
 Each alert is emailed to the owner when it starts, about every 4 hours while it lasts, and when it ends. "Half the error budget is spent" repeats every 5 days instead, the longest Grafana allows: it can last for weeks with nothing to do. "Alerts are working" is emailed about once a week instead; **9 days without it, with the computer in use, mean that the emails are broken** ([what to do](../alert-email/README.md#if-the-weekly-email-stops)), because Grafana cannot see when the script fails. Grafana sends it to the script every day, and again after the computer sleeps; the script decides when a week has passed, because Grafana cannot wait more than 5 days.
