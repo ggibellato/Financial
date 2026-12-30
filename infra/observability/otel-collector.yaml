@@ -35,15 +35,21 @@ processors:
       log_record:
         - IsMatch(attributes["RequestPath"], "/financial/(health|sync-status|integrations/calendar/callback)$") and severity_number < SEVERITY_NUMBER_WARN
 
+  filter/cut_lines:
+    error_mode: ignore
+    logs:
+      log_record:
+        - attributes["partial_ordinal"] != nil and attributes["partial_ordinal"] != "1"
   transform/access:
     error_mode: ignore
     log_statements:
       - set(log.attributes["deployment.environment.name"], log.attributes["fluent.tag"])
       - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
-      - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\S+ (?P<method>[A-Z]+) (?P<upstream>\\S+) \"(?P<path>[^\"?]*)[^\"]*\" \\S+ \"(?:[^\"\\\\]|\\\\.)*\" (?P<status>\\d{3}) "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
+      - merge_maps(log.attributes, ExtractPatterns(log.body, "^request (?P<user>\\S+) (?P<status>\\d{3}) (?P<upstream>\\S+) "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
+      - merge_maps(log.attributes, ExtractPatterns(log.body, "^request \\S+ \\d{3} \\S+ (?P<method>\\S{1,20}) \"(?P<path>[^\"?]{0,200})"), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
       - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\[(?P<sign_in>Auth[A-Za-z]+)\\] "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
       - merge_maps(log.attributes, ParseJSON(log.body), "upsert") where log.attributes["service.name"] == "door-in" and IsMatch(log.body, "^\\{")
-      - delete_matching_keys(log.attributes, "^(fluent\\.tag|container_id|container_name|source|level|msg|time|com\\.docker\\.compose\\.service)$")
+      - delete_matching_keys(log.attributes, "^(fluent\\.tag|container_id|container_name|source|level|msg|time|partial_.+|com\\.docker\\.compose\\.service)$")
   groupbyattrs/access:
     keys: [service.name, deployment.environment.name]
 
@@ -101,5 +107,5 @@ service:
       exporters: [otlp_http/loki]
     logs/access:
       receivers: [fluent_forward]
-      processors: [transform/access, groupbyattrs/access]
+      processors: [filter/cut_lines, transform/access, groupbyattrs/access]
       exporters: [otlp_http/loki]
