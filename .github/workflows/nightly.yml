@@ -47,10 +47,14 @@ jobs:
             project: Api
             mutate: '**/Controllers/**'
             break: 89
+          - name: Api.Startup
+            project: Api
+            mutate: '**/Program.cs'
+            break: 81
           - name: Api.Host
             project: Api
-            mutate: '!**/Controllers/**'
-            break: 83
+            mutate: '!**/Controllers/** !**/Program.cs'
+            break: 91
     env:
       PROJECT: ${{ matrix.project || matrix.name }}
     steps:
@@ -81,7 +85,7 @@ jobs:
         foreach ($testTarget in @($env:PROJECT, $env:ALSO_TESTED_BY) | Where-Object { $_ }) {
           $arguments += @('--test-project', "../Tests/Financial.$testTarget.Tests/Financial.$testTarget.Tests.csproj")
         }
-        if ($env:MUTATE) { $arguments += @('--mutate', $env:MUTATE) }
+        foreach ($pattern in -split $env:MUTATE | Where-Object { $_ }) { $arguments += @('--mutate', $pattern) }
         & dotnet @arguments
         exit $LASTEXITCODE
 

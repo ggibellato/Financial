@@ -91,7 +91,7 @@ own fix. After an administrator merge on a red build, a fix PR must restore gree
 
 ## Nightly pipeline
 
-- **stryker-dotnet**: mutation tests for each .NET production project, run from the project's folder against its own tests only (from the repository root it is about 15 times slower). `Investment.Application` also uses the Investment Infrastructure tests. `DependencyInjection` folders are left out because the API host tests prove them. Calls to `ThrowIfNull` are left out because those guards are not tested. The API runs as two jobs to stay under the 90-minute limit: `Api.Controllers` takes the `Controllers` folder and `Api.Host` everything else, so a new file always lands in one of them.
+- **stryker-dotnet**: mutation tests for each .NET production project, run from the project's folder against its own tests only (from the repository root it is about 15 times slower). `Investment.Application` also uses the Investment Infrastructure tests. `DependencyInjection` folders are left out because the API host tests prove them. Calls to `ThrowIfNull` are left out because those guards are not tested. The API runs as three jobs to stay under the 90-minute limit: `Api.Controllers` takes the `Controllers` folder, `Api.Startup` takes `Program.cs` (slow, because most of its mutants run against every test) and `Api.Host` everything else, so a new file always lands in one of them.
 - **stryker-js**: `Web.Logic` covers `src/utils` and `src/hooks` (about 30 minutes). `Web.Components` covers the components and pages listed in `stryker.components.config.json`; a new one with its own logic joins the list in the PR that creates it. Each keeps an incremental file, so a night continues from the last one. A run cut off by the 240-minute limit saves nothing, and the next night starts from the older file. Code that runs once at module load is not mutated.
 - **e2e-web**: the whole Playwright suite, not only `@smoke`.
 - **live**: checks against the real sites. It never turns the run red; read the failed tests in the step summary and fix a stale check in a normal PR. GitHub's machines are blocked by two sites: Status Invest (these tests skip themselves) and Google Finance (two selector tests fail every night). Bond prices in production are not affected: they fall back to Tesouro Transparente, then Redentia. Run these tests from a normal connection: `dotnet test src/Tests/Financial.WebPageParser.Tests --filter "Category=Live"`.
@@ -114,7 +114,7 @@ pwsh scripts/stryker.ps1 -Target CashFlow.Application
 
 | Option | Effect |
 |---|---|
-| `-Target` | `CashFlow` or `Investment` (Domain), any project in the nightly matrix (`Api` for both of its parts), or both Domains when left out |
+| `-Target` | `CashFlow` or `Investment` (Domain), any project in the nightly matrix (`Api` for all of its parts), or both Domains when left out |
 | `-Mutate "**/Expense.cs"` | Only these files, patterns separated by commas; one file takes seconds |
 | `-AlsoTestedBy Investment.Infrastructure` | Adds another project's tests |
 | `-DisableBail` | Runs every test against every mutant (slower) and lists the tests that kill nothing and those whose kills another test also makes |
@@ -123,7 +123,7 @@ pwsh scripts/stryker.ps1 -Target CashFlow.Application
 From bash or `pwsh -File`, a comma list arrives as one string and mutates nothing. With several patterns, use
 `pwsh -NoProfile -Command "& ./scripts/stryker.ps1 -Mutate 'a','b'"`.
 
-To get the nightly's score, pass the project's `mutate` and `also-tested-by` values from `nightly.yml`, for example
+To get the nightly's score, pass the project's `mutate` (its patterns are separated by spaces there, by commas here) and `also-tested-by` values from `nightly.yml`, for example
 `-Mutate '!**/DependencyInjection/**'`.
 
 Reports go to `TestResults/stryker/`. For the web, run `npm run test:mutation` in `Financial.Web`, with `-- stryker.components.config.json`
