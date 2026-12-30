@@ -22,8 +22,11 @@ Every push to `main` runs the full pipeline, because `main` must always be deplo
 | Web | `src/Financial.Web/` | – | ✔ | ✔ |
 | Backend core | `src/Financial.*.{Domain,Application,Infrastructure}/`, `src/Financial.Shared.*/`, `src/Integrations/`, `src/Tools/`, `src/Tests/`, `coverlet.runsettings` | ✔ | – | ✔ |
 | Other Markdown | `*.md` outside the source folders above (inside one, the folder's rule applies) | – | – | – |
-| Infra | `.github/`, `Dockerfile*`, `infra/`, `src/Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `data/` | ✔ | ✔ | ✔ |
+| Infra no job reads | `infra/observability/`, `infra/sign-in-test/` | – | – | – |
+| Infra | `.github/`, `Dockerfile*`, the rest of `infra/`, `src/Financial.slnx`, `global.json`, `nuget.config`, `Directory.*`, `scripts/`, `data/` | ✔ | ✔ | ✔ |
 | Anything else | A path no rule knows, a missing base commit, a failed diff | ✔ | ✔ | ✔ |
+
+If a build or test job starts reading `infra/observability/` or `infra/sign-in-test/`, remove that folder from its rule. `security.yml` still scans both.
 
 The step summary names an unknown path: add a rule for it instead of living with the full run. A pull request is compared
 with the commit it forked from, not with the current tip of `main`.

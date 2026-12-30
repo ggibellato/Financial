@@ -55,6 +55,9 @@ classify() {
     *.md)
       reasons+=("docs: $path") ;;
 
+    infra/observability/*|infra/sign-in-test/*)
+      reasons+=("infra no job reads: $path") ;;
+
     # Build, deploy, data templates and CI plumbing affect every job.
     .github/*|Dockerfile*|infra/*|src/Financial.slnx|global.json|nuget.config|Directory.*|scripts/*|data/*)
       run_everything "infra: $path" ;;

@@ -8,16 +8,23 @@ source "$here/detect-changes.sh"
 failures=0
 cases=0
 
-check() {
-  local path="$1" expected="$2"
+check_together() {
+  local expected="$1"; shift
   backend=false; web=false; web_e2e=false; reasons=()
-  classify "$path"
+  local path
+  for path in "$@"; do
+    classify "$path"
+  done
   local actual="$backend $web $web_e2e"
   cases=$((cases + 1))
   if [[ "$actual" != "$expected" ]]; then
-    echo "FAIL $path: expected [$expected] got [$actual]"
+    echo "FAIL $*: expected [$expected] got [$actual]"
     failures=$((failures + 1))
   fi
+}
+
+check() {
+  check_together "$2" "$1"
 }
 
 # columns: backend web web_e2e
@@ -42,8 +49,19 @@ check ".github/workflows/build.yml"                            "true true true"
 check ".github/scripts/detect-changes.sh"                      "true true true"
 check "Dockerfile"                                             "true true true"
 check "infra/test/docker-compose.yml"                          "true true true"
+check "infra/production/docker-compose.yml"                    "true true true"
+check "infra/drive-backup/backup.gs"                           "true true true"
+check "infra/observability/docker-compose.yml"                 "false false false"
+check "infra/observability/grafana/dashboards/slos.json"       "false false false"
+check "infra/sign-in-test/docker-compose.yml"                  "false false false"
+check "infra/observability-other/docker-compose.yml"           "true true true"
 check "data/data-cashflow.example.json"                        "true true true"
 check "some-unknown/file.txt"                                  "true true true"
+
+check_together "true false true"   "infra/observability/docker-compose.yml" "src/Financial.CashFlow.Domain/Entities/X.cs"
+check_together "false true true"   "src/Financial.Web/src/App.tsx" "infra/sign-in-test/docker-compose.yml"
+check_together "true true true"    "infra/sign-in-test/docker-compose.yml" "infra/production/docker-compose.yml"
+check_together "false false false" "infra/observability/docker-compose.yml" "infra/sign-in-test/docker-compose.yml"
 
 echo "$((cases - failures))/$cases classifier cases passed"
 [[ "$failures" -eq 0 ]]
