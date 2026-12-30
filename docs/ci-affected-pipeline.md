@@ -153,7 +153,7 @@ results are in the job log; the NuGet table is also in the run summary. No secre
 - **Gitleaks**: never suppress a real secret. Revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none so far).
 - **npm and NuGet**: update the package, with an npm `overrides` entry for an indirect one.
 
-**Dependency updates.** Dependabot opens weekly PRs. `vitest` and `@vitest/coverage-v8` move together. These major versions are ignored
+**Dependency updates.** Dependabot opens weekly PRs, and checks the images in `infra/` every weekday. `vitest` and `@vitest/coverage-v8` move together. These major versions are ignored
 until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 
 | Package | Why it waits |
@@ -167,7 +167,8 @@ until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 Third-party actions are pinned to a commit and the scanner images to a digest. Dependabot keeps the action pins current, but
 does not see the Gitleaks and Trivy images in `security.yml`: update those by hand now and then, so the secret rules stay current.
 
-The images in `infra/` come in two PRs: Traefik, Squid, oauth2-proxy and the test Grafana (`infra/production`, `infra/sign-in-test`), and the observability tools. CI does not start
+The images in `infra/` come in three PRs: Traefik, Squid, oauth2-proxy, Tailscale and the test Grafana (`infra/production`, `infra/sign-in-test`); Grafana; and the
+other observability tools. Grafana is apart so that its security fixes never wait for another tool's update. CI does not start
 these images, so start the stack and check it before merging. After the merge, the next deploy applies the production ones, and
 `docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts back only the app, not Traefik or
 Squid. Two things Dependabot does not cover:
@@ -177,7 +178,8 @@ Squid. Two things Dependabot does not cover:
 - The images in `infra/test/docker-compose.langfuse.yml`, used only for occasional local tests.
 
 **Minimum package age.** New releases wait, so that a hijacked package has time to be noticed: 30 days for NuGet, npm and actions,
-7 for Docker images, whose patches often carry security fixes. Dependabot's security updates do not wait. `min-release-age` in
+7 for the images in the `Dockerfile`, whose patches often carry security fixes. The images in `infra/` do not wait, because some of them face
+the internet: read the release notes before merging. Their zero is written in `.github/dependabot.yml` on purpose, as leaving it out means 3 days. Dependabot's security updates do not wait. `min-release-age` in
 `src/Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
 later, which `.nvmrc` provides). Versions already in `package-lock.json` install whatever their age.
 
