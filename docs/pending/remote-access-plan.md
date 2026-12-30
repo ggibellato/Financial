@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 4 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 6 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -130,14 +130,12 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - **Removing the machine in Tailscale's admin console doesn't close the address,** which still answered more than 3 minutes later. Taking away its Funnel permission does, within half a minute ([steps](#if-something-goes-wrong)).
 
    *Still open, before step 8:* signing in to Google with the phone off, and "find my phone".
-6. **Watching for attacks.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request that oauth2-proxy passed on with no user name, even when `door-in` then refused it (rule 13), and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
+6. **Watching for attacks. Done, for the test setup.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request that oauth2-proxy passed on with no user name, even when `door-in` then refused it (rule 13), and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
-   *Result (2026-12-30), on a separate copy of the monitoring:* a refused account, a sign-in and a save made on this computer show on the dashboard, both alerts fire, and the logs hold no cookie, key or one-time code. What was decided or learned:
+   *Result (2026-12-30):* a refused account, a sign-in and a save show on the dashboard, both alerts fire, and the logs hold no cookie, key or one-time code. From the phone, on mobile data, the sign-in and the save were recorded, and the email that names the person arrived. The second alert was tried only with a made-up line. What was decided or learned:
    - Docker sends the log lines to the Collector (its `fluentd` log driver), decided by the user on 2026-12-30: no new program, and no container gets control of Docker.
    - The email about a new sign-in names the person without a change to the Google script.
    - The logs don't show where a refused visit came from: oauth2-proxy doesn't trust the address that Tailscale passes on (rule 3).
-
-   *Still to do:* the same with the real monitoring, and the check from the phone.
 7. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
 8. **Installed app.** Move the design to `infra/production`, with its `README.md`. `infra/sign-in-test` then uses production's `routes.yml`, `oauth2-proxy.cfg` and `oauth2-proxy.yml`, so a new version is tried with the settings of the installed app. Ask the user before deploying.
