@@ -4,7 +4,7 @@ import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { apiClient } from '../api/financialApiClient'
-import { reportSignIn } from '../api/signInState'
+import { reportSignInExpired } from '../api/signInExpired'
 import type { AccessDto } from '../api/types'
 import { NAV_TREE, findNavLocation } from '../navigation/navTree'
 import { mockMatchMedia } from '../test/mockMatchMedia'
@@ -63,11 +63,11 @@ describe('App', () => {
     await render(<AppWithRoutes initialEntry="/cashflow/form" />)
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Groceries' } })
 
-    act(() => reportSignIn(true))
+    act(() => reportSignInExpired(true))
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.getByLabelText('Description')).toHaveValue('Groceries')
 
-    act(() => reportSignIn(false))
+    act(() => reportSignInExpired(false))
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Description')).toHaveValue('Groceries')
   })
