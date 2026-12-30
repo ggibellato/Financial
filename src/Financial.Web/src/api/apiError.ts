@@ -39,6 +39,12 @@ export function isAccessDenied(err: unknown): err is ApiError {
   return err instanceof ApiError && err.code === ACCESS_DENIED_CODE
 }
 
+const UNAUTHORIZED_STATUS = 401
+
+export function isSignInExpired(err: unknown): boolean {
+  return err instanceof ApiError && err.status === UNAUTHORIZED_STATUS && err.code === undefined
+}
+
 const BAD_REQUEST_STATUS = 400
 
 export function isBadRequest(err: unknown): err is ApiError {

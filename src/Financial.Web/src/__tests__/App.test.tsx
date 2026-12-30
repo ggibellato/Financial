@@ -4,6 +4,7 @@ import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { apiClient } from '../api/financialApiClient'
+import { reportSignIn } from '../api/signInState'
 import type { AccessDto } from '../api/types'
 import { NAV_TREE, findNavLocation } from '../navigation/navTree'
 import { mockMatchMedia } from '../test/mockMatchMedia'
@@ -14,6 +15,7 @@ const AppWithRoutes = ({ initialEntry = '/investments/active-investments' }: { i
       <Route path="/" element={<App />}>
         <Route path="investments/active-investments" element={<p>Investments domain content</p>} />
         <Route path="cashflow/mensais" element={<p>CashFlow domain content</p>} />
+        <Route path="cashflow/form" element={<input aria-label="Description" />} />
         <Route path="*" element={<Navigate to="/investments/active-investments" replace />} />
       </Route>
     </Routes>
@@ -55,6 +57,19 @@ describe('App', () => {
     expect(within(sidebar).getByText('Investments')).toBeInTheDocument()
     expect(within(sidebar).getAllByText('CashFlow').length).toBeGreaterThan(0)
     expect(within(sidebar).getByText('Admin')).toBeInTheDocument()
+  })
+
+  it('keeps the page and what was typed in it when the sign-in expires and comes back', async () => {
+    await render(<AppWithRoutes initialEntry="/cashflow/form" />)
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Groceries' } })
+
+    act(() => reportSignIn(true))
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveValue('Groceries')
+
+    act(() => reportSignIn(false))
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveValue('Groceries')
   })
 
   it('renders the breadcrumb above the routed content', async () => {
