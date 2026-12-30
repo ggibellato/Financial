@@ -83,10 +83,9 @@ updates:
       - /infra/production
       - /infra/sign-in-test
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
     cooldown:
-      default-days: 7
+      default-days: 0
     commit-message:
       prefix: build
       include: scope
@@ -97,13 +96,13 @@ updates:
   - package-ecosystem: docker-compose
     directory: /infra/observability
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
     cooldown:
-      default-days: 7
+      default-days: 0
     commit-message:
       prefix: build
       include: scope
     groups:
       observability-tools:
         patterns: [ '*' ]
+        exclude-patterns: [ grafana/grafana ]
