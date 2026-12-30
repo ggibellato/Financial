@@ -73,7 +73,7 @@ if [[ "${FULL_RUN:-false}" == true ]]; then
   run_everything "FULL_RUN requested"
 elif [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
   run_everything "no base commit to diff against"
-elif ! changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" 2>/dev/null); then
+elif ! changed=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" 2>/dev/null); then
   run_everything "git diff $BASE_SHA..$HEAD_SHA failed"
 elif [[ -z "$changed" ]]; then
   reasons+=("no files changed")

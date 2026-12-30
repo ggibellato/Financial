@@ -29,7 +29,7 @@ Every push to `main` runs the full pipeline, because `main` must always be deplo
 If a build or test job starts reading `infra/observability/` or `infra/sign-in-test/`, remove that folder from its rule. `security.yml` still scans both.
 
 The step summary names an unknown path: add a rule for it instead of living with the full run. A pull request is compared
-with the commit it forked from, not with the current tip of `main`.
+with the commit it forked from, not with the current tip of `main`. A moved file counts under both its old and its new path.
 
 ## Jobs
 
