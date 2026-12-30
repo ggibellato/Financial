@@ -21,7 +21,7 @@ flowchart LR
 
 **Its general log stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
-**Grafana** opens at `http://localhost:8482/grafana`, and without the Google sign-in at `http://localhost:8484/grafana`. It needs `infra/observability` running. The user `admin` has the password of `private/grafana/admin-password`. For the phone, create a user with the role Viewer in **Administration → Users**. `GF_USERS_VIEWERS_CAN_EDIT` lets it follow a log line to its trace; it still changes nothing. Grafana marks this setting as outdated: without it the buttons "Open in Tempo" disappear.
+**Grafana** opens at `http://localhost:8482/grafana`, and without the Google sign-in at `http://localhost:8484/grafana`. It needs `infra/observability` running. The user `admin` has the password of `private/grafana/admin-password`. For the phone, create a user with the role Viewer in **Administration → Users**. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives it the button "Open in Tempo" on a log line; it still can't save anything.
 
 ## Run it
 
