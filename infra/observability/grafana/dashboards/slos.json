@@ -86,7 +86,7 @@
           "description": "",
           "id": 1,
           "links": [],
-          "title": "Availability (28 days)",
+          "title": "Availability (28 days target 99.9%)",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
