@@ -16,16 +16,21 @@ if ($MadeUp) {
 
 $testData = Join-Path $PSScriptRoot '../../src/Tests/Financial.Api.Tests/TestData'
 $doorInSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-$folders = 'oauth2-local/secrets', 'door-in', 'access', 'data', 'grafana' | ForEach-Object { Join-Path $private $_ }
+$folders = 'oauth2-local/secrets', 'oauth2-public/secrets', 'tailscale/secrets', 'tailscale/state', 'door-in', 'access', 'data', 'grafana' | ForEach-Object { Join-Path $private $_ }
 New-Item -ItemType Directory -Path $folders | Out-Null
 
-Set-Content "$private/oauth2-local/address-and-client.env" @(
-    'OAUTH2_PROXY_REDIRECT_URL=http://localhost:8482/oauth2/callback'
-    "OAUTH2_PROXY_CLIENT_ID=$clientId"
-)
-Set-Content "$private/oauth2-local/secrets/client-secret" $clientSecret -NoNewline
-Set-Content "$private/oauth2-local/secrets/allowed-emails" @($adminEmail, $viewerEmail)
-[IO.File]::WriteAllBytes("$private/oauth2-local/secrets/cookie-secret", [Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$addresses = @{ local = 'http://localhost:8482'; public = 'https://not-yet.example.ts.net' }
+foreach ($side in $addresses.Keys) {
+    $folder = "$private/oauth2-$side"
+    Set-Content "$folder/address-and-client.env" @(
+        "OAUTH2_PROXY_REDIRECT_URL=$($addresses[$side])/oauth2/callback"
+        "OAUTH2_PROXY_CLIENT_ID=$clientId"
+    )
+    Set-Content "$folder/secrets/client-secret" $clientSecret -NoNewline
+    Set-Content "$folder/secrets/allowed-emails" @($adminEmail, $viewerEmail)
+    [IO.File]::WriteAllBytes("$folder/secrets/cookie-secret", [Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+}
+Set-Content "$private/tailscale/machine-name.env" 'TS_HOSTNAME=not-yet'
 
 Set-Content "$private/door-in/secret.yml" @"
 http:

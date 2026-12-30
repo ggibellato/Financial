@@ -1,11 +1,15 @@
 # Sign-in test
 
-The Google sign-in in front of the app, on this computer only and with test data in the app. It is steps 2 and 3 of the [remote access plan](../../docs/pending/remote-access-plan.md), whose rules it follows. Later it is the place to try a new version of oauth2-proxy or Traefik before the installed app gets it.
+The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is steps 2, 3 and 5 of the [remote access plan](../../docs/pending/remote-access-plan.md), whose rules it follows. Later it is the place to try a new version of oauth2-proxy or Traefik before the installed app gets it.
 
 ```mermaid
 flowchart LR
     browser["Your browser"] -- "localhost:8482" --> signin["sign-in-local (oauth2-proxy)<br/>Google sign-in, allowed emails only"]
-    signin -- "signed in" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
+    phone["Phone browser"] -- "https, port 443" --> tailscale["tailscale<br/>Funnel"]
+    tailscale --> public["sign-in-public (oauth2-proxy)<br/>the same sign-in"]
+    signin -- "signed in, port 8080" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
+    public -- "signed in, port 8081" --> doorin
+    public -- "/grafana" --> grafana
     doorin --> app["app<br/>looks up the role"]
     signin -- "/grafana" --> grafana["grafana<br/>view only, by email"]
     grafana --> monitoring["The real monitoring<br/>infra/observability"]
@@ -14,16 +18,19 @@ flowchart LR
 
 | Container | Reaches | Gets |
 |---|---|---|
-| `sign-in-local` | Google, `door-in` and `grafana` | The Google client, the cookie secret and the allowed emails |
+| `sign-in-local`, `sign-in-public` | Google, `door-in` by its own way in, and `grafana` | The Google client, a cookie secret of its own and the allowed emails |
+| `tailscale` | The internet and `sign-in-public`. Like any container with internet access, also the ports this computer publishes | The machine's key and the join key. No secret of the sign-in |
 | `door-in` | `app` | The secret it adds to each request |
 | `app` | Nothing | The access file and copies of the test data |
 | `grafana` | The real metrics, logs and traces, to read. Never `door-in` or the app | The dashboards of `infra/observability`, not its alerts: two Grafanas would send each alert twice |
 
-**Its general log stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
+**Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests: 50 a second, with bursts of 200. The busiest second of a phone had 75.
+
+**The general log of the sign-in stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
 **The sign-in removes every cookie and login header** before it passes a request on (`Cookie` and `Authorization` in `oauth2-proxy.yml`). Its own cookie would let a hacked Grafana open the app as you, and a login header would let the Grafana `admin` in from outside.
 
-**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from `sign-in-local`. An email with no user there gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives the viewer the button "Open in Tempo" on a log line; it still can't save anything.
+**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from the two sign-in containers. An email with no user there gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives the viewer the button "Open in Tempo" on a log line; it still can't save anything.
 
 ## Run it
 
@@ -44,7 +51,38 @@ flowchart LR
 4. After a change to the list of allowed emails, restart the sign-in: on Docker for Windows it doesn't notice the change by itself. A person taken off the list is then refused at their next request.
 
    ```powershell
-   docker compose -f infra/sign-in-test/docker-compose.yml restart sign-in-local
+   docker compose -f infra/sign-in-test/docker-compose.yml restart sign-in-local sign-in-public
    ```
 
-5. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
+5. Stop it with `docker compose -f infra/sign-in-test/docker-compose.yml --profile public down`. Without `--profile public`, the public address stays open. Delete the folder `private` when the test is over: it holds the secrets.
+
+## The public address
+
+**Open it only while you test.** Scanners find it within a minute, and until step 8 of the plan the installed app still answers on this computer without a sign-in.
+
+The first time:
+
+1. In the [Tailscale admin console](https://login.tailscale.com/admin), turn on **MagicDNS** and **HTTPS Certificates** on the DNS page. In **Access controls → JSON editor**, allow Funnel:
+
+   ```json
+   "nodeAttrs": [{ "target": ["autogroup:member"], "attr": ["funnel"] }],
+   ```
+
+2. Choose a machine name that says nothing about its use, because it becomes public, and write it in `private/tailscale/machine-name.env`.
+3. In **Settings → Keys**, generate a key: not reusable, 1 day, not ephemeral, no tags. Save it without showing it:
+
+   ```powershell
+   Set-Content infra/sign-in-test/private/tailscale/secrets/join-key -NoNewline -Value ((Read-Host 'Join key' -MaskInput).Trim())
+   ```
+
+4. Open the address (below), read its name on the **Machines** page, and choose **Disable key expiry** there. Delete the file `join-key`: it is used once.
+5. Put the address in `private/oauth2-public/address-and-client.env`, add the same return address to the Google client, and run the `up` command of "Run it" again.
+
+Open and close it:
+
+```powershell
+docker compose -f infra/sign-in-test/docker-compose.yml --profile public up -d tailscale
+docker compose -f infra/sign-in-test/docker-compose.yml --profile public stop tailscale
+```
+
+From any other browser, removing the machine in the admin console closes it too. It then needs a new join key.
