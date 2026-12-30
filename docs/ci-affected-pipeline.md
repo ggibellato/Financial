@@ -123,8 +123,8 @@ pwsh scripts/stryker.ps1 -Target CashFlow.Application
 From bash or `pwsh -File`, a comma list arrives as one string and mutates nothing. With several patterns, use
 `pwsh -NoProfile -Command "& ./scripts/stryker.ps1 -Mutate 'a','b'"`.
 
-To get the nightly's score, pass the project's `mutate` (its patterns are separated by spaces there, by commas here) and `also-tested-by` values from `nightly.yml`, for example
-`-Mutate '!**/DependencyInjection/**'`.
+To get the nightly's score, pass the project's `mutate` and `also-tested-by` values from `nightly.yml`. Separate `mutate`
+patterns with commas instead of spaces, for example `-Mutate '!**/Controllers/**','!**/Program.cs'`.
 
 Reports go to `TestResults/stryker/`. For the web, run `npm run test:mutation` in `Financial.Web`, with `-- stryker.components.config.json`
 for the components. `scripts/mutation-test-value.ps1 -Report <report.json>` lists the surviving mutants of either
