@@ -85,4 +85,4 @@ docker compose -f infra/sign-in-test/docker-compose.yml --profile public up -d t
 docker compose -f infra/sign-in-test/docker-compose.yml --profile public stop tailscale
 ```
 
-From any other browser, removing the machine in the admin console closes it too. It then needs a new join key.
+**Removing the machine in the admin console doesn't close it:** the address still answered more than 3 minutes later. Stop the container.
