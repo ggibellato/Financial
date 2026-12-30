@@ -51,6 +51,8 @@ jobs:
             project: Api
             mutate: '!**/Controllers/**'
             break: 83
+    env:
+      PROJECT: ${{ matrix.project || matrix.name }}
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
@@ -65,10 +67,9 @@ jobs:
 
     - name: Run Stryker.NET
       shell: pwsh
-      working-directory: src/Financial.${{ matrix.project || matrix.name }}
+      working-directory: src/Financial.${{ env.PROJECT }}
       env:
         NAME: ${{ matrix.name }}
-        PROJECT: ${{ matrix.project || matrix.name }}
         ALSO_TESTED_BY: ${{ matrix.also-tested-by }}
         MUTATE: ${{ matrix.mutate }}
         BREAK_AT: ${{ matrix.break }}
