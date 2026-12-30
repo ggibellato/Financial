@@ -14,13 +14,19 @@ x-closed: &closed
       max-size: 10m
       max-file: "3"
 
+x-sign-in: &sign-in
+  <<: *closed
+  image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+  cpus: 1
+  command:
+    - --config=/etc/oauth2-proxy.cfg
+    - --alpha-config=/etc/oauth2-proxy.yml
+
 services:
   sign-in-local:
-    <<: *closed
-    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
-    command:
-      - --config=/etc/oauth2-proxy.cfg
-      - --alpha-config=/etc/oauth2-proxy.yml
+    <<: *sign-in
+    environment:
+      DOOR_IN: http://door-in:8080
     env_file:
       - ./private/oauth2-local/address-and-client.env
     ports:
@@ -30,17 +36,62 @@ services:
       - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
       - ./private/oauth2-local/secrets:/secrets:ro
     networks:
-      signed-in:
+      signed-in-local:
       grafana-side:
         ipv4_address: 10.84.84.10
       way-out-local:
+
+  sign-in-public:
+    <<: *sign-in
+    environment:
+      DOOR_IN: http://door-in:8081
+    env_file:
+      - ./private/oauth2-public/address-and-client.env
+    volumes:
+      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+      - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
+      - ./private/oauth2-public/secrets:/secrets:ro
+    networks:
+      from-internet:
+      signed-in-public:
+      grafana-side:
+        ipv4_address: 10.84.84.11
+      way-out-public:
+
+  tailscale:
+    <<: *closed
+    image: tailscale/tailscale:v1.104.7
+    profiles:
+      - public
+    cpus: 1
+    tmpfs:
+      - /tmp
+    environment:
+      TS_AUTHKEY: file:/secrets/join-key
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /etc/funnel/funnel.json
+      TS_TAILSCALED_EXTRA_ARGS: --no-logs-no-support
+    env_file:
+      - ./private/tailscale/machine-name.env
+    volumes:
+      - ./funnel:/etc/funnel:ro
+      - ./private/tailscale/secrets:/secrets:ro
+      - ./private/tailscale/state:/var/lib/tailscale
+    networks:
+      - from-internet
+      - way-out-tailscale
 
   door-in:
     <<: *closed
     image: traefik:v3.8.3
     user: "65532:65532"
+    cpus: 1
     command:
-      - --entrypoints.local.address=:8080
+      - --entrypoints.local.address=10.84.85.10:8080
+      - --entrypoints.local.http.middlewares=address-local@file
+      - --entrypoints.public.address=10.84.86.10:8081
+      - --entrypoints.public.http.middlewares=limit-public@file,address-public@file
       - --entrypoints.health.address=:8090
       - --providers.file.directory=/etc/traefik/routes
       - --global.checknewversion=false
@@ -51,9 +102,12 @@ services:
       - ./routes.yml:/etc/traefik/routes/routes.yml:ro
       - ./private/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
     networks:
-      - signed-in
-      - inside
-      - health
+      signed-in-local:
+        ipv4_address: 10.84.85.10
+      signed-in-public:
+        ipv4_address: 10.84.86.10
+      inside:
+      health:
 
   app:
     <<: *closed
@@ -82,6 +136,7 @@ services:
   grafana:
     <<: *closed
     image: grafana/grafana:13.4.1
+    cpus: 2
     mem_limit: 1g
     pids_limit: 1000
     tmpfs:
@@ -94,7 +149,7 @@ services:
       GF_AUTH_PROXY_HEADER_NAME: X-Forwarded-Email
       GF_AUTH_PROXY_HEADER_PROPERTY: email
       GF_AUTH_PROXY_AUTO_SIGN_UP: "false"
-      GF_AUTH_PROXY_WHITELIST: 10.84.84.10
+      GF_AUTH_PROXY_WHITELIST: 10.84.84.10,10.84.84.11
       GF_SECURITY_CSRF_ALWAYS_CHECK: "true"
       GF_SECURITY_ADMIN_PASSWORD__FILE: /etc/grafana/secrets/admin-password
     ports:
@@ -114,8 +169,20 @@ volumes:
 
 networks:
   way-out-local:
-  signed-in:
+  way-out-public:
+  way-out-tailscale:
+  from-internet:
     internal: true
+  signed-in-local:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.84.85.0/24
+  signed-in-public:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.84.86.0/24
   inside:
     internal: true
   grafana-side:

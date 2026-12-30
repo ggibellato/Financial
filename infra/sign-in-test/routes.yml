@@ -1,15 +1,15 @@
 http:
   routers:
-    local:
+    app:
       entryPoints:
         - local
+        - public
       rule: >-
         HeaderRegexp(`X-Forwarded-Email`, `.+`)
         && (!HeaderRegexp(`Sec-Fetch-Site`, `(?i)^(cross-site|same-site)$`)
         || !PathRegexp(`(?i)^/+api(/|$)`)
         || Path(`/api/v1/financial/integrations/calendar/callback`))
       middlewares:
-        - address-local
         - door-in-secret
       service: app
     health:
@@ -22,6 +22,14 @@ http:
       headers:
         customRequestHeaders:
           X-Door-In-Address: local
+    address-public:
+      headers:
+        customRequestHeaders:
+          X-Door-In-Address: public
+    limit-public:
+      rateLimit:
+        average: 50
+        burst: 200
   services:
     app:
       loadBalancer:
