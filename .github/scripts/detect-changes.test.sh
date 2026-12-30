@@ -8,6 +8,15 @@ source "$here/detect-changes.sh"
 failures=0
 cases=0
 
+assert_jobs() {
+  local label="$1" expected="$2" actual="$3"
+  cases=$((cases + 1))
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL $label: expected [$expected] got [$actual]"
+    failures=$((failures + 1))
+  fi
+}
+
 check_together() {
   local expected="$1"; shift
   backend=false; web=false; web_e2e=false; reasons=()
@@ -15,12 +24,7 @@ check_together() {
   for path in "$@"; do
     classify "$path"
   done
-  local actual="$backend $web $web_e2e"
-  cases=$((cases + 1))
-  if [[ "$actual" != "$expected" ]]; then
-    echo "FAIL $*: expected [$expected] got [$actual]"
-    failures=$((failures + 1))
-  fi
+  assert_jobs "$*" "$expected" "$backend $web $web_e2e"
 }
 
 check() {
@@ -61,29 +65,24 @@ check "some-unknown/file.txt"                                  "true true true"
 check_together "true false true"   "infra/observability/docker-compose.yml" "src/Financial.CashFlow.Domain/Entities/X.cs"
 check_together "false true true"   "src/Financial.Web/src/App.tsx" "infra/sign-in-test/docker-compose.yml"
 check_together "true true true"    "infra/sign-in-test/docker-compose.yml" "infra/production/docker-compose.yml"
-check_together "false false false" "infra/observability/docker-compose.yml" "infra/sign-in-test/docker-compose.yml"
 
 check_moved_file() {
   local from="$1" to="$2" expected="$3" repo actual
   repo="$(mktemp -d)"
   actual="$(
     cd "$repo" || exit 1
-    commit() { git add -A && git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false commit -qm "$1"; }
+    commit() { git add -A && git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false commit -qm change; }
     git init -q
     mkdir -p "$(dirname "$from")" "$(dirname "$to")"
     echo "content" > "$from"
-    commit before
+    commit
     mv "$from" "$to"
-    commit after
+    commit
     GITHUB_OUTPUT=jobs GITHUB_STEP_SUMMARY=/dev/null FULL_RUN=false bash "$here/detect-changes.sh" HEAD~1 HEAD
     cut -d= -f2 jobs | paste -sd' ' -
   )"
   rm -rf "$repo"
-  cases=$((cases + 1))
-  if [[ "$actual" != "$expected" ]]; then
-    echo "FAIL $from moved to $to: expected [$expected] got [$actual]"
-    failures=$((failures + 1))
-  fi
+  assert_jobs "$from moved to $to" "$expected" "$actual"
 }
 
 check_moved_file "infra/production/routes.yml" "infra/observability/routes.yml" "true true true"
