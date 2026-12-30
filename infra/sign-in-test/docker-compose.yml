@@ -20,17 +20,20 @@ services:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
     command:
       - --config=/etc/oauth2-proxy.cfg
+      - --alpha-config=/etc/oauth2-proxy.yml
     env_file:
       - ./private/oauth2-local/address-and-client.env
     ports:
       - "127.0.0.1:8482:4180"
     volumes:
       - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+      - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
       - ./private/oauth2-local/secrets:/secrets:ro
     networks:
-      - signed-in
-      - grafana-side
-      - way-out-local
+      signed-in:
+      grafana-side:
+        ipv4_address: 10.84.84.10
+      way-out-local:
 
   door-in:
     <<: *closed
@@ -87,6 +90,11 @@ services:
       GF_SERVER_ROOT_URL: http://localhost:8484/grafana/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_VIEWERS_CAN_EDIT: "true"
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: X-Forwarded-Email
+      GF_AUTH_PROXY_HEADER_PROPERTY: email
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "false"
+      GF_AUTH_PROXY_WHITELIST: 10.84.84.10
       GF_SECURITY_ADMIN_PASSWORD__FILE: /etc/grafana/secrets/admin-password
     ports:
       - "127.0.0.1:8484:3000"
@@ -111,6 +119,9 @@ networks:
     internal: true
   grafana-side:
     internal: true
+    ipam:
+      config:
+        - subnet: 10.84.84.0/24
   monitoring:
     name: observability_default
     external: true

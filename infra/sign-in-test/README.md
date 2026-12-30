@@ -7,7 +7,7 @@ flowchart LR
     browser["Your browser"] -- "localhost:8482" --> signin["sign-in-local (oauth2-proxy)<br/>Google sign-in, allowed emails only"]
     signin -- "signed in" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
     doorin --> app["app<br/>looks up the role"]
-    signin -- "/grafana" --> grafana["grafana<br/>its own login too"]
+    signin -- "/grafana" --> grafana["grafana<br/>view only, by email"]
     grafana --> monitoring["The real monitoring<br/>infra/observability"]
     health["Health check"] -- "localhost:8483" --> doorin
 ```
@@ -21,7 +21,9 @@ flowchart LR
 
 **Its general log stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
-**Grafana** opens at `http://localhost:8482/grafana`, and without the Google sign-in at `http://localhost:8484/grafana`. It needs `infra/observability` running. The user `admin` has the password of `private/grafana/admin-password`. For the phone, create a user with the role Viewer in **Administration → Users**. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives it the button "Open in Tempo" on a log line; it still can't save anything.
+**The sign-in removes every cookie** before it passes a request on (`Cookie` in `oauth2-proxy.yml`). Its own cookie would let a hacked Grafana open the app as you.
+
+**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from `sign-in-local`. It needs `infra/observability` running. The user `admin`, with the password of `private/grafana/admin-password`, works only without the Google sign-in, at `http://localhost:8484/grafana`. There, in **Administration → Users**, create a user with your Google email and the role Viewer. An email with no user gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives it the button "Open in Tempo" on a log line; it still can't save anything.
 
 ## Run it
 
