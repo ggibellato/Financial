@@ -82,6 +82,7 @@ updates:
     directories:
       - /infra/production
       - /infra/sign-in-test
+      - /infra/observability
     schedule:
       interval: daily
     cooldown:
@@ -90,19 +91,11 @@ updates:
       prefix: build
       include: scope
     groups:
+      grafana:
+        patterns: [ grafana/grafana ]
+      jaeger:
+        patterns: [ jaegertracing/jaeger ]
+      observability-tools:
+        patterns: [ 'otel/*', 'prom/*', grafana/loki, grafana/tempo ]
       production-proxies:
         patterns: [ '*' ]
-
-  - package-ecosystem: docker-compose
-    directory: /infra/observability
-    schedule:
-      interval: daily
-    cooldown:
-      default-days: 0
-    commit-message:
-      prefix: build
-      include: scope
-    groups:
-      observability-tools:
-        patterns: [ '*' ]
-        exclude-patterns: [ grafana/grafana ]
