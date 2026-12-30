@@ -85,4 +85,4 @@ docker compose -f infra/sign-in-test/docker-compose.yml --profile public up -d t
 docker compose -f infra/sign-in-test/docker-compose.yml --profile public stop tailscale
 ```
 
-**Removing the machine in the admin console doesn't close it:** the address still answered more than 3 minutes later. Stop the container.
+**From any other browser,** delete the `nodeAttrs` part in **Access controls → JSON editor** and save: the address closed within half a minute. Put it back to open the address again. Removing the machine instead doesn't close it: the address still answered more than 3 minutes later.
