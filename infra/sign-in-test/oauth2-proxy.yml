@@ -13,6 +13,7 @@ injectRequestHeaders:
       - claimSource:
           claim: email
   - name: Cookie
+  - name: Authorization
 
 upstreamConfig:
   upstreams:
