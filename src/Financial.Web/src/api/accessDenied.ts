@@ -1,16 +1,10 @@
 import { isAccessDenied, type ApiError } from './apiError'
+import { createSignal } from './signal'
 
-type AccessDeniedListener = (error: ApiError) => void
+const accessDenied = createSignal<ApiError>()
 
-const listeners = new Set<AccessDeniedListener>()
-
-export function onAccessDenied(listener: AccessDeniedListener): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const onAccessDenied = accessDenied.listen
 
 export function reportAccessDenied(error: ApiError): void {
-  if (isAccessDenied(error)) listeners.forEach((listener) => listener(error))
+  if (isAccessDenied(error)) accessDenied.report(error)
 }

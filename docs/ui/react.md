@@ -140,8 +140,9 @@ cutting labels, values, messages or actions.
   - Pages get this from `ErrorState` and `LoadingState`.
   - A grid that shows a skeleton calls `useFocusReloadedContent(regionRef, isLoading)`.
   - Put `LoadingState`, the error and the content in one region.
-- An expired sign-in shows one bar above every page (`SignInExpiredBar`), and the API client writes the message each form shows
-  (`docs/baseline/06-api.md` §Authentication). A page needs nothing of its own for it.
+- An expired sign-in shows one bar above every page (`SignInExpiredBar`), with a link that opens the sign-in in a new tab. The
+  page and what was typed stay. The bar goes away with the first request that works. A dialog covers the
+  bar, so the API client's message also says what to do: a dialog shows that message, not a fixed one.
 - A failed delete says how to recover ("The credit could not be deleted. Try again."). The message clears once a later
   save succeeds.
 

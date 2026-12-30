@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../apiError'
 import { API_BASE_URL } from '../config'
 import { createFinancialApiClient, type CardPaymentRequest, type FinancialApiClient } from '../financialApiClient'
-import { onSignInChange } from '../signInState'
+import { onSignInExpiredChange } from '../signInExpired'
 import type {
   AccountCreateDto,
   AccountDto,
@@ -101,6 +101,9 @@ const okResponse = <T,>(payload: T) =>
     statusText: 'OK',
     json: async () => payload,
   }) as Response
+
+const jsonResponse = (status: number, body: unknown) =>
+  ({ ok: status < 400, status, statusText: '', json: async () => body, text: async () => JSON.stringify(body) }) as Response
 
 const errorResponse = () =>
   ({
@@ -2603,7 +2606,7 @@ describe('access', () => {
   const clientAnswering = (status: number, body: unknown) =>
     createFinancialApiClient({
       baseUrl: API_BASE_URL,
-      fetch: vi.fn().mockResolvedValue({ ok: status < 400, status, statusText: '', json: async () => body, text: async () => JSON.stringify(body) } as Response),
+      fetch: vi.fn().mockResolvedValue(jsonResponse(status, body)),
     })
   const DENIED = { detail: "This account can't open this app.", code: 'accessDenied', email: 'stranger@example.com' }
 
@@ -2640,24 +2643,23 @@ describe('access', () => {
 })
 
 describe('expired sign-in', () => {
-  const answers = (...responses: { status: number; body: string }[]) => {
+  const clientAnswering = (...responses: Response[]) => {
     const fetchMock = vi.fn()
-    responses.forEach(({ status, body }) =>
-      fetchMock.mockResolvedValueOnce({ ok: status < 400, status, statusText: '', json: async () => JSON.parse(body), text: async () => body } as Response),
-    )
+    responses.forEach((response) => fetchMock.mockResolvedValueOnce(response))
     return { fetchMock, client: createFinancialApiClient({ baseUrl: API_BASE_URL, fetch: fetchMock }) }
   }
-  const EXPIRED = { status: 401, body: '{}' }
+  const EXPIRED = jsonResponse(401, {})
 
-  it.each([
-    ['a read', 'Your sign-in expired. Open this app in a new tab to sign in, then try again.', (client: FinancialApiClient) => client.getAccounts()],
-    ['a save', 'Your sign-in expired and nothing was saved. Open this app in a new tab to sign in, then try again.', (client: FinancialApiClient) => client.deleteExpense('e1')],
-  ])('says what happened to %s and how to go on', async (_, message, send) => {
-    await expect(send(answers(EXPIRED).client)).rejects.toMatchObject({ name: 'ApiError', status: 401, message })
+  it('says what happened and how to go on', async () => {
+    await expect(clientAnswering(EXPIRED).client.deleteExpense('e1')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 401,
+      message: 'Your sign-in expired, so this was not done. Open this app in a new tab to sign in, then try again.',
+    })
   })
 
   it('asks for JSON on a delete too, or the sign-in would answer with its page', async () => {
-    const { client, fetchMock } = answers({ status: 204, body: '' })
+    const { client, fetchMock } = clientAnswering(jsonResponse(204, null))
 
     await client.deleteExpense('e1')
 
@@ -2666,8 +2668,8 @@ describe('expired sign-in', () => {
 
   it('tells when the sign-in expires and when it works again', async () => {
     const listener = vi.fn()
-    const stopListening = onSignInChange(listener)
-    const { client } = answers(EXPIRED, { status: 200, body: '[]' })
+    const stopListening = onSignInExpiredChange(listener)
+    const { client } = clientAnswering(EXPIRED, jsonResponse(200, []))
 
     await client.getAccounts().catch(() => {})
     expect(listener).toHaveBeenLastCalledWith(true)
@@ -2678,13 +2680,13 @@ describe('expired sign-in', () => {
   })
 
   it.each([
-    ['the 401 of the app itself', { status: 401, body: '{"detail":"Sign in to open this app.","code":"signInRequired"}' }, 'Sign in to open this app.'],
-    ['another refusal', { status: 400, body: '{"detail":"The value is not valid."}' }, 'The value is not valid.'],
-  ])('keeps the message of %s and does not call it an expired sign-in', async (_, answer, message) => {
+    ['the 401 of the app itself', 401, { detail: 'Sign in to open this app.', code: 'signInRequired' }],
+    ['another refusal', 400, { detail: 'The value is not valid.' }],
+  ])('keeps the message of %s and does not call it an expired sign-in', async (_, status, problem) => {
     const listener = vi.fn()
-    const stopListening = onSignInChange(listener)
+    const stopListening = onSignInExpiredChange(listener)
 
-    await expect(answers(answer).client.getAccounts()).rejects.toMatchObject({ message })
+    await expect(clientAnswering(jsonResponse(status, problem)).client.getAccounts()).rejects.toMatchObject({ message: problem.detail })
 
     expect(listener).not.toHaveBeenCalled()
     stopListening()

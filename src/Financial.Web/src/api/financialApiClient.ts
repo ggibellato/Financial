@@ -1,7 +1,7 @@
 import { reportAccessDenied } from './accessDenied'
 import { ApiError, NETWORK_FAILURE_STATUS, isSignInExpired } from './apiError'
 import { API_BASE_URL } from './config'
-import { reportSignIn } from './signInState'
+import { reportSignInExpired } from './signInExpired'
 import type { components } from './generated/openapi'
 import type {
   AccessDto,
@@ -387,10 +387,7 @@ function parseProblem(body: string): ProblemDetailsBody | null {
   }
 }
 
-const SIGN_IN_AGAIN = 'Open this app in a new tab to sign in, then try again.'
-
-const signInExpiredMessage = (method: string) =>
-  method === 'GET' ? `Your sign-in expired. ${SIGN_IN_AGAIN}` : `Your sign-in expired and nothing was saved. ${SIGN_IN_AGAIN}`
+const SIGN_IN_EXPIRED_MESSAGE = 'Your sign-in expired, so this was not done. Open this app in a new tab to sign in, then try again.'
 
 async function buildApiError(response: Response, method: string, url: string): Promise<ApiError> {
   let body = ''
@@ -403,12 +400,11 @@ async function buildApiError(response: Response, method: string, url: string): P
   const problem = parseProblem(body)
   const message =
     problem?.detail || problem?.title || `API request failed: ${method} ${url} (${response.status} ${body || response.statusText})`
-  const error = new ApiError(message, response.status, {
+  return new ApiError(message, response.status, {
     code: typeof problem?.code === 'string' ? problem.code : undefined,
     balance: typeof problem?.balance === 'number' ? problem.balance : undefined,
     email: typeof problem?.email === 'string' ? problem.email : undefined,
   })
-  return isSignInExpired(error) ? new ApiError(signInExpiredMessage(method), response.status) : error
 }
 
 export function createFinancialApiClient(options: FinancialApiClientOptions = {}): FinancialApiClient {
@@ -434,11 +430,14 @@ export function createFinancialApiClient(options: FinancialApiClientOptions = {}
       const method = init?.method ?? 'GET'
       const error = await buildApiError(response, method, url)
       reportAccessDenied(error)
-      if (isSignInExpired(error)) reportSignIn(true)
+      if (isSignInExpired(error)) {
+        reportSignInExpired(true)
+        throw new ApiError(SIGN_IN_EXPIRED_MESSAGE, error.status)
+      }
       throw error
     }
 
-    reportSignIn(false)
+    reportSignInExpired(false)
     return response
   }
 

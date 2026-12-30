@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
-import { onSignInChange } from '../api/signInState'
+import { onSignInExpiredChange } from '../api/signInExpired'
 
 export function useSignInExpired(): boolean {
   const [isExpired, setIsExpired] = useState(false)
 
-  useEffect(() => onSignInChange(setIsExpired), [])
+  useEffect(() => onSignInExpiredChange(setIsExpired), [])
 
   useEffect(() => {
     if (!isExpired) return

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import { reportSignIn } from '../../api/signInState'
+import { reportSignInExpired } from '../../api/signInExpired'
 import { useSignInExpired } from '../useSignInExpired'
 
 const { getAccessMock } = vi.hoisted(() => ({ getAccessMock: vi.fn<FinancialApiClient['getAccess']>() }))
@@ -24,20 +24,9 @@ describe('useSignInExpired', () => {
     vi.restoreAllMocks()
   })
 
-  it('follows what the last answer said about the sign-in', () => {
-    const { result } = renderHook(() => useSignInExpired())
-    expect(result.current).toBe(false)
-
-    act(() => reportSignIn(true))
-    expect(result.current).toBe(true)
-
-    act(() => reportSignIn(false))
-    expect(result.current).toBe(false)
-  })
-
   it('asks the server again when the user comes back to the tab, and stays expired if that fails', async () => {
     const { result } = renderHook(() => useSignInExpired())
-    act(() => reportSignIn(true))
+    act(() => reportSignInExpired(true))
 
     await switchTabTo('hidden')
     expect(getAccessMock).not.toHaveBeenCalled()
@@ -51,8 +40,8 @@ describe('useSignInExpired', () => {
     renderHook(() => useSignInExpired())
     await switchTabTo('visible')
 
-    act(() => reportSignIn(true))
-    act(() => reportSignIn(false))
+    act(() => reportSignInExpired(true))
+    act(() => reportSignInExpired(false))
     await switchTabTo('visible')
 
     expect(getAccessMock).not.toHaveBeenCalled()
