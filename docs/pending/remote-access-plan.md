@@ -135,13 +135,14 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    *Result (2026-12-30):* a refused account, a sign-in and a save show on the dashboard, both alerts fire, and the logs hold no cookie, key or one-time code. From the phone, on mobile data, the sign-in and the save were recorded, and the email that names the person arrived. The second alert was tried only with a made-up line. What was decided or learned:
    - Docker sends the log lines to the Collector (its `fluentd` log driver), decided by the user on 2026-12-30: no new program, and no container gets control of Docker.
    - The email about a new sign-in names the person without a change to the Google script.
+   - Traefik logs only what it refuses: the rest would repeat the lines of oauth2-proxy.
    - The logs don't show where a refused visit came from: oauth2-proxy doesn't trust the address that Tailscale passes on (rule 3).
 7. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Change `/infra/production` and `/infra/observability` in `.github/dependabot.yml` to daily, with the cooldown set to zero days: leaving it out may still wait 3 days.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
 8. **Installed app.** Move the design to `infra/production`, with its `README.md`. `infra/sign-in-test` then uses production's `routes.yml`, `oauth2-proxy.cfg` and `oauth2-proxy.yml`, so a new version is tried with the settings of the installed app. Ask the user before deploying.
    - The production compose file also needs `funnel.json`, and in `door-in`'s command the middlewares of each way in (`address-local`, `address-public`, `limit-public`). Without them the read-only switch and the request limit don't work, with no error.
    - The local sign-in takes the app's port, 8480, from `door-in`. The health port is 8481, and the Collector and `deploy.ps1` change to it.
-   - The two sign-ins and `door-in` get the `logging` settings of the test, with the tag `production`, and `door-in` the access log options.
+   - The `logging` settings and `door-in`'s access log options move to a file that both setups read, so the two can't drift apart. Only the tag differs: `production`.
    - Grafana stays in `infra/observability` and gets the settings tried in step 3. Its common ones go in one tracked file that the test Grafana reads too, so the two can't drift apart. Besides those:
      - The browser's host name is passed on (`passHostHeader`, on by default). With it off, Grafana refuses its own charts ("origin not allowed").
      - `root_url` keeps `http://localhost:3000/grafana/`: Grafana sends whoever opens port 3000 without `/grafana` to the address written there.

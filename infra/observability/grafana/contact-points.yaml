@@ -22,6 +22,6 @@ contactPoints:
           url: $__file{/etc/grafana/alert-secrets/address.txt}
           httpMethod: POST
           payload:
-            template: '{{ coll.Dict "token" .Vars.token "status" .Status "name" (printf "%s: %s" .GroupLabels.alertname .GroupLabels.user) | data.ToJSON }}'
+            template: '{{ coll.Dict "token" .Vars.token "status" .Status "name" (printf "%s: %s (%s)" .GroupLabels.alertname .GroupLabels.user .GroupLabels.deployment_environment_name) | data.ToJSON }}'
             vars:
               token: $__file{/etc/grafana/alert-secrets/token.txt}

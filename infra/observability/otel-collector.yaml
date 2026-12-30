@@ -43,13 +43,23 @@ processors:
   transform/access:
     error_mode: ignore
     log_statements:
-      - set(log.attributes["deployment.environment.name"], log.attributes["fluent.tag"])
-      - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
-      - merge_maps(log.attributes, ExtractPatterns(log.body, "^request (?P<user>\\S+) (?P<status>\\d{3}) (?P<upstream>\\S+) "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
-      - merge_maps(log.attributes, ExtractPatterns(log.body, "^request \\S+ \\d{3} \\S+ (?P<method>\\S{1,20}) \"(?P<path>[^\"?]{0,200})"), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
-      - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\[(?P<sign_in>Auth[A-Za-z]+)\\] "), "upsert") where IsMatch(log.attributes["service.name"], "^sign-in-")
-      - merge_maps(log.attributes, ParseJSON(log.body), "upsert") where log.attributes["service.name"] == "door-in" and IsMatch(log.body, "^\\{")
-      - delete_matching_keys(log.attributes, "^(fluent\\.tag|container_id|container_name|source|level|msg|time|partial_.+|com\\.docker\\.compose\\.service)$")
+      - statements:
+          - set(log.attributes["deployment.environment.name"], log.attributes["fluent.tag"])
+          - set(log.attributes["service.name"], log.attributes["com.docker.compose.service"])
+          - delete_matching_keys(log.attributes, "^(fluent\\.tag|container_id|container_name|source|partial_.+|com\\.docker\\.compose\\.service)$")
+      - conditions:
+          - IsMatch(log.attributes["service.name"], "^sign-in-")
+        statements:
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^\\S+ - \\S+ - (?P<user>\\S+) \\[[^\\]]+\\] \\[(?P<sign_in>Auth[A-Za-z]+)\\] "), "upsert")
+          - merge_maps(log.attributes, ExtractPatterns(log.body, "^request (?P<user>\\S+) (?P<status>\\d{3}) (?P<upstream>\\S+) (?:(?P<method>\\S{1,20}) \"(?P<path>[^\"?]{0,200}))?"), "upsert")
+          - set(log.attributes["outcome"], "refused") where log.attributes["upstream"] == "-" and IsMatch(log.attributes["status"], "^40[13]$")
+          - set(log.attributes["outcome"], "passed") where log.attributes["upstream"] != nil and log.attributes["upstream"] != "-"
+          - set(log.attributes["outcome"], "passed_without_name") where log.attributes["outcome"] == "passed" and log.attributes["user"] == "-"
+  filter/access_polling:
+    error_mode: ignore
+    logs:
+      log_record:
+        - attributes["outcome"] == "passed" and IsMatch(attributes["status"], "^[23]") and IsMatch(attributes["path"], "/financial/(health|sync-status)$")
   groupbyattrs/access:
     keys: [service.name, deployment.environment.name]
 
@@ -107,5 +117,5 @@ service:
       exporters: [otlp_http/loki]
     logs/access:
       receivers: [fluent_forward]
-      processors: [filter/cut_lines, transform/access, groupbyattrs/access]
+      processors: [filter/cut_lines, transform/access, filter/access_polling, groupbyattrs/access]
       exporters: [otlp_http/loki]
