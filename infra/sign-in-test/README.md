@@ -7,8 +7,8 @@ flowchart LR
     browser["Your browser"] -- "localhost:8482" --> signin["sign-in-local (oauth2-proxy)<br/>Google sign-in, allowed emails only"]
     phone["Phone browser"] -- "https, port 443" --> tailscale["tailscale<br/>Funnel"]
     tailscale --> public["sign-in-public (oauth2-proxy)<br/>the same sign-in"]
-    signin -- "signed in, port 8080" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
-    public -- "signed in, port 8081" --> doorin
+    signin -- "signed in" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
+    public -- "signed in" --> doorin
     public -- "/grafana" --> grafana
     doorin --> app["app<br/>looks up the role"]
     signin -- "/grafana" --> grafana["grafana<br/>view only, by email"]
@@ -24,7 +24,7 @@ flowchart LR
 | `app` | Nothing | The access file and copies of the test data |
 | `grafana` | The real metrics, logs and traces, to read. Never `door-in` or the app | The dashboards of `infra/observability`, not its alerts: two Grafanas would send each alert twice |
 
-**Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests: 50 a second, with bursts of 200. The busiest second of a phone had 75.
+**Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests (`limit-public` in `routes.yml`).
 
 **The general log of the sign-in stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
@@ -54,7 +54,7 @@ flowchart LR
    docker compose -f infra/sign-in-test/docker-compose.yml restart sign-in-local sign-in-public
    ```
 
-5. Stop it with `docker compose -f infra/sign-in-test/docker-compose.yml --profile public down`. Without `--profile public`, the public address stays open. Delete the folder `private` when the test is over: it holds the secrets.
+5. Stop it with the same command and `down`. Delete the folder `private` when the test is over: it holds the secrets.
 
 ## The public address
 
@@ -81,8 +81,8 @@ The first time:
 Open and close it:
 
 ```powershell
-docker compose -f infra/sign-in-test/docker-compose.yml --profile public up -d tailscale
-docker compose -f infra/sign-in-test/docker-compose.yml --profile public stop tailscale
+docker compose -f infra/sign-in-test/docker-compose.yml up -d --scale tailscale=1
+docker compose -f infra/sign-in-test/docker-compose.yml stop tailscale
 ```
 
-**From any other browser,** delete the `nodeAttrs` part in **Access controls → JSON editor** and save: the address closed within half a minute. Put it back to open the address again. Removing the machine instead doesn't close it: the address still answered more than 3 minutes later.
+A plain `up` or `down` closes it too. To close it from another place, see [the plan](../../docs/pending/remote-access-plan.md#if-something-goes-wrong).
