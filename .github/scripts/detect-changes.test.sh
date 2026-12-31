@@ -85,7 +85,7 @@ check_moved_file() {
   assert_jobs "$from moved to $to" "$expected" "$actual"
 }
 
-check_moved_file "infra/production/routes.yml" "infra/observability/routes.yml" "true true true"
+check_moved_file "infra/production/door-in.yml" "infra/observability/door-in.yml" "true true true"
 
 echo "$((cases - failures))/$cases classifier cases passed"
 [[ "$failures" -eq 0 ]]
