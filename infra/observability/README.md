@@ -40,7 +40,7 @@ The app knows only one address, the Collector's. The Collector decides where eve
 | Jaeger | `http://localhost:16686` | Stores the traces and shows them on its own screen | `jaeger.yaml` |
 | Tempo | None; read it through Grafana | Stores the same traces as Jaeger. Both run side by side until one is chosen | `tempo.yaml` |
 | Loki | None; read it through Grafana | Stores the log lines | `loki.yaml` |
-| Grafana | `http://localhost:3000` | Shows everything. Asks for a login; the first one is `admin` / `admin`, and it asks for a new password | `grafana/` |
+| Grafana | `http://localhost:3000/grafana`, and `/grafana` behind the Google sign-in | Shows everything. On port 3000 it asks for a login; the first one is `admin` / `admin`, and it asks for a new password. Behind the sign-in it recognises the email ([below](#grafana-behind-the-google-sign-in)) | `grafana/` |
 
 **What is left out.** The web app and the health check call `health` and `sync-status` all the time, which would bury the real use:
 
@@ -51,7 +51,7 @@ The app knows only one address, the Collector's. The Collector decides where eve
 
 The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep every line.
 
-**The logs of the Google sign-in and Traefik** come from Docker itself, with its `fluentd` log driver, so those containers need no access to this stack and no collector needs control of Docker. A container joins in with the `logging` settings in `infra/sign-in-test/docker-compose.yml`; its `tag` is the environment. `transform/access` in `otel-collector.yaml` reads the person, the page and the result from each line. While the Collector is down, those containers keep working, but their lines may be lost here. `docker logs` still shows them.
+**The logs of the Google sign-in and Traefik** come from Docker itself, with its `fluentd` log driver, so those containers need no access to this stack and no collector needs control of Docker. A container joins in with the `logging` settings in `infra/production/docker-compose.shared.yml`; its `tag` is the environment. `transform/access` in `otel-collector.yaml` reads the person, the page and the result from each line. While the Collector is down, those containers keep working, but their lines may be lost here. `docker logs` still shows them.
 
 - **A stranger chooses part of each line,** such as the page and the browser name. So oauth2-proxy writes the person and the result first, and the Collector drops the later parts of a line that Docker cut at 16 KB: such a part could imitate a sign-in.
 - **Any container with internet access can write made-up lines,** as with the port 4317: neither asks for a password. Accepted: it takes a hacked container, and the lines only inform.
@@ -64,7 +64,7 @@ Run these from the repo folder. **Grafana does not start without the two files o
 docker compose -f infra/observability/docker-compose.yml up -d
 ```
 
-The Collector also joins the network `telemetry`, through which the installed app reaches it. The deploy script creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`.
+The Collector also joins the network `telemetry`, through which the installed app reaches it. The deploy script creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`. Grafana joins `grafana-sign-in` in the same way: `docker network create --internal --subnet 10.84.94.0/24 grafana-sign-in`.
 
 After changing a configuration file, restart the container that reads it. The tools read their files only when they start, and from this folder, so a restart uses the files of the branch that is checked out:
 
@@ -83,13 +83,19 @@ docker compose -f infra/observability/docker-compose.yml restart otel-collector
 
 **`observability_grafana-data` holds secrets:** Grafana keeps the address and the token of the [alert script](../alert-email/README.md) there in plain text. Never copy or share that volume; if a copy got out, follow [If the address or the token leaks](../alert-email/README.md#if-the-address-or-the-token-leaks).
 
+## Grafana behind the Google sign-in
+
+The two sign-ins of the [installed app](../production/README.md) pass `/grafana` to Grafana. It takes the person from the `X-Forwarded-Email` header, only from the addresses of those two containers (`GF_AUTH_PROXY_WHITELIST`). It creates nobody: an email with no user there gets the login page, where no login works. Create users as `admin`, on port 3000.
+
+The settings in `grafana/sign-in.env` are shared with the [sign-in test](../sign-in-test/README.md). `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives a viewer the button "Open in Tempo" on a log line; a viewer still can't save anything. Keep the limit of 1000 processes: with 200 the charts show "no data".
+
 ## Production and development
 
 The deployed install and the test container share the stack. The standard attribute `deployment.environment.name` tells them apart. The app fills it with .NET's environment name (`ASPNETCORE_ENVIRONMENT`) in lowercase. To give one run its own label, set `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=<label>`, which wins:
 
 | App | Port | Value | Health check |
 |---|---|---|---|
-| Deployed install (`infra/production`) | 8480 | `production` | Yes |
+| Deployed install (`infra/production`) | 8480; health on 8481 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
 Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts watch `production`; the two about the sign-in watch `test` too. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
@@ -174,7 +180,7 @@ The tools can serve several apps, because every trace, metric and log line carri
 
 | Where | What | If it is not changed |
 |---|---|---|
-| `otel-collector.yaml`, `http_check` | One address, the deployed install on port 8480 | The new app has no uptime figure and no "App is down" alert |
+| `otel-collector.yaml`, `http_check` | One address, the health port of the deployed install, 8481 | The new app has no uptime figure and no "App is down" alert |
 | `otel-collector.yaml`, `attributes/health` | Adds only `production` to the health check, not the name of the app | The uptime of both apps would be mixed |
 | `otel-collector.yaml`, `filter/polling` | Matches only paths under `/financial/` | Routine calls of the new app fill the traces and the logs |
 | `grafana/datasources.yaml`, "Related logs" | `service_name="Financial.Api"` | The button finds no logs for the new app |

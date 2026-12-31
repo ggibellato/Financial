@@ -1,6 +1,6 @@
 # Sign-in test
 
-The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is steps 2, 3 and 5 of the [remote access plan](../../docs/pending/remote-access-plan.md), whose rules it follows. Later it is the place to try a new version of oauth2-proxy or Traefik before the installed app gets it.
+The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in the [remote access plan](../../docs/pending/remote-access-plan.md).
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ flowchart LR
 | `app` | Nothing | The access file and copies of the test data |
 | `grafana` | The real metrics, logs and traces, to read. Never `door-in` or the app | The dashboards of `infra/observability`, not its alerts: two Grafanas would send each alert twice |
 
-**Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests (`limit-public` in `routes.yml`).
+**Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests (`limit-public` in `door-in.yml`).
 
 **The general log of the sign-in stays off** (`standard_logging`): it writes the Google access token of each sign-in. The log of requests and the log of sign-ins stay on, without the address Google returns to, which holds a one-time code.
 
@@ -60,7 +60,7 @@ flowchart LR
 
 ## The public address
 
-**Open it only while you test.** Scanners find it within a minute, and until step 8 of the plan the installed app still answers on this computer without a sign-in.
+**Open it only while you test.** Scanners find it within a minute. Use a Tailscale machine of its own, never the one of the installed app.
 
 The first time:
 

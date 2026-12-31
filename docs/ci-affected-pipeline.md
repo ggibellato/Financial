@@ -151,7 +151,7 @@ results are in the job log; the NuGet table is also in the run summary. No secre
 
 **Suppressing a finding.** Every suppression carries its written reason:
 
-- **CodeQL**: dismiss the alert in the Security tab with a comment. A rule that would flag every endpoint goes in `.github/codeql/codeql-config.yml`. So far these are the two access-control rules: the API has no sign-in by default, an accepted risk. Anyone who can reach the port can read and change all data. The deployed install listens on port 8480 on every network interface; the test container listens on `127.0.0.1` only.
+- **CodeQL**: dismiss the alert in the Security tab with a comment. A rule that would flag every endpoint goes in `.github/codeql/codeql-config.yml`. So far these are the two access-control rules: the API has no sign-in by default, an accepted risk. Anyone who can reach the port can read and change all data. The deployed install and the test container listen on `127.0.0.1` only, and the deployed one is behind the Google sign-in.
 - **Trivy**: add the ID to `.trivyignore` with a comment, and an `exp:` date when a fix is expected.
 - **Gitleaks**: never suppress a real secret. Revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none so far).
 - **npm and NuGet**: update the package, with an npm `overrides` entry for an indirect one. Remove the entry when the package that brings it in asks for a fixed version itself.
