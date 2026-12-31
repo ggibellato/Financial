@@ -154,9 +154,9 @@ results are in the job log; the NuGet table is also in the run summary. No secre
 - **CodeQL**: dismiss the alert in the Security tab with a comment. A rule that would flag every endpoint goes in `.github/codeql/codeql-config.yml`. So far these are the two access-control rules: the API has no sign-in by default, an accepted risk. Anyone who can reach the port can read and change all data. The deployed install listens on port 8480 on every network interface; the test container listens on `127.0.0.1` only.
 - **Trivy**: add the ID to `.trivyignore` with a comment, and an `exp:` date when a fix is expected.
 - **Gitleaks**: never suppress a real secret. Revoke it, then remove it from history. A false positive goes in a `.gitleaks.toml` allowlist with a comment (none so far).
-- **npm and NuGet**: update the package, with an npm `overrides` entry for an indirect one.
+- **npm and NuGet**: update the package, with an npm `overrides` entry for an indirect one. Remove the entry when the package that brings it in asks for a fixed version itself.
 
-**Dependency updates.** Dependabot opens weekly PRs, and checks the images in `infra/` every weekday. `vitest` and `@vitest/coverage-v8` move together. These major versions are ignored
+**Dependency updates.** Dependabot opens weekly PRs, and checks the images in `infra/` every weekday. Its alerts and security updates are turned off: `security.yml` finds the vulnerable packages, and you fix them by hand. `vitest` and `@vitest/coverage-v8` move together. These major versions are ignored
 until the matching `ignore` entry in `.github/dependabot.yml` is removed:
 
 | Package | Why it waits |
@@ -186,7 +186,7 @@ Squid. Three things Dependabot does not cover:
 
 **Minimum package age.** New releases wait, so that a hijacked package has time to be noticed: 30 days for NuGet, npm and actions,
 7 for the images in the `Dockerfile`, whose patches often carry security fixes. The images in `infra/` do not wait, because some of them face
-the internet: read the release notes before merging. Keep their `default-days: 0`: without it the wait is 3 days. Dependabot's alerts and security updates are turned off in this repository, so `security.yml` is what finds a vulnerable package, and its fix is made by hand. `min-release-age` in
+the internet: read the release notes before merging. Keep their `default-days: 0`: without it the wait is 3 days. `min-release-age` in
 `src/Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
 later, which `.nvmrc` provides). Versions already in `package-lock.json` install whatever their age.
 
