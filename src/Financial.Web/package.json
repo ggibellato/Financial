@@ -59,6 +59,7 @@
       "minimatch": "^11.0.12"
     },
     "openapi-typescript": {
+      "js-yaml": "4.3.3",
       "typescript": "$typescript"
     },
     "typed-rest-client": {
