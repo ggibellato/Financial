@@ -66,5 +66,5 @@ A release that migrates a data file can also keep reads running, but going back 
 - **"App is down" after the computer sleeps: not tested.** It fires when the health check has no data for 2 minutes, so waking the computer could send a false alarm. If one arrives while the app is fine, change the rule in `infra/observability/grafana/alerts.yaml`.
 - **A second app** in the same observability stack: what must change is in `infra/observability/README.md` §Adding a second app.
 - **Wake the computer from the phone.** While it sleeps, remote access fails. The user will investigate Wake-on-LAN: whether the router or another always-on device at home can send the signal without opening a router port, and whether this computer wakes from it. After a restart, someone must still sign in to Windows before Docker starts.
-- **The flood test with the real data.** The limits on the public address were tried with test data only ([rule 16](../completed/remote-access-plan.md#rules)).
+- **The flood test with the real data.** The limits on the public address were tried with test data only ([rule 16](../../infra/production/sign-in-rules.md)).
 - **`deploy.ps1` could copy `infra/production` to the install folder.** Today the running containers read their settings from the repo folder, so switching a branch there can change them at the next restart.

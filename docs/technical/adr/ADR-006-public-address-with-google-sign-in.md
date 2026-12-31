@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-31
 - Deciders: Gleison Gibellato da Silva
-- Related: `docs/completed/remote-access-plan.md` (every decision, rule and check), `infra/production/README.md` (how it works today), `docs/emergency.md` (what to do when something goes wrong), `docs/baseline/06-api.md` §Authentication, `docs/technical/prd/P79-prd-read-only-access/` (the roles), `ADR-004-closed-container.md`, `ADR-005-alert-emails.md`
+- Related: `docs/completed/remote-access-plan.md` (every decision and check), `infra/production/README.md` (how it works today), `infra/production/sign-in-rules.md` (the rules), `docs/emergency.md` (what to do when something goes wrong), `docs/baseline/06-api.md` §Authentication, `docs/technical/prd/P79-prd-read-only-access/` (the roles), `ADR-004-closed-container.md`, `ADR-005-alert-emails.md`
 
 ## Status
 
@@ -29,8 +29,8 @@ undo a stranger having read it.
 1. **The app has a public address, given by Tailscale Funnel in a container.** It needs no open port on the
    router and hides the home IP address. Stopping that container closes the address.
 2. **A Google sign-in stands in front of every address of the app,** on this computer too. oauth2-proxy does
-   it, in one container per address, and stands in the path of the requests, not beside it. Only the health
-   check is open, on a port of its own.
+   it, in one container per address. Every request goes through it, so there is no way around it. Only the
+   health check is open, on a port of its own.
 3. **Only listed people get in.** Google lets any account through, so the lists decide: one in the sign-in
    and one in the app.
 4. **The app knows two roles, `admin` and `viewer`,** by the signed-in email. The server refuses every save
