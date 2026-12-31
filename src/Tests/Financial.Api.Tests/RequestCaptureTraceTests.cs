@@ -3,10 +3,12 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Financial.Api.Tests.Access;
 using Financial.TestUtilities;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 
 namespace Financial.Api.Tests;
 
@@ -15,6 +17,7 @@ public sealed class RequestCaptureTraceTests : IDisposable
 {
     private const string ExpensesUrl = "/api/v1/financial/expenses";
     private const string BodyTag = "http.request.body";
+    private const string CaptureEnabledSetting = "Observability:RequestCapture:Enabled";
 
     private readonly ConcurrentDictionary<ActivityTraceId, Activity> _stoppedRequests = new();
     private readonly ActivityListener _listener;
@@ -55,6 +58,25 @@ public sealed class RequestCaptureTraceTests : IDisposable
         activity.GetTagItem("http.request.header.content-type").Should().Be("application/json");
         activity.TagObjects.Select(tag => tag.Value?.ToString()).Should().NotContain(
             value => value != null && value.Contains("leaked-token"));
+    }
+
+    [Fact]
+    public async Task PostExpense_RecordsNothingThatWasTyped_WithTheSettingsOfTheInstalledApp()
+    {
+        var settingsFolder = Path.Combine(RepoRoot.Find(), "src", "Financial.Api");
+        var installedApp = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(settingsFolder, "appsettings.json"))
+            .AddJsonFile(Path.Combine(settingsFolder, "appsettings.Production.json"))
+            .Build();
+        await using var factory = CreateFactory().WithWebHostBuilder(builder =>
+            builder.UseSetting(CaptureEnabledSetting, installedApp[CaptureEnabledSetting]));
+        using var client = factory.CreateClient();
+
+        var (response, activity) = await SendAsync(client, ValidExpense.Json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        activity.TagObjects.Select(tag => tag.Value?.ToString()).Should().NotContain(
+            value => value != null && (value.Contains("54.32") || value.Contains(ValidExpense.Description)));
     }
 
     [Fact]

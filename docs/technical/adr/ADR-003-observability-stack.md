@@ -18,6 +18,9 @@ Update, 2026-12-25: that decision is now `ADR-004-closed-container.md`. The file
 
 Update, 2026-12-27: point 10 is replaced by `ADR-005-alert-emails.md`. Alerts are now emailed.
 
+Update, 2026-12-31: the installed app no longer records request bodies, so its traces
+no longer hold what is typed in a save.
+
 ## Context
 
 The app already sent OpenTelemetry traces to Jaeger, which kept them in memory. That showed

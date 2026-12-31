@@ -129,7 +129,7 @@ Off by default: a plain `dotnet run` sends nothing. The compose container and th
 | `Observability:ExportMetrics` | `false` | Sends metrics every 15 seconds. The endpoint must be an OpenTelemetry Collector; with Langfuse the app does not start |
 | `Observability:ExportLogs` | `false` | Sends the log lines. Same condition |
 | `Observability:Langfuse:PublicKey`, `:SecretKey` | empty | Required with Langfuse; without them the app does not start |
-| `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers, while observability is on |
+| `Observability:RequestCapture:Enabled` | `true` | Records the masked request body and safe headers, while observability is on. Off in the installed app, whose traces open without a login on this computer |
 | `Observability:RequestCapture:MaxBodyBytes` | `16384` | 1 to 1048576; out of range stops the app at startup. A larger body is left out, not cut |
 | `Observability:RequestCapture:AdditionalRedactedFields` | empty | More JSON fields to mask; ignores case, `_` and `-` |
 
@@ -138,8 +138,8 @@ Off by default: a plain `dotnet run` sends nothing. The compose container and th
 **What a trace may contain:**
 
 - Service and storage spans hold only an allow-list: context, entity type and GUID, operation, result and error type. Never amounts, account names or exception messages.
-- The request span also holds the JSON body, **amounts and descriptions included**. Credentials and account or card numbers are masked by field name; tokens and card numbers also by shape. Invalid JSON is left out.
-- Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded.
+- While `RequestCapture` is on, the request span also holds the JSON body, **amounts and descriptions included**. Credentials and account or card numbers are masked by field name; tokens and card numbers also by shape. Invalid JSON is left out.
+- Only the `Content-Type`, `Accept` and `User-Agent` headers are recorded, and only while `RequestCapture` is on.
 
 ### Langfuse
 
