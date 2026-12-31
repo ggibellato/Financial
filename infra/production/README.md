@@ -1,6 +1,6 @@
 # Installed app
 
-The app runs closed: it sees only [its own folders](../../docs/baseline/12-deployment.md#install-folder) of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors, and a Google sign-in stands in front of the way in. Why it is closed: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md). The rules of the sign-in: [remote access plan](../../docs/pending/remote-access-plan.md#rules).
+The app runs closed: it sees only [its own folders](../../docs/baseline/12-deployment.md#install-folder) of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors, and a Google sign-in stands in front of the way in. **When something goes wrong: [emergency.md](../../docs/emergency.md).** Why it is closed: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md). Why it has a public address: [ADR-006](../../docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). The rules of the sign-in: [remote access plan](../../docs/completed/remote-access-plan.md#rules).
 
 ```mermaid
 flowchart LR
@@ -31,8 +31,6 @@ The settings that the [sign-in test](../sign-in-test/README.md) also uses are in
 
 **Each network carries one hop.** `sign-in-public` can't reach the way in of this computer, and Grafana can't reach `door-in` or the app. The app's telemetry uses a separate closed network, `telemetry`, and the sign-ins reach Grafana through `grafana-sign-in`; see the [observability README](../observability/README.md).
 
-**`routes.yml` is no longer used.** The version before the sign-in reads it. Delete it once the version with the sign-in is installed.
-
 ## Commands
 
 `scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). Run these from the repo folder:
@@ -48,7 +46,7 @@ The settings that the [sign-in test](../sign-in-test/README.md) also uses are in
 | **Close the public address** | `docker compose -f infra/production/docker-compose.yml stop tailscale` |
 | Open the public address | `docker compose -f infra/production/docker-compose.yml up -d --no-deps --scale tailscale=1 tailscale` |
 
-A deploy or a restart of the computer leaves the public address open or closed, as it was. To close it from another place, see [the plan](../../docs/pending/remote-access-plan.md#if-something-goes-wrong).
+A deploy or a restart of the computer leaves the public address open or closed, as it was. To close it from another place, see [emergency.md](../../docs/emergency.md#close-the-public-address).
 
 **Close the public address before you put a copy of the real data in `data/`,** and open it again when the copy is gone. The test container (8081) and the development servers have no sign-in, and a container with internet access can reach them.
 

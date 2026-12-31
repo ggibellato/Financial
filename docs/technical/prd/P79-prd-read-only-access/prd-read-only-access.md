@@ -4,7 +4,7 @@
 
 The app gets two roles: `admin`, who can do everything, and `viewer`, who sees everything and can change nothing. The user's wife is the first viewer, on her laptop and phone.
 
-The app decides the role from the email that the sign-in in front of it passes on. The sign-in itself, with Google, is built in [remote-access-plan.md](../../../pending/remote-access-plan.md). This PRD is the part inside the app, and it comes first. It is built and tested without the sign-in, and it changes nothing in the installed app until the sign-in is live.
+The app decides the role from the email that the sign-in in front of it passes on. The sign-in itself, with Google, is built in [remote-access-plan.md](../../../completed/remote-access-plan.md). This PRD is the part inside the app, and it comes first. It is built and tested without the sign-in, and it changes nothing in the installed app until the sign-in is live.
 
 The server refuses every save by a viewer, whatever program sends it. The web app also hides what a viewer can't do, but that is for comfort, not protection. A switch uses the same rule to make the public address read-only for the admin too.
 

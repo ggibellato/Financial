@@ -1,6 +1,6 @@
 # Project
 
-Personal tool to follow investments (Brazil + UK brokers) and household cash flow. Single user, self-hosted.
+Personal tool to follow investments (Brazil + UK brokers) and household cash flow. One household, self-hosted: one admin, and a viewer who can only read.
 
 | Look in | For |
 |---|---|
@@ -8,6 +8,7 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 | `docs/baseline/` | How the system is built today; business rules in `09-domain-investment.md` and `10-domain-cashflow.md` |
 | `README.md`, `docs/google-setup.md` | Running and configuring the app |
 | `docs/baseline/12-deployment.md` | Docker, deploy, data migrations, import tools |
+| `infra/production/README.md`, `docs/emergency.md` | The installed app: sign-in, public address, people; what to do when something goes wrong |
 | `docs/technical/` | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`) |
 | `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
 
@@ -161,7 +162,7 @@ These bind at every stage — discovery, design, implementation, review. Everyth
 
 5. **`main` is always deployable.** After every merge it builds, passes the required tests, and starts with `docker compose -f infra/test/docker-compose.yml up` with existing functionality intact.
 
-6. **Right-sized, not over-engineered.** Single-user, self-hosted, one install per person. Follow the standards; don't build for scale that will never arrive.
+6. **Right-sized, not over-engineered.** One household, self-hosted, one install. Follow the standards; don't build for scale that will never arrive.
 
 ## UI / UX invariants
 

@@ -1,5 +1,5 @@
 query-filters:
-  # The API has no sign-in by design (single-user, self-hosted); see README "Security scanning".
+  # One middleware checks every endpoint, off by default; see docs/ci-affected-pipeline.md, "Security scanning".
   - exclude:
       id: cs/web/missing-function-level-access-control
   - exclude:

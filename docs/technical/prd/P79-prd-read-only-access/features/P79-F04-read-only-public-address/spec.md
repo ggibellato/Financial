@@ -14,7 +14,7 @@ Complexity: simple. `Financial.Api` and `Financial.Web`. No new endpoint and no 
 - The refusal, with its own code and message, and the read-only screens with the label "Read only: public address".
 
 **Excluded**
-- `door-in` setting the header: steps 2 and 8 of the [remote access plan](../../../../../pending/remote-access-plan.md), rule 14.
+- `door-in` setting the header: steps 2 and 8 of the [remote access plan](../../../../../completed/remote-access-plan.md), rule 14.
 - A button in the app for the switch. Nobody who gets in can turn it off.
 
 **Consumes:** the access file and the person (F01), the read-only rule (F02), the read-only screens (F03).
@@ -71,7 +71,7 @@ flowchart TD
 | `src/Financial.Web/src/components/ChangesOnlyPage.tsx` | Modified | The page of an address made for changing data says why by reason |
 | `src/Financial.Web/src/App.tsx`, `App.css` | Modified | The label's place on a phone |
 
-Documents: `docs/baseline/06-api.md` §Authentication (header, switch, code, example file); `docs/ui/react.md` (the reason); `docs/pending/remote-access-plan.md` (the names of the header and the switch in rule 14 and step 8, and the switch in "If something goes wrong").
+Documents: `docs/baseline/06-api.md` §Authentication (header, switch, code, example file); `docs/ui/react.md` (the reason); `docs/completed/remote-access-plan.md` (the names of the header and the switch in rule 14 and step 8, and the switch in "If something goes wrong").
 
 ## 5. API Contracts
 

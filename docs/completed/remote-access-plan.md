@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 7 are done (2026-12-31). Step 8 is built, not deployed.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Finished on 2026-12-31: live for both people.** This is the record of what was decided, tried and found. The rules below still hold. How it works today: [infra/production](../../infra/production/README.md). The decision in short: [ADR-006](../technical/adr/ADR-006-public-address-with-google-sign-in.md). When something goes wrong: [emergency.md](../emergency.md).
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -31,7 +31,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 
 **The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
 
-## Proposed design
+## Design
 
 ```mermaid
 flowchart LR
@@ -129,9 +129,9 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - The container needs no special rights and no writable files besides its state. It sends its own logs to Tailscale unless `--no-logs-no-support` is set.
    - The busiest second of the phone had 75 requests. The limit is 50 a second with bursts of 200.
    - 20,000 requests each to the sign-in and to Grafana, sent inside this computer to spare Tailscale's servers: both stayed within their limits, and this computer answered as fast as before.
-   - **Removing the machine in Tailscale's admin console doesn't close the address,** which still answered more than 3 minutes later. Taking away its Funnel permission does, within half a minute ([steps](#if-something-goes-wrong)).
+   - **Removing the machine in Tailscale's admin console doesn't close the address,** which still answered more than 3 minutes later. Taking away its Funnel permission does, within half a minute ([steps](../emergency.md#close-the-public-address)).
 
-   *Still open, before step 8:* signing in to Google with the phone off, and "find my phone".
+   *Not tried, by the user's choice:* signing in to Google with the phone off, and "find my phone".
 6. **Watching for attacks. Done, for the test setup.** Send the logs of oauth2-proxy and Traefik to Loki; today only the app's logs are there. One Grafana dashboard: refused requests and refused sign-ins per hour, new sign-ins, and the requests and saves that came through the public address, by hour. Two alerts: a request that oauth2-proxy passed on with no user name, even when `door-in` then refused it (rule 13), and a new sign-in, with the email that signed in. Refused requests are counted, not alerted: scanners knock all day.
    *Check:* a refused Google account, a new sign-in and a save from the phone each show on the dashboard, and the new sign-in alert arrives on the phone. The logs hold no cookie or key.
    *Result (2026-12-30):* a refused account, a sign-in and a save show on the dashboard, both alerts fire, and the logs hold no cookie, key or one-time code. From the phone, on mobile data, the sign-in and the save were recorded, and the email that names the person arrived. The second alert was tried only with a made-up line. What was decided or learned:
@@ -142,9 +142,9 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 7. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Dependabot checks the images in `infra/` daily, with no wait ([how, and what it does not cover](../ci-affected-pipeline.md#security-scanning)). Daily means Monday to Friday; the GitHub emails cover the weekend, and the Grafana security fixes that Dependabot can't see.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
    *Result (2026-12-30):* the first run had no error and proposed the updates of Tailscale and Jaeger. Not seen yet: a version proposed within a day of its release, because no program had one.
-8. **Installed app.** Move the design to `infra/production`, with its `README.md`. `infra/sign-in-test` then uses production's `routes.yml`, `oauth2-proxy.cfg` and `oauth2-proxy.yml`, so a new version is tried with the settings of the installed app. Ask the user before deploying.
+8. **Installed app. Done.** Move the design to `infra/production`, with its `README.md`. `infra/sign-in-test` then uses production's `routes.yml`, `oauth2-proxy.cfg` and `oauth2-proxy.yml`, so a new version is tried with the settings of the installed app. Ask the user before deploying.
    - **It goes live in three stages (decided on 2026-12-31),** each checked before the next: the sign-in on this computer with only the user's email; then the public address; then the second user. She is last because a failed deploy puts the previous image back, and the image from before P79 knows no roles.
-   - Deploy soon after the merge, in the order of [infra/production](../../infra/production/README.md#set-up-the-sign-in): the running containers read their settings from the repo folder. `routes.yml` stays until that deploy, because the running `door-in` reads it. If the Collector restarts between the merge and the deploy, "App is down" fires with the app running.
+   - Deploy soon after the merge, in the order of [infra/production](../../infra/production/README.md#set-up-the-sign-in): the running containers read their settings from the repo folder. `routes.yml` stays until that deploy, because the running `door-in` reads it (deleted in step 9). If the Collector restarts between the merge and the deploy, "App is down" fires with the app running.
    - The production compose file also needs `funnel.json`, and in `door-in`'s command the middlewares of each way in (`address-local`, `address-public`, `limit-public`). Without them the read-only switch and the request limit don't work, with no error.
    - The local sign-in takes the app's port, 8480, from `door-in`. The health port is 8481, and the Collector and `deploy.ps1` change to it.
    - The `logging` settings and `door-in`'s access log options move to a file that both setups read, so the two can't drift apart. Only the tag differs: `production`.
@@ -161,47 +161,23 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - The second user: her Google account needs a passkey or two-step verification. Her email joins the allowed-emails file only when the app's check works. She gets no Grafana user: `/grafana` shows her the login page and nothing more.
    - Taking her access away: remove her from the access file, and her open sign-in stops working at once. Then remove her from the allowed-emails file and restart both oauth2-proxies.
    *Check:* from a container with internet access, no port of the installed app gives data without the sign-in (rule 12). From another device on the home Wi-Fi, neither the app's port nor the health port answers on this computer's home address (rule 7). The deploy, the Collector's health check, the sign-in on this computer, connecting the calendar from it, and a change saved from the phone. Signed in as the second user, every page of her menu opens and no save works, not even one sent by hand. A third Google account is refused. After her email is removed, her open sign-in stops working. The new sign-in alert names who signed in.
-9. **Documents.** An ADR for the public address, the two roles, the secret of `door-in` and what changed since ADR-004 (port 8480, one folder per secret); the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one. The texts that say "single user" change to one admin and one viewer.
+   *Result (2026-12-31):* all three stages went live that day, and the deploy cost 11 seconds without the app. Passed: the deploy and the Collector's health check; the sign-in on this computer and connecting the calendar from it; no answer from another device on the home Wi-Fi; from another container, 403 on the app's port, and on the health port only health; from the phone on mobile data, the sign-in and two saves; the "New sign-in" email. The second user signed in on her phone and saw no buttons that save. What it showed:
+   - The sign-in fails when it starts at `localhost:8480`: its cookie belongs to one of the two names. Each try counts twice as a failed sign-in on the dashboard.
+   - The home router remembered for a few minutes that the public address didn't exist.
+   - Not tried again on the installed app, because they passed in the test: a save sent by hand as the second user, a third Google account, her email removed, and the flood of rule 16. The user chose not to check the second step of her Google account.
+9. **Documents. Done.** An ADR for the public address, the two roles, the secret of `door-in` and what changed since ADR-004 (port 8480, one folder per secret); the "no sign-in" text in `README.md`, `docs/baseline/README.md`, `docs/baseline/06-api.md` and `docs/ci-affected-pipeline.md`; ADR-004 gets only a link to the new one. The texts that say "single user" change to one admin and one viewer.
 
 **Done when:** with home Wi-Fi off, the phone opens the app, saves a change and opens Grafana; without the sign-in, no address of the app shows data, public or on this computer. The second user opens every page from her laptop and phone, and no save of hers works.
 
 ## If something goes wrong
 
-| Problem | Do |
-|---|---|
-| Anything looks wrong, or a serious flaw in Traefik, oauth2-proxy or Tailscale | Stop the Tailscale container until it is fixed: public access ends, and the app keeps working on this computer |
-| You want to stop changes from the internet and still look at the data | Set `publicAddressReadOnly` to `true` in the access file on this computer. It counts from the next request, for everyone. It doesn't stop anyone from reading: for that, stop the Tailscale container |
-| The public address is flooded with requests | Stop the Tailscale container: the flood ends for this computer, and the app keeps working on it. Start it again later |
-| The sign-in fails on this computer | The data is untouched. Without internet: wait, a new sign-in needs Google. After an update of oauth2-proxy: go back to the version before it. Never open a route without the sign-in to get in |
-| The second user's phone lost, or her access must end | Take her access away as step 8 says |
-| Somebody got in, or a secret leaked | Stop the Tailscale container, then follow [the steps below](#somebody-got-in-or-a-secret-leaked) |
-| The public address must close, and you are not at this computer | From any browser, open [Tailscale's admin console](https://login.tailscale.com/admin), **Access controls → JSON editor**, delete the whole `"nodeAttrs"` part and save. Refresh the app: it must stop answering. Removing the machine is not enough. To open the address again, put the part back |
-| Phone lost | First lock or erase it from another device, with the phone maker's "find my phone" service. Away from home: close the public address as in the row above. At this computer: change the public oauth2-proxy's cookie secret and restart it, so every sign-in from the phone ends. Then remove the phone from the Google account. Changing the Google password does not end a sign-in |
+Moved to [emergency.md](../emergency.md), with a security check for every 3 months.
 
-### Somebody got in, or a secret leaked
+## Not answered
 
-1. Stop the Tailscale container. If the app itself may have been reached, stop the app too.
-2. Save the logs of the app, oauth2-proxy and Traefik: Loki deletes them after 7 days.
-3. If the Google account may be the way in, change its password, sign out the devices you don't know, and check its second step and recovery options. The data and its backups are in that account too.
-4. Remove the machine in Tailscale's admin console.
-5. Change both cookie secrets, the Google client secret and the secret of `door-in` (rule 15, in both of its files), and restart both oauth2-proxies and `door-in`. Every sign-in ends.
-6. If the app may have been reached, delete the Drive key in Google Cloud and create a new one ([google-setup.md](../google-setup.md#google-drive)), and remove the app's calendar access in the [Google account](https://myaccount.google.com/connections).
-7. If Grafana may have been reached, change its passwords and make a [new alert token](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks).
-8. Compare the data with a copy from before it happened, and [restore](../../infra/drive-backup/README.md#restore-a-copy) if needed; its step 2 is step 6 here. Start the app if you stopped it, and connect the calendar again if you removed its access.
-9. Only when the way in is known and closed, start the Tailscale container with a new join key. If the address changed, register the new return address and set it in the public oauth2-proxy.
-
-## Still open
-
-To test, not assumed:
-
-- The numbers of rule 16 again in step 8, with the real data.
-- The Collector and `deploy.ps1` reach the health port (step 2). Before step 2, search the repository and the scheduled tasks for anything else that calls the app's port without a browser.
-- Whether the oauth2-proxies can reach Google through `door-out` and its list of sites, so that only the local one needs a network with a way out (step 2).
-- Browsers keep the cookie away from other people's `ts.net` sites.
-
-## Later: wake the computer from the phone
-
-The user will investigate this. The idea is to send a wake-up signal (Wake-on-LAN) over the internet. To find out: whether the router or another always-on device at home can send it without opening a router port, and whether this computer wakes from it. It wakes a sleeping computer; after a restart, someone must still sign in to Windows before Docker starts.
+- The numbers of rule 16 with the real data ([small things](../pending/always-on-next-steps.md#7-small-things)).
+- Whether the oauth2-proxies could reach Google through `door-out` and its list of sites. Today each has a network of its own with a way out.
+- Whether browsers keep the cookie away from other people's `ts.net` sites.
 
 ## Later: more roles
 

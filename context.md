@@ -1,6 +1,6 @@
 # Purpose and Domains
 
-A personal tool for one household: single user, self-hosted. It has **two independent domains**, each with its own data file and no references between them.
+A personal tool for one household, self-hosted: one person who uses and changes everything, and optionally others who can only read. It has **two independent domains**, each with its own data file and no references between them.
 
 | Domain | What the user does with it | Rules |
 |---|---|---|
@@ -31,14 +31,14 @@ How the system is built: [docs/baseline](docs/baseline/README.md). How to run it
 ## Principles
 
 - Business rules live in Domain and Application, never in the UI, and can be tested without a UI, a database or an external service.
-- Data is stored in JSON files; a database is not needed for one user. Storage sits behind an interface, so it can be replaced with little impact.
+- Data is stored in JSON files; a database is not needed for one household. Storage sits behind an interface, so it can be replaced with little impact.
 - Prefer simple solutions, designed around what the user needs. No abstraction or dependency without a use.
 
 The binding rules are in `CLAUDE.md` and `docs/rules/`.
 
 ## Running it
 
-The installed app runs always on, in Docker, closed behind two proxies. How it works: [infra/production/README.md](infra/production/README.md). Why: [ADR-004](docs/technical/adr/ADR-004-closed-container.md). Still open, such as a backup and a login: [always-on-next-steps.md](docs/pending/always-on-next-steps.md).
+The installed app runs always on, in Docker, closed behind two proxies and a Google sign-in. It opens on its own computer and, from anywhere, on a public address. How it works: [infra/production/README.md](infra/production/README.md). Why: [ADR-004](docs/technical/adr/ADR-004-closed-container.md) and [ADR-006](docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). When something goes wrong: [emergency.md](docs/emergency.md). Still open: [always-on-next-steps.md](docs/pending/always-on-next-steps.md).
 
 ## Observability
 
@@ -66,4 +66,4 @@ The app exports OpenTelemetry traces, a few metrics of its own and its log lines
 
 A save answers before the file reaches Google Drive, so failed saves are measured apart: the share of saves that reached it, and how long the oldest change has been waiting.
 
-**Five alerts** watch `production`: the app is down, the app is failing, half of the downtime budget is spent, changes are not being saved, and memory is too high. Each is emailed to the owner when it starts and when it ends. A sixth fires all the time on purpose: its weekly email proves that the emails still arrive.
+**Five alerts** watch `production`: the app is down, the app is failing, half of the downtime budget is spent, changes are not being saved, and memory is too high. Each is emailed to the owner when it starts and when it ends. Two more watch the sign-in: a new sign-in, and a request that passed without a name. One fires all the time on purpose: its weekly email proves that the emails still arrive.

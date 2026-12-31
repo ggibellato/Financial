@@ -1,6 +1,6 @@
 # Sign-in test
 
-The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in the [remote access plan](../../docs/pending/remote-access-plan.md).
+The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in the [remote access plan](../../docs/completed/remote-access-plan.md#rules).
 
 ```mermaid
 flowchart LR
@@ -87,4 +87,4 @@ docker compose -f infra/sign-in-test/docker-compose.yml up -d --scale tailscale=
 docker compose -f infra/sign-in-test/docker-compose.yml stop tailscale
 ```
 
-A plain `up` or `down` closes it too. To close it from another place, see [the plan](../../docs/pending/remote-access-plan.md#if-something-goes-wrong).
+A plain `up` or `down` closes it too. To close it from another place, see [emergency.md](../../docs/emergency.md#close-the-public-address).

@@ -1,14 +1,16 @@
 # Financial
 
-A personal tool to follow investments in Brazil and the United Kingdom, and household cash flow. One user, self-hosted: a .NET 10 API that also serves a React web app, with the data in JSON files.
+A personal tool to follow investments in Brazil and the United Kingdom, and household cash flow. For one household, self-hosted: a .NET 10 API that also serves a React web app, with the data in JSON files.
 
-> **There is no sign-in by default.** Anyone who can reach the port can read and change the data. See [Authentication](docs/baseline/06-api.md#authentication).
+> **The app has no sign-in of its own.** Run as below, anyone who can reach the port can read and change the data. The [installed app](infra/production/README.md) stands behind a Google sign-in. See [Authentication](docs/baseline/06-api.md#authentication).
 
 | To know about | Read |
 |---|---|
+| **Something looks wrong: close the public address, lost phone, security check** | [emergency.md](docs/emergency.md) |
 | What the app is for, and what is measured | [context.md](context.md) |
 | How it is built and its business rules | [docs/baseline](docs/baseline/README.md) |
 | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`) | [docs/technical](docs/technical/) |
+| The installed app: sign-in, public address, people, commands | [infra/production/README.md](infra/production/README.md) |
 | Docker, deploy, data migrations, import tools | [12-deployment.md](docs/baseline/12-deployment.md) |
 | Google Drive and Google Calendar | [google-setup.md](docs/google-setup.md) |
 | CI, coverage and security scans | [ci-affected-pipeline.md](docs/ci-affected-pipeline.md) |
