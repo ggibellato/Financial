@@ -55,6 +55,26 @@ services:
   grafana:
     image: grafana/grafana:13.4.1
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 2
+    mem_limit: 1g
+    pids_limit: 1000
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    env_file:
+      - ./grafana/sign-in.env
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3000/grafana/
+      GF_AUTH_PROXY_WHITELIST: 10.84.94.10,10.84.94.11
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -65,6 +85,9 @@ services:
       - E:/apps/financial/secrets/alert-email:/etc/grafana/alert-secrets:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+    networks:
+      - default
+      - grafana-sign-in
 
 volumes:
   prometheus-data:
@@ -74,5 +97,7 @@ volumes:
   grafana-data:
 
 networks:
+  grafana-sign-in:
+    external: true
   telemetry:
     external: true

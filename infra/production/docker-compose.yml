@@ -6,6 +6,11 @@ x-logging: &limited-logs
     max-size: 10m
     max-file: "3"
 
+x-access-logs: &access-logs
+  driver: fluentd
+  options:
+    tag: production
+
 services:
   app:
     image: financial:${VERSION:-latest}
@@ -16,8 +21,11 @@ services:
       TZ: Europe/London
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       HTTPS_PROXY: http://door-out:3128
+      Access__RequirePerson: "true"
+      Access__FilePath: /app/secrets/access/access.json
     volumes:
       - E:/apps/financial/config/appsettings.Production.json:/app/appsettings.Production.json:ro
+      - E:/apps/financial/secrets/access:/app/secrets/access:ro
       - E:/apps/financial/secrets/google-drive:/app/secrets/google-drive:ro
       - E:/apps/financial/secrets/google-calendar:/app/secrets/google-calendar:ro
       - E:/apps/financial/secrets/google-calendar-connection:/app/secrets/google-calendar-connection
@@ -37,29 +45,77 @@ services:
       - inside
       - telemetry
 
-  door-in:
-    image: traefik:v3.8.3
+  sign-in-local:
+    extends:
+      file: docker-compose.shared.yml
+      service: sign-in
     restart: unless-stopped
-    logging: *limited-logs
-    command:
-      - --entrypoints.web.address=:8080
-      - --providers.file.filename=/etc/traefik/routes.yml
-      - --global.checknewversion=false
-      - --global.sendanonymoususage=false
+    logging: *access-logs
+    env_file:
+      - E:/apps/financial/secrets/oauth2-local/address-and-client.env
+    depends_on:
+      - door-in
     ports:
-      - "8480:8080"
+      - "127.0.0.1:8480:4180"
     volumes:
-      - ./routes.yml:/etc/traefik/routes.yml:ro
+      - E:/apps/financial/secrets/oauth2-local/secrets:/secrets:ro
     networks:
-      - inside
-      - outside
-    user: "65532:65532"
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 256m
+      signed-in-local:
+      grafana-sign-in:
+        ipv4_address: 10.84.94.10
+      way-out-local:
+
+  sign-in-public:
+    extends:
+      file: docker-compose.shared.yml
+      service: sign-in
+    restart: unless-stopped
+    logging: *access-logs
+    env_file:
+      - E:/apps/financial/secrets/oauth2-public/address-and-client.env
+    volumes:
+      - E:/apps/financial/secrets/oauth2-public/secrets:/secrets:ro
+    networks:
+      from-internet:
+      signed-in-public:
+      grafana-sign-in:
+        ipv4_address: 10.84.94.11
+      way-out-public:
+
+  tailscale:
+    extends:
+      file: docker-compose.shared.yml
+      service: tailscale
+    restart: unless-stopped
+    env_file:
+      - E:/apps/financial/secrets/tailscale/machine-name.env
+    volumes:
+      - E:/apps/financial/secrets/tailscale/secrets:/secrets:ro
+      - E:/apps/financial/secrets/tailscale/state:/var/lib/tailscale
+    networks:
+      - from-internet
+      - way-out-tailscale
+
+  door-in:
+    extends:
+      file: docker-compose.shared.yml
+      service: door-in
+    restart: unless-stopped
+    logging: *access-logs
+    extra_hosts:
+      - way-in-local=10.84.95.10
+      - way-in-public=10.84.96.10
+    ports:
+      - "127.0.0.1:8481:8090"
+    volumes:
+      - E:/apps/financial/secrets/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
+    networks:
+      signed-in-local:
+        ipv4_address: 10.84.95.10
+      signed-in-public:
+        ipv4_address: 10.84.96.10
+      inside:
+      health:
 
   door-out:
     image: ubuntu/squid:7.2-26.04
@@ -92,5 +148,23 @@ networks:
   inside:
     internal: true
   outside:
+  health:
+  from-internet:
+    internal: true
+  signed-in-local:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.84.95.0/24
+  signed-in-public:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.84.96.0/24
+  way-out-local:
+  way-out-public:
+  way-out-tailscale:
+  grafana-sign-in:
+    external: true
   telemetry:
     external: true

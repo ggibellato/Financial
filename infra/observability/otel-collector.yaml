@@ -8,7 +8,7 @@ receivers:
   http_check:
     collection_interval: 15s
     targets:
-      - endpoint: http://host.docker.internal:8480/api/v1/financial/health
+      - endpoint: http://host.docker.internal:8481/api/v1/financial/health
         method: GET
         timeout: 5s
 

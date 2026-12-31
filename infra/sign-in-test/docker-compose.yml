@@ -15,32 +15,22 @@ x-closed: &closed
       max-size: 10m
       max-file: "3"
 
-x-logs-to-loki: &logs-to-loki
+x-access-logs: &access-logs
   driver: fluentd
   options:
-    fluentd-address: localhost:24224
-    fluentd-async: "true"
     tag: test
-    labels: com.docker.compose.service
-
-x-sign-in: &sign-in
-  <<: *closed
-  logging: *logs-to-loki
-  image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
-  command:
-    - --config=/etc/oauth2-proxy.cfg
-    - --alpha-config=/etc/oauth2-proxy.yml
 
 services:
   sign-in-local:
-    <<: *sign-in
+    extends:
+      file: ../production/docker-compose.shared.yml
+      service: sign-in
+    logging: *access-logs
     env_file:
       - ./private/oauth2-local/address-and-client.env
     ports:
       - "127.0.0.1:8482:4180"
     volumes:
-      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
-      - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
       - ./private/oauth2-local/secrets:/secrets:ro
     networks:
       signed-in-local:
@@ -49,12 +39,13 @@ services:
       way-out-local:
 
   sign-in-public:
-    <<: *sign-in
+    extends:
+      file: ../production/docker-compose.shared.yml
+      service: sign-in
+    logging: *access-logs
     env_file:
       - ./private/oauth2-public/address-and-client.env
     volumes:
-      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
-      - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
       - ./private/oauth2-public/secrets:/secrets:ro
     networks:
       from-internet:
@@ -64,22 +55,12 @@ services:
       way-out-public:
 
   tailscale:
-    <<: *closed
-    image: tailscale/tailscale:v1.104.7
-    deploy:
-      replicas: 0
-    tmpfs:
-      - /tmp
-    environment:
-      TS_AUTHKEY: file:/secrets/join-key
-      TS_AUTH_ONCE: "true"
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_SERVE_CONFIG: /etc/funnel/funnel.json
-      TS_TAILSCALED_EXTRA_ARGS: --no-logs-no-support
+    extends:
+      file: ../production/docker-compose.shared.yml
+      service: tailscale
     env_file:
       - ./private/tailscale/machine-name.env
     volumes:
-      - ./funnel:/etc/funnel:ro
       - ./private/tailscale/secrets:/secrets:ro
       - ./private/tailscale/state:/var/lib/tailscale
     networks:
@@ -87,33 +68,16 @@ services:
       - way-out-tailscale
 
   door-in:
-    <<: *closed
-    image: traefik:v3.8.3
-    logging: *logs-to-loki
-    user: "65532:65532"
-    command:
-      - --entrypoints.local.address=10.84.85.10:8080
-      - --entrypoints.local.http.middlewares=address-local@file
-      - --entrypoints.public.address=10.84.86.10:8080
-      - --entrypoints.public.http.middlewares=limit-public@file,address-public@file
-      - --entrypoints.health.address=:8090
-      - --providers.file.directory=/etc/traefik/routes
-      - --accesslog=true
-      - --accesslog.format=json
-      - --accesslog.filters.statuscodes=400-599
-      - --accesslog.fields.defaultmode=drop
-      - --accesslog.fields.names.EntryPointName=keep
-      - --accesslog.fields.names.RequestMethod=keep
-      - --accesslog.fields.names.RequestPath=keep
-      - --accesslog.fields.names.DownstreamStatus=keep
-      - --accesslog.fields.headers.names.X-Forwarded-Email=keep
-      - --accesslog.fields.queryparameters.defaultmode=drop
-      - --global.checknewversion=false
-      - --global.sendanonymoususage=false
+    extends:
+      file: ../production/docker-compose.shared.yml
+      service: door-in
+    logging: *access-logs
+    extra_hosts:
+      - way-in-local=10.84.85.10
+      - way-in-public=10.84.86.10
     ports:
       - "127.0.0.1:8483:8090"
     volumes:
-      - ./routes.yml:/etc/traefik/routes/routes.yml:ro
       - ./private/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
     networks:
       signed-in-local:
@@ -156,16 +120,11 @@ services:
     pids_limit: 1000
     tmpfs:
       - /tmp
+    env_file:
+      - ../observability/grafana/sign-in.env
     environment:
       GF_SERVER_ROOT_URL: http://localhost:8484/grafana/
-      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
-      GF_USERS_VIEWERS_CAN_EDIT: "true"
-      GF_AUTH_PROXY_ENABLED: "true"
-      GF_AUTH_PROXY_HEADER_NAME: X-Forwarded-Email
-      GF_AUTH_PROXY_HEADER_PROPERTY: email
-      GF_AUTH_PROXY_AUTO_SIGN_UP: "false"
       GF_AUTH_PROXY_WHITELIST: 10.84.84.10,10.84.84.11
-      GF_SECURITY_CSRF_ALWAYS_CHECK: "true"
       GF_SECURITY_ADMIN_PASSWORD__FILE: /etc/grafana/secrets/admin-password
     ports:
       - "127.0.0.1:8484:3000"

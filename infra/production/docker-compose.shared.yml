@@ -1,0 +1,76 @@
+x-closed: &closed
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  cpus: 1
+  mem_limit: 256m
+  pids_limit: 200
+
+x-logs-to-loki: &logs-to-loki
+  driver: fluentd
+  options:
+    fluentd-address: localhost:24224
+    fluentd-async: "true"
+    labels: com.docker.compose.service
+
+services:
+  sign-in:
+    <<: *closed
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    logging: *logs-to-loki
+    command:
+      - --config=/etc/oauth2-proxy.cfg
+      - --alpha-config=/etc/oauth2-proxy.yml
+    volumes:
+      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+      - ./oauth2-proxy.yml:/etc/oauth2-proxy.yml:ro
+
+  door-in:
+    <<: *closed
+    image: traefik:v3.8.3
+    logging: *logs-to-loki
+    user: "65532:65532"
+    command:
+      - --entrypoints.local.address=way-in-local:8080
+      - --entrypoints.local.http.middlewares=address-local@file
+      - --entrypoints.public.address=way-in-public:8080
+      - --entrypoints.public.http.middlewares=limit-public@file,address-public@file
+      - --entrypoints.health.address=:8090
+      - --providers.file.directory=/etc/traefik/routes
+      - --accesslog=true
+      - --accesslog.format=json
+      - --accesslog.filters.statuscodes=400-599
+      - --accesslog.fields.defaultmode=drop
+      - --accesslog.fields.names.EntryPointName=keep
+      - --accesslog.fields.names.RequestMethod=keep
+      - --accesslog.fields.names.RequestPath=keep
+      - --accesslog.fields.names.DownstreamStatus=keep
+      - --accesslog.fields.headers.names.X-Forwarded-Email=keep
+      - --accesslog.fields.queryparameters.defaultmode=drop
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    volumes:
+      - ./door-in.yml:/etc/traefik/routes/door-in.yml:ro
+
+  tailscale:
+    <<: *closed
+    image: tailscale/tailscale:v1.104.7
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      replicas: 0
+    tmpfs:
+      - /tmp
+    environment:
+      TS_AUTHKEY: file:/secrets/join-key
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /etc/funnel/funnel.json
+      TS_TAILSCALED_EXTRA_ARGS: --no-logs-no-support
+    volumes:
+      - ./funnel:/etc/funnel:ro

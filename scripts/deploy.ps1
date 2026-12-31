@@ -6,7 +6,8 @@
     The running version keeps running until the new image is built. If the new version does not
     answer after the switch, the previous image and its settings are put back.
     The Google Calendar client id and return address come from scripts/deploy.local.json (gitignored,
-    created from scripts/deploy.local.example.json on first run). Setup: docs/baseline/12-deployment.md.
+    created from scripts/deploy.local.example.json on first run). The public address stays open or
+    closed, as it was. Setup: docs/baseline/12-deployment.md.
 #>
 [CmdletBinding()]
 param()
@@ -15,7 +16,8 @@ $ErrorActionPreference = 'Stop'
 
 $installDir = 'E:\apps\financial'
 $appUrl = 'http://localhost:8480'
-$healthUrl = "$appUrl/api/v1/financial/health"
+$healthUrl = 'http://localhost:8481/api/v1/financial/health'
+$dataUrl = "$appUrl/api/v1/financial/access"
 $startTimeoutSeconds = 90
 $crashesBeforeGivingUp = 3
 $versionsToKeep = 3
@@ -33,7 +35,16 @@ function Assert-Succeeded([string]$Action) {
 function Assert-ReadyToDeploy {
     docker info --format '{{.ServerVersion}}' | Out-Null
     Assert-Succeeded 'Connecting to Docker (is Docker Desktop running?)'
-    foreach ($secret in 'google-drive\google-drive-key.json', 'google-calendar\client-secret.txt') {
+    $neededSecrets = @(
+        'google-drive\google-drive-key.json'
+        'google-calendar\client-secret.txt'
+        'access\access.json'
+        'door-in\secret.yml'
+        'oauth2-local\address-and-client.env'
+        'oauth2-public\address-and-client.env'
+        'tailscale\machine-name.env'
+    )
+    foreach ($secret in $neededSecrets) {
         $secretPath = Join-Path $installDir "secrets\$secret"
         if (-not (Test-Path $secretPath)) {
             throw "$secretPath is missing. Set up the install folder first: docs/baseline/12-deployment.md."
@@ -49,6 +60,12 @@ function Write-Settings($LocalSettings) {
     $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsPath -Encoding utf8
 }
 
+function New-ClosedNetwork([string]$Name, [string[]]$Options) {
+    if (docker network ls --quiet --filter "name=^$Name$") { return }
+    docker network create --internal @Options $Name | Out-Null
+    Assert-Succeeded "Creating the $Name network"
+}
+
 function Get-AppContainerValue([string]$Format) {
     $container = docker compose -f $composeFile ps --all --quiet app
     if ($container) { docker inspect $container --format $Format }
@@ -56,7 +73,7 @@ function Get-AppContainerValue([string]$Format) {
 
 function Start-Version([string]$Version) {
     $env:VERSION = $Version
-    docker compose -f $composeFile up --detach --force-recreate --remove-orphans
+    docker compose -f $composeFile up --detach --force-recreate --remove-orphans --scale "tailscale=$publicAddressContainers"
     $started = $LASTEXITCODE -eq 0
     Remove-Item Env:\VERSION
     if (-not $started) { return $false }
@@ -83,6 +100,18 @@ function Restore-Version([string]$Version) {
     throw "The new version did not answer, so the previous one ($Version) $state. The log files are in $installDir\logs."
 }
 
+function Assert-SignInGuardsTheApp {
+    $status = 0
+    $deadline = (Get-Date).AddSeconds(30)
+    while ($status -eq 0 -and (Get-Date) -lt $deadline) {
+        try { $status = (Invoke-WebRequest -Uri $dataUrl -SkipHttpErrorCheck -TimeoutSec 5).StatusCode }
+        catch { Start-Sleep -Seconds 1 }
+    }
+    if ($status -notin 401, 403) {
+        throw "The new version runs, but $dataUrl answered $status without a sign-in instead of refusing. Close the public address and look at: docker compose -f $composeFile logs sign-in-local"
+    }
+}
+
 function Remove-OldVersions {
     docker images financial --format '{{.Tag}}' |
         Where-Object { $_ -match '^\d{8}-\d{6}-' } |
@@ -97,13 +126,13 @@ if (-not (Test-Path $localSettingsPath)) {
 }
 $localSettings = Get-Content $localSettingsPath -Raw | ConvertFrom-Json
 Assert-ReadyToDeploy
-if (-not (docker network ls --quiet --filter 'name=^telemetry$')) {
-    docker network create --internal telemetry | Out-Null
-    Assert-Succeeded 'Creating the telemetry network'
-}
+New-ClosedNetwork telemetry
+New-ClosedNetwork grafana-sign-in '--subnet', '10.84.94.0/24'
 
 $commit = git -C $repoRoot rev-parse --short HEAD
 $newVersion = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$commit"
+$publicAddressContainers = @(docker compose -f $composeFile ps --quiet --status running tailscale).Count
+Assert-Succeeded 'Checking whether the public address is open'
 $previousVersion = (Get-AppContainerValue '{{.Config.Image}}') -replace '^financial:'
 
 Write-Host "== Building financial:$newVersion ==" -ForegroundColor Cyan
@@ -118,5 +147,6 @@ $seconds = [math]::Round(((Get-Date) - $downSince).TotalSeconds)
 
 docker tag "financial:$newVersion" financial:latest
 Remove-OldVersions
+Assert-SignInGuardsTheApp
 
 Write-Host "`n== $newVersion answers at $appUrl after $seconds seconds ==" -ForegroundColor Green
