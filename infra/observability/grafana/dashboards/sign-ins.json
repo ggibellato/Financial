@@ -144,10 +144,10 @@
               "transformations": []
             }
           },
-          "description": "People who passed Google with an account that is not on the list.",
+          "description": "Google accounts that are not on the list, and sign-ins that broke off. One try can count twice, for example at localhost instead of 127.0.0.1.",
           "id": 2,
           "links": [],
-          "title": "Refused Google accounts",
+          "title": "Failed sign-ins",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",

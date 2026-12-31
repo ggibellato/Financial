@@ -114,7 +114,7 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards.yaml` | Where Grafana finds the dashboards |
 | `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors |
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive |
-| `dashboards/sign-ins.json` | Who signed in, refused accounts and visits, the pages tried without a sign-in, and the use of the public address by hour. Its environments are `production` and `test` |
+| `dashboards/sign-ins.json` | Who signed in, failed sign-ins, refused visits, the pages tried without a sign-in, and the use of the public address by hour. Its environments are `production` and `test` |
 | `alerts.yaml` | The eight alert rules below |
 | `contact-points.yaml` | Where alerts are sent: `email`, which calls the script in [infra/alert-email](../alert-email/README.md), and `email-once`, for "New sign-in" only: it adds the person and the environment to the name, and sends nothing when the alert ends |
 
