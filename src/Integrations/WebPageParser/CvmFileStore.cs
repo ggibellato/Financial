@@ -73,12 +73,13 @@ public sealed class CvmFileStore
             return SharedDownload(file, path);
         }
 
-        if (now - File.GetLastWriteTimeUtc(path) >= _settings.RevalidateAfter)
+        var cached = CachedFile(fileName, path);
+        if (now - cached.CheckedAt >= _settings.RevalidateAfter)
         {
             _ = SharedDownload(file, path);
         }
 
-        return Task.FromResult(CachedFile(fileName, path));
+        return Task.FromResult(cached);
     }
 
     private Task<CvmCachedFile> SharedDownload(CvmRemoteFile file, string path) =>
