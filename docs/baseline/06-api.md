@@ -54,7 +54,7 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 ## Middleware and static files
 
 - Exceptions become HTTP statuses in one middleware; see [02-architecture.md](02-architecture.md#errors).
-- With observability and request capture on, the masked JSON request body is recorded on the request's trace.
+- With observability and request capture on, the masked JSON request body is recorded on the request's trace. The installed app has request capture off.
 - The API serves the web app from `wwwroot`, with no proxy in front. Files under `/assets` have a hash in their name and are cached for a year. Everything else is revalidated, so a deploy shows up at once. JavaScript and CSS are compressed. API responses are neither cached nor compressed.
 - An unknown `/api/...` address returns 404; any other unknown address returns `index.html`.
 
