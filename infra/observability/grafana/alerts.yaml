@@ -455,7 +455,7 @@ groups:
           noDataState: OK
           execErrState: OK
           annotations:
-            description: Close the public address now. The sign-in let a request through with nobody signed in; even if door-in refused it, look for a security update of oauth2-proxy. Steps: docs/emergency.md.
+            description: Close the public address now. The sign-in let a request through with nobody signed in; even if door-in refused it, look for a security update of oauth2-proxy. The steps are in docs/emergency.md.
             summary: The sign-in let a request through with nobody signed in ({{ $labels.deployment_environment_name }})
           labels:
             severity: critical
