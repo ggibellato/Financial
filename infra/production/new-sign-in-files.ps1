@@ -11,13 +11,10 @@ $ErrorActionPreference = 'Stop'
 
 if (-not ($AdminEmail -and $ClientId -and $ClientSecret)) { throw 'The email, the client ID and the client secret are all needed. Nothing was written.' }
 
-$ownFolders = 'oauth2-local', 'oauth2-public', 'tailscale', 'door-in', 'access' | ForEach-Object { Join-Path $Folder $_ }
-$existing = $ownFolders | Where-Object { Test-Path $_ }
+$folders = 'oauth2-local/secrets', 'oauth2-public/secrets', 'tailscale/secrets', 'tailscale/state', 'door-in', 'access'
+$existing = $folders | ForEach-Object { Join-Path $Folder ($_ -split '/')[0] } | Select-Object -Unique | Where-Object { Test-Path $_ }
 if ($existing) { throw "Already there, so nothing was written: $($existing -join ', ')" }
 
-function New-RandomBytes([int]$Count) { , [Security.Cryptography.RandomNumberGenerator]::GetBytes($Count) }
-
-$folders = 'oauth2-local/secrets', 'oauth2-public/secrets', 'tailscale/secrets', 'tailscale/state', 'door-in', 'access'
 New-Item -ItemType Directory -Path ($folders | ForEach-Object { Join-Path $Folder $_ }) | Out-Null
 
 $emails = @($AdminEmail, $ViewerEmail) | Where-Object { $_ }
@@ -30,11 +27,11 @@ foreach ($side in $addresses.Keys) {
     )
     Set-Content "$sideFolder/secrets/client-secret" $ClientSecret -NoNewline
     Set-Content "$sideFolder/secrets/allowed-emails" $emails
-    [IO.File]::WriteAllBytes("$sideFolder/secrets/cookie-secret", (New-RandomBytes 32))
+    [IO.File]::WriteAllBytes("$sideFolder/secrets/cookie-secret", [Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 }
 Set-Content "$Folder/tailscale/machine-name.env" 'TS_HOSTNAME=not-yet'
 
-$doorInSecret = [Convert]::ToHexString((New-RandomBytes 32))
+$doorInSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 Set-Content "$Folder/door-in/secret.yml" @"
 http:
   middlewares:

@@ -1,20 +1,5 @@
 name: financial-sign-in-test
 
-x-closed: &closed
-  read_only: true
-  cap_drop:
-    - ALL
-  security_opt:
-    - no-new-privileges:true
-  cpus: 1
-  mem_limit: 256m
-  pids_limit: 200
-  logging:
-    driver: json-file
-    options:
-      max-size: 10m
-      max-file: "3"
-
 x-access-logs: &access-logs
   driver: fluentd
   options:
@@ -72,26 +57,35 @@ services:
       file: ../production/docker-compose.shared.yml
       service: door-in
     logging: *access-logs
-    extra_hosts:
-      - way-in-local=10.84.85.10
-      - way-in-public=10.84.86.10
     ports:
       - "127.0.0.1:8483:8090"
     volumes:
       - ./private/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
     networks:
       signed-in-local:
-        ipv4_address: 10.84.85.10
+        aliases:
+          - way-in-local
       signed-in-public:
-        ipv4_address: 10.84.86.10
+        aliases:
+          - way-in-public
       inside:
       health:
 
   app:
-    <<: *closed
     build: ../..
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     cpus: 2
     mem_limit: 1g
+    pids_limit: 200
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     tmpfs:
       - /tmp
       - /app/logs:uid=1654
@@ -113,15 +107,9 @@ services:
       - inside
 
   grafana:
-    <<: *closed
-    image: grafana/grafana:13.4.1
-    cpus: 2
-    mem_limit: 1g
-    pids_limit: 1000
-    tmpfs:
-      - /tmp
-    env_file:
-      - ../observability/grafana/sign-in.env
+    extends:
+      file: ../observability/docker-compose.shared.yml
+      service: grafana
     environment:
       GF_SERVER_ROOT_URL: http://localhost:8484/grafana/
       GF_AUTH_PROXY_WHITELIST: 10.84.84.10,10.84.84.11
@@ -129,9 +117,6 @@ services:
     ports:
       - "127.0.0.1:8484:3000"
     volumes:
-      - ../observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
-      - ../observability/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
-      - ../observability/grafana/dashboards:/etc/grafana/dashboards:ro
       - ./private/grafana:/etc/grafana/secrets:ro
       - grafana-data:/var/lib/grafana
     networks:
@@ -149,14 +134,8 @@ networks:
     internal: true
   signed-in-local:
     internal: true
-    ipam:
-      config:
-        - subnet: 10.84.85.0/24
   signed-in-public:
     internal: true
-    ipam:
-      config:
-        - subnet: 10.84.86.0/24
   inside:
     internal: true
   grafana-side:

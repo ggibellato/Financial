@@ -16,8 +16,8 @@ $ErrorActionPreference = 'Stop'
 
 $installDir = 'E:\apps\financial'
 $appUrl = 'http://localhost:8480'
-$healthUrl = 'http://localhost:8481/api/v1/financial/health'
-$dataUrl = "$appUrl/api/v1/financial/access"
+$healthUrl = 'http://127.0.0.1:8481/api/v1/financial/health'
+$dataUrl = 'http://127.0.0.1:8480/api/v1/financial/access'
 $startTimeoutSeconds = 90
 $crashesBeforeGivingUp = 3
 $versionsToKeep = 3
@@ -131,8 +131,6 @@ New-ClosedNetwork grafana-sign-in '--subnet', '10.84.94.0/24'
 
 $commit = git -C $repoRoot rev-parse --short HEAD
 $newVersion = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$commit"
-$publicAddressContainers = @(docker compose -f $composeFile ps --quiet --status running tailscale).Count
-Assert-Succeeded 'Checking whether the public address is open'
 $previousVersion = (Get-AppContainerValue '{{.Config.Image}}') -replace '^financial:'
 
 Write-Host "== Building financial:$newVersion ==" -ForegroundColor Cyan
@@ -140,6 +138,8 @@ docker build --tag "financial:$newVersion" $repoRoot
 Assert-Succeeded 'Building the image'
 
 Write-Host "`n== Switching from '$previousVersion' to '$newVersion' ==" -ForegroundColor Cyan
+$publicAddressContainers = @(docker compose -f $composeFile ps --quiet --status running tailscale).Count
+Assert-Succeeded 'Checking whether the public address is open'
 Write-Settings $localSettings
 $downSince = Get-Date
 if (-not (Start-Version $newVersion)) { Restore-Version $previousVersion }

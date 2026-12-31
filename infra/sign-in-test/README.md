@@ -32,7 +32,7 @@ flowchart LR
 
 **The sign-in removes every cookie and login header** before it passes a request on (`Cookie` and `Authorization` in `oauth2-proxy.yml`). Its own cookie would let a hacked Grafana open the app as you, and a login header would let the Grafana `admin` in from outside.
 
-**Grafana** opens at `http://localhost:8482/grafana` with no second login: it recognises the email of the Google sign-in, and accepts that email only from the two sign-in containers. An email with no user there gets the login page, where no login works. `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives the viewer the button "Open in Tempo" on a log line; it still can't save anything.
+**Grafana** opens at `http://localhost:8482/grafana` with no second login, for an email that has a user there. It uses the [settings of the real one](../observability/README.md#grafana-behind-the-google-sign-in).
 
 ## Run it
 
