@@ -7,6 +7,11 @@ x-closed: &closed
   cpus: 1
   mem_limit: 256m
   pids_limit: 200
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
 
 x-logs-to-loki: &logs-to-loki
   driver: fluentd
@@ -57,11 +62,6 @@ services:
   tailscale:
     <<: *closed
     image: tailscale/tailscale:v1.104.7
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
     deploy:
       replicas: 0
     tmpfs:

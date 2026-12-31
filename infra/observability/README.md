@@ -87,7 +87,7 @@ docker compose -f infra/observability/docker-compose.yml restart otel-collector
 
 The two sign-ins of the [installed app](../production/README.md) pass `/grafana` to Grafana. It takes the person from the `X-Forwarded-Email` header, only from the addresses of those two containers (`GF_AUTH_PROXY_WHITELIST`). It creates nobody: an email with no user there gets the login page, where no login works. Create users as `admin`, on port 3000.
 
-The settings in `grafana/sign-in.env` are shared with the [sign-in test](../sign-in-test/README.md). `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives a viewer the button "Open in Tempo" on a log line; a viewer still can't save anything. Keep the limit of 1000 processes: with 200 the charts show "no data".
+The settings in `docker-compose.shared.yml` are shared with the [sign-in test](../sign-in-test/README.md). `GF_USERS_VIEWERS_CAN_EDIT`, a deprecated setting, gives a viewer the button "Open in Tempo" on a log line; a viewer still can't save anything. Keep the limit of 1000 processes: with 200 the charts show "no data".
 
 ## Production and development
 

@@ -102,18 +102,17 @@ services:
       service: door-in
     restart: unless-stopped
     logging: *access-logs
-    extra_hosts:
-      - way-in-local=10.84.95.10
-      - way-in-public=10.84.96.10
     ports:
       - "127.0.0.1:8481:8090"
     volumes:
       - E:/apps/financial/secrets/door-in/secret.yml:/etc/traefik/routes/secret.yml:ro
     networks:
       signed-in-local:
-        ipv4_address: 10.84.95.10
+        aliases:
+          - way-in-local
       signed-in-public:
-        ipv4_address: 10.84.96.10
+        aliases:
+          - way-in-public
       inside:
       health:
 
@@ -153,14 +152,8 @@ networks:
     internal: true
   signed-in-local:
     internal: true
-    ipam:
-      config:
-        - subnet: 10.84.95.0/24
   signed-in-public:
     internal: true
-    ipam:
-      config:
-        - subnet: 10.84.96.0/24
   way-out-local:
   way-out-public:
   way-out-tailscale:
