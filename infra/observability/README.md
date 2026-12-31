@@ -98,7 +98,7 @@ The deployed install and the test container share the stack. The standard attrib
 | Deployed install (`infra/production`) | 8480; health on 8481 | `production` | Yes |
 | Test container (`infra/test`) | 8081 | `development` | No |
 
-Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts watch `production`; the two about the sign-in watch `test` too. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
+Each dashboard shows one environment at a time: choose it in the "Environment" list at the top, which starts on `production`. The list offers these two values, and any other label can be typed in. The alerts watch `production`; the three about the sign-in watch every environment. In a search, filter on `production` to see how the real app behaves. In Prometheus and Loki the label is written `deployment_environment_name`.
 
 Only the deployed install has a health check, so on `development` the SLOs panels that use it (app status, availability, downtime and error budget) show "No data".
 
@@ -115,7 +115,7 @@ Everything in Grafana is loaded from files, so a new install starts with the sam
 | `dashboards/golden-signals.json` | Traffic, errors and response times by route; memory, CPU, unsaved changes, upload and load times; the latest warnings and errors |
 | `dashboards/slos.json` | App status, downtime and error budget, each objective against its target, and saves that reached Google Drive |
 | `dashboards/sign-ins.json` | Who signed in, failed sign-ins, refused visits, the pages tried without a sign-in, and the use of the public address by hour. Its environments are `production` and `test` |
-| `alerts.yaml` | The eight alert rules below |
+| `alerts.yaml` | The nine alert rules below |
 | `contact-points.yaml` | Where alerts are sent: `email`, which calls the script in [infra/alert-email](../alert-email/README.md), and `email-once`, for "New sign-in" only: it adds the person and the environment to the name, and sends nothing when the alert ends |
 
 The files are in charge: Grafana does not save changes made on its screen to these dashboards and alerts.
@@ -133,6 +133,7 @@ The files are in charge: Grafana does not save changes made on its screen to the
 | Memory is too high | The app uses more than 1 GiB for 15 minutes | warning |
 | New sign-in | Somebody signed in with Google, on any address. The email says who, and comes once | info |
 | A request passed the sign-in without a name | The sign-in let a request through with nobody signed in. Close the public address | critical |
+| Something called the app without going through door-in | The app refused a request without the right secret. Another container may be hacked, or the secret was just changed | critical |
 | Alerts are working | Always, on purpose (see below) | info |
 
 Each alert is emailed to the owner when it starts, about every 4 hours while it lasts, and when it ends. "Half the error budget is spent" repeats every 5 days instead, the longest Grafana allows: it can last for weeks with nothing to do. "Alerts are working" is emailed about once a week instead; **9 days without it, with the computer in use, mean that the emails are broken** ([what to do](../alert-email/README.md#if-the-weekly-email-stops)), because Grafana cannot see when the script fails. Grafana sends it to the script every day, and again after the computer sleeps; the script decides when a week has passed, because Grafana cannot wait more than 5 days.

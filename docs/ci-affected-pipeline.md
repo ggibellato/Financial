@@ -172,7 +172,8 @@ does not see the Gitleaks and Trivy images in `security.yml`: update those by ha
 
 The images in `infra/` come in up to four PRs: Grafana; Jaeger; the other observability tools; and the proxies (Traefik, Squid, oauth2-proxy
 and Tailscale). Grafana and Jaeger are apart so that no update waits for another one that is on hold. The first group that matches an image
-takes it, so add a new observability tool to its group, or it comes with the proxies. CI does not start
+takes it, so add a new observability tool to its group, or it comes with the proxies. Traefik, oauth2-proxy, Tailscale and
+Grafana are pinned to a digest too: when you change such a version by hand, change both. CI does not start
 these images, so start the stack and check it before merging. After the merge, the next deploy applies the production ones, and
 `docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts back only the app, not Traefik or
 Squid. Three things Dependabot does not cover:

@@ -23,7 +23,8 @@ docker stop financial-production-tailscale-1
 | Problem | Do |
 |---|---|
 | Anything looks wrong, a flood of requests, or a serious flaw in Traefik, oauth2-proxy or Tailscale | Close the public address until it is over or fixed |
-| The alert "A request passed the sign-in without a name", or a "New sign-in" email that nobody in the house caused | Follow [Somebody got in](#somebody-got-in-or-a-secret-leaked) |
+| The alert "A request passed the sign-in without a name" or "Something called the app without going through door-in", or a "New sign-in" email that nobody in the house caused | Follow [Somebody got in](#somebody-got-in-or-a-secret-leaked) |
+| Somebody took over the Tailscale account | Follow [The Tailscale account was taken over](#the-tailscale-account-was-taken-over) |
 | You want to stop changes from the internet and still read | Set `publicAddressReadOnly` to `true` in `E:\apps\financial\secrets\access\access.json`. It counts from the next request, for everyone. It stops nobody from reading |
 | Your phone is lost | Follow [Your phone is lost](#your-phone-is-lost) |
 | The second person's phone is lost, or their access must end | [Take the access away](../infra/production/README.md#people). To give it back later, first end every sign-in: the old one works again otherwise |
@@ -36,6 +37,17 @@ docker stop financial-production-tailscale-1
 2. [Close the public address](#close-the-public-address).
 3. At this computer, [end every sign-in](#end-every-sign-in). Changing the Google password does not end one.
 4. Remove the phone from the Google account. Only then open the address again.
+
+## The Tailscale account was taken over
+
+Whoever holds it can put a machine of their own under the public address, and your browser would send the sign-in cookie to it. So closing the address on this computer is not enough.
+
+1. Don't open the public address on any device, and [close it](#close-the-public-address) at this computer.
+2. [End every sign-in](#end-every-sign-in): a copied cookie stops working.
+3. Take the account back. If you sign in to Tailscale with Google, secure the Google account first: change its password, sign out the devices you don't know and check its second step.
+4. In Tailscale's admin console, remove every machine and every user you don't know, and the old machine of the app. On **Settings → Keys**, revoke all keys.
+5. Empty the folder `secrets\tailscale\state` and [set up the public address](../infra/production/README.md#set-up-the-public-address) again with a **new name**.
+6. In the Google client of the sign-in, register the new return address and **remove the old one**: the attacker may still hold that name. Delete the old bookmarks on every device.
 
 ## End every sign-in
 
@@ -75,7 +87,7 @@ docker restart financial-production-sign-in-local-1 financial-production-sign-in
 
 ## Security check, every 3 months
 
-- [ ] **Tailscale:** the [Machines page](https://login.tailscale.com/admin/machines) shows only the machine of the app, and the Users page only you.
+- [ ] **Tailscale:** the [Machines page](https://login.tailscale.com/admin/machines) shows only the machine of the app, and the Users page only you. The account you sign in with has a second step.
 - [ ] **Google account:** [your devices](https://myaccount.google.com/device-activity) and [connected apps](https://myaccount.google.com/connections) are all known. The same for the second person's account.
 - [ ] **People:** `people` in `secrets\access\access.json` and both `allowed-emails` files hold only who should enter ([where](../infra/production/README.md#people)).
 - [ ] **Alert emails:** the weekly email "Financial alerts are working" came in the last 9 days, and you know everyone in the "New sign-in" emails since the last check.

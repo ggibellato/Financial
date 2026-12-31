@@ -462,3 +462,56 @@ groups:
           isPaused: false
           notification_settings:
             receiver: email
+        - uid: request-past-door-in
+          title: Something called the app without going through door-in
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: loki
+              model:
+                editorMode: code
+                expr: sum by (deployment_environment_name) (count_over_time({service_name="Financial.Api"} | RefusalReason=~"NoSecret|WrongSecret" [5m]))
+                queryType: instant
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+            - refId: C
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            description: 'The app refused it, because it came without the secret of door-in. Another container may be hacked. If you did not just change that secret, follow "Somebody got in, or a secret leaked" in docs/emergency.md.'
+            summary: The app refused a request that did not come from door-in ({{ $labels.deployment_environment_name }})
+          labels:
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: email

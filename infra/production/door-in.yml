@@ -11,6 +11,7 @@ http:
         || Path(`/api/v1/financial/integrations/calendar/callback`))
       middlewares:
         - door-in-secret
+        - never-in-a-frame
       service: app
     health:
       entryPoints:
@@ -26,6 +27,9 @@ http:
       headers:
         customRequestHeaders:
           X-Door-In-Address: public
+    never-in-a-frame:
+      headers:
+        contentSecurityPolicy: frame-ancestors 'none'
     limit-public:
       rateLimit:
         average: 50
