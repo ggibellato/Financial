@@ -58,7 +58,7 @@ The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1
 
 The public address stays open or closed, as it was.
 
-The app then answers at `http://localhost:8480`, on this computer only and after the [Google sign-in](../../infra/production/README.md). Other devices use the public address, at home too. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
+The app then answers at `http://127.0.0.1:8480`, on this computer only and after the [Google sign-in](../../infra/production/README.md). Other devices use the public address, at home too. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
 
 Commands to look at it, stop it and allow a new site: [infra/production/README.md](../../infra/production/README.md).
 

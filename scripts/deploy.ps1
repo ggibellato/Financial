@@ -15,9 +15,9 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $installDir = 'E:\apps\financial'
-$appUrl = 'http://localhost:8480'
+$appUrl = 'http://127.0.0.1:8480'
 $healthUrl = 'http://127.0.0.1:8481/api/v1/financial/health'
-$dataUrl = 'http://127.0.0.1:8480/api/v1/financial/access'
+$dataUrl = "$appUrl/api/v1/financial/access"
 $startTimeoutSeconds = 90
 $crashesBeforeGivingUp = 3
 $versionsToKeep = 3

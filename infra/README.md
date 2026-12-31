@@ -4,7 +4,7 @@ Each folder is one group of containers, started and stopped by itself. The image
 
 | Folder | What it runs | Address |
 |---|---|---|
-| `production/` | The installed app, closed behind two proxies and the Google sign-in; see its [README](production/README.md). Started by `scripts/deploy.ps1` | `http://localhost:8480` |
+| `production/` | The installed app, closed behind two proxies and the Google sign-in; see its [README](production/README.md). Started by `scripts/deploy.ps1` | `http://127.0.0.1:8480` |
 | `test/` | The user's test container, to try a branch beside the installed app. It saves to the files in `data/` | `http://localhost:8081` |
 | `test/docker-compose.langfuse.yml` | Adds Langfuse to the test container, for short tests | `http://localhost:3001` |
 | `sign-in-test/` | The Google sign-in in front of the app, with test data; see its [README](sign-in-test/README.md) | `http://localhost:8482` |
