@@ -186,7 +186,7 @@ Squid. Three things Dependabot does not cover:
 
 **Minimum package age.** New releases wait, so that a hijacked package has time to be noticed: 30 days for NuGet, npm and actions,
 7 for the images in the `Dockerfile`, whose patches often carry security fixes. The images in `infra/` do not wait, because some of them face
-the internet: read the release notes before merging. Keep their `default-days: 0`: without it the wait is 3 days. Dependabot's security updates do not wait. `min-release-age` in
+the internet: read the release notes before merging. Keep their `default-days: 0`: without it the wait is 3 days. Dependabot's alerts and security updates are turned off in this repository, so `security.yml` is what finds a vulnerable package, and its fix is made by hand. `min-release-age` in
 `src/Financial.Web/.npmrc` applies the same 30 days when npm resolves a new version, indirect packages included (it needs npm 11.10 or
 later, which `.nvmrc` provides). Versions already in `package-lock.json` install whatever their age.
 
