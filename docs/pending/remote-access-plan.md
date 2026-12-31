@@ -1,6 +1,6 @@
 # Remote access: plan
 
-Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 6 are done (2026-12-30), nothing of them is in the installed app.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
+Written 2026-12-26, changed on 2026-12-27 after two independent security reviews and on 2026-12-28 after a third. Reordered on 2026-12-29: the read-only role comes first. **Steps 1 to 7 are done (2026-12-31). Step 8 is built, not deployed.** It replaces items 2 and 3 of [always-on-next-steps.md](always-on-next-steps.md); how the user wants to work is described there.
 
 **Goal:** use the app and Grafana from the phone, away from home, with nothing to install on the phone or on Windows and nothing to pay.
 
@@ -25,6 +25,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | The Grafana viewer can read the alert script's address and token (2026-12-27, tested) | Whoever gets into Grafana can stop the alert emails for a day ([what a leak allows](../../infra/alert-email/README.md#if-the-address-or-the-token-leaks)). Accepted: that person has passed the Google sign-in, or on this computer Grafana's own login |
 | Grafana (3000), Prometheus (9090) and Jaeger (16686) stay published to this computer (2026-12-27) | The user keeps their pages. A wrong Tailscale setting could publish one. Grafana would still ask for its login. Prometheus and Jaeger would show metrics and request traces with no login. None shows the data files. Accepted |
 | Grafana recognises the signed-in email, with no login of its own behind the sign-in (2026-12-30) | One password fewer. Its login is no longer a second lock on the public address. Accepted: that email can only view. The `admin` user works only on this computer, on port 3000 |
+| The public address closes while `data/` holds a copy of the real data (2026-12-31) | The test container (8081) and the development servers have no sign-in, and a container with internet access can reach them. The user closes it by hand ([commands](../../infra/production/README.md#commands)) |
 | The installed app leaves port 8080 (2026-12-27) | Other web tools ask for 8080 first, so another service on this computer would collide with it. This is convenience, not protection. Below, "the app's port" is the one this computer publishes. The user chose 8480 on 2026-12-29, with 8481 for the health port, and moves the app to 8480 before step 1, in a change of its own. Inside the container the app stays on 8080 |
 
 **The accepted risk:** oauth2-proxy is the only lock on the public address. The rules below make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
@@ -139,7 +140,10 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
    - The logs don't show where a refused visit came from: oauth2-proxy doesn't trust the address that Tailscale passes on (rule 3).
 7. **Security updates.** The user turns on **Watch → Custom → Releases and Security alerts** on `traefik/traefik`, `oauth2-proxy/oauth2-proxy`, `tailscale/tailscale` and `grafana/grafana`. "Security alerts" alone may not report a project's own advisories to outsiders. Dependabot checks the images in `infra/` daily, with no wait ([how, and what it does not cover](../ci-affected-pipeline.md#security-scanning)). Daily means Monday to Friday; the GitHub emails cover the weekend, and the Grafana security fixes that Dependabot can't see.
    *Check:* the four projects show as watched, and Dependabot's next daily run has no error and proposes a version released that day or the day before.
+   *Result (2026-12-30):* the first run had no error and proposed the updates of Tailscale and Jaeger. Not seen yet: a version proposed within a day of its release, because no program had one.
 8. **Installed app.** Move the design to `infra/production`, with its `README.md`. `infra/sign-in-test` then uses production's `routes.yml`, `oauth2-proxy.cfg` and `oauth2-proxy.yml`, so a new version is tried with the settings of the installed app. Ask the user before deploying.
+   - **It goes live in three stages (decided on 2026-12-31),** each checked before the next: the sign-in on this computer with only the user's email; then the public address; then the second user. She is last because a failed deploy puts the previous image back, and the image from before P79 knows no roles.
+   - Deploy soon after the merge, in the order of [infra/production](../../infra/production/README.md#set-up-the-sign-in): the running containers read their settings from the repo folder. `routes.yml` stays until that deploy, because the running `door-in` reads it. If the Collector restarts between the merge and the deploy, "App is down" fires with the app running.
    - The production compose file also needs `funnel.json`, and in `door-in`'s command the middlewares of each way in (`address-local`, `address-public`, `limit-public`). Without them the read-only switch and the request limit don't work, with no error.
    - The local sign-in takes the app's port, 8480, from `door-in`. The health port is 8481, and the Collector and `deploy.ps1` change to it.
    - The `logging` settings and `door-in`'s access log options move to a file that both setups read, so the two can't drift apart. Only the tag differs: `production`.
@@ -151,7 +155,7 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
      - A limit of 1000 processes. With 200, its data helpers crash when a dashboard loads, and the charts show "no data".
      - A network shared with the two oauth2-proxies, with a range other than the test's: Docker refuses two networks with the same one. Each oauth2-proxy has a fixed address there, and Grafana accepts the email from both.
      - The viewer again: the test Grafana has its own users.
-   - Inside the container the app stays on 8080: the `Dockerfile`, `routes.yml`, the test container and CI rely on it.
+   - Inside the container the app stays on 8080: the `Dockerfile`, `door-in.yml`, the test container and CI rely on it.
    - Create the access file of P79 with the two emails and the secret of `door-in` (rule 15), in its folder of rule 5, and turn on the app's check. Its switch `publicAddressReadOnly` stays off, and works as meant only once `door-in` sets the address header (rule 14).
    - The second user: her Google account needs a passkey or two-step verification. Her email joins the allowed-emails file only when the app's check works. She gets no Grafana user: `/grafana` shows her the login page and nothing more.
    - Taking her access away: remove her from the access file, and her open sign-in stops working at once. Then remove her from the allowed-emails file and restart both oauth2-proxies.
@@ -186,8 +190,6 @@ Each step ends with something checked. Steps 2 to 6 use test data and their own 
 9. Only when the way in is known and closed, start the Tailscale container with a new join key. If the address changed, register the new return address and set it in the public oauth2-proxy.
 
 ## Still open
-
-- **The test container (8081) and the development servers** have no sign-in, and `data/` sometimes holds a copy of production. A container with internet access probably reaches them like any other port. Suggested: stop the Tailscale container while such a copy is there. The user decides before step 8.
 
 To test, not assumed:
 

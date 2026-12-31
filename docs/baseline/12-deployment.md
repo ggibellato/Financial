@@ -6,11 +6,12 @@ CI is described in [ci-affected-pipeline.md](../ci-affected-pipeline.md). Runnin
 
 | Port | What |
 |---|---|
-| 8480 | The deployed install, on real data |
+| 8480 | The deployed install, on real data, behind the Google sign-in; this machine only |
+| 8481 | Its health check, nothing else; this machine only |
 | 8081 | The compose container, for the user's own testing; this machine only |
 | 5190 / 5173 | Local API / web dev server |
 
-Check `netstat` before a local smoke test, and never run one on 8480 or 8081.
+Check `netstat` before a local smoke test, and never run one on 8480, 8481 or 8081.
 
 ## Docker
 
@@ -48,14 +49,16 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
 
-1. Checks that Docker is running and that the Google Drive key and the Google Calendar secret are in place.
+1. Checks that Docker is running and that the keys and the files of the sign-in are in place.
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
 3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar client id and return address of `scripts/deploy.local.json`. It holds no secret.
 4. Replaces the container. The old one gets 30 seconds to save its pending changes.
 5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
-6. Prints how long the switch took, and keeps the last three images.
+6. Keeps the last three images, checks that the app refuses a request without a sign-in, and prints how long the switch took. If the app does not refuse, it stops with an error and leaves the new version running: close the public address first.
 
-The app then answers at `http://localhost:8480`, also from the local network. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
+The public address stays open or closed, as it was.
+
+The app then answers at `http://localhost:8480`, on this computer only and after the [Google sign-in](../../infra/production/README.md). Other devices use the public address, at home too. It stores its data on Google Drive. Swagger is at `/swagger` in every environment. It starts again with Docker Desktop, so turn on **Settings → General → Start Docker Desktop when you sign in**.
 
 Commands to look at it, stop it and allow a new site: [infra/production/README.md](../../infra/production/README.md).
 
@@ -69,10 +72,18 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 | `secrets\google-drive` | `google-drive-key.json`, the key to the data files | Read |
 | `secrets\google-calendar` | `client-secret.txt`, the secret of the app's Google client | Read |
 | `secrets\google-calendar-connection` | `connection.json`, the tokens of the connected calendar | Read and write |
+| `secrets\access` | `access.json`: who may open the app and their roles, and the switch that makes the public address read-only | Read |
 | `cache` | Downloaded CVM price files. Safe to delete | Read and write |
 | `logs` | Log files | Read and write |
 
-**`secrets` has one folder for each secret, and a container sees only its own.** `secrets\alert-email` belongs to Grafana, and the app cannot see it: [alert emails](../../infra/alert-email/README.md#set-it-up).
+**`secrets` has one folder for each secret, and a container sees only its own.** The app cannot see these:
+
+| Folder | Belongs to | Holds |
+|---|---|---|
+| `secrets\oauth2-local`, `secrets\oauth2-public` | Each sign-in container | The return address and the Google client, the cookie secret, the allowed emails |
+| `secrets\door-in` | `door-in` | The secret it adds to each request; the same one is in `access.json` |
+| `secrets\tailscale` | `tailscale` | The machine's name, key and certificate |
+| `secrets\alert-email` | Grafana | The address and token of the [alert emails](../../infra/alert-email/README.md#set-it-up) |
 
 ### First install
 
@@ -84,7 +95,8 @@ icacls E:\apps\financial /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-3
 
 1. Copy the Google Drive key to `secrets\google-drive\google-drive-key.json` ([google-setup.md](../google-setup.md#google-drive)).
 2. Save the secret of the Google Calendar client, and nothing else, in `secrets\google-calendar\client-secret.txt` ([google-setup.md](../google-setup.md#google-calendar)).
-3. Run `./scripts/deploy.ps1`. The first run creates `scripts/deploy.local.json`: fill in the Google Calendar client id, then run it again.
+3. Set up the [Google sign-in](../../infra/production/README.md#set-up-the-sign-in), up to its step 2.
+4. Run `./scripts/deploy.ps1`. The first run creates `scripts/deploy.local.json`: fill in the Google Calendar client id, then run it again.
 
 ## When a release changes the CashFlow data version
 
