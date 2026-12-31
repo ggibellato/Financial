@@ -1,6 +1,6 @@
 param(
     [string]$Folder = 'E:\apps\financial\secrets',
-    [string]$LocalAddress = 'http://localhost:8480',
+    [string]$LocalAddress = 'http://127.0.0.1:8480',
     [string]$AdminEmail = (Read-Host 'Your Google email').Trim(),
     [string]$ViewerEmail,
     [string]$ClientId = (Read-Host 'Google client ID').Trim(),

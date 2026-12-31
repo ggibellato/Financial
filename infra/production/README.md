@@ -4,7 +4,7 @@ The app runs closed: it sees only [its own folders](../../docs/baseline/12-deplo
 
 ```mermaid
 flowchart LR
-    browser["Browser on this computer"] -- "localhost:8480" --> local["sign-in-local (oauth2-proxy)<br/>Google sign-in, allowed emails only"]
+    browser["Browser on this computer"] -- "127.0.0.1:8480" --> local["sign-in-local (oauth2-proxy)<br/>Google sign-in, allowed emails only"]
     phone["Phone browser"] -- "https, port 443" --> tailscale["tailscale<br/>Funnel, closed until you open it"]
     tailscale --> public["sign-in-public (oauth2-proxy)<br/>the same sign-in"]
     local -- "signed in" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
@@ -25,7 +25,9 @@ flowchart LR
 | `app` | The app's image | Reaches only the two doors and the Collector. Refuses who is not in the access file |
 | `door-out` | Squid, `squid.conf` | Allows HTTPS to the listed sites, refuses and logs everything else |
 
-Both ports open to this computer only. The settings that the [sign-in test](../sign-in-test/README.md) also uses are in `docker-compose.shared.yml`, `door-in.yml` and the oauth2-proxy files, so a new version is tried with the settings of the installed app.
+Both ports open to this computer only. **Open the app at `127.0.0.1`, never at `localhost`:** browsers share the cookies of `localhost` between all its ports, so the sign-in cookie would also reach Grafana on port 3000 and the development servers. At `localhost:8480` the sign-in fails.
+
+The settings that the [sign-in test](../sign-in-test/README.md) also uses are in `docker-compose.shared.yml`, `door-in.yml` and the oauth2-proxy files, so a new version is tried with the settings of the installed app.
 
 **Each network carries one hop.** `sign-in-public` can't reach the way in of this computer, and Grafana can't reach `door-in` or the app. The app's telemetry uses a separate closed network, `telemetry`, and the sign-ins reach Grafana through `grafana-sign-in`; see the [observability README](../observability/README.md).
 
@@ -56,7 +58,7 @@ The app's settings are in `E:\apps\financial\config\appsettings.Production.json`
 
 ## Set up the sign-in
 
-1. In the Google client of the sign-in, add the return address `http://localhost:8480/oauth2/callback`.
+1. In the Google client of the sign-in, add the return address `http://127.0.0.1:8480/oauth2/callback`. In the Google client of the calendar, add `http://127.0.0.1:8480/api/v1/financial/integrations/calendar/callback` and write the same address in `scripts/deploy.local.json`: with `localhost` there, connecting the calendar would come back without the sign-in.
 2. Write the private files. The script asks for your email and the Google client. It changes nothing if one of its folders exists:
 
    ```powershell
