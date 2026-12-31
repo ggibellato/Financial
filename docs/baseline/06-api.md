@@ -62,11 +62,11 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 
 - `GET /api/v1/financial/health` answers 200 whenever the process is serving, so a probe does not restart the app over a storage problem a restart cannot fix. The body gives, per context, the storage provider, sync state, last error and last successful save, without a new storage read.
 - `GET /api/v1/financial/sync-status` returns both contexts' sync state. The web app polls it every 15 seconds.
-- **No endpoint returns the data file paths, on purpose.** The health address and, by default, the whole port need no sign-in, and a guard on the environment name is one variable away from being off.
+- **No endpoint returns the data file paths, on purpose.** The health address needs no sign-in, nor does the whole port while the access check is off, and a guard on the environment name is one variable away from being off.
 
 ## Authentication
 
-The app has no sign-in page. It can check who sends each request (`src/Financial.Api/Access`), and the check is **off by default**: anyone who can reach the port can then read and change the data, and the log says so once at startup.
+The app has no sign-in page. It can check who sends each request (`src/Financial.Api/Access`), and the check is **off by default**: anyone who can reach the port can then read and change the data, and the log says so once at startup. The [installed app](../../infra/production/README.md) has it on, behind a Google sign-in; development and the test container have it off.
 
 With `Access:RequirePerson` on, a request passes only with both headers:
 

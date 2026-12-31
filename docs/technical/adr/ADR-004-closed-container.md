@@ -9,6 +9,9 @@
 
 Accepted. Live since 2026-12-25. Implemented by pull requests 1784 and 1786 to 1789.
 
+Update, 2026-12-31: the app now has a sign-in, a public address and other ports. See
+`ADR-006-public-address-with-google-sign-in.md`.
+
 ## Context
 
 The app was started by hand with a script and ran with all the rights of the user's Windows

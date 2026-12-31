@@ -19,7 +19,7 @@ Complexity: medium. `Financial.Api`, the Infrastructure of both contexts and the
 **Excluded, with the feature that takes it**
 - Hiding controls, and showing the refusal in the forms: F03.
 - The public address switch: F04. It adds a second reason to `SignedInPerson` and touches none of the four places.
-- Turning the check on in the installed app: step 8 of the [remote access plan](../../../../../pending/remote-access-plan.md).
+- Turning the check on in the installed app: step 8 of the [remote access plan](../../../../../completed/remote-access-plan.md).
 
 **Consumes:** the person on the request (F01). **Provides:** the read-only rule to F03 and F04.
 

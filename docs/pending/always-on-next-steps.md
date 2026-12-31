@@ -8,14 +8,13 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 
 | # | Item | Why | When |
 |---|---|---|---|
-| 2, 3 | [Remote access with a sign-in](#2-and-3-remote-access-with-a-sign-in) | Every device on the home network can open the app, and it can be opened only at home | **Next:** starts with the read-only role, [P79](../technical/prd/P79-prd-read-only-access/prd-read-only-access.md) |
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | After remote access |
+| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | **Next** |
 | 7 | [Small things](#7-small-things) | | Any time |
 
 ## Where things are today
 
-- The app runs in Docker behind two proxies: Traefik (`door-in`) and Squid (`door-out`). How it works and the daily commands: `infra/production/README.md`. Why: `docs/technical/adr/ADR-004-closed-container.md`.
+- The app runs in Docker behind two proxies, Traefik (`door-in`) and Squid (`door-out`), and a Google sign-in, on this computer and on a public address. How it works and the daily commands: `infra/production/README.md`. Why: `docs/technical/adr/ADR-004-closed-container.md` and `ADR-006-public-address-with-google-sign-in.md`. When something goes wrong: `docs/emergency.md`.
 - Its files are in `E:\apps\financial`; what each folder holds: `docs/baseline/12-deployment.md` §Install folder. The data is on Google Drive, in `data-investment.json.gz`, `data-cashflow.json.gz` and `data-fx-rates.json.gz`.
 - `scripts/deploy.ps1` builds, switches, checks `/health` and goes back to the previous version when the new one fails. An update costs about 15 to 45 seconds.
 - The tools that measure it: `infra/observability/README.md` and `docs/technical/adr/ADR-003-observability-stack.md`. Its alert emails: `infra/alert-email/README.md` and `docs/technical/adr/ADR-005-alert-emails.md`.
@@ -29,12 +28,6 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 - **Closed by default.** The user prefers one mechanism that closes everything and opens what is needed, over a list of things to block.
 
 ---
-
-## 2 and 3. Remote access with a sign-in
-
-**Goal:** use the app and Grafana from the phone, away from home, after signing in with Google.
-
-The user decided on 2026-12-26 to give the app a public address through Tailscale Funnel, with Google sign-in in front of it. On 2026-12-29 they put it before item 6 and chose to start with a read-only role for a second user. Decisions, design, rules and steps: [remote-access-plan.md](remote-access-plan.md).
 
 ## 4. Review after two weeks
 
@@ -56,7 +49,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 **What is missing:**
 
-- a read-only mode in the API, and a message for it in the web app. P79 builds the rule that refuses saves; the handover can reuse it;
+- a read-only mode in the API, and a message for it in the web app. P79 built the rule that refuses saves; the handover can reuse it;
 - proof that the old version's last save reached Google Drive before the new one loads. Today's flush at shutdown gives up after 8 seconds without an error;
 - a second app container, and Traefik switching between the two (it already stands in front);
 - a deploy script that does these steps in order.
@@ -72,3 +65,6 @@ A release that migrates a data file can also keep reads running, but going back 
 - **Nothing reports that the computer is off or offline.** The alert script could expect a regular signal and email when it stops. Left out because the computer sleeps by design for now, and each sleep would look like a failure.
 - **"App is down" after the computer sleeps: not tested.** It fires when the health check has no data for 2 minutes, so waking the computer could send a false alarm. If one arrives while the app is fine, change the rule in `infra/observability/grafana/alerts.yaml`.
 - **A second app** in the same observability stack: what must change is in `infra/observability/README.md` §Adding a second app.
+- **Wake the computer from the phone.** While it sleeps, remote access fails. The user will investigate Wake-on-LAN: whether the router or another always-on device at home can send the signal without opening a router port, and whether this computer wakes from it. After a restart, someone must still sign in to Windows before Docker starts.
+- **The flood test with the real data.** The limits on the public address were tried with test data only ([rule 16](../completed/remote-access-plan.md#rules)).
+- **`deploy.ps1` could copy `infra/production` to the install folder.** Today the running containers read their settings from the repo folder, so switching a branch there can change them at the next restart.

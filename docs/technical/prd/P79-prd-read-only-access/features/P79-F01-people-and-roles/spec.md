@@ -6,7 +6,7 @@ Complexity: simple. One layer (`Financial.Api`), one new endpoint, one small fil
 
 **What:** A check at the front of the API. With its setting on, a request reaches the API or Swagger only when it carries the secret of `door-in` and the email of a person in the access file. The person's role is kept on the request for later features. A new endpoint, `GET /api/v1/financial/access`, tells the web app who the person is and whether they may save.
 
-**Why:** F02 (refused saves), F03 (read-only screens) and F04 (read-only public address) all need to know who sent the request. The check is off by default, so the installed app, development and the tests work as today until step 8 of the [remote access plan](../../../../../pending/remote-access-plan.md).
+**Why:** F02 (refused saves), F03 (read-only screens) and F04 (read-only public address) all need to know who sent the request. The check is off by default, so the installed app, development and the tests work as today until step 8 of the [remote access plan](../../../../../completed/remote-access-plan.md).
 
 **Included**
 - The access file: format, validation, and reading it again when it changes.

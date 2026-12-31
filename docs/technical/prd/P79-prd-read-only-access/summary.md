@@ -7,7 +7,7 @@ Full PRD: [prd-read-only-access.md](prd-read-only-access.md)
 - **The idea.** Two roles: `admin` (you) and `viewer` (your wife). The app takes the email from the Google sign-in in front of it and looks up the role in a list.
 - **The server refuses, not the screen.** Every save sent as a viewer is refused, also when somebody calls the API directly. Hiding the buttons is only for comfort.
 - **A viewer's visit changes nothing.** Some pages record a price or a rate when they are opened. For a viewer they show the figure and record nothing.
-- **Nothing changes in the installed app yet.** The roles are off until the sign-in is live ([remote-access-plan.md](../../../pending/remote-access-plan.md), step 8).
+- **Live in the installed app since 2026-12-31,** with the sign-in ([remote-access-plan.md](../../../completed/remote-access-plan.md), step 8).
 - **Four features:**
 
   | Wave | Feature | What it adds |

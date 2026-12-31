@@ -15,7 +15,7 @@ Complexity: medium, spread over many files. `Financial.Web`, its browser tests a
 
 **Excluded**
 - The public address switch and its label text: F04. The label is fixed text here; F04 makes it show the reason from the access answer.
-- Turning the check on in the installed app: step 8 of the [remote access plan](../../../../../pending/remote-access-plan.md).
+- Turning the check on in the installed app: step 8 of the [remote access plan](../../../../../completed/remote-access-plan.md).
 - What the app does when the sign-in expires: step 4 of that plan. Until then a 401 shows the server's message with Try again.
 
 **Consumes:** the access answer (F01), the read-only rule (F02). **Provides:** the read-only screens to F04.

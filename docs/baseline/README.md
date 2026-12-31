@@ -19,7 +19,7 @@ Elsewhere: tests in the `testing-guide-Financial` skill, CI in [ci-affected-pipe
 
 ## What the system is
 
-A personal financial tool for one household: single user, self-hosted, not built for more tenants.
+A personal financial tool for one household, self-hosted, not built for more tenants. One admin uses it; a viewer can open it and change nothing ([roles](06-api.md#authentication)).
 
 - **Investment** — brokerage holdings in Brazil and the United Kingdom.
 - **CashFlow** — income, expenses, accounts, cards, savings pots, recurring bills, the tithe and an informal loan ledger with the user's mother. It started as the workbook `Despesas.xlsx`.
@@ -35,4 +35,4 @@ Two figures cross the boundary: the tithe counts investment income, and an asset
 - **`Financial.Web`** — React single-page app, the only front end ([ADR-002](../technical/adr/ADR-002-remove-wpf-front-end.md)). It talks to the backend only over HTTP.
 - **`Financial.Api`** — ASP.NET Core. Serves the API and, in production, the built web app from the same process and port.
 - **No database.** Three JSON files, loaded into memory at startup.
-- **No sign-in by default.** Anyone who can reach the port can read and change everything, unless the [access check](06-api.md#authentication) is on. CORS only limits which websites a browser lets call the API.
+- **No sign-in of its own.** The installed app stands behind a Google sign-in, with the [access check](06-api.md#authentication) on. Without them, as in development and the test container, anyone who can reach the port can read and change everything. CORS only limits which websites a browser lets call the API.
