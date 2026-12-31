@@ -66,4 +66,4 @@ The app exports OpenTelemetry traces, a few metrics of its own and its log lines
 
 A save answers before the file reaches Google Drive, so failed saves are measured apart: the share of saves that reached it, and how long the oldest change has been waiting.
 
-**Five alerts** watch `production`: the app is down, the app is failing, half of the downtime budget is spent, changes are not being saved, and memory is too high. Each is emailed to the owner when it starts and when it ends. Two more watch the sign-in: a new sign-in, and a request that passed without a name. One fires all the time on purpose: its weekly email proves that the emails still arrive.
+**Alerts** watch the app and the sign-in, and are emailed to the owner: [the list](infra/observability/README.md#dashboards-and-alerts).

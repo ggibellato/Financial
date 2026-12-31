@@ -131,7 +131,7 @@
                         "direction": "backward",
                         "editorMode": "code",
                         "expr": "sum(count_over_time({deployment_environment_name=\"$environment\", service_name=~\"sign-in-.+\"} | sign_in=\"AuthFailure\" [$__range])) or vector(0)",
-                        "legendFormat": "Refused",
+                        "legendFormat": "Failed",
                         "queryType": "instant"
                       },
                       "version": "v0"
@@ -663,7 +663,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "{deployment_environment_name=\"$environment\", service_name=~\"sign-in-.+\"} | sign_in=~\"AuthSuccess|AuthFailure\" | line_format `{{if eq .sign_in \"AuthSuccess\"}}Signed in{{else}}REFUSED{{end}}: {{.user}}, {{if eq .service_name \"sign-in-public\"}}public address{{else}}this computer{{end}}`",
+                        "expr": "{deployment_environment_name=\"$environment\", service_name=~\"sign-in-.+\"} | sign_in=~\"AuthSuccess|AuthFailure\" | line_format `{{if eq .sign_in \"AuthSuccess\"}}Signed in{{else}}FAILED{{end}}: {{.user}}, {{if eq .service_name \"sign-in-public\"}}public address{{else}}this computer{{end}}`",
                         "legendFormat": "",
                         "queryType": "range"
                       },
@@ -680,7 +680,7 @@
           "description": "",
           "id": 7,
           "links": [],
-          "title": "Sign-ins and refused accounts",
+          "title": "Sign-ins, also failed ones",
           "vizConfig": {
             "group": "logs",
             "kind": "VizConfig",

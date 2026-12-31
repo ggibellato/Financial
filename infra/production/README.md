@@ -1,6 +1,6 @@
 # Installed app
 
-The app runs closed: it sees only [its own folders](../../docs/baseline/12-deployment.md#install-folder) of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors, and a Google sign-in stands in front of the way in. **When something goes wrong: [emergency.md](../../docs/emergency.md).** Why it is closed: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md). Why it has a public address: [ADR-006](../../docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). The rules of the sign-in: [remote access plan](../../docs/completed/remote-access-plan.md#rules).
+The app runs closed: it sees only [its own folders](../../docs/baseline/12-deployment.md#install-folder) of `E:\apps\financial`, cannot change its own files, and has no network connection of its own. Two proxies are its only doors, and a Google sign-in stands in front of the way in. **When something goes wrong: [emergency.md](../../docs/emergency.md).** Why it is closed: [ADR-004](../../docs/technical/adr/ADR-004-closed-container.md). Why it has a public address: [ADR-006](../../docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). The rules of the sign-in: [sign-in-rules.md](sign-in-rules.md).
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,9 @@ The settings that the [sign-in test](../sign-in-test/README.md) also uses are in
 
 ## Commands
 
-`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). Run these from the repo folder:
+`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). Run these from the repo folder.
+
+**The running containers read their settings from this folder of the repo.** Don't restart them while a branch that changes it is checked out.
 
 | Task | Command |
 |---|---|

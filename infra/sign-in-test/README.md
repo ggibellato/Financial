@@ -1,6 +1,6 @@
 # Sign-in test
 
-The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in the [remote access plan](../../docs/completed/remote-access-plan.md#rules).
+The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in [sign-in-rules.md](../production/sign-in-rules.md).
 
 ```mermaid
 flowchart LR
