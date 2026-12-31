@@ -9,7 +9,8 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 | # | Item | Why | When |
 |---|---|---|---|
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | **Next** |
+| 5 | [A second lock on the public address](#5-a-second-lock-on-the-public-address) | Today one flaw in oauth2-proxy opens everything | **Next** |
+| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | After item 5 |
 | 7 | [Small things](#7-small-things) | | Any time |
 
 ## Where things are today
@@ -36,6 +37,28 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 - **Jaeger or Tempo.** Both hold the same traces. Choose one, then remove the other with its button, data source, exporter and volume, and write the choice in ADR-003. Compared so far: Jaeger has its own page and finds a new trace at once. Tempo lives inside Grafana, links to the logs both ways and uses less memory, but a new trace takes up to a minute to show in a search.
 - **Targets** (`context.md` §Observability). Compare them with the data. Decide whether price reads stay in "95% of reads under 300 ms": they wait for other websites, and one price check lowers the figure.
 - **Memory.** The app used about 230 MiB on 2026-12-25, and its container may use 1 GiB. Check the usual and highest use, then the limit and the memory alert.
+
+## 5. A second lock on the public address
+
+**Goal:** a flaw in oauth2-proxy, or a stolen cookie secret, is no longer enough to get in.
+
+**Today:** the app refuses a request without the secret of `door-in`, but believes the email that oauth2-proxy gives. If an attacker makes oauth2-proxy send a false email, the app treats the attacker as that person. Accepted in the [remote access plan](../completed/remote-access-plan.md), before this option was looked at again on 2026-12-31.
+
+**Two parts, tried first in `infra/sign-in-test`:**
+
+- **The app checks Google's proof.** oauth2-proxy passes on the ID token that Google signed. The app checks the signature, that it was made for this Google client, that it has not expired, and takes the email only from it. The public keys come through `door-out`; `www.googleapis.com` is already on its list.
+- **oauth2-proxy asks Google again every hour** (`cookie-refresh`). The proof stays fresh, and a device removed from the Google account loses its sign-in within the hour, not after 7 days.
+
+**To test before building, not assumed:**
+
+- oauth2-proxy can pass the ID token on to the app.
+- It can renew the token every hour. For that Google probably has to give it a refresh token.
+- A sign-in still lasts 7 days without asking again.
+- A browser can't send a proof of its own past oauth2-proxy.
+
+If the token can't be passed on, oauth2-proxy could sign each request with a key shared with the app. That would not help against a flaw in oauth2-proxy itself.
+
+**Done when:** a request with no proof, a wrong one, an expired one or one made for another Google client gets only the health address, also when sent straight to the app.
 
 ## 6. Two versions side by side, then Kubernetes
 
@@ -68,3 +91,6 @@ A release that migrates a data file can also keep reads running, but going back 
 - **Wake the computer from the phone.** While it sleeps, remote access fails. The user will investigate Wake-on-LAN: whether the router or another always-on device at home can send the signal without opening a router port, and whether this computer wakes from it. After a restart, someone must still sign in to Windows before Docker starts.
 - **The flood test with the real data.** The limits on the public address were tried with test data only ([rule 16](../../infra/production/sign-in-rules.md)).
 - **`deploy.ps1` could copy `infra/production` to the install folder.** Today the running containers read their settings from the repo folder, so switching a branch there can change them at the next restart.
+- **A way out with a list of sites for the public containers.** Tailscale and the sign-ins can connect to the whole internet and to what this computer offers. A door out with a list of allowed sites, as the app has, would close that. Not known: whether Funnel works through one.
+- **Grafana shares the address of the app.** A flaw that runs a stranger's script inside Grafana could act in the app as the person signed in, because a browser treats `/grafana` and the app as one website. The way to close it is a public address of its own for Grafana, which needs a second Tailscale machine and a third sign-in.
+- **A copy of the backups outside Google.** The data and its backups are in the same Google account, so whoever takes it over can delete both. The user decides whether to keep a copy elsewhere, and how often.
