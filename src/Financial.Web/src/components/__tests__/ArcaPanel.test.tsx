@@ -44,7 +44,7 @@ const ARCA: ArcaAllocationDto = {
 
 async function renderPanel(arca: ArcaAllocationDto | null) {
   getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca })
-  renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
+  renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} openTab="overview" onOpenBucket={vi.fn()} />, BROKER_NODE)
   if (arca) await screen.findByRole('table', { name: 'ARCA allocation' })
 }
 
@@ -84,7 +84,7 @@ describe('ArcaPanel', () => {
 
   it('is_not_shown_for_a_broker_without_arca', async () => {
     getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca: null })
-    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
+    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} openTab="overview" onOpenBucket={vi.fn()} />, BROKER_NODE)
 
     await vi.waitFor(() => expect(getBrokerArcaMock).toHaveBeenCalled())
     await act(async () => {
@@ -117,15 +117,16 @@ describe('ArcaPanel', () => {
 
   it('marks_the_portfolio_names_as_missing_while_they_are_not_known', async () => {
     getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca: ARCA })
-    renderWithSelectedNode(<ArcaPanel portfolios={null} />, BROKER_NODE)
+    renderWithSelectedNode(<ArcaPanel portfolios={null} openTab="overview" onOpenBucket={vi.fn()} />, BROKER_NODE)
     await screen.findByRole('table', { name: 'ARCA allocation' })
 
     expect(screen.getAllByRole('img', { name: 'Not available' })).toHaveLength(5)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('names_the_panel_in_its_error_message_and_offers_a_retry', async () => {
     getBrokerArcaMock.mockRejectedValue(new Error('boom'))
-    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
+    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} openTab="overview" onOpenBucket={vi.fn()} />, BROKER_NODE)
 
     expect(await screen.findByText('The ARCA allocation could not be loaded.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()

@@ -1,11 +1,11 @@
-import { useId, useState } from 'react'
+import { useId, useState, type RefObject } from 'react'
 import { Tab } from '@fluentui/react-components'
 import type { SelectTabData, SelectTabEvent } from '@fluentui/react-components'
 import type { PortfolioBreakdownItemDto } from '../api/types'
 import { useSelectedNode } from '../context/SelectedNodeContext'
 import type { BrokerBreakdownData } from '../hooks/useBrokerBreakdown'
 import { useTabPanel } from '../hooks/useTabPanel'
-import { arcaBucketLabel, ARCA_BUCKET_SHORT_LABELS, NOT_IN_ARCA } from '../utils/arcaBucket'
+import { arcaBucketLabel, ARCA_BUCKET_SHORT_LABELS, ARCA_BUCKET_TAB_LABELS, NOT_IN_ARCA, type ArcaBucket } from '../utils/arcaBucket'
 import { groupBySegment } from '../utils/assetSegments'
 import {
   groupByArcaBucket,
@@ -25,7 +25,7 @@ import LoadingState from './LoadingState'
 import PageTabList from './PageTabList'
 import './BrokerBreakdownCharts.css'
 
-type BreakdownTab = 'overview' | 'portfolios'
+export type BreakdownTab = 'overview' | 'portfolios' | 'notInArca' | ArcaBucket
 
 const BASIS_OPTIONS: { value: AllocationBasis; label: string }[] = [
   { value: 'market', label: 'Current value' },
@@ -150,23 +150,38 @@ function PortfolioGrid({ portfolios, basis, headingLevel }: PortfolioGridProps) 
   )
 }
 
-function PortfolioCharts({ groups, usesArca, basis }: TabContentProps) {
-  if (!usesArca) {
-    return <PortfolioGrid portfolios={groups.flatMap((group) => group.portfolios)} basis={basis} headingLevel="h4" />
-  }
-  return (
-    <div className="broker-breakdown__groups">
-      {groups.map((group) => (
-        <ArcaGroup key={group.bucket ?? NOT_IN_ARCA} group={group} basis={basis} />
-      ))}
-    </div>
-  )
+function toGroupTab(group: ArcaPortfolioGroup, usesArca: boolean): { value: BreakdownTab; label: string } {
+  if (!usesArca) return { value: 'portfolios', label: 'By portfolio' }
+  return group.bucket
+    ? { value: group.bucket, label: ARCA_BUCKET_TAB_LABELS[group.bucket] }
+    : { value: 'notInArca', label: NOT_IN_ARCA }
 }
 
-export default function BrokerBreakdownCharts({ breakdown, isLoading, error, retry }: BrokerBreakdownData) {
+interface BrokerBreakdownChartsProps extends BrokerBreakdownData {
+  chosenTab: BreakdownTab
+  onChooseTab: (tab: BreakdownTab) => void
+  headingRef?: RefObject<HTMLHeadingElement | null>
+}
+
+export default function BrokerBreakdownCharts({
+  breakdown,
+  isLoading,
+  error,
+  retry,
+  chosenTab,
+  onChooseTab,
+  headingRef,
+}: BrokerBreakdownChartsProps) {
   const { scope } = useSelectedNode()
-  const [activeTab, setActiveTab] = useState<BreakdownTab>('overview')
   const [chosenBasis, setChosenBasis] = useState<AllocationBasis>('market')
+  const isActive = scope === 'active'
+  const usesArca = isActive && (breakdown ?? []).some((portfolio) => portfolio.arcaBucket)
+  const groups: ArcaPortfolioGroup[] = usesArca
+    ? groupByArcaBucket(breakdown ?? [])
+    : [{ bucket: null, portfolios: breakdown ?? [] }]
+  const groupTabs = groups.map((group) => ({ group, ...toGroupTab(group, usesArca) }))
+  const openGroupTab = groupTabs.find((tab) => tab.value === chosenTab)
+  const activeTab = openGroupTab?.value ?? 'overview'
   const tabPanel = useTabPanel(activeTab)
   const headingId = useId()
 
@@ -186,10 +201,7 @@ export default function BrokerBreakdownCharts({ breakdown, isLoading, error, ret
     return <p className="broker-breakdown__empty">No portfolios to display.</p>
   }
 
-  const isActive = scope === 'active'
   const basis = isActive ? chosenBasis : 'invested'
-  const usesArca = isActive && breakdown.some((portfolio) => portfolio.arcaBucket)
-  const groups: ArcaPortfolioGroup[] = usesArca ? groupByArcaBucket(breakdown) : [{ bucket: null, portfolios: breakdown }]
   const assets = breakdown.flatMap((portfolio) => portfolio.assets)
   const notice = isActive && incompleteTotalNotice({
     holdingCount: assets.length,
@@ -198,7 +210,7 @@ export default function BrokerBreakdownCharts({ breakdown, isLoading, error, ret
 
   return (
     <section className="bordered-section broker-breakdown" aria-labelledby={headingId}>
-      <h3 id={headingId} className="broker-breakdown__heading">Allocation charts</h3>
+      <h3 ref={headingRef} id={headingId} tabIndex={-1} className="broker-breakdown__heading">Allocation charts</h3>
       {isActive && (
         <FilterTabList label="Charts show:" options={BASIS_OPTIONS} selected={chosenBasis} onSelect={setChosenBasis} />
       )}
@@ -206,15 +218,19 @@ export default function BrokerBreakdownCharts({ breakdown, isLoading, error, ret
       <PageTabList
         aria-label="Allocation charts"
         selectedValue={activeTab}
-        onTabSelect={(_event: SelectTabEvent, data: SelectTabData) => setActiveTab(data.value as BreakdownTab)}
+        onTabSelect={(_event: SelectTabEvent, data: SelectTabData) => onChooseTab(data.value as BreakdownTab)}
       >
         <Tab value="overview" {...tabPanel.tabProps('overview')}>Overview</Tab>
-        <Tab value="portfolios" {...tabPanel.tabProps('portfolios')}>{usesArca ? 'By ARCA and portfolio' : 'By portfolio'}</Tab>
+        {groupTabs.map(({ value, label }) => (
+          <Tab key={value} value={value} {...tabPanel.tabProps(value)}>{label}</Tab>
+        ))}
       </PageTabList>
       <div {...tabPanel.panelProps}>
-        {activeTab === 'overview'
-          ? <OverviewCharts groups={groups} usesArca={usesArca} basis={basis} />
-          : <PortfolioCharts groups={groups} usesArca={usesArca} basis={basis} />}
+        {!openGroupTab && <OverviewCharts groups={groups} usesArca={usesArca} basis={basis} />}
+        {openGroupTab && usesArca && <ArcaGroup group={openGroupTab.group} basis={basis} />}
+        {openGroupTab && !usesArca && (
+          <PortfolioGrid portfolios={openGroupTab.group.portfolios} basis={basis} headingLevel="h4" />
+        )}
       </div>
     </section>
   )

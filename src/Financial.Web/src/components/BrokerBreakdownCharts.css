@@ -1,6 +1,5 @@
 .broker-breakdown,
 .broker-breakdown__overview,
-.broker-breakdown__groups,
 .broker-breakdown__group {
   display: flex;
   flex-direction: column;
@@ -12,6 +11,10 @@
   margin: 0;
   font-size: var(--fontSizeBase400);
   font-weight: var(--fontWeightSemibold);
+}
+
+.broker-breakdown__heading {
+  scroll-margin-top: 16px;
 }
 
 .broker-breakdown__group-header {

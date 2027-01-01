@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { InvestmentScope, PortfolioBreakdownItemDto, SelectedNode } from '../../api/types'
 import type { BrokerBreakdownData } from '../../hooks/useBrokerBreakdown'
 import { assetBreakdown, portfolioBreakdown } from '../../test/portfolioBreakdown'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
-import BrokerBreakdownCharts from '../BrokerBreakdownCharts'
+import BrokerBreakdownCharts, { type BreakdownTab } from '../BrokerBreakdownCharts'
 
 vi.mock('recharts', () => import('../../test/rechartsPieMock'))
 
@@ -34,9 +35,14 @@ const withBuckets = ([shares, realEstate]: PortfolioBreakdownItemDto[]): Portfol
   { ...shares, arcaBucket: 'Shares' },
 ]
 
-function renderCharts(overrides: Partial<BrokerBreakdownData> = {}, scope: InvestmentScope = 'active') {
+function ChartsWithTabState({ initialTab = 'overview', ...data }: BrokerBreakdownData & { initialTab?: BreakdownTab }) {
+  const [chosenTab, setChosenTab] = useState(initialTab)
+  return <BrokerBreakdownCharts {...data} chosenTab={chosenTab} onChooseTab={setChosenTab} />
+}
+
+function renderCharts(overrides: Partial<Parameters<typeof ChartsWithTabState>[0]> = {}, scope: InvestmentScope = 'active') {
   return renderWithSelectedNode(
-    <BrokerBreakdownCharts breakdown={BREAKDOWN} isLoading={false} error={null} retry={vi.fn()} {...overrides} />,
+    <ChartsWithTabState breakdown={BREAKDOWN} isLoading={false} error={null} retry={vi.fn()} {...overrides} />,
     BROKER_NODE,
     scope,
   )
@@ -141,18 +147,32 @@ describe('BrokerBreakdownCharts', () => {
     ])
   })
 
-  it('groups_the_portfolio_charts_by_arca_part_with_the_totals_of_each_part', async () => {
-    renderCharts({ breakdown: withBuckets(BREAKDOWN) })
-    await userEvent.click(screen.getByRole('tab', { name: 'By ARCA and portfolio' }))
+  it('shows_one_arca_part_per_tab_with_only_its_portfolios_and_its_totals', async () => {
+    renderCharts({ breakdown: [...withBuckets(BREAKDOWN), portfolioBreakdown({ portfolioName: 'Other' })] })
+    const tabs = within(screen.getByRole('tablist', { name: 'Allocation charts' })).getAllByRole('tab')
+    expect(tabs).toHaveLength(4)
+    for (const [index, name] of ['Overview', 'Shares', 'Real estate', 'Not in ARCA'].entries()) {
+      expect(tabs[index]).toHaveAccessibleName(name)
+    }
 
-    expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
-      'A – Shares and businesses',
-      'R – Real estate',
-    ])
+    await userEvent.click(screen.getByRole('tab', { name: 'Shares' }))
+
+    expect(tableNames()).toHaveLength(1)
     const shares = screen.getByRole('region', { name: 'A – Shares and businesses' })
     expect(shares).toHaveTextContent('Current value 300.00 · Value invested 400.00')
     expect(within(shares).getByRole('table', { name: 'Acoes' })).toBeInTheDocument()
-    expect(within(shares).queryByRole('table', { name: 'FII' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Not in ARCA' }))
+
+    expect(tableNames()).toHaveLength(1)
+    expect(screen.getByRole('table', { name: 'Other' })).toBeInTheDocument()
+  })
+
+  it('opens_on_the_overview_when_the_broker_has_no_portfolio_in_the_chosen_part', () => {
+    renderCharts({ breakdown: withBuckets(BREAKDOWN), initialTab: 'Pension' })
+
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('table', { name: 'All assets' })).toBeInTheDocument()
   })
 
   it('tags_each_portfolio_of_the_portfolio_breakdown_with_its_arca_part', () => {
