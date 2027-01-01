@@ -84,6 +84,8 @@ Connect the 6 accounts that genuinely have a CashFlow-side source (5 credit card
 
 ### F02. Investment Snapshot Suggested Values
 
+> **Changed 2027-01-01 (user):** a credit-card-sourced account is now suggested the card's **total owed** at the end of the previous month, not the selected month's statement. It covers every statement and 0% offer, less payments. A card with no charge by that date is listed under "Not updated" ("No charges on this card as of Jul 2026"). This replaces every mention below of the exact-month statement for cards, in sections 7 and 9 too.
+
 **Consumes:**
 - F01: source type and linked credit card per investment account
 
