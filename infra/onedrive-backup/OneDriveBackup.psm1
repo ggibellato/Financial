@@ -165,7 +165,8 @@ function Restore-Copy {
     )
 
     if (Test-Path $Destination) { throw "$Destination already exists; move it away first." }
-    $content = try { Unprotect-Bytes ([IO.File]::ReadAllBytes($Path)) $Password } catch { [byte[]]@() }
+    $encrypted = [IO.File]::ReadAllBytes($Path)
+    $content = try { Unprotect-Bytes $encrypted $Password } catch { [byte[]]@() }
     if (-not (Test-HoldsJsonData $content)) { throw 'The copy does not open: wrong password, or a damaged file.' }
     [IO.File]::WriteAllBytes($Destination, $content)
 }

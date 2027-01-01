@@ -107,6 +107,9 @@ try {
     $message = try { Restore-Copy -Path $copy -Destination (Join-Path $work 'wrong.gz') -Password (ConvertTo-SecureString 'another password' -AsPlainText -Force); '' } catch { $_.Exception.Message }
     Check 'a wrong password is refused and writes nothing' ($message -match 'wrong password' -and -not (Test-Path (Join-Path $work 'wrong.gz'))) $message
 
+    $message = try { Restore-Copy -Path (Join-Path $work 'missing.enc') -Destination (Join-Path $work 'missing.gz') -Password $password; '' } catch { $_.Exception.Message }
+    Check 'a copy that cannot be read does not blame the password' ($message -match 'missing\.enc' -and $message -notmatch 'password') $message
+
     $message = try { Restore-Copy -Path $copy -Destination $restored -Password $password; '' } catch { $_.Exception.Message }
     Check 'a restore never overwrites a file' ($message -match 'already exists') $message
 
