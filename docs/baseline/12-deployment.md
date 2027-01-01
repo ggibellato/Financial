@@ -88,6 +88,8 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 
 `infra` holds the compose files and the settings of the proxies and the sign-in; `infra.previous` holds the previous version's. `observability` holds the files of the [monitoring](../../infra/observability/README.md#start-stop-and-change), copied by `scripts/deploy-observability.ps1`. None of them has a secret.
 
+`onedrive-backup` holds the scripts of the [weekly backup to OneDrive](../../infra/onedrive-backup/README.md), and `secrets\onedrive-backup` its password, which only your Windows user can read. No container sees them.
+
 ### First install
 
 ```powershell

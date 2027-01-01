@@ -1,0 +1,9 @@
+These files are weekly copies of the data of the Financial app, encrypted with a password.
+Without the password nobody can open them, not even the owner.
+
+To open one, on any computer that has OpenSSL (Git for Windows includes it, in "Git Bash"):
+
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in COPY.json.gz.enc -out COPY.json.gz
+
+It asks for the password. The result is a gzip file with one JSON file inside.
+A name with _SUSPECT means that something looked wrong with the data that day.
