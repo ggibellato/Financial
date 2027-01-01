@@ -31,6 +31,10 @@ export interface AllocationChartEntry {
   invested?: { value: number; percentage: number }
 }
 
+function sumOf(entries: AllocationChartEntry[], amount: (entry: AllocationChartEntry) => number): number {
+  return entries.reduce((sum, entry) => sum + amount(entry), 0)
+}
+
 interface AllocationTooltipEntry {
   name: string
   value: number
@@ -136,6 +140,21 @@ export default function AllocationPieChart({
           </TableRow>
         ))}
       </TableBody>
+      {showsInvested && (
+        <tfoot>
+          <TableRow>
+            <DataTableCell label="Total">Total (priced holdings)</DataTableCell>
+            <DataTableCell label={valueLabel} className="data-table__col--numeric">
+              {formatN2(sumOf(entries, (entry) => entry.marketValue))}
+            </DataTableCell>
+            <DataTableCell label={percentageLabel} className="data-table__cell--no-total" />
+            <DataTableCell label={INVESTED_VALUE_LABEL} className="data-table__col--numeric">
+              {formatN2(sumOf(entries, (entry) => entry.invested?.value ?? 0))}
+            </DataTableCell>
+            <DataTableCell label={INVESTED_PERCENTAGE_LABEL} className="data-table__cell--no-total" />
+          </TableRow>
+        </tfoot>
+      )}
     </Table>
   )
 

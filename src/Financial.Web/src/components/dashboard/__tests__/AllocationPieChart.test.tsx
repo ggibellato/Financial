@@ -101,6 +101,29 @@ describe('AllocationPieChart', () => {
     expect(bondCells[4]).toHaveClass('data-table__col--numeric')
   })
 
+  it('totals_the_market_and_invested_values_in_the_footer_when_invested_amounts_are_shown', () => {
+    renderChart([
+      { label: 'Equity', marketValue: 12000, percentage: 60, invested: { value: 9000.25, percentage: 75 } },
+      { label: 'Bond', marketValue: 8000.5, percentage: 40, invested: { value: 3000, percentage: 25 } },
+    ])
+
+    const totalCells = within(screen.getAllByRole('row')[3]).getAllByRole('cell')
+    expect(totalCells[0].closest('tfoot')).not.toBeNull()
+    expect(totalCells[0].textContent).toBe('Total:Total (priced holdings)')
+    expect(totalCells[1].textContent).toMatch(/^Market value:20[.,]000[.,]50$/)
+    expect(totalCells[1]).toHaveClass('data-table__col--numeric')
+    expect(totalCells[2].textContent).toBe('% of market value:')
+    expect(totalCells[3].textContent).toMatch(/^Invested value:12[.,]000[.,]25$/)
+    expect(totalCells[3]).toHaveClass('data-table__col--numeric')
+    expect(totalCells[4].textContent).toBe('% of invested:')
+  })
+
+  it('shows_no_total_row_without_invested_amounts', () => {
+    const { container } = renderChart()
+
+    expect(container.querySelector('tfoot')).toBeNull()
+  })
+
   it('stacks_the_table_under_the_pie_only_when_the_invested_columns_are_shown', () => {
     const { container, unmount } = renderChart()
     expect(container.querySelector('.allocation-chart')).not.toHaveClass('allocation-chart--wide')
