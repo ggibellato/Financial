@@ -86,7 +86,7 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 | `secrets\tailscale` | `tailscale` | The machine's name, key and certificate |
 | `secrets\alert-email` | Grafana | The address and token of the [alert emails](../../infra/alert-email/README.md#set-it-up) |
 
-`infra` holds the compose files and the settings of the proxies and the sign-in, copied by each deploy. `infra.previous` holds the ones of the version before. Neither has a secret.
+`infra` holds the compose files and the settings of the proxies and the sign-in; `infra.previous` holds the previous version's. Neither has a secret.
 
 ### First install
 
