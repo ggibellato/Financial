@@ -18,13 +18,14 @@ const AggregatedSummaryTab = lazy(() => import('./AggregatedSummaryTab'))
 const PortfolioSummaryTab = lazy(() => import('./PortfolioSummaryTab'))
 const PortfolioHoldingsTab = lazy(() => import('./PortfolioHoldingsTab'))
 const BrokerHoldingsTab = lazy(() => import('./BrokerHoldingsTab'))
+const BrokerAllocation = lazy(() => import('./BrokerAllocation'))
 const CreditsTab = lazy(() => import('./CreditsTab'))
 const TransactionsTab = lazy(() => import('./TransactionsTab'))
 const BalanceTransactionsTab = lazy(() => import('./BalanceTransactionsTab'))
 const PriceHistoryTab = lazy(() => import('./PriceHistoryTab'))
 const RealisedGainsTab = lazy(() => import('./RealisedGainsTab'))
 
-type TabId = 'summary' | 'holdings' | 'transactions' | 'credits' | 'priceHistory' | 'realisedGains'
+type TabId = 'summary' | 'holdings' | 'allocation' | 'transactions' | 'credits' | 'priceHistory' | 'realisedGains'
 
 const BASE_TABS: { id: TabId; label: string }[] = [
   { id: 'summary', label: 'Summary' },
@@ -33,6 +34,7 @@ const BASE_TABS: { id: TabId; label: string }[] = [
 ]
 
 const HOLDINGS_TAB: { id: TabId; label: string } = { id: 'holdings', label: 'Holdings' }
+const ALLOCATION_TAB: { id: TabId; label: string } = { id: 'allocation', label: 'Allocation' }
 const REALISED_GAINS_TAB: { id: TabId; label: string } = { id: 'realisedGains', label: 'Realised gains' }
 
 function nodeKey(n: ReturnType<typeof useSelectedNode>['selectedNode']): string {
@@ -45,7 +47,8 @@ export default function DetailPanel() {
   const canSave = useCanSave()
   const { deleteError, deletePortfolio } = usePortfolioDeletion()
   const [activeTab, setActiveTab] = useState<TabId>('summary')
-  const hasBrokerHoldings = selectedNode?.nodeType === 'Broker' && scope === 'active'
+  const isBroker = selectedNode?.nodeType === 'Broker'
+  const hasBrokerHoldings = isBroker && scope === 'active'
   const isBalanceAsset = selectedNode?.nodeType === 'Asset' && !!selectedNode.isTrackedByBalance
   const tabs = selectedNode?.nodeType === 'Asset'
     ? [
@@ -53,9 +56,12 @@ export default function DetailPanel() {
         { id: 'priceHistory' as const, label: HISTORY_COPY[historyModeOf(selectedNode.isTrackedByBalance)].tabTitle },
         REALISED_GAINS_TAB,
       ]
-    : selectedNode?.nodeType === 'Portfolio' || hasBrokerHoldings
-      ? [BASE_TABS[0], HOLDINGS_TAB, ...BASE_TABS.slice(1)]
-      : BASE_TABS
+    : [
+        BASE_TABS[0],
+        ...(selectedNode?.nodeType === 'Portfolio' || hasBrokerHoldings ? [HOLDINGS_TAB] : []),
+        ...(isBroker ? [ALLOCATION_TAB] : []),
+        ...BASE_TABS.slice(1),
+      ]
   const shownTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'summary'
   const tabPanel = useTabPanel(shownTab)
   const [prevKey, setPrevKey] = useState('')
@@ -195,6 +201,7 @@ export default function DetailPanel() {
           {shownTab === 'summary' && !isAsset && !isPortfolio && <AggregatedSummaryTab />}
           {shownTab === 'holdings' && isPortfolio && <PortfolioHoldingsTab />}
           {shownTab === 'holdings' && hasBrokerHoldings && <BrokerHoldingsTab />}
+          {shownTab === 'allocation' && <BrokerAllocation />}
           {shownTab === 'transactions' && (isBalanceAsset ? <BalanceTransactionsTab /> : <TransactionsTab />)}
           {shownTab === 'credits' && <CreditsTab />}
           {shownTab === 'priceHistory' && isAsset && <PriceHistoryTab />}

@@ -1,8 +1,6 @@
-import BrokerAllocation from './BrokerAllocation'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import { useAggregatedSummary } from '../hooks/useAggregatedSummary'
-import { useSelectedNode } from '../context/SelectedNodeContext'
 import { formatN2, formatPercentFraction, signClass } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import type { AggregatedSummaryDto } from '../api/types'
@@ -16,8 +14,6 @@ function incompleteValuationMessage(summary: AggregatedSummaryDto): string | nul
 }
 
 export function AggregatedSummaryView({ summary, retry }: { summary: AggregatedSummaryDto; retry: () => void }) {
-  const { selectedNode } = useSelectedNode()
-  const isBroker = selectedNode?.nodeType === 'Broker'
   const incompleteMessage = incompleteValuationMessage(summary)
 
   return (
@@ -138,7 +134,6 @@ export function AggregatedSummaryView({ summary, retry }: { summary: AggregatedS
           </div>
         </div>
       )}
-      {isBroker && <BrokerAllocation />}
     </div>
   )
 }

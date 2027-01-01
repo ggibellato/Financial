@@ -12,16 +12,12 @@ const {
   getReportingCurrencyMock,
   setReportingCurrencyMock,
   getSummaryByBrokerMock,
-  getBrokerBreakdownMock,
-  getBrokerArcaMock,
   getAssetDetailsMock,
   getTransactionTypeEffectsMock,
 } = vi.hoisted(() => ({
   getReportingCurrencyMock: vi.fn<FinancialApiClient['getReportingCurrency']>(),
   setReportingCurrencyMock: vi.fn<FinancialApiClient['setReportingCurrency']>(),
   getSummaryByBrokerMock: vi.fn<FinancialApiClient['getSummaryByBroker']>(),
-  getBrokerBreakdownMock: vi.fn<FinancialApiClient['getBrokerBreakdown']>(),
-  getBrokerArcaMock: vi.fn<FinancialApiClient['getBrokerArca']>(),
   getAssetDetailsMock: vi.fn<FinancialApiClient['getAssetDetails']>(),
   getTransactionTypeEffectsMock: vi.fn<FinancialApiClient['getTransactionTypeEffects']>(),
 }))
@@ -31,8 +27,6 @@ vi.mock('../api/financialApiClient', () => ({
     getReportingCurrency: getReportingCurrencyMock,
     setReportingCurrency: setReportingCurrencyMock,
     getSummaryByBroker: getSummaryByBrokerMock,
-    getBrokerBreakdown: getBrokerBreakdownMock,
-    getBrokerArca: getBrokerArcaMock,
     getAssetDetails: getAssetDetailsMock,
     getTransactionTypeEffects: getTransactionTypeEffectsMock,
   } as Partial<FinancialApiClient>,
@@ -124,8 +118,6 @@ const ASSET: AssetDetailsDto = {
 function renderBrokerSummary(summary: AggregatedSummaryDto) {
   const { wrapper, setNode } = createSelectedNodeWrapper()
   getSummaryByBrokerMock.mockResolvedValue(summary)
-  getBrokerBreakdownMock.mockReturnValue(never())
-  getBrokerArcaMock.mockReturnValue(never())
   const result = render(<AggregatedSummaryTab />, { wrapper })
   setNode({ nodeType: 'Broker', brokerName: 'XPI', currency: 'BRL' })
   return result
@@ -136,8 +128,6 @@ describe('P49 F04 — React Reporting currency acceptance', () => {
     getReportingCurrencyMock.mockReset()
     setReportingCurrencyMock.mockReset()
     getSummaryByBrokerMock.mockReset()
-    getBrokerBreakdownMock.mockReset()
-    getBrokerArcaMock.mockReset()
     getAssetDetailsMock.mockReset()
     getTransactionTypeEffectsMock.mockReset()
     getTransactionTypeEffectsMock.mockReturnValue(never())

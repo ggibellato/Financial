@@ -228,7 +228,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
   A "Grand total" row closes the table, summing all three sections.
 - **Share base:** for a broker using ARCA, the "% of broker" columns become "% of ARCA" and divide by the ARCA total (A + R + C + Pension). Rows in the Reserve fund and Not in ARCA sections show "—" in these columns. "% of group" keeps working in every section.
 - Brokers without any bucket keep the F01 layout and the broker-total base.
-- **ARCA panel** on the broker Summary, shown only for brokers using ARCA, as a table with these rows:
+- **ARCA panel** on the broker Summary (since 2027-01-01 on the broker's **Allocation** tab), shown only for brokers using ARCA, as a table with these rows:
   - "Reserve fund (3–12 months of expenses)": current value and value invested.
   - One row per bucket that has at least one portfolio, in A, R, C, Pension order: its portfolios, current value and % of the ARCA total, value invested and % of the ARCA total.
   - "ARCA total": current value, value invested and 100.00% for both.
@@ -238,7 +238,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 
 **Experience:**
 - In the portfolio dialog, the "ARCA bucket" dropdown sits under the portfolio name. Changing it and saving updates the broker Holdings and Summary the next time they load.
-- The ARCA panel appears above the pie charts on the broker Summary. It is a real table with column headers (Bucket, Portfolios, Current value, %, Value invested, %), so screen readers read it as data.
+- The ARCA panel appears above the pie charts on the broker Summary (since 2027-01-01 on the broker's **Allocation** tab, with the charts). It is a real table with column headers (Bucket, Portfolios, Current value, %, Value invested, %), so screen readers read it as data.
 - Section rows ("ARCA", "Reserve fund", "Not in ARCA") are headings inside the Holdings table and are visually stronger than portfolio headers.
 
 **Error Handling:**
@@ -320,7 +320,7 @@ graph TD
 - [x] When one of 5 holdings has no price, its market cells show the missing-value mark and the subtotal and total carry "1 of 5 holdings could not be valued; the total is incomplete."
 - [x] Sorting by any column reorders rows only within their group; group headers and subtotal rows don't move.
 - [x] The portfolio Holdings tab in the Active scope shows the new columns, with "% of portfolio" in place of "% of broker"; the Historic scope shows today's columns unchanged.
-- [x] The broker Summary shows an "All assets" pie (sized by invested amount; since 2027-01-01 by current value, with a switch) above "Portfolio breakdown".
+- [x] The broker Summary shows an "All assets" pie (sized by invested amount; since 2027-01-01 by current value, with a switch, and on the broker's Allocation tab) above "Portfolio breakdown".
 - [x] A broker with no active holdings shows "This broker has no active holdings."; a failed load shows the error panel with Retry, and Retry reloads the table.
 - [x] The asset name column stays visible while scrolling sideways, numeric columns are right-aligned, and negative values carry a minus sign.
 
@@ -336,7 +336,7 @@ graph TD
 - [x] Inside a portfolio with segmented holdings, holdings are grouped by segment alphabetically with "No segment" last, each segment with a subtotal showing its share of the portfolio by invested and by market value.
 - [x] A holding's "% of group" stays relative to its portfolio when segment groups are shown.
 - [x] A portfolio with no segmented holdings shows the flat F01 list.
-- [x] The broker Summary shows a "By segment" pie only when at least one of its holdings has a segment.
+- [x] The broker Summary (since 2027-01-01 its Allocation tab) shows a "By segment" pie only when at least one of its holdings has a segment.
 - [x] An API request with an unknown pick source returns 400 with "Pick source must be Recommended or MyChoice." and the dialog keeps the entered values.
 
 ### F03. Month-on-Month Values
@@ -360,7 +360,7 @@ graph TD
 - [x] With A 200.00, R 300.00, C 100.00, Pension 400.00 and Reserve fund 250.00 (current values), the ARCA total is 1,000.00, R's share is 30.00%, and the Grand total is 1,250.00.
 - [x] In a broker using ARCA, the share columns read "% of ARCA", divide by the ARCA total, and show "—" for Reserve fund and Not in ARCA rows.
 - [x] Segment groups from F02 still appear inside ARCA portfolios.
-- [x] The broker Summary shows the ARCA panel only for brokers using ARCA, with the Reserve fund row, one row per assigned bucket in A, R, C, Pension order with value and %, the ARCA total at 100.00% and the Grand total.
+- [x] The broker Summary (since 2027-01-01 its Allocation tab) shows the ARCA panel only for brokers using ARCA, with the Reserve fund row, one row per assigned bucket in A, R, C, Pension order with value and %, the ARCA total at 100.00% and the Grand total.
 - [x] A bucket with no portfolio is not listed in the panel.
 - [x] The panel's bucket percentages add up to 100.00% (±0.01).
 - [x] When the ARCA total is zero, "% of ARCA" shows "—" and the panel shows "No valued holdings in ARCA."
