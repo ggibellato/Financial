@@ -24,5 +24,6 @@ public class ProductionErrorBoundaryTests(ProductionThrowingApiHost host) : ICla
             .And.NotContain("   at ")
             .And.NotContainEquivalentOf("stackTrace")
             .And.NotContainEquivalentOf("\"exception\"");
+        response.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
     }
 }

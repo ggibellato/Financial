@@ -64,6 +64,17 @@ public class SpaDeliveryHeadersTests(SpaFallbackFixture fixture) : IClassFixture
         response.Content.Headers.ContentEncoding.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(ScriptPath)]
+    [InlineData(AccountsPath)]
+    [InlineData("/index.html")]
+    public async Task EveryResponse_TellsTheBrowserNotToGuessItsType(string path)
+    {
+        using var response = await _client.GetAsync(path);
+
+        response.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+    }
+
     private async Task<HttpResponseMessage> GetAcceptingAsync(string path, string encoding)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
