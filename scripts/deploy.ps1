@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Builds an image from what is on disk and starts it as the installed app (infra/production).
+    Builds an image from what is on disk and starts it as the installed app, with its own copy of infra/production.
 
 .DESCRIPTION
     The running version keeps running until the new image is built. If the new version does not
-    answer after the switch, the previous image and its settings are put back.
+    answer after the switch, the previous image, its settings and its container files are put back.
     The Google Calendar client id and return address come from scripts/deploy.local.json (gitignored,
     created from scripts/deploy.local.example.json on first run), and the one of the sign-in from
     its own files in the install folder. The public address stays open or
@@ -24,7 +24,10 @@ $crashesBeforeGivingUp = 3
 $versionsToKeep = 3
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$composeFile = Join-Path $repoRoot 'infra\production\docker-compose.yml'
+$composeProject = 'financial-production'
+$repoContainerFiles = Join-Path $repoRoot 'infra\production'
+$containerFiles = Join-Path $installDir 'infra'
+$previousContainerFiles = "$containerFiles.previous"
 $localSettingsPath = Join-Path $PSScriptRoot 'deploy.local.json'
 $settingsPath = Join-Path $installDir 'config\appsettings.Production.json'
 $previousSettingsPath = "$settingsPath.previous"
@@ -73,6 +76,16 @@ function Write-Settings($LocalSettings, [string]$SignInClientId) {
     $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsPath -Encoding utf8
 }
 
+function Copy-ContainerFiles([string]$From, [string]$To) {
+    New-Item -ItemType Directory -Path $To -Force | Out-Null
+    Get-ChildItem -Path $From -Exclude '*.md', '*.ps1' | Copy-Item -Destination $To -Recurse -Force
+}
+
+function Install-ContainerFiles {
+    if (Test-Path $containerFiles) { Copy-ContainerFiles $containerFiles $previousContainerFiles }
+    Copy-ContainerFiles $repoContainerFiles $containerFiles
+}
+
 function New-ClosedNetwork([string]$Name, [string[]]$Options) {
     if (docker network ls --quiet --filter "name=^$Name$") { return }
     docker network create --internal @Options $Name | Out-Null
@@ -80,13 +93,13 @@ function New-ClosedNetwork([string]$Name, [string[]]$Options) {
 }
 
 function Get-AppContainerValue([string]$Format) {
-    $container = docker compose -f $composeFile ps --all --quiet app
+    $container = docker compose -p $composeProject ps --all --quiet app
     if ($container) { docker inspect $container --format $Format }
 }
 
 function Start-Version([string]$Version) {
     $env:VERSION = $Version
-    docker compose -f $composeFile up --detach --force-recreate --remove-orphans --scale "tailscale=$publicAddressContainers"
+    docker compose -f (Join-Path $containerFiles 'docker-compose.yml') up --detach --force-recreate --remove-orphans --scale "tailscale=$publicAddressContainers"
     $started = $LASTEXITCODE -eq 0
     Remove-Item Env:\VERSION
     if (-not $started) { return $false }
@@ -106,9 +119,10 @@ function Start-Version([string]$Version) {
 
 function Restore-Version([string]$Version) {
     if (-not $Version) {
-        throw "The new version does not answer and there is no previous one to put back. See: docker compose -f $composeFile logs app"
+        throw "The new version does not answer and there is no previous one to put back. See: docker compose -p $composeProject logs app"
     }
     Copy-Item $previousSettingsPath $settingsPath -Force
+    if (Test-Path $previousContainerFiles) { Copy-ContainerFiles $previousContainerFiles $containerFiles }
     $state = if (Start-Version $Version) { 'is running again' } else { 'was put back but does not answer either' }
     throw "The new version did not answer, so the previous one ($Version) $state. The log files are in $installDir\logs."
 }
@@ -121,7 +135,7 @@ function Assert-SignInGuardsTheApp {
         catch { Start-Sleep -Seconds 1 }
     }
     if ($status -notin 401, 403) {
-        throw "The new version runs, but $dataUrl answered $status without a sign-in instead of refusing. Close the public address and look at: docker compose -f $composeFile logs sign-in-local"
+        throw "The new version runs, but $dataUrl answered $status without a sign-in instead of refusing. Close the public address and look at: docker compose -p $composeProject logs sign-in-local"
     }
 }
 
@@ -152,9 +166,10 @@ docker build --tag "financial:$newVersion" $repoRoot
 Assert-Succeeded 'Building the image'
 
 Write-Host "`n== Switching from '$previousVersion' to '$newVersion' ==" -ForegroundColor Cyan
-$publicAddressContainers = @(docker compose -f $composeFile ps --quiet --status running tailscale).Count
+$publicAddressContainers = @(docker compose -p $composeProject ps --quiet --status running tailscale).Count
 Assert-Succeeded 'Checking whether the public address is open'
 Write-Settings $localSettings $signInClientId
+Install-ContainerFiles
 $downSince = Get-Date
 if (-not (Start-Version $newVersion)) { Restore-Version $previousVersion }
 $seconds = [math]::Round(((Get-Date) - $downSince).TotalSeconds)
