@@ -17,7 +17,6 @@ internal sealed class AccessTestHost : IAsyncDisposable
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
     private readonly PersonRecorder _people = new();
-    private readonly GoogleSignInDouble _google = new();
 
     public AccessTestHost(
         string? accessFile = TemporaryAccessFile.AdminAndViewer,
@@ -54,7 +53,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
             {
                 services.AddSingleton<ILoggerProvider>(Logs).AddSingleton<IStartupFilter>(_people);
                 services.AddHttpClient(GoogleSignInServiceCollectionExtensions.KeysHttpClientName)
-                    .ConfigurePrimaryHttpMessageHandler(() => googleKeys ?? _google.KeysHandler());
+                    .ConfigurePrimaryHttpMessageHandler(() => googleKeys ?? Google.KeysHandler());
                 if (exchangeRates is not null)
                 {
                     services.AddHttpClient(nameof(FrankfurterExchangeRateProvider)).ConfigurePrimaryHttpMessageHandler(() => exchangeRates);
@@ -70,7 +69,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
-    public GoogleSignInDouble Google => _google;
+    public GoogleSignInDouble Google { get; } = new();
 
     public SignedInPerson? LastPerson => _people.Last;
 
@@ -80,7 +79,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
         SendAsync(new HttpRequestMessage(HttpMethod.Get, path), email is null ? [] : [email], secret);
 
     public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string[] emails, string? secret = TemporaryAccessFile.Secret) =>
-        SendProofsAsync(request, [.. emails.Select(email => _google.ProofFor(email))], secret);
+        SendProofsAsync(request, [.. emails.Select(email => Google.ProofFor(email))], secret);
 
     public async Task<HttpResponseMessage> SendProofsAsync(
         HttpRequestMessage request, string[] proofs, string? secret = TemporaryAccessFile.Secret)
@@ -107,7 +106,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
         await _factory.DisposeAsync();
         await _baseFactory.DisposeAsync();
         AccessFile.Dispose();
-        _google.Dispose();
+        Google.Dispose();
     }
 
     private sealed class PersonRecorder : IStartupFilter

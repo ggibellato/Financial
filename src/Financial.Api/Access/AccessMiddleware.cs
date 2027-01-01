@@ -104,7 +104,7 @@ internal sealed class AccessMiddleware
         }
 
         var proofs = headers[ProofHeader];
-        if ((RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfProofCount(proofs)) is { } refusal)
+        if ((RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfProofHeader(proofs)) is { } refusal)
         {
             return (null, refusal);
         }
@@ -132,12 +132,15 @@ internal sealed class AccessMiddleware
         return secrets.Count == 1 && file.HasSecret(secrets.ToString()) ? null : SignInRequired(RefusalReason.WrongSecret);
     }
 
-    private static Refusal? RefusalOfProofCount(StringValues proofs) => proofs switch
+    private static Refusal? RefusalOfProofHeader(StringValues proofs)
     {
-        _ when string.IsNullOrWhiteSpace(proofs.ToString()) => SignInRequired(RefusalReason.NoProof),
-        { Count: > 1 } => SignInRequired(RefusalReason.SeveralProofs),
-        _ => null
-    };
+        if (string.IsNullOrWhiteSpace(proofs.ToString()))
+        {
+            return SignInRequired(RefusalReason.NoProof);
+        }
+
+        return proofs.Count == 1 ? null : SignInRequired(RefusalReason.SeveralProofs);
+    }
 
     private static Refusal RefusalOfProof(GoogleProofProblem problem) => problem switch
     {

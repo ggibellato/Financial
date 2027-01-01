@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text;
 using Financial.Integrations.GoogleSignIn;
 using Financial.TestUtilities;
 using FluentAssertions;
@@ -253,7 +252,7 @@ public sealed class GoogleProofCheckerTests : IDisposable
         services.Configure<GoogleSignInOptions>(options => options.ClientId = GoogleSignInDouble.ClientId);
         services.AddGoogleProofChecker();
         services.AddHttpClient(GoogleSignInServiceCollectionExtensions.KeysHttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => _google.KeysHandler(() => _keysAnswer?.Invoke() ?? Json(_google.KeysJson)));
+            .ConfigurePrimaryHttpMessageHandler(() => _google.KeysHandler(() => _keysAnswer?.Invoke()));
         return services.BuildServiceProvider().GetRequiredService<IGoogleProofChecker>();
     }
 
@@ -266,6 +265,5 @@ public sealed class GoogleProofCheckerTests : IDisposable
         _ => Json("<html>")
     };
 
-    private static HttpResponseMessage Json(string content) =>
-        new(HttpStatusCode.OK) { Content = new StringContent(content, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Json(string content) => FakeGoogleApiHandler.Json(HttpStatusCode.OK, content);
 }

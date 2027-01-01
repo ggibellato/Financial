@@ -20,17 +20,15 @@ public sealed class GoogleSignInDouble : IDisposable
         _keyId = keyId;
     }
 
-    public string KeysJson => KeysJsonOf(this);
-
     public int KeyReads { get; private set; }
 
     public static string KeysJsonOf(params GoogleSignInDouble[] signers) =>
         JsonSerializer.Serialize(new { keys = signers.Select(signer => signer.PublicKey()) });
 
-    public HttpMessageHandler KeysHandler(Func<HttpResponseMessage>? answer = null) => new FakeHttpMessageHandler(_ =>
+    public HttpMessageHandler KeysHandler(Func<HttpResponseMessage?>? answer = null) => new FakeHttpMessageHandler(_ =>
     {
         KeyReads++;
-        return answer?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(KeysJson) };
+        return answer?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(KeysJsonOf(this)) };
     });
 
     public string ProofFor(
