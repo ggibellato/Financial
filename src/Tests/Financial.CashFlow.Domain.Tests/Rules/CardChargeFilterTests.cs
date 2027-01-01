@@ -63,6 +63,15 @@ public class CardChargeFilterTests
     }
 
     [Fact]
+    public void TotalOwed_AsOfADate_CountsOnlyWhatIsDatedOnOrBeforeIt()
+    {
+        var onTheDate = Charge(_amex, new DateOnly(2026, 10, 31), 30m);
+        var dayAfter = Charge(_amex, new DateOnly(2026, 11, 1), 12.50m);
+
+        CardChargeFilter.TotalOwed(_amex, new DateOnly(2026, 10, 31), [onTheDate, dayAfter]).Should().Be(30m);
+    }
+
+    [Fact]
     public void TotalOwed_NetsStatementPaymentsAndLeavesOutChargesSettledToABank()
     {
         var paidByTransfer = Charge(_amex, new DateOnly(2026, 9, 3), 100m);

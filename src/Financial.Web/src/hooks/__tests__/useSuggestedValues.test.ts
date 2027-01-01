@@ -24,7 +24,7 @@ const SUGGESTIONS: InvestmentSnapshotSuggestionsDto = {
       accountName: 'PlatinumVisa8003',
       currentValue: 0,
       suggestedValue: 142.17,
-      sourceDescription: 'BarclaysPlatinumVisa8003 — Aug 2026 statement',
+      sourceDescription: 'BarclaysPlatinumVisa8003 total owed — as of Jul 2026',
     },
     {
       accountId: 'a2',
@@ -34,7 +34,7 @@ const SUGGESTIONS: InvestmentSnapshotSuggestionsDto = {
       sourceDescription: 'Sum of reserve buckets — as of Jul 2026',
     },
   ],
-  notUpdated: [{ accountId: 'a3', accountName: 'ChaseMaster4023', reason: 'No statement for this month yet' }],
+  notUpdated: [{ accountId: 'a3', accountName: 'ChaseMaster4023', reason: 'No charges on this card as of Jul 2026' }],
 }
 
 const SNAPSHOT = { accountId: 'a1', accountName: 'PlatinumVisa8003', isLiability: true, year: 2026, month: 8, value: 142.17 }
