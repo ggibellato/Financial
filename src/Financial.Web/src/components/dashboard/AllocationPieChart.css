@@ -19,6 +19,12 @@
   gap: 16px;
 }
 
+.allocation-chart__empty {
+  margin: 0;
+  font-size: var(--fontSizeBase300);
+  color: var(--colorNeutralForeground3);
+}
+
 .allocation-chart__tooltip {
   background: var(--colorNeutralBackground1);
   border: 1px solid var(--colorNeutralStroke2);

@@ -1,17 +1,55 @@
-.broker-breakdown {
+.broker-breakdown,
+.broker-breakdown__overview,
+.broker-breakdown__groups,
+.broker-breakdown__group {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
+}
+
+.broker-breakdown__heading,
+.broker-breakdown__group-heading {
+  margin: 0;
+  font-size: var(--fontSizeBase400);
+  font-weight: var(--fontWeightSemibold);
+}
+
+.broker-breakdown__group-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.broker-breakdown__group-totals,
+.broker-breakdown__notice {
+  margin: 0;
+  font-size: var(--fontSizeBase300);
+  color: var(--colorNeutralForeground2);
+}
+
+.broker-breakdown__group-totals {
+  margin-inline-start: 8px;
 }
 
 .broker-breakdown__grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   gap: 24px;
 }
 
 .broker-breakdown__empty {
   color: var(--colorNeutralForeground3);
-  font-size: 13px;
+  font-size: var(--fontSizeBase300);
   margin: 0;
+}
+
+.broker-breakdown .allocation-chart {
+  container-type: inline-size;
+}
+
+@container (min-width: 760px) {
+  .broker-breakdown .allocation-chart--wide .allocation-chart__grid {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
 }

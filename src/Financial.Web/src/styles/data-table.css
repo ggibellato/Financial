@@ -141,6 +141,20 @@
     width: max-content;
   }
 
+  /* Pairs of a value and its share, at the right end of the table. Fixed widths line the pairs up
+     across tables, and the text columns take the remaining width. */
+  .data-table.data-table--value-share {
+    width: 100%;
+  }
+
+  .data-table--value-share thead .data-table__col--numeric:nth-last-child(even) {
+    width: 120px;
+  }
+
+  .data-table--value-share thead .data-table__col--numeric:nth-last-child(odd) {
+    width: 72px;
+  }
+
   /* The text columns share the width the other columns' content leaves free, and max-width: 0
      keeps a long value from widening its column. Below their minimums the grid's container scrolls. */
   .data-table.data-table--shared-text {
@@ -170,11 +184,11 @@
     justify-content: flex-end;
   }
 
-  .data-table tbody:has(+ tfoot) > tr:last-child > td {
+  .data-table tbody:has(+ tfoot) > tr:last-child > :is(th, td) {
     border-bottom: none;
   }
 
-  .data-table tfoot tr:first-child > td {
+  .data-table tfoot tr:first-child > :is(th, td) {
     border-top: 1px solid var(--colorNeutralForeground3);
   }
 }

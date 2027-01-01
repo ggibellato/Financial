@@ -144,4 +144,21 @@ describe('AllocationPieChart', () => {
 
     expect(screen.getAllByRole('row')).toHaveLength(1)
   })
+
+  it('names_the_invested_amounts_in_the_tooltip_when_the_pie_is_sized_by_them', () => {
+    render(<AllocationPieChart title="By portfolio" entries={ENTRIES.map((entry) => ({ ...entry, invested: { value: 10, percentage: 5 } }))} basis="invested" />)
+
+    const tooltip = screen.getByTestId('tooltip')
+    expect(within(tooltip).getByText('Invested value: 1,234.50')).toBeInTheDocument()
+    expect(within(tooltip).getByText('% of invested: 25.6%')).toBeInTheDocument()
+  })
+
+  it('leaves_the_legend_out_when_it_is_turned_off', () => {
+    const { unmount } = renderChart()
+    expect(screen.getByTestId('legend')).toBeInTheDocument()
+    unmount()
+
+    render(<AllocationPieChart title="By portfolio" entries={ENTRIES} showsLegend={false} />)
+    expect(screen.queryByTestId('legend')).not.toBeInTheDocument()
+  })
 })

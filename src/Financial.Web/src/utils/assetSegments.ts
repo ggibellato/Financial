@@ -9,22 +9,21 @@ export function segmentKey(segment: string): string {
 export const NO_SEGMENT = 'No segment'
 
 interface SegmentedItem {
-  name: string
+  assetName: string
   segment: string | null
-  value: number
 }
 
-export function totalsBySegment(items: readonly SegmentedItem[]): { name: string; value: number }[] {
-  const byKey = new Map<string, { name: string; value: number }>()
-  const byName = [...items].sort((a, b) => a.name.localeCompare(b.name))
+export function groupBySegment<T extends SegmentedItem>(items: readonly T[]): { name: string; items: T[] }[] {
+  const byKey = new Map<string, { name: string; items: T[] }>()
+  const byName = [...items].sort((a, b) => a.assetName.localeCompare(b.assetName))
   for (const item of byName) {
     const key = item.segment === null ? '' : segmentKey(item.segment)
-    const total = byKey.get(key) ?? { name: item.segment ?? NO_SEGMENT, value: 0 }
-    byKey.set(key, { ...total, value: total.value + item.value })
+    const group = byKey.get(key) ?? { name: item.segment ?? NO_SEGMENT, items: [] }
+    byKey.set(key, { ...group, items: [...group.items, item] })
   }
   return [...byKey]
     .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
-    .map(([, total]) => total)
+    .map(([, group]) => group)
 }
 
 export function distinctSegments(segments: readonly (string | null | undefined)[]): string[] {

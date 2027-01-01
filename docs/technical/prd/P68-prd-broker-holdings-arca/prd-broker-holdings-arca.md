@@ -136,7 +136,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - **Sorting:** every column header sorts. Rows are sorted **within** their group; groups and subtotal rows keep their position.
 - **Currency:** amounts are shown in each asset's recorded currency, the same rule the portfolio Holdings tab and the broker Summary tiles use today. No conversion is added.
 - **Portfolio Holdings tab:** in the Active scope it gains the same new columns (both shares, profit amount, credits %, monthly yield, APR, last credit % of market value). "% of broker" is shown there as "% of portfolio". The Historic scope keeps today's columns.
-- **Broker Summary:** an "All assets" pie, sized by invested amount, is added above the existing "Portfolio breakdown" pie, one slice per asset, labelled with the asset name and %.
+- **Broker Summary:** an "All assets" pie, sized by current value or, with a switch, by value invested (changed 2027-01-01; first built by invested amount only), is added above the existing "Portfolio breakdown" pie, one slice per asset, labelled with the asset name and %.
 
 **Experience:**
 - Selecting a broker opens Summary as today. Choosing Holdings shows a loading skeleton, then the table.
@@ -166,7 +166,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - **Holdings grouping:** inside a portfolio that has at least one holding with a segment, holdings are grouped by segment in alphabetical order, with holdings without a segment last under "No segment". Each segment has a subtotal row showing the same figures as a portfolio subtotal, plus the segment's share of its portfolio by invested and by market value. A portfolio with no segmented holdings keeps the flat list from F01.
 - "% of group" on a holding row stays relative to the **portfolio**, not the segment.
 - A "Pick" column after Asset name shows "Recommended", "My choice" or the missing-value mark, and is sortable.
-- **Broker Summary:** a "By segment" pie, sized by invested amount, shown only when at least one holding of the broker has a segment. Holdings without a segment form a "No segment" slice.
+- **Broker Summary:** a "By segment" pie, sized like the "All assets" pie, shown only when at least one holding of the broker has a segment. Holdings without a segment form a "No segment" slice.
 
 **Experience:**
 - In the asset dialog the Segment combobox sits under Class. Typing filters the suggestions; pressing Enter or leaving the field keeps typed text as a new segment.
@@ -229,16 +229,16 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - **Share base:** for a broker using ARCA, the "% of broker" columns become "% of ARCA" and divide by the ARCA total (A + R + C + Pension). Rows in the Reserve fund and Not in ARCA sections show "—" in these columns. "% of group" keeps working in every section.
 - Brokers without any bucket keep the F01 layout and the broker-total base.
 - **ARCA panel** on the broker Summary, shown only for brokers using ARCA, as a table with these rows:
-  - "Reserve fund (3–12 months of expenses)": current value.
-  - One row per bucket that has at least one portfolio, in A, R, C, Pension order: current value and % of ARCA total.
-  - "ARCA total": current value and 100.00%.
-  - "Grand total (ARCA + Reserve fund)": current value.
+  - "Reserve fund (3–12 months of expenses)": current value and value invested.
+  - One row per bucket that has at least one portfolio, in A, R, C, Pension order: its portfolios, current value and % of the ARCA total, value invested and % of the ARCA total.
+  - "ARCA total": current value, value invested and 100.00% for both.
+  - "Grand total (ARCA + Reserve fund)": current value and value invested.
 
   Values are market values. When any holding can't be valued, the panel shows the incomplete-total notice used elsewhere and its figures cover the valued holdings only.
 
 **Experience:**
 - In the portfolio dialog, the "ARCA bucket" dropdown sits under the portfolio name. Changing it and saving updates the broker Holdings and Summary the next time they load.
-- The ARCA panel appears above the pie charts on the broker Summary. It is a real table with column headers (Bucket, Current value, % of ARCA), so screen readers read it as data.
+- The ARCA panel appears above the pie charts on the broker Summary. It is a real table with column headers (Bucket, Portfolios, Current value, %, Value invested, %), so screen readers read it as data.
 - Section rows ("ARCA", "Reserve fund", "Not in ARCA") are headings inside the Holdings table and are visually stronger than portfolio headers.
 
 **Error Handling:**
@@ -320,7 +320,7 @@ graph TD
 - [x] When one of 5 holdings has no price, its market cells show the missing-value mark and the subtotal and total carry "1 of 5 holdings could not be valued; the total is incomplete."
 - [x] Sorting by any column reorders rows only within their group; group headers and subtotal rows don't move.
 - [x] The portfolio Holdings tab in the Active scope shows the new columns, with "% of portfolio" in place of "% of broker"; the Historic scope shows today's columns unchanged.
-- [x] The broker Summary shows an "All assets" pie sized by invested amount above "Portfolio breakdown".
+- [x] The broker Summary shows an "All assets" pie (sized by invested amount; since 2027-01-01 by current value, with a switch) above "Portfolio breakdown".
 - [x] A broker with no active holdings shows "This broker has no active holdings."; a failed load shows the error panel with Retry, and Retry reloads the table.
 - [x] The asset name column stays visible while scrolling sideways, numeric columns are right-aligned, and negative values carry a minus sign.
 
