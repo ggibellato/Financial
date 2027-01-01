@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { assetRecord, assetRecordLine } from '../../test/assetRecord'
+import { pinDate } from '../../test-utils/pinDate'
 import { activeAmounts, assetRecordFormErrors, assetRecordFormValues, hasAssetRecordErrors, newRecordDate, toAssetRecordSave, typedTotal } from '../assetRecordForm'
 
 const LINES = [
@@ -9,10 +10,7 @@ const LINES = [
 ]
 
 describe('assetRecordFormValues', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2027, 0, 1, 12))
-  })
+  beforeEach(() => pinDate('2027-01-01T12:00:00'))
   afterEach(() => vi.useRealTimers())
 
   it('shows zero as 0 and no value as empty', () => {
@@ -25,10 +23,7 @@ describe('assetRecordFormValues', () => {
 })
 
 describe('newRecordDate', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2027, 0, 1, 12))
-  })
+  beforeEach(() => pinDate('2027-01-01T12:00:00'))
   afterEach(() => vi.useRealTimers())
 
   const july = assetRecord({ id: 'r1', date: '2026-07-01' })

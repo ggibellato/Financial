@@ -41,11 +41,10 @@ export default function UpdateAssetRecordDialog({
       title={`Update the record for ${formatDayMonthYearUtc(savedDate)}?`}
       message={`${updateMessage(savedDate, typedDate)} ${newRecordMessage(newRecordDate, leavesOutInactive)}`}
       confirmLabel={`Update ${formatDayMonthYearUtc(savedDate)}`}
-      alternativeLabel={newRecordDate === null ? undefined : 'Add as new record'}
+      alternative={newRecordDate === null ? undefined : { label: 'Add as new record', onChoose: onAddAsNew }}
       cancelLabel="Cancel"
       focusesCancel
       onConfirm={onUpdate}
-      onAlternative={onAddAsNew}
       onCancel={onCancel}
     />
   )

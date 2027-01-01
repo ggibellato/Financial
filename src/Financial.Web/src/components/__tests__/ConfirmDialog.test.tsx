@@ -54,14 +54,14 @@ describe('ConfirmDialog', () => {
   })
 
   it('offers an alternative beside confirm, unavailable while busy', () => {
-    const onAlternative = vi.fn()
+    const onChoose = vi.fn()
     const dialog = (isBusy: boolean) => (
-      <ConfirmDialog open title="Update record" message="Update it?" confirmLabel="Update" alternativeLabel="Add as new" cancelLabel="Cancel" isBusy={isBusy} onConfirm={vi.fn()} onAlternative={onAlternative} onCancel={vi.fn()} />
+      <ConfirmDialog open title="Update record" message="Update it?" confirmLabel="Update" alternative={{ label: 'Add as new', onChoose }} cancelLabel="Cancel" isBusy={isBusy} onConfirm={vi.fn()} onCancel={vi.fn()} />
     )
     const { rerender } = render(dialog(false))
 
     fireEvent.click(screen.getByRole('button', { name: 'Add as new' }))
-    expect(onAlternative).toHaveBeenCalledOnce()
+    expect(onChoose).toHaveBeenCalledOnce()
 
     rerender(dialog(true))
     expect(screen.getByRole('button', { name: 'Add as new' })).toBeDisabled()

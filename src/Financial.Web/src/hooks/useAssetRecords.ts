@@ -101,7 +101,6 @@ export function useAssetRecords() {
 
   const store = async (id: string | null, stored: AssetRecordFormValues) => {
     setAsksBeforeUpdate(false)
-    setSaveError(null)
     setIsSaving(true)
     try {
       const request = toAssetRecordSave(stored)
