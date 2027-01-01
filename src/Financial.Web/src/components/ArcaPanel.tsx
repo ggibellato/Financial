@@ -1,7 +1,8 @@
 import { useId } from 'react'
-import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { Link, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
+import type { BreakdownTab } from './BrokerBreakdownCharts'
 import DataTableCell from './grid/DataTableCell'
 import { useBrokerArca } from '../hooks/useBrokerArca'
 import type { ArcaAllocationDto, HoldingsTotalsDto, PortfolioBreakdownItemDto } from '../api/types'
@@ -19,12 +20,22 @@ interface PanelRow {
   portfolioNames?: string | null
   totals: HoldingsTotalsDto
   outsideArca?: boolean
+  bucket?: ArcaBucket | null
 }
 
-function PanelRowCells({ row }: { row: PanelRow }) {
+interface PanelRowCellsProps {
+  row: PanelRow
+  isOpen?: boolean
+  onOpen?: () => void
+}
+
+function PanelRowCells({ row, isOpen = false, onOpen }: PanelRowCellsProps) {
+  const className = [onOpen && 'arca-panel__row--opens', isOpen && 'arca-panel__row--open'].filter(Boolean).join(' ')
   return (
-    <TableRow>
-      <TableHeaderCell scope="row">{row.label}</TableHeaderCell>
+    <TableRow className={className} aria-current={isOpen ? 'true' : undefined} onClick={onOpen}>
+      <TableHeaderCell scope="row">
+        {onOpen ? <Link as="button" type="button">{row.label}</Link> : row.label}
+      </TableHeaderCell>
       {row.portfolioNames === undefined ? (
         <DataTableCell label="Portfolios" className="data-table__cell--no-total" />
       ) : (
@@ -52,12 +63,18 @@ function bodyRows(arca: ArcaAllocationDto, portfolios: readonly PortfolioBreakdo
   const namesIn = (bucket: ArcaBucket | null) =>
     portfolios?.filter(portfolio => portfolio.arcaBucket === bucket).map(portfolio => portfolio.portfolioName).join(', ') || null
   return [
-    ...(arca.reserveFund ? [{ label: 'Reserve fund (3–12 months of expenses)', portfolioNames: namesIn('ReserveFund'), totals: arca.reserveFund, outsideArca: true }] : []),
-    ...arca.buckets.map(bucket => ({ label: arcaBucketLabel(bucket.bucket), portfolioNames: namesIn(bucket.bucket), totals: bucket.totals })),
+    ...(arca.reserveFund ? [{ label: 'Reserve fund (3–12 months of expenses)', portfolioNames: namesIn('ReserveFund'), bucket: 'ReserveFund' as const, totals: arca.reserveFund, outsideArca: true }] : []),
+    ...arca.buckets.map(bucket => ({ label: arcaBucketLabel(bucket.bucket), portfolioNames: namesIn(bucket.bucket), bucket: bucket.bucket, totals: bucket.totals })),
   ]
 }
 
-export default function ArcaPanel({ portfolios }: { portfolios: readonly PortfolioBreakdownItemDto[] | null }) {
+interface ArcaPanelProps {
+  portfolios: readonly PortfolioBreakdownItemDto[] | null
+  openTab: BreakdownTab
+  onOpenBucket: (bucket: ArcaBucket) => void
+}
+
+export default function ArcaPanel({ portfolios, openTab, onOpenBucket }: ArcaPanelProps) {
   const { arca: response, isLoading, error, retry } = useBrokerArca()
   const headingId = useId()
 
@@ -77,6 +94,7 @@ export default function ArcaPanel({ portfolios }: { portfolios: readonly Portfol
     <section className="bordered-section arca-panel" aria-labelledby={headingId}>
       <h3 id={headingId} className="arca-panel__heading">ARCA allocation</h3>
       <p className="arca-panel__caption">{amountsCaption('Percentages are of the ARCA total', response.currencies)}</p>
+      <p className="arca-panel__caption">Select a part to see its portfolios in the charts below.</p>
       <div role="status">
         {!hasValuedArca && <p className="arca-panel__notice">No valued holdings in ARCA.</p>}
         {notice && <p className="arca-panel__notice">{notice}</p>}
@@ -94,7 +112,17 @@ export default function ArcaPanel({ portfolios }: { portfolios: readonly Portfol
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bodyRows(arca, portfolios).map(row => <PanelRowCells key={row.label} row={row} />)}
+            {bodyRows(arca, portfolios).map(row => {
+              const bucket = row.portfolioNames ? row.bucket : null
+              return (
+                <PanelRowCells
+                  key={row.label}
+                  row={row}
+                  isOpen={bucket === openTab}
+                  onOpen={bucket ? () => onOpenBucket(bucket) : undefined}
+                />
+              )
+            })}
           </TableBody>
           <tfoot>
             {footerRows.map(row => <PanelRowCells key={row.label} row={row} />)}

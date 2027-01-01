@@ -18,6 +18,14 @@ export const ARCA_BUCKET_SHORT_LABELS: Record<ArcaBucket, string> = {
   ReserveFund: 'Reserve',
 }
 
+export const ARCA_BUCKET_TAB_LABELS: Record<ArcaBucket, string> = {
+  Shares: 'Shares',
+  RealEstate: 'Real estate',
+  Cash: 'Cash',
+  Pension: 'Pension',
+  ReserveFund: 'Reserve fund',
+}
+
 export const ARCA_BUCKET_ORDER: readonly ArcaBucket[] = ['Shares', 'RealEstate', 'Cash', 'Pension', 'ReserveFund']
 
 export const NOT_IN_ARCA = 'Not in ARCA'

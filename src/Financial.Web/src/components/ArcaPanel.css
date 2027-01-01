@@ -38,6 +38,18 @@
   font-weight: bold;
 }
 
+.arca-panel__table .arca-panel__row--opens {
+  cursor: pointer;
+}
+
+.data-table.arca-panel__table tbody tr.arca-panel__row--open {
+  background: var(--colorBrandBackground2);
+}
+
+.arca-panel__table tbody .arca-panel__row--open > th {
+  box-shadow: inset var(--strokeWidthThicker) 0 0 var(--colorBrandForeground1);
+}
+
 @media (max-width: 599px) {
   .arca-panel__table tbody th,
   .arca-panel__table tfoot th {
