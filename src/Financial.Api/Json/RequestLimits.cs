@@ -7,12 +7,12 @@ namespace Financial.Api.Json;
 
 internal static class RequestLimits
 {
-    public const decimal LargestNumber = 1_000_000_000m;
-    public const int LongestText = 2_000;
+    private const decimal LargestNumber = 1_000_000_000m;
+    private const int LongestText = 2_000;
 
-    public const string NumberMessage = "Enter a number between -1,000,000,000 and 1,000,000,000.";
-    public const string TextMessage = "Enter a text of 2,000 characters or fewer.";
-    public const string EmptyEntryMessage = "A list in the request has an empty entry.";
+    private const string NumberMessage = "Enter a number between -1,000,000,000 and 1,000,000,000.";
+    private const string TextMessage = "Enter a text of 2,000 characters or fewer.";
+    private const string EmptyEntryMessage = "A list in the request has an empty entry.";
 
     public static void AddRequestLimits(this JsonSerializerOptions options)
     {

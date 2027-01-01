@@ -161,12 +161,11 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 var app = builder.Build();
 
-const string NeverGuessTheContentType = "nosniff";
 app.Use((context, next) =>
 {
     context.Response.OnStarting(() =>
     {
-        context.Response.Headers.XContentTypeOptions = NeverGuessTheContentType;
+        context.Response.Headers.XContentTypeOptions = "nosniff";
         return Task.CompletedTask;
     });
     return next(context);
