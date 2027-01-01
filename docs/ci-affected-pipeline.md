@@ -175,8 +175,8 @@ and Tailscale). Grafana and Jaeger are apart so that no update waits for another
 takes it, so add a new observability tool to its group, or it comes with the proxies. Traefik, oauth2-proxy, Tailscale and
 Grafana are pinned to a digest too: when you change such a version by hand, change both. CI does not start
 these images, so start the stack and check it before merging. After the merge, the next deploy applies the production ones, and
-`docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts back only the app, not Traefik or
-Squid. Three things Dependabot does not cover:
+`docker compose -f infra/observability/docker-compose.yml up -d` the others. A failed deploy puts the
+previous versions back, except a Squid image pulled again under the same tag. Three things Dependabot does not cover:
 
 - Squid's tag (`7.2-26.04`) is rebuilt with fixes under the same name. Run
   `docker compose -f infra/production/docker-compose.yml pull door-out` now and then, before a deploy.

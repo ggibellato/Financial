@@ -35,7 +35,7 @@ The settings that the [sign-in test](../sign-in-test/README.md) also uses are in
 
 ## Commands
 
-`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). These commands work from any folder without a compose file of its own, such as the repo folder.
+`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). Run these from the repo folder, or any other folder that has no compose file.
 
 **The running containers read their settings from `E:\apps\financial\infra`,** the copy of this folder that each deploy makes. A change here counts from the next deploy, so switching branches never changes the installed app. Don't edit the copy: a deploy overwrites it.
 
