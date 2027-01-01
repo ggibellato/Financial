@@ -74,7 +74,7 @@ After a change to a file in `secrets\alert-email`, restart Grafana only:
 docker compose -p observability restart grafana
 ```
 
-To stop the stack, use `stop` in place of `restart grafana`, and `start` to start it again.
+To stop the stack, run `docker compose -p observability stop`. To start it again, `docker compose -p observability start`.
 
 **Data.** Each tool keeps its data in a Docker volume: `observability_prometheus-data`, `observability_jaeger-data`, `observability_tempo-data`, `observability_loki-data` and `observability_grafana-data` (the login and the alert history). All survive `docker compose down`, but `docker compose down -v` deletes them.
 

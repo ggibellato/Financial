@@ -26,9 +26,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Starting the monitoring containers failed.' }
 Write-Host "`n== Checking that they stay up ==" -ForegroundColor Cyan
 Start-Sleep -Seconds $secondsToSettle
 $containers = docker compose -p $composeProject ps --all --quiet
-$failing = docker inspect $containers --format '{{.RestartCount}} {{.State.Running}} {{.Name}}' |
-    Where-Object { $_ -notmatch '^0 true ' } |
-    ForEach-Object { ($_ -split ' /')[1] }
+$failing = docker inspect $containers --format '{{if or .RestartCount (not .State.Running)}}{{.Name}}{{end}}' |
+    Where-Object { $_ } |
+    ForEach-Object { $_.TrimStart('/') }
 if ($failing) { throw "These containers do not stay up: $($failing -join ', '). See: docker logs <name>" }
 
 Write-Host "`n== The monitoring runs from $installedFiles ==" -ForegroundColor Green
