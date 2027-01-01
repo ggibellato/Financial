@@ -56,7 +56,7 @@ A new form starts with the date and the choices (account, category, type) last u
 date fits the month on the screen. Amounts and free text are never remembered: they start empty, unless the form fills
 them from a balance, statement or bill. Use `utils/createFormDefaults.ts`.
 
-Exception: a new asset record (`AssetRecordForm`) always starts with today, because its date is rarely used twice.
+Exception: a new asset record (`AssetRecordForm`) always starts with today, because its date is rarely used twice, and with the amounts of the newest record, which it names, because most change little.
 
 ### Field rules
 
@@ -92,6 +92,8 @@ logical tab order. A placeholder is not a label.
 - A failed save keeps the values. Ask before discarding only when there are unsaved changes.
 - A page with one long form (`AssetRecordsPage`) also asks before the user leaves it: `useLeaveGuard` holds back the move to
   another page and turns on the browser's warning on closing or reloading the tab.
+- Saving a changed asset record (`UpdateAssetRecordDialog`) asks whether to update it or add a new one, because each record is a dated picture
+  and replacing one loses it. Other forms save without asking.
 - After a save, update the grids, totals and charts that depend on it.
 - Success messages appear at the top centre of the window (the one `Toaster` in `App.tsx`).
 - Save, Cancel and Confirm have no icon. Icons are for Add, Edit and Delete.

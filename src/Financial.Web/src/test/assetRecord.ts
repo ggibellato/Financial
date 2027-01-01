@@ -43,6 +43,7 @@ export const COVER_LINE = assetRecordLine({ assetLineId: 'l2', name: 'Cover', se
 export const JANUARY_RECORD = assetRecord({ id: 'r2', date: '2027-01-01', lines: [{ ...CHIP_LINE, value: 200 }, COVER_LINE] })
 export const JULY_RECORD = assetRecord({ id: 'r1', date: '2026-07-01', lines: [{ ...CHIP_LINE, value: 100 }, COVER_LINE] })
 export const NEW_ASSET_RECORD = assetRecord({ id: null, date: null, lines: [CHIP_LINE, COVER_LINE] })
+export const STARTED_ASSET_RECORD = assetRecord({ id: null, date: null, lines: [{ ...CHIP_LINE, value: 200 }, COVER_LINE] })
 export const RECORD_SUMMARIES = [
   { id: 'r2', date: '2027-01-01' },
   { id: 'r1', date: '2026-07-01' },

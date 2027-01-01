@@ -8,6 +8,7 @@ import DiscardChangesDialog from '../components/DiscardChangesDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingState from '../components/LoadingState'
+import UpdateAssetRecordDialog from '../components/UpdateAssetRecordDialog'
 import { NEW_RECORD, useAssetRecords } from '../hooks/useAssetRecords'
 import { useAssetSuggestions } from '../hooks/useAssetSuggestions'
 import { useLeaveGuard } from '../hooks/useLeaveGuard'
@@ -17,7 +18,7 @@ import './AssetRecordsPage.css'
 
 export default function AssetRecordsPage() {
   const model = useAssetRecords()
-  const { records, record, values, selectedId, isSaving, deletion } = model
+  const { records, record, values, selectedId, isSaving, deletion, updateQuestion } = model
   const suggestions = useAssetSuggestions(values?.date ?? '')
   const { confirmDiscard, isPromptOpen, keepEditing, discard, recordFocus } = useLeaveGuard(model.isDirty)
   const pickerRef = useRef<HTMLSelectElement>(null)
@@ -57,6 +58,7 @@ export default function AssetRecordsPage() {
         record={record}
         values={values}
         errors={model.errors}
+        startedFrom={model.startedFrom}
         suggestions={suggestions}
         isSaving={isSaving}
         saveError={model.saveError}
@@ -98,6 +100,18 @@ export default function AssetRecordsPage() {
       <div onFocus={recordFocus}>{content()}</div>
 
       <DiscardChangesDialog open={isPromptOpen} onKeepEditing={keepEditing} onDiscard={discard} />
+      {updateQuestion && (
+        <UpdateAssetRecordDialog
+          open={updateQuestion.isOpen}
+          savedDate={updateQuestion.savedDate}
+          typedDate={updateQuestion.typedDate}
+          newRecordDate={updateQuestion.newRecordDate}
+          leavesOutInactive={updateQuestion.leavesOutInactive}
+          onUpdate={() => void updateQuestion.update()}
+          onAddAsNew={() => void updateQuestion.addAsNew()}
+          onCancel={updateQuestion.cancel}
+        />
+      )}
       <ConfirmDeleteDialog
         open={deletion.isOpen}
         entityLabel="record"

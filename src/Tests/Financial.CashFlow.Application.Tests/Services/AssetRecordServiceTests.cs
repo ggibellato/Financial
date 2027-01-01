@@ -51,7 +51,7 @@ public class AssetRecordServiceTests
     }
 
     [Fact]
-    public void GetNewAssetRecord_HasTheActiveLinesWithoutValuesAndSavesNothing()
+    public void GetNewAssetRecord_WithoutRecords_HasTheActiveLinesWithoutValuesAndSavesNothing()
     {
         AddLine(AssetLine.Create("FundApps", AssetSection.LifeInsurance, Currency.GBP, isActive: false));
 
@@ -66,6 +66,26 @@ public class AssetRecordServiceTests
             result.Totals.Select(total => (total.Section, total.Currency, total.Total)).Should().Equal(("Brazil", "BRL", null), ("UnitedKingdom", "GBP", null));
             _repository.SaveChangesCallCount.Should().Be(0);
             _tracer.ShouldHaveSucceededSpan(Span + "GetNewAssetRecord");
+        }
+    }
+
+    [Fact]
+    public void GetNewAssetRecord_StartsWithTheNewestRecordsValuesOfTheActiveLines()
+    {
+        var sold = AddLine(AssetLine.Create("Sold account", AssetSection.UnitedKingdom, Currency.GBP));
+        _repository.AddAssetRecord(AssetRecord.Create(January, [AssetValue.Create(_chip, 20m), AssetValue.Create(sold, 5m)]));
+        _repository.AddAssetRecord(AssetRecord.Create(July, [AssetValue.Create(_chip, 10.5m), AssetValue.Create(_flat, 7m)]));
+        _repository.UpdateAssetLine(sold.Id, sold.Name, sold.Section, sold.Currency, sold.Note, isActive: false, null, null);
+
+        var result = _sut.GetNewAssetRecord();
+
+        using (new AssertionScope())
+        {
+            result.Id.Should().BeNull();
+            result.Date.Should().BeNull();
+            result.Lines.Select(line => (line.Name, line.Value)).Should().Equal(("Flat", null), ("Chip", 20m));
+            result.Totals.Select(total => total.Total).Should().Equal(null, 20m);
+            _repository.SaveChangesCallCount.Should().Be(0);
         }
     }
 

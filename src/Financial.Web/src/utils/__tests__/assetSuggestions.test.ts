@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chipSuggestion } from '../../test/assetRecord'
-import { isCompleteDate, suggestedAmounts, suggestionsForEmptyLines, suggestionToShow } from '../assetSuggestions'
+import { isCompleteDate, suggestedAmounts, suggestionsForUntouchedLines, suggestionToShow } from '../assetSuggestions'
 
 const CHIP = chipSuggestion(1234.5)
 const COVER = { ...chipSuggestion(0), assetLineId: 'l2' }
@@ -31,12 +31,19 @@ describe('suggestionToShow', () => {
   })
 })
 
-describe('suggestionsForEmptyLines', () => {
+describe('suggestionsForUntouchedLines', () => {
   it('[AC P78-F04-suggested-values-from-cashflow-accounts-03] leaves out lines with a value and lines that are not in the record, in the order of the lines', () => {
     const elsewhere = { ...chipSuggestion(9), assetLineId: 'l9' }
 
-    expect(suggestionsForEmptyLines([CHIP, elsewhere, COVER], { l2: '', l1: ' ' })).toEqual([COVER, CHIP])
-    expect(suggestionsForEmptyLines([CHIP, COVER], { l1: '7', l2: '' })).toEqual([COVER])
+    expect(suggestionsForUntouchedLines([CHIP, elsewhere, COVER], { l2: '', l1: ' ' }, {})).toEqual([COVER, CHIP])
+    expect(suggestionsForUntouchedLines([CHIP, COVER], { l1: '7', l2: '' }, {})).toEqual([COVER])
+  })
+
+  it('[AC P78-F02-asset-records-12] takes a line that still has its starting value, not one typed over or already equal to its suggestion', () => {
+    const starting = { l1: '100', l2: '0' }
+
+    expect(suggestionsForUntouchedLines([CHIP, COVER], { l1: '100', l2: '0' }, starting)).toEqual([CHIP])
+    expect(suggestionsForUntouchedLines([CHIP, COVER], { l1: '101', l2: '0' }, starting)).toEqual([])
   })
 })
 

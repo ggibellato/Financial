@@ -56,6 +56,11 @@ Nothing is open. Review the "By the AI" list below.
 - F06 adds asset lines and records only. Nothing in the spreadsheet affects, or is matched to, any other entity, such as accounts or brokers.
 - The live import runs on a copy downloaded from Google Drive, after F01 and F02 are deployed and with the app stopped.
 
+### By you (2027-01-01)
+
+- A new record starts with the last record's values, and "Use all suggestions" also replaces the ones you haven't changed. This replaces "all empty" and "fills only empty lines" above.
+- Saving changes to an existing record asks first: update it, or add the values as a new record. The January values had been saved over the July record.
+
 ### By the AI (review these)
 
 **Lines and sections**
@@ -70,6 +75,7 @@ Nothing is open. Review the "By the AI" list below.
 - A value may be negative, as an investment snapshot's value may (your decision of 2026-10-30 for snapshots, applied here).
 - A record's date can be changed and a record can be deleted, each after the usual checks.
 - An existing record also shows inactive lines that have a value in it.
+- "Add as new record" uses the date you typed, or today when you left the date as it was. Inactive lines are left out, because they can't get a value in a new record.
 
 **View**
 - The newest record comes first.

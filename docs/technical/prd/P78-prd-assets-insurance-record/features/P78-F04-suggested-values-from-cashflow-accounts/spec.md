@@ -104,7 +104,7 @@ graph TD
 - "Use" fills the input and puts the focus in it, because the button goes away.
 - A suggestion equal to what the input holds isn't shown.
 - "No suggestion: Chase's balance starts on 5 Nov 2026." stays whatever the input holds.
-- "Use all suggestions" is beside Date and shows while an empty line has a suggestion. It fills only empty lines, puts the focus in the first one filled and is announced.
+- "Use all suggestions" is beside Date and shows while there is a line it can fill: an empty one or, in a new record, one that still has its starting value. It fills only those, puts the focus in the first one filled and is announced.
 
 | State | Behaviour |
 |-------|-----------|

@@ -158,9 +158,10 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 **Experience:**
 - A page "Assets and insurance" in the CashFlow section, after "Investment snapshots".
-- A record picker lists saved records newest first, with "New record". A new record asks for a date, defaulting to today.
+- A record picker lists saved records newest first, with "New record". A new record asks for a date, defaulting to today, and starts with the newest record's values of the active lines. It names the record they come from.
 - Below, the lines are grouped by section, each with a right-aligned money input labelled with the line's name and currency. A line's note is behind an info button beside its name. Each totalled section shows the sum of what is typed, for checking only; the saved total comes from the rule above. Inputs are the shared `NumberField`.
 - One Save for the whole record. Nothing is saved before it.
+- Save on a changed record asks first: update that record, or add the values as a new one. The new one takes the date typed, or today when the date is unchanged, and leaves out the inactive lines. When that date has a record, only the update is offered, with what to do instead.
 - Delete record asks for confirmation and names the date.
 - States: loading, load error with Try again, empty ("No records yet." with "New record"), no active lines (a link to Asset lines), validation next to the field, saving, save error keeping every typed value, saved, and a warning on leaving the page, switching record, or closing or reloading the tab with unsaved changes. The app has no warning on leaving a page yet, so this one is new: it needs React Router's data router in `main.tsx`.
 
@@ -224,7 +225,7 @@ A record is a frozen picture: a date and one value per line (a property, a bank 
 
 **Experience:**
 - The line dialog (F01) gains "Suggest value from", listing "None" and the accounts in the line's currency. The field is hidden when there is nothing to link in that currency: every account that can be linked is in GBP today, so BRL lines have nothing until F05 adds brokers. Choosing a currency the source isn't in drops the link.
-- On the record page (F02), a linked line shows under its input "Suggested: £1,234.56 — Chase balance on 1 Jan 2027" with a "Use" button. "Use all suggestions" fills only the empty lines that have one; a line with a value keeps its own "Use" button.
+- On the record page (F02), a linked line shows under its input "Suggested: £1,234.56 — Chase balance on 1 Jan 2027" with a "Use" button. "Use all suggestions" fills the empty lines that have one and, in a new record, the lines that still have their starting value; any other line with a value keeps its own "Use" button.
 - A linked line without a suggestion shows the reason: "No suggestion: Chase's balance starts on 5 Nov 2026."
 - Using a suggestion fills the input and marks the record as changed. It doesn't save. A suggestion equal to what the input holds isn't shown.
 - Suggestions sit beside each input, not in the snapshots' `SuggestedValuesPanel`, because that panel saves line by line and a record has one Save.
@@ -413,6 +414,8 @@ graph TD
 - [x] **P78-F02-asset-records-09** Leaving the page, switching record, or closing or reloading the tab with unsaved changes asks first; a failed save keeps every typed value.
 - [x] **P78-F02-asset-records-10** A line with a value in any record can't be deleted, and its section and currency can't be changed; on the Asset lines page Delete says why and offers Deactivate, and the edit dialog shows both as read-only with the reason.
 - [x] **P78-F02-asset-records-11** A totalled section's total in a record equals the sum of its values, empty values left out, and is not in the data file.
+- [x] **P78-F02-asset-records-12** A new record starts with the newest record's values of the active lines, and says which record they come from. "Use all suggestions" replaces those that were not changed.
+- [x] **P78-F02-asset-records-13** Save on a changed record asks whether to update it or add the values as a new record. Adding leaves the old record as it was, and Cancel keeps what was typed.
 
 ### F03. Records Tab in Annual Summary
 
@@ -429,7 +432,7 @@ graph TD
 
 - [x] **P78-F04-suggested-values-from-cashflow-accounts-01** A line can be linked to one bank, Savings or Pots account in its currency, and unlinked. Its currency can't change while it keeps a source in the old one. The field is hidden when there is nothing to link in the line's currency.
 - [x] **P78-F04-suggested-values-from-cashflow-accounts-02** A linked line shows the account's balance at the end of the record date as a suggestion, with the source named.
-- [x] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" fills its input and "Use all suggestions" fills only the empty ones; requesting or using suggestions saves nothing until Save.
+- [x] **P78-F04-suggested-values-from-cashflow-accounts-03** "Use" fills its input and "Use all suggestions" fills only the empty ones and, in a new record, those with their starting value; requesting or using suggestions saves nothing until Save.
 - [x] **P78-F04-suggested-values-from-cashflow-accounts-04** A suggestion equal to what the input holds isn't shown.
 - [x] **P78-F04-suggested-values-from-cashflow-accounts-06** When the suggestions request fails, values can still be typed and saved.
 - [x] **P78-F04-suggested-values-from-cashflow-accounts-07** A record dated before the account's balance start date shows no suggestion and says when the balance starts.

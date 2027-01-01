@@ -114,9 +114,10 @@ About 45 non-test code files, generated files not counted.
 ### Page behaviour
 
 - **Opening the page** shows the newest record. The picker is a select of dates, newest first. "New record" is a primary button beside it.
-- **New record:** date set to today, every active line, all empty. The form's title is "New record" and its confirm button "Add record"; for a saved record, "Record for 1 Jan 2027" and "Save".
+- **New record:** date set to today and every active line, with its value in the newest record or empty (`AssetRecordLines.StartingValues`, returned by `GET asset-records/new`). A line under the title names that record. The form's title is "New record" and its confirm button "Add record"; for a saved record, "Record for 1 Jan 2027" and "Save".
 - **Form:** Date first, then one group per section with its heading. Each input is a `NumberField` that allows a minus sign, right-aligned and labelled with the line's name and currency, for example "Chip (GBP)". An inactive line is marked "(inactive)". A line with a note has an info button (`InfoLabel`). The inputs use the form grid: 4, 2 or 1 columns.
 - **Totals:** Each section in the record's `totals` shows "Total" with the sum of the amounts typed so far. Life insurance isn't there, so it has none.
+- **Save on a changed record** opens `UpdateAssetRecordDialog`: "Update 1 Jul 2026", "Add as new record" or Cancel, which has the focus. A new record takes the typed date, or today when the date is unchanged, without the inactive lines. When that date has a record, the button isn't shown and the text says to change the date. An unchanged record and a new one are saved without asking.
 - **After Save** the record stays open and a success message appears at the top. A new record is selected in the picker.
 - **Cancel** puts back what was saved, or closes a new record and opens the newest one. It asks first when something was typed.
 - **Delete record** is apart from Save, only on a saved record, and asks: "The record for 1 Jan 2027 will be permanently removed." Then the newest record opens.

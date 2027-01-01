@@ -49,6 +49,15 @@ export function hasAssetRecordErrors({ date, amounts, record }: AssetRecordFormE
   return date !== undefined || record !== undefined || Object.keys(amounts).length > 0
 }
 
+export function newRecordDate(record: AssetRecordDto, date: string, records: AssetRecordSummaryDto[]): string | null {
+  const candidate = date === record.date ? todayIsoDate() : date
+  return records.some((other) => other.date === candidate) ? null : candidate
+}
+
+export function activeAmounts(lines: AssetRecordLineDto[], amounts: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(lines.filter(({ isActive }) => isActive).map(({ assetLineId }) => [assetLineId, amounts[assetLineId]]))
+}
+
 export function toAssetRecordSave({ date, amounts }: AssetRecordFormValues): AssetRecordSaveDto {
   return {
     date,

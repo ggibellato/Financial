@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { AssetRecordDto } from '../../api/types'
-import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
+import { assetRecord, CHIP_LINE, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES, STARTED_ASSET_RECORD } from '../../test/assetRecord'
 import { deferred } from '../../test-utils/deferred'
+import { pinDate } from '../../test-utils/pinDate'
 import { useAssetRecords } from '../useAssetRecords'
 
 const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
@@ -41,8 +42,14 @@ async function renderLoaded() {
   return result
 }
 
+async function saveAndUpdate(result: Awaited<ReturnType<typeof renderLoaded>>) {
+  await act(() => result.current.save())
+  await act(async () => result.current.updateQuestion?.update())
+}
+
 describe('useAssetRecords', () => {
   beforeEach(mockSavedRecords)
+  afterEach(() => vi.useRealTimers())
 
   it('opens the newest record', async () => {
     const result = await renderLoaded()
@@ -112,7 +119,7 @@ describe('useAssetRecords', () => {
     const result = await renderLoaded()
 
     act(() => result.current.setDate('2026-01-01'))
-    await act(() => result.current.save())
+    await saveAndUpdate(result)
 
     expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2026-01-01', values: [{ assetLineId: 'l1', value: 200 }] })
     expect(result.current.records.map(({ id }) => id)).toEqual(['r1', 'r2'])
@@ -135,6 +142,89 @@ describe('useAssetRecords', () => {
     expect(result.current.records.map(({ id }) => id)).toEqual(['r3', 'r2', 'r1'])
   })
 
+  it('starts a new record with the values of the newest one, unchanged until something is typed', async () => {
+    getNewAssetRecordMock.mockResolvedValue(STARTED_ASSET_RECORD)
+    const result = await renderLoaded()
+    expect(result.current.startedFrom).toBeNull()
+
+    act(() => result.current.open('new'))
+    await waitFor(() => expect(result.current.record).toEqual(STARTED_ASSET_RECORD))
+
+    expect(result.current.values?.amounts).toEqual({ l1: '200', l2: '' })
+    expect(result.current.startedFrom).toBe('2027-01-01')
+    expect(result.current.isDirty).toBe(false)
+    expect(result.current.updateQuestion).toBeNull()
+  })
+
+  it('names no record to start from when the new one is empty', async () => {
+    const result = await renderLoaded()
+
+    act(() => result.current.open('new'))
+    await waitFor(() => expect(result.current.record).toEqual(NEW_ASSET_RECORD))
+
+    expect(result.current.startedFrom).toBeNull()
+  })
+
+  it('asks before a changed record is updated, and sends nothing on Cancel', async () => {
+    const result = await renderLoaded()
+    act(() => result.current.setAmounts({ l1: '999' }))
+
+    await act(() => result.current.save())
+    expect(result.current.updateQuestion?.isOpen).toBe(true)
+    act(() => result.current.updateQuestion?.cancel())
+
+    expect(result.current.updateQuestion?.isOpen).toBe(false)
+    expect(result.current.values?.amounts.l1).toBe('999')
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['update', updateAssetRecordMock],
+    ['addAsNew', createAssetRecordMock],
+  ] as const)('sends one request when %s is pressed again while the question closes', async (choice, mock) => {
+    pinDate('2027-02-03T12:00:00Z')
+    const saving = deferred<AssetRecordDto>()
+    mock.mockReturnValue(saving.promise)
+    const result = await renderLoaded()
+    act(() => result.current.setAmounts({ l1: '999' }))
+    await act(() => result.current.save())
+
+    act(() => void result.current.updateQuestion?.[choice]())
+    act(() => void result.current.updateQuestion?.[choice]())
+    await act(async () => saving.resolve(JANUARY_RECORD))
+
+    expect(mock).toHaveBeenCalledOnce()
+  })
+
+  it('saves an unchanged record without asking', async () => {
+    updateAssetRecordMock.mockResolvedValue(JANUARY_RECORD)
+    const result = await renderLoaded()
+
+    await act(() => result.current.save())
+
+    expect(result.current.updateQuestion?.isOpen).toBe(false)
+    expect(updateAssetRecordMock).toHaveBeenCalledOnce()
+  })
+
+  it('adds the changes as a new record without the inactive lines, and leaves the old record as it was', async () => {
+    pinDate('2027-02-03T12:00:00Z')
+    const oldLine = { ...COVER_LINE, assetLineId: 'l3', name: 'Flat', isActive: false, value: 0 }
+    getAssetRecordMock.mockResolvedValue({ ...JANUARY_RECORD, lines: [...JANUARY_RECORD.lines, oldLine] })
+    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2027-02-03', lines: [{ ...CHIP_LINE, value: 999 }, COVER_LINE] }))
+    const result = await renderLoaded()
+    act(() => result.current.setAmounts({ l1: '999' }))
+
+    await act(() => result.current.save())
+    expect(result.current.updateQuestion).toMatchObject({ newRecordDate: '2027-02-03', leavesOutInactive: true })
+    await act(async () => result.current.updateQuestion?.addAsNew())
+
+    expect(createAssetRecordMock).toHaveBeenCalledExactlyOnceWith({ date: '2027-02-03', values: [{ assetLineId: 'l1', value: 999 }] })
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+    expect(result.current.selectedId).toBe('r3')
+    expect(result.current.records.map(({ id }) => id)).toEqual(['r3', 'r2', 'r1'])
+    expect(result.current.updateQuestion?.isOpen).toBe(false)
+  })
+
   it.each([
     [new Error('There is already a record for 2 Jan 2027.'), 'There is already a record for 2 Jan 2027.'],
     ['unknown', 'The record could not be saved. Try again.'],
@@ -143,7 +233,7 @@ describe('useAssetRecords', () => {
     const result = await renderLoaded()
 
     act(() => result.current.setAmounts({ l1: '999' }))
-    await act(() => result.current.save())
+    await saveAndUpdate(result)
 
     expect(result.current.saveError).toBe(message)
     expect(result.current.isSaving).toBe(false)

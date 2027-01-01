@@ -20,6 +20,7 @@ export interface ConfirmDialogProps {
   title: string
   message: ReactNode
   confirmLabel?: string
+  alternativeLabel?: string
   cancelLabel: string
   confirmDisabled?: boolean
   focusesCancel?: boolean
@@ -27,6 +28,7 @@ export interface ConfirmDialogProps {
   busyAnnouncement?: string
   error?: string | null
   onConfirm: () => void
+  onAlternative?: () => void
   onCancel: () => void
 }
 
@@ -35,6 +37,7 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  alternativeLabel,
   cancelLabel,
   confirmDisabled,
   focusesCancel = false,
@@ -42,6 +45,7 @@ export default function ConfirmDialog({
   busyAnnouncement = SAVING_LABEL,
   error,
   onConfirm,
+  onAlternative,
   onCancel,
 }: ConfirmDialogProps) {
   const styles = useFormPanelStyles()
@@ -96,6 +100,11 @@ export default function ConfirmDialog({
                 icon={isBusy ? <Spinner size="tiny" /> : undefined}
               >
                 {confirmLabel}
+              </Button>
+            )}
+            {alternativeLabel && (
+              <Button appearance="primary" onClick={onAlternative} disabled={isBusy}>
+                {alternativeLabel}
               </Button>
             )}
             <Button ref={cancelRef} appearance="secondary" onClick={onCancel} disabled={isBusy}>

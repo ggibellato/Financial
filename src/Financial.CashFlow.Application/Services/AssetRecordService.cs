@@ -51,7 +51,7 @@ public sealed class AssetRecordService : IAssetRecordService
         using var span = StartSpan("GetNewAssetRecord");
         try
         {
-            var result = ToDto(null);
+            var result = ToDto(null, AssetRecordLines.StartingValues(_repository.GetAssetRecords()));
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetNewAssetRecord");
@@ -187,14 +187,16 @@ public sealed class AssetRecordService : IAssetRecordService
         return _tracer.StartServiceSpan("CashFlow", nameof(AssetRecordService), operationName, EntityType);
     }
 
-    private AssetRecordDTO ToDto(AssetRecord? record) => new()
+    private AssetRecordDTO ToDto(AssetRecord record) => ToDto(record, record.Values);
+
+    private AssetRecordDTO ToDto(AssetRecord? record, IReadOnlyList<AssetValue> values) => new()
     {
         Id = record?.Id,
         Date = record?.Date,
         Lines = AssetRecordLines.Of(_repository.GetAssetLines(), record is null ? [] : [record])
-            .Select(line => ToLineDto(line, record?.ValueOf(line.Id)))
+            .Select(line => ToLineDto(line, values.FirstOrDefault(value => value.Line.Id == line.Id)?.Value))
             .ToList(),
-        Totals = AssetSectionTotals.Of(record?.Values ?? []).Select(ToTotalDto).ToList()
+        Totals = AssetSectionTotals.Of(values).Select(ToTotalDto).ToList()
     };
 
     private static AssetRecordLineDTO ToLineDto(AssetLine line, decimal? value) => new()

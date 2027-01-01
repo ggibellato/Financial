@@ -27,6 +27,22 @@ public class AssetRecordsEndpointsTests : ApiEndpointTests
             ("UnitedKingdom", "Chip"), ("UnitedKingdom", "Barclays"), ("LifeInsurance", "Cover"));
     }
 
+    [Fact]
+    [Trait("AC", "P78-F02-asset-records-12")]
+    public async Task GetNewAssetRecord_StartsWithTheValuesOfTheNewestRecord()
+    {
+        var chip = await AddLineAsync("Chip");
+        await AddLineAsync("Barclays");
+        await CreateAsync("2027-01-01", (chip.Id, 20m));
+        await CreateAsync("2026-07-01", (chip.Id, 10m));
+
+        var record = await Client.GetFromJsonAsync<AssetRecordDTO>($"{RecordsUrl}/new");
+
+        record!.Id.Should().BeNull();
+        record.Date.Should().BeNull();
+        record.Lines.Select(line => line.Value).Should().Equal(20m, null);
+    }
+
     [Theory]
     [Trait("AC", "P78-F02-asset-records-01")]
     [InlineData("1999-01-01")]

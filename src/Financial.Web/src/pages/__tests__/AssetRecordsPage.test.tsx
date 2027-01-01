@@ -1,11 +1,12 @@
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '../../test/renderWithFluent'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import { assetRecord, CHIP_LINE, chipSuggestion, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES } from '../../test/assetRecord'
+import { assetRecord, CHIP_LINE, chipSuggestion, COVER_LINE, JANUARY_RECORD, JULY_RECORD, NEW_ASSET_RECORD, RECORD_SUMMARIES, STARTED_ASSET_RECORD } from '../../test/assetRecord'
 import { never } from '../../test-utils/deferred'
 import { getErrorAlert } from '../../test-utils/errorAlert'
 import { findDialog } from '../../test-utils/findDialog'
+import { pinDate } from '../../test-utils/pinDate'
 import AssetRecordsPage from '../AssetRecordsPage'
 
 const { getAssetRecordsMock, getNewAssetRecordMock, getAssetRecordMock, getAssetSuggestionsMock, createAssetRecordMock, updateAssetRecordMock, deleteAssetRecordMock } =
@@ -54,13 +55,19 @@ function renderPage() {
 const chip = () => screen.findByRole('textbox', { name: 'Chip (GBP)', hidden: true })
 const typeInChip = async (value: string) => fireEvent.change(await chip(), { target: { value } })
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
+const updateJanuary = async () => {
+  click('Save')
+  fireEvent.click(within(await findDialog(UPDATE_JANUARY)).getByRole('button', { name: 'Update 1 Jan 2027', hidden: true }))
+}
 const picker = () => screen.getByLabelText<HTMLSelectElement>('Record')
 const cover = () => screen.getByRole('textbox', { name: 'Cover (GBP)' })
 const CHIP_SUGGESTED = /Chase balance on 1 Jan 2027/
+const UPDATE_JANUARY = 'Update the record for 1 Jan 2027?'
 const DISCARD = 'Discard unsaved changes?'
 
 describe('AssetRecordsPage', () => {
   beforeEach(mockSavedRecords)
+  afterEach(() => vi.useRealTimers())
 
   it('opens the newest record and lists every date, newest first', async () => {
     renderPage()
@@ -81,7 +88,7 @@ describe('AssetRecordsPage', () => {
     expect(await chip()).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Use the suggestion for Chip' })).not.toBeInTheDocument()
     expect(updateAssetRecordMock).not.toHaveBeenCalled()
-    click('Save')
+    await updateJanuary()
     await waitFor(() =>
       expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 1234.5 }] }),
     )
@@ -146,7 +153,7 @@ describe('AssetRecordsPage', () => {
     expect(await screen.findByText("Suggestions couldn't be loaded.")).toBeInTheDocument()
 
     await typeInChip('7')
-    click('Save')
+    await updateJanuary()
 
     await waitFor(() =>
       expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 7 }] }),
@@ -180,6 +187,53 @@ describe('AssetRecordsPage', () => {
     expect(await chip()).toHaveValue('0')
   })
 
+  it('[AC P78-F02-asset-records-12] starts a new record with the values of the newest one, which Use all suggestions replaces', async () => {
+    getNewAssetRecordMock.mockResolvedValue(STARTED_ASSET_RECORD)
+    renderPage()
+    await chip()
+
+    click('New record')
+    await screen.findByRole('form', { name: 'New record' })
+    expect(await chip()).toHaveValue('200.00')
+    expect(screen.getByText('Starts with the values of 1 Jan 2027. Change what is different.')).toBeInTheDocument()
+
+    getAssetSuggestionsMock.mockResolvedValue({ suggestions: [chipSuggestion(1234.5)], notSuggested: [] })
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2027-07-01' } })
+    await screen.findByText(CHIP_SUGGESTED)
+    click('Use all suggestions')
+
+    expect(await chip()).toHaveValue('1,234.50')
+    expect(createAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-F02-asset-records-13] can add the changes to a record as a new one, for today when its date is unchanged', async () => {
+    pinDate('2027-02-03T12:00:00Z')
+    createAssetRecordMock.mockResolvedValue(assetRecord({ id: 'r3', date: '2027-02-03', lines: [{ ...CHIP_LINE, value: 999 }, COVER_LINE] }))
+    renderPage()
+    await typeInChip('999')
+
+    click('Save')
+    const dialog = await findDialog(UPDATE_JANUARY)
+    expect(dialog).toHaveTextContent('Updating replaces the values saved for 1 Jan 2027. To keep them, add these values as a new record for 3 Feb 2027.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add as new record', hidden: true }))
+
+    expect(await screen.findByRole('form', { name: 'Record for 3 Feb 2027', hidden: true })).toBeInTheDocument()
+    expect(createAssetRecordMock).toHaveBeenCalledWith({ date: '2027-02-03', values: [{ assetLineId: 'l1', value: 999 }] })
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
+  it('[AC P78-F02-asset-records-13] keeps what was typed when the update is cancelled', async () => {
+    renderPage()
+    await typeInChip('999')
+
+    click('Save')
+    fireEvent.click(within(await findDialog(UPDATE_JANUARY)).getByRole('button', { name: 'Cancel', hidden: true }))
+
+    await waitFor(() => expect(screen.queryByText(UPDATE_JANUARY)).not.toBeInTheDocument())
+    expect(await chip()).toHaveValue('999')
+    expect(updateAssetRecordMock).not.toHaveBeenCalled()
+  })
+
   it('[AC P78-F02-asset-records-02] refuses a date that has a record, next to the date', async () => {
     renderPage()
     await chip()
@@ -205,7 +259,7 @@ describe('AssetRecordsPage', () => {
     updateAssetRecordMock.mockResolvedValue({ ...JANUARY_RECORD, lines: [{ ...CHIP_LINE, value: 5 }, COVER_LINE] })
     renderPage()
     await typeInChip('5')
-    click('Save')
+    await updateJanuary()
     await waitFor(() => expect(updateAssetRecordMock).toHaveBeenCalledWith('r2', { date: '2027-01-01', values: [{ assetLineId: 'l1', value: 5 }] }))
 
     click('Delete record')
@@ -301,7 +355,7 @@ describe('AssetRecordsPage', () => {
     renderPage()
     await typeInChip('999')
 
-    click('Save')
+    await updateJanuary()
 
     await waitFor(() => expect(getErrorAlert()).toHaveTextContent('This line is inactive and has no value in this record.'))
     expect(await chip()).toHaveValue('999')
@@ -323,7 +377,7 @@ describe('AssetRecordsPage', () => {
     renderPage()
     await typeInChip('5')
 
-    click('Save')
+    await updateJanuary()
 
     expect(picker()).toBeDisabled()
     expect(screen.getByRole('button', { name: 'New record' })).toBeDisabled()

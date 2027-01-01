@@ -2980,7 +2980,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description 200 OK with a record without id or date: the active lines, with no value. */
+                /** @description 200 OK with a record without id or date: the active lines, with their values in the newest record. */
                 200: {
                     headers: {
                         [name: string]: unknown;
