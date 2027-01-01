@@ -6,8 +6,8 @@ namespace Financial.Integrations.GoogleSignIn;
 
 internal sealed class GoogleSigningKeys
 {
-    public static readonly TimeSpan RefreshAfter = TimeSpan.FromHours(1);
-    public static readonly TimeSpan WaitBetweenFetches = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan RefreshAfter = TimeSpan.FromHours(1);
+    private static readonly TimeSpan WaitBetweenFetches = TimeSpan.FromSeconds(10);
 
     private readonly IHttpClientFactory _httpClients;
     private readonly Uri _keysUrl;
@@ -15,7 +15,7 @@ internal sealed class GoogleSigningKeys
     private readonly ILogger<GoogleSigningKeys> _logger;
     private readonly SemaphoreSlim _fetching = new(1, 1);
 
-    private volatile FetchedKeys _fetched = new([], KeysFrom: null, LastFetch: null, LastFetchFailed: false);
+    private volatile FetchedKeys _fetched = new([], KeysFrom: null, LastFetch: null);
 
     public GoogleSigningKeys(
         IHttpClientFactory httpClients,
@@ -78,18 +78,19 @@ internal sealed class GoogleSigningKeys
             }
 
             var now = _timeProvider.GetUtcNow();
-            return new FetchedKeys([.. keys], KeysFrom: now, LastFetch: now, LastFetchFailed: false);
+            return new FetchedKeys([.. keys], KeysFrom: now, LastFetch: now);
         }
         catch (Exception ex)
         {
             _logger.LogWarning("Google's public keys could not be read, so the last ones stay in use: {ErrorType}", ex.GetType().Name);
-            return _fetched with { LastFetch = _timeProvider.GetUtcNow(), LastFetchFailed = true };
+            return _fetched with { LastFetch = _timeProvider.GetUtcNow() };
         }
     }
 
-    private sealed record FetchedKeys(
-        IReadOnlyList<SecurityKey> Keys, DateTimeOffset? KeysFrom, DateTimeOffset? LastFetch, bool LastFetchFailed)
+    private sealed record FetchedKeys(IReadOnlyList<SecurityKey> Keys, DateTimeOffset? KeysFrom, DateTimeOffset? LastFetch)
     {
+        private bool LastFetchFailed => LastFetch != KeysFrom;
+
         public KeyLookup Find(string keyId) => new(Keys.FirstOrDefault(key => key.KeyId == keyId), LastFetchFailed);
     }
 }

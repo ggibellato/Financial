@@ -6,7 +6,7 @@ namespace Financial.Integrations.GoogleSignIn;
 
 internal sealed class GoogleProofChecker : IGoogleProofChecker
 {
-    public static readonly TimeSpan AllowedClockDifference = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan AllowedClockDifference = TimeSpan.FromMinutes(1);
 
     private const string EmailClaim = "email";
     private const string EmailVerifiedClaim = "email_verified";
@@ -28,33 +28,33 @@ internal sealed class GoogleProofChecker : IGoogleProofChecker
 
     public async Task<GoogleProofAnswer> CheckAsync(string proof)
     {
-        if (KeyIdOf(proof) is not { Length: > 0 } keyId)
+        if (Read(proof) is not { Kid.Length: > 0 } token)
         {
             return GoogleProofAnswer.Refused(GoogleProofProblem.Invalid);
         }
 
-        var lookup = await _keys.FindAsync(keyId).ConfigureAwait(false);
+        var lookup = await _keys.FindAsync(token.Kid).ConfigureAwait(false);
         if (lookup.Key is not { } key)
         {
             return GoogleProofAnswer.Refused(lookup.LastFetchFailed ? GoogleProofProblem.KeysUnavailable : GoogleProofProblem.Invalid);
         }
 
-        var result = await Handler.ValidateTokenAsync(proof, RulesWith(key)).ConfigureAwait(false);
+        var result = await Handler.ValidateTokenAsync(token, RulesWith(key)).ConfigureAwait(false);
         if (!result.IsValid)
         {
             return GoogleProofAnswer.Refused(ProblemOf(result.Exception));
         }
 
-        return VerifiedEmailOf((JsonWebToken)result.SecurityToken) is { } email
+        return VerifiedEmailOf(token) is { } email
             ? GoogleProofAnswer.Of(email)
             : GoogleProofAnswer.Refused(GoogleProofProblem.Invalid);
     }
 
-    private static string? KeyIdOf(string proof)
+    private static JsonWebToken? Read(string proof)
     {
         try
         {
-            return Handler.ReadJsonWebToken(proof).Kid;
+            return Handler.ReadJsonWebToken(proof);
         }
         catch (Exception ex) when (ex is ArgumentException or SecurityTokenException)
         {
@@ -84,10 +84,10 @@ internal sealed class GoogleProofChecker : IGoogleProofChecker
         _ => GoogleProofProblem.Invalid
     };
 
-    private static string? VerifiedEmailOf(JsonWebToken proof) =>
-        proof.TryGetClaim(EmailVerifiedClaim, out var verified)
+    private static string? VerifiedEmailOf(JsonWebToken token) =>
+        token.TryGetClaim(EmailVerifiedClaim, out var verified)
         && bool.TryParse(verified.Value, out var isVerified) && isVerified
-        && proof.TryGetClaim(EmailClaim, out var email) && !string.IsNullOrWhiteSpace(email.Value)
+        && token.TryGetClaim(EmailClaim, out var email) && !string.IsNullOrWhiteSpace(email.Value)
             ? email.Value
             : null;
 }
