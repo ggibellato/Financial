@@ -1,14 +1,9 @@
 import { render, screen } from '../../test/renderWithFluent'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AggregatedSummaryData } from '../../hooks/useAggregatedSummary'
-import type { AggregatedSummaryDto, SelectedNode } from '../../api/types'
+import type { AggregatedSummaryDto } from '../../api/types'
 import { SelectedNodeProvider } from '../../context/SelectedNodeContext'
-import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
 import AggregatedSummaryTab from '../AggregatedSummaryTab'
-
-vi.mock('../BrokerAllocation', () => ({
-  default: () => <div data-testid="broker-allocation" />,
-}))
 
 function renderComponent() {
   return render(
@@ -16,13 +11,6 @@ function renderComponent() {
       <AggregatedSummaryTab />
     </SelectedNodeProvider>,
   )
-}
-
-function renderComponentWithNode(node: SelectedNode) {
-  const { wrapper, setNode } = createSelectedNodeWrapper()
-  const result = render(<AggregatedSummaryTab />, { wrapper })
-  setNode(node)
-  return result
 }
 
 const mockRetry = vi.fn()
@@ -240,18 +228,6 @@ describe('AggregatedSummaryTab', () => {
     expect(label.nextElementSibling?.textContent).toMatch(/\d+[.,]\d{2}$/)
     const investedLabel = screen.getByText('Total invested')
     expect(investedLabel.nextElementSibling?.textContent).toMatch(/\d+[.,]\d{2}$/)
-  })
-
-  it('renders_broker_allocation_for_broker_node_selection', () => {
-    setMock({ summary: SUMMARY })
-    renderComponentWithNode({ nodeType: 'Broker', brokerName: 'XPI', currency: 'BRL' })
-    expect(screen.getByTestId('broker-allocation')).toBeInTheDocument()
-  })
-
-  it('does_not_render_broker_allocation_for_portfolio_node_selection', () => {
-    setMock({ summary: SUMMARY })
-    renderComponentWithNode({ nodeType: 'Portfolio', brokerName: 'XPI', portfolioName: 'Acoes' })
-    expect(screen.queryByTestId('broker-allocation')).not.toBeInTheDocument()
   })
 
   it('does_not_show_the_partial_warning_when_not_flagged', () => {

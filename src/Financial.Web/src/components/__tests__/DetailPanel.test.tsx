@@ -48,6 +48,10 @@ vi.mock('../BalanceTransactionsTab', () => ({
   default: () => <div data-testid="balance-transactions-tab-stub" />,
 }))
 
+vi.mock('../BrokerAllocation', () => ({
+  default: () => <div data-testid="broker-allocation-stub" />,
+}))
+
 vi.mock('../MoveAssetDialog', () => ({
   default: ({
     onCancel,
@@ -379,11 +383,13 @@ describe('DetailPanel', () => {
     })
   })
 
-  it('shows Holdings tab for a broker node right after Summary in the active scope', () => {
-    renderPanel(brokerNode)
+  it.each<[InvestmentScope, string[]]>([
+    ['active', ['Summary', 'Holdings', 'Allocation', 'Transactions', 'Credits']],
+    ['historic', ['Summary', 'Allocation', 'Transactions', 'Credits']],
+  ])('orders the tabs of a broker in the %s scope', (scope, order) => {
+    renderPanel(brokerNode, scope)
     act(() => screen.getByTestId('setter').click())
     const tabs = screen.getAllByRole('tab')
-    const order = ['Summary', 'Holdings', 'Transactions', 'Credits']
     expect(tabs).toHaveLength(order.length)
     order.forEach((label, index) => {
       expect(tabs[index]).toHaveAccessibleName(label)
@@ -409,6 +415,17 @@ describe('DetailPanel', () => {
     renderPanel(brokerNode, 'historic')
     act(() => screen.getByTestId('setter').click())
     expect(screen.queryByRole('tab', { name: 'Holdings' })).not.toBeInTheDocument()
+  })
+
+  it('shows the allocation of a broker only on its Allocation tab', async () => {
+    renderPanel(brokerNode)
+    act(() => screen.getByTestId('setter').click())
+    expect(screen.queryByTestId('broker-allocation-stub')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Allocation' }))
+
+    expect(await screen.findByTestId('broker-allocation-stub')).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: 'Allocation' })).toBeInTheDocument()
   })
 
   it('does not show Holdings tab for an asset node', () => {
