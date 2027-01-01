@@ -94,7 +94,7 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         using var span = StartSpan("GetSuggestionsForMonth");
         try
         {
-            var asOfDate = PotAsOfDateResolver.LastDayOfPriorMonth(year, month);
+            var asOfDate = SnapshotAsOfDateResolver.LastDayOfPriorMonth(year, month);
             var asOfLabel = asOfDate.ToString("MMM yyyy", CultureInfo.InvariantCulture);
 
             IReadOnlyList<IAccountTransaction>? accountTransactions = null;
@@ -109,7 +109,7 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                 {
                     case InvestmentAccountSource.CreditCard:
                         var card = account.CreditCard!;
-                        if (CardChargeFilter.ChargesFor(_repository.GetExpenses(), card).All(charge => charge.Date > asOfDate))
+                        if (!CardChargeFilter.ChargesFor(_repository.GetExpenses(), card).Any(charge => charge.Date <= asOfDate))
                         {
                             notUpdated.Add(new InvestmentSnapshotSuggestionSkippedDTO
                             {
