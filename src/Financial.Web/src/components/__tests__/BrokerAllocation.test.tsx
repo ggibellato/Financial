@@ -60,6 +60,18 @@ describe('BrokerAllocation', () => {
     expect(row).not.toHaveAttribute('aria-current')
   })
 
+  it('scrolls_to_the_charts_only_once_the_chosen_part_is_drawn', async () => {
+    const regionsWhenScrolling: number[] = []
+    scrollIntoView.mockImplementation(() => {
+      regionsWhenScrolling.push(screen.queryAllByRole('region', { name: 'A – Shares and businesses' }).length)
+    })
+    renderWithSelectedNode(<BrokerAllocation />, BROKER_NODE)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'A – Shares and businesses' }))
+
+    expect(regionsWhenScrolling).toEqual([1])
+  })
+
   it('opens_the_tab_from_anywhere_on_the_row', async () => {
     renderWithSelectedNode(<BrokerAllocation />, BROKER_NODE)
     const row = await screen.findByRole('row', { name: /A – Shares and businesses.*Acoes/ })

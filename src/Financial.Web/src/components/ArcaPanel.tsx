@@ -1,8 +1,7 @@
 import { useId } from 'react'
-import { Link, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
+import { Link, mergeClasses, Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@fluentui/react-components'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
-import type { BreakdownTab } from './BrokerBreakdownCharts'
 import DataTableCell from './grid/DataTableCell'
 import { useBrokerArca } from '../hooks/useBrokerArca'
 import type { ArcaAllocationDto, HoldingsTotalsDto, PortfolioBreakdownItemDto } from '../api/types'
@@ -20,7 +19,7 @@ interface PanelRow {
   portfolioNames?: string | null
   totals: HoldingsTotalsDto
   outsideArca?: boolean
-  bucket?: ArcaBucket | null
+  opensBucket?: ArcaBucket | null
 }
 
 interface PanelRowCellsProps {
@@ -30,9 +29,12 @@ interface PanelRowCellsProps {
 }
 
 function PanelRowCells({ row, isOpen = false, onOpen }: PanelRowCellsProps) {
-  const className = [onOpen && 'arca-panel__row--opens', isOpen && 'arca-panel__row--open'].filter(Boolean).join(' ')
   return (
-    <TableRow className={className} aria-current={isOpen ? 'true' : undefined} onClick={onOpen}>
+    <TableRow
+      className={mergeClasses(onOpen && 'arca-panel__row--opens', isOpen && 'arca-panel__row--open')}
+      aria-current={isOpen ? 'true' : undefined}
+      onClick={onOpen}
+    >
       <TableHeaderCell scope="row">
         {onOpen ? <Link as="button" type="button">{row.label}</Link> : row.label}
       </TableHeaderCell>
@@ -62,19 +64,23 @@ function PanelRowCells({ row, isOpen = false, onOpen }: PanelRowCellsProps) {
 function bodyRows(arca: ArcaAllocationDto, portfolios: readonly PortfolioBreakdownItemDto[] | null): PanelRow[] {
   const namesIn = (bucket: ArcaBucket | null) =>
     portfolios?.filter(portfolio => portfolio.arcaBucket === bucket).map(portfolio => portfolio.portfolioName).join(', ') || null
+  const bucketRow = (bucket: ArcaBucket | null, label: string, totals: HoldingsTotalsDto): PanelRow => {
+    const portfolioNames = namesIn(bucket)
+    return { label, portfolioNames, totals, opensBucket: portfolioNames ? bucket : null }
+  }
   return [
-    ...(arca.reserveFund ? [{ label: 'Reserve fund (3–12 months of expenses)', portfolioNames: namesIn('ReserveFund'), bucket: 'ReserveFund' as const, totals: arca.reserveFund, outsideArca: true }] : []),
-    ...arca.buckets.map(bucket => ({ label: arcaBucketLabel(bucket.bucket), portfolioNames: namesIn(bucket.bucket), bucket: bucket.bucket, totals: bucket.totals })),
+    ...(arca.reserveFund ? [{ ...bucketRow('ReserveFund', 'Reserve fund (3–12 months of expenses)', arca.reserveFund), outsideArca: true }] : []),
+    ...arca.buckets.map(bucket => bucketRow(bucket.bucket, arcaBucketLabel(bucket.bucket), bucket.totals)),
   ]
 }
 
 interface ArcaPanelProps {
   portfolios: readonly PortfolioBreakdownItemDto[] | null
-  openTab: BreakdownTab
+  openBucket: ArcaBucket | null
   onOpenBucket: (bucket: ArcaBucket) => void
 }
 
-export default function ArcaPanel({ portfolios, openTab, onOpenBucket }: ArcaPanelProps) {
+export default function ArcaPanel({ portfolios, openBucket, onOpenBucket }: ArcaPanelProps) {
   const { arca: response, isLoading, error, retry } = useBrokerArca()
   const headingId = useId()
 
@@ -113,12 +119,12 @@ export default function ArcaPanel({ portfolios, openTab, onOpenBucket }: ArcaPan
           </TableHeader>
           <TableBody>
             {bodyRows(arca, portfolios).map(row => {
-              const bucket = row.portfolioNames ? row.bucket : null
+              const bucket = row.opensBucket
               return (
                 <PanelRowCells
                   key={row.label}
                   row={row}
-                  isOpen={bucket === openTab}
+                  isOpen={!!bucket && bucket === openBucket}
                   onOpen={bucket ? () => onOpenBucket(bucket) : undefined}
                 />
               )
