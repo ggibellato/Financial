@@ -7,7 +7,7 @@ function renderBar(props: Partial<Parameters<typeof AssetSuggestionsBar>[0]> = {
   const bar = (current: typeof props) => (
     <div>
       <input aria-label="Date" />
-      <AssetSuggestionsBar isLoading={false} hasFailed={false} emptyLineCount={0} {...handlers} {...current} />
+      <AssetSuggestionsBar isLoading={false} hasFailed={false} usableCount={0} {...handlers} {...current} />
     </div>
   )
   const { rerender } = render(bar(props))
@@ -15,7 +15,7 @@ function renderBar(props: Partial<Parameters<typeof AssetSuggestionsBar>[0]> = {
 }
 
 describe('AssetSuggestionsBar', () => {
-  it('shows nothing to do without a suggestion for an empty line', () => {
+  it('shows nothing to do without a suggestion to use', () => {
     renderBar()
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
@@ -25,15 +25,15 @@ describe('AssetSuggestionsBar', () => {
   it.each([
     [1, '1 suggestion used.'],
     [3, '3 suggestions used.'],
-  ])('uses the suggestions of %i empty lines and says so each time', (emptyLineCount, message) => {
-    const { onUseAll, change } = renderBar({ emptyLineCount })
+  ])('uses the suggestions of %i lines and says so each time', (usableCount, message) => {
+    const { onUseAll, change } = renderBar({ usableCount })
 
     fireEvent.click(screen.getByRole('button', { name: 'Use all suggestions' }))
 
     expect(onUseAll).toHaveBeenCalledTimes(1)
-    change({ emptyLineCount: 0 })
+    change({ usableCount: 0 })
     expect(screen.getByRole('status')).toHaveTextContent(message)
-    change({ emptyLineCount })
+    change({ usableCount })
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 

@@ -13,10 +13,11 @@ export function suggestionToShow(suggestions: AssetSuggestionDto[], lineId: stri
   return suggestions.find(({ assetLineId, suggestedValue }) => assetLineId === lineId && suggestedValue !== parseNumberInput(amount))
 }
 
-export function suggestionsForEmptyLines(suggestions: AssetSuggestionDto[], amounts: Amounts): AssetSuggestionDto[] {
-  return Object.entries(amounts).flatMap(([lineId, amount]) =>
-    amount.trim() === '' ? suggestions.filter(({ assetLineId }) => assetLineId === lineId) : [],
-  )
+export function suggestionsForUntouchedLines(suggestions: AssetSuggestionDto[], amounts: Amounts, startingAmounts: Amounts): AssetSuggestionDto[] {
+  return Object.entries(amounts).flatMap(([lineId, amount]) => {
+    const isUntouched = amount.trim() === '' || amount === startingAmounts[lineId]
+    return (isUntouched && suggestionToShow(suggestions, lineId, amount)) || []
+  })
 }
 
 export function suggestedAmounts(suggestions: AssetSuggestionDto[]): Amounts {

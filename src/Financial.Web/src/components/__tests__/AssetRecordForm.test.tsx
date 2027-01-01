@@ -16,7 +16,7 @@ const RECORD = assetRecord({
 
 function renderForm(record: AssetRecordDto = RECORD, errors: AssetRecordFormErrors = { amounts: {} }, isSaving = false) {
   const handlers = { onDateChange: vi.fn(), onAmountsChange: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(), onDelete: vi.fn() }
-  render(<AssetRecordForm record={record} values={assetRecordFormValues(record)} errors={errors} suggestions={NOTHING_SUGGESTED} isSaving={isSaving} saveError={null} {...handlers} />)
+  render(<AssetRecordForm record={record} values={assetRecordFormValues(record)} errors={errors} startedFrom={null} suggestions={NOTHING_SUGGESTED} isSaving={isSaving} saveError={null} {...handlers} />)
   return handlers
 }
 

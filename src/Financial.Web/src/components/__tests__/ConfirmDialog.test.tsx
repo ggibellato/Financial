@@ -53,6 +53,20 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(2)
   })
 
+  it('offers an alternative beside confirm, unavailable while busy', () => {
+    const onAlternative = vi.fn()
+    const dialog = (isBusy: boolean) => (
+      <ConfirmDialog open title="Update record" message="Update it?" confirmLabel="Update" alternativeLabel="Add as new" cancelLabel="Cancel" isBusy={isBusy} onConfirm={vi.fn()} onAlternative={onAlternative} onCancel={vi.fn()} />
+    )
+    const { rerender } = render(dialog(false))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add as new' }))
+    expect(onAlternative).toHaveBeenCalledOnce()
+
+    rerender(dialog(true))
+    expect(screen.getByRole('button', { name: 'Add as new' })).toBeDisabled()
+  })
+
   it('shows an error inside the dialog and can disable the confirm button', () => {
     renderDialog({ error: 'Could not delete. Check the connection and try again.', confirmDisabled: true })
 

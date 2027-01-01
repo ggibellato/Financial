@@ -58,6 +58,7 @@
     "src/components/TickerCombobox.tsx",
     "src/components/TransactionsTab.tsx",
     "src/components/TransferForm.tsx",
+    "src/components/UpdateAssetRecordDialog.tsx",
     "src/pages/AccountScreenPage.tsx",
     "src/pages/AnnualSummaryPage.tsx",
     "src/pages/AssetLinesPage.tsx",

@@ -228,11 +228,12 @@ A dated picture of the assets and insurance: one date for all sections, and a va
 - It needs at least one value and has at most one value per line. A value has at most two decimal places and may be negative.
 - At most one record per date. Any date is allowed, past or future.
 - A value points to its line and doesn't copy it: a renamed or moved line shows that way in old records too. Only the values are frozen.
-- A new record shows the active lines. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
+- A new record shows the active lines, starting with their values in the newest record. Nothing is stored until it is saved. A saved one also shows its inactive lines that have a value. An inactive line's value can be changed or cleared, but it can't get a new one.
 - Brazil and United Kingdom have a total, the sum of their values, computed and never stored. A section without values has no total. Life insurance has none.
 - A linked line gets a suggestion: its account's balance at the end of the record's date (`AccountBalanceRule`). Before the account's balance start date there is none, and the page says why. Investment snapshots are never read.
 - A line linked to a broker gets the value of its portfolios on the record's date, as [Investment works it out](09-domain-investment.md#value-of-a-broker-on-a-date-p78). The text names the oldest price used when it is more than 7 days before that date, and says "4 of 5 portfolios" when an unticked one also held something. There is none, with the reason, when the broker or a portfolio no longer exists, the broker isn't in the line's currency, nothing was held, or an asset has no price.
-- A suggestion is only shown. It becomes a value when the user takes it and saves. "Use all suggestions" fills only empty lines.
+- A suggestion is only shown. It becomes a value when the user takes it and saves. "Use all suggestions" fills empty lines and, in a new record, lines that still have their starting value.
+- Saving a changed record asks whether to update it or add the values as a new record, without the inactive lines.
 - The data file has an `AssetRecords` list only when there is at least one record.
 - The records of the old spreadsheet are added once by the `import-assets` command ([12-deployment.md](12-deployment.md#cashflowspreadsheetimport)).
 

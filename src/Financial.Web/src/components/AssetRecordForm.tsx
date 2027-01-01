@@ -4,9 +4,9 @@ import { DeleteRegular } from '@fluentui/react-icons'
 import type { AssetRecordDto, AssetSuggestionDto } from '../api/types'
 import type { AssetSuggestions } from '../hooks/useAssetSuggestions'
 import { useFieldErrorSummary } from '../hooks/useFieldErrorSummary'
-import { typedTotal, type AssetRecordFormErrors, type AssetRecordFormValues } from '../utils/assetRecordForm'
+import { assetRecordFormValues, typedTotal, type AssetRecordFormErrors, type AssetRecordFormValues } from '../utils/assetRecordForm'
 import { ASSET_SECTIONS } from '../utils/assetSections'
-import { suggestedAmounts, suggestionsForEmptyLines, suggestionToShow } from '../utils/assetSuggestions'
+import { suggestedAmounts, suggestionsForUntouchedLines, suggestionToShow } from '../utils/assetSuggestions'
 import { formatCurrency, formatDayMonthYearUtc } from '../utils/formatters'
 import { orMissing } from '../utils/orMissing'
 import ActionErrorAlert from './ActionErrorAlert'
@@ -30,6 +30,7 @@ interface AssetRecordFormProps {
   record: AssetRecordDto
   values: AssetRecordFormValues
   errors: AssetRecordFormErrors
+  startedFrom: string | null
   suggestions: AssetSuggestions
   isSaving: boolean
   saveError: string | null
@@ -44,6 +45,7 @@ export default function AssetRecordForm({
   record,
   values,
   errors,
+  startedFrom,
   suggestions,
   isSaving,
   saveError,
@@ -60,7 +62,8 @@ export default function AssetRecordForm({
   const { summaryRef, summarizedErrors, submitWithSummary } = useFieldErrorSummary(formRef)
   const amountInputs = useRef(new Map<string, HTMLInputElement | null>())
   const isNew = record.id === null
-  const forEmptyLines = suggestionsForEmptyLines(suggestions.suggestions, values.amounts)
+  const startingAmounts = isNew ? assetRecordFormValues(record).amounts : {}
+  const usableSuggestions = suggestionsForUntouchedLines(suggestions.suggestions, values.amounts, startingAmounts)
 
   const fillIn = (used: AssetSuggestionDto[]) => {
     onAmountsChange(suggestedAmounts(used))
@@ -82,6 +85,7 @@ export default function AssetRecordForm({
         <Text as="h2" id={titleId} weight="semibold" size={400}>
           {record.date === null ? 'New record' : `Record for ${formatDayMonthYearUtc(record.date)}`}
         </Text>
+        {startedFrom && <Text>Starts with the values of {formatDayMonthYearUtc(startedFrom)}. Change what is different.</Text>}
         {summarizedErrors.length > 0 && <FieldErrorSummary ref={summaryRef} errors={summarizedErrors} />}
         <ActionErrorAlert message={errors.record ?? saveError} />
         <div className={panel.grid}>
@@ -92,9 +96,9 @@ export default function AssetRecordForm({
             key={values.date}
             isLoading={suggestions.isLoading}
             hasFailed={suggestions.hasFailed}
-            emptyLineCount={forEmptyLines.length}
+            usableCount={usableSuggestions.length}
             onRetry={suggestions.retry}
-            onUseAll={() => fillIn(forEmptyLines)}
+            onUseAll={() => fillIn(usableSuggestions)}
           />
         </div>
         {ASSET_SECTIONS.map((section) => {

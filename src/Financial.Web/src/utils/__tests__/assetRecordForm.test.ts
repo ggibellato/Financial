@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { assetRecord, assetRecordLine } from '../../test/assetRecord'
-import { assetRecordFormErrors, assetRecordFormValues, hasAssetRecordErrors, toAssetRecordSave, typedTotal } from '../assetRecordForm'
+import { activeAmounts, assetRecordFormErrors, assetRecordFormValues, hasAssetRecordErrors, newRecordDate, toAssetRecordSave, typedTotal } from '../assetRecordForm'
 
 const LINES = [
   assetRecordLine({ assetLineId: 'a', name: 'Chip', value: 0 }),
@@ -21,6 +21,33 @@ describe('assetRecordFormValues', () => {
 
   it('starts a new record today', () => {
     expect(assetRecordFormValues(assetRecord({ id: null, date: null })).date).toBe('2027-01-01')
+  })
+})
+
+describe('newRecordDate', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2027, 0, 1, 12))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const july = assetRecord({ id: 'r1', date: '2026-07-01' })
+  const saved = { id: 'r1', date: '2026-07-01' }
+
+  it.each([
+    ['today when the date is unchanged', '2026-07-01', [saved], '2027-01-01'],
+    ['the typed date when it changed', '2026-12-31', [saved], '2026-12-31'],
+    ['nothing when the date is unchanged and today has a record', '2026-07-01', [saved, { id: 'r2', date: '2027-01-01' }], null],
+  ])('is %s', (_, typed, records, expected) => {
+    expect(newRecordDate(july, typed, records)).toBe(expected)
+  })
+})
+
+describe('activeAmounts', () => {
+  it('leaves out the inactive lines', () => {
+    const lines = [LINES[0], assetRecordLine({ assetLineId: 'z', name: 'Flat', isActive: false, value: 1 })]
+
+    expect(activeAmounts(lines, { a: '5', z: '1' })).toEqual({ a: '5' })
   })
 })
 

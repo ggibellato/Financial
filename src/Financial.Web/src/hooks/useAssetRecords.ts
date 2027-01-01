@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { apiClient } from '../api/financialApiClient'
 import type { AssetRecordDto, AssetRecordSummaryDto } from '../api/types'
 import {
+  activeAmounts,
   assetRecordFormErrors,
   assetRecordFormValues,
   hasAssetRecordErrors,
+  newRecordDate,
   toAssetRecordSave,
   type AssetRecordFormErrors,
   type AssetRecordFormValues,
@@ -49,10 +51,14 @@ export function useAssetRecords() {
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [lacksValue, setLacksValue] = useState(false)
+  const [asksBeforeUpdate, setAsksBeforeUpdate] = useState(false)
 
   const savedValues = record && assetRecordFormValues(record)
   const values = typed ?? savedValues
   const errors = values ? assetRecordFormErrors(values, records.filter(({ id }) => id !== record?.id)) : NO_ERRORS
+
+  const isDirty = JSON.stringify(values) !== JSON.stringify(savedValues)
+  const hasStartingValues = record?.id === null && record.lines.some(({ value }) => value !== null)
 
   const forgetTyped = () => {
     setTyped(null)
@@ -89,19 +95,46 @@ export function useAssetRecords() {
     setLacksValue(errors.record !== undefined)
     if (hasAssetRecordErrors(errors)) return
 
+    if (record.id && isDirty) setAsksBeforeUpdate(true)
+    else await store(record.id, values)
+  }
+
+  const store = async (id: string | null, stored: AssetRecordFormValues) => {
+    setAsksBeforeUpdate(false)
+    setSaveError(null)
     setIsSaving(true)
     try {
-      const request = toAssetRecordSave(values)
-      const saved = record.id ? await apiClient.updateAssetRecord(record.id, request) : await apiClient.createAssetRecord(request)
+      const request = toAssetRecordSave(stored)
+      const saved = id ? await apiClient.updateAssetRecord(id, request) : await apiClient.createAssetRecord(request)
       const summary = { id: saved.id!, date: saved.date! }
       opening.setData(() => saved)
       list.setData((current) => newestFirst([...(current ?? []).filter(({ id }) => id !== summary.id), summary]))
       forgetTyped()
-      showSuccess(record.id ? 'Record saved' : 'Record added')
+      showSuccess(id ? 'Record saved' : 'Record added')
     } catch (err: unknown) {
       setSaveError(getSaveErrorMessage(err, 'The record could not be saved. Try again.'))
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const updateQuestion = () => {
+    if (!record?.id || !record.date || !values) return null
+    const { id, date: savedDate, lines } = record
+    const dateOfNew = newRecordDate(record, values.date, records)
+    return {
+      isOpen: asksBeforeUpdate,
+      savedDate,
+      typedDate: values.date,
+      newRecordDate: dateOfNew,
+      leavesOutInactive: lines.some(({ assetLineId, isActive }) => !isActive && values.amounts[assetLineId].trim() !== ''),
+      update: async () => {
+        if (asksBeforeUpdate) await store(id, values)
+      },
+      addAsNew: async () => {
+        if (asksBeforeUpdate && dateOfNew) await store(null, { date: dateOfNew, amounts: activeAmounts(lines, values.amounts) })
+      },
+      cancel: () => setAsksBeforeUpdate(false),
     }
   }
 
@@ -115,7 +148,8 @@ export function useAssetRecords() {
     retry: list.error ? list.retry : opening.retry,
     values,
     errors: showsErrors ? { ...errors, record: lacksValue ? errors.record : undefined } : NO_ERRORS,
-    isDirty: JSON.stringify(values) !== JSON.stringify(savedValues),
+    isDirty,
+    startedFrom: hasStartingValues ? (records[0]?.date ?? null) : null,
     isSaving,
     saveError,
     setDate: (date: string) => {
@@ -125,6 +159,7 @@ export function useAssetRecords() {
     open,
     cancel: () => (record?.id ? forgetTyped() : open(null)),
     save,
+    updateQuestion: updateQuestion(),
     deletion,
   }
 }

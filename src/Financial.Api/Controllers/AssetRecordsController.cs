@@ -28,7 +28,7 @@ public sealed class AssetRecordsController : ControllerBase
     public ActionResult<IReadOnlyList<AssetRecordSummaryDTO>> GetAssetRecords() => Ok(_assetRecordService.GetAssetRecords());
 
     /// <summary>Gets the lines of a new asset record. Saves nothing.</summary>
-    /// <returns>200 OK with a record without id or date: the active lines, with no value.</returns>
+    /// <returns>200 OK with a record without id or date: the active lines, with their values in the newest record.</returns>
     [HttpGet("new")]
     [ProducesResponseType(typeof(AssetRecordDTO), StatusCodes.Status200OK)]
     public ActionResult<AssetRecordDTO> GetNewAssetRecord() => Ok(_assetRecordService.GetNewAssetRecord());
