@@ -58,26 +58,23 @@ The rule is `filter/polling` in `otel-collector.yaml`. The app's log files keep 
 
 ## Start, stop and change
 
-Run these from the repo folder. **Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack once; after that it starts with Docker:
+**Grafana does not start without the two files of the [alert emails](../alert-email/README.md#set-it-up).** Start the stack from the repo folder, once; after that it starts with Docker:
 
 ```powershell
-docker compose -f infra/observability/docker-compose.yml up -d
+./scripts/deploy-observability.ps1
 ```
 
-The Collector also joins the network `telemetry`, through which the installed app reaches it. The deploy script creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`. Grafana joins `grafana-sign-in` in the same way: `docker network create --internal --subnet 10.84.94.0/24 grafana-sign-in`.
+The Collector also joins the network `telemetry`, through which the installed app reaches it. `deploy.ps1` creates that network; on a new machine without the app, create it once with `docker network create --internal telemetry`. Grafana joins `grafana-sign-in` in the same way: `docker network create --internal --subnet 10.84.94.0/24 grafana-sign-in`.
 
-After changing a configuration file, restart the container that reads it. The tools read their files only when they start, and from this folder, so a restart uses the files of the branch that is checked out:
+**The containers read their settings from `E:\apps\financial\observability`,** the copy of this folder that the script makes, so switching branches never changes the running monitoring. After a change here, run the script again. It makes the copy equal to this folder, restarts every container and checks that they stay up. It does not put an older version back: to do that, check out the older files and run it again.
+
+After a change to a file in `secrets\alert-email`, restart Grafana only:
 
 ```powershell
-docker compose -f infra/observability/docker-compose.yml restart otel-collector
+docker compose -p observability restart grafana
 ```
 
-| Changed file | What to do |
-|---|---|
-| `docker-compose.yml` | Run the `up -d` command again |
-| `otel-collector.yaml`, `prometheus.yml`, `jaeger.yaml`, `tempo.yaml`, `loki.yaml` | Restart that container |
-| `grafana/datasources.yaml`, `grafana/alerts.yaml`, `grafana/contact-points.yaml`, or a file in `secrets\alert-email` | Restart `grafana`, then refresh the page |
-| `grafana/dashboards/*.json` | Nothing; Grafana reads them again within 30 seconds |
+To stop the stack, use `stop` in place of `restart grafana`, and `start` to start it again.
 
 **Data.** Each tool keeps its data in a Docker volume: `observability_prometheus-data`, `observability_jaeger-data`, `observability_tempo-data`, `observability_loki-data` and `observability_grafana-data` (the login and the alert history). All survive `docker compose down`, but `docker compose down -v` deletes them.
 

@@ -15,5 +15,6 @@ Each folder is one group of containers, started and stopped by itself. The image
 | Task | Command |
 |---|---|
 | Start the test container with the current code | `docker compose -f infra/test/docker-compose.yml up --build` |
-| Start the observability containers | `docker compose -f infra/observability/docker-compose.yml up -d` |
-| Stop a group | The same command with `down` in place of `up …`. Never add `-v` to the observability one: it deletes the history |
+| Start the observability containers | `./scripts/deploy-observability.ps1` |
+| Stop the test container | The same command with `down` in place of `up …` |
+| Stop the observability containers | `docker compose -p observability down`. Never add `-v`: it deletes the history |
