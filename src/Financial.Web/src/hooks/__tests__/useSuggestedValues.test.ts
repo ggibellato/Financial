@@ -189,10 +189,23 @@ describe('useSuggestedValues', () => {
     expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(2026, 8, 'a1', { value: 150 })
   })
 
-  it('marks a negative edited value as failed without sending it, and reports nothing applied', async () => {
+  it('applies a negative value, such as a card in credit', async () => {
+    saveInvestmentSnapshotValueMock.mockResolvedValue(SNAPSHOT)
+    const result = await renderOpened()
+    act(() => result.current.setValue('a1', '-35'))
+
+    await act(async () => {
+      await result.current.apply()
+    })
+
+    expect(saveInvestmentSnapshotValueMock).toHaveBeenCalledWith(2026, 8, 'a1', { value: -35 })
+    expect(result.current.isOpen).toBe(false)
+  })
+
+  it('marks an edited value that is not a number as failed without sending it, and reports nothing applied', async () => {
     const onApplied = vi.fn()
     const result = await renderOpened(onApplied)
-    act(() => result.current.setValue('a1', '-5'))
+    act(() => result.current.setValue('a1', 'abc'))
 
     await act(async () => {
       await result.current.apply()
