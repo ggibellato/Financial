@@ -171,10 +171,13 @@ public sealed class CvmFileStoreTests : IDisposable
         var store = CreateStore();
 
         var before = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
-        answer.SetResult(Ok("new"));
-        await Eventually.HoldsAsync(async () => (await store.GetAsync(CvmDailyReport.MonthFile(2026, 11))).Version != before.Version);
+        var content = new DisposalTrackingContent("new");
+        answer.SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        await Eventually.HoldsAsync(() => content.IsDisposed);
+        var after = await store.GetAsync(CvmDailyReport.MonthFile(2026, 11));
 
         before.Version.Should().Be(lastWrite);
+        after.Version.Should().NotBe(before.Version);
         File.ReadAllText(CachedPath).Should().Be("new");
         _requests.Should().ContainSingle();
     }
@@ -276,6 +279,24 @@ public sealed class CvmFileStoreTests : IDisposable
         File.Exists(CachedPath + ".download").Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAsync_FailedDownload_LogsOnlyAfterRemovingThePartialFile(bool connectionBreaks)
+    {
+        _respond = _ => Task.FromResult(connectionBreaks
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) }
+            : Ok("unreadable"));
+        var file = new CvmRemoteFile(CvmDailyReport.MonthFile(2026, 11).Source, _ => false);
+        var partialFileExistedWhenLogged = new List<bool>();
+        var logger = new CallbackLogger(() => partialFileExistedWhenLogged.Add(File.Exists(CachedPath + ".download")));
+
+        var act = () => CreateStore(logger).GetAsync(file);
+
+        await act.Should().ThrowAsync<CvmReportException>();
+        partialFileExistedWhenLogged.Should().Equal(false);
+    }
+
     [Fact]
     public async Task GetAsync_FailedFirstDownload_LeavesNoPartialFile()
     {
@@ -358,7 +379,7 @@ public sealed class CvmFileStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, fileName), "old");
     }
 
-    private CvmFileStore CreateStore()
+    private CvmFileStore CreateStore(ILogger<CvmFileStore>? logger = null)
     {
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
@@ -373,7 +394,7 @@ public sealed class CvmFileStoreTests : IDisposable
             new HttpClient(handler),
             new CvmFileStoreSettings(_folder, RevalidateAfter, RetryDelay, KeepMonths),
             _clock,
-            _logger);
+            logger ?? _logger);
     }
 
     private DateTime Cache(string content, TimeSpan age) => Cache(System.Text.Encoding.UTF8.GetBytes(content), age, MonthFile);
@@ -403,6 +424,28 @@ public sealed class CvmFileStoreTests : IDisposable
         "500" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)),
         _ => Task.FromException<HttpResponseMessage>(new HttpRequestException("unreachable")),
     };
+
+    private sealed class DisposalTrackingContent(string content) : StringContent(content)
+    {
+        private volatile bool _isDisposed;
+
+        public bool IsDisposed => _isDisposed;
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            _isDisposed = true;
+        }
+    }
+
+    private sealed class CallbackLogger(Action onLog) : ILogger<CvmFileStore>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => onLog();
+    }
 
     private sealed class BrokenStream : Stream
     {
