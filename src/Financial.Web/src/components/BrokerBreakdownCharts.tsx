@@ -56,7 +56,7 @@ export default function BrokerBreakdownCharts() {
     : null
 
   return (
-    <div className="broker-breakdown">
+    <div className="bordered-section broker-breakdown">
       <BreakdownPie title="All assets" entries={assetEntries} />
       {segmentEntries && <BreakdownPie title="By segment" entries={segmentEntries} />}
       <BreakdownPie title="Portfolio breakdown" entries={portfolioEntries} />

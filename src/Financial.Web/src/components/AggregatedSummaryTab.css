@@ -2,6 +2,13 @@
   padding: 16px;
   overflow-y: auto;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.aggregated-summary > * {
+  flex-shrink: 0;
 }
 
 @media (max-width: 599px) {
@@ -53,12 +60,6 @@
   font-size: 12px;
   font-style: italic;
   color: var(--colorStatusDangerForeground3);
-}
-
-.aggregated-summary__converted {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--colorNeutralStroke2);
 }
 
 .aggregated-summary__converted-heading {

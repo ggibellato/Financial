@@ -4,6 +4,7 @@ import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } 
 import './index.css'
 import './styles/data-table.css'
 import './styles/charts.css'
+import './styles/bordered-section.css'
 import App from './App'
 import PageCrash from './components/PageCrash'
 import { ALL_ROUTES } from './navigation/routes'

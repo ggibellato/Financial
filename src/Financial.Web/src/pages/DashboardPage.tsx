@@ -87,7 +87,7 @@ export default function DashboardPage() {
           </section>
 
           <section
-            className="dashboard-page__panel dashboard-page__panel--allocation"
+            className="bordered-section dashboard-page__panel dashboard-page__panel--allocation"
             aria-labelledby="dashboard-allocation-heading"
           >
             <h3 id="dashboard-allocation-heading">Allocation breakdown</h3>
@@ -101,7 +101,7 @@ export default function DashboardPage() {
           </section>
 
           <section
-            className="dashboard-page__panel dashboard-page__panel--upcoming-income"
+            className="bordered-section dashboard-page__panel dashboard-page__panel--upcoming-income"
             aria-labelledby="dashboard-upcoming-income-heading"
           >
             <h3 id="dashboard-upcoming-income-heading">Upcoming income</h3>

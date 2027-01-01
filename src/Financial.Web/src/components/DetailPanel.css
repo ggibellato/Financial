@@ -67,6 +67,10 @@
   padding: 16px;
 }
 
+.detail-panel__content > * {
+  box-sizing: border-box;
+}
+
 .detail-panel__placeholder {
   color: var(--colorNeutralForeground3);
   font-style: italic;

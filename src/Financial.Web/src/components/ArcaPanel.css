@@ -1,5 +1,4 @@
 .arca-panel {
-  margin-top: var(--spacingVerticalXXL);
   display: flex;
   flex-direction: column;
   gap: var(--spacingVerticalS);

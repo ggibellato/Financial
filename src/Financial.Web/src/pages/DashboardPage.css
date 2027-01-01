@@ -41,13 +41,6 @@
   grid-row: 2 / span 2;
 }
 
-.dashboard-page__panel--allocation,
-.dashboard-page__panel--upcoming-income {
-  padding: var(--spacingVerticalM);
-  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-  border-radius: var(--borderRadiusXLarge);
-}
-
 .dashboard-page__error {
   display: flex;
   flex-direction: column;
