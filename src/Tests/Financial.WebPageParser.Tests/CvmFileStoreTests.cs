@@ -270,7 +270,7 @@ public sealed class CvmFileStoreTests : IDisposable
     public async Task GetAsync_FailedDownload_LeavesTheCachedFileIntact()
     {
         Cache("old", age: RevalidateAfter);
-        _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) });
+        _respond = _ => Task.FromResult(BrokenDownload());
 
         await CreateStore().GetAsync(CvmDailyReport.MonthFile(2026, 11));
         await Eventually.HoldsAsync(() => _logger.Entries.Count == 1);
@@ -284,9 +284,7 @@ public sealed class CvmFileStoreTests : IDisposable
     [InlineData(false)]
     public async Task GetAsync_FailedDownload_LogsOnlyAfterRemovingThePartialFile(bool connectionBreaks)
     {
-        _respond = _ => Task.FromResult(connectionBreaks
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) }
-            : Ok("unreadable"));
+        _respond = _ => Task.FromResult(connectionBreaks ? BrokenDownload() : Ok("unreadable"));
         var file = new CvmRemoteFile(CvmDailyReport.MonthFile(2026, 11).Source, _ => false);
         var partialFileExistedWhenLogged = new List<bool>();
         var logger = new CallbackLogger(() => partialFileExistedWhenLogged.Add(File.Exists(CachedPath + ".download")));
@@ -300,7 +298,7 @@ public sealed class CvmFileStoreTests : IDisposable
     [Fact]
     public async Task GetAsync_FailedFirstDownload_LeavesNoPartialFile()
     {
-        _respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) });
+        _respond = _ => Task.FromResult(BrokenDownload());
 
         await ShouldBeUnavailable(CreateStore());
 
@@ -415,6 +413,8 @@ public sealed class CvmFileStoreTests : IDisposable
 
         (await act.Should().ThrowAsync<CvmReportException>()).Which.Failure.Should().Be(CvmReportFailure.Unavailable);
     }
+
+    private static HttpResponseMessage BrokenDownload() => new(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream()) };
 
     private static HttpResponseMessage Ok(string content) => new(HttpStatusCode.OK) { Content = new StringContent(content) };
 
