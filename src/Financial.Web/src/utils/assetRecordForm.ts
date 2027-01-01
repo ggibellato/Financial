@@ -26,9 +26,13 @@ function amountProblem(amount: string): string | null {
   return hasAtMostTwoDecimals(amount) ? null : 'Enter an amount with at most 2 decimal places.'
 }
 
+function hasRecordOn(records: AssetRecordSummaryDto[], date: string): boolean {
+  return records.some((record) => record.date === date)
+}
+
 function dateProblem(date: string, otherRecords: AssetRecordSummaryDto[]): string | undefined {
   if (!date) return 'Enter a date.'
-  return otherRecords.some((record) => record.date === date)
+  return hasRecordOn(otherRecords, date)
     ? `There is already a record for ${formatDayMonthYearUtc(date)}. Open it or choose another date.`
     : undefined
 }
@@ -51,7 +55,7 @@ export function hasAssetRecordErrors({ date, amounts, record }: AssetRecordFormE
 
 export function newRecordDate(record: AssetRecordDto, date: string, records: AssetRecordSummaryDto[]): string | null {
   const candidate = date === record.date ? todayIsoDate() : date
-  return records.some((other) => other.date === candidate) ? null : candidate
+  return hasRecordOn(records, candidate) ? null : candidate
 }
 
 export function activeAmounts(lines: AssetRecordLineDto[], amounts: Record<string, string>): Record<string, string> {
