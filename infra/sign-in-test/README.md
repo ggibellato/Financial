@@ -45,7 +45,7 @@ flowchart LR
    ./infra/sign-in-test/new-private-files.ps1
    ```
 
-   **A folder made before 2027-01-01** lacks `app/google-client.env`. Add it:
+   **A folder made before 2027-01-01** lacks `app/google-client.env`, and the app stops at the start without it. Add it:
 
    ```powershell
    $private = 'infra/sign-in-test/private'

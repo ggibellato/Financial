@@ -109,6 +109,28 @@ public sealed class GoogleProofCheckerTests : IDisposable
         (await CreateChecker().CheckAsync(_google.Sign(header, claims))).IsGood.Should().BeFalse();
     }
 
+    public static TheoryData<object, object> OddlyShapedProofs => new()
+    {
+        { new { alg = "RS256", kid = 1 }, GoodClaims },
+        { new { alg = 256, kid = "google-key-1" }, GoodClaims },
+        { new { alg = "RS256", kid = "google-key-1" }, new { iss = 1, aud = new { a = 1 }, exp = "soon", email = Email, email_verified = true } },
+        { new { alg = "RS256", kid = "google-key-1" }, new[] { "no", "object" } }
+    };
+
+    private static object GoodClaims => new
+    {
+        iss = "accounts.google.com",
+        aud = GoogleSignInDouble.ClientId,
+        exp = TestClock.Default.AddHours(1).ToUnixTimeSeconds(),
+        email = Email,
+        email_verified = true
+    };
+
+    [Theory]
+    [MemberData(nameof(OddlyShapedProofs))]
+    public async Task AnOddlyShapedProof_IsRefusedWithoutAnError(object header, object claims) =>
+        (await CreateChecker().CheckAsync(_google.Sign(header, claims))).IsGood.Should().BeFalse();
+
     [Fact]
     public async Task AProof_EndsAfterItsHour_PlusOneMinuteForTheClocks()
     {
