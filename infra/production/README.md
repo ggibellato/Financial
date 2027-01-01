@@ -35,26 +35,26 @@ The settings that the [sign-in test](../sign-in-test/README.md) also uses are in
 
 ## Commands
 
-`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). Run these from the repo folder.
+`scripts/deploy.ps1` builds and starts it; see [Local deploy](../../docs/baseline/12-deployment.md#local-deploy). These commands work from any folder without a compose file of its own, such as the repo folder.
 
-**The running containers read their settings from this folder of the repo.** Don't restart them while a branch that changes it is checked out.
+**The running containers read their settings from `E:\apps\financial\infra`,** the copy of this folder that each deploy makes. A change here counts from the next deploy, so switching branches never changes the installed app. Don't edit the copy: a deploy overwrites it.
 
 | Task | Command |
 |---|---|
-| Status | `docker compose -f infra/production/docker-compose.yml ps` |
-| Restart the app | `docker compose -f infra/production/docker-compose.yml restart app` |
-| Stop, start | `docker compose -f infra/production/docker-compose.yml stop`, then `start`. `start` opens the public address too if its container still exists |
-| Messages of the app at start | `docker compose -f infra/production/docker-compose.yml logs app` |
-| Traffic of the door out | `docker compose -f infra/production/docker-compose.yml logs door-out`; refused sites say `TCP_DENIED` |
+| Status | `docker compose -p financial-production ps` |
+| Restart the app | `docker compose -p financial-production restart app` |
+| Stop, start | `docker compose -p financial-production stop`, then `start`. `start` opens the public address too if its container still exists |
+| Messages of the app at start | `docker compose -p financial-production logs app` |
+| Traffic of the door out | `docker compose -p financial-production logs door-out`; refused sites say `TCP_DENIED` |
 | Sign-ins and refused visits | The dashboard "Sign-ins" in Grafana, environment `production` |
-| **Close the public address** | `docker compose -f infra/production/docker-compose.yml stop tailscale` |
-| Open the public address | `docker compose -f infra/production/docker-compose.yml up -d --no-deps --scale tailscale=1 tailscale` |
+| **Close the public address** | `docker compose -p financial-production stop tailscale` |
+| Open the public address | `docker compose -f E:/apps/financial/infra/docker-compose.yml up -d --no-deps --scale tailscale=1 tailscale` |
 
 A deploy or a restart of the computer leaves the public address open or closed, as it was. To close it from another place, see [emergency.md](../../docs/emergency.md#close-the-public-address).
 
 **Close the public address before you put a copy of the real data in `data/`,** and open it again when the copy is gone. The test container (8081) and the development servers have no sign-in, and a container with internet access can reach them.
 
-**To allow a new site,** for example for a new price source: add its exact address to `allowed-sites.txt`, then restart `door-out`.
+**To allow a new site,** for example for a new price source: add its exact address to `allowed-sites.txt`, then deploy.
 
 The app's settings are in `E:\apps\financial\config\appsettings.Production.json`. The log level applies without a restart, and so do the [switches for traces, metrics and logs](../../README.md#observability).
 
@@ -89,7 +89,7 @@ Follow "[The public address](../sign-in-test/README.md#the-public-address)" of t
 | Make the public address read-only for everyone | Set `publicAddressReadOnly` to `true` in `access.json`. It counts from the next request |
 
 ```powershell
-docker compose -f infra/production/docker-compose.yml restart sign-in-local sign-in-public
+docker compose -p financial-production restart sign-in-local sign-in-public
 ```
 
 **Before you go back to a version older than the sign-in, take away everyone who can only read.** Those versions don't know roles, so any signed-in person could save.

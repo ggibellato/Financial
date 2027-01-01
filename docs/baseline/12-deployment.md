@@ -47,14 +47,15 @@ docker run -p 8082:8080 -v ./data:/app/data \
 
 ## Local deploy
 
-The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
+The installed app runs in Docker, from its own copy of `infra/production`. `./scripts/deploy.ps1` builds an image from what is on disk and starts it. It is manual and not part of CI. On each run it:
 
 1. Checks that Docker is running and that the keys and the files of the sign-in are in place.
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
 3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar client id and return address of `scripts/deploy.local.json`, and the client id of the sign-in from `secrets\oauth2-local` and `secrets\oauth2-public`, which must be the same. It holds no secret.
-4. Replaces the container. The old one gets 30 seconds to save its pending changes.
-5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
-6. Keeps the last three images, checks that the app refuses a request without a sign-in, and prints how long the switch took. If the app does not refuse, it stops with an error and leaves the new version running: close the public address first.
+4. Copies the container files of `infra/production` to `infra` in the install folder, and keeps the previous ones in `infra.previous`.
+5. Replaces the containers. The app gets 30 seconds to save its pending changes.
+6. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image, settings and container files back.
+7. Keeps the last three images, checks that the app refuses a request without a sign-in, and prints how long the switch took. If the app does not refuse, it stops with an error and leaves the new version running: close the public address first.
 
 The public address stays open or closed, as it was.
 
@@ -64,7 +65,7 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 
 ### Install folder
 
-`E:\apps\financial` is closed to other accounts, and the container sees only these parts of it:
+`E:\apps\financial` is closed to other accounts, and the app's container sees only these parts of it:
 
 | Folder | Holds | The app may |
 |---|---|---|
@@ -85,6 +86,8 @@ Commands to look at it, stop it and allow a new site: [infra/production/README.m
 | `secrets\tailscale` | `tailscale` | The machine's name, key and certificate |
 | `secrets\alert-email` | Grafana | The address and token of the [alert emails](../../infra/alert-email/README.md#set-it-up) |
 
+`infra` holds the compose files and the settings of the proxies and the sign-in, copied by each deploy. `infra.previous` holds the ones of the version before. Neither has a secret.
+
 ### First install
 
 ```powershell
@@ -104,7 +107,7 @@ The API refuses to start on an older `data-cashflow.json`, and restarting never 
 
 **Deployed install (Google Drive):**
 
-1. Stop the app (`docker compose -f infra/production/docker-compose.yml stop app`), so it can't save its copy over the migrated one.
+1. Stop the app (`docker compose -p financial-production stop app`), so it can't save its copy over the migrated one.
 2. Download `data-cashflow.json.gz` and keep the download as the backup.
 3. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
 4. `dotnet run --project src/Tools/CashFlowSpreadsheetImport -- migrate --input <copy>.json --output <new>.json`
@@ -162,12 +165,12 @@ The data file is unchanged on any code other than 0.
 Steps for the deployed install, whose file is on Google Drive. Add no asset line in the app before them:
 
 1. Deploy a version with asset lines and asset records (P78 F01 and F02) with `./scripts/deploy.ps1`.
-2. Stop the app (`docker compose -f infra/production/docker-compose.yml stop app`), so it can't save its copy over the imported one.
+2. Stop the app (`docker compose -p financial-production stop app`), so it can't save its copy over the imported one.
 3. Download `data-cashflow.json.gz` and keep the download as the backup.
 4. Unzip a copy: `./scripts/gzip-data-file.ps1 -Path <copy>.json.gz -Expand`.
 5. `dotnet run --project src/Tools/CashFlowSpreadsheetImport -- import-assets --workbook <bens.xlsx> --data <copy>.json`. Compare the report with the spreadsheet, then run it again with `--write`.
 6. Delete `<copy>.json.gz`, because the script doesn't overwrite a file, then zip the result: `./scripts/gzip-data-file.ps1 -Path <copy>.json`. Upload it as a new version of `data-cashflow.json.gz` ([google-setup.md](../google-setup.md#edit-a-drive-file-by-hand), step 4).
-7. Start the app (`docker compose -f infra/production/docker-compose.yml start app`) and open **CashFlow → Assets and insurance**.
+7. Start the app (`docker compose -p financial-production start app`) and open **CashFlow → Assets and insurance**.
 
 ### InvestmentBalanceHoldingMigration
 
