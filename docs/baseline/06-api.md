@@ -73,12 +73,16 @@ With `Access:RequirePerson` on, a request passes only with both headers:
 | Header | Added by | Rule |
 |---|---|---|
 | `X-Door-In-Secret` | `door-in` | Exactly one, equal to the secret in the access file |
-| `X-Forwarded-Email` | The sign-in in front of the app | Exactly one email, which is in the access file |
+| `X-Google-Id-Token` | The sign-in in front of the app | Exactly one proof, the ID token Google signed, with an email that is in the access file |
+
+**The app checks the proof itself** (`src/Integrations/GoogleSignIn`): Google's signature, made for the client of `GoogleSignIn:ClientId`, not expired (one minute of difference between the clocks is allowed), and an email Google verified. It takes the email only from there and never reads the `X-Forwarded-Email` that the sign-in also sends.
+
+**Google's public keys** are read through `door-out`, kept in memory and read again every hour, or when a proof names an unknown key, at most every 10 seconds. If they can't be read, the last ones stay in use. An app that has none yet refuses everyone.
 
 A third header, `X-Door-In-Address`, says which address was used: `local` for this computer, `public` for the public one. Missing, repeated or anything but exactly `local` counts as public. It matters only for the switch below.
 
 - **Closed by default.** `AccessMiddleware` runs first and refuses every endpoint without the `AllowAnonymous` mark, Swagger and the OpenAPI document included. Only health and the fallback to `index.html` have the mark, and the web app's files need no headers either. A new endpoint is protected by itself.
-- **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or email missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken). The log says the reason, never an email or the secret.
+- **Refusals** are ProblemDetails with a `code`: 401 `signInRequired` (secret or proof missing or wrong), 403 `accessDenied` (email not in the file), 503 `accessUnavailable` (access file missing or broken, or no Google keys). The log says the reason, never an email, the secret or the proof.
 - **The person** is kept on the request: `SignedInPerson.Of(context)` gives the email and the role. While the check is off, everyone is an admin with no email.
 - **The answer for the web app:** `GET /api/v1/financial/access` returns `email` (null while the check is off), `role` (`admin` or `viewer`), `canSave`, and `readOnlyReason` (`readOnlyAccess` for a viewer, `publicReadOnly` for an admin stopped by the switch of the public address, otherwise null).
 - **The web app** asks for that answer before it shows anything (`context/AccessContext.tsx`). A 403 `accessDenied`, then or on any later request, replaces the app with "This account can't open this app." and the email. With `canSave` false it shows no control that saves. It asks once, so a new role changes the screens the next time the app is opened; the server applies it at once.
@@ -100,6 +104,6 @@ The access file (`Access:FilePath`) is JSON, kept outside the repository. The ap
 }
 ```
 
-It needs at least one admin. `publicAddressReadOnly` may be left out, which means off. A value that isn't `true` or `false`, an unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The two settings are read only at startup, and a wrong value or a misspelt key stops the app from starting, so a typing mistake never leaves the check off.
+It needs at least one admin. `publicAddressReadOnly` may be left out, which means off. A value that isn't `true` or `false`, an unknown key, a repeated email or an unknown role makes the whole file unusable, and everyone is refused until it is corrected. A change to the file counts from the next request. The settings `Access:RequirePerson`, `Access:FilePath` and `GoogleSignIn:ClientId` are read only at startup. A wrong value, a misspelt key under `Access` or a missing client stops the app from starting, so a typing mistake never leaves the check off.
 
 `Cors:AllowedOrigins` is set only in `appsettings.Development.json`; without it every cross-origin browser request is refused. CORS does not stop any other client.

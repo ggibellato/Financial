@@ -12,22 +12,24 @@ flowchart LR
     local -- "/grafana" --> grafana["Grafana<br/>infra/observability"]
     public -- "/grafana" --> grafana
     health["Health check"] -- "localhost:8481" --> doorin
-    doorin --> app["app<br/>looks up the role"]
+    doorin --> app["app<br/>checks Google's proof,<br/>looks up the role"]
     app --> doorout["door-out (Squid)<br/>checks allowed-sites.txt"]
-    doorout -- HTTPS --> sites["Google Drive and Calendar,<br/>prices, exchange rates"]
+    doorout -- HTTPS --> sites["Google Drive, Calendar and public keys,<br/>prices, exchange rates"]
 ```
 
 | Container | Program and settings | Does |
 |---|---|---|
-| `sign-in-local`, `sign-in-public` | oauth2-proxy, `oauth2-proxy.cfg` and `oauth2-proxy.yml` | Ask for the Google sign-in, one for each address |
+| `sign-in-local`, `sign-in-public` | oauth2-proxy, `oauth2-proxy.cfg` and `oauth2-proxy.yml` | Ask for the Google sign-in, one for each address. Pass on the proof Google signed and renew it every 50 minutes |
 | `tailscale` | Tailscale Funnel, `funnel/funnel.json` | Gives the public address, only while it runs |
 | `door-in` | Traefik, `door-in.yml` | Passes signed-in requests to the app, and says which address they came from. Port 8481 answers only the health check |
-| `app` | The app's image | Reaches only the two doors and the Collector. Refuses who is not in the access file |
+| `app` | The app's image | Reaches only the two doors and the Collector. Checks Google's proof itself and refuses who is not in the access file |
 | `door-out` | Squid, `squid.conf` | Allows HTTPS to the listed sites, refuses and logs everything else |
 
 Both ports open to this computer only. **Open the app at `127.0.0.1`, never at `localhost`:** browsers share the cookies of `localhost` between all its ports, so the sign-in cookie would also reach Grafana on port 3000 and the development servers. At `localhost:8480` the sign-in fails.
 
 The settings that the [sign-in test](../sign-in-test/README.md) also uses are in `docker-compose.shared.yml`, `door-in.yml` and the oauth2-proxy files, so a new version is tried with the settings of the installed app.
+
+**How long a sign-in lasts:** 7 days after its last use, because each renewal starts them again. If Google can't be reached when a renewal is due, the person is signed out.
 
 **Each network carries one hop.** `sign-in-public` can't reach the way in of this computer, and Grafana can't reach `door-in` or the app. The app's telemetry uses a separate closed network, `telemetry`, and the sign-ins reach Grafana through `grafana-sign-in`; see the [observability README](../observability/README.md).
 

@@ -113,7 +113,7 @@ No screen changes in either stage.
 | Header | Set by | Rule |
 |---|---|---|
 | `X-Door-In-Secret` | `door-in` | Exactly one, equal to the secret in the access file |
-| `X-Forwarded-Email` | The sign-in | Exactly one value. Two headers, or one with a comma, count as several |
+| `X-Google-Id-Token` | The sign-in | Exactly one value, a good proof from Google (until 2027-01-01: `X-Forwarded-Email`). How it is checked: `docs/baseline/06-api.md` §Authentication |
 
 ### Refusals
 
@@ -122,7 +122,8 @@ Each is a ProblemDetails, like the API's other errors, with a `code`.
 | Case | Status | `code` | `detail` | Reason in the log |
 |---|---|---|---|---|
 | No secret, or a wrong one | 401 | `signInRequired` | "Sign in to open this app." | `NoSecret`, `WrongSecret` |
-| No email, or several | 401 | `signInRequired` | "Sign in to open this app." | `NoEmail`, `SeveralEmails` |
+| No proof, several, or a wrong one | 401 | `signInRequired` | "Sign in to open this app." | `NoProof`, `SeveralProofs`, `InvalidProof`, `ExpiredProof`, `ProofForAnotherClient` |
+| Google's public keys not read yet | 503 | `accessUnavailable` | "The app can't check your Google sign-in right now. Try again in a minute." | `GoogleKeysUnavailable` |
 | Email not on the list | 403 | `accessDenied` | "This account can't open this app." Also has `email`, for F03's page | `NotOnTheList` |
 | Access file missing or broken | 503 | `accessUnavailable` | "The app can't check who may open it. Look at the app's log." | `AccessFileUnusable` |
 
@@ -211,7 +212,7 @@ Follow the `testing-guide-Financial` skill. The host tests use a temporary acces
 | `EmailOnTheList_InAnyLetterCase_OpensTheApi` | Admin and viewer read an address, with other case and spaces | 01 |
 | `EveryAddress_WithNoEmail_Returns401` | Every endpoint without the mark, `/swagger`, `/swagger/index.html` and the document | 02 |
 | `EveryAddress_WithAnEmailNotOnTheList_Returns403` | The same addresses | 02 |
-| `SeveralEmails_Return401` | Two headers, and one header with a comma | 02 |
+| `SeveralProofs_Return401` | Two headers, and one header with a comma | 02 |
 | `Health_AndTheWebApp_AnswerWithNoHeaders` | Health, `/`, a client route and a script file | 03 |
 | `OnlyHealthAndTheWebAppFallback_AreOpen` | The marked endpoints are exactly these two | 03 |
 | `RemovingAndAddingAnEmail_TakesEffectOnTheNextRequest` | The file changes while the host runs | 04 |

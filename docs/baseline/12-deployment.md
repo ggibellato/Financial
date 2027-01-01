@@ -51,7 +51,7 @@ The installed app runs in Docker, from `infra/production`. `./scripts/deploy.ps1
 
 1. Checks that Docker is running and that the keys and the files of the sign-in are in place.
 2. Builds the image `financial:<date>-<time>-<commit>` while the installed version keeps running. If the build fails, it stops there.
-3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar client id and return address of `scripts/deploy.local.json`. It holds no secret.
+3. Writes `config\appsettings.Production.json`: the file from the repo plus the Google Calendar client id and return address of `scripts/deploy.local.json`, and the client id of the sign-in from `secrets\oauth2-local` and `secrets\oauth2-public`, which must be the same. It holds no secret.
 4. Replaces the container. The old one gets 30 seconds to save its pending changes.
 5. Waits up to 90 seconds for `/health`. If the app does not answer, or crashes three times, it puts the previous image and settings back.
 6. Keeps the last three images, checks that the app refuses a request without a sign-in, and prints how long the switch took. If the app does not refuse, it stops with an error and leaves the new version running: close the public address first.

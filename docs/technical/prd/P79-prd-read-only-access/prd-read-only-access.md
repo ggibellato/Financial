@@ -104,7 +104,7 @@ Both sign in with their own Google account, and neither sees a technical message
 **Capabilities:**
 - Two roles, `admin` and `viewer`. An email has one role. Letter case and surrounding spaces in an email don't matter.
 - The people are in an access file of their own, never in the repository. It can't be `appsettings.Production.json`, because `scripts/deploy.ps1` writes that file again at every deploy.
-- The email comes only from the `X-Forwarded-Email` header, which the sign-in sets and replaces when a browser sends one.
+- The email comes only from the proof Google signed, in the `X-Google-Id-Token` header, which the sign-in sets and replaces when a browser sends one (until 2027-01-01: from `X-Forwarded-Email`).
 - **The app trusts the email and address (F04) headers only from `door-in`.** The Collector and `door-out` share a network with the app and could send false ones straight to it. So `door-in` adds a secret value to every request, and the access file holds the same value.
 - A setting says whether the app requires a known person. **It is off by default:** development, the tests, the test container and today's installed app work as they do now, with everyone as admin. It is turned on in the installed app together with the sign-in.
 - With the setting on:

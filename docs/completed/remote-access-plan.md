@@ -29,7 +29,7 @@ Written 2026-12-26, changed on 2026-12-27 after two independent security reviews
 | On this computer the app opens at `127.0.0.1`, not `localhost` (2026-12-31) | Browsers send a cookie of `localhost` to all its ports, so the sign-in cookie would reach Grafana on port 3000 and the development servers, against rule 17. The calendar comes back to `127.0.0.1` too |
 | The installed app leaves port 8080 (2026-12-27) | Other web tools ask for 8080 first, so another service on this computer would collide with it. This is convenience, not protection. Below, "the app's port" is the one this computer publishes. The user chose 8480 on 2026-12-29, with 8481 for the health port, and moves the app to 8480 before step 1, in a change of its own. Inside the container the app stays on 8080 |
 
-**The accepted risk:** oauth2-proxy is the only lock on the public address. The [rules](../../infra/production/sign-in-rules.md) make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
+**The accepted risk:** oauth2-proxy is the only lock on the public address (until 2027-01-01: the app now checks Google's proof too, rule 18). The [rules](../../infra/production/sign-in-rules.md) make a mistake in it less likely. The backup limits the damage of a change, not of reading: nothing undoes a stranger having seen the finances.
 
 ## Design
 

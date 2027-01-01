@@ -81,6 +81,12 @@ undo a stranger having read it.
 - An app version older than the roles would let a viewer save.
 - Three containers more to update: the two sign-ins and Tailscale.
 
+## Later Changes
+
+- **2027-01-01, a second lock:** oauth2-proxy is no longer the only lock on the app. The app checks the proof
+  Google signed (`infra/production/sign-in-rules.md`, rule 18). Two points above changed with it: a sign-in lasts
+  7 days from its last use, and it ends within the hour when Google can't be reached.
+
 ## Review This Decision When
 
 - A serious flaw appears in oauth2-proxy, or it stops being maintained.
