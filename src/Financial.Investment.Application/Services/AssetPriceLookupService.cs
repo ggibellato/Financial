@@ -45,7 +45,7 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
             if (asset is null)
             {
                 WarnWhenAssetContextWasSuppliedButUnresolved(request);
-                return CompleteSuccessfully(span, _assetPriceService.GetCurrentPrice(request));
+                return CompleteSuccessfully(span, FetchWithoutFallback(request));
             }
 
             var describedRequest = AssetPriceRequests.DescribeWith(asset, request);
@@ -169,6 +169,18 @@ public sealed class AssetPriceLookupService : IAssetPriceLookupService
         span.MarkSuccess();
         _logger.LogInformation("{Operation} completed", operation);
         return result;
+    }
+
+    private AssetPriceDTO FetchWithoutFallback(AssetPriceRequestDTO request)
+    {
+        try
+        {
+            return _assetPriceService.GetCurrentPrice(request);
+        }
+        catch (InvalidOperationException ex) when (ex.InnerException is AggregateException)
+        {
+            throw new PriceSourceUnavailableException(PriceSource.Unknown, PriceLookupIssue.SourceUnreachable, ex);
+        }
     }
 
     private (AssetPriceDTO Price, bool WasFetchedLive) FetchWithPriceHistoryFallback(

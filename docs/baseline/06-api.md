@@ -49,12 +49,13 @@ The OpenAPI document is served at `/openapi/v1.json` and the Swagger UI at `/swa
 
 - Controllers return Application DTOs directly, so changing one changes the wire format. `src/Financial.Api/DTOs` holds only the health, sync-status and access types.
 - `openapi-v1.snapshot.json` pins the API's shape (`OpenApiContractTests`), and the web app's types are generated from it. An intended change regenerates both (`CLAUDE.md` §Common commands).
-- JSON uses the System.Text.Json defaults, with no global options. Several Investment DTOs opt into string enums property by property; other DTOs carry enum names as plain strings *(observed)*. An OpenAPI transformer describes numbers as numbers only, not "number or string".
+- JSON uses the System.Text.Json defaults, plus limits on what a request may hold (`RequestLimits`): numbers from -1,000,000,000 to 1,000,000,000, texts of up to 2,000 characters, and no empty entry in a list. Anything else is refused with 400 before a service sees it. Without the limit on numbers, one absurd amount stopped every page that adds it up. Several Investment DTOs opt into string enums property by property; other DTOs carry enum names as plain strings *(observed)*. An OpenAPI transformer describes numbers as numbers only, not "number or string".
 
 ## Middleware and static files
 
 - Exceptions become HTTP statuses in one middleware; see [02-architecture.md](02-architecture.md#errors).
 - With observability and request capture on, the masked JSON request body is recorded on the request's trace. The installed app has request capture off.
+- Every response has `X-Content-Type-Options: nosniff`.
 - The API serves the web app from `wwwroot`, with no proxy in front. Files under `/assets` have a hash in their name and are cached for a year. Everything else is revalidated, so a deploy shows up at once. JavaScript and CSS are compressed. API responses are neither cached nor compressed.
 - An unknown `/api/...` address returns 404; any other unknown address returns `index.html`.
 

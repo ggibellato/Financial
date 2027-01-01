@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Financial.Api.Access;
 using Financial.Api.Adapters;
 using Financial.Api.Hosting;
+using Financial.Api.Json;
 using Financial.Api.Middleware;
 using Financial.Api.Observability;
 using Financial.CashFlow.Application.DependencyInjection;
@@ -84,7 +85,9 @@ builder.Services
         });
     });
 
-builder.Services.AddControllers(options => options.Filters.Add(new ProducesAttribute("application/json")));
+builder.Services
+    .AddControllers(options => options.Filters.Add(new ProducesAttribute("application/json")))
+    .AddJsonOptions(options => options.JsonSerializerOptions.AddRequestLimits());
 
 const string CorsOriginsConfigurationKey = "Cors:AllowedOrigins";
 
@@ -157,6 +160,17 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
 
 var app = builder.Build();
+
+const string NeverGuessTheContentType = "nosniff";
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.XContentTypeOptions = NeverGuessTheContentType;
+        return Task.CompletedTask;
+    });
+    return next(context);
+});
 
 app.UseRouting();
 app.UseMiddleware<AccessMiddleware>();

@@ -681,6 +681,27 @@ public class AssetPriceLookupServiceTests
         }
     }
 
+    [Fact]
+    public async Task GetCurrentPriceAsync_WithoutAssetContext_EveryProviderFails_ReportsTheSourceAsUnavailable()
+    {
+        var everyProviderFailed = new InvalidOperationException("Both failed.", new AggregateException(new HttpRequestException("down")));
+        var (service, tracer, _, tempFile) = CreateRecordingService(StubAssetPriceService.Failure(everyProviderFailed));
+        try
+        {
+            var request = BuildRequest();
+            request.PortfolioName = null;
+
+            var act = () => service.GetCurrentPriceAsync(request);
+
+            (await act.Should().ThrowAsync<PriceSourceUnavailableException>()).Which.Issue.Should().Be(PriceLookupIssue.SourceUnreachable);
+            tracer.ShouldHaveFailedSpan<PriceSourceUnavailableException>("Investment.AssetPriceLookupService.GetCurrentPrice");
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
     private static AssetPriceRequestDTO BuildRequest(string assetName = AssetName) => new()
     {
         Exchange = "BVMF",
@@ -1023,8 +1044,8 @@ public class AssetPriceLookupServiceTests
         public static StubAssetPriceService Success(decimal price, PriceSource source) =>
             new(request => new AssetPriceDTO { Exchange = request.Exchange, Ticker = request.Ticker, Price = price, Source = source, MarketStatus = MarketStatus.Current });
 
-        public static StubAssetPriceService Failure() =>
-            new(_ => throw new InvalidOperationException("No asset price fetcher is registered."));
+        public static StubAssetPriceService Failure(Exception? failure = null) =>
+            new(_ => throw failure ?? new InvalidOperationException("No asset price fetcher is registered."));
 
         public static StubAssetPriceService Unavailable(PriceLookupIssue issue) =>
             new(_ => throw new PriceSourceUnavailableException(PriceSource.Cvm, issue));
