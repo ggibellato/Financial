@@ -191,7 +191,7 @@ export function useSuggestedValues(year: number, month: number, onApplied: () =>
           payload: { current: i + 1, total: rowsToApply.length, accountName: row.accountName },
         })
 
-        const value = parseValidatedNumber(row.suggestedValue, { min: 0 })
+        const value = parseValidatedNumber(row.suggestedValue)
         let status: 'success' | 'error' = 'error'
 
         if (value !== null) {
