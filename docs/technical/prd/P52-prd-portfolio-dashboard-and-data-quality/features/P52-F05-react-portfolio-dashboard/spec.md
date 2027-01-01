@@ -520,6 +520,8 @@ text and every relevant §9 acceptance criterion.
    `BrokerBreakdownCharts`' palette/tooltip) plus a legend table (Label, Market Value, Percentage —
    right-aligned numerics) sorted exactly as the backend already returns it (descending by market
    value, F02 §6 rule 5 — no client-side re-sort).
+   Since 2027-01-01 the table, which also shows Invested value and its share, ends with a
+   "Total (priced holdings)" row that adds up Market value and Invested value.
 3. **Empty**: when the selected dimension's entry list is `[]` (no priced Active holdings at all,
    F02 §4's documented empty case), render a short message ("No priced holdings to display for this
    view.") in place of the chart, matching `BrokerBreakdownCharts`' own "No active portfolios to
