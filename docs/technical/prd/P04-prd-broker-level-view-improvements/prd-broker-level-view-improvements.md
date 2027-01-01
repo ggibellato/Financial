@@ -273,7 +273,7 @@ Each problem maps to a concrete deliverable:
 - F02: eligible portfolios with Total Invested, and each eligible portfolio's eligible assets with Total Invested
 
 **Capabilities:**
-- New `BrokerBreakdownCharts` component renders below the four totals in `AggregatedSummaryTab`, only for Broker node selection
+- New `BrokerBreakdownCharts` component renders below the four totals in `AggregatedSummaryTab`, only for Broker node selection (since 2027-01-01 on the broker's Allocation tab, see P68)
 - Renders one `recharts` `PieChart` titled "Portfolio Breakdown": one slice per eligible portfolio, sized by `TotalInvested`, percentage computed as `portfolio.TotalInvested / sum(all eligible portfolios' TotalInvested) × 100`
 - Renders one additional `recharts` `PieChart` per eligible portfolio, titled with the portfolio's name: one slice per eligible asset in that portfolio, sized by `TotalInvested`, percentage computed as `asset.TotalInvested / sum(that portfolio's eligible assets' TotalInvested) × 100`
 - Each pie uses a categorical colour palette (a fixed set of distinct hues, repeating if the slice count exceeds the palette size); the same palette instance is not required to assign identical colours to the same portfolio/asset across separate pies

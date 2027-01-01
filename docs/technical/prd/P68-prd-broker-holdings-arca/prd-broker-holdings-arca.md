@@ -110,7 +110,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - Per-holding rows with invested amount, market value, credits and the portfolio each belongs to, plus the group and subtotal layout and the "share of base" column (used by F02, F03, F04)
 
 **Capabilities:**
-- **Where:** a "Holdings" tab on a broker node of the investment tree, placed between Summary and Transactions. It shows only in the **Active** scope; in the Historic scope the broker tabs are unchanged.
+- **Where:** a "Holdings" tab on a broker node of the investment tree, placed between Summary and Transactions. It shows only in the **Active** scope; in the Historic scope the broker tabs are unchanged. Since 2027-01-01 an **Allocation** tab follows it, in both scopes.
 - **Rows:** every asset with a quantity above zero in the broker's active portfolios. Assets with zero quantity are not listed.
 - **Groups:** one group per portfolio, portfolios in alphabetical order, each starting with a header row (the portfolio name) and ending with a subtotal row. A broker total row closes the table.
 - **Columns, in this order** (group headings in brackets):
@@ -136,7 +136,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - **Sorting:** every column header sorts. Rows are sorted **within** their group; groups and subtotal rows keep their position.
 - **Currency:** amounts are shown in each asset's recorded currency, the same rule the portfolio Holdings tab and the broker Summary tiles use today. No conversion is added.
 - **Portfolio Holdings tab:** in the Active scope it gains the same new columns (both shares, profit amount, credits %, monthly yield, APR, last credit % of market value). "% of broker" is shown there as "% of portfolio". The Historic scope keeps today's columns.
-- **Broker Summary:** an "All assets" pie, sized by current value or, with a switch, by value invested (changed 2027-01-01; first built by invested amount only), is added above the existing "Portfolio breakdown" pie, one slice per asset, labelled with the asset name and %.
+- **Broker Summary** (since 2027-01-01 the broker's **Allocation** tab): an "All assets" pie, sized by current value or, with a switch, by value invested (changed 2027-01-01; first built by invested amount only), is added above the existing "Portfolio breakdown" pie, one slice per asset, labelled with the asset name and %.
 
 **Experience:**
 - Selecting a broker opens Summary as today. Choosing Holdings shows a loading skeleton, then the table.
@@ -166,7 +166,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 - **Holdings grouping:** inside a portfolio that has at least one holding with a segment, holdings are grouped by segment in alphabetical order, with holdings without a segment last under "No segment". Each segment has a subtotal row showing the same figures as a portfolio subtotal, plus the segment's share of its portfolio by invested and by market value. A portfolio with no segmented holdings keeps the flat list from F01.
 - "% of group" on a holding row stays relative to the **portfolio**, not the segment.
 - A "Pick" column after Asset name shows "Recommended", "My choice" or the missing-value mark, and is sortable.
-- **Broker Summary:** a "By segment" pie, sized like the "All assets" pie, shown only when at least one holding of the broker has a segment. Holdings without a segment form a "No segment" slice.
+- **Broker Summary** (since 2027-01-01 the broker's **Allocation** tab): a "By segment" pie, sized like the "All assets" pie, shown only when at least one holding of the broker has a segment. Holdings without a segment form a "No segment" slice.
 
 **Experience:**
 - In the asset dialog the Segment combobox sits under Class. Typing filters the suggestions; pressing Enter or leaving the field keeps typed text as a new segment.
@@ -239,6 +239,7 @@ Everything is generic. No screen is tied to a broker's name. A broker without se
 **Experience:**
 - In the portfolio dialog, the "ARCA bucket" dropdown sits under the portfolio name. Changing it and saving updates the broker Holdings and Summary the next time they load.
 - The ARCA panel appears above the pie charts on the broker Summary (since 2027-01-01 on the broker's **Allocation** tab, with the charts). It is a real table with column headers (Bucket, Portfolios, Current value, %, Value invested, %), so screen readers read it as data.
+- Since 2027-01-01 the charts have an Overview tab and one tab per ARCA part, with only that part's portfolios and its totals. Selecting a part's row in the panel opens its tab, moves to the charts and marks the row.
 - Section rows ("ARCA", "Reserve fund", "Not in ARCA") are headings inside the Holdings table and are visually stronger than portfolio headers.
 
 **Error Handling:**
