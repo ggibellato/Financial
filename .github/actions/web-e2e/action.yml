@@ -59,6 +59,8 @@ runs:
           { email: "viewer@example.com", role: "viewer" }
         ]
       }' > /tmp/access.web-e2e.json
+      echo "E2E_GOOGLE_KEY_FILE=/tmp/google-key.web-e2e.pem" >> "$GITHUB_ENV"
+      node src/Financial.Web/tests/e2e/make-google-key.mjs /tmp/google-key.web-e2e.pem publish/wwwroot/e2e-google-keys.json
 
   - name: Run web E2E
     shell: bash
@@ -69,6 +71,8 @@ runs:
       CashFlow__DataJsonFile: /tmp/data-cashflow.web-e2e.json
       Access__RequirePerson: "true"
       Access__FilePath: /tmp/access.web-e2e.json
+      GoogleSignIn__ClientId: e2e.apps.googleusercontent.com
+      GoogleSignIn__KeysUrl: http://localhost:8080/e2e-google-keys.json
       ASPNETCORE_URLS: http://localhost:8080
       SMOKE_APP_URL: http://localhost:8080
       E2E_COMMAND: ${{ inputs.command }}

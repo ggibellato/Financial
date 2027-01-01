@@ -74,3 +74,30 @@ services:
       TS_TAILSCALED_EXTRA_ARGS: --no-logs-no-support
     volumes:
       - ./funnel:/etc/funnel:ro
+
+  door-out:
+    image: ubuntu/squid:7.2-26.04
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    entrypoint:
+      - /usr/sbin/squid-gnutls
+      - -N
+      - -f
+      - /etc/squid/squid.conf
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+      - ./allowed-sites.txt:/etc/squid/allowed-sites.txt:ro
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/log/squid
+      - /var/spool/squid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m

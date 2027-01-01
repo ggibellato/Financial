@@ -1,5 +1,6 @@
 using Financial.Api.Access;
 using Financial.Integrations.Frankfurter;
+using Financial.Integrations.GoogleSignIn;
 using Financial.TestUtilities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -16,6 +17,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
     private readonly PersonRecorder _people = new();
+    private readonly GoogleSignInDouble _google = new();
 
     public AccessTestHost(
         string? accessFile = TemporaryAccessFile.AdminAndViewer,
@@ -23,7 +25,8 @@ internal sealed class AccessTestHost : IAsyncDisposable
         IReadOnlyDictionary<string, string>? webRootFiles = null,
         IReadOnlyDictionary<string, string>? settings = null,
         FakeCalendarProvider? calendar = null,
-        HttpMessageHandler? exchangeRates = null)
+        HttpMessageHandler? exchangeRates = null,
+        HttpMessageHandler? googleKeys = null)
     {
         AccessFile = new TemporaryAccessFile(accessFile);
         var marketData = new FixedMarketData();
@@ -39,6 +42,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
             {
                 builder.UseSetting("Access:RequirePerson", "true");
                 builder.UseSetting("Access:FilePath", AccessFile.Path);
+                builder.UseSetting("GoogleSignIn:ClientId", GoogleSignInDouble.ClientId);
             }
 
             foreach (var (key, value) in settings ?? new Dictionary<string, string>())
@@ -49,6 +53,8 @@ internal sealed class AccessTestHost : IAsyncDisposable
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<ILoggerProvider>(Logs).AddSingleton<IStartupFilter>(_people);
+                services.AddHttpClient(GoogleSignInServiceCollectionExtensions.KeysHttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => googleKeys ?? _google.KeysHandler());
                 if (exchangeRates is not null)
                 {
                     services.AddHttpClient(nameof(FrankfurterExchangeRateProvider)).ConfigurePrimaryHttpMessageHandler(() => exchangeRates);
@@ -64,6 +70,8 @@ internal sealed class AccessTestHost : IAsyncDisposable
 
     public IServiceProvider Services => _factory.Services;
 
+    public GoogleSignInDouble Google => _google;
+
     public SignedInPerson? LastPerson => _people.Last;
 
     public DataFiles ReadDataFiles() => _baseFactory.ReadDataFiles();
@@ -71,13 +79,17 @@ internal sealed class AccessTestHost : IAsyncDisposable
     public Task<HttpResponseMessage> GetAsync(string path, string? email = null, string? secret = TemporaryAccessFile.Secret) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Get, path), email is null ? [] : [email], secret);
 
-    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string[] emails, string? secret = TemporaryAccessFile.Secret)
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string[] emails, string? secret = TemporaryAccessFile.Secret) =>
+        SendProofsAsync(request, [.. emails.Select(email => _google.ProofFor(email))], secret);
+
+    public async Task<HttpResponseMessage> SendProofsAsync(
+        HttpRequestMessage request, string[] proofs, string? secret = TemporaryAccessFile.Secret)
     {
         using (request)
         {
-            if (emails.Length > 0)
+            if (proofs.Length > 0)
             {
-                request.Headers.Add(AccessMiddleware.EmailHeader, emails);
+                request.Headers.Add(AccessMiddleware.ProofHeader, proofs);
             }
 
             if (secret is not null)
@@ -95,6 +107,7 @@ internal sealed class AccessTestHost : IAsyncDisposable
         await _factory.DisposeAsync();
         await _baseFactory.DisposeAsync();
         AccessFile.Dispose();
+        _google.Dispose();
     }
 
     private sealed class PersonRecorder : IStartupFilter

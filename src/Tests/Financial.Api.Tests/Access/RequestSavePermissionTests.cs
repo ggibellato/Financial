@@ -1,7 +1,9 @@
 using Financial.Api.Access;
+using Financial.Integrations.GoogleSignIn;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -17,9 +19,28 @@ public sealed class RequestSavePermissionTests : IDisposable
     private static readonly Endpoint Health = new(null, new EndpointMetadataCollection(new AllowAnonymousAttribute()), "health");
 
     private readonly TemporaryAccessFile _accessFile = new();
+    private readonly GoogleSignInDouble _google = new();
+    private readonly ServiceProvider _services;
     private readonly RequestSavePermission _sut = new();
 
-    public void Dispose() => _accessFile.Dispose();
+    public RequestSavePermissionTests()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(TestClock.At());
+        services.Configure<GoogleSignInOptions>(options => options.ClientId = GoogleSignInDouble.ClientId);
+        services.AddGoogleProofChecker();
+        services.AddHttpClient(GoogleSignInServiceCollectionExtensions.KeysHttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => _google.KeysHandler());
+        _services = services.BuildServiceProvider();
+    }
+
+    public void Dispose()
+    {
+        _services.Dispose();
+        _google.Dispose();
+        _accessFile.Dispose();
+    }
 
     [Fact]
     [Trait("AC", "P79-F02-saves-refused-by-the-server-04")]
@@ -70,6 +91,7 @@ public sealed class RequestSavePermissionTests : IDisposable
                 return Task.CompletedTask;
             },
             new AccessFileReader(options, NullLogger<AccessFileReader>.Instance),
+            _services.GetRequiredService<IGoogleProofChecker>(),
             _sut,
             options,
             NullLogger<AccessMiddleware>.Instance);
@@ -78,7 +100,7 @@ public sealed class RequestSavePermissionTests : IDisposable
         context.SetEndpoint(endpoint);
         context.Request.Method = HttpMethods.Get;
         context.Request.Headers[AccessMiddleware.SecretHeader] = TemporaryAccessFile.Secret;
-        context.Request.Headers[AccessMiddleware.EmailHeader] = email;
+        context.Request.Headers[AccessMiddleware.ProofHeader] = email is null ? default : _google.ProofFor(email);
         return middleware.InvokeAsync(context);
     }
 }

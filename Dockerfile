@@ -23,6 +23,7 @@ COPY src/Financial.Shared.Abstractions/Financial.Shared.Abstractions.csproj src/
 COPY src/Integrations/GoogleCore/GoogleCore.csproj src/Integrations/GoogleCore/
 COPY src/Integrations/GoogleDrive/GoogleDrive.csproj src/Integrations/GoogleDrive/
 COPY src/Integrations/GoogleCalendar/GoogleCalendar.csproj src/Integrations/GoogleCalendar/
+COPY src/Integrations/GoogleSignIn/GoogleSignIn.csproj src/Integrations/GoogleSignIn/
 COPY src/Integrations/WebPageParser/WebPageParser.csproj src/Integrations/WebPageParser/
 COPY src/Integrations/Observability/Observability.csproj src/Integrations/Observability/
 COPY src/Integrations/Frankfurter/Frankfurter.csproj src/Integrations/Frankfurter/
@@ -41,6 +42,7 @@ COPY src/Financial.Shared.Abstractions/ src/Financial.Shared.Abstractions/
 COPY src/Integrations/GoogleCore/ src/Integrations/GoogleCore/
 COPY src/Integrations/GoogleDrive/ src/Integrations/GoogleDrive/
 COPY src/Integrations/GoogleCalendar/ src/Integrations/GoogleCalendar/
+COPY src/Integrations/GoogleSignIn/ src/Integrations/GoogleSignIn/
 COPY src/Integrations/WebPageParser/ src/Integrations/WebPageParser/
 COPY src/Integrations/Observability/ src/Integrations/Observability/
 COPY src/Integrations/Frankfurter/ src/Integrations/Frankfurter/

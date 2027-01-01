@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\Integrations\GoogleCore\GoogleCore.csproj" />
     <ProjectReference Include="..\..\Integrations\GoogleDrive\GoogleDrive.csproj" />
     <ProjectReference Include="..\..\Integrations\GoogleSheets\GoogleSheets.csproj" />
+    <ProjectReference Include="..\..\Integrations\GoogleSignIn\GoogleSignIn.csproj" />
+    <ProjectReference Include="..\Financial.TestUtilities\Financial.TestUtilities.csproj" />
   </ItemGroup>
 
 </Project>

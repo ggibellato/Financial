@@ -6,12 +6,20 @@ providers:
     provider: google
     clientID: ${OAUTH2_PROXY_CLIENT_ID}
     clientSecretFile: /secrets/client-secret
+    loginURLParameters:
+      - name: prompt
+        default:
+          - consent
 
 injectRequestHeaders:
   - name: X-Forwarded-Email
     values:
       - claimSource:
           claim: email
+  - name: X-Google-Id-Token
+    values:
+      - claimSource:
+          claim: id_token
   - name: Cookie
   - name: Authorization
 

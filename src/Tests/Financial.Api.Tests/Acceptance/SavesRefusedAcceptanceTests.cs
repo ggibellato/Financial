@@ -35,7 +35,7 @@ public class SavesRefusedAcceptanceTests
         var before = host.ReadDataFiles();
 
         await AccessRefusals.ShouldMeetEveryRequestAsync(
-            host, requests, [Viewer], TemporaryAccessFile.Secret, HttpStatusCode.Forbidden, ReadOnlyCode);
+            requests, request => host.SendAsync(request, [Viewer]), HttpStatusCode.Forbidden, ReadOnlyCode);
 
         host.ReadDataFiles().Should().Be(before);
     }

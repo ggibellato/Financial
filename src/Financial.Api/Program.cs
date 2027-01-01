@@ -14,6 +14,7 @@ using Financial.Investment.Application.Interfaces;
 using Financial.Investment.Infrastructure.DependencyInjection;
 using Financial.Integrations.GoogleCalendar;
 using Financial.Integrations.GoogleDrive;
+using Financial.Integrations.GoogleSignIn;
 using Financial.Shared.Abstractions.Currencies.FxRates;
 using Financial.Shared.Abstractions.Persistence;
 using Financial.Shared.Infrastructure.DependencyInjection;
@@ -21,6 +22,7 @@ using Financial.Shared.Infrastructure.Hosting;
 using Financial.Shared.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Serilog;
 using System.IO.Compression;
@@ -112,7 +114,12 @@ builder.Services.AddOptions<AccessOptions>()
     .Validate(
         options => options.RequirePerson is not true || !string.IsNullOrWhiteSpace(options.FilePath),
         "Access:RequirePerson is on, so Access:FilePath must say where the access file is.")
+    .Validate<IOptions<GoogleSignInOptions>>(
+        (options, googleSignIn) => options.RequirePerson is not true || !string.IsNullOrWhiteSpace(googleSignIn.Value.ClientId),
+        "Access:RequirePerson is on, so GoogleSignIn:ClientId must say which Google client the sign-in uses.")
     .ValidateOnStart();
+builder.Services.Configure<GoogleSignInOptions>(configuration.GetSection(GoogleSignInOptions.SectionName));
+builder.Services.AddGoogleProofChecker();
 builder.Services.AddSingleton<AccessFileReader>();
 builder.Services.AddSingleton<RequestSavePermission>();
 builder.Services.AddSingleton<ISavePermission>(services => services.GetRequiredService<RequestSavePermission>());

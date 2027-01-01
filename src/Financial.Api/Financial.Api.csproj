@@ -41,6 +41,7 @@
     <ProjectReference Include="..\Financial.Investment.Infrastructure\Financial.Investment.Infrastructure.csproj" />
     <ProjectReference Include="..\Integrations\GoogleCalendar\GoogleCalendar.csproj" />
     <ProjectReference Include="..\Integrations\GoogleDrive\GoogleDrive.csproj" />
+    <ProjectReference Include="..\Integrations\GoogleSignIn\GoogleSignIn.csproj" />
     <ProjectReference Include="..\Integrations\Observability\Observability.csproj" />
     <ProjectReference Include="..\Financial.Shared.Infrastructure\Financial.Shared.Infrastructure.csproj" />
   </ItemGroup>

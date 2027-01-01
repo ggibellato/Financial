@@ -29,9 +29,6 @@ public class PeopleAndRolesAcceptanceTests
     private const string Stranger = TemporaryAccessFile.StrangerEmail;
     private const string WrongSecret = "another-made-up-secret-0123456789-abcdef";
 
-    private static readonly string[] SwaggerAddresses =
-        ["/swagger", "/swagger/", "/swagger/index.html", "/swagger/index.js", "/swagger/swagger-ui.css", "/openapi/v1.json"];
-
     private static readonly Dictionary<string, string> WebApp = new()
     {
         ["index.html"] = "<html>web-app</html>",
@@ -80,17 +77,18 @@ public class PeopleAndRolesAcceptanceTests
 
     [Fact]
     [Trait("AC", "P79-F01-people-and-roles-02")]
-    public async Task SeveralEmails_Return401()
+    public async Task SeveralProofs_Return401()
     {
         await using var host = new AccessTestHost();
 
         var twoHeaders = await host.SendAsync(new HttpRequestMessage(HttpMethod.Get, Accounts), [Admin, Viewer]);
-        var oneWithAComma = await host.GetAsync(Accounts, $"{Admin},{Viewer}");
+        var oneWithAComma = await host.SendProofsAsync(
+            new HttpRequestMessage(HttpMethod.Get, Accounts), [$"{host.Google.ProofFor(Admin)},{host.Google.ProofFor(Viewer)}"]);
 
         using var _ = new AssertionScope();
         twoHeaders.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         oneWithAComma.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        AccessRefusals.LoggedReasons(host).Should().Equal("SeveralEmails", "SeveralEmails");
+        AccessRefusals.LoggedReasons(host).Should().Equal("SeveralProofs", "InvalidProof");
     }
 
     [Theory]
@@ -207,14 +205,14 @@ public class PeopleAndRolesAcceptanceTests
         await host.GetAsync(Accounts, Admin, WrongSecret);
         await host.GetAsync(Accounts, Admin, secret: null);
         await host.GetAsync(Accounts);
-        await host.GetAsync(Accounts, $"{Admin},{Viewer}");
+        await host.SendAsync(new HttpRequestMessage(HttpMethod.Get, Accounts), [Admin, Viewer]);
         host.AccessFile.Write($$"""{ "doorInSecret": "{{TemporaryAccessFile.Secret}}", "people": [ "{{Admin}}" ] }""");
         await host.GetAsync(Accounts, Admin);
         await Eventually.HoldsAsync(() => telemetry.Refusals >= 6);
 
         var logged = host.Logs.Entries.Select(entry => $"{entry.Message} {entry.Exception}");
         using var _ = new AssertionScope();
-        AccessRefusals.LoggedReasons(host).Should().Equal("NotOnTheList", "WrongSecret", "NoSecret", "NoEmail", "SeveralEmails", "AccessFileUnusable");
+        AccessRefusals.LoggedReasons(host).Should().Equal("NotOnTheList", "WrongSecret", "NoSecret", "NoProof", "SeveralProofs", "AccessFileUnusable");
         logged.Concat(telemetry.Values).Should().NotContain(value =>
             value.Contains("@example.com") || value.Contains(TemporaryAccessFile.Secret) || value.Contains(WrongSecret));
     }
@@ -241,7 +239,8 @@ public class PeopleAndRolesAcceptanceTests
         var start = () => new AccessTestHost(settings: new Dictionary<string, string>
         {
             ["Access:RequirePerson"] = requirePerson,
-            ["Access:FilePath"] = filePath
+            ["Access:FilePath"] = filePath,
+            ["GoogleSignIn:ClientId"] = GoogleSignInDouble.ClientId
         });
 
         start.Should().Throw<Exception>().Which.Should().Match(ex => ex is OptionsValidationException || ex is InvalidOperationException);
@@ -262,18 +261,9 @@ public class PeopleAndRolesAcceptanceTests
         start.Should().Throw<Exception>().WithMessage("*RequirePers*");
     }
 
-    private static async Task ShouldRefuseEveryAddressAsync(
-        AccessTestHost host, string[] emails, string? secret, HttpStatusCode status, string code)
-    {
-        var requests = EndpointRequests.EndpointsOf(host.Services)
-            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
-            .Select(EndpointRequests.RequestFor)
-            .Concat(SwaggerAddresses.Select(address => new HttpRequestMessage(HttpMethod.Get, address)))
-            .ToList();
-        requests.Should().HaveCountGreaterThan(100);
-
-        await AccessRefusals.ShouldMeetEveryRequestAsync(host, requests, emails, secret, status, code);
-    }
+    private static Task ShouldRefuseEveryAddressAsync(
+        AccessTestHost host, string[] emails, string? secret, HttpStatusCode status, string code) =>
+        AccessRefusals.ShouldRefuseEveryAddressAsync(host, [.. emails.Select(email => host.Google.ProofFor(email))], status, code, secret);
 
     private sealed class TelemetryRecorder : IDisposable
     {
