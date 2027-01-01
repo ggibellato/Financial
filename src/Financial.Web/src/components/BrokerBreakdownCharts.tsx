@@ -67,13 +67,13 @@ function mergeByName(items: readonly BreakdownItem[]): BreakdownItem[] {
   return names.map((name) => ({ name, ...sumAmounts(items.filter((item) => item.name === name)) }))
 }
 
-interface TabContentProps {
+interface OverviewChartsProps {
   groups: readonly ArcaPortfolioGroup[]
   usesArca: boolean
   basis: AllocationBasis
 }
 
-function OverviewCharts({ groups, usesArca, basis }: TabContentProps) {
+function OverviewCharts({ groups, usesArca, basis }: OverviewChartsProps) {
   const portfolios = groups.flatMap((group) => group.portfolios)
   const assets = portfolios.flatMap((portfolio) => portfolio.assets)
   const portfolioItems = portfolios.map((portfolio) => ({
@@ -150,6 +150,18 @@ function PortfolioGrid({ portfolios, basis, headingLevel }: PortfolioGridProps) 
   )
 }
 
+interface GroupChartsProps {
+  group: ArcaPortfolioGroup
+  usesArca: boolean
+  basis: AllocationBasis
+}
+
+function GroupCharts({ group, usesArca, basis }: GroupChartsProps) {
+  return usesArca
+    ? <ArcaGroup group={group} basis={basis} />
+    : <PortfolioGrid portfolios={group.portfolios} basis={basis} headingLevel="h4" />
+}
+
 function toGroupTab(group: ArcaPortfolioGroup, usesArca: boolean): { value: BreakdownTab; label: string } {
   if (!usesArca) return { value: 'portfolios', label: 'By portfolio' }
   return group.bucket
@@ -175,10 +187,9 @@ export default function BrokerBreakdownCharts({
   const { scope } = useSelectedNode()
   const [chosenBasis, setChosenBasis] = useState<AllocationBasis>('market')
   const isActive = scope === 'active'
-  const usesArca = isActive && (breakdown ?? []).some((portfolio) => portfolio.arcaBucket)
-  const groups: ArcaPortfolioGroup[] = usesArca
-    ? groupByArcaBucket(breakdown ?? [])
-    : [{ bucket: null, portfolios: breakdown ?? [] }]
+  const portfolios = breakdown ?? []
+  const usesArca = isActive && portfolios.some((portfolio) => portfolio.arcaBucket)
+  const groups: ArcaPortfolioGroup[] = usesArca ? groupByArcaBucket(portfolios) : [{ bucket: null, portfolios }]
   const groupTabs = groups.map((group) => ({ group, ...toGroupTab(group, usesArca) }))
   const openGroupTab = groupTabs.find((tab) => tab.value === chosenTab)
   const activeTab = openGroupTab?.value ?? 'overview'
@@ -226,11 +237,9 @@ export default function BrokerBreakdownCharts({
         ))}
       </PageTabList>
       <div {...tabPanel.panelProps}>
-        {!openGroupTab && <OverviewCharts groups={groups} usesArca={usesArca} basis={basis} />}
-        {openGroupTab && usesArca && <ArcaGroup group={openGroupTab.group} basis={basis} />}
-        {openGroupTab && !usesArca && (
-          <PortfolioGrid portfolios={openGroupTab.group.portfolios} basis={basis} headingLevel="h4" />
-        )}
+        {openGroupTab
+          ? <GroupCharts group={openGroupTab.group} usesArca={usesArca} basis={basis} />
+          : <OverviewCharts groups={groups} usesArca={usesArca} basis={basis} />}
       </div>
     </section>
   )

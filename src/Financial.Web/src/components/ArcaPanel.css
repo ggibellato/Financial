@@ -54,5 +54,6 @@
   .arca-panel__table tbody th,
   .arca-panel__table tfoot th {
     display: block;
+    white-space: normal;
   }
 }
