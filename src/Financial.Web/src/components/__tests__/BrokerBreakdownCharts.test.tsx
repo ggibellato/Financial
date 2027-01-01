@@ -25,17 +25,17 @@ function setMock(overrides: Partial<BrokerBreakdownData>) {
 
 const BREAKDOWN: PortfolioBreakdownItemDto[] = [
   {
-    portfolioName: 'Acoes',
+    portfolioName: 'Acoes', arcaBucket: null, marketValue: null,
     totalInvested: 38639.49,
     assets: [
-      { assetName: 'BBAS3', totalInvested: 9850.4, segment: null },
-      { assetName: 'KLBN4', totalInvested: 3737.48, segment: null },
+      { assetName: 'BBAS3', totalInvested: 9850.4, segment: null, marketValue: null },
+      { assetName: 'KLBN4', totalInvested: 3737.48, segment: null, marketValue: null },
     ],
   },
   {
-    portfolioName: 'FII',
+    portfolioName: 'FII', arcaBucket: null, marketValue: null,
     totalInvested: 20000,
-    assets: [{ assetName: 'MXRF11', totalInvested: 20000, segment: null }],
+    assets: [{ assetName: 'MXRF11', totalInvested: 20000, segment: null, marketValue: null }],
   },
 ]
 
@@ -88,8 +88,8 @@ describe('BrokerBreakdownCharts', () => {
   it('merges_an_asset_held_in_two_portfolios_into_one_all_assets_slice', () => {
     setMock({
       breakdown: [
-        { portfolioName: 'A', totalInvested: 100, assets: [{ assetName: 'SAME11', totalInvested: 100, segment: null }] },
-        { portfolioName: 'B', totalInvested: 50, assets: [{ assetName: 'SAME11', totalInvested: 50, segment: null }] },
+        { portfolioName: 'A', arcaBucket: null, marketValue: null, totalInvested: 100, assets: [{ assetName: 'SAME11', totalInvested: 100, segment: null, marketValue: null }] },
+        { portfolioName: 'B', arcaBucket: null, marketValue: null, totalInvested: 50, assets: [{ assetName: 'SAME11', totalInvested: 50, segment: null, marketValue: null }] },
       ],
     })
     render(<BrokerBreakdownCharts />)
@@ -102,12 +102,12 @@ describe('BrokerBreakdownCharts', () => {
     setMock({
       breakdown: [
         {
-          portfolioName: 'FII',
+          portfolioName: 'FII', arcaBucket: null, marketValue: null,
           totalInvested: 350,
           assets: [
-            { assetName: 'LOGA11', totalInvested: 100, segment: 'Logistics' },
-            { assetName: 'LOGB11', totalInvested: 50, segment: 'logistics' },
-            { assetName: 'NONE11', totalInvested: 200, segment: null },
+            { assetName: 'LOGA11', totalInvested: 100, segment: 'Logistics', marketValue: null },
+            { assetName: 'LOGB11', totalInvested: 50, segment: 'logistics', marketValue: null },
+            { assetName: 'NONE11', totalInvested: 200, segment: null, marketValue: null },
           ],
         },
       ],

@@ -283,10 +283,65 @@ public class BrokerBreakdownServiceTests
         result.Single().Assets.Single().Segment.Should().Be("Logistics");
     }
 
-    private BrokerBreakdownService CreateService() => new(_repository, _tracer, NullLogger<BrokerBreakdownService>.Instance);
+    [Fact]
+    public void GetBrokerBreakdown_ActiveScope_AddsUpTheValuedAssets_AndLeavesUnvaluedOnesWithoutMarketValue()
+    {
+        var priced = MakeBoughtAsset("AAAA");
+        priced.SetPrice(TestClock.Today, 15m, isManual: false);
+        var alsoPriced = MakeBoughtAsset("BBBB");
+        alsoPriced.SetPrice(TestClock.Today, 12m, isManual: false);
+        _repository.Brokers = [MakeBrokerWithAssets("XPI", "Default", priced, alsoPriced, MakeBoughtAsset("CCCC"))];
+
+        var portfolio = CreateService().GetBrokerBreakdown("XPI").Single();
+
+        portfolio.Assets.Select(a => a.MarketValue).Should().Equal(150m, 120m, null);
+        portfolio.MarketValue.Should().Be(270m);
+        portfolio.TotalInvested.Should().Be(300m);
+    }
+
+    [Fact]
+    public void GetBrokerBreakdown_HistoricScope_HasNoMarketValue_EvenWithASavedPrice()
+    {
+        var asset = MakeBoughtAsset("AAAA");
+        asset.SetPrice(TestClock.Today, 15m, isManual: false);
+        _repository.Brokers = [MakeBrokerWithAssets("XPI", "Default", asset)];
+
+        var portfolio = CreateService().GetBrokerBreakdown("XPI", InvestmentScope.Historic).Single();
+
+        portfolio.MarketValue.Should().BeNull();
+        portfolio.Assets.Single().MarketValue.Should().BeNull();
+    }
+
+    [Fact]
+    public void GetBrokerBreakdown_ActiveScope_HasNoPortfolioMarketValue_WhenNoAssetHasOne()
+    {
+        _repository.Brokers = [MakeBrokerWithAssets("XPI", "Default", MakeBoughtAsset("AAAA"))];
+
+        CreateService().GetBrokerBreakdown("XPI").Single().MarketValue.Should().BeNull();
+    }
+
+    [Fact]
+    public void GetBrokerBreakdown_CarriesEachPortfoliosArcaBucket()
+    {
+        var broker = MakeBrokerWithAssets("XPI", "FII", MakeBoughtAsset("AAAA"));
+        broker.Portfolios.Single().SetArcaBucket(ArcaBucket.RealEstate);
+        _repository.Brokers = [broker];
+
+        CreateService().GetBrokerBreakdown("XPI").Single().ArcaBucket.Should().Be(ArcaBucket.RealEstate);
+    }
+
+    private BrokerBreakdownService CreateService() =>
+        new(_repository, _tracer, NullLogger<BrokerBreakdownService>.Instance, TestHoldingValuationService.Create());
 
     private static Asset MakeAsset(string name = "TEST", string ticker = "TEST") =>
         Asset.Create(name, "ISIN", "BVMF", ticker);
+
+    private static Asset MakeBoughtAsset(string name)
+    {
+        var asset = MakeAsset(name, name);
+        asset.AddTransaction(Transaction.Create(TestClock.LocalToday, Transaction.TransactionType.Buy, 10m, 10m, 0m));
+        return asset;
+    }
 
     private static Asset MakeZeroQuantityAsset()
     {
