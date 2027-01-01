@@ -20,6 +20,7 @@
     "src/components/AssetSummaryTab.tsx",
     "src/components/BalanceTransactionForm.tsx",
     "src/components/BalanceTransactionsTab.tsx",
+    "src/components/BrokerBreakdownCharts.tsx",
     "src/components/BrokerFormDialog.tsx",
     "src/components/CardBreakdownPanel.tsx",
     "src/components/CardStatementsTab.tsx",

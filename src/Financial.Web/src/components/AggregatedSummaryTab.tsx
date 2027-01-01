@@ -1,5 +1,4 @@
-import ArcaPanel from './ArcaPanel'
-import BrokerBreakdownCharts from './BrokerBreakdownCharts'
+import BrokerAllocation from './BrokerAllocation'
 import ErrorState from './ErrorState'
 import LoadingState from './LoadingState'
 import { useAggregatedSummary } from '../hooks/useAggregatedSummary'
@@ -17,7 +16,7 @@ function incompleteValuationMessage(summary: AggregatedSummaryDto): string | nul
 }
 
 export function AggregatedSummaryView({ summary, retry }: { summary: AggregatedSummaryDto; retry: () => void }) {
-  const { selectedNode, scope } = useSelectedNode()
+  const { selectedNode } = useSelectedNode()
   const isBroker = selectedNode?.nodeType === 'Broker'
   const incompleteMessage = incompleteValuationMessage(summary)
 
@@ -139,8 +138,7 @@ export function AggregatedSummaryView({ summary, retry }: { summary: AggregatedS
           </div>
         </div>
       )}
-      {isBroker && scope === 'active' && <ArcaPanel />}
-      {isBroker && <BrokerBreakdownCharts />}
+      {isBroker && <BrokerAllocation />}
     </div>
   )
 }

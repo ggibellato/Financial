@@ -4,6 +4,7 @@ import type { FinancialApiClient } from '../../api/financialApiClient'
 import type { ArcaAllocationDto, SelectedNode } from '../../api/types'
 import { holdingsTotals } from '../../test-utils/holdingsTotals'
 import { renderWithSelectedNode } from '../../test-utils/renderWithSelectedNode'
+import { portfolioBreakdown } from '../../test/portfolioBreakdown'
 import ArcaPanel from '../ArcaPanel'
 
 const { getBrokerArcaMock } = vi.hoisted(() => ({
@@ -16,25 +17,34 @@ vi.mock('../../api/financialApiClient', () => ({
 
 const BROKER_NODE: SelectedNode = { nodeType: 'Broker', brokerName: 'XPI', currency: 'BRL' }
 
-const valued = (marketValue: number, marketShareOfBase: number | null) =>
-  holdingsTotals({ holdingCount: 2, marketValue, marketShareOfBase })
+const PORTFOLIOS = [
+  portfolioBreakdown({ portfolioName: 'Acoes', arcaBucket: 'Shares' }),
+  portfolioBreakdown({ portfolioName: 'BDR', arcaBucket: 'Shares' }),
+  portfolioBreakdown({ portfolioName: 'FII', arcaBucket: 'RealEstate' }),
+  portfolioBreakdown({ portfolioName: 'Renda Fixa', arcaBucket: 'Cash' }),
+  portfolioBreakdown({ portfolioName: 'Previdencia', arcaBucket: 'Pension' }),
+  portfolioBreakdown({ portfolioName: 'Reserva', arcaBucket: 'ReserveFund' }),
+]
+
+const valued = (marketValue: number, marketShareOfBase: number | null, invested = 0, investedShareOfBase: number | null = null) =>
+  holdingsTotals({ holdingCount: 2, marketValue, marketShareOfBase, invested, investedShareOfBase })
 
 const ARCA: ArcaAllocationDto = {
   buckets: [
-    { bucket: 'Shares', totals: valued(200, 20) },
-    { bucket: 'RealEstate', totals: valued(300, 30) },
-    { bucket: 'Cash', totals: valued(100, 10) },
-    { bucket: 'Pension', totals: valued(400, 40) },
+    { bucket: 'Shares', totals: valued(200, 20, 90, 18) },
+    { bucket: 'RealEstate', totals: valued(300, 30, 110, 22) },
+    { bucket: 'Cash', totals: valued(100, 10, 50, 10) },
+    { bucket: 'Pension', totals: valued(400, 40, 250, 50) },
   ],
-  arcaTotal: valued(1000, 100),
-  reserveFund: valued(250, null),
+  arcaTotal: valued(1000, 100, 500, 100),
+  reserveFund: valued(250, null, 200),
   notInArca: null,
-  arcaAndReserveFundTotal: valued(1250, null),
+  arcaAndReserveFundTotal: valued(1250, null, 700),
 }
 
 async function renderPanel(arca: ArcaAllocationDto | null) {
   getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca })
-  renderWithSelectedNode(<ArcaPanel />, BROKER_NODE)
+  renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
   if (arca) await screen.findByRole('table', { name: 'ARCA allocation' })
 }
 
@@ -56,23 +66,25 @@ describe('ArcaPanel', () => {
     await renderPanel(ARCA)
 
     expect(getBrokerArcaMock).toHaveBeenCalledWith('XPI')
-    expect(screen.getByText('Current values, amounts in BRL')).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Bucket', 'Current value', '% of ARCA'])
+    expect(screen.getByText('Percentages are of the ARCA total, amounts in BRL')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Bucket', 'Portfolios', 'Current value', '%', 'Value invested', '%'])
+    expect(screen.getByRole('columnheader', { name: '% of current value' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: '% of value invested' })).toBeInTheDocument()
     expect(rowTexts()).toEqual([
-      ['Reserve fund (3–12 months of expenses)', '250.00', '—'],
-      ['A – Shares and businesses', '200.00', '20.00%'],
-      ['R – Real estate', '300.00', '30.00%'],
-      ['C – Cash and fixed income', '100.00', '10.00%'],
-      ['Pension', '400.00', '40.00%'],
-      ['ARCA total', '1,000.00', '100.00%'],
-      ['Grand total (ARCA + Reserve fund)', '1,250.00', '—'],
+      ['Reserve fund (3–12 months of expenses)', 'Reserva', '250.00', '—', '200.00', '—'],
+      ['A – Shares and businesses', 'Acoes, BDR', '200.00', '20.00%', '90.00', '18.00%'],
+      ['R – Real estate', 'FII', '300.00', '30.00%', '110.00', '22.00%'],
+      ['C – Cash and fixed income', 'Renda Fixa', '100.00', '10.00%', '50.00', '10.00%'],
+      ['Pension', 'Previdencia', '400.00', '40.00%', '250.00', '50.00%'],
+      ['ARCA total', '', '1,000.00', '100.00%', '500.00', '100.00%'],
+      ['Grand total (ARCA + Reserve fund)', '', '1,250.00', '—', '700.00', '—'],
     ])
-    expect(screen.getAllByRole('img', { name: 'Not part of the ARCA percentages' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Not part of the ARCA percentages' })).toHaveLength(4)
   })
 
   it('is_not_shown_for_a_broker_without_arca', async () => {
     getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca: null })
-    renderWithSelectedNode(<ArcaPanel />, BROKER_NODE)
+    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
 
     await vi.waitFor(() => expect(getBrokerArcaMock).toHaveBeenCalled())
     await act(async () => {
@@ -103,9 +115,17 @@ describe('ArcaPanel', () => {
     expect(screen.getByText(/Portfolios not in ARCA \(5,000\.00\) are left out of both totals\./)).toBeInTheDocument()
   })
 
+  it('marks_the_portfolio_names_as_missing_while_they_are_not_known', async () => {
+    getBrokerArcaMock.mockResolvedValue({ currencies: ['BRL'], arca: ARCA })
+    renderWithSelectedNode(<ArcaPanel portfolios={null} />, BROKER_NODE)
+    await screen.findByRole('table', { name: 'ARCA allocation' })
+
+    expect(screen.getAllByRole('img', { name: 'Not available' })).toHaveLength(5)
+  })
+
   it('names_the_panel_in_its_error_message_and_offers_a_retry', async () => {
     getBrokerArcaMock.mockRejectedValue(new Error('boom'))
-    renderWithSelectedNode(<ArcaPanel />, BROKER_NODE)
+    renderWithSelectedNode(<ArcaPanel portfolios={PORTFOLIOS} />, BROKER_NODE)
 
     expect(await screen.findByText('The ARCA allocation could not be loaded.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()

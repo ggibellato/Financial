@@ -21,8 +21,21 @@
   font-size: var(--fontSizeBase300);
 }
 
-.arca-panel__table {
-  max-width: 40rem;
+.arca-panel__scroll {
+  overflow-x: auto;
+}
+
+.arca-panel__table :is(tbody, tfoot) th {
+  height: auto;
+  background: inherit;
+}
+
+.arca-panel__table :is(tbody, tfoot) .fui-TableHeaderCell__button {
+  min-height: 0;
+}
+
+.arca-panel__table tfoot th {
+  font-weight: bold;
 }
 
 @media (max-width: 599px) {

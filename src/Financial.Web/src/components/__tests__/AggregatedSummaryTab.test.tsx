@@ -6,8 +6,8 @@ import { SelectedNodeProvider } from '../../context/SelectedNodeContext'
 import { createSelectedNodeWrapper } from '../../test-utils/selectedNodeTestWrapper'
 import AggregatedSummaryTab from '../AggregatedSummaryTab'
 
-vi.mock('../BrokerBreakdownCharts', () => ({
-  default: () => <div data-testid="broker-breakdown-charts" />,
+vi.mock('../BrokerAllocation', () => ({
+  default: () => <div data-testid="broker-allocation" />,
 }))
 
 function renderComponent() {
@@ -242,16 +242,16 @@ describe('AggregatedSummaryTab', () => {
     expect(investedLabel.nextElementSibling?.textContent).toMatch(/\d+[.,]\d{2}$/)
   })
 
-  it('renders_broker_breakdown_charts_for_broker_node_selection', () => {
+  it('renders_broker_allocation_for_broker_node_selection', () => {
     setMock({ summary: SUMMARY })
     renderComponentWithNode({ nodeType: 'Broker', brokerName: 'XPI', currency: 'BRL' })
-    expect(screen.getByTestId('broker-breakdown-charts')).toBeInTheDocument()
+    expect(screen.getByTestId('broker-allocation')).toBeInTheDocument()
   })
 
-  it('does_not_render_broker_breakdown_charts_for_portfolio_node_selection', () => {
+  it('does_not_render_broker_allocation_for_portfolio_node_selection', () => {
     setMock({ summary: SUMMARY })
     renderComponentWithNode({ nodeType: 'Portfolio', brokerName: 'XPI', portfolioName: 'Acoes' })
-    expect(screen.queryByTestId('broker-breakdown-charts')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('broker-allocation')).not.toBeInTheDocument()
   })
 
   it('does_not_show_the_partial_warning_when_not_flagged', () => {

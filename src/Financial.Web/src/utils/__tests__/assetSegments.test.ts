@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distinctSegments, totalsBySegment } from '../assetSegments'
+import { distinctSegments, groupBySegment } from '../assetSegments'
 
 describe('distinctSegments', () => {
   it('lists each segment once, alphabetically, ignoring case and surrounding spaces', () => {
@@ -15,20 +15,20 @@ describe('distinctSegments', () => {
   })
 })
 
-describe('totalsBySegment', () => {
-  it('adds up each segment, named after its first item alphabetically, with No segment last', () => {
-    expect(
-      totalsBySegment([
-        { name: 'ZZZZ11', segment: 'paper', value: 1 },
-        { name: 'NONE11', segment: null, value: 5 },
-        { name: 'AAAA11', segment: 'Paper', value: 2 },
-        { name: 'LOGI11', segment: 'Logistics', value: 3 },
-        { name: 'BLNK11', segment: null, value: 4 },
-      ]),
-    ).toEqual([
-      { name: 'Logistics', value: 3 },
-      { name: 'Paper', value: 3 },
-      { name: 'No segment', value: 9 },
+describe('groupBySegment', () => {
+  it('gathers each segment, named after its first item alphabetically, with No segment last', () => {
+    const groups = groupBySegment([
+      { assetName: 'ZZZZ11', segment: 'paper' },
+      { assetName: 'NONE11', segment: null },
+      { assetName: 'AAAA11', segment: 'Paper' },
+      { assetName: 'LOGI11', segment: 'Logistics' },
+      { assetName: 'BLNK11', segment: null },
+    ])
+
+    expect(groups.map(({ name, items }) => [name, items.map((item) => item.assetName)])).toEqual([
+      ['Logistics', ['LOGI11']],
+      ['Paper', ['AAAA11', 'ZZZZ11']],
+      ['No segment', ['BLNK11', 'NONE11']],
     ])
   })
 })
