@@ -7,7 +7,7 @@ The [daily backup](../drive-backup/README.md) and the original files are in the 
 | When | Sundays at 10:00, or as soon as you are signed in to Windows after that |
 | Where | `Financial Backups` in the personal OneDrive folder |
 | Name of a copy | `data-cashflow_2027-01-10_1000.json.gz.enc` |
-| Kept | The last 12, and the first of each month for 12 months. Deleted ones stay in the recycle bin of OneDrive for a while |
+| Kept | The last 12, and the first of each month for 12 months |
 | Checked | Each file opens, has data in it, and is not over 20% smaller than the last good copy. Each copy is opened again after it is saved |
 | When something is wrong | The copy is marked `_SUSPECT`, no older copy of that file is deleted, and an email "Financial alert: OneDrive backup needs attention" comes through the [alert script](../alert-email/README.md). The reason is in `last-run.txt` |
 

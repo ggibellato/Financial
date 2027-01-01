@@ -16,6 +16,10 @@ function Check([string]$case, [bool]$condition, $actual) {
     Write-Host "FAIL: $case. Got: $($actual | Out-String)"
 }
 
+function Get-ErrorMessage([scriptblock]$Action) {
+    try { & $Action | Out-Null; '' } catch { $_.Exception.Message }
+}
+
 function New-GzippedJson([string]$Json) {
     $stream = [IO.MemoryStream]::new()
     $gzip = [IO.Compression.GZipStream]::new($stream, [IO.Compression.CompressionMode]::Compress)
@@ -58,7 +62,7 @@ $serverJob = Start-ThreadJob -ArgumentList $listener, $drive, $rsa {
         if ($drive.FailuresLeft -gt 0) { $drive.FailuresLeft--; $status = 503 }
         elseif ($request.Url.AbsolutePath -eq '/token') {
             $form = [IO.StreamReader]::new($request.InputStream).ReadToEnd()
-            $parts = ([Uri]::UnescapeDataString(($form -split '&' | Where-Object { $_ -like 'assertion=*' }).Substring(10))) -split '\.'
+            $parts = [Web.HttpUtility]::ParseQueryString($form)['assertion'] -split '\.'
             $claims = [Text.Encoding]::UTF8.GetString((ConvertFrom-Base64Url $parts[1])) | ConvertFrom-Json
             $signed = $rsa.VerifyData([Text.Encoding]::ASCII.GetBytes("$($parts[0]).$($parts[1])"), (ConvertFrom-Base64Url $parts[2]), 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)
             if ($signed -and $claims.scope -eq 'https://www.googleapis.com/auth/drive.readonly') { $bytes = [Text.Encoding]::UTF8.GetBytes('{"access_token":"made-up-token"}') } else { $status = 401 }
@@ -104,13 +108,13 @@ try {
     openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in $copy -out $opened -pass env:BACKUP_TEST_PASSWORD
     Check 'OpenSSL opens a copy, as HOW-TO-OPEN.txt says' ($LASTEXITCODE -eq 0 -and [Linq.Enumerable]::SequenceEqual([byte[]][IO.File]::ReadAllBytes($opened), $data)) $LASTEXITCODE
 
-    $message = try { Restore-Copy -Path $copy -Destination (Join-Path $work 'wrong.gz') -Password (ConvertTo-SecureString 'another password' -AsPlainText -Force); '' } catch { $_.Exception.Message }
+    $message = Get-ErrorMessage { Restore-Copy -Path $copy -Destination (Join-Path $work 'wrong.gz') -Password (ConvertTo-SecureString 'another password' -AsPlainText -Force) }
     Check 'a wrong password is refused and writes nothing' ($message -match 'wrong password' -and -not (Test-Path (Join-Path $work 'wrong.gz'))) $message
 
-    $message = try { Restore-Copy -Path (Join-Path $work 'missing.enc') -Destination (Join-Path $work 'missing.gz') -Password $password; '' } catch { $_.Exception.Message }
+    $message = Get-ErrorMessage { Restore-Copy -Path (Join-Path $work 'missing.enc') -Destination (Join-Path $work 'missing.gz') -Password $password }
     Check 'a copy that cannot be read does not blame the password' ($message -match 'missing\.enc' -and $message -notmatch 'password') $message
 
-    $message = try { Restore-Copy -Path $copy -Destination $restored -Password $password; '' } catch { $_.Exception.Message }
+    $message = Get-ErrorMessage { Restore-Copy -Path $copy -Destination $restored -Password $password }
     Check 'a restore never overwrites a file' ($message -match 'already exists') $message
 
     $drive.Files = @{ $name = New-GzippedJson '{"Accounts":[]}' }
@@ -120,10 +124,11 @@ try {
     $problems = Invoke-Backup $folder '2027-01-24 10:00'
     Check 'a suspect copy never becomes the normal size' ($problems.Count -eq 1 -and $problems[0] -match 'shrank') $problems
 
-    foreach ($bad in @{ 'not gzip' = [byte[]](1, 2, 3) }, @{ 'an empty file' = [byte[]]@() }, @{ 'an empty object' = (New-GzippedJson '{}') }) {
-        $drive.Files = @{ $name = @($bad.Values)[0] }
+    $badFiles = [ordered]@{ 'not gzip' = [byte[]](1, 2, 3); 'an empty file' = [byte[]]@(); 'an empty object' = (New-GzippedJson '{}') }
+    foreach ($bad in $badFiles.GetEnumerator()) {
+        $drive.Files = @{ $name = $bad.Value }
         $problems = Invoke-Backup (New-Folder)
-        Check "$($bad.Keys) is reported" ($problems.Count -eq 1 -and $problems[0] -match 'empty or cannot be read') $problems
+        Check "$($bad.Key) is reported" ($problems.Count -eq 1 -and $problems[0] -match 'empty or cannot be read') $problems
     }
 
     $drive.Files = @{ $name = $data; 'data-fx-rates.json.gz#1' = $data; 'data-fx-rates.json.gz#2' = $data }
@@ -138,7 +143,7 @@ try {
     Check 'a short failure of Google is tried again' ($problems.Count -eq 0) $problems
 
     $drive.FailuresLeft = 100
-    $message = try { Invoke-Backup (New-Folder); '' } catch { $_.Exception.Message }
+    $message = Get-ErrorMessage { Invoke-Backup (New-Folder) }
     $drive.FailuresLeft = 0
     Check 'a long failure of Google is an error' ($message -match '503') $message
 
