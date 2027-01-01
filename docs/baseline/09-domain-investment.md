@@ -138,6 +138,7 @@ Standard formulas *(observed)*:
 - "Upcoming income" projects the next payment from the average gap in months between credits, with thresholds ≤1.5, ≤3.5 and ≤5.0 (business decision).
 - A portfolio can have an ARCA bucket: Shares, Real estate, Cash, Pension or Reserve fund. The reserve fund does not count toward ARCA (P68).
 - Portfolio, broker and dashboard totals can also be shown converted to one reporting currency (default GBP), which can be switched off (P49). The dashboard can use another currency or show only brokers of one currency.
+- The allocation breakdown, totals included, covers only the open holdings that have a market value, converted at today's rate.
 - The data-quality report lists, among others, sales larger than purchases, open holdings without a price or cost, stale values, unrecognised tax categories and unclassified holdings *(observed)*.
 
 *Code:* `SummaryService`, `PortfolioAssetSummaryService`, `BrokerBreakdownService`, `PortfolioDashboardService`, `AllocationBreakdownService`, `UpcomingIncomeService`, `CreditFrequencyAnalyzer`, `DataQualityReportService`, `ReportingCurrencySettingService`, each with its controller; `DashboardPage.tsx`, `ArcaPanel.tsx`, `ReportingCurrencyPage.tsx`.

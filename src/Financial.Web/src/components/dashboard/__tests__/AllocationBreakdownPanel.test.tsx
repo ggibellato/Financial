@@ -35,7 +35,7 @@ function renderPanel(overrides: Partial<React.ComponentProps<typeof AllocationBr
 function legendLabels(): string[] {
   return screen
     .getAllByRole('row')
-    .slice(1)
+    .slice(1, -1)
     .map((row) => within(row).getAllByRole('cell')[0].textContent?.replace('Label:', '') ?? '')
 }
 
