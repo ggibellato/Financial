@@ -94,9 +94,8 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
         using var span = StartSpan("GetSuggestionsForMonth");
         try
         {
-            var monthLabel = new DateOnly(year, month, 1).ToString("MMM yyyy", CultureInfo.InvariantCulture);
-            var potsAsOfDate = PotAsOfDateResolver.LastDayOfPriorMonth(year, month);
-            var potsAsOfLabel = potsAsOfDate.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+            var asOfDate = PotAsOfDateResolver.LastDayOfPriorMonth(year, month);
+            var asOfLabel = asOfDate.ToString("MMM yyyy", CultureInfo.InvariantCulture);
 
             IReadOnlyList<IAccountTransaction>? accountTransactions = null;
             var suggestions = new List<InvestmentSnapshotSuggestionDTO>();
@@ -109,16 +108,14 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                 switch (account.Source)
                 {
                     case InvestmentAccountSource.CreditCard:
-                        var matchingExpenses = CardChargeFilter.ChargesFor(_repository.GetExpenses(), account.CreditCard!, year, month)
-                            .ToList();
-
-                        if (matchingExpenses.Count == 0)
+                        var card = account.CreditCard!;
+                        if (CardChargeFilter.ChargesFor(_repository.GetExpenses(), card).All(charge => charge.Date > asOfDate))
                         {
                             notUpdated.Add(new InvestmentSnapshotSuggestionSkippedDTO
                             {
                                 AccountId = account.Id,
                                 AccountName = account.Name,
-                                Reason = "No statement for this month yet"
+                                Reason = $"No charges on this card as of {asOfLabel}"
                             });
                             break;
                         }
@@ -128,8 +125,8 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = currentValue,
-                            SuggestedValue = matchingExpenses.Sum(e => e.Value),
-                            SourceDescription = $"{account.CreditCard!.Name} — {monthLabel} statement"
+                            SuggestedValue = CardChargeFilter.TotalOwed(card, asOfDate, accountTransactions ??= AccountTransactionReader.Read(_repository)),
+                            SourceDescription = $"{card.Name} total owed — as of {asOfLabel}"
                         });
                         break;
 
@@ -140,8 +137,8 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = currentValue,
-                            SuggestedValue = AccountBalanceRule.Balance(potsAccount, potsAsOfDate, _repository.GetPotTransactions()),
-                            SourceDescription = $"{potsAccount.Name} total — as of {potsAsOfLabel}"
+                            SuggestedValue = AccountBalanceRule.Balance(potsAccount, asOfDate, _repository.GetPotTransactions()),
+                            SourceDescription = $"{potsAccount.Name} total — as of {asOfLabel}"
                         });
                         break;
 
@@ -152,8 +149,8 @@ public sealed class InvestmentSnapshotService : IInvestmentSnapshotService
                             AccountId = account.Id,
                             AccountName = account.Name,
                             CurrentValue = currentValue,
-                            SuggestedValue = AccountBalanceRule.Balance(savingsAccount, potsAsOfDate, accountTransactions ??= AccountTransactionReader.Read(_repository)),
-                            SourceDescription = $"{savingsAccount.Name} balance — as of {potsAsOfLabel}"
+                            SuggestedValue = AccountBalanceRule.Balance(savingsAccount, asOfDate, accountTransactions ??= AccountTransactionReader.Read(_repository)),
+                            SourceDescription = $"{savingsAccount.Name} balance — as of {asOfLabel}"
                         });
                         break;
 

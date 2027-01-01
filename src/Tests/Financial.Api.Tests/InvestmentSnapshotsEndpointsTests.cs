@@ -114,7 +114,7 @@ public class InvestmentSnapshotsEndpointsTests : ApiEndpointTests
 
         await Client.PostAsJsonAsync("/api/v1/financial/expenses", new ExpenseCreateDTO
         {
-            Date = new DateOnly(2026, 8, 5),
+            Date = new DateOnly(2026, 7, 5),
             Description = "Groceries",
             Value = 142.17m,
             CategoryId = mercado.Id,
@@ -136,7 +136,7 @@ public class InvestmentSnapshotsEndpointsTests : ApiEndpointTests
 
         var cardSuggestion = result!.Suggestions.Should().ContainSingle(s => s.AccountId == platinumVisa.Id).Subject;
         cardSuggestion.SuggestedValue.Should().Be(142.17m);
-        cardSuggestion.SourceDescription.Should().Contain("BarclaysPlatinumVisa8003");
+        cardSuggestion.SourceDescription.Should().Be("BarclaysPlatinumVisa8003 total owed — as of Jul 2026");
 
         var reserveSuggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == reservasPessoais.Id).Subject;
         reserveSuggestion.SuggestedValue.Should().Be(100m);

@@ -240,43 +240,64 @@ public class InvestmentSnapshotServiceTests
 
     [Fact]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-07")]
-    public void GetSuggestionsForMonth_CreditCardWithMatchingExpense_SuggestsSum()
+    public void GetSuggestionsForMonth_CreditCard_SuggestsTheTotalOwedAcrossStatementsAtTheEndOfThePriorMonth()
     {
         var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
-        AddCharge(repository, new DateOnly(2026, 8, 5), 100m, card, new DateOnly(2026, 8, 1));
-        AddCharge(repository, new DateOnly(2026, 8, 12), 42.17m, card, new DateOnly(2026, 8, 1));
+        AddCharge(repository, new DateOnly(2026, 6, 20), 100m, card, new DateOnly(2026, 7, 1));
+        AddCharge(repository, new DateOnly(2026, 7, 12), 42.17m, card, new DateOnly(2026, 8, 1));
+        AddCharge(repository, new DateOnly(2026, 7, 31), 7.50m, card, new DateOnly(2026, 9, 1));
+        AddCharge(repository, new DateOnly(2026, 8, 1), 900m, card, new DateOnly(2026, 8, 1));
 
         var result = service.GetSuggestionsForMonth(2026, 8);
 
         var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
-        suggestion.SuggestedValue.Should().Be(142.17m);
-        suggestion.SourceDescription.Should().Be($"{card.Name} — Aug 2026 statement");
+        using (new AssertionScope())
+        {
+            suggestion.SuggestedValue.Should().Be(149.67m);
+            suggestion.SourceDescription.Should().Be("BarclaysPlatinumVisa8003 total owed — as of Jul 2026");
+            result.NotUpdated.Should().NotContain(s => s.AccountId == creditCardAccount.Id);
+        }
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(8, 100)]
+    [InlineData(9, 40)]
     [Trait("AC", "P60-F07-credit-card-template-and-card-migration-07")]
-    public void GetSuggestionsForMonth_CreditCardWithSettledExpense_StillIncludesIt()
+    public void GetSuggestionsForMonth_CreditCardPayment_LowersTheSuggestionOnlyFromTheMonthAfterIt(int month, decimal expected)
     {
         var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
-        var bank = TestAccounts.Bank("Barclays", roundUpEnabled: false);
-        var expense = AddCharge(repository, new DateOnly(2026, 8, 5), 100m, card, new DateOnly(2026, 8, 1));
-        expense.Settle(bank, new DateOnly(2026, 9, 1));
+        AddCharge(repository, new DateOnly(2026, 7, 5), 100m, card, new DateOnly(2026, 7, 1));
+        repository.Transfers.Add(Transfer.CreateStatementPayment(
+            new DateOnly(2026, 8, 10), TestAccounts.Bank("Barclays", roundUpEnabled: false), card, 60m, new DateOnly(2026, 8, 31)));
 
-        var result = service.GetSuggestionsForMonth(2026, 8);
+        var result = service.GetSuggestionsForMonth(2026, month);
 
-        var suggestion = result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
-        suggestion.SuggestedValue.Should().Be(100m);
+        result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id)
+            .Which.SuggestedValue.Should().Be(expected);
     }
 
     [Fact]
-    public void GetSuggestionsForMonth_CreditCardWithNoMatchingExpense_AddsToNotUpdatedWithReason()
+    public void GetSuggestionsForMonth_CreditCardInCredit_SuggestsANegativeValue()
     {
-        var (_, service, _, creditCardAccount, _, _) = CreateSuggestionsFixture();
+        var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
+        AddCharge(repository, new DateOnly(2026, 7, 5), -35m, card, new DateOnly(2026, 7, 1));
+
+        var result = service.GetSuggestionsForMonth(2026, 8);
+
+        result.Suggestions.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id)
+            .Which.SuggestedValue.Should().Be(-35m);
+    }
+
+    [Fact]
+    public void GetSuggestionsForMonth_CreditCardWithNoChargeByTheEndOfThePriorMonth_AddsToNotUpdatedWithReason()
+    {
+        var (repository, service, card, creditCardAccount, _, _) = CreateSuggestionsFixture();
+        AddCharge(repository, new DateOnly(2026, 8, 1), 100m, card, new DateOnly(2026, 8, 1));
 
         var result = service.GetSuggestionsForMonth(2026, 8);
 
         var skipped = result.NotUpdated.Should().ContainSingle(s => s.AccountId == creditCardAccount.Id).Subject;
-        skipped.Reason.Should().Be("No statement for this month yet");
+        skipped.Reason.Should().Be("No charges on this card as of Jul 2026");
         result.Suggestions.Should().NotContain(s => s.AccountId == creditCardAccount.Id);
     }
 

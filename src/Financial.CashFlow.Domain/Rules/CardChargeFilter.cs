@@ -28,7 +28,10 @@ public static class CardChargeFilter
         expense is { PaymentStatus: ExpensePaymentStatus.CreditCardCharge, HasZeroPercentOffer: false } && IsOnPaidStatement(expense, statements);
 
     public static decimal TotalOwed(Account card, IEnumerable<IAccountTransaction> records) =>
-        -AccountBalanceRule.Balance(card, DateOnly.MaxValue, records);
+        TotalOwed(card, DateOnly.MaxValue, records);
+
+    public static decimal TotalOwed(Account card, DateOnly asOf, IEnumerable<IAccountTransaction> records) =>
+        -AccountBalanceRule.Balance(card, asOf, records);
 
     public static decimal Credit(Account card, IEnumerable<IAccountTransaction> records) =>
         CreditOf(TotalOwed(card, records));

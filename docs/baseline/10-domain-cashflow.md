@@ -198,7 +198,8 @@ Monthly values of named quick-access funds, such as savings, ISAs or an emergenc
 - Reading a month saves nothing: an account in scope with no snapshot shows zero. Its snapshot is created when a value is first saved, for that account only.
 - In a **past** year an account is in scope when it has a snapshot that year or a non-zero one the December before, active or not. In the current or a later year, every active account is (`YearScopedInvestmentAccountResolverTests`).
 - `IsLiability` accounts count as negative in the net position *(observed)*. A snapshot value may be negative.
-- A value can be suggested from a card's statement, or from a Pots or Savings account's balance at the end of the previous month. The user accepts it (P44, P64).
+- A value can be suggested from a card's total owed, or a Pots or Savings account's balance, at the end of the previous month. The user accepts it (P44, P64).
+- The card's figure covers every statement and 0% offer, less payments, not only the month's statement; a card in credit gives a negative value. A card with no charge by that date has no suggestion. Statements settled before card payments became transfers count as already paid, so a month from before then can read too low.
 - An account with a non-zero snapshot cannot be deleted.
 
 *Code:* `InvestmentSnapshotService`, `InvestmentAccountService`, each with its controller; `InvestmentSnapshotsPage.tsx`, `SuggestedValuesPanel.tsx`, `InvestmentAccountsPage.tsx`.

@@ -9,7 +9,7 @@ const ROW_ZERO_CURRENT: SuggestionRow = {
   accountName: 'PlatinumVisa8003',
   currentValue: 0,
   suggestedValue: '142.17',
-  sourceDescription: 'BarclaysPlatinumVisa8003 — Aug 2026 statement',
+  sourceDescription: 'BarclaysPlatinumVisa8003 total owed — as of Jul 2026',
   included: true,
   status: 'pending',
 }
