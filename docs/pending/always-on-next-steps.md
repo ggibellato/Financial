@@ -39,7 +39,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 ## 6. Two versions side by side, then Kubernetes
 
-**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it: until then an update stops the app for about 15 to 45 seconds. Start it only when the user asks.
+**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it. Start it only when the user asks.
 
 **Goal:** learn updates without downtime. Not needed for daily use.
 
