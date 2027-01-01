@@ -97,6 +97,7 @@ Each document (`Investment`, `CashFlow`, `FxRates`) has its own section:
 | `Dividends:DefaultExchange` | `BVMF` | Exchange used for dividend data |
 | `CashFlow:GoogleCalendar:*` | off | See [google-setup.md](docs/google-setup.md#google-calendar) |
 | `Access:RequirePerson` | `false` | Refuses every request that has no known person. Needs a sign-in in front of the app; see [Authentication](docs/baseline/06-api.md#authentication) |
+| `GoogleSignIn:ClientId` | — | The Google client of the sign-in. Needed when `Access:RequirePerson` is on |
 | `Access:FilePath` | empty | The access file: who may open the app. Required when `Access:RequirePerson` is on |
 | `Cors:AllowedOrigins` | none | Other origins a browser may call the API from. Needed only when the web dev server runs apart from the API; set in `appsettings.Development.json` |
 

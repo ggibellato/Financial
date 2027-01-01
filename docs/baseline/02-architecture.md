@@ -16,7 +16,8 @@ Each bounded context is split into Domain → Application → Infrastructure, an
 | `src/Integrations/Frankfurter`, `GoogleCore`, `Observability` | `Shared.Abstractions` |
 | `src/Integrations/GoogleDrive`, `GoogleCalendar` | `Shared.Abstractions`, `GoogleCore` |
 | `src/Integrations/GoogleSheets` | `GoogleCore` |
-| `Financial.Api` | both contexts' Application and Infrastructure, `Investment.Domain`, `Shared.Infrastructure`, `GoogleDrive`, `GoogleCalendar`, `Observability` |
+| `src/Integrations/GoogleSignIn` | No project |
+| `Financial.Api` | both contexts' Application and Infrastructure, `Investment.Domain`, `Shared.Infrastructure`, `GoogleDrive`, `GoogleCalendar`, `GoogleSignIn`, `Observability` |
 | `Financial.Web` | none: a separate npm project that uses only the HTTP API |
 
 Context Infrastructure and the integrations reach shared code only through `Financial.Shared.Abstractions`. Projects under `src/Tools/` are separate programs, not part of the running app.
@@ -42,6 +43,7 @@ AddObservability()                   // or a no-op tracer when off
 AddFinancialApplication()            // Investment
 AddGoogleDriveFileClient()
 AddGoogleCalendarOAuthClient()
+AddGoogleProofChecker()
 AddFinancialInfrastructure()         // Investment
 AddFinancialCashFlowApplication()
 AddFinancialCashFlowInfrastructure()

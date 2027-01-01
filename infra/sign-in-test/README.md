@@ -1,6 +1,6 @@
 # Sign-in test
 
-The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/` and the oauth2-proxy files of `infra/production`. The rules are in [sign-in-rules.md](../production/sign-in-rules.md).
+The Google sign-in in front of the app, with test data in the app. It opens on this computer and, only while you start its Tailscale container, on a public address. It is the place to try a new version of oauth2-proxy, Traefik or Tailscale before the [installed app](../production/README.md) gets it: both read the same settings, `docker-compose.shared.yml`, `door-in.yml`, `funnel/`, the files of `door-out` and the oauth2-proxy files of `infra/production`. The rules are in [sign-in-rules.md](../production/sign-in-rules.md).
 
 ```mermaid
 flowchart LR
@@ -10,7 +10,9 @@ flowchart LR
     signin -- "signed in" --> doorin["door-in (Traefik)<br/>adds the secret and the address"]
     public -- "signed in" --> doorin
     public -- "/grafana" --> grafana
-    doorin --> app["app<br/>looks up the role"]
+    doorin --> app["app<br/>checks Google's proof,<br/>looks up the role"]
+    app --> doorout["door-out (Squid)<br/>as in the installed app"]
+    doorout --> keys["Google's public keys"]
     signin -- "/grafana" --> grafana["grafana<br/>view only, by email"]
     grafana --> monitoring["The real monitoring<br/>infra/observability"]
     health["Health check"] -- "localhost:8483" --> doorin
@@ -21,7 +23,8 @@ flowchart LR
 | `sign-in-local`, `sign-in-public` | Google, `door-in` by its own way in, and `grafana` | The Google client, a cookie secret of its own and the allowed emails |
 | `tailscale` | The internet and `sign-in-public`. Like any container with internet access, also the ports this computer publishes | The machine's key and the join key. No secret of the sign-in |
 | `door-in` | `app` | The secret it adds to each request |
-| `app` | Nothing | The access file and copies of the test data |
+| `app` | `door-out`, to read Google's public keys | The access file, the id of the Google client and copies of the test data |
+| `door-out` | The sites of `allowed-sites.txt` | Nothing |
 | `grafana` | The real metrics, logs and traces, to read. Never `door-in` or the app | The dashboards of `infra/observability`, not its alerts: two Grafanas would send each alert twice |
 
 **Each way into `door-in` listens on one network only,** so `sign-in-public` can't use the local one and pass for this computer. The public way in also limits requests (`limit-public` in `door-in.yml`).
@@ -40,6 +43,14 @@ flowchart LR
 
    ```powershell
    ./infra/sign-in-test/new-private-files.ps1
+   ```
+
+   **A folder made before 2027-01-01** lacks `app/google-client.env`. Add it:
+
+   ```powershell
+   $private = 'infra/sign-in-test/private'
+   New-Item -ItemType Directory "$private/app" | Out-Null
+   (Get-Content "$private/oauth2-local/address-and-client.env") -match '^OAUTH2_PROXY_CLIENT_ID=' -replace '^OAUTH2_PROXY_CLIENT_ID', 'GoogleSignIn__ClientId' | Set-Content "$private/app/google-client.env"
    ```
 
 2. Start `infra/observability` if it isn't running, then this, and open `http://localhost:8482`:

@@ -16,6 +16,7 @@ Vendor code lives in `src/Integrations/*` projects, one per vendor or concern.
 | Frankfurter (`api.frankfurter.dev`) | Both | Exchange rates | HTTP |
 | Google Drive | All three data documents | `GoogleDriveJson` storage — see [07-data-persistence.md](07-data-persistence.md) | `Google.Apis.Drive.v3`, service account |
 | Google Calendar | CashFlow | Optional sync of card due dates | OAuth web client |
+| Google sign-in | The API, when its access check is on | Checks who is signed in ([06-api.md](06-api.md#authentication)) | Google's public keys over HTTP, `Microsoft.IdentityModel.JsonWebTokens` |
 | Google Sheets | Import tool only | `src/Tools/InvestmentSpreadsheetImport`, run from `src/Tools/ImportGoogleSpreadSheets` | `Google.Apis.Sheets.v4` |
 | OpenTelemetry (`Observability`) | API host | Optional export of traces, metrics and logs | OTLP |
 

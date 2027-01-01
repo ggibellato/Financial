@@ -29,13 +29,14 @@ docker stop financial-production-tailscale-1
 | Your phone is lost | Follow [Your phone is lost](#your-phone-is-lost) |
 | The second person's phone is lost, or their access must end | [Take the access away](../infra/production/README.md#people). To give it back later, first end every sign-in: the old one works again otherwise |
 | Everybody sees "The app can't check who may open it" | `access.json` has a typing mistake, or is missing. Correct it: the app reads it again by itself. The data is untouched |
-| The sign-in fails on this computer | The data is untouched. Check that the address is `127.0.0.1:8480`, not `localhost`. Without internet, wait: a new sign-in needs Google. After an update of oauth2-proxy, go back to the version before it. Never open a way in without the sign-in |
+| Everybody sees "The app can't check your Google sign-in right now" | The app has just started and can't read Google's public keys. Check the internet connection and the log of `door-out`; the app tries again by itself. The data is untouched |
+| The sign-in fails on this computer | The data is untouched. Check that the address is `127.0.0.1:8480`, not `localhost`. Without internet, wait: a sign-in needs Google, and an open one ends within the hour. After an update of oauth2-proxy, go back to the version before it. Never open a way in without the sign-in |
 
 ## Your phone is lost
 
 1. Lock or erase it from another device, with the phone maker's "find my phone" service.
 2. [Close the public address](#close-the-public-address).
-3. At this computer, [end every sign-in](#end-every-sign-in). Changing the Google password does not end one.
+3. At this computer, [end every sign-in](#end-every-sign-in). Don't count on a new Google password to end one.
 4. Remove the phone from the Google account. Only then open the address again.
 
 ## The Tailscale account was taken over
@@ -57,6 +58,8 @@ Everyone has to sign in again, on every device:
 foreach ($side in 'local', 'public') { [IO.File]::WriteAllBytes("E:\apps\financial\secrets\oauth2-$side\secrets\cookie-secret", [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
 docker restart financial-production-sign-in-local-1 financial-production-sign-in-public-1
 ```
+
+**Away from this computer, one person only:** in that person's [Google account](https://myaccount.google.com/connections), remove the entry with the name of the public address (it ends in `ts.net`). Their sign-ins end at the next renewal, within the hour, on every device. **Leave the entry "Financial"**: it is the calendar. Close the public address meanwhile. Only removing the entry was tried, not removing a device.
 
 ## Somebody got in, or a secret leaked
 
