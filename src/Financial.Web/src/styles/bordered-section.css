@@ -1,0 +1,6 @@
+.bordered-section {
+  padding: var(--spacingVerticalM);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusXLarge);
+  min-width: 0;
+}

@@ -57,7 +57,7 @@ export default function ArcaPanel() {
   ]
 
   return (
-    <section className="arca-panel" aria-labelledby={headingId}>
+    <section className="bordered-section arca-panel" aria-labelledby={headingId}>
       <h3 id={headingId} className="arca-panel__heading">ARCA allocation</h3>
       <p className="arca-panel__caption">{amountsCaption('Current values', response.currencies)}</p>
       <div role="status">
