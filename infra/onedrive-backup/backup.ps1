@@ -42,7 +42,7 @@ $problems = @(
 )
 
 $result = if ($problems) { $problems } else { 'All files backed up.' }
-@("$(Get-Date -Format 'yyyy-MM-dd HH:mm')") + $result | Tee-Object -FilePath $resultPath
+@(Get-Date -Format 'yyyy-MM-dd HH:mm') + $result | Tee-Object -FilePath $resultPath
 
 if ($problems) {
     try { Send-Warning }
