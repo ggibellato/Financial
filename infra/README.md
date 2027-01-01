@@ -10,7 +10,7 @@ Each folder is one group of containers, started and stopped by itself. The image
 | `sign-in-test/` | The Google sign-in in front of the app, with test data; see its [README](sign-in-test/README.md) | `http://localhost:8482` |
 | `observability/` | Traces, metrics, logs, dashboards and alerts; see its [README](observability/README.md) | `http://localhost:3000/grafana` |
 
-`drive-backup/` is not a container: it is the script that copies the data files on Google Drive every night; see its [README](drive-backup/README.md). Neither is `alert-email/`: it is the script that emails the alerts of Grafana; see its [README](alert-email/README.md).
+`drive-backup/` is not a container: it is the script that copies the data files on Google Drive every night; see its [README](drive-backup/README.md). Neither is `alert-email/`: it is the script that emails the alerts of Grafana; see its [README](alert-email/README.md). Nor is `onedrive-backup/`: its scripts save an encrypted weekly copy of the data files outside Google; see its [README](onedrive-backup/README.md).
 
 | Task | Command |
 |---|---|

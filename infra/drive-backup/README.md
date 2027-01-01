@@ -14,7 +14,7 @@ The app signs in to Google as a service account, which sees only what is shared 
 
 **It does not protect against:**
 
-- **Somebody inside the owner's Google account.** Originals and copies are both there. Keep two-step verification on.
+- **Somebody inside the owner's Google account.** Originals and copies are both there. Keep two-step verification on. The [weekly backup to OneDrive](../onedrive-backup/README.md) is outside it.
 - **A small wrong change.** The checks do not see one wrong amount. There are 30 days to notice it, plus 30 in the trash.
 - **Changes since the last copy,** up to a day.
 - **The daily run being removed or turned off.** Nothing warns about that: look in the folder now and then.

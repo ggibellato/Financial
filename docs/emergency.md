@@ -84,7 +84,7 @@ docker restart financial-production-sign-in-local-1 financial-production-sign-in
    - Remove the app's calendar access in the [Google account](https://myaccount.google.com/connections).
    - Make a new secret for the client of the calendar, delete the old one, and write the new one in `secrets\google-calendar\client-secret.txt`.
 9. If Grafana may have been reached, change its passwords and make a [new alert token](../infra/alert-email/README.md#if-the-address-or-the-token-leaks).
-10. Compare the data with a copy from before it happened, and [restore](../infra/drive-backup/README.md#restore-a-copy) if needed. Skip its step about the Drive key if you already made a new one.
+10. Compare the data with a copy from before it happened, and [restore](../infra/drive-backup/README.md#restore-a-copy) if needed. If the copies on Google Drive are gone too, use one from [OneDrive](../infra/onedrive-backup/README.md#open-a-copy). Skip its step about the Drive key if you already made a new one.
 11. Start the app: `docker restart financial-production-app-1`. Connect the calendar again if you removed its access.
 12. Only when the way in is known and closed: empty the folder `secrets\tailscale\state`, which holds the keys of the old machine, and [set up the public address](../infra/production/README.md#set-up-the-public-address) again with a new one. If the address changed, register the new return address in Google and write it in `secrets\oauth2-public\address-and-client.env`.
 
@@ -95,5 +95,5 @@ docker restart financial-production-sign-in-local-1 financial-production-sign-in
 - [ ] **People:** `people` in `secrets\access\access.json` and both `allowed-emails` files hold only who should enter ([where](../infra/production/README.md#people)).
 - [ ] **Alert emails:** the weekly email "Financial alerts are working" came in the last 9 days, and you know everyone in the "New sign-in" emails since the last check.
 - [ ] **Updates:** no Dependabot PR for the proxies waits without a reason, and what was merged is deployed. Squid needs [a command of its own](ci-affected-pipeline.md#security-scanning).
-- [ ] **Backup:** the folder "Financial Backups" on Google Drive has a copy from last night.
+- [ ] **Backup:** the folder "Financial Backups" on Google Drive has a copy from last night, and the one on [onedrive.com](https://onedrive.live.com) has a copy of the last 8 days. The [password](../infra/onedrive-backup/README.md) you wrote down opens it.
 - [ ] **Closing works:** close the public address, see on the phone that it stops answering, and open it again.
