@@ -1,5 +1,5 @@
-using System.Diagnostics.CodeAnalysis;
 using Financial.Api.Middleware;
+using Financial.Integrations.GoogleSignIn;
 using Financial.Shared.Abstractions.Observability;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -10,11 +10,10 @@ namespace Financial.Api.Access;
 internal sealed class AccessMiddleware
 {
     public const string SecretHeader = "X-Door-In-Secret";
-    public const string EmailHeader = "X-Forwarded-Email";
+    public const string ProofHeader = "X-Google-Id-Token";
     public const string AddressHeader = "X-Door-In-Address";
 
     private const string ThisComputersAddress = "local";
-    private const char EmailSeparator = ',';
     private const string ProblemEmailKey = "email";
     private const string SignInRequiredProblemCode = "signInRequired";
     private const string AccessDeniedProblemCode = "accessDenied";
@@ -26,8 +25,15 @@ internal sealed class AccessMiddleware
         AccessUnavailableProblemCode,
         "The app can't check who may open it. Look at the app's log.");
 
+    private static readonly Refusal GoogleKeysUnavailable = new(
+        RefusalReason.GoogleKeysUnavailable,
+        StatusCodes.Status503ServiceUnavailable,
+        AccessUnavailableProblemCode,
+        "The app can't check your Google sign-in right now. Try again in a minute.");
+
     private readonly RequestDelegate _next;
     private readonly AccessFileReader _accessFile;
+    private readonly IGoogleProofChecker _googleProof;
     private readonly RequestSavePermission _savePermission;
     private readonly ILogger<AccessMiddleware> _logger;
     private readonly bool _requirePerson;
@@ -35,6 +41,7 @@ internal sealed class AccessMiddleware
     public AccessMiddleware(
         RequestDelegate next,
         AccessFileReader accessFile,
+        IGoogleProofChecker googleProof,
         RequestSavePermission savePermission,
         IOptions<AccessOptions> options,
         ILogger<AccessMiddleware> logger)
@@ -42,6 +49,7 @@ internal sealed class AccessMiddleware
         ArgumentNullException.ThrowIfNull(options);
         _next = next ?? throw new ArgumentNullException(nameof(next));
         _accessFile = accessFile ?? throw new ArgumentNullException(nameof(accessFile));
+        _googleProof = googleProof ?? throw new ArgumentNullException(nameof(googleProof));
         _savePermission = savePermission ?? throw new ArgumentNullException(nameof(savePermission));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _requirePerson = options.Value.RequirePerson is not false;
@@ -61,9 +69,10 @@ internal sealed class AccessMiddleware
         }
         else if (context.GetEndpoint() is { } endpoint && !IsOpenToAnyone(endpoint))
         {
-            if (!TryIdentify(context.Request.Headers, out var person, out var refusal))
+            var (person, refusal) = await IdentifyAsync(context.Request.Headers);
+            if (person is null)
             {
-                await RefuseAsync(context, refusal);
+                await RefuseAsync(context, refusal!);
                 return;
             }
 
@@ -87,33 +96,28 @@ internal sealed class AccessMiddleware
             ? !mark.Saves
             : HttpMethods.IsGet(method) || HttpMethods.IsHead(method);
 
-    private bool TryIdentify(
-        IHeaderDictionary headers,
-        [NotNullWhen(true)] out SignedInPerson? person,
-        [NotNullWhen(false)] out Refusal? refusal)
+    private async Task<(SignedInPerson? Person, Refusal? Refusal)> IdentifyAsync(IHeaderDictionary headers)
     {
-        person = null;
         if (_accessFile.Current() is not { } file)
         {
-            refusal = AccessFileUnusable;
-            return false;
+            return (null, AccessFileUnusable);
         }
 
-        var emails = headers[EmailHeader];
-        refusal = RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfEmails(emails);
-        if (refusal is not null)
+        var proofs = headers[ProofHeader];
+        if ((RefusalOfSecret(headers[SecretHeader], file) ?? RefusalOfProofCount(proofs)) is { } refusal)
         {
-            return false;
+            return (null, refusal);
         }
 
-        if (file.Find(emails.ToString()) is not { } knownPerson)
+        var answer = await _googleProof.CheckAsync(proofs.ToString());
+        if (!answer.IsGood)
         {
-            refusal = NotOnTheList(emails.ToString());
-            return false;
+            return (null, RefusalOfProof(answer.Problem.Value));
         }
 
-        person = knownPerson with { IsSavingTurnedOff = file.IsPublicAddressReadOnly && !CameThroughThisComputer(headers[AddressHeader]) };
-        return true;
+        return file.Find(answer.Email) is { } person
+            ? (person with { IsSavingTurnedOff = file.IsPublicAddressReadOnly && !CameThroughThisComputer(headers[AddressHeader]) }, null)
+            : (null, NotOnTheList(answer.Email));
     }
 
     private static bool CameThroughThisComputer(StringValues addresses) => addresses.Count == 1 && addresses.ToString() == ThisComputersAddress;
@@ -128,15 +132,20 @@ internal sealed class AccessMiddleware
         return secrets.Count == 1 && file.HasSecret(secrets.ToString()) ? null : SignInRequired(RefusalReason.WrongSecret);
     }
 
-    private static Refusal? RefusalOfEmails(StringValues emails)
+    private static Refusal? RefusalOfProofCount(StringValues proofs) => proofs switch
     {
-        if (string.IsNullOrWhiteSpace(emails.ToString()))
-        {
-            return SignInRequired(RefusalReason.NoEmail);
-        }
+        _ when string.IsNullOrWhiteSpace(proofs.ToString()) => SignInRequired(RefusalReason.NoProof),
+        { Count: > 1 } => SignInRequired(RefusalReason.SeveralProofs),
+        _ => null
+    };
 
-        return emails.Count == 1 && !emails.ToString().Contains(EmailSeparator) ? null : SignInRequired(RefusalReason.SeveralEmails);
-    }
+    private static Refusal RefusalOfProof(GoogleProofProblem problem) => problem switch
+    {
+        GoogleProofProblem.KeysUnavailable => GoogleKeysUnavailable,
+        GoogleProofProblem.Expired => SignInRequired(RefusalReason.ExpiredProof),
+        GoogleProofProblem.MadeForAnotherClient => SignInRequired(RefusalReason.ProofForAnotherClient),
+        _ => SignInRequired(RefusalReason.InvalidProof)
+    };
 
     private static Refusal SignInRequired(RefusalReason reason) =>
         new(reason, StatusCodes.Status401Unauthorized, SignInRequiredProblemCode, "Sign in to open this app.");
@@ -171,8 +180,12 @@ internal sealed class AccessMiddleware
         AccessFileUnusable,
         NoSecret,
         WrongSecret,
-        NoEmail,
-        SeveralEmails,
+        NoProof,
+        SeveralProofs,
+        InvalidProof,
+        ExpiredProof,
+        ProofForAnotherClient,
+        GoogleKeysUnavailable,
         NotOnTheList,
         ReadOnlyAccess,
         PublicReadOnly

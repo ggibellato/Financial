@@ -89,9 +89,12 @@ services:
     tmpfs:
       - /tmp
       - /app/logs:uid=1654
+    env_file:
+      - ./private/app/google-client.env
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       TZ: Europe/London
+      HTTPS_PROXY: http://door-out:3128
       Access__RequirePerson: "true"
       Access__FilePath: /app/secrets/access/access.json
       Investment__Repository__Provider: LocalJson
@@ -105,6 +108,14 @@ services:
       - ./private/data:/app/data
     networks:
       - inside
+
+  door-out:
+    extends:
+      file: ../production/docker-compose.shared.yml
+      service: door-out
+    networks:
+      - inside
+      - outside
 
   grafana:
     extends:
@@ -138,6 +149,7 @@ networks:
     internal: true
   inside:
     internal: true
+  outside:
   grafana-side:
     internal: true
     ipam:

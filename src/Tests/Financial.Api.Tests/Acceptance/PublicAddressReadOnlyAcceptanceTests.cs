@@ -35,7 +35,7 @@ public class PublicAddressReadOnlyAcceptanceTests
         var before = host.ReadDataFiles();
 
         await AccessRefusals.ShouldMeetEveryRequestAsync(
-            host, requests, [Admin], TemporaryAccessFile.Secret, HttpStatusCode.Forbidden, PublicCode);
+            requests, request => host.SendAsync(request, [Admin]), HttpStatusCode.Forbidden, PublicCode);
 
         host.ReadDataFiles().Should().Be(before);
     }

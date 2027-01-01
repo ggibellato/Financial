@@ -6,7 +6,8 @@
     The running version keeps running until the new image is built. If the new version does not
     answer after the switch, the previous image and its settings are put back.
     The Google Calendar client id and return address come from scripts/deploy.local.json (gitignored,
-    created from scripts/deploy.local.example.json on first run). The public address stays open or
+    created from scripts/deploy.local.example.json on first run), and the one of the sign-in from
+    its own files in the install folder. The public address stays open or
     closed, as it was. Setup: docs/baseline/12-deployment.md.
 #>
 [CmdletBinding()]
@@ -52,10 +53,22 @@ function Assert-ReadyToDeploy {
     }
 }
 
-function Write-Settings($LocalSettings) {
+function Get-SignInClientId {
+    $clientIds = @('oauth2-local', 'oauth2-public' | ForEach-Object {
+        $file = Join-Path $installDir "secrets\$_\address-and-client.env"
+        $line = Get-Content $file | Where-Object { $_ -match '^OAUTH2_PROXY_CLIENT_ID=\S' }
+        if (-not $line) { throw "$file has no OAUTH2_PROXY_CLIENT_ID." }
+        (($line | Select-Object -Last 1) -split '=', 2)[1].Trim()
+    } | Select-Object -Unique)
+    if ($clientIds.Count -ne 1) { throw 'Both sign-ins must use the same Google client: the app accepts only one.' }
+    $clientIds[0]
+}
+
+function Write-Settings($LocalSettings, [string]$SignInClientId) {
     $settings = Get-Content (Join-Path $repoRoot 'src\Financial.Api\appsettings.Production.json') -Raw | ConvertFrom-Json
     $settings.CashFlow.GoogleCalendar.ClientId = $LocalSettings.GoogleCalendarClientId
     $settings.CashFlow.GoogleCalendar.RedirectUri = $LocalSettings.GoogleCalendarRedirectUri
+    $settings.GoogleSignIn.ClientId = $SignInClientId
     if (Test-Path $settingsPath) { Copy-Item $settingsPath $previousSettingsPath -Force }
     $settings | ConvertTo-Json -Depth 10 | Set-Content -Path $settingsPath -Encoding utf8
 }
@@ -126,6 +139,7 @@ if (-not (Test-Path $localSettingsPath)) {
 }
 $localSettings = Get-Content $localSettingsPath -Raw | ConvertFrom-Json
 Assert-ReadyToDeploy
+$signInClientId = Get-SignInClientId
 New-ClosedNetwork telemetry
 New-ClosedNetwork grafana-sign-in '--subnet', '10.84.94.0/24'
 
@@ -140,7 +154,7 @@ Assert-Succeeded 'Building the image'
 Write-Host "`n== Switching from '$previousVersion' to '$newVersion' ==" -ForegroundColor Cyan
 $publicAddressContainers = @(docker compose -f $composeFile ps --quiet --status running tailscale).Count
 Assert-Succeeded 'Checking whether the public address is open'
-Write-Settings $localSettings
+Write-Settings $localSettings $signInClientId
 $downSince = Get-Date
 if (-not (Start-Version $newVersion)) { Restore-Version $previousVersion }
 $seconds = [math]::Round(((Get-Date) - $downSince).TotalSeconds)

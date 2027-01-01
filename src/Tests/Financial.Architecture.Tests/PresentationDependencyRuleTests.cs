@@ -27,6 +27,7 @@ public class PresentationDependencyRuleTests
         "Financial.Integrations.Observability",
         "Financial.Integrations.GoogleDrive",
         "Financial.Integrations.GoogleCalendar",
+        "Financial.Integrations.GoogleSignIn",
     };
 
     [Fact]

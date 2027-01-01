@@ -11,7 +11,9 @@ $answers = if ($MadeUp) {
 }
 & "$PSScriptRoot/../production/new-sign-in-files.ps1" -Folder $private -LocalAddress 'http://localhost:8482' @answers
 
-New-Item -ItemType Directory -Path "$private/data", "$private/grafana" | Out-Null
+New-Item -ItemType Directory -Path "$private/data", "$private/grafana", "$private/app" | Out-Null
+$clientId = (Select-String '^OAUTH2_PROXY_CLIENT_ID=(.+)$' "$private/oauth2-local/address-and-client.env").Matches[0].Groups[1].Value
+Set-Content "$private/app/google-client.env" "GoogleSignIn__ClientId=$clientId"
 $adminPassword = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(16))
 Set-Content "$private/grafana/admin-password" $adminPassword -NoNewline
 

@@ -117,31 +117,13 @@ services:
       health:
 
   door-out:
-    image: ubuntu/squid:7.2-26.04
+    extends:
+      file: docker-compose.shared.yml
+      service: door-out
     restart: unless-stopped
-    logging: *limited-logs
-    entrypoint:
-      - /usr/sbin/squid-gnutls
-      - -N
-      - -f
-      - /etc/squid/squid.conf
-    volumes:
-      - ./squid.conf:/etc/squid/squid.conf:ro
-      - ./allowed-sites.txt:/etc/squid/allowed-sites.txt:ro
     networks:
       - inside
       - outside
-    read_only: true
-    tmpfs:
-      - /run
-      - /tmp
-      - /var/log/squid
-      - /var/spool/squid
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 256m
 
 networks:
   inside:
