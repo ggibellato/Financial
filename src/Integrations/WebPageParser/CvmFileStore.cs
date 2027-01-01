@@ -131,8 +131,9 @@ public sealed class CvmFileStore
 
             if (!file.IsReadable(stagedPath))
             {
+                CleanUpFailure(fileName, stagedPath, CvmReportFailure.FormatNotRecognised);
                 _logger.LogWarning("{Operation} discarded {CvmFile}: format not recognised", Operation, fileName);
-                return Fail(fileName, path, stagedPath, isCached, CvmReportFailure.FormatNotRecognised);
+                return CachedFileOrThrow(fileName, path, isCached, CvmReportFailure.FormatNotRecognised);
             }
 
             File.Move(stagedPath, path, overwrite: true);
@@ -143,17 +144,20 @@ public sealed class CvmFileStore
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
+            CleanUpFailure(fileName, stagedPath, CvmReportFailure.Unavailable);
             _logger.LogWarning("{Operation} could not download {CvmFile} after {ErrorType}", Operation, fileName, ex.GetType().Name);
-            return Fail(fileName, path, stagedPath, isCached, CvmReportFailure.Unavailable);
+            return CachedFileOrThrow(fileName, path, isCached, CvmReportFailure.Unavailable);
         }
     }
 
-    private CvmCachedFile Fail(string fileName, string path, string stagedPath, bool isCached, CvmReportFailure reason)
+    private void CleanUpFailure(string fileName, string stagedPath, CvmReportFailure reason)
     {
         DeleteQuietly(stagedPath);
         Remember(fileName, reason);
-        return isCached ? CachedFile(fileName, path) : throw new CvmReportException(reason, fileName);
     }
+
+    private CvmCachedFile CachedFileOrThrow(string fileName, string path, bool isCached, CvmReportFailure reason) =>
+        isCached ? CachedFile(fileName, path) : throw new CvmReportException(reason, fileName);
 
     private void RemoveMonthsBeforeTheKeptWindow(string except)
     {
