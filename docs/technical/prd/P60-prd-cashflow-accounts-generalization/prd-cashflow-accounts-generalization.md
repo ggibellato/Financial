@@ -924,7 +924,7 @@ graph TD
 - [x] **P60-F07-credit-card-template-and-card-migration-04** A card account shows no actions and is refused with 400 as the payer of an expense, a recurring bill or a card statement
 - [x] **P60-F07-credit-card-template-and-card-migration-05** A card used by charges, statements or an investment account cannot be deleted (Admin → Accounts and `/credit-cards`); card changes in Admin → Accounts update the calendar event
 - [x] **P60-F07-credit-card-template-and-card-migration-06** Statement totals, outstanding and paid status are identical to today for every card and month
-- [x] **P60-F07-credit-card-template-and-card-migration-07** Snapshot suggestions for card sources are identical (paid + unpaid charges of the month)
+- [x] **P60-F07-credit-card-template-and-card-migration-07** Snapshot suggestions for card sources are identical (paid + unpaid charges of the month) *(since 2027-01-01 they are the card's total owed at the end of the previous month, see P44-F02)*
 - [x] **P60-F07-credit-card-template-and-card-migration-08** The default group summary includes each card's statement-month outstanding and status, and the card outstanding total per currency; card balance shown as owed
 - [x] **P60-F07-credit-card-template-and-card-migration-09** Monthly's card outstanding total comes from the summary; the browser no longer sums card statements
 - [x] **P60-F07-credit-card-template-and-card-migration-10** Calendar due-date sync and the payments-due banner work against card accounts
