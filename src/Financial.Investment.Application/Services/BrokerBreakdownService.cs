@@ -13,12 +13,18 @@ public sealed class BrokerBreakdownService : IBrokerBreakdownService
     private readonly IInvestmentRepository _repository;
     private readonly ITelemetryTracer _tracer;
     private readonly ILogger<BrokerBreakdownService> _logger;
+    private readonly IHoldingValuationService _holdingValuationService;
 
-    public BrokerBreakdownService(IInvestmentRepository repository, ITelemetryTracer tracer, ILogger<BrokerBreakdownService> logger)
+    public BrokerBreakdownService(
+        IInvestmentRepository repository,
+        ITelemetryTracer tracer,
+        ILogger<BrokerBreakdownService> logger,
+        IHoldingValuationService holdingValuationService)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _tracer = tracer ?? throw new ArgumentNullException(nameof(tracer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _holdingValuationService = holdingValuationService ?? throw new ArgumentNullException(nameof(holdingValuationService));
     }
 
     public IReadOnlyList<PortfolioBreakdownItemDTO> GetBrokerBreakdown(string brokerName, InvestmentScope scope = InvestmentScope.Active)
@@ -41,7 +47,10 @@ public sealed class BrokerBreakdownService : IBrokerBreakdownService
                 return [];
             }
 
-            var result = BrokerBreakdownBuilder.Build(broker, asset => AssetAmountBases.For(scope, AssetTotals.For(asset)).InvestedAmount);
+            var result = BrokerBreakdownBuilder.Build(
+                broker,
+                asset => AssetAmountBases.For(scope, AssetTotals.For(asset)).InvestedAmount,
+                asset => scope == InvestmentScope.Historic ? null : _holdingValuationService.GetValuation(asset, scope).MarketValue);
 
             span.MarkSuccess();
             _logger.LogInformation("{Operation} completed", "GetBrokerBreakdown");

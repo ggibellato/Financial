@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialApiClient } from '../../api/financialApiClient'
-import type { PortfolioBreakdownItemDto, SelectedNode } from '../../api/types'
+import type { SelectedNode } from '../../api/types'
+import { portfolioBreakdown } from '../../test/portfolioBreakdown'
 import { createSelectedNodeWrapper, isLoadingOnFirstRender } from '../../test-utils/selectedNodeTestWrapper'
 import { never } from '../../test-utils/deferred'
 import { useBrokerBreakdown } from '../useBrokerBreakdown'
@@ -37,16 +38,7 @@ const ASSET_NODE: SelectedNode = {
   exchange: 'BVMF',
 }
 
-const BREAKDOWN_DTO: PortfolioBreakdownItemDto[] = [
-  {
-    portfolioName: 'Acoes',
-    totalInvested: 38639.49,
-    assets: [
-      { assetName: 'BBAS3', totalInvested: 9850.4, segment: null },
-      { assetName: 'KLBN4', totalInvested: 3737.48, segment: null },
-    ],
-  },
-]
+const BREAKDOWN_DTO = [portfolioBreakdown()]
 
 describe('useBrokerBreakdown', () => {
   beforeEach(() => {

@@ -9188,6 +9188,8 @@ export interface components {
         };
         AssetBreakdownItemDTO: {
             assetName: string;
+            /** Format: double */
+            marketValue: null | number;
             segment: null | string;
             /** Format: double */
             totalInvested: number;
@@ -10637,7 +10639,10 @@ export interface components {
             unrealisedGain: null | number;
         };
         PortfolioBreakdownItemDTO: {
+            arcaBucket: null | components["schemas"]["ArcaBucket"];
             assets: components["schemas"]["AssetBreakdownItemDTO"][];
+            /** Format: double */
+            marketValue: null | number;
             portfolioName: string;
             /** Format: double */
             totalInvested: number;

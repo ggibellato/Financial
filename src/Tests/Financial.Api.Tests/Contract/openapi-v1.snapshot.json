@@ -2170,6 +2170,13 @@
           "assetName": {
             "type": "string"
           },
+          "marketValue": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
+          },
           "segment": {
             "type": [
               "null",
@@ -7159,11 +7166,28 @@
       },
       "PortfolioBreakdownItemDTO": {
         "properties": {
+          "arcaBucket": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ArcaBucket"
+              }
+            ]
+          },
           "assets": {
             "items": {
               "$ref": "#/components/schemas/AssetBreakdownItemDTO"
             },
             "type": "array"
+          },
+          "marketValue": {
+            "format": "double",
+            "type": [
+              "null",
+              "number"
+            ]
           },
           "portfolioName": {
             "type": "string"
