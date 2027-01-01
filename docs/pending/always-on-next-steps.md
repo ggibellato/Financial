@@ -9,7 +9,7 @@ Written 2026-12-25, when the app went live in its closed container. A session wi
 | # | Item | Why | When |
 |---|---|---|---|
 | 4 | [Review after two weeks](#4-review-after-two-weeks) | Jaeger or Tempo, the targets, the memory limit | **Scheduled: Friday 8 January 2027, 10:00** |
-| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | **Next** |
+| 6 | [Two versions side by side](#6-two-versions-side-by-side-then-kubernetes) | Updates without downtime. For learning | **Postponed** by the user on 2027-01-01, no date |
 | 7 | [Small things](#7-small-things) | | Any time |
 
 ## Where things are today
@@ -38,6 +38,8 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 - **Memory.** The app used about 230 MiB on 2026-12-25, and its container may use 1 GiB. Check the usual and highest use, then the limit and the memory alert.
 
 ## 6. Two versions side by side, then Kubernetes
+
+**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it: until then an update stops the app for about 15 to 45 seconds. Start it only when the user asks.
 
 **Goal:** learn updates without downtime. Not needed for daily use.
 
