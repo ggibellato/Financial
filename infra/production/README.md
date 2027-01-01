@@ -67,12 +67,7 @@ The app's settings are in `E:\apps\financial\config\appsettings.Production.json`
    ./infra/production/new-sign-in-files.ps1
    ```
 
-3. Run `./scripts/deploy.ps1`, then restart the monitoring, which now shares a network with the sign-in:
-
-   ```powershell
-   docker compose -f infra/observability/docker-compose.yml up -d
-   docker compose -f infra/observability/docker-compose.yml restart otel-collector
-   ```
+3. Run `./scripts/deploy.ps1`, then `./scripts/deploy-observability.ps1`, because the monitoring shares a network with the sign-in.
 
 4. Give Grafana its viewer: open `http://localhost:3000/grafana` as `admin` and create a user in **Administration → Users** with your Google email and the role Viewer.
 
