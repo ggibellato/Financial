@@ -22,6 +22,7 @@ public class SharedInfrastructureIsolationRuleTests
         "Financial.Integrations.GoogleCore",
         "Financial.Integrations.GoogleDrive",
         "Financial.Integrations.GoogleSheets",
+        "Financial.Integrations.GoogleSignIn",
         "Financial.Integrations.WebPageParser",
         "Financial.Investment.SpreadsheetImport",
     };

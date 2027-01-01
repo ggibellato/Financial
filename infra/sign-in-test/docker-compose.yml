@@ -90,7 +90,8 @@ services:
       - /tmp
       - /app/logs:uid=1654
     env_file:
-      - ./private/app/google-client.env
+      - path: ./private/app/google-client.env
+        required: false
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       TZ: Europe/London
