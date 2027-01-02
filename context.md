@@ -38,7 +38,7 @@ The binding rules are in `CLAUDE.md` and `docs/rules/`.
 
 ## Running it
 
-The installed app runs always on, in Docker, closed behind two proxies and a Google sign-in. It opens on its own computer and, from anywhere, on a public address. How it works: [infra/production/README.md](infra/production/README.md). Why: [ADR-004](docs/technical/adr/ADR-004-closed-container.md) and [ADR-006](docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). When something goes wrong: [emergency.md](docs/emergency.md). Still open: [always-on-next-steps.md](docs/pending/always-on-next-steps.md).
+The installed app runs always on, in Docker, closed behind two proxies and a Google sign-in. It opens on its own computer and, from anywhere, on a public address. How it works: [infra/production/README.md](infra/production/README.md). Why: [ADR-004](docs/technical/adr/ADR-004-closed-container.md) and [ADR-006](docs/technical/adr/ADR-006-public-address-with-google-sign-in.md). When something goes wrong: [emergency.md](docs/emergency.md). Still open: [pending-work.md](docs/pending/pending-work.md).
 
 ## Observability
 

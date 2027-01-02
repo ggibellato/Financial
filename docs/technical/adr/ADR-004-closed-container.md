@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-25
 - Deciders: Gleison Gibellato da Silva
-- Related: `infra/production/README.md` (how it works today), `docs/baseline/12-deployment.md` §Local deploy, `ADR-003-observability-stack.md` (how the app is measured), `docs/completed/app-instrumentation-and-always-on.md` (the plan and all options), `docs/pending/always-on-next-steps.md` (what is still open)
+- Related: `infra/production/README.md` (how it works today), `docs/baseline/12-deployment.md` §Local deploy, `ADR-003-observability-stack.md` (how the app is measured), `docs/completed/app-instrumentation-and-always-on.md` (the plan and all options), `docs/pending/pending-work.md` (what is still open)
 
 ## Status
 
