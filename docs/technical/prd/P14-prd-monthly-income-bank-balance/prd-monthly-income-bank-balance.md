@@ -1,5 +1,7 @@
 # Monthly Income Tracking and Real Bank Balance
 
+> **Partly replaced (noted 2027-01-02).** Bank balances come from the accounts (P60). The Monthly page became the tabs of the Accounts page (P61). The tithe rules changed in P33, P40 and P77. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Monthly Income Tracking and Real Bank Balance gives `Financial.CashFlow`'s Monthly tab the income side of cash flow it has never had, and fixes the bank figure that has been mislabeled since P13. It is used by the same single developer-maintainer that PRD P11, P12, and P13 already serve, replacing the last surviving piece of their retired spreadsheet: an income block (J2:L5), a tithe calculation (J6:L6), and a manually-maintained tithe balance (K7) that today only exists as hand-typed spreadsheet formulas, disconnected from the expenses the tithe balance depends on. The core value is completeness and accuracy — without an income side, the Monthly tab can only ever show half the picture, and without a real bank balance, the figure the developer checks after every expense entry silently ignores every pound that ever came in.

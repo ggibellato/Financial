@@ -1,5 +1,7 @@
 # Automated Income Reserve Split
 
+> **Partly replaced (noted 2027-01-02).** P60 F09 replaced the auto-split flag with a Pots account chosen on the income source. P60 F10 writes the split as one linked pot deposit. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Automated Income Reserve Split closes a gap in the CashFlow bounded context of the Financial app: today, recording an income that should feed a reserve bucket (e.g. the "Ariana" income source) requires two disconnected manual actions — creating the `Income` entry, then separately opening the Reserve section's "New Income Split" form and re-typing the same date, amount, and description to fan the value out across reserve buckets. The two records have no real link to each other, so editing or deleting one never keeps the other in sync.

@@ -1,5 +1,7 @@
 # Cryptocurrency Asset Type
 
+> **Partly replaced (noted 2027-01-02).** F06: "Read assets current values" covers every active asset, not a configured list of portfolios. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Cryptocurrency Asset Type extends the Financial application's asset model to properly classify and price cryptocurrency holdings, starting with Bitcoin held at the Coinbase broker. Today, the Bitcoin asset already imports through the standard Google Spreadsheet pipeline and is already assigned to a "Cryptocurrency" portfolio label under Coinbase, but it is misclassified under the generic `Unknown` asset class, and its current price cannot be fetched at all — the existing Google Finance price-fetch logic only knows how to build stock-style URLs (`ticker:exchange`), which do not exist for cryptocurrencies.

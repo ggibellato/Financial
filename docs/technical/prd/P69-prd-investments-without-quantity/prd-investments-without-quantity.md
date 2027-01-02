@@ -1,5 +1,7 @@
 # Investments Without a Quantity
 
+> **Partly replaced (noted 2027-01-02).** P73 F01 removed the Administrator CNPJ field of F06. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Investments Without a Quantity gives holdings without a usable unit count the same oversight in the app as shares, ETFs and bonds: what was invested, what the holding is worth today, the unrealised and realised gain, the result % and the XIRR, all counted in portfolio, broker, dashboard, ARCA and month-start totals. It covers three XPI holdings today: **Inco** (real-estate credit projects), **Grão ARCA** (a VGBL pension plan inside the multi-market ARCA bucket) and **Guepardo Institucional FIC FIA** (a Brazilian equity fund), plus any similar holding added later.

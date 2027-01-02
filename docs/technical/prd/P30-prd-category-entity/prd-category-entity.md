@@ -1,5 +1,7 @@
 # Category Entity
 
+> **Partly replaced (noted 2027-01-02).** P75 turned the flat list into a tree. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Category Entity introduces a first-class `Category` domain entity into the Financial app, a personal finance tool used by its owner to track income, expenses, and investments across UK and Brazil accounts. Today, valid expense categories are defined as a hardcoded C# enum duplicated across three places in the codebase (the domain layer, the WPF desktop app, and the React web app), with no way to track whether a category is still active, and with two special-case categories ("Investimento" and "Dizimo") hardcoded by name in scattered pieces of business logic. This feature replaces that enum with a seeded, referenceable entity — following the exact pattern already established for `Bank` and `CreditCard` — giving the app a single source of truth for known categories, a lifecycle flag that blocks new entries against retired categories, and two classification flags (`IsInvestment`, `IsTithe`) that make the investment and tithe special cases explicit entity data instead of enum literal comparisons.

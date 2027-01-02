@@ -15,6 +15,13 @@ Answer these in writing before you propose an approach. If you cannot answer one
 3. **What stops Domain from learning about Infrastructure here?** Name the interface and the layer that declares it.
 4. **Which SOLID principles does the design lean on, and where?** "All of them" is not an answer.
 
+## Earlier PRDs and specs
+
+Start from the code and `docs/baseline/`, not from an old PRD: a finished PRD or spec is frozen and may describe
+something that was replaced. Check its status in `docs/technical/prd/README.md` or `docs/technical/specs/README.md`.
+A change to a finished feature gets its own PRD or none, never an edit of the old one. Add a row to that index for each
+new PRD or spec, with the status "Being built".
+
 ## Slicing
 
 Build every feature as a sequence of small increments that can be reviewed one by one. All of this section is a hard

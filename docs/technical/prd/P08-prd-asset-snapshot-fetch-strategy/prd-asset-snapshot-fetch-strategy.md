@@ -1,5 +1,7 @@
 # Asset Snapshot Fetch Strategy
 
+> **Partly replaced (noted 2027-01-02).** P09 gave bonds their own price source and moved the fetcher interface to Infrastructure. The standard source now takes a fixed list of classes and falls back to Yahoo. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Asset Snapshot Fetch Strategy is an internal architecture refactor of the Financial application's price-fetch pipeline (`Financial.Infrastructure/Services/AssetPriceService`). Today, choosing how to fetch a current price for an asset is a single hardcoded conditional: `Cryptocurrency` goes down one path, every other `GlobalAssetClass` value goes down another. This works for the two asset classes the system currently understands, but the enum already defines seven more (`Equity`, `RealEstate`, `Bond`, `Fund`, `ETF`, `Cash`, `Pension`, `Other`), and at least one of them — `Bond`, destined for Brazilian Tesouro Direto government bonds sourced from statusinvest.com.br — is a concretely planned future addition that would otherwise mean editing this same conditional a second time.

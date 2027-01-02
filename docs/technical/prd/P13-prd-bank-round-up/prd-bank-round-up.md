@@ -1,5 +1,7 @@
 # Bank Round-Up Tracking
 
+> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and P66 decides where a round-up goes. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Bank Round-Up Tracking teaches `Financial.CashFlow` that some bank accounts round card payments up to the next whole £1 and sweep the difference into savings, while others don't — and lets the app suggest, store, and edit that round-up per expense instead of leaving it untracked. It is used by the same single developer-maintainer that PRD P11 and P12 already serve, replacing the last piece of their retired spreadsheet workflow: a manual daily total, hand-summed into a running formula, entered separately from the expenses it was supposed to relate to. The core value is accuracy — a bank's displayed balance today is just the sum of its expenses, silently ignoring the money that already left the account through round-up sweeps, and there is nowhere in the data model to even say which of the 3 tracked banks support round-up in the first place.

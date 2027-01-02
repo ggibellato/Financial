@@ -1,5 +1,7 @@
 # WPF CashFlow Parity
 
+> **Withdrawn (noted 2027-01-02).** It only built the WPF app, which was removed (ADR-002, P59). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Financial is a personal finance application, installed as a private copy per user, covering two domains: Investments and CashFlow (household expenses, income, bank balances, recurring bills, and a family ledger). The `Financial.CashFlow` domain was built with a complete backend and a React web frontend (`Financial.Web`), but the WPF desktop application (`Financial.App`) only ever implemented the Investments domain. Users who prefer the desktop app — or who use it alongside the web app on a shared machine — currently have no way to record an expense, log income, move money between banks, correct a balance, track the family reserve fund, manage recurring bills, keep the Controle Mãe (BRL/GBP) ledger, or review the annual summary without switching to the browser.

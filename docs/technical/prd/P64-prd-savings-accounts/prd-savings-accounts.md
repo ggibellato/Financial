@@ -1,5 +1,7 @@
 # Savings Accounts
 
+> **Partly replaced (noted 2027-01-02).** P70: a Savings account can pay an expense, which F01 refuses. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Savings Accounts adds a fifth account template, **Savings**, next to Bank, Credit card, Pots and Settlement (P60). A Savings account holds money that earns interest: it stores its interest rate, with the history of every rate change, and when interest is paid. Each interest payment the user actually receives is recorded on the account as an income, so it grows the balance and counts in the month's income, Result and tithe base like any other income.

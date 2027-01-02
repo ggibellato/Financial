@@ -1,5 +1,7 @@
 # Card Promotional Offers and Part Payments
 
+> **Partly replaced (noted 2027-01-02).** Paying a card no longer writes an investment withdrawal, which changes F06 (see the notes of 2026-12-29 below). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Card Promotional Offers and Part Payments extends the CashFlow credit card model so a card such as PayPal Credit can be tracked the way the provider actually runs it: a statement period that closes on a fixed day of the month (the 5th for PayPal), purchases on a 0% offer that are owed months after they were bought, several payments a month instead of one payment per statement, and a minimum payment that must be paid even when every purchase is on a 0% offer.

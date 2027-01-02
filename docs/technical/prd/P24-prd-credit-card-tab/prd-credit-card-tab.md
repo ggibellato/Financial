@@ -1,5 +1,7 @@
 # Credit Card Tab
 
+> **Replaced (noted 2027-01-02).** The Monthly page and its Credit Card tab are gone. Card charges are entered and listed on the card's account screen (P60). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Credit Card Tab is a focused UI change to the Financial app's CashFlow → Monthly page. It gives credit card invoices their own "Credit Card" tab, in addition to Summary, and stops unpaid credit card charges from cluttering the normal Expense list. The person using the app is the app's sole user, managing their own bank accounts and credit cards.

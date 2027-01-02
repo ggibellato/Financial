@@ -1,5 +1,7 @@
 # Monthly Tab Sub-Tab Redesign
 
+> **Replaced (noted 2027-01-02).** P60 F13 moved the entry forms to the account screen, and P61 replaced the Monthly page with the tabs of the Accounts page. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Monthly Tab Sub-Tab Redesign reorganizes `Financial.CashFlow`'s Monthly tab, which since P11-P14 has accumulated four total grids (Category Totals, Cards, Banks, Incoming) plus the full Expense list and full Income list on a single scrolling page. It is used by the same single developer-maintainer that all prior CashFlow PRDs serve. The core value is legibility: today's page mixes an at-a-glance overview with two full transactional lists, forcing the developer to scroll past everything just to check one figure or find one line item.

@@ -9,9 +9,16 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 | `README.md`, `docs/google-setup.md` | Running and configuring the app |
 | `docs/baseline/12-deployment.md` | Docker, deploy, data migrations, import tools |
 | `infra/production/README.md`, `docs/emergency.md` | The installed app: sign-in, public address, people; what to do when something goes wrong |
-| `docs/technical/` | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`) |
+| `docs/technical/` | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`). History once built: see "Which document is right" |
 | `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
 | `docs/pending/pending-work.md` | The one list of open work: how a session takes an item and closes it |
+
+## Which document is right
+
+1. The code and its tests show what the app does. `docs/baseline/` describes it.
+2. A PRD or spec that is being built is the plan for that work.
+3. **A finished PRD or spec is frozen history**, its feature specs, plans and tasks included. Never build from it and don't update it: a later change goes in `docs/baseline/`. Use it only to learn why something was decided. Its status and what replaced it are in `docs/technical/prd/README.md` and `docs/technical/specs/README.md`.
+4. When a document and the code disagree, say so; don't change the code to match the document.
 
 ## Solution layout
 

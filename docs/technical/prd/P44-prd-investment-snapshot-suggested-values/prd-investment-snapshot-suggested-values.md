@@ -1,5 +1,7 @@
 # Investment Snapshot Suggested Values
 
+> **Partly replaced (noted 2027-01-02).** A card now suggests its total owed at the end of the previous month, not the statement of the selected month (see the note of 2027-01-01 below). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Investment Snapshot Suggested Values is a CashFlow feature that removes the manual, memory-dependent work of filling in the monthly Investment Snapshot grid for the small subset of tracked accounts that already have a real, matching source of truth elsewhere in the system. Today every one of the 19 tracked accounts — credit cards, savings pots, ISAs, the household reserve — is a hand-typed number with zero connection to the credit card statements or reserve bucket balances already recorded in CashFlow.

@@ -1,5 +1,7 @@
 # Bank Operations Tab Redesign
 
+> **Replaced (noted 2027-01-02).** The Monthly page and its bank operations tab are gone. Transfers and balance adjustments are entered on the account screen (P60). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This feature redesigns how bank transfer and balance-correction operations are presented within the Financial app's Monthly view, across both of its frontends: the React web app (Financial.Web) and the WPF desktop app (Financial.App). Financial is a self-hosted personal finance tracker, installed as a single copy per user, that manages UK and Brazil bank balances, expenses, income, and investments.

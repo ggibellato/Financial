@@ -1,5 +1,7 @@
 # Expense Payment State Model
 
+> **Partly replaced (noted 2027-01-02).** P60 F08: paying a statement writes one transfer from the bank and leaves the charges as they are. An expense still has either a paying account or a card. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 The Expense Payment State Model introduces a formal payment-state field to `Financial.CashFlow`'s expense tracking, replacing today's implicit "a card-tagged expense also always carries a bank tag" convention with three explicit states: Immediate Payment, Credit Card Charge, and Credit Card Settled. It is used by the same single developer-maintainer that PRD P11 (CashFlow Tracking) serves, extending the app they now use in place of their retired spreadsheet. The core value is correctness: today, tagging an expense to one of the 5 tracked credit cards still forces a bank (`PaymentSource`) tag onto it, so the Banks panel counts that charge against a bank balance the instant it's entered — before the card statement is ever paid. This PRD removes that double-count and makes settling a card statement an explicit, auditable transition that records which bank account paid the bill and when.

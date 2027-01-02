@@ -1,5 +1,7 @@
 # CashFlow Tracking
 
+> **Partly replaced (noted 2027-01-02).** P60 replaced the card, Reserva and Controle Mãe parts with accounts, and P61 the Monthly page. Categories, pots and accounts are data now, not fixed lists in the code (P28, P29, P30, P60). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 CashFlow Tracking introduces Financial.CashFlow, a new bounded context that replaces a personal finance spreadsheet (`Despesas.xlsx`, 115 monthly tabs spanning February 2017-2026) with a fully independent domain inside the existing Financial solution. It is used by a single developer-maintainer who today tracks every expense, bank/credit-card balance, recurring bill, family cash-flow, and a monthly investment snapshot by hand across a spreadsheet layout that has evolved over 9 years. The core value is twofold: a one-time historical import normalizes 9 years of evolving layouts into one canonical model, and from that point forward every new entry — expenses, reserve movements, card charges, recurring bills, family transfers, investment snapshots — is created and edited directly in the app, fully retiring the spreadsheet as source of truth.

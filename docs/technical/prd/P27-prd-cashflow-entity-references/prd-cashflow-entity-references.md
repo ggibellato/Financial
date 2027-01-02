@@ -1,5 +1,7 @@
 # Cashflow Entity References
 
+> **Partly replaced (noted 2027-01-02).** References by id are still the rule. `Bank` became `Account` in P60. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This PRD replaces name-string "references" in the CashFlow domain model with real object references. Today, `Income.IncomeSource`, `Income.Bank`, `Expense.PaymentSource`, `Transfer.SourceBank`/`DestinationBank`, `BalanceAdjustment.Bank`, and `InvestmentSnapshot.Account` are plain strings holding another entity's display name, validated ad hoc at write time by two static resolvers (`BankNameResolver`, `IncomeSourceNameResolver`) that look up the real `Bank`/`IncomeSource` entity and then discard it, re-passing only its `.Name`. The entity itself never holds a reference — every consumer that needs the related entity's other fields (`Bank.RoundUpEnabled`, `IncomeSource.Group`) re-resolves the string by name on every read.

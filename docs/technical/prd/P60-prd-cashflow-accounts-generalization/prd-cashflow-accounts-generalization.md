@@ -1,5 +1,7 @@
 # CashFlow Accounts Generalization
 
+> **Partly replaced (noted 2027-01-02).** F13's Monthly overview was replaced by the tabs of the Accounts page (P61). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 CashFlow Accounts Generalization replaces the separate Bank, Credit Card, Reserva and Controle Mãe concepts in the CashFlow bounded context with one generic **Account** model. Each account is a named instance of a built-in **template** (Bank, Credit card, Pots, Settlement), and what it can do is decided only by the template's **capabilities**. Every account's balance comes from one shared calculation, moving money between accounts is one generic transfer, and an operation that touches several accounts writes **linked transactions** in one save. The design was agreed in `docs/pending/cashflow-accounts-generalization.md` (2026-10-08 to 2026-10-17); this PRD fixes its scope, slices and acceptance criteria and records every place where verifying it against the code and the live data changed a statement in that document.

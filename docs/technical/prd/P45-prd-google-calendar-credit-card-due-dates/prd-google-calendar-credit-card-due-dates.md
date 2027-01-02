@@ -1,5 +1,7 @@
 # Google Calendar Integration for Credit-Card Due Dates
 
+> **Partly replaced (noted 2027-01-02).** A month with nothing due has no event (P60 F15). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This feature adds an optional Google Calendar integration to the financial management tool, letting the single user connect their personal Google account so that credit-card payment due dates automatically appear as calendar events. Today, due dates only surface inside the app itself — either by opening the Credit Cards admin page or via the short-lookahead Payment Due Banner (P42) that only warns 0–5 days ahead. Users who live in their calendar rather than the app can miss a due date entirely if they don't open the app in that window.

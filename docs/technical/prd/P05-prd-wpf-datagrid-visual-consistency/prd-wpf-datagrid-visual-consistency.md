@@ -1,5 +1,7 @@
 # WPF DataGrid Visual Consistency
 
+> **Withdrawn (noted 2027-01-02).** It only changed the WPF app, which was removed (ADR-002, P59). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 WPF DataGrid Visual Consistency is a presentation-only fix for the Financial application's WPF desktop app (Financial.App). Today, DataGrids across different screens do not share a consistent visual language: some grids have no zebra row striping at all, and one grid applies a monospace font to its numeric columns while the rest of the app uses the default font. Numeric columns are already right-aligned everywhere, which is the correct convention and stays unchanged — but the surrounding font and row-striping inconsistency still makes the desktop app feel visually inconsistent as the user navigates between the Portfolio Summary, Transactions, Credits, and Shares Dividend Check screens.

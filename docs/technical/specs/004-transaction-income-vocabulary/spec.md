@@ -1,5 +1,7 @@
 # Feature Specification: Transaction and Income Event Vocabulary
 
+> **Complete (noted 2027-01-02).** Built as P47. Deposits and withdrawals were added later (P69). The WPF parts are gone (ADR-002). The text below is kept as it was written.
+
 **Feature Branch**: `004-transaction-income-vocabulary`
 
 **Created**: 2026-09-12
