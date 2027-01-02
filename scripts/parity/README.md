@@ -20,7 +20,8 @@ that must not alter a CashFlow figure.
 - Node 20+ and network access, only for `-KeepRunning`.
 - The latest live CashFlow file: download `data-cashflow.json.gz` from Google Drive and unzip it to
   `data/data-cashflow.json` (gitignored) with `./scripts/gzip-data-file.ps1 -Expand`. The script only reads it. From a
-  worktree, it reads the main repo folder's `data/data-cashflow.json`.
+  worktree, it reads the main repo folder's `data/data-cashflow.json`. Local runs of the app save to that file, so
+  download a fresh copy before each parity run.
 
 ## Commands
 

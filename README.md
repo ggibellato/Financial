@@ -30,8 +30,7 @@ Copy the examples before the first run. Git ignores the copies.
 | Copy | To | Note |
 |---|---|---|
 | `data/data-investment.example.json` | `data/data-investment.json` | Required |
-| `data/data-cashflow.example.json` | `data/dev/data-cashflow.json` | Used by `dotnet run` |
-| `data/data-cashflow.example.json` | `data/data-cashflow.json` | Used by the compose container |
+| `data/data-cashflow.example.json` | `data/data-cashflow.json` | Optional; without it cash flow starts empty |
 | `data/data-fx-rates.example.json` | `data/data-fx-rates.json` | Optional; without it the cache of exchange rates starts empty |
 
 The CashFlow example has one account of each template, to try every screen.
