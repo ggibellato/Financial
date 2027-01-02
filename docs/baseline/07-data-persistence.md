@@ -14,7 +14,7 @@ The last column also applies to a file not found on Google Drive.
 
 ## Loading
 
-**Each file is read once, at startup, and kept in memory.** The three are read at the same time, and the app answers no request until all are loaded. A load from Google Drive that fails because of the connection is tried again up to 5 times, for about a minute, so the app can start before its [internet proxy](../../infra/production/README.md) is ready. If a file still cannot be loaded, the app does not start. After a migration or a manual edit, restart the API.
+**Each file is read once, at startup, and kept in memory.** The three are read at the same time, and the app answers no request until all are loaded. A load from Google Drive that fails because of the connection is tried again up to 5 times, with about a minute of waiting in all between the attempts, so the app can start before its [internet proxy](../../infra/production/README.md) is ready. If a file still cannot be loaded, the app does not start. After a migration or a manual edit, restart the API.
 
 Both main documents carry a `Version`:
 

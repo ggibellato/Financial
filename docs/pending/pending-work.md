@@ -11,7 +11,7 @@ Written 2027-01-02. This is the one list that says what is still open. Each item
 5. **Close it in its own pull request.** An item that ends with no other file changed is closed in the next pull request of any item. Change its `Status` line to `Done, <date>` or `Dropped, <date>, <reason>`, and its `Status` in the table to `Done` or `Dropped`; the branch name leads to the pull request. Don't touch other items or their rows. If two sessions closed items in neighbouring rows, Git reports a conflict: keep both changes.
 6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused, also not those already moved out of this file.
 
-List what is open:
+List what is not finished, including what the table shows as `Implementing`:
 
 ```powershell
 Select-String -Path docs/pending/pending-work.md -Pattern '^Status: open' -Context 2,0 | ForEach-Object { $_.Context.PreContext[0] }
@@ -63,7 +63,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 
 - W10, W11 and W12: one after the other.
 - W05 and W13 both change the broker charts (`BrokerBreakdownCharts.tsx`): one at a time.
-- W01, W18 and W19 all change `infra/production`: one at a time.
+- W18 and W19 both change `infra/production`: one at a time.
 - W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
 Suggested start: W02. W04 and W22 are small and can run beside it.

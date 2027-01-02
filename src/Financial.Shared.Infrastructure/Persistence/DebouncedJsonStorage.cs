@@ -202,7 +202,7 @@ public sealed class DebouncedJsonStorage : IJsonStorage
             span.MarkFailed(ex);
             // Exception type only - storage exception messages may embed file paths/identifiers,
             // and the document content itself must never reach the log stream.
-            _logger.LogError("JsonStorage.Save failed after retries with {ErrorType}", ex.GetType().Name);
+            _logger.LogError("{Operation} failed after retries with {ErrorType}", SaveOperation, ex.GetType().Name);
             HandleSaveFailure(ex);
         }
     }
