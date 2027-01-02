@@ -445,6 +445,44 @@ public class DebouncedJsonStorageTests
     }
 
     [Fact]
+    public async Task ReadAsync_WhenTheConnectionFailsAtFirst_TriesAgainAndReturnsTheContent()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        var logger = new RecordingLogger<DebouncedJsonStorage>();
+        _inner.ReadResult = "{\"x\":true}";
+        _inner.ReadException = new HttpRequestException("Connection refused (door-out:3128)");
+        var storage = new DebouncedJsonStorage(_inner, TimeSpan.FromSeconds(10), clock, _tracer, logger);
+
+        var read = storage.ReadAsync();
+        await WaitForAsync(() => clock.TimersArmed == 1);
+        _inner.ReadException = null;
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(2));
+
+        (await read).Should().Be("{\"x\":true}");
+        _tracer.ShouldHaveSucceededSpan("JsonStorage.Load");
+        var warning = logger.Entries.Should().ContainSingle().Which;
+        warning.Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);
+        warning.Message.Should().Be("JsonStorage.Load Retry 1/5 after HttpRequestException. Waiting 2000ms...");
+    }
+
+    [Fact]
+    public async Task ReadAsync_WhenTheConnectionKeepsFailing_RethrowsAfterTheLastRetry()
+    {
+        var clock = new ObservableFakeClock(TestClock.Default);
+        _inner.ReadException = new HttpRequestException("Connection refused (door-out:3128)");
+        var storage = new DebouncedJsonStorage(
+            _inner, TimeSpan.FromSeconds(10), clock, maxRetries: 1, flushTimeout: TimeSpan.FromSeconds(8), tracer: _tracer);
+
+        var read = storage.ReadAsync();
+        await FireNextTimerAsync(clock, TimeSpan.FromSeconds(2));
+        var act = () => read;
+
+        await act.Should().ThrowAsync<HttpRequestException>();
+        clock.TimersArmed.Should().Be(1);
+        _tracer.ShouldHaveFailedSpan<HttpRequestException>("JsonStorage.Load");
+    }
+
+    [Fact]
     public async Task AfterDebounceWindowElapses_RecordsJsonStorageSaveSpan_OnSuccess()
     {
         var clock = new ObservableFakeClock(TestClock.Default);

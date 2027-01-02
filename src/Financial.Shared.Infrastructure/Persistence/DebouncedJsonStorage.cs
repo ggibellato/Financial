@@ -10,6 +10,8 @@ namespace Financial.Shared.Infrastructure.Persistence;
 public sealed class DebouncedJsonStorage : IJsonStorage
 {
     private const int DefaultMaxRetries = 5;
+    private const string LoadOperation = "JsonStorage.Load";
+    private const string SaveOperation = "JsonStorage.Save";
     private static readonly TimeSpan DefaultFlushTimeout = TimeSpan.FromSeconds(8);
 
     private readonly IJsonStorage _inner;
@@ -63,10 +65,10 @@ public sealed class DebouncedJsonStorage : IJsonStorage
 
     public async Task<string> ReadAsync()
     {
-        using var span = _tracer.StartSpan("JsonStorage.Load");
+        using var span = _tracer.StartSpan(LoadOperation);
         try
         {
-            var json = await _inner.ReadAsync().ConfigureAwait(false);
+            var json = await RetryTransientFailuresAsync(LoadOperation, _inner.ReadAsync).ConfigureAwait(false);
             span.MarkSuccess();
             return json;
         }
@@ -181,21 +183,16 @@ public sealed class DebouncedJsonStorage : IJsonStorage
             _state = SyncState.Saving;
         }
 
-        using var span = _tracer.StartSpan("JsonStorage.Save");
+        using var span = _tracer.StartSpan(SaveOperation);
         try
         {
-            await TransientRetryPolicy.ExecuteWithRetryAsync(
+            await RetryTransientFailuresAsync(
+                SaveOperation,
                 async () =>
                 {
                     await _inner.WriteAsync(jsonToSave).ConfigureAwait(false);
                     return true;
-                },
-                _maxRetries,
-                // The retry policy's message carries only the exception type and retry counters,
-                // never document content - safe to log verbatim (logging-audit.md priority 3:
-                // a retry firing must be visible in the log stream).
-                message => _logger.LogWarning("JsonStorage.Save {RetryDetail}", message),
-                (wait, cancellationToken) => Task.Delay(wait, _timeProvider, cancellationToken)).ConfigureAwait(false);
+                }).ConfigureAwait(false);
 
             span.MarkSuccess();
             HandleSaveSuccess();
@@ -209,6 +206,16 @@ public sealed class DebouncedJsonStorage : IJsonStorage
             HandleSaveFailure(ex);
         }
     }
+
+    private Task<T> RetryTransientFailuresAsync<T>(string operation, Func<Task<T>> action) =>
+        TransientRetryPolicy.ExecuteWithRetryAsync(
+            action,
+            _maxRetries,
+            // The retry policy's message carries only the exception type and retry counters,
+            // never document content - safe to log verbatim (logging-audit.md priority 3:
+            // a retry firing must be visible in the log stream).
+            message => _logger.LogWarning("{Operation} {RetryDetail}", operation, message),
+            (wait, cancellationToken) => Task.Delay(wait, _timeProvider, cancellationToken));
 
     private void HandleSaveSuccess()
     {
