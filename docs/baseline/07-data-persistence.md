@@ -10,7 +10,7 @@
 
 The last column also applies to a file not found on Google Drive.
 
-`data/` holds test data, sometimes a copy of production; the installed app never uses it. Only `data/*.example.json` is tracked in git. In Development, CashFlow uses `data/dev/data-cashflow.json`, so local runs do not change `data/data-cashflow.json`; Investment uses `data/data-investment.json`.
+`data/` holds test data, sometimes a copy of production; the installed app never uses it. Only `data/*.example.json` is tracked in git. In Development, all three files are read from `data/` and saved there. The compose test container uses the same folder, so do not run both at once: each keeps the data in memory and overwrites the other's changes.
 
 ## Loading
 
