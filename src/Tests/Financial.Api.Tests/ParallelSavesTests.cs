@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Financial.Api.Tests.Acceptance;
 using Financial.Investment.Application.DTOs;
 using Financial.Investment.Domain.Entities;
 using Financial.Investment.Infrastructure.Persistence;
@@ -82,14 +83,5 @@ public class ParallelSavesTests : ApiEndpointTests
         });
 
     private Task<HttpResponseMessage> AddTransactionAsync(DateTime date, string type, decimal quantity) =>
-        Client.PostAsJsonAsync($"{Api}/transactions", new TransactionCreateDTO
-        {
-            BrokerName = "XPI",
-            PortfolioName = "Default",
-            AssetName = "BCIA11",
-            Date = date,
-            Type = type,
-            Quantity = quantity,
-            UnitPrice = 10m
-        });
+        new BalanceHoldingRequests(Client).PostTransactionAsync("BCIA11", type, date, quantity, 10m);
 }

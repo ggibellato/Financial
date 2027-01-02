@@ -121,10 +121,10 @@ Status: open
 
 Found while doing W02. When a save is refused or fails, the repository goes back to the last saved data and replaces every entity. A save that was waiting, and that looked up its entity before its turn, then changes the old copy: it answers OK but nothing is saved. It needs two saves at the same instant, one of them refused.
 
-- **Fixed in W02:** changes to an asset's credits and transactions, in `AssetMutationHelper`.
+- **Fixed in W02:** changes to an asset's credits, transactions and manual prices, in `AssetMutationHelper`.
 - **Left in Investment:** `AssetMoveService`, `PortfolioService.DeleteEmptyPortfolioAsync`, `FundQuotaRecalculationService`, and the automatic price in `AssetPriceLookupService`.
 - **Left in CashFlow:** most updates and deletes, for example `IncomeService.UpdateIncomeAsync` and `ExpenseService.ConfirmExpenseAsync`. Checked in the code only.
-- **How:** look the entity up inside `ApplyAndSaveAsync`, or let the repository refuse a save when the data was replaced while it waited.
+- **How:** look the entity up inside `ApplyAndSaveAsync`. Passing the current data into its delegate would make that hard to forget. Letting the repository refuse a save that waited is smaller, but it also refuses correct saves and misses a lookup made long before.
 - **Done when:** a test like `ParallelSavesTests` passes for both contexts.
 
 ### W26 Other forms that show the browser's own text

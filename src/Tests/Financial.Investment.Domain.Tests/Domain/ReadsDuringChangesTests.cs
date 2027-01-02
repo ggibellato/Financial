@@ -23,8 +23,8 @@ public class ReadsDuringChangesTests
 
         var read = ReadWhile(_asset.Credits, () =>
         {
-            _asset.AddCredit(MakeCredit(3m), TestClock.Default);
-            _asset.UpdateCredit(Credit.CreateWithId(kept.Id, Day, Credit.CreditType.Dividend, 9m, 0m, Currency.BRL), TestClock.Default);
+            _asset.AddCredit(MakeCredit(3m));
+            _asset.UpdateCredit(Credit.CreateWithId(kept.Id, Day, Credit.CreditType.Dividend, 9m, 0m, Currency.BRL));
             _asset.RemoveCredit(removed.Id);
         });
 
@@ -54,7 +54,7 @@ public class ReadsDuringChangesTests
     public void TaxClassifications_ReplacedWhileRead_TheReadKeepsItsOwnList()
     {
         var credit = MakeCredit(1m);
-        _asset.AddCredit(credit, TestClock.Default);
+        _asset.AddCredit(credit);
         var original = _asset.TaxClassifications.Should().ContainSingle().Which;
 
         var read = ReadWhile(_asset.TaxClassifications, () => _asset.RemoveCredit(credit.Id));

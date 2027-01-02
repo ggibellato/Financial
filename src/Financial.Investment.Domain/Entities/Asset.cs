@@ -115,10 +115,7 @@ public class Asset
     private void SetCredits(IReadOnlyCollection<Credit> data)
     {
         _credits = [];
-        foreach (var credit in data)
-        {
-            AddCreditWithoutClassification(credit);
-        }
+        AddCredits(data);
     }
 
     private ImmutableList<TaxClassification> _taxClassifications = [];
@@ -128,22 +125,14 @@ public class Asset
         private set => _taxClassifications = [.. value];
     }
 
-    private List<AssetPriceSnapshot> _priceSnapshots = new List<AssetPriceSnapshot>();
+    private ImmutableList<AssetPriceSnapshot> _priceSnapshots = [];
     public IReadOnlyCollection<AssetPriceSnapshot> PriceSnapshots
     {
-        get => _priceSnapshots.AsReadOnly();
+        get => _priceSnapshots;
         private set => SetPriceSnapshots(value);
     }
-    private void SetPriceSnapshots(IReadOnlyCollection<AssetPriceSnapshot> data)
-    {
-        var replacement = new List<AssetPriceSnapshot>(data.Count);
-        foreach (var entry in data)
-        {
-            UpsertInto(replacement, entry);
-        }
-
-        _priceSnapshots = replacement;
-    }
+    private void SetPriceSnapshots(IReadOnlyCollection<AssetPriceSnapshot> data) =>
+        _priceSnapshots = data.Aggregate(ImmutableList<AssetPriceSnapshot>.Empty, Upsert);
 
     private Asset() { }
 
@@ -665,46 +654,22 @@ public class Asset
 
     public bool RemovePrice(DateOnly date)
     {
-        var current = _priceSnapshots;
-        var index = current.FindIndex(entry => entry.Date == date);
-        if (index < 0 || !current[index].IsManual)
+        var index = _priceSnapshots.FindIndex(entry => entry.Date == date);
+        if (index < 0 || !_priceSnapshots[index].IsManual)
         {
             return false;
         }
 
-        var updated = new List<AssetPriceSnapshot>(current);
-        updated.RemoveAt(index);
-        _priceSnapshots = updated;
+        _priceSnapshots = _priceSnapshots.RemoveAt(index);
         return true;
     }
 
-    /// <summary>
-    /// Price history is replaced wholesale rather than edited in place. Recording a fetched price
-    /// and reading the history happen concurrently — a portfolio grid prices every row at once
-    /// while the asset page loads details for one of them — and an in-place Add or index
-    /// assignment breaks an enumeration that is already running, which is what produced
-    /// "Collection was modified" during a save. A published list is never touched again, so a
-    /// reader keeps a stable view for as long as it needs one, and AssetPriceSnapshot is
-    /// immutable so the entries can be shared between the old list and the new one.
-    /// </summary>
-    private void UpsertPriceEntry(AssetPriceSnapshot entry)
-    {
-        var updated = new List<AssetPriceSnapshot>(_priceSnapshots);
-        UpsertInto(updated, entry);
-        _priceSnapshots = updated;
-    }
+    private void UpsertPriceEntry(AssetPriceSnapshot entry) => _priceSnapshots = Upsert(_priceSnapshots, entry);
 
-    private static void UpsertInto(List<AssetPriceSnapshot> entries, AssetPriceSnapshot entry)
+    private static ImmutableList<AssetPriceSnapshot> Upsert(ImmutableList<AssetPriceSnapshot> entries, AssetPriceSnapshot entry)
     {
         var index = entries.FindIndex(existing => existing.Date == entry.Date);
-        if (index >= 0)
-        {
-            entries[index] = entry;
-        }
-        else
-        {
-            entries.Add(entry);
-        }
+        return index >= 0 ? entries.SetItem(index, entry) : entries.Add(entry);
     }
 
     private static string NormalizeLocalTypeCode(string localTypeCode)
