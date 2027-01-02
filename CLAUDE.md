@@ -55,7 +55,7 @@ Each layer registers itself with an `Add<Context><Layer>()` extension method cal
 - **Each file is loaded once, at startup.** After a migration or a manual edit, restart the API.
 - `data/` holds test data, not production. The user sometimes puts a copy of production there to check a migration, try out values or look into an issue. Git ignores its files, except `*.example.json`.
 - **Never run import or migration tools against live data or the files in `data/`.** Work on a temp copy.
-- `dotnet run` and the compose test container save to the same files in `data/`. Don't run both at once: each keeps the data in memory and overwrites the other's changes.
+- `dotnet run` and the compose test container save to the same files in `data/`. Don't run both at once: each keeps the data in memory and overwrites the other's changes. For an automated check in the repo folder, copy the three files to a temp folder and add `-- --Investment:DataJsonFile=<copy> --CashFlow:DataJsonFile=<copy> --FxRates:DataJsonFile=<copy>` (absolute paths) to `dotnet run`.
 - Port 8480 is the live install and 8081 the user's compose test container. Check `netstat` before a local smoke test, and don't run on those ports.
 
 ## Common commands
@@ -116,7 +116,7 @@ E:/dev/scripts/tidy-local.ps1        # switches to main, pulls, then runs delete
 
 ### Docker
 
-`docker compose -f infra/test/docker-compose.yml up --build` starts the user's own test container on `http://localhost:8081`. It saves to the user's files in `data/`, so never use it for automated checks: use `dotnet run` and `npm run dev`. The `Dockerfile`'s base images are pinned: update their tags in the same change that needs a newer .NET or Node (`docs/baseline/12-deployment.md` §Build caching).
+`docker compose -f infra/test/docker-compose.yml up --build` starts the user's own test container on `http://localhost:8081`. It saves to the user's files in `data/`, so never use it for automated checks: use `dotnet run` on copies (§Data files) and `npm run dev`. The `Dockerfile`'s base images are pinned: update their tags in the same change that needs a newer .NET or Node (`docs/baseline/12-deployment.md` §Build caching).
 
 ## CI
 
