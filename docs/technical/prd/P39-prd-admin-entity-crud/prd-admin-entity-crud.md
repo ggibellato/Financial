@@ -1,6 +1,6 @@
 # Admin Entity CRUD
 
-> **Partly replaced (noted 2027-01-02).** The Bank, Credit card and Reserve bucket pages (F05, F07, F11) were replaced by Admin → Accounts and "Manage pots" (P60). Categories are a tree since P75. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** The Bank, Credit card and Reserve bucket pages (F05, F07, F11) were replaced by Admin → Accounts and "Manage pots" (P60). Categories are a tree since P75.
 
 ## 1. Executive Summary
 

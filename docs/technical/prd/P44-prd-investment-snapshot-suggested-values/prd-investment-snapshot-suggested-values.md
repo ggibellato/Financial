@@ -1,6 +1,6 @@
 # Investment Snapshot Suggested Values
 
-> **Partly replaced (noted 2027-01-02).** A card now suggests its total owed at the end of the previous month, not the statement of the selected month (see the note of 2027-01-01 below). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** A card now suggests its total owed at the end of the previous month, not the statement of the selected month (see the note of 2027-01-01 below).
 
 ## 1. Executive Summary
 

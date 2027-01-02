@@ -1,6 +1,6 @@
 # CashFlow Tracking
 
-> **Partly replaced (noted 2027-01-02).** P60 replaced the card, Reserva and Controle Mãe parts with accounts, and P61 the Monthly page. Categories, pots and accounts are data now, not fixed lists in the code (P28, P29, P30, P60). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P60 replaced the card, Reserva and Controle Mãe parts with accounts, and P61 the Monthly page. Categories, pots and accounts are data now, not fixed lists in the code (P28, P29, P30, P60).
 
 ## 1. Executive Summary
 

@@ -1,6 +1,6 @@
 # Cashflow Entity References
 
-> **Partly replaced (noted 2027-01-02).** References by id are still the rule. `Bank` became `Account` in P60. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** References by id are still the rule. `Bank` became `Account` in P60.
 
 ## 1. Executive Summary
 

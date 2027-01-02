@@ -1,6 +1,6 @@
 # Feature Specification: Application Observability
 
-> **Partly replaced (noted 2027-01-02).** ADR-003 and `infra/observability/README.md` describe the monitoring of today. The WPF parts are gone (ADR-002). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** ADR-003 and `infra/observability/README.md` describe the monitoring of today. The WPF parts are gone (ADR-002).
 
 **Feature Branch**: `feat/application-observability`
 

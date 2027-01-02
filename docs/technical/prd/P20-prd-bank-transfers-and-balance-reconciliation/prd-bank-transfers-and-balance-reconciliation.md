@@ -1,6 +1,6 @@
 # Bank Transfers and Balance Reconciliation
 
-> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and transfers and balance adjustments are entered on the account screen. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and transfers and balance adjustments are entered on the account screen.
 
 ## 1. Executive Summary
 

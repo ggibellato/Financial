@@ -1,6 +1,6 @@
 # Asset Snapshot Fetch Strategy
 
-> **Partly replaced (noted 2027-01-02).** P09 gave bonds their own price source and moved the fetcher interface to Infrastructure. The standard source now takes a fixed list of classes and falls back to Yahoo. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P09 gave bonds their own price source and moved the fetcher interface to Infrastructure. The standard source now takes a fixed list of classes and falls back to Yahoo.
 
 ## 1. Executive Summary
 

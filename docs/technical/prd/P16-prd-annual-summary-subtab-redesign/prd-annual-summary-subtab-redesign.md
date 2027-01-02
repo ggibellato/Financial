@@ -1,6 +1,6 @@
 # Annual Summary Tab Sub-Tab Redesign
 
-> **Partly replaced (noted 2027-01-02).** P18 fills in January's Month Result, which F03 leaves empty, and replaced the fixed list of 11 accounts. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P18 fills in January's Month Result, which F03 leaves empty, and replaced the fixed list of 11 accounts.
 
 ## 1. Executive Summary
 

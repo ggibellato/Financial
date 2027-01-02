@@ -1,6 +1,6 @@
 # Cryptocurrency Asset Type
 
-> **Partly replaced (noted 2027-01-02).** F06: "Read assets current values" covers every active asset, not a configured list of portfolios. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** F06: "Read assets current values" covers every active asset, not a configured list of portfolios.
 
 ## 1. Executive Summary
 

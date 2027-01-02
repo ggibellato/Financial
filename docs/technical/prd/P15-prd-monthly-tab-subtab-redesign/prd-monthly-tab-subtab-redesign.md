@@ -1,6 +1,6 @@
 # Monthly Tab Sub-Tab Redesign
 
-> **Replaced (noted 2027-01-02).** P60 F13 moved the entry forms to the account screen, and P61 replaced the Monthly page with the tabs of the Accounts page. The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** P60 F13 moved the entry forms to the account screen, and P61 replaced the Monthly page with the tabs of the Accounts page.
 
 ## 1. Executive Summary
 

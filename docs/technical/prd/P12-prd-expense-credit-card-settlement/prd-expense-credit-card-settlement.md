@@ -1,6 +1,6 @@
 # Expense Payment State Model
 
-> **Partly replaced (noted 2027-01-02).** P60 F08: paying a statement writes one transfer from the bank and leaves the charges as they are. An expense still has either a paying account or a card. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P60 F08: paying a statement writes one transfer from the bank and leaves the charges as they are. An expense still has either a paying account or a card.
 
 ## 1. Executive Summary
 

@@ -195,4 +195,4 @@ Fill in this checklist and provide it before marking work complete. A change is 
 - [ ] The application stays deployable after the merge, and the PR lists the commands used to verify it (build, test, start-up under production config).
 - [ ] Where the code differs from the spec, plan or PRD **being built** (a route, a component, a message, a rule), the same PR updates those documents in its own docs commit and lists each difference in the PR body. Never leave it for a later PR.
 - [ ] `docs/baseline/` describes the new behaviour.
-- [ ] Finished PRDs and specs are unchanged. When this change replaces part of one, the same PR adds one dated note under its title and updates its row in `docs/technical/prd/README.md` or `docs/technical/specs/README.md`. The last PR of a PRD or spec sets its row to Complete.
+- [ ] Finished PRDs and specs are unchanged, apart from the dated note, and the index rows are up to date (`docs/technical/prd/README.md`).

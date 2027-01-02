@@ -1,6 +1,6 @@
 # Monthly Income Tracking and Real Bank Balance
 
-> **Partly replaced (noted 2027-01-02).** Bank balances come from the accounts (P60). The Monthly page became the tabs of the Accounts page (P61). The tithe rules changed in P33, P40 and P77. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** Bank balances come from the accounts (P60). The Monthly page became the tabs of the Accounts page (P61). The tithe rules changed in P33, P40 and P77.
 
 ## 1. Executive Summary
 

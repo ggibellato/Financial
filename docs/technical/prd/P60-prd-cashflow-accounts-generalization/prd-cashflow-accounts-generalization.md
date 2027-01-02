@@ -1,6 +1,6 @@
 # CashFlow Accounts Generalization
 
-> **Partly replaced (noted 2027-01-02).** F13's Monthly overview was replaced by the tabs of the Accounts page (P61). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** F13's Monthly overview was replaced by the tabs of the Accounts page (P61).
 
 ## 1. Executive Summary
 

@@ -1,6 +1,6 @@
 # Investments Without a Quantity
 
-> **Partly replaced (noted 2027-01-02).** P73 F01 removed the Administrator CNPJ field of F06. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P73 F01 removed the Administrator CNPJ field of F06.
 
 ## 1. Executive Summary
 

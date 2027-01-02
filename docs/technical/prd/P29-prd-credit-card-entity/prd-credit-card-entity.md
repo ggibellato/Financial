@@ -1,6 +1,6 @@
 # Credit Card Entity
 
-> **Replaced (noted 2027-01-02).** A credit card is an account made from the Credit card template (P60 F07). The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** A credit card is an account made from the Credit card template (P60 F07).
 
 ## 1. Executive Summary
 

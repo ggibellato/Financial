@@ -1,6 +1,6 @@
 # Category Entity
 
-> **Partly replaced (noted 2027-01-02).** P75 turned the flat list into a tree. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P75 turned the flat list into a tree.
 
 ## 1. Executive Summary
 
