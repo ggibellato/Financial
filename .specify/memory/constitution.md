@@ -1,23 +1,17 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 2.0.0
-- Rationale: MAJOR because Principle III is redefined: ADR-002 removed the WPF front end, so
-  WPF/Web feature parity becomes a single React front end.
+- Version change: 2.0.0 → 3.0.0
+- Rationale: MAJOR because Principle IV is redefined: it forbade authentication and authorization,
+  and the app has had a Google sign-in and two roles since December 2026 (ADR-006).
 - Modified principles:
-  - III. WPF/Web Feature Parity, WPF as UX Source of Truth → III. Single React Front End
+  - IV. Right-Sized Engineering for a Single-User Tool → IV. Right-Sized Engineering for One
+    Household
 - Added principles: none
 - Added sections: none
 - Removed sections: none
-- Other edits: references to the removed desktop client dropped from Principle I (Presentation), Principle V (test
-  examples), Principles VI/VII (slice order is now Domain → Application → Infrastructure → API →
-  Web → tests) and Technology & Persistence Constraints (stack, write coordination).
-- Templates requiring updates:
-  - .specify/templates/plan-template.md — ✅ verified: its "Constitution Check" section is a
-    generic placeholder, filled in per plan from this file; no principle names hardcoded.
-  - .specify/templates/spec-template.md — ✅ verified: no reference to the constitution at all.
-  - .specify/templates/tasks-template.md — ✅ verified: no reference to the constitution at all.
-  - CLAUDE.md — ✅ updated in the same change (UI / UX invariant 1 rewritten for one React
-    front end).
+- Other edits: "No authentication or authorization" in Technology & Persistence Constraints
+  became "Sign-in and roles".
+- Templates requiring updates: none. The templates do not name this principle.
 - Follow-up TODOs: none.
 -->
 
@@ -85,12 +79,13 @@ Constraints).
 feature the user cannot reach from the browser isn't finished. One front end means every UI
 change is built, tested and reviewed once.
 
-### IV. Right-Sized Engineering for a Single-User Tool
+### IV. Right-Sized Engineering for One Household
 
-This is a personal, single-user, self-hosted application, installed per person, not built to
-scale to multiple tenants and not expected to change hands frequently. Contributors MUST NOT
-introduce multi-tenancy, authentication/authorization infrastructure, horizontal scaling
-concerns, or defensive abstractions for hypothetical future requirements. No feature flags or
+This is a personal, self-hosted application for one household, installed once, not built to scale to
+multiple tenants and not expected to change hands frequently. It has one admin and a viewer who can
+only read. Contributors MUST NOT introduce multi-tenancy, a login or password store of its own,
+roles beyond `admin` and `viewer`, horizontal scaling concerns, or defensive abstractions for
+hypothetical future requirements. No feature flags or
 backwards-compatibility shims are needed when the code can simply be changed directly.
 
 This principle does not relax Principle I, V, or VI — it constrains *scope*, not *rigor*. Clean
@@ -98,8 +93,8 @@ Architecture, layering, and testing discipline apply precisely because the codeb
 maintainable by a small (effectively single-developer, AI-assisted) team over a long lifetime,
 not because the system needs to handle scale it will never see.
 
-**Rationale**: stated explicitly in `CLAUDE.md`'s "Application details" section and confirmed
-throughout the codebase (no auth anywhere, CORS-only access control, no database). Over-building
+**Rationale**: stated explicitly in `CLAUDE.md` ("Right-sized, not over-engineered") and confirmed
+throughout the codebase (no database, one process, a sign-in left to Google). Over-building
 for scale this application will never need is itself a violation of Clean Code's single-
 responsibility and YAGNI spirit, not an exception to it.
 
@@ -209,9 +204,12 @@ visible in the PR rather than assumed from "CI is green."
 - **Storage providers**: `LocalJson` (default) or `GoogleDriveJson`, selected independently per
   bounded context. Never run import/migration tools against the live data file — verify against a
   temp copy first.
-- **No authentication or authorization**: CORS origin allowlisting is the only access-control
-  mechanism, consistent with the single-user/self-hosted framing in Principle IV. Do not add auth
-  infrastructure without an explicit, separate decision to do so.
+- **Sign-in and roles** (ADR-006, `docs/baseline/06-api.md` §Authentication): every address of the
+  installed app stands behind a Google sign-in, and the app itself checks the proof Google signed.
+  Only people in the access file get in, as `admin` or `viewer`. The server MUST refuse every save of
+  a viewer; hiding a button is never the protection. The check is off by default, for development
+  and the test container, where anyone who can reach the port can read and change the data. A change
+  that weakens the sign-in or the roles MUST NOT be made without an explicit, separate decision.
 - **API contract**: Application-layer DTOs are the literal wire format for `Financial.Api` — there
   is no separate API contract/mapping layer. A DTO shape change is a wire-format change; treat it
   accordingly for both `Financial.Web` and any other consumer.
@@ -264,4 +262,4 @@ directly hand-editing this file outside that workflow.
 every change and MUST be treated as the automated first pass of that review, not a substitute for
 human judgment on scope (Principle IV) or spec fidelity (Principle VI).
 
-**Version**: 2.0.0 | **Ratified**: 2026-08-17 | **Last Amended**: 2026-10-16
+**Version**: 3.0.0 | **Ratified**: 2026-08-17 | **Last Amended**: 2027-01-02
