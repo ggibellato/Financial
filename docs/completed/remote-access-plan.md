@@ -138,7 +138,7 @@ Moved to [emergency.md](../emergency.md), with a security check for every 3 mont
 
 ## Not answered
 
-- The numbers of rule 16 with the real data ([small things](../pending/always-on-next-steps.md#7-small-things)).
+- The numbers of rule 16 with the real data ([small things](../pending/pending-work.md#w17-flood-test-with-the-real-data)).
 - Whether the oauth2-proxies could reach Google through `door-out` and its list of sites. Today each has a network of its own with a way out.
 - Whether browsers keep the cookie away from other people's `ts.net` sites.
 

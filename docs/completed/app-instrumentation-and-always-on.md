@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a planning conversation.
 
-> **Status: finished on 2026-12-25.** The app is measured and runs always on, in a closed container. This file is the record of the options, the reasons and the measurements, and is not updated any more. What was decided: `docs/technical/adr/ADR-003-observability-stack.md` and `docs/technical/adr/ADR-004-closed-container.md`. What is still open: `docs/pending/always-on-next-steps.md`. Parts written before the end of 2026-12-25 still describe a Windows Service.
+> **Status: finished on 2026-12-25.** The app is measured and runs always on, in a closed container. This file is the record of the options, the reasons and the measurements, and is not updated any more. What was decided: `docs/technical/adr/ADR-003-observability-stack.md` and `docs/technical/adr/ADR-004-closed-container.md`. What is still open: `docs/pending/pending-work.md`. Parts written before the end of 2026-12-25 still describe a Windows Service.
 
 **Decided by the user (2026-12-22)**
 
@@ -610,7 +610,7 @@ What a second app in this stack would need is in `infra/observability/README.md`
 - The first switch took about 45 seconds of downtime, seen by the health check. Data loads in about 1.5 seconds a file and a save uploads in 2.3 seconds, as before.
 - The app has no login: every device on the home network can open it.
 
-**Left:** see `docs/pending/always-on-next-steps.md`.
+**Left:** see `docs/pending/pending-work.md`.
 
 **First numbers** (one short session on 2026-12-22: 31 API requests, without `sync-status`)
 

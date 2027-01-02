@@ -4,22 +4,22 @@ Written 2027-01-02. This is the one list that says what is still open. Each item
 
 ## How to work on an item
 
-1. **Check that it is free.** Its `Status` line says open; the table doesn't change when an item is done. Its branch name is in the table. If `git branch -a --list "*<branch>*"` shows it, another session has it: pick a different item.
+1. **Check that it is free.** Its `Status` line says open (the table never shows that), and `git branch -a --list "*<branch>*"`, with the branch from the table, finds nothing. Otherwise pick a different item.
 2. **Take it by creating the branch.** In the repo folder when nobody else works there, otherwise in a worktree: `./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`. From the second worktree on, add free ports with `-ApiPort` and `-WebPort`: with the default ones, its web app would talk to the other session's API. All worktrees share the same branches, so the other sessions see it at once.
 3. **Check the item against the code first.** "Checked" means the code was read on 2027-01-02. "From notes" means it comes from older notes and may be fixed already.
 4. **Answer its open questions with the user** before building.
-5. **Close it in its own pull request** (an item with no branch: in any small one). Change only that item's `Status` line, to `Done, <date>`; the branch name leads to the pull request. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
+5. **Close it in its own pull request.** An item that ends with no other file changed is closed in the next pull request of any item. Change only that item's `Status` line, to `Done, <date>` or `Dropped, <date>, <reason>`; the branch name leads to the pull request. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
 6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused.
 
 List what is open:
 
 ```powershell
-Select-String -Path docs/pending/pending-work.md -Pattern '^### W|^Status:'
+Select-String -Path docs/pending/pending-work.md -Pattern '^Status: open' -Context 2,0 | ForEach-Object { $_.Context.PreContext[0] }
 ```
 
 When many items are done, one small pull request removes them from this file, while no other item is being worked on.
 
-The usual rules apply to every item: live data is never touched, both reviews run before a push, and the user merges. This repository is public: no amounts, names, addresses or details of an open weakness in this file.
+The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Live data" and "GIT Policy". This repository is public: no amounts, names, addresses or details of an open weakness in this file.
 
 ## Overview
 
@@ -39,7 +39,7 @@ The usual rules apply to every item: live data is never touched, both reviews ru
 | [W09](#w09-calendar-amount-goes-stale-when-a-statement-closes) | Calendar amount goes stale when a statement closes | Ready | `fix/calendar-amount-stale` |
 | [W10](#w10-unmark-the-statement-on-cards-that-track-part-payments) | "Unmark the statement" on cards that track part payments | Ready | `fix/tracked-card-wording` |
 | [W11](#w11-small-things-on-the-card-screens) | Small things on the card screens | After W10 | `fix/card-screen-polish` |
-| [W12](#w12-card-code-clean-up) | Card code clean-up | After W09 to W11 | `refactor/card-code-tidy-up` |
+| [W12](#w12-card-code-clean-up) | Card code clean-up | After W10 and W11 | `refactor/card-code-tidy-up` |
 | | **Investments** | | |
 | [W13](#w13-small-things-on-the-investment-screens) | Small things on the investment screens | Ready | `fix/investment-screen-polish` |
 | | **Always-on app** | | |
@@ -59,9 +59,9 @@ The usual rules apply to every item: live data is never touched, both reviews ru
 
 **What can run at the same time:** every item marked Ready, except these, which change the same files:
 
-- W10, W11 and W12: one after the other. W12 also waits for W09.
+- W10, W11 and W12: one after the other.
 - W01, W18 and W19 all change `infra/production`: one at a time.
-- W14, W15 and W19 all change the Grafana files in `infra/observability`: one at a time.
+- W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
 Suggested start: W01, then W02. W04 and W22 are small and can run beside them.
 
@@ -215,14 +215,24 @@ Status: open
 
 ## Always-on app
 
-The details, and how the user wants to work on these (one step at a time, as learning), are in [always-on-next-steps.md](always-on-next-steps.md). The status is only here.
+How the app runs: `infra/production/README.md`. How it is measured: `infra/observability/README.md`. What was finished before: [always-on-next-steps.md](../completed/always-on-next-steps.md).
+
+How the user wants to work on these items:
+
+- This is for learning. The user takes part in each step: a short summary first, then questions with options, pros and cons, and a recommendation.
+- The user creates the configuration files and runs the commands, one step at a time. The assistant explains, tests first with test data and checks afterwards. The assistant writes the C#, scripts and documents, and the user reads them before any push.
+- **Test before recommending.** Two ideas of 2026-12-25 looked right and failed or cost too much when tried.
+- **Closed by default.** The user prefers one mechanism that closes everything and opens what is needed, over a list of things to block.
 
 ### W14 Jaeger or Tempo, targets and memory
 
 Status: open
 
-Details: [section 4](always-on-next-steps.md#4-review-after-two-weeks). A scheduled task reads the data and reports on 8 January 2027 at 10:00. The branch is for what the user decides then.
+Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 January 2027 at 10:00. It only reads and reports. The branch is for what the user decides then. If it did not run, do this by hand:
 
+- **Jaeger or Tempo.** Both hold the same traces. Choose one, then remove the other with its button, data source, exporter and volume. Compared so far: Jaeger has its own page and finds a new trace at once. Tempo lives inside Grafana, links to the logs both ways and uses less memory, but a new trace takes up to a minute to show in a search.
+- **Targets** (`context.md` §Observability). Compare them with the data. Decide whether price reads stay in "95% of reads under 300 ms": they wait for other websites, and one price check lowers the figure.
+- **Memory.** The app used about 230 MiB on 2026-12-25, and its container may use 1 GiB. Check the usual and highest use, then the limit and the memory alert.
 - **Don't merge [#1850](https://github.com/ggibellato/financial/pull/1850) before that.** The newer Jaeger breaks its search in Grafana, and CI doesn't notice. If Tempo stays, close the pull request.
 - **Done when:** one of the two is removed, the choice is in ADR-003, and the targets and the memory limit are confirmed or changed.
 
@@ -230,37 +240,50 @@ Details: [section 4](always-on-next-steps.md#4-review-after-two-weeks). A schedu
 
 Status: open
 
-Two small things of [section 7](always-on-next-steps.md#7-small-things) that belong together: nothing reports that the computer is off or offline, and "App is down" was never tested after the computer sleeps. Question for the user: is an email for each sleep acceptable? **Done when:** a sleep was tried and the alerts do what the user wants.
+- **Nothing reports that the computer is off or offline.** The alert script could expect a regular signal and email when it stops. Left out because the computer sleeps by design for now, and each sleep would look like a failure.
+- **"App is down" after the computer sleeps: not tested.** It fires when the health check has no data for 2 minutes, so waking the computer could send a false alarm. If it does, change the rule in `infra/observability/grafana/alerts.yaml`.
+- **Question for the user:** is an email for each sleep acceptable?
+- **Done when:** a sleep was tried and the alerts do what the user wants.
 
 ### W16 Wake the computer from the phone
 
 Status: open
 
-Details: [section 7](always-on-next-steps.md#7-small-things). The user first finds out whether the router or another device at home can send the signal. **Done when:** it works and is described in `infra/production/README.md`, or the user drops it.
+While the computer sleeps, remote access fails. The user will investigate Wake-on-LAN: whether the router or another always-on device at home can send the signal without opening a router port, and whether this computer wakes from it. After a restart, someone must still sign in to Windows before Docker starts.
+
+**Done when:** it works and is described in `infra/production/README.md`, or the user drops it.
 
 ### W17 Flood test with the real data
 
 Status: open
 
-Details: [section 7](always-on-next-steps.md#7-small-things). The limits were tried with test data only. This touches the installed app, so it needs the user's permission first, with the addresses that will be called. A copy of the data on a local port may be enough. **Done when:** the result is in rule 16 of `infra/production/sign-in-rules.md`.
+The limits on the public address were tried with test data only ([rule 16](../../infra/production/sign-in-rules.md)). This touches the installed app, so it needs the user's permission first, with the addresses that will be called. A copy of the data on a local port may be enough.
+
+**Done when:** the result is in rule 16.
 
 ### W18 A list of allowed sites for the public containers
 
 Status: open
 
-Details: [section 7](always-on-next-steps.md#7-small-things). Not known: whether Tailscale Funnel works through such a proxy. Try that first, in the test setup. **Done when:** the public containers reach only the listed sites, or the test shows it can't work and the reason is written down.
+Tailscale and the sign-ins can connect to the whole internet and to what this computer offers. A door out with a list of allowed sites, as the app has, would close that. Try first, in the test setup, whether Tailscale Funnel works through one.
+
+**Done when:** the public containers reach only the listed sites, or the test shows it can't work and the reason is written down.
 
 ### W19 An address of its own for Grafana
 
 Status: open
 
-Details: [section 7](always-on-next-steps.md#7-small-things). Needs a second Tailscale machine and a third sign-in. Question for the user: is it worth that? **Done when:** Grafana has its own address, or the user drops it.
+A flaw that runs a stranger's script inside Grafana could act in the app as the person signed in, because a browser treats `/grafana` and the app as one website. The way to close it is a public address of its own for Grafana. Question for the user: is a second Tailscale machine and a third sign-in worth it?
+
+**Done when:** Grafana has its own address, or the user drops it.
 
 ### W20 Look again at the container image alerts
 
 Status: open
 
-Details: [section 7](always-on-next-steps.md#7-small-things). On 2027-01-01 they were Medium and Low, with no fixed version. A new build takes the fixes once Ubuntu has them. **Done when:** none is left, or the user accepts the rest.
+They are Medium and Low, in Ubuntu packages that had no fixed version on 2027-01-01. A new build takes the fixes when Ubuntu has them ([how](../ci-affected-pipeline.md#security-scanning)). Keep what they say out of this public repository.
+
+**Done when:** none is left, or the user accepts the rest.
 
 ---
 
@@ -294,9 +317,35 @@ Status: open
 
 Start one only when the user asks. The bigger ones need a PRD first.
 
-- **Two versions side by side**, then Kubernetes: postponed on 2027-01-01. [Section 6](always-on-next-steps.md#6-two-versions-side-by-side-then-kubernetes).
+- **Two versions side by side**, then Kubernetes: postponed on 2027-01-01. [Details](#two-versions-side-by-side).
 - **A reimbursement transaction:** one type that any account can allow, linked to a category and maybe to the original expense, in place of negative values.
+- **A second app in the observability stack:** what must change is in `infra/observability/README.md` §Adding a second app.
 - **Mobile:** investigate React Native.
 - **Bank and card statements:** download or import them, and check them against what is in the app.
 - **Investment statements:** the same check against the brokers.
 - **Mutation check on pull requests:** run it only on changed web files. "Not now" on 2026-12-11. Raise it again only if the nightly run fails.
+
+### Two versions side by side
+
+**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it. Start it only when the user asks.
+
+**Goal:** learn updates without downtime. Not needed for daily use.
+
+**Decided by the user on 2026-12-29:** a blue-green update, not load balancing. One version serves everything until the other is ready to replace it.
+
+**Why it is hard here:** each running copy holds the whole data in memory and saves whole files. Two copies at once overwrite each other. So the old one must stop accepting changes and save, then the new one loads, and only then does the traffic move. The old one keeps answering reads meanwhile. If the new one fails its check, the old one accepts changes again: nothing changed since it stopped, so nothing is lost.
+
+**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last one the user has, so no more imports are expected.
+
+**What is missing:**
+
+- a read-only mode in the API, and a message for it in the web app. P79 built the rule that refuses saves; the handover can reuse it;
+- proof that the old version's last save reached Google Drive before the new one loads. Today's flush at shutdown gives up after 8 seconds without an error;
+- a second app container, and Traefik switching between the two (it already stands in front);
+- a deploy script that does these steps in order.
+
+A release that migrates a data file can also keep reads running, but going back then means restoring the backup: [plan](../completed/app-instrumentation-and-always-on.md) §13. The update steps: plan §8 (ladder, step 3).
+
+**The Kubernetes lab (k3d)** comes after it, with test data only. The installed app stays on Docker Compose.
+
+**Done when:** an update during constant reading shows no failed request in Grafana, and no change is lost.
