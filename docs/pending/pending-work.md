@@ -53,7 +53,7 @@ The usual rules apply to every item: live data is never touched, both reviews ru
 | | **Documents and tools** | | |
 | [W21](#w21-faster-local-checks) | Faster local checks | Ready | `chore/faster-checks` |
 | [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` |
-| [W23](#w23-two-old-files-to-retire) | Two old files to retire | User says yes first | `docs/retire-old-lists` |
+| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` |
 | | **Ideas, not planned** | | |
 | [Ideas](#ideas-not-planned) | Reimbursements, mobile, bank statements, side by side | Only when the user asks | |
 
@@ -280,14 +280,13 @@ Status: open
 
 Checked. `.specify/memory/constitution.md` still says "No authentication or authorization", and principle IV forbids it. The app has had a Google sign-in and two roles since December 2026 (ADR-006). Change it only with the `/speckit-constitution` skill. **Done when:** it describes the sign-in and the roles as they are.
 
-### W23 Two old files to retire
+### W23 The old to-do list
 
 Status: open
 
-- [authentication-alignment.md](authentication-alignment.md) is a prompt asking whether Calendar and Drive should sign in separately. Checked: they already do, each in its own project under `src/Integrations`.
-- [../app-todo.md](../app-todo.md) is the user's old list. Its open ideas are copied below. Its last point, pot withdrawals through a bank or a card, was built and changed since then: confirm with the user that nothing is missing.
+[docs/app-todo.md](../app-todo.md) is the user's old list. Its open ideas are copied below. Its last point, pot withdrawals through a bank or a card, was built and changed since then: confirm with the user that nothing is missing.
 
-**Done when:** the user says yes and both files are deleted.
+**Done when:** the user says yes and the file is deleted.
 
 ---
 

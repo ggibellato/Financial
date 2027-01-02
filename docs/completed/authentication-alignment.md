@@ -1,3 +1,7 @@
+# Separate sign-in for Calendar and Drive
+
+> **Status: closed without being implemented, decided by the user on 2027-01-02.** Calendar and Drive already connect to Google separately, each in its own project under `src/Integrations`. Below is the original request, kept as a record.
+
 You are a senior software engineer with strong experience in software architecture, security, and authentication design.
 
 I want to refactor my backend so it uses two separate authentication mechanisms:
