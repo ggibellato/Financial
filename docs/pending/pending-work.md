@@ -1,6 +1,6 @@
 # Pending work
 
-Written 2027-01-02. This is the one list that says what is still open. Each item can be done in its own session, also at the same time as others. A session with no other context can start here.
+Written 2027-01-02. This is the one list that says what is still open. Each item can be done in its own session, also at the same time as others. A session with no other context can start here: read down to the end of the overview, then only your item and the text at the top of its group.
 
 ## How to work on an item
 
@@ -9,7 +9,7 @@ Written 2027-01-02. This is the one list that says what is still open. Each item
 3. **Check the item against the code first.** "Checked" means the code was read on 2027-01-02. "From notes" means it comes from older notes and may be fixed already.
 4. **Answer its open questions with the user** before building.
 5. **Close it in its own pull request.** An item that ends with no other file changed is closed in the next pull request of any item. Change only that item's `Status` line, to `Done, <date>` or `Dropped, <date>, <reason>`; the branch name leads to the pull request. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
-6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused.
+6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused, also not those already moved out of this file.
 
 List what is open:
 
@@ -17,7 +17,7 @@ List what is open:
 Select-String -Path docs/pending/pending-work.md -Pattern '^Status: open' -Context 2,0 | ForEach-Object { $_.Context.PreContext[0] }
 ```
 
-When many items are done, one small pull request removes them from this file, while no other item is being worked on.
+When many items are done, one small pull request moves them out of this file, while no other item is being worked on. Each becomes a row in `docs/completed/pending-work-done.md` (create it the first time): number, item, date, pull request or the reason it was dropped, and where it is described.
 
 The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Live data" and "GIT Policy". This repository is public: no amounts, names, addresses or details of an open weakness in this file.
 
@@ -229,7 +229,7 @@ How the user wants to work on these items:
 
 Status: open
 
-Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 January 2027 at 10:00. It only reads and reports. The branch is for what the user decides then. If it did not run, do this by hand:
+Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 January 2027 at 10:00. It only reads and reports. Decide with the user and build in that same session, on the branch of this item: its figures are saved nowhere else. If it did not run, do this by hand:
 
 - **Jaeger or Tempo.** Both hold the same traces. Choose one, then remove the other with its button, data source, exporter and volume. Compared so far: Jaeger has its own page and finds a new trace at once. Tempo lives inside Grafana, links to the logs both ways and uses less memory, but a new trace takes up to a minute to show in a search.
 - **Targets** (`context.md` §Observability). Compare them with the data. Decide whether price reads stay in "95% of reads under 300 ms": they wait for other websites, and one price check lowers the figure.
@@ -241,7 +241,7 @@ Scheduled in the Claude app as "Jaeger or Tempo, and review the targets" for 8 J
 
 Status: open
 
-- **Nothing reports that the computer is off or offline.** The alert script could expect a regular signal and email when it stops. Left out because the computer sleeps by design for now, and each sleep would look like a failure.
+- **Nothing reports that the computer is off or offline.** The alert script could expect a regular signal and email when it stops. An outside monitor was rejected for now, because each planned sleep would be a false alarm: [ADR-005](../technical/adr/ADR-005-alert-emails.md). Building either one changes that decision.
 - **"App is down" after the computer sleeps: not tested.** It fires when the health check has no data for 2 minutes, so waking the computer could send a false alarm. If it does, change the rule in `infra/observability/grafana/alerts.yaml`.
 - **Question for the user:** is an email for each sleep acceptable?
 - **Done when:** a sleep was tried and the alerts do what the user wants.
@@ -318,7 +318,7 @@ Status: open
 
 Start one only when the user asks. The bigger ones need a PRD first.
 
-- **Two versions side by side**, then Kubernetes: postponed on 2027-01-01. [Details](#two-versions-side-by-side).
+- **Two versions side by side**, then Kubernetes: postponed. [Details](#two-versions-side-by-side).
 - **A reimbursement transaction:** one type that any account can allow, linked to a category and maybe to the original expense, in place of negative values.
 - **A second app in the observability stack:** what must change is in `infra/observability/README.md` §Adding a second app.
 - **Mobile:** investigate React Native.
@@ -328,7 +328,7 @@ Start one only when the user asks. The bigger ones need a PRD first.
 
 ### Two versions side by side
 
-**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it. Start it only when the user asks.
+**Postponed by the user on 2027-01-01, with no date.** Nothing depends on it. Work on it as described under [Always-on app](#always-on-app).
 
 **Goal:** learn updates without downtime. Not needed for daily use.
 
@@ -336,7 +336,7 @@ Start one only when the user asks. The bigger ones need a PRD first.
 
 **Why it is hard here:** each running copy holds the whole data in memory and saves whole files. Two copies at once overwrite each other. So the old one must stop accepting changes and save, then the new one loads, and only then does the traffic move. The old one keeps answering reads meanwhile. If the new one fails its check, the old one accepts changes again: nothing changed since it stopped, so nothing is lost.
 
-**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last one the user has, so no more imports are expected.
+**What it gains, measured on 2026-12-29:** a normal update costs about 15 seconds, so 40 in 28 days use about 10 of the 27 minutes the 99.9% target allows. The 99.00% shown that day comes mostly from the go-live and the days before it. The 7 minutes of 2026-12-28 were the import of the assets spreadsheet, the last import expected.
 
 **What is missing:**
 
