@@ -2,7 +2,7 @@
 
 Written 2026-12-25, when the app went live in its closed container. A session with no other context can start here.
 
-**How to use it:** pick one item, read its part, and answer its open questions first. What is open and who works on what is in [pending-work.md](pending-work.md), items W14 to W20: take and close an item there. This file only holds the details. When the last one is done, delete this file.
+**How to use it:** pick one item, read its part, and answer its open questions first. What is open and who works on what is in [pending-work.md](pending-work.md), items W14 to W20: take and close an item there. This file only holds the details. Delete this file when they are done and section 6 is built or dropped.
 
 ## Order
 

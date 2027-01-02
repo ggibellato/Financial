@@ -4,11 +4,11 @@ Written 2027-01-02. This is the one list that says what is still open. Each item
 
 ## How to work on an item
 
-1. **Check that it is free.** Its branch name is in the table below. If `git branch -a --list "*<branch>*"` shows it, another session has it: pick a different item.
-2. **Take it by creating the branch.** In the repo folder when nobody else works there, otherwise in a worktree: `./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`. All worktrees share the same branches, so the other sessions see it at once.
+1. **Check that it is free.** Its `Status` line says open; the table doesn't change when an item is done. Its branch name is in the table. If `git branch -a --list "*<branch>*"` shows it, another session has it: pick a different item.
+2. **Take it by creating the branch.** In the repo folder when nobody else works there, otherwise in a worktree: `./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`. From the second worktree on, add free ports with `-ApiPort` and `-WebPort`: with the default ones, its web app would talk to the other session's API. All worktrees share the same branches, so the other sessions see it at once.
 3. **Check the item against the code first.** "Checked" means the code was read on 2027-01-02. "From notes" means it comes from older notes and may be fixed already.
 4. **Answer its open questions with the user** before building.
-5. **Close it in its own pull request** (an item with no branch: in any small one). Change only that item's `Status` line, to `Done, <date>, PR #<number>`. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
+5. **Close it in its own pull request** (an item with no branch: in any small one). Change only that item's `Status` line, to `Done, <date>`; the branch name leads to the pull request. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
 6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused.
 
 List what is open:
@@ -61,6 +61,7 @@ The usual rules apply to every item: live data is never touched, both reviews ru
 
 - W10, W11 and W12: one after the other. W12 also waits for W09.
 - W01, W18 and W19 all change `infra/production`: one at a time.
+- W14, W15 and W19 all change the Grafana files in `infra/observability`: one at a time.
 
 Suggested start: W01, then W02. W04 and W22 are small and can run beside them.
 
