@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getErrorMessage } from '../utils/formatters'
+import { getSaveErrorMessage } from '../utils/formatters'
 
 export function useDialogSubmit(fallbackErrorMessage: string) {
   const [isSaving, setIsSaving] = useState(false)
@@ -13,7 +13,7 @@ export function useDialogSubmit(fallbackErrorMessage: string) {
     try {
       await save()
     } catch (err: unknown) {
-      setError(getErrorMessage(err, fallbackErrorMessage))
+      setError(getSaveErrorMessage(err, fallbackErrorMessage))
       setFailure(err)
       setIsSaving(false)
     }

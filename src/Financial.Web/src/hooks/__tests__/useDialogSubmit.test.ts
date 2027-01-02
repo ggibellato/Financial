@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../api/apiError'
+import { ApiError, NETWORK_FAILURE_STATUS } from '../../api/apiError'
 import { useDialogSubmit } from '../useDialogSubmit'
 import { deferred, never } from '../../test-utils/deferred'
 
@@ -53,6 +53,15 @@ describe('useDialogSubmit', () => {
     expect(result.current.failure).toBeNull()
     expect(result.current.error).toBeNull()
     expect(result.current.isSaving).toBe(true)
+  })
+
+  it('asks to check the connection when the save never reached the server', async () => {
+    const { result } = renderHook(() => useDialogSubmit('The bank could not be saved.'))
+
+    await act(() => result.current.submit(() => Promise.reject(new ApiError('Failed to fetch', NETWORK_FAILURE_STATUS))))
+
+    expect(result.current.error).toBe('Could not save. Check the connection and try again.')
+    expect(result.current.isSaving).toBe(false)
   })
 
   it('falls back to the given message when the rejection is not an Error', async () => {
