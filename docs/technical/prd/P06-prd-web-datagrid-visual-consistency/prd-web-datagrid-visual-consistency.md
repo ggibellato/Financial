@@ -1,5 +1,7 @@
 # Web DataGrid Visual Consistency
 
+> **Partly replaced (noted 2027-01-02).** P38 moved the tables from their own CSS to the Fluent components. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Web DataGrid Visual Consistency is a presentation-only fix for the Financial application's React web frontend (Financial.Web). Today, the five main data tables — Assets Current Prices, Portfolio Summary, Assets Transactions, Assets Credits, and the two Shares Dividend Check tables (Dividend History, By Year) — each implement their own plain-CSS table styling independently, with no shared table stylesheet or component. This has produced real inconsistencies: three of the five grids have no alternating-row (zebra) striping at all, font sizes vary between 18px (inherited, on the reference and Dividend Check grids), 13px (Portfolio Summary), and 12px (Transactions, Credits), and header styling varies between a plain left-aligned label (reference, Dividend Check) and an uppercase, letter-spaced, muted-color label (Portfolio Summary, Transactions, Credits). Numeric-column alignment is already right-aligned everywhere, but implemented five different ways (a dedicated per-component CSS class in most grids, plain positional `nth-child` selection in Portfolio Summary), with no shared definition.

@@ -1,5 +1,7 @@
 # Reserve Bucket Entity
 
+> **Replaced (noted 2027-01-02).** Reserve buckets became the pots of a Pots account (P60 F09 and F10). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This feature converts how the Financial app models reserve/savings buckets in the "Reserva" (income-split) feature. Today, `ReserveBucket` is a hardcoded 4-member enum (`Investimento`, `HouseTreats`, `Ariana`, `Gleison`), and the percentage each bucket receives from a posted income split is a compiled-in fraction inside a static `ReserveSplitCalculator` (exact thirds and sixths), returned as a fixed-shape `ReserveSplitResult` record. This PRD replaces the enum with a real `ReserveBucket` domain entity — following the exact pattern already established by `Bank` and `IncomeSource` — that directly carries its own name, active status, and split percentage, and deletes `ReserveSplitCalculator`/`ReserveSplitResult` in favor of each bucket computing its own share.

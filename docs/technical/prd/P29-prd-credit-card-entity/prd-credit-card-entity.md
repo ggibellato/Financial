@@ -1,5 +1,7 @@
 # Credit Card Entity
 
+> **Replaced (noted 2027-01-02).** A credit card is an account made from the Credit card template (P60 F07). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Credit Card Entity introduces a first-class `CreditCard` domain entity into the Financial app, a personal finance tool used by its owner to track income, expenses, and investments across UK and Brazil accounts. Today, valid credit cards are defined as a hardcoded C# enum duplicated across three places in the codebase (the domain layer, the WPF desktop app, and the React web app), with no way to track whether a card is still active or when its next invoice payment is due. This feature replaces that enum with a seeded, referenceable entity — following the exact pattern already established for `Bank` and `IncomeSource` — giving the app a single source of truth for known cards, a lifecycle flag that blocks new entries against retired cards, and a due-date field that lays the groundwork for future payment reminders.

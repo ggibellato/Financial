@@ -1,5 +1,7 @@
 # Feature Specification: Investment Calculation Core
 
+> **Complete (noted 2027-01-02).** Built as P46. The WPF parts are gone (ADR-002). The text below is kept as it was written.
+
 **Feature Branch**: `003-investment-calculation-core`
 
 **Created**: 2026-09-10

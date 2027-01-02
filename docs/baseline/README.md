@@ -15,6 +15,8 @@ What the app is today, how it is built and which business rules it follows. Read
 | [10-domain-cashflow.md](10-domain-cashflow.md) | CashFlow rules |
 | [12-deployment.md](12-deployment.md) | Docker, local deploy, data migrations, import tools |
 
+History: the finished [PRDs](../technical/prd/README.md) and [specs](../technical/specs/README.md) say why something was built. They are frozen, and these pages win when they differ.
+
 Elsewhere: tests in the `testing-guide-Financial` skill, CI in [ci-affected-pipeline.md](../ci-affected-pipeline.md), Google in [google-setup.md](../google-setup.md), UI rules in [docs/ui](../ui/README.md).
 
 ## What the system is

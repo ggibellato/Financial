@@ -1,5 +1,7 @@
 # Credit Card Expense Invoice-Period Date Model
 
+> **Partly replaced (noted 2027-01-02).** P60 F08 replaced the settlement part: paying a statement writes one transfer and the charges do not change. A charge still counts in its statement month. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This feature reworks how the Financial CashFlow domain tracks dates and settlement state for credit card expenses. Today, a single `Date` field on `Expense` is overloaded to mean both "when the purchase happened" and "when the invoice was paid," while a separate `SettledAt` field independently tracks the payment date — creating ambiguity, redundant state, and incorrect monthly reporting.

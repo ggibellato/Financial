@@ -1,5 +1,7 @@
 # Portfolio Dashboard and Data Quality
 
+> **Partly replaced (noted 2027-01-02).** The unresolved tax warning now lists only credit types the app does not recognise: the calculation status it used was removed (P51-F06). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Portfolio Dashboard and Data Quality gives the Investment bounded context its first portfolio-wide

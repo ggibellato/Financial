@@ -1,5 +1,7 @@
 # Reserve Withdrawal via Bank
 
+> **Replaced (noted 2027-01-02).** Reserva became a Pots account. A withdrawal is now one linked operation, paid by a bank, by card or without payment (P60 F10, P62). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Reserve Withdrawal via Bank extends the existing Reserva withdrawal workflow so that a withdrawal can optionally pass through one of the user's bank accounts. Today a withdrawal only creates a negative reserve movement on a bucket. When the money actually lands in a bank and is then spent from that bank, the bank-side cash flow (balance, monthly expenses, category totals) does not reflect it, and the user must key two extra expenses by hand.

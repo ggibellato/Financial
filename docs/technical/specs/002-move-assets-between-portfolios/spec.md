@@ -1,5 +1,7 @@
 # Feature Specification: Move Assets Between Portfolios
 
+> **Complete (noted 2027-01-02).** Built. The WPF parts are gone (ADR-002). The text below is kept as it was written.
+
 **Feature Branch**: `002-move-assets-between-portfolios`
 
 **Created**: 2026-08-21

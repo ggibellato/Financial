@@ -1,5 +1,7 @@
 # Bank Transfers and Balance Reconciliation
 
+> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and transfers and balance adjustments are entered on the account screen. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 This product adds two capabilities to the CashFlow domain of the Financial app: recording an internal **transfer** of money between two of the user's own bank accounts, and **reconciling** a bank's computed balance against what the real bank statement shows. Both are for a single user managing their own personal finances after retiring their spreadsheet as the source of truth.

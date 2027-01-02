@@ -1,5 +1,7 @@
 # Admin Entity CRUD
 
+> **Partly replaced (noted 2027-01-02).** The Bank, Credit card and Reserve bucket pages (F05, F07, F11) were replaced by Admin → Accounts and "Manage pots" (P60). Categories are a tree since P75. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Admin Entity CRUD adds a dedicated administration area to Financial, giving the household administrator direct create, read, edit, and delete control over the ten reference-data entities that today can only be created implicitly (through transaction entry) or edited through narrow, partial-update endpoints buried inside unrelated workflows. It introduces a new **Admin** navigation section — separated from the existing Investment and CashFlow sections by a divider at the bottom of the sidebar — with two sub-groups, **Investment** (Assets, Brokers, Portfolios) and **CashFlow** (Banks, Categories, Credit Cards, Income Sources, Investment Accounts, Recurring Bills, Reserve Buckets), each exposing a dedicated screen per entity.

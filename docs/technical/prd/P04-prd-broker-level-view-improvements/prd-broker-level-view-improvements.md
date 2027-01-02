@@ -1,5 +1,7 @@
 # Broker-Level View Improvements
 
+> **Partly replaced (noted 2027-01-02).** P10 split Active and Historic, so the broker transactions leave out closed positions unless the Historic scope is asked for. The charts moved to the Allocation tab (P68). The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Broker-Level View Improvements extends the Financial application's Broker Summary and Transactions views, in both the WPF desktop application and the React web application, with corrected totals, visual portfolio/asset breakdowns, and a monthly investment trend chart. Today, selecting a Broker node shows only three aggregate totals (Total Bought, Total Sold, Total Credits) in the web app, but in WPF it incorrectly falls back to the individual-asset layout, displaying a cluttered set of zeroed, meaningless fields (Quantity, ISIN, Country, Current Value section, and more). Neither platform currently shows a net "Total Invested" figure, nor any visual breakdown of how a broker's capital is distributed across its portfolios and assets.

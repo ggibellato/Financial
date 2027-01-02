@@ -1,5 +1,7 @@
 # Annual Summary Tab Sub-Tab Redesign
 
+> **Partly replaced (noted 2027-01-02).** P18 fills in January's Month Result, which F03 leaves empty, and replaced the fixed list of 11 accounts. The text below is kept as it was written.
+
 ## 1. Executive Summary
 
 Annual Summary Tab Sub-Tab Redesign reorganizes `Financial.CashFlow`'s Annual Summary tab, which today stacks three separate tables — Category Totals, Investment Diffs, and Income Summary — on a single scrolling page sharing one year picker. It is used by the same single developer-maintainer that all prior CashFlow PRDs serve. The core value is legibility: today's page mixes spending-by-category, income, and investment-account tracking into one dense view, forcing the developer to scroll past unrelated tables just to check one figure.
