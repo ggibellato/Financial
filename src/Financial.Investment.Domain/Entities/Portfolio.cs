@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
 
@@ -15,9 +16,8 @@ public class Portfolio
     /// that could disagree with <see cref="Assets"/>.</summary>
     public bool IsEmpty => _assets.Count == 0;
 
-    private List<Asset> _assets = new List<Asset>();
-    public IReadOnlyCollection<Asset> Assets { get => _assets.AsReadOnly(); private set => SetAssets(value); }
-    private void SetAssets(IReadOnlyCollection<Asset> data) => EntityGuard.ReplaceAll(_assets, data);
+    private ImmutableList<Asset> _assets = [];
+    public IReadOnlyCollection<Asset> Assets { get => _assets; private set => _assets = [.. value]; }
 
     private Portfolio()
     {
@@ -41,7 +41,7 @@ public class Portfolio
 
     public void AddAsset(Asset asset)
     {
-        _assets.Add(asset);
+        _assets = _assets.Add(asset);
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ public class Portfolio
                 $"Portfolio \"{Name}\" already has an asset named \"{asset.Name}\".");
         }
 
-        _assets.Add(asset);
+        _assets = _assets.Add(asset);
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ public class Portfolio
             return false;
         }
 
-        _assets.RemoveAt(index);
+        _assets = _assets.RemoveAt(index);
         return true;
     }
 }

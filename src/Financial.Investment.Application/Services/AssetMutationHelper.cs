@@ -63,15 +63,11 @@ internal static class AssetMutationHelper
             return null;
         }
 
-        var asset = repository.GetAsset(brokerName!, portfolioName!, assetName!, scope);
-        if (asset == null)
-        {
-            return null;
-        }
-
-        // The mutation runs inside the save, not before it: the whole document is re-serialized
-        // on write, and a change applied outside that exclusion can be walked half-applied.
-        if (!await repository.ApplyAndSaveAsync(() => mutation(asset)).ConfigureAwait(false))
+        // The asset is found inside the save, not before it: a save that is refused while this one
+        // waits replaces every entity, and a change to the old asset would be lost without an error.
+        var saved = await repository.ApplyAndSaveAsync(() =>
+            repository.GetAsset(brokerName!, portfolioName!, assetName!, scope) is { } asset && mutation(asset)).ConfigureAwait(false);
+        if (!saved)
         {
             return null;
         }

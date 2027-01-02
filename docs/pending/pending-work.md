@@ -29,9 +29,11 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 |---|---|---|---|---|
 | | **Fixes** | | | |
 | [W01](#w01-the-app-can-start-before-its-internet-proxy) | The app can start before its internet proxy | Ready | `fix/app-start-order` | Done |
-| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` | |
+| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` | Done |
 | [W03](#w03-two-moderate-warnings-in-the-web-packages) | Two moderate warnings in the web packages | From 24 January 2027 | `build/minimatch-update` | |
-| [W04](#w04-dialogs-show-the-browsers-own-text-when-the-connection-fails) | Dialogs show the browser's own text when the connection fails | Ready | `fix/dialog-network-error` | |
+| [W04](#w04-dialogs-show-the-browsers-own-text-when-the-connection-fails) | Dialogs show the browser's own text when the connection fails | Ready | `fix/dialog-network-error` | Done |
+| [W24](#w24-a-refused-save-can-lose-another-one) | A refused save can lose another one | Ready | `fix/lost-parallel-saves` | |
+| [W26](#w26-other-forms-that-show-the-browsers-own-text) | Other forms that show the browser's own text | Ready | `fix/form-network-error` | |
 | | **Waiting for the user** | | | |
 | [W05](#w05-three-choices-on-the-broker-allocation-tab) | Three choices on the broker Allocation tab | User decides first | `feat/allocation-tab-choices` | |
 | [W06](#w06-reminder-for-the-security-check) | Reminder for the security check | User | none | |
@@ -42,6 +44,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 | [W10](#w10-unmark-the-statement-on-cards-that-track-part-payments) | "Unmark the statement" on cards that track part payments | Ready | `fix/tracked-card-wording` | |
 | [W11](#w11-small-things-on-the-card-screens) | Small things on the card screens | After W10 | `fix/card-screen-polish` | |
 | [W12](#w12-card-code-clean-up) | Card code clean-up | After W10 and W11 | `refactor/card-code-tidy-up` | |
+| [W25](#w25-pot-withdrawals-that-move-the-money) | Pot withdrawals that move the money | Plan with the user first | `docs/pot-withdrawal-plan` | |
 | | **Investments** | | | |
 | [W13](#w13-small-things-on-the-investment-screens) | Small things on the investment screens | Ready | `fix/investment-screen-polish` | |
 | | **Always-on app** | | | |
@@ -54,8 +57,8 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 | [W20](#w20-look-again-at-the-container-image-alerts) | Look again at the container image alerts | Now and then | `build/image-alerts` | |
 | | **Documents and tools** | | | |
 | [W21](#w21-faster-local-checks) | Faster local checks | Ready | `chore/faster-checks` | |
-| [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` | |
-| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` | |
+| [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` | Done |
+| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` | Dropped |
 | | **Ideas, not planned** | | | |
 | [Ideas](#ideas-not-planned) | Reimbursements, mobile, bank statements, side by side | Only when the user asks | | |
 
@@ -66,7 +69,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 - W18 and W19 both change `infra/production`: one at a time.
 - W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
-Suggested start: W02. W04 and W22 are small and can run beside it.
+Suggested start: W24. W26 is small and can run beside it.
 
 ---
 
@@ -85,7 +88,7 @@ Checked. On 2026-12-31, during a deploy, the app started before `door-out` (Squi
 
 ### W02 Saves at the same instant can answer with an error
 
-Status: open
+Status: Done, 2027-01-02
 
 From the attack test of 2027-01-01: with eight parallel saves to the same asset, one could answer 500 ("Collection was modified") although it was saved.
 
@@ -105,12 +108,33 @@ Checked. `npm audit` shows 2 moderate warnings, in `minimatch` (up to 11.0.24) a
 
 ### W04 Dialogs show the browser's own text when the connection fails
 
-Status: open
+Status: Done, 2027-01-02, with W02
 
 Checked. When a save fails because there is no connection, the dialogs that use `useDialogSubmit` show the raw browser error. Other forms say "Could not save. Check the connection and try again."
 
 - **Where:** `src/Financial.Web/src/hooks/useDialogSubmit.ts` uses `getErrorMessage`. `getSaveErrorMessage` in `utils/formatters.ts` already has the right text.
 - **Done when:** the admin dialogs show the same message as the other forms, with a test.
+
+### W24 A refused save can lose another one
+
+Status: open
+
+Found while doing W02. When a save is refused or fails, the repository goes back to the last saved data and replaces every entity. A save that was waiting, and that looked up its entity before its turn, then changes the old copy: it answers OK but nothing is saved. It needs two saves at the same instant, one of them refused.
+
+- **Fixed in W02:** changes to an asset's credits, transactions and manual prices, in `AssetMutationHelper`.
+- **Left in Investment:** `AssetMoveService`, `PortfolioService.DeleteEmptyPortfolioAsync`, `FundQuotaRecalculationService`, and the automatic price in `AssetPriceLookupService`.
+- **Left in CashFlow:** most updates and deletes, for example `IncomeService.UpdateIncomeAsync` and `ExpenseService.ConfirmExpenseAsync`. Checked in the code only.
+- **How:** look the entity up inside `ApplyAndSaveAsync`. Passing the current data into its delegate would make that hard to forget. Letting the repository refuse a save that waited is smaller, but it also refuses correct saves and misses a lookup made long before.
+- **Done when:** a test like `ParallelSavesTests` passes for both contexts.
+
+### W26 Other forms that show the browser's own text
+
+Status: open
+
+Found while doing W04, in the code only. These save with `getErrorMessage`, so without a connection they show the raw browser error too: `useCredits`, `useTransactions`, `useMensais`, `useInvestmentSnapshots`, `usePriceHistory`, `useReportingCurrency`, `useTitheSettings` and `MoveAssetDialog`.
+
+- **How:** use `getSaveErrorMessage` (or `getDeleteErrorMessage`) where they save, not where they load.
+- **Done when:** each of them shows "Could not save. Check the connection and try again.", with a test.
 
 ---
 
@@ -198,6 +222,19 @@ No change for the user. Checked unless noted:
 - From notes: `CardRefundSuggestion` returns chosen targets that owe nothing.
 
 **Done when:** each one is done or dropped with a reason in the pull request.
+
+### W25 Pot withdrawals that move the money
+
+Status: open
+
+From the user's old list (`docs/app-todo.md`). Parts of it were built and reverted, because it did not work as the user expected. The user wants a better plan first, so that a withdrawal works fully both with a bank and with a card.
+
+- **What the user wants:** the money moves as a transfer from the account that holds the pot money. Paid from a bank or savings account: at the withdrawal. Paid by card: when the card's balance is paid, with the expense itself staying as it is.
+- **Today, paid from a bank:** two expenses on that bank, the money taken from the investment (negative) and the spend. There is no transfer.
+- **Today, paid by card:** the pot goes down on the expense date. Paying the card moves no pot money. Until 2026-12-29 it wrote the money on the paying bank by itself. The user reverted that because the bank balance became too high: they move the money by hand.
+- **Questions for the user:** what was wrong with what was built, with an example; does the app write the transfer by itself, or offer it for the user to confirm with the real date and amount; what happens with a part payment, an unmarked statement or a changed withdrawal; what happens to the entries already there.
+- **Where:** `docs/baseline/10-domain-cashflow.md` §Pots, `PotsService`, `PotWithdrawal`, `CardInvestmentWithdrawals`. The earlier designs are in the PRDs P62 and P74 (F06).
+- **Done when:** the user has approved a PRD with an example of each case. Building it is a new item.
 
 ---
 
@@ -302,15 +339,15 @@ The user asked on 2026-12-18 for quicker checks with the same quality. Part of i
 
 ### W22 The constitution says there is no sign-in
 
-Status: open
+Status: Done, 2027-01-02, with W02
 
 Checked. `.specify/memory/constitution.md` still says "No authentication or authorization", and principle IV forbids it. The app has had a Google sign-in and two roles since December 2026 (ADR-006). Change it only with the `/speckit-constitution` skill. **Done when:** it describes the sign-in and the roles as they are.
 
 ### W23 The old to-do list
 
-Status: open
+Status: Dropped, 2027-01-02, the user keeps the file
 
-[docs/app-todo.md](../app-todo.md) is the user's old list. Its open ideas are copied below. Its last point, pot withdrawals through a bank or a card, was built and changed since then: confirm with the user that nothing is missing.
+[docs/app-todo.md](../app-todo.md) is the user's old list. Its open ideas are copied below. Its last point, pot withdrawals through a bank or a card, is W25.
 
 **Done when:** the user says yes and the file is deleted.
 

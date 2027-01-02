@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
@@ -102,47 +103,36 @@ public class Asset
         _ => PositionType.Flat
     };
 
-    private List<RealisedGain> _realisedGains = new List<RealisedGain>();
+    private ImmutableList<RealisedGain> _realisedGains = [];
     public IReadOnlyCollection<RealisedGain> RealisedGains
     {
-        get => _realisedGains.AsReadOnly();
-        private set => EntityGuard.ReplaceAll(_realisedGains, value);
+        get => _realisedGains;
+        private set => _realisedGains = [.. value];
     }
 
-    private List<Credit> _credits = new List<Credit>();
-    public IReadOnlyCollection<Credit> Credits { get => _credits.AsReadOnly(); private set => SetCredits(value); }
+    private ImmutableList<Credit> _credits = [];
+    public IReadOnlyCollection<Credit> Credits { get => _credits; private set => SetCredits(value); }
     private void SetCredits(IReadOnlyCollection<Credit> data)
     {
-        _credits.Clear();
-        foreach (var credit in data)
-        {
-            AddCreditWithoutClassification(credit);
-        }
+        _credits = [];
+        AddCredits(data);
     }
 
-    private List<TaxClassification> _taxClassifications = new List<TaxClassification>();
+    private ImmutableList<TaxClassification> _taxClassifications = [];
     public IReadOnlyCollection<TaxClassification> TaxClassifications
     {
-        get => _taxClassifications.AsReadOnly();
-        private set => EntityGuard.ReplaceAll(_taxClassifications, value);
+        get => _taxClassifications;
+        private set => _taxClassifications = [.. value];
     }
 
-    private List<AssetPriceSnapshot> _priceSnapshots = new List<AssetPriceSnapshot>();
+    private ImmutableList<AssetPriceSnapshot> _priceSnapshots = [];
     public IReadOnlyCollection<AssetPriceSnapshot> PriceSnapshots
     {
-        get => _priceSnapshots.AsReadOnly();
+        get => _priceSnapshots;
         private set => SetPriceSnapshots(value);
     }
-    private void SetPriceSnapshots(IReadOnlyCollection<AssetPriceSnapshot> data)
-    {
-        var replacement = new List<AssetPriceSnapshot>(data.Count);
-        foreach (var entry in data)
-        {
-            UpsertInto(replacement, entry);
-        }
-
-        _priceSnapshots = replacement;
-    }
+    private void SetPriceSnapshots(IReadOnlyCollection<AssetPriceSnapshot> data) =>
+        _priceSnapshots = data.Aggregate(ImmutableList<AssetPriceSnapshot>.Empty, Upsert);
 
     private Asset() { }
 
@@ -354,7 +344,7 @@ public class Asset
         {
             var realisedGain = RealisedGainRegenerator.CalculateRealisedGain(
                 transaction, ledger, Transactions, method, createdAt, allocation);
-            _realisedGains.Add(realisedGain);
+            _realisedGains = _realisedGains.Add(realisedGain);
             AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
         }
 
@@ -374,11 +364,12 @@ public class Asset
 
     internal void AppendBackfilledRealisedGain(RealisedGain record)
     {
-        _realisedGains.Add(record);
+        _realisedGains = _realisedGains.Add(record);
         RefreshRealisedCapitalGain();
     }
 
-    internal void AppendTaxClassification(TaxClassification classification) => _taxClassifications.Add(classification);
+    internal void AppendTaxClassification(TaxClassification classification) =>
+        _taxClassifications = _taxClassifications.Add(classification);
 
     public TaxClassification? FindTaxClassificationBySource(SourceType sourceType, Guid sourceId) =>
         _taxClassifications.FirstOrDefault(c => c.SourceType == sourceType && c.SourceId == sourceId && c.Status == TaxClassificationStatus.Active);
@@ -394,7 +385,8 @@ public class Asset
             return false;
         }
 
-        return _taxClassifications.Remove(classification);
+        _taxClassifications = _taxClassifications.Remove(classification);
+        return true;
     }
 
     internal void RefreshRealisedCapitalGain() =>
@@ -593,7 +585,7 @@ public class Asset
             return false;
         }
 
-        _credits[index] = updatedCredit;
+        _credits = _credits.SetItem(index, updatedCredit);
 
         RemoveTaxClassificationBySource(SourceType.Credit, updatedCredit.Id);
         AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, createdAt));
@@ -611,7 +603,7 @@ public class Asset
             return false;
         }
 
-        _credits.RemoveAt(index);
+        _credits = _credits.RemoveAt(index);
         RemoveTaxClassificationBySource(SourceType.Credit, creditId);
         return true;
     }
@@ -630,7 +622,7 @@ public class Asset
             throw new ArgumentNullException(nameof(credit));
         }
 
-        _credits.Add(credit);
+        _credits = _credits.Add(credit);
     }
 
     public void SetValuationMethod(ValuationMethod valuationMethod)
@@ -662,46 +654,22 @@ public class Asset
 
     public bool RemovePrice(DateOnly date)
     {
-        var current = _priceSnapshots;
-        var index = current.FindIndex(entry => entry.Date == date);
-        if (index < 0 || !current[index].IsManual)
+        var index = _priceSnapshots.FindIndex(entry => entry.Date == date);
+        if (index < 0 || !_priceSnapshots[index].IsManual)
         {
             return false;
         }
 
-        var updated = new List<AssetPriceSnapshot>(current);
-        updated.RemoveAt(index);
-        _priceSnapshots = updated;
+        _priceSnapshots = _priceSnapshots.RemoveAt(index);
         return true;
     }
 
-    /// <summary>
-    /// Price history is replaced wholesale rather than edited in place. Recording a fetched price
-    /// and reading the history happen concurrently — a portfolio grid prices every row at once
-    /// while the asset page loads details for one of them — and an in-place Add or index
-    /// assignment breaks an enumeration that is already running, which is what produced
-    /// "Collection was modified" during a save. A published list is never touched again, so a
-    /// reader keeps a stable view for as long as it needs one, and AssetPriceSnapshot is
-    /// immutable so the entries can be shared between the old list and the new one.
-    /// </summary>
-    private void UpsertPriceEntry(AssetPriceSnapshot entry)
-    {
-        var updated = new List<AssetPriceSnapshot>(_priceSnapshots);
-        UpsertInto(updated, entry);
-        _priceSnapshots = updated;
-    }
+    private void UpsertPriceEntry(AssetPriceSnapshot entry) => _priceSnapshots = Upsert(_priceSnapshots, entry);
 
-    private static void UpsertInto(List<AssetPriceSnapshot> entries, AssetPriceSnapshot entry)
+    private static ImmutableList<AssetPriceSnapshot> Upsert(ImmutableList<AssetPriceSnapshot> entries, AssetPriceSnapshot entry)
     {
         var index = entries.FindIndex(existing => existing.Date == entry.Date);
-        if (index >= 0)
-        {
-            entries[index] = entry;
-        }
-        else
-        {
-            entries.Add(entry);
-        }
+        return index >= 0 ? entries.SetItem(index, entry) : entries.Add(entry);
     }
 
     private static string NormalizeLocalTypeCode(string localTypeCode)

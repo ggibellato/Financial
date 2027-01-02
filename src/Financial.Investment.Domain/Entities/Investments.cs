@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Shared.Abstractions.Currencies;
@@ -8,13 +9,11 @@ namespace Financial.Investment.Domain.Entities;
 
 public class Investments
 {
-    private List<Broker> _activeBrokers = new List<Broker>();
-    public IReadOnlyCollection<Broker> ActiveBrokers { get => _activeBrokers.AsReadOnly(); private set => SetActiveBrokers(value); }
-    private void SetActiveBrokers(IReadOnlyCollection<Broker> data) => EntityGuard.ReplaceAll(_activeBrokers, data);
+    private ImmutableList<Broker> _activeBrokers = [];
+    public IReadOnlyCollection<Broker> ActiveBrokers { get => _activeBrokers; private set => _activeBrokers = [.. value]; }
 
-    private List<Broker> _historicBrokers = new List<Broker>();
-    public IReadOnlyCollection<Broker> HistoricBrokers { get => _historicBrokers.AsReadOnly(); private set => SetHistoricBrokers(value); }
-    private void SetHistoricBrokers(IReadOnlyCollection<Broker> data) => EntityGuard.ReplaceAll(_historicBrokers, data);
+    private ImmutableList<Broker> _historicBrokers = [];
+    public IReadOnlyCollection<Broker> HistoricBrokers { get => _historicBrokers; private set => _historicBrokers = [.. value]; }
 
     /// <summary>
     /// Defaults to GBP - matching three of the four existing brokers - both for a freshly created
@@ -35,12 +34,12 @@ public class Investments
 
     public void AddActiveBroker(Broker broker)
     {
-        _activeBrokers.Add(broker);
+        _activeBrokers = _activeBrokers.Add(broker);
     }
 
     public void AddHistoricBroker(Broker broker)
     {
-        _historicBrokers.Add(broker);
+        _historicBrokers = _historicBrokers.Add(broker);
     }
 
     public void SetReportingCurrency(Currency currency) => ReportingCurrency = currency;
@@ -79,7 +78,7 @@ public class Investments
         var broker = Broker.Create(name, currency);
         broker.SetLegalIdentity(legalName, cnpj);
         broker.SetIncludeInTithe(includeInTithe);
-        _activeBrokers.Add(broker);
+        _activeBrokers = _activeBrokers.Add(broker);
         return broker;
     }
 
@@ -137,10 +136,10 @@ public class Investments
         if (activeBroker is not null)
         {
             EnsureEmpty(activeBroker);
-            _activeBrokers.Remove(activeBroker);
+            _activeBrokers = _activeBrokers.Remove(activeBroker);
             if (FindHistoricBroker(name) is null)
             {
-                _historicBrokers.Add(activeBroker);
+                _historicBrokers = _historicBrokers.Add(activeBroker);
             }
             return;
         }
@@ -149,7 +148,7 @@ public class Investments
             ?? throw new KeyNotFoundException($"Broker \"{name}\" was not found.");
 
         EnsureEmpty(historicBroker);
-        _historicBrokers.Remove(historicBroker);
+        _historicBrokers = _historicBrokers.Remove(historicBroker);
     }
 
     private void EnsureNameIsUnique(string name, Broker? excluding)

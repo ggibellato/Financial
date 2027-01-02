@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Financial.Investment.Domain.Rules;
 
@@ -8,7 +9,7 @@ namespace Financial.Investment.Domain.Entities;
 
 public class Transactions : ICollection<Transaction>
 {
-    private readonly List<Transaction> _items = new();
+    private ImmutableList<Transaction> _items = [];
     private decimal _totalSoldQuantity;
     private decimal _totalSoldValue;
 
@@ -36,13 +37,12 @@ public class Transactions : ICollection<Transaction>
 
         if (canAppend)
         {
-            _items.Add(transaction);
+            _items = _items.Add(transaction);
             Apply(transaction);
         }
         else
         {
-            _items.Add(transaction);
-            Recompute();
+            ReplaceItems(_items.Add(transaction));
         }
     }
 
@@ -69,8 +69,7 @@ public class Transactions : ICollection<Transaction>
             return false;
         }
 
-        _items[index] = updatedTransaction;
-        Recompute();
+        ReplaceItems(_items.SetItem(index, updatedTransaction));
         return true;
     }
 
@@ -84,28 +83,25 @@ public class Transactions : ICollection<Transaction>
             return false;
         }
 
-        _items.RemoveAt(index);
-        Recompute();
+        ReplaceItems(_items.RemoveAt(index));
         return true;
     }
 
-    private void Recompute()
+    private void ReplaceItems(IEnumerable<Transaction> items)
     {
-        var ordered = TransactionReplayOrder.Sort(_items).ToList();
-
-        _items.Clear();
-        Quantity = 0;
-        AveragePrice = 0;
-        InvestedAmount = 0;
-        RealisedCapitalGain = 0;
-        _totalSoldQuantity = 0;
-        _totalSoldValue = 0;
-
-        foreach (var transaction in ordered)
+        var replayed = new Transactions { _items = [.. TransactionReplayOrder.Sort(items)] };
+        foreach (var transaction in replayed._items)
         {
-            _items.Add(transaction);
-            Apply(transaction);
+            replayed.Apply(transaction);
         }
+
+        _items = replayed._items;
+        Quantity = replayed.Quantity;
+        AveragePrice = replayed.AveragePrice;
+        InvestedAmount = replayed.InvestedAmount;
+        RealisedCapitalGain = replayed.RealisedCapitalGain;
+        _totalSoldQuantity = replayed._totalSoldQuantity;
+        _totalSoldValue = replayed._totalSoldValue;
     }
 
     /// <summary>
@@ -156,11 +152,7 @@ public class Transactions : ICollection<Transaction>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     bool ICollection<Transaction>.IsReadOnly => false;
-    void ICollection<Transaction>.Clear()
-    {
-        _items.Clear();
-        Recompute();
-    }
+    void ICollection<Transaction>.Clear() => ReplaceItems([]);
     bool ICollection<Transaction>.Contains(Transaction item) => item != null && _items.Contains(item);
     void ICollection<Transaction>.CopyTo(Transaction[] array, int arrayIndex) => _items.CopyTo(array, arrayIndex);
     bool ICollection<Transaction>.Remove(Transaction item) => item != null && RemoveById(item.Id);

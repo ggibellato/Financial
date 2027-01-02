@@ -23,7 +23,9 @@ Both main documents carry a `Version`:
 
 ## Saving
 
-Every change goes through the repository's `ApplyAndSaveAsync`: it applies the change, serializes the whole document and writes it, one save at a time. If either step throws, the repository goes back to the last document it handed to storage.
+Every change goes through the repository's `ApplyAndSaveAsync`: it applies the change, serializes the whole document and writes it, one save at a time. If either step throws, the repository goes back to the last document it handed to storage. That replaces every entity, so a save must look up what it changes inside `ApplyAndSaveAsync`.
+
+Reads don't wait for a save. Each list in the data is replaced on a change, never edited in place, so a read that has started keeps its own list.
 
 - `LocalJsonStorage` writes a `.tmp` file and renames it over the original, so a crash cannot leave half a file.
 - `RemoteJsonStorage` downloads and uploads through `IRemoteFileClient` (Google Drive), gzipped when the name ends in `.gz`.
