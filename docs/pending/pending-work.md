@@ -60,6 +60,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 **What can run at the same time:** every item marked Ready, except these, which change the same files:
 
 - W10, W11 and W12: one after the other.
+- W05 and W13 both change the broker charts (`BrokerBreakdownCharts.tsx`): one at a time.
 - W01, W18 and W19 all change `infra/production`: one at a time.
 - W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
