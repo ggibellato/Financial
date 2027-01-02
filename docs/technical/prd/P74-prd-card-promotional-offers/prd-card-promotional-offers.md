@@ -1,6 +1,6 @@
 # Card Promotional Offers and Part Payments
 
-> **Partly replaced (noted 2027-01-02).** Paying a card no longer writes an investment withdrawal, which changes F06 (see the notes of 2026-12-29 below). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** Paying a card no longer writes an investment withdrawal, which changes F06 (see the notes of 2026-12-29 below).
 
 ## 1. Executive Summary
 

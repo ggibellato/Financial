@@ -1,6 +1,6 @@
 # Feature Specification: Valuation Methods and Provenance
 
-> **Partly replaced (noted 2027-01-02).** Built as P48. Holdings without a market price are now tracked by balance, with deposits and withdrawals (P69). The WPF parts are gone (ADR-002). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** Built as P48. Holdings without a market price are now tracked by balance, with deposits and withdrawals (P69). The WPF parts are gone (ADR-002).
 
 **Feature Branch**: `005-valuation-methods-provenance`
 

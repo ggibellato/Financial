@@ -1,6 +1,6 @@
 # Broker-Level View Improvements
 
-> **Partly replaced (noted 2027-01-02).** P10 split Active and Historic, so the broker transactions leave out closed positions unless the Historic scope is asked for. The charts moved to the Allocation tab (P68). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P10 split Active and Historic, so the broker transactions leave out closed positions unless the Historic scope is asked for. The charts moved to the Allocation tab (P68).
 
 ## 1. Executive Summary
 

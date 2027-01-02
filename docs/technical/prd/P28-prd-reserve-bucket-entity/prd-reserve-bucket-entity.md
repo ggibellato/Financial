@@ -1,6 +1,6 @@
 # Reserve Bucket Entity
 
-> **Replaced (noted 2027-01-02).** Reserve buckets became the pots of a Pots account (P60 F09 and F10). The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** Reserve buckets became the pots of a Pots account (P60 F09 and F10).
 
 ## 1. Executive Summary
 

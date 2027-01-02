@@ -1,6 +1,6 @@
 # BR Bond Finance Service Integration
 
-> **Partly replaced (noted 2027-01-02).** The standard price source now takes a fixed list of asset classes, not every class except bonds and crypto. The bond sources today are in `docs/baseline/08-integrations.md`. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** The standard price source now takes a fixed list of asset classes, not every class except bonds and crypto. The bond sources today are in `docs/baseline/08-integrations.md`.
 
 ## 1. Executive Summary
 

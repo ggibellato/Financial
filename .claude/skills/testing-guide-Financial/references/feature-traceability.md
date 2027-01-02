@@ -34,8 +34,8 @@ P{NN}-F{NN}-{feature-slug}-{SS}
 - Extraction regex for the id, used by every audit below:
   `P[0-9]{2}-(F[0-9]{2}|CF)-[a-z0-9-]+-[0-9]{2}`.
 
-Existing PRDs (P01–P44) are not retro-numbered; add ids to a PRD the first time one of its
-features gets an AC-tracing test, and only to that feature's group.
+Add ids only to a PRD that is being built. A finished PRD is frozen (`docs/technical/prd/README.md`), so one
+without ids never gets them: a test for its behaviour cites the pull request instead (see "No PRD" below).
 
 ## Setup pattern — identical to any other Integration test
 

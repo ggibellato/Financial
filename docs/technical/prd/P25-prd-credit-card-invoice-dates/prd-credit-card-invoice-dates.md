@@ -1,6 +1,6 @@
 # Credit Card Expense Invoice-Period Date Model
 
-> **Partly replaced (noted 2027-01-02).** P60 F08 replaced the settlement part: paying a statement writes one transfer and the charges do not change. A charge still counts in its statement month. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P60 F08 replaced the settlement part: paying a statement writes one transfer and the charges do not change. A charge still counts in its statement month.
 
 ## 1. Executive Summary
 

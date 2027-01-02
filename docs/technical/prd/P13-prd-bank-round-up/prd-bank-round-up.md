@@ -1,6 +1,6 @@
 # Bank Round-Up Tracking
 
-> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and P66 decides where a round-up goes. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** Banks are accounts since P60, and P66 decides where a round-up goes.
 
 ## 1. Executive Summary
 

@@ -1,6 +1,6 @@
 # Bank Operations Tab Redesign
 
-> **Replaced (noted 2027-01-02).** The Monthly page and its bank operations tab are gone. Transfers and balance adjustments are entered on the account screen (P60). The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** The Monthly page and its bank operations tab are gone. Transfers and balance adjustments are entered on the account screen (P60).
 
 ## 1. Executive Summary
 

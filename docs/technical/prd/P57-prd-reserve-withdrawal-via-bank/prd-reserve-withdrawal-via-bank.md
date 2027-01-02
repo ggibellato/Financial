@@ -1,6 +1,6 @@
 # Reserve Withdrawal via Bank
 
-> **Replaced (noted 2027-01-02).** Reserva became a Pots account. A withdrawal is now one linked operation, paid by a bank, by card or without payment (P60 F10, P62). The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** Reserva became a Pots account. A withdrawal is now one linked operation, paid by a bank, by card or without payment (P60 F10, P62).
 
 ## 1. Executive Summary
 

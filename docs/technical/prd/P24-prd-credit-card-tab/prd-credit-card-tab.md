@@ -1,6 +1,6 @@
 # Credit Card Tab
 
-> **Replaced (noted 2027-01-02).** The Monthly page and its Credit Card tab are gone. Card charges are entered and listed on the card's account screen (P60). The text below is kept as it was written.
+> **Replaced (noted 2027-01-02).** The Monthly page and its Credit Card tab are gone. Card charges are entered and listed on the card's account screen (P60).
 
 ## 1. Executive Summary
 

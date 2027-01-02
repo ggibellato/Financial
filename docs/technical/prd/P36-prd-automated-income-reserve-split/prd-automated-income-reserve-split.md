@@ -1,6 +1,6 @@
 # Automated Income Reserve Split
 
-> **Partly replaced (noted 2027-01-02).** P60 F09 replaced the auto-split flag with a Pots account chosen on the income source. P60 F10 writes the split as one linked pot deposit. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P60 F09 replaced the auto-split flag with a Pots account chosen on the income source. P60 F10 writes the split as one linked pot deposit.
 
 ## 1. Executive Summary
 

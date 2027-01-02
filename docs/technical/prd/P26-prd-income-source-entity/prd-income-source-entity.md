@@ -1,6 +1,6 @@
 # Income Source Entity
 
-> **Partly replaced (noted 2027-01-02).** P27: an income points to its source by id, not by name. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P27: an income points to its source by id, not by name.
 
 ## 1. Executive Summary
 

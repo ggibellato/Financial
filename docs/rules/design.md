@@ -17,10 +17,8 @@ Answer these in writing before you propose an approach. If you cannot answer one
 
 ## Earlier PRDs and specs
 
-Start from the code and `docs/baseline/`, not from an old PRD: a finished PRD or spec is frozen and may describe
-something that was replaced. Check its status in `docs/technical/prd/README.md` or `docs/technical/specs/README.md`.
-A change to a finished feature gets its own PRD or none, never an edit of the old one. Add a row to that index for each
-new PRD or spec, with the status "Being built".
+A change to a finished feature gets its own PRD or none, never an edit of the old one. Add a row for each new PRD or
+spec to its index (`docs/technical/prd/README.md` has the rules and statuses).
 
 ## Slicing
 

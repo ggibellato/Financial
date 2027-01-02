@@ -1,6 +1,6 @@
 # WPF DataGrid Visual Consistency
 
-> **Withdrawn (noted 2027-01-02).** It only changed the WPF app, which was removed (ADR-002, P59). The text below is kept as it was written.
+> **Withdrawn (noted 2027-01-02).** It only changed the WPF app, which was removed (ADR-002, P59).
 
 ## 1. Executive Summary
 

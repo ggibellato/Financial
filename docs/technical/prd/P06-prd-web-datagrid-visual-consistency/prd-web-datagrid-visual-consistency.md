@@ -1,6 +1,6 @@
 # Web DataGrid Visual Consistency
 
-> **Partly replaced (noted 2027-01-02).** P38 moved the tables from their own CSS to the Fluent components. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P38 moved the tables from their own CSS to the Fluent components.
 
 ## 1. Executive Summary
 

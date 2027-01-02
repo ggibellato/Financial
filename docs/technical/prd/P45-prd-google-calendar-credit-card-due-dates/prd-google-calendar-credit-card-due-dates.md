@@ -1,6 +1,6 @@
 # Google Calendar Integration for Credit-Card Due Dates
 
-> **Partly replaced (noted 2027-01-02).** A month with nothing due has no event (P60 F15). The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** A month with nothing due has no event (P60 F15).
 
 ## 1. Executive Summary
 

@@ -1,6 +1,6 @@
 # Savings Accounts
 
-> **Partly replaced (noted 2027-01-02).** P70: a Savings account can pay an expense, which F01 refuses. The text below is kept as it was written.
+> **Partly replaced (noted 2027-01-02).** P70: a Savings account can pay an expense, which F01 refuses.
 
 ## 1. Executive Summary
 
