@@ -11,6 +11,7 @@ Personal tool to follow investments (Brazil + UK brokers) and household cash flo
 | `infra/production/README.md`, `docs/emergency.md` | The installed app: sign-in, public address, people; what to do when something goes wrong |
 | `docs/technical/` | Design records: ADRs (`adr/`), PRDs with their feature specs (`prd/`), Spec Kit specs (`specs/`) |
 | `docs/ci-affected-pipeline.md` | CI, coverage gates, nightly run, security scans |
+| `docs/pending/pending-work.md` | The one list of open work: how a session takes an item and closes it |
 
 ## Solution layout
 
