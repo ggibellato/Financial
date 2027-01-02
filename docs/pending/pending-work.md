@@ -4,11 +4,11 @@ Written 2027-01-02. This is the one list that says what is still open. Each item
 
 ## How to work on an item
 
-1. **Check that it is free.** Its `Status` line says open (the table never shows that), and `git branch -a --list "*<branch>*"`, with the branch from the table, finds nothing. Otherwise pick a different item.
-2. **Take it by creating the branch.** In the repo folder when nobody else works there, otherwise in a worktree: `./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`. From the second worktree on, add free ports with `-ApiPort` and `-WebPort`: with the default ones, its web app would talk to the other session's API. All worktrees share the same branches, so the other sessions see it at once.
+1. **Check that it is free.** Its `Status` in the table is empty, and `git branch -a --list "*<branch>*"`, with the branch from the table, finds nothing. Otherwise pick a different item.
+2. **Take it by creating the branch.** In the repo folder when nobody else works there, otherwise in a worktree: `./scripts/new-worktree.ps1 -Topic <topic> -Branch <branch>`. From the second worktree on, add free ports with `-ApiPort` and `-WebPort`: with the default ones, its web app would talk to the other session's API. All worktrees share the same branches, so the other sessions see it at once. Then write `Implementing` in its `Status` in the table, on that branch.
 3. **Check the item against the code first.** "Checked" means the code was read on 2027-01-02. "From notes" means it comes from older notes and may be fixed already.
 4. **Answer its open questions with the user** before building.
-5. **Close it in its own pull request.** An item that ends with no other file changed is closed in the next pull request of any item. Change only that item's `Status` line, to `Done, <date>` or `Dropped, <date>, <reason>`; the branch name leads to the pull request. Don't touch the table or other items: two sessions that change the same lines get a merge conflict.
+5. **Close it in its own pull request.** An item that ends with no other file changed is closed in the next pull request of any item. Change its `Status` line to `Done, <date>` or `Dropped, <date>, <reason>`, and its `Status` in the table to `Done` or `Dropped`; the branch name leads to the pull request. Don't touch other items or their rows. If two sessions closed items in neighbouring rows, Git reports a conflict: keep both changes.
 6. **Something new turns up?** Add it at the end of its group with the next free number. Numbers are never reused, also not those already moved out of this file.
 
 List what is open:
@@ -23,39 +23,41 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 
 ## Overview
 
-| # | Item | Who or when | Branch |
-|---|---|---|---|
-| | **Fixes** | | |
-| [W01](#w01-the-app-can-start-before-its-internet-proxy) | The app can start before its internet proxy | Ready | `fix/app-start-order` |
-| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` |
-| [W03](#w03-two-moderate-warnings-in-the-web-packages) | Two moderate warnings in the web packages | From 24 January 2027 | `build/minimatch-update` |
-| [W04](#w04-dialogs-show-the-browsers-own-text-when-the-connection-fails) | Dialogs show the browser's own text when the connection fails | Ready | `fix/dialog-network-error` |
-| | **Waiting for the user** | | |
-| [W05](#w05-three-choices-on-the-broker-allocation-tab) | Three choices on the broker Allocation tab | User decides first | `feat/allocation-tab-choices` |
-| [W06](#w06-reminder-for-the-security-check) | Reminder for the security check | User | none |
-| [W07](#w07-bitcoin-price-after-the-yahoo-fallback) | Bitcoin price after the Yahoo fallback | User | none |
-| [W08](#w08-git-sometimes-cant-write-its-files) | Git sometimes can't write its files | User investigates | none |
-| | **Cards** | | |
-| [W09](#w09-calendar-amount-goes-stale-when-a-statement-closes) | Calendar amount goes stale when a statement closes | Ready | `fix/calendar-amount-stale` |
-| [W10](#w10-unmark-the-statement-on-cards-that-track-part-payments) | "Unmark the statement" on cards that track part payments | Ready | `fix/tracked-card-wording` |
-| [W11](#w11-small-things-on-the-card-screens) | Small things on the card screens | After W10 | `fix/card-screen-polish` |
-| [W12](#w12-card-code-clean-up) | Card code clean-up | After W10 and W11 | `refactor/card-code-tidy-up` |
-| | **Investments** | | |
-| [W13](#w13-small-things-on-the-investment-screens) | Small things on the investment screens | Ready | `fix/investment-screen-polish` |
-| | **Always-on app** | | |
-| [W14](#w14-jaeger-or-tempo-targets-and-memory) | Jaeger or Tempo, targets and memory | 8 January 2027, 10:00 | `chore/one-trace-store` |
-| [W15](#w15-know-when-the-computer-is-off-without-false-alarms) | Know when the computer is off, without false alarms | Ready | `feat/computer-off-alert` |
-| [W16](#w16-wake-the-computer-from-the-phone) | Wake the computer from the phone | User investigates first | `docs/wake-on-lan` |
-| [W17](#w17-flood-test-with-the-real-data) | Flood test with the real data | Needs the user's permission | `test/flood-real-data` |
-| [W18](#w18-a-list-of-allowed-sites-for-the-public-containers) | A list of allowed sites for the public containers | Ready | `feat/public-door-out` |
-| [W19](#w19-an-address-of-its-own-for-grafana) | An address of its own for Grafana | After W18 | `feat/grafana-own-address` |
-| [W20](#w20-look-again-at-the-container-image-alerts) | Look again at the container image alerts | Now and then | `build/image-alerts` |
-| | **Documents and tools** | | |
-| [W21](#w21-faster-local-checks) | Faster local checks | Ready | `chore/faster-checks` |
-| [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` |
-| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` |
-| | **Ideas, not planned** | | |
-| [Ideas](#ideas-not-planned) | Reimbursements, mobile, bank statements, side by side | Only when the user asks | |
+`Status` is `Implementing`, `Done` or `Dropped`. Empty means that nobody has started it.
+
+| # | Item | Who or when | Branch | Status |
+|---|---|---|---|---|
+| | **Fixes** | | | |
+| [W01](#w01-the-app-can-start-before-its-internet-proxy) | The app can start before its internet proxy | Ready | `fix/app-start-order` | Done |
+| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` | |
+| [W03](#w03-two-moderate-warnings-in-the-web-packages) | Two moderate warnings in the web packages | From 24 January 2027 | `build/minimatch-update` | |
+| [W04](#w04-dialogs-show-the-browsers-own-text-when-the-connection-fails) | Dialogs show the browser's own text when the connection fails | Ready | `fix/dialog-network-error` | |
+| | **Waiting for the user** | | | |
+| [W05](#w05-three-choices-on-the-broker-allocation-tab) | Three choices on the broker Allocation tab | User decides first | `feat/allocation-tab-choices` | |
+| [W06](#w06-reminder-for-the-security-check) | Reminder for the security check | User | none | |
+| [W07](#w07-bitcoin-price-after-the-yahoo-fallback) | Bitcoin price after the Yahoo fallback | User | none | |
+| [W08](#w08-git-sometimes-cant-write-its-files) | Git sometimes can't write its files | User investigates | none | |
+| | **Cards** | | | |
+| [W09](#w09-calendar-amount-goes-stale-when-a-statement-closes) | Calendar amount goes stale when a statement closes | Ready | `fix/calendar-amount-stale` | |
+| [W10](#w10-unmark-the-statement-on-cards-that-track-part-payments) | "Unmark the statement" on cards that track part payments | Ready | `fix/tracked-card-wording` | |
+| [W11](#w11-small-things-on-the-card-screens) | Small things on the card screens | After W10 | `fix/card-screen-polish` | |
+| [W12](#w12-card-code-clean-up) | Card code clean-up | After W10 and W11 | `refactor/card-code-tidy-up` | |
+| | **Investments** | | | |
+| [W13](#w13-small-things-on-the-investment-screens) | Small things on the investment screens | Ready | `fix/investment-screen-polish` | |
+| | **Always-on app** | | | |
+| [W14](#w14-jaeger-or-tempo-targets-and-memory) | Jaeger or Tempo, targets and memory | 8 January 2027, 10:00 | `chore/one-trace-store` | |
+| [W15](#w15-know-when-the-computer-is-off-without-false-alarms) | Know when the computer is off, without false alarms | Ready | `feat/computer-off-alert` | |
+| [W16](#w16-wake-the-computer-from-the-phone) | Wake the computer from the phone | User investigates first | `docs/wake-on-lan` | |
+| [W17](#w17-flood-test-with-the-real-data) | Flood test with the real data | Needs the user's permission | `test/flood-real-data` | |
+| [W18](#w18-a-list-of-allowed-sites-for-the-public-containers) | A list of allowed sites for the public containers | Ready | `feat/public-door-out` | |
+| [W19](#w19-an-address-of-its-own-for-grafana) | An address of its own for Grafana | After W18 | `feat/grafana-own-address` | |
+| [W20](#w20-look-again-at-the-container-image-alerts) | Look again at the container image alerts | Now and then | `build/image-alerts` | |
+| | **Documents and tools** | | | |
+| [W21](#w21-faster-local-checks) | Faster local checks | Ready | `chore/faster-checks` | |
+| [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` | |
+| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` | |
+| | **Ideas, not planned** | | | |
+| [Ideas](#ideas-not-planned) | Reimbursements, mobile, bank statements, side by side | Only when the user asks | | |
 
 **What can run at the same time:** every item marked Ready, except these, which change the same files:
 
@@ -64,7 +66,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 - W01, W18 and W19 all change `infra/production`: one at a time.
 - W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
-Suggested start: W01, then W02. W04 and W22 are small and can run beside them.
+Suggested start: W02. W04 and W22 are small and can run beside it.
 
 ---
 
@@ -72,7 +74,7 @@ Suggested start: W01, then W02. W04 and W22 are small and can run beside them.
 
 ### W01 The app can start before its internet proxy
 
-Status: open
+Status: Done, 2027-01-02
 
 Checked. On 2026-12-31, during a deploy, the app started before `door-out` (Squid) was ready. It could not load the data from Google Drive, crashed once, and Docker started it again. This can happen in any deploy. The fix was waiting for the two versions side by side, which are postponed.
 
