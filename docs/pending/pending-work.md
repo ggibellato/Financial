@@ -29,9 +29,10 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 |---|---|---|---|---|
 | | **Fixes** | | | |
 | [W01](#w01-the-app-can-start-before-its-internet-proxy) | The app can start before its internet proxy | Ready | `fix/app-start-order` | Done |
-| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` | |
+| [W02](#w02-saves-at-the-same-instant-can-answer-with-an-error) | Saves at the same instant can answer with an error | Ready | `fix/parallel-saves` | Done |
 | [W03](#w03-two-moderate-warnings-in-the-web-packages) | Two moderate warnings in the web packages | From 24 January 2027 | `build/minimatch-update` | |
 | [W04](#w04-dialogs-show-the-browsers-own-text-when-the-connection-fails) | Dialogs show the browser's own text when the connection fails | Ready | `fix/dialog-network-error` | |
+| [W24](#w24-a-refused-save-can-lose-another-one) | A refused save can lose another one | Ready | `fix/lost-parallel-saves` | |
 | | **Waiting for the user** | | | |
 | [W05](#w05-three-choices-on-the-broker-allocation-tab) | Three choices on the broker Allocation tab | User decides first | `feat/allocation-tab-choices` | |
 | [W06](#w06-reminder-for-the-security-check) | Reminder for the security check | User | none | |
@@ -55,7 +56,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 | | **Documents and tools** | | | |
 | [W21](#w21-faster-local-checks) | Faster local checks | Ready | `chore/faster-checks` | |
 | [W22](#w22-the-constitution-says-there-is-no-sign-in) | The constitution says there is no sign-in | Ready | `docs/constitution-sign-in` | |
-| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` | |
+| [W23](#w23-the-old-to-do-list) | The old to-do list | User says yes first | `docs/retire-old-list` | Dropped |
 | | **Ideas, not planned** | | | |
 | [Ideas](#ideas-not-planned) | Reimbursements, mobile, bank statements, side by side | Only when the user asks | | |
 
@@ -66,7 +67,7 @@ The rules in [CLAUDE.md](../../CLAUDE.md) apply to every item, first of all "Liv
 - W18 and W19 both change `infra/production`: one at a time.
 - W14 changes the same files in `infra/observability` as W15 (alerts) and W19 (Compose file): not at the same time as either.
 
-Suggested start: W02. W04 and W22 are small and can run beside it.
+Suggested start: W24. W04 and W22 are small and can run beside it.
 
 ---
 
@@ -85,7 +86,7 @@ Checked. On 2026-12-31, during a deploy, the app started before `door-out` (Squi
 
 ### W02 Saves at the same instant can answer with an error
 
-Status: open
+Status: Done, 2027-01-02
 
 From the attack test of 2027-01-01: with eight parallel saves to the same asset, one could answer 500 ("Collection was modified") although it was saved.
 
@@ -111,6 +112,18 @@ Checked. When a save fails because there is no connection, the dialogs that use 
 
 - **Where:** `src/Financial.Web/src/hooks/useDialogSubmit.ts` uses `getErrorMessage`. `getSaveErrorMessage` in `utils/formatters.ts` already has the right text.
 - **Done when:** the admin dialogs show the same message as the other forms, with a test.
+
+### W24 A refused save can lose another one
+
+Status: open
+
+Found while doing W02. When a save is refused or fails, the repository goes back to the last saved data and replaces every entity. A save that was waiting, and that looked up its entity before its turn, then changes the old copy: it answers OK but nothing is saved. It needs two saves at the same instant, one of them refused.
+
+- **Fixed in W02:** changes to an asset's credits and transactions, in `AssetMutationHelper`.
+- **Left in Investment:** `AssetMoveService`, `PortfolioService.DeleteEmptyPortfolioAsync`, `FundQuotaRecalculationService`, and the automatic price in `AssetPriceLookupService`.
+- **Left in CashFlow:** most updates and deletes, for example `IncomeService.UpdateIncomeAsync` and `ExpenseService.ConfirmExpenseAsync`. Checked in the code only.
+- **How:** look the entity up inside `ApplyAndSaveAsync`, or let the repository refuse a save when the data was replaced while it waited.
+- **Done when:** a test like `ParallelSavesTests` passes for both contexts.
 
 ---
 
@@ -308,7 +321,7 @@ Checked. `.specify/memory/constitution.md` still says "No authentication or auth
 
 ### W23 The old to-do list
 
-Status: open
+Status: Dropped, 2027-01-02, the user keeps the file
 
 [docs/app-todo.md](../app-todo.md) is the user's old list. Its open ideas are copied below. Its last point, pot withdrawals through a bank or a card, was built and changed since then: confirm with the user that nothing is missing.
 

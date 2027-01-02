@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
 using Financial.Investment.Domain.Rules;
@@ -26,9 +27,8 @@ public class Broker
 
     public CostBasisMethod CostBasisMethod { get; private set; } = CostBasisMethod.AverageCost;
 
-    private List<Portfolio> _portfolios = new List<Portfolio>();
-    public IReadOnlyCollection<Portfolio> Portfolios { get => _portfolios.AsReadOnly(); private set => SetPortfolios(value); }
-    private void SetPortfolios(IReadOnlyCollection<Portfolio> data) => EntityGuard.ReplaceAll(_portfolios, data);
+    private ImmutableList<Portfolio> _portfolios = [];
+    public IReadOnlyCollection<Portfolio> Portfolios { get => _portfolios; private set => _portfolios = [.. value]; }
 
     private Broker() { }
 
@@ -87,7 +87,7 @@ public class Broker
         if (portfolio is null)
         {
             portfolio = Portfolio.Create(name);
-            _portfolios.Add(portfolio);
+            _portfolios = _portfolios.Add(portfolio);
         }
         return portfolio;
     }
@@ -115,7 +115,7 @@ public class Broker
         }
 
         var portfolio = Portfolio.Create(trimmed);
-        _portfolios.Add(portfolio);
+        _portfolios = _portfolios.Add(portfolio);
         return portfolio;
     }
 
@@ -213,7 +213,8 @@ public class Broker
                 $"Portfolio \"{name}\" still holds {portfolio.Assets.Count} asset(s). Only an empty portfolio can be deleted.");
         }
 
-        return _portfolios.Remove(portfolio);
+        _portfolios = _portfolios.Remove(portfolio);
+        return true;
     }
 
     /// <summary>

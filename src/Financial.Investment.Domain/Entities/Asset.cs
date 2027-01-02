@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using Financial.Investment.Domain.Exceptions;
@@ -102,29 +103,29 @@ public class Asset
         _ => PositionType.Flat
     };
 
-    private List<RealisedGain> _realisedGains = new List<RealisedGain>();
+    private ImmutableList<RealisedGain> _realisedGains = [];
     public IReadOnlyCollection<RealisedGain> RealisedGains
     {
-        get => _realisedGains.AsReadOnly();
-        private set => EntityGuard.ReplaceAll(_realisedGains, value);
+        get => _realisedGains;
+        private set => _realisedGains = [.. value];
     }
 
-    private List<Credit> _credits = new List<Credit>();
-    public IReadOnlyCollection<Credit> Credits { get => _credits.AsReadOnly(); private set => SetCredits(value); }
+    private ImmutableList<Credit> _credits = [];
+    public IReadOnlyCollection<Credit> Credits { get => _credits; private set => SetCredits(value); }
     private void SetCredits(IReadOnlyCollection<Credit> data)
     {
-        _credits.Clear();
+        _credits = [];
         foreach (var credit in data)
         {
             AddCreditWithoutClassification(credit);
         }
     }
 
-    private List<TaxClassification> _taxClassifications = new List<TaxClassification>();
+    private ImmutableList<TaxClassification> _taxClassifications = [];
     public IReadOnlyCollection<TaxClassification> TaxClassifications
     {
-        get => _taxClassifications.AsReadOnly();
-        private set => EntityGuard.ReplaceAll(_taxClassifications, value);
+        get => _taxClassifications;
+        private set => _taxClassifications = [.. value];
     }
 
     private List<AssetPriceSnapshot> _priceSnapshots = new List<AssetPriceSnapshot>();
@@ -354,7 +355,7 @@ public class Asset
         {
             var realisedGain = RealisedGainRegenerator.CalculateRealisedGain(
                 transaction, ledger, Transactions, method, createdAt, allocation);
-            _realisedGains.Add(realisedGain);
+            _realisedGains = _realisedGains.Add(realisedGain);
             AppendTaxClassification(TaxClassificationCalculator.CalculateForRealisedGain(realisedGain, createdAt));
         }
 
@@ -374,11 +375,12 @@ public class Asset
 
     internal void AppendBackfilledRealisedGain(RealisedGain record)
     {
-        _realisedGains.Add(record);
+        _realisedGains = _realisedGains.Add(record);
         RefreshRealisedCapitalGain();
     }
 
-    internal void AppendTaxClassification(TaxClassification classification) => _taxClassifications.Add(classification);
+    internal void AppendTaxClassification(TaxClassification classification) =>
+        _taxClassifications = _taxClassifications.Add(classification);
 
     public TaxClassification? FindTaxClassificationBySource(SourceType sourceType, Guid sourceId) =>
         _taxClassifications.FirstOrDefault(c => c.SourceType == sourceType && c.SourceId == sourceId && c.Status == TaxClassificationStatus.Active);
@@ -394,7 +396,8 @@ public class Asset
             return false;
         }
 
-        return _taxClassifications.Remove(classification);
+        _taxClassifications = _taxClassifications.Remove(classification);
+        return true;
     }
 
     internal void RefreshRealisedCapitalGain() =>
@@ -593,7 +596,7 @@ public class Asset
             return false;
         }
 
-        _credits[index] = updatedCredit;
+        _credits = _credits.SetItem(index, updatedCredit);
 
         RemoveTaxClassificationBySource(SourceType.Credit, updatedCredit.Id);
         AppendTaxClassification(TaxClassificationCalculator.CalculateForCredit(updatedCredit, createdAt));
@@ -611,7 +614,7 @@ public class Asset
             return false;
         }
 
-        _credits.RemoveAt(index);
+        _credits = _credits.RemoveAt(index);
         RemoveTaxClassificationBySource(SourceType.Credit, creditId);
         return true;
     }
@@ -630,7 +633,7 @@ public class Asset
             throw new ArgumentNullException(nameof(credit));
         }
 
-        _credits.Add(credit);
+        _credits = _credits.Add(credit);
     }
 
     public void SetValuationMethod(ValuationMethod valuationMethod)
